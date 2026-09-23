@@ -3504,6 +3504,11 @@ print(plot_ok(page));                        # true
 ```
 
 - The caller samples and passes vectors; there is no form that takes a function.
+- `plot_add(ref p, x, y, style, label)` pairs its two vectors element by
+  element: point `i` is `(x[i], y[i])`. The abscissae are the caller's own and
+  need not be evenly spaced, increasing, or even distinct, so a curve may
+  double back or close on itself. The shorter of the two vectors decides how
+  many points are drawn.
 - `plot_options(...)`, `curve_style(...)` — every setting is a field with a
   default, and a caller names only what it changes. Construct these records;
   `var o: plot_options;` zeroes them instead, and a zero width draws nothing.

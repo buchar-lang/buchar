@@ -1,0 +1,131 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1110_plot_xy_control\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-14B: `plot_add` takes two independent vectors, and point `i` of a
+# curve is the pair `(x[i], y[i])`. Nothing in this library ever substitutes a
+# position for an abscissa.
+#
+# `t1108` counts the elements of the document and `t1109` counts the pieces a
+# curve breaks into; neither reads a single coordinate, so both would still
+# pass if `x` were silently the index. This case reads the coordinates. It
+# prints each curve's `points` attribute verbatim, which is the whole mapping
+# from data to pixels in one string, and four properties of that mapping are
+# unreachable if `x` is an index:
+#
+#   1. X NEED NOT INCREASE, OR EVEN BE DISTINCT. A closed circle revisits
+#      every abscissa and returns to the one it started at. An index cannot.
+#   2. X AND Y ARE INDEPENDENT. Two curves over one `y` vector and two
+#      different `x` vectors share their whole pixel column and differ in
+#      every row.
+#   3. SPACING IS THE CALLER'S. Unequal steps in `x` map to unequal gaps in
+#      pixels, in the same proportion.
+#   4. THE RANGE IS IN THE CALLER'S UNITS. Autoscaled, an `x` running 100..400
+#      gives an axis labelled 100..400, and puts a sample at 200 one third of
+#      the way across rather than halfway.
+#
+# The frame is fixed rather than autoscaled wherever a coordinate is asserted,
+# so these numbers are arithmetic rather than a padding rule: the default
+# margins put the panel at x 72..376 and y 40..244 inside a 400x300 document,
+# so with a range of -1..1 on both axes the centre is 224,142 and each corner
+# of the data window is a corner of the panel.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from.
+import io.plot.listplot;
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+# The `points` attribute of the k-th `<polyline>`, 1-based, without its
+# trailing separator. `svg_poly_point` writes `x,y ` per point, so the body is
+# always one space longer than the coordinates it carries. A BUCHAR string
+# literal decodes no escape, so the quote comes from `chr`.
+def nth_points(doc: string, k: int) -> string:
+    let dq: string = "" + chr(34);
+    let key: string = "points=" + dq;
+    var rest: string = doc;
+    var seen: int = 0;
+    var hit: int = pos(key, rest);
+    while hit > 0:
+        rest = string[hit - 1 + key.len..](rest);
+        seen = seen + 1;
+        if seen == k:
+            let stop: int = pos(dq, rest);
+            if stop <= 2:
+                return "";
+            ::
+            return string[..stop - 3](rest);
+        ::
+        hit = pos(key, rest);
+    ::
+    return "";
+::
+
+# 1. The unit circle, sampled every 45 degrees and closed. Its abscissae rise,
+#    fall and repeat, and the last point is the first one again - so the
+#    printed run must begin and end with the same pair, and pass through the
+#    panel's left, right, top and bottom edges at 72, 376, 40 and 244.
+let dg: float = 0.70710678;
+var cx: vector[float, 9] = [1., dg, 0., -dg, -1., -dg, 0., dg, 1.];
+var cy: vector[float, 9] = [0., dg, 1., dg, 0., -dg, -1., -dg, 0.];
+
+var ring: plot = plot_new(plot_options(width=400., height=300.,
+                                       xmin=-1., xmax=1., ymin=-1., ymax=1.,
+                                       legend=false, grid=false));
+plot_add(ref ring, cx, cy, curve_style(), "circle");
+let wc: svg_status = plot_write_svg(ring, "out/test/t1110_circle.svg");
+let circle: string = read_text("out/test/t1110_circle.svg");
+print("circle   :", nth_points(circle, 1));
+
+# 2. Three curves over one `y` vector. `xa` is unevenly spaced, `xb` is a
+#    different uneven grid over a narrower span, and `xd` is `xa` reversed.
+#    Every curve has the same four ordinates, so the second number of each
+#    pair is the same in all three rows and only the first moves.
+var ys: vector[float, 4] = [-1., -0.5, 0.5, 1.];
+var xa: vector[float, 4] = [-1., -0.5, 0.5, 1.];
+var xb: vector[float, 4] = [-0.5, 0., 0.25, 0.5];
+var xd: vector[float, 4] = [1., 0.5, -0.5, -1.];
+
+var pairs: plot = plot_new(plot_options(width=400., height=300.,
+                                        xmin=-1., xmax=1., ymin=-1., ymax=1.,
+                                        legend=false, grid=false));
+plot_add(ref pairs, xa, ys, curve_style(), "spread");
+plot_add(ref pairs, xb, ys, curve_style(), "shifted");
+plot_add(ref pairs, xd, ys, curve_style(), "reversed");
+let wp: svg_status = plot_write_svg(pairs, "out/test/t1110_pairs.svg");
+let paired: string = read_text("out/test/t1110_pairs.svg");
+print("spread   :", nth_points(paired, 1));
+print("shifted  :", nth_points(paired, 2));
+print("reversed :", nth_points(paired, 3));
+
+# 3. Autoscaled, with abscissae far from any index. The axis is labelled in the
+#    caller's units, and the middle sample sits a third of the way from the
+#    first to the last because 200 is a third of the way from 100 to 400.
+var xm: vector[float, 3] = [100., 200., 400.];
+var ym: vector[float, 3] = [1., 2., 3.];
+var scaled: plot = plot_new(plot_options(width=400., height=300.,
+                                         legend=false, grid=false));
+plot_add(ref scaled, xm, ym, curve_style(), "auto");
+let wa: svg_status = plot_write_svg(scaled, "out/test/t1110_auto.svg");
+let autodoc: string = read_text("out/test/t1110_auto.svg");
+print("auto     :", nth_points(autodoc, 1));
+print("labelled :", pos(">100</text>", autodoc) > 0, pos(">400</text>", autodoc) > 0);
+print("status   :", ord(wc), ord(wp), ord(wa));
