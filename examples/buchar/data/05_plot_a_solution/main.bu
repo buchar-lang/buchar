@@ -1,0 +1,109 @@
+# =============================================
+# File: examples\buchar\data\05_plot_a_solution\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Plotting computed data.
+#
+# Demonstrates: `io.plot.listplot`, the option and style records, an explicit
+# plot range against autoscaling, a legend, epilog graphics in data
+# coordinates, and the two documents a plot can be written as.
+#
+# WHY THE CALLER SAMPLES. There is no `plot(f, a, b)` in this library, because a
+# function type does not cross a module boundary in BUCHAR. The program below
+# fills two vectors and hands them over, which is what makes this ListPlot
+# rather than Plot - and which is also how a plot of a solve works, since the
+# solver produced the samples and nobody wants them computed twice.
+#
+# WHY THE OPTIONS ARE A RECORD. BUCHAR has no keyword arguments, so a setting is
+# a field with a default and a caller names only the fields it wants. Construct
+# the record - `plot_options(...)` - and never declare one with `var o:
+# plot_options;`, which zeroes the storage instead of defaulting it and quietly
+# gives you a plot whose curves are drawn at zero width.
+#
+# The model is the damped oscillator u(t) = exp(-a t) cos(w t), whose envelope
+# exp(-a t) is plotted beside it so the epilog has something to point at.
+
+import io.plot.listplot;
+
+let steps: int = 200;
+let damping: float = 0.35;
+let omega: float = 3.;
+let dt: float = 0.05;
+
+var t: vector[float, 200];
+var u: vector[float, 200];
+var envelope: vector[float, 200];
+
+for i in range(steps):
+    let time: float = float(i) * dt;
+    t[i] = time;
+    u[i] = exp(-damping * time) * cos(omega * time);
+    envelope[i] = exp(-damping * time);
+::
+
+# The options record carries everything about the plot as a whole. Anything not
+# named here keeps its default: 800 by 500 pixels, a legend, a grid, and a
+# range taken from the data.
+var p: plot = plot_new(plot_options(
+    title = "damped oscillator",
+    xlabel = "t",
+    ylabel = "u(t)",
+    xmin = 0.,
+    xmax = 10.,
+    ymin = -1.1,
+    ymax = 1.1));
+
+# A style record carries everything about one curve. An empty colour takes the
+# next palette entry, so two curves differ without either naming a colour.
+plot_add(ref p, t, u, curve_style(width = 2.), "u(t)");
+plot_add(ref p, t, envelope, curve_style(dash = "6,4"), "envelope");
+
+# The epilog is drawn over the data, in DATA coordinates, so an annotation
+# stays on the feature it annotates whatever the range is. These are the same
+# primitives the plotter draws itself with.
+plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
+plot_epilog_point(ref p, 0., 1., 4., "#c0392b");
+plot_epilog_text(ref p, 1.4, 0.82, "u(0) = 1", "#c0392b", 12.);
+
+# Two documents from one drawing. The `.svg` is a vector file that opens in a
+# browser, in a drawing program, and in a paper; the `.html` is a page that a
+# double-click opens.
+let vector_file: svg_status = plot_write_svg(p, "damped.svg");
+let page: svg_status = plot_write_html(p, "damped.html");
+
+print("svg written :", plot_ok(vector_file));      # true
+print("html written:", plot_ok(page));             # true
+
+# A plot with no range given takes one from the data, padded so the extremes do
+# not sit on the frame. Autoscaling is what the default 0 and 0 mean - not a
+# range from zero to zero, which no data has.
+var scaled: plot = plot_new(plot_options(
+    title = "the same data, autoscaled",
+    xlabel = "t",
+    ylabel = "u(t)"));
+plot_add(ref scaled, t, u, curve_style(), "u(t)");
+let auto_file: svg_status = plot_write_svg(scaled, "autoscaled.svg");
+print("autoscaled  :", plot_ok(auto_file));        # true
+
+# A logarithmic axis suits the envelope, which is a straight line under one.
+# A value a log axis cannot represent breaks the curve rather than being drawn
+# somewhere it is not, so a decay that reaches zero stops instead of diving.
+var decay: plot = plot_new(plot_options(
+    title = "envelope on a logarithmic axis",
+    xlabel = "t",
+    ylabel = "exp(-a t)",
+    logy = true));
+plot_add(ref decay, t, envelope, curve_style(colour = "#2e8b57"), "envelope");
+let log_file: svg_status = plot_write_svg(decay, "envelope_log.svg");
+print("logarithmic :", plot_ok(log_file));         # true
+
+# WATCHING A RUN. `plot_write_html_refresh` adds a reload interval to the page,
+# so a solve that rewrites the same file every few steps is watched in a
+# browser while it proceeds. The whole document goes out in one write, which is
+# what keeps a reader from catching a half-written file.
+let live: svg_status = plot_write_html_refresh(p, "live.html", 2);
+print("live page   :", plot_ok(live));             # true

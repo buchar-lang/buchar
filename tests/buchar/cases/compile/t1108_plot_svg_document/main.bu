@@ -1,0 +1,96 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1108_plot_svg_document\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-14: the document `io.plot.listplot` writes, checked by reading it
+# back. The harness compares stdout, and a plot's deliverable is a file, so the
+# case prints what identifies that file rather than its contents: how many bytes
+# it holds, which elements it contains and how many, and that the two things a
+# caller cannot see going wrong actually happened - XML escaping of a title
+# containing `&`, and the clip path that keeps a fixed range from overflowing.
+#
+# The byte count is the strongest single assertion here. Every coordinate this
+# library computes reaches the document as text, so a change in tick selection,
+# in rounding, or in element order moves it.
+#
+# The range is fixed rather than autoscaled so the numbers do not depend on the
+# padding rule, which `t1109` pins separately.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from.
+import io.plot.listplot;
+
+# How many times `needle` occurs. `pos` answers a 1-based index and 0 for
+# absent, so the next search starts one past the match in 0-based slicing.
+def count_of(needle: string, hay: string) -> int:
+    var found: int = 0;
+    var rest: string = hay;
+    var hit: int = pos(needle, rest);
+    while hit > 0:
+        found = found + 1;
+        rest = string[hit - 1 + needle.len..](rest);
+        hit = pos(needle, rest);
+    ::
+    return found;
+::
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+var xs: vector[float, 5] = [0., 1., 2., 3., 4.];
+var squares: vector[float, 5] = [0., 1., 4., 9., 16.];
+var doubles: vector[float, 5] = [0., 2., 4., 6., 8.];
+
+var p: plot = plot_new(plot_options(width=400., height=300., xmin=0., xmax=4.,
+                                    ymin=0., ymax=16., title="a & b",
+                                    xlabel="x", ylabel="y"));
+plot_add(ref p, xs, squares, curve_style(), "square");
+plot_add(ref p, xs, doubles, curve_style(dash="4,2", marker=2.), "double");
+plot_epilog_text(ref p, 2., 8., "mid", "#000000", 10.);
+
+let wrote: svg_status = plot_write_svg(p, "out/test/t1108.svg");
+print("status   :", ord(wrote), plot_ok(wrote));
+
+let doc: string = read_text("out/test/t1108.svg");
+print("bytes    :", doc.len);
+print("root     :", string[0..3](doc));
+print("polylines:", count_of("<polyline", doc));
+print("markers  :", count_of("<circle", doc));
+print("texts    :", count_of("<text", doc));
+print("clipped  :", pos("clipPath", doc) > 0);
+print("escaped  :", pos("a &amp; b", doc) > 0);
+print("raw amp  :", pos("a & b", doc));
+print("palette  :", pos(plot_colour(0), doc) > 0, pos(plot_colour(1), doc) > 0);
+print("dashed   :", pos("stroke-dasharray", doc) > 0);
+print("epilog   :", pos(">mid</text>", doc) > 0);
+
+# The HTML wrapper carries the same drawing inside a page, and a refresh
+# interval only when one was asked for.
+let plain: svg_status = plot_write_html(p, "out/test/t1108_plain.html");
+let live: svg_status = plot_write_html_refresh(p, "out/test/t1108_live.html", 2);
+print("html     :", ord(plain), ord(live));
+
+let page: string = read_text("out/test/t1108_plain.html");
+let livepage: string = read_text("out/test/t1108_live.html");
+print("doctype  :", pos("<!DOCTYPE html>", page) == 1);
+print("has svg  :", pos("<svg", page) > 0);
+print("no refresh:", pos("http-equiv", page));
+print("refresh  :", pos("http-equiv", livepage) > 0);
+print("title    :", pos("<title>a &amp; b</title>", page) > 0);

@@ -54,6 +54,7 @@ output.
 - `02_binary_roundtrip` - typed binary serialization.
 - `03_record_stream` - repeated typed records.
 - `04_text_rows` - row-oriented text streaming.
+- `05_plot_a_solution` - plotting computed data as SVG and as a page.
 
 ## Partial differential equations
 

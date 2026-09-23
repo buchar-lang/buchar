@@ -3473,6 +3473,57 @@ let c := plain.close();
 - A `string[N]` reads back only if the field fits in `N` bytes; a longer field
   is `io_format` and is never cut short.
 
+## Plotting computed data
+
+`import io.plot.listplot;` draws data a program already holds and writes it as
+SVG, alone or inside an HTML page.
+
+```buchar
+import io.plot.listplot;
+
+var t: vector[float, 100];
+var u: vector[float, 100];
+for i in range(100):
+    t[i] = float(i) * 0.1;
+    u[i] = exp(-0.3 * t[i]) * cos(2. * t[i]);
+::
+
+var p: plot = plot_new(plot_options(
+    title="damped oscillator", xlabel="t", ylabel="u(t)",
+    xmin=0., xmax=10., ymin=-1.1, ymax=1.1));
+
+plot_add(ref p, t, u, curve_style(width=2.), "u(t)");
+plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
+plot_epilog_text(ref p, 1.4, 0.8, "u(0) = 1", "#c0392b", 12.);
+
+let written: svg_status = plot_write_svg(p, "damped.svg");
+print(plot_ok(written));                     # true
+
+let page: svg_status = plot_write_html_refresh(p, "live.html", 2);
+print(plot_ok(page));                        # true
+```
+
+- The caller samples and passes vectors; there is no form that takes a function.
+- `plot_options(...)`, `curve_style(...)` — every setting is a field with a
+  default, and a caller names only what it changes. Construct these records;
+  `var o: plot_options;` zeroes them instead, and a zero width draws nothing.
+- A range whose bounds are equal is taken from the data, padded. An explicit
+  range crops, and what falls outside it is clipped away.
+- `curve_style` carries `colour`, `width`, `dash` such as `"6,3"`, and
+  `marker`, a point radius that is 0 for no markers. An empty `colour` takes
+  the next entry of `plot_colour`.
+- `plot_epilog_line`, `plot_epilog_point`, `plot_epilog_text` and
+  `plot_epilog_rect` annotate in data coordinates, so an annotation stays on
+  its feature when the range changes.
+- `logx` and `logy` are decade axes. A value a log axis cannot represent breaks
+  the curve there rather than being drawn somewhere it is not.
+- `plot_write_svg` writes a vector document, `plot_write_html` a page, and
+  `plot_write_html_refresh(p, path, seconds)` a page that reloads itself — so
+  a running solve that rewrites the file is watched while it proceeds.
+- Each answers a `svg_status`; `plot_ok` says whether it arrived. Telling the
+  three failures apart needs `import io.plot.svg;` for the enumerators, which
+  also exports the drawing primitives an epilog is made of.
+
 ## Complete executable program
 
 ```buchar

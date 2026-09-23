@@ -1,0 +1,18 @@
+status   : 0 true
+bytes    : 6777
+root     : <svg
+polylines: 2
+markers  : 6
+texts    : 24
+clipped  : true
+escaped  : true
+raw amp  : 0
+palette  : true true
+dashed   : true
+epilog   : true
+html     : 0 0
+doctype  : true
+has svg  : true
+no refresh: 0
+refresh  : true
+title    : true

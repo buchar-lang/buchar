@@ -66,11 +66,26 @@ languages/buchar/stdlib/
   data/
     heap.bu                   # WettechTools/BinaryHeap
   io/
+    plot/
+      svg.bu                  # SHIPPED (BUCHAR/7-14): SVG drawing primitives
+                              #   and the byte door a document is written
+                              #   through
+      listplot.bu             # SHIPPED (BUCHAR/7-14): Wolfram/ListPlot - plot
+                              #   range, per-curve style, axis labels, legend,
+                              #   epilog graphics in data coordinates, linear
+                              #   and decade axes, SVG and HTML output
     matlab.bu                 # WettechTools/ToMatlab
     comsol.bu                 # WettechTools/ComsolPostprocessing
     freefem.bu                # FreeFemLink
     zip.bu                    # WettechTools/zipio (needs a runtime fragment)
 ```
+
+`io/plot/` is the tree's third place at depth three, after `physics/units/conv/`
+and `physics/materials/`. It is one subject that needs two modules rather than
+two subjects: the primitives exist to be shared between the plotter and a
+caller's epilog, and a plot layer named for its folder would make every import
+line read `io.plot.plot`, which DG-7-4-D's reason for naming folders by subject
+argues against.
 
 Two properties of this shape are deliberate. Filenames are unchanged for every
 relocated file, so no `module X;` declaration and no `import X;` in any test or
@@ -105,6 +120,24 @@ closed, at which point a queue entry was the wrong place for a standing rule.
 - A function type cannot cross a module boundary, though a record can. A library
   module cannot take a callback and own a loop; it owns what is common and the
   caller passes data and drives.
+- A *builtin* enum cannot cross that boundary either, though one the module
+  declares can: an exported function returning `io_status` is refused, which is
+  why `io.plot.svg` declares `svg_status` and `math.sparse` its
+  `numerical_status` (BUCHAR/7-14).
+- **An import is not transitive, and that reaches enumerators.** A caller handed
+  an enum from a module it did not import holds a value whose cases it cannot
+  name. A module passing one outward therefore owes its caller a predicate over
+  it - `plot_ok` is that, over `svg_status` - or the caller must import the
+  declaring module too (BUCHAR/7-14).
+- **No escape is decoded in a string literal.** `"\""` reaches a file as a
+  backslash followed by a quote. A module emitting a quoted format builds its
+  quote with `chr(34)` and its newline with `chr(10)`, and quotes in ONE
+  function rather than at every site (BUCHAR/7-14).
+- `str` on a float gives six significant digits, not the seventeen `savetxt`
+  writes, and takes no digit count. A module wanting a fixed number of decimals
+  rounds before formatting.
+- `at` and `e` are reserved - the loop-index keyword and Euler's number - and
+  both are plausible names for an ordinary local.
 - An `expr` formal reserves its name for the rest of its file (BUCHAR/3-14), so
   a module's placeholder names are taken from its callers. A recipe whose
   arguments are *listings* escapes this: `@d[wrt = V]` computes the variable

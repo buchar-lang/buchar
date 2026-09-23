@@ -498,6 +498,86 @@ Unit-system definitions live in `physics/units/` and the conversion bridges in
 different kind of file from a system definition, and the folder makes the `_conv`
 filename suffix that already distinguished them redundant.
 
+### DG-7-14-A — a plot is SVG geometry computed in BUCHAR
+
+Resolved (2026-09-23) for `BUCHAR/7-14`: the module computes scales, ticks,
+anchors and paths itself and emits SVG markup, wrapped in HTML when a page is
+wanted. The artefact is a vector document, so it opens in a browser, in Inkscape
+— already a build dependency — and in a paper, and prints at any size. Every
+drawing decision stays in BUCHAR, where the harness can test it, and a PDF or
+PNG backend later reuses the geometry layer rather than restating it.
+
+Rejected: **HTML carrying a JavaScript renderer** as string constants inside the
+module. It buys interactivity and animation cheaply, but it moves the drawing
+algorithm into a second language the harness cannot reach, against the rule that
+representation is builtin and algorithms are BUCHAR, and its output is a plot
+only while a browser runs it. Rejected: **direct PDF**, which is tractable over
+the base-14 fonts but supports neither live refresh nor animation and answers a
+narrower question than SVG, which converts to PDF anyway. Rejected as the
+deliverable, though worth doing beside it: **numbers only**, rendered by an
+external tool, which is fifty lines of shipped builtins and is not a BUCHAR
+module.
+
+Deferred rather than rejected: **the program serving its own numbers over a
+loopback HTTP port**, which is strictly better than any file for live work —
+nothing half-written is ever observed, scroll and zoom survive an update, and
+only new points travel. It is unreachable from BUCHAR library code because
+there is no socket fragment, so it becomes `BUCLE/NETWORKING` and a successor
+surface phase. The asymmetry that decides it: a `<meta http-equiv="refresh">`
+is a navigation, which `file://` permits, while `fetch` is a subresource
+request from an opaque origin, which it refuses. SVG geometry is a transport-
+neutral value, so this resolution keeps that path open.
+
+### DG-7-14-B — plotting is two modules under `io/plot/`
+
+Resolved (2026-09-23): `io/plot/svg.bu` carries the primitives — the byte
+buffer, colour, line, polyline, text, circle, rect and path — and
+`io/plot/listplot.bu` carries scales, ticks, axis labels, legend and the plot
+itself. The layering is what makes the epilog honest: graphics drawn over a
+plot are the same primitives the plotter uses, called in data coordinates,
+rather than a private vocabulary invented for the purpose. `pde.fdm` over
+`math.sparse` already proves a library module may import another.
+
+The plot layer is named for what it provides, not for its folder. DG-7-4-D
+resolved that a folder name is read at every import line, and BUCHAR has no
+re-export, so `import io.plot.plot;` would charge that stutter to every user;
+`import io.plot.listplot;` does not, and names the Wolfram operation the module
+answers to. The third level follows `physics/units/conv/` and
+`physics/materials/`.
+
+Rejected: a **top-level `graphics/`** folder, which matches the Wolfram area
+name but duplicates the repository root's `graphics/`, where the brand marks sit
+under `LicenseRef-BUCHAR-marks` rather than the source licence. That is not a
+mechanical conflict — `check_license_notices.py` names `graphics/LICENSE` as an
+exact path — but a future publication filter or licence rule written as a glob
+would catch both, and the licence campaign should not have to defend the name.
+Rejected: **`viz/`**, a clipping where the tree uses plain words, colliding with
+the English *viz.* Rejected: **one module**, which leaves the epilog without
+primitives to be made of.
+
+### DG-7-14-C — a series is a record, not an offset into a shared buffer
+
+Resolved (2026-09-23): the builder holds a `list` of per-series records, each
+carrying its own `x` and `y` alongside its style and legend label. `fdm_history`
+already proves a record with resizable fields crosses a module boundary, so the
+safety argument for the alternative is weaker than it looks.
+
+Rejected: **flat concatenated buffers with an offsets array**, where every field
+is scalar. It is marginally safer and materially worse to read, and it puts
+index bookkeeping into every routine that walks a series — the kind of cost that
+is paid once in writing and forever in maintenance.
+
+### DG-7-14-D — the first plot is static
+
+Resolved (2026-09-23): `BUCHAR/7-14` ships the static plot, and both live
+refresh and the frame player belong to a successor phase. The reason is not
+scope discipline alone. Live refresh through a file is a workaround for having
+only a file to communicate through, and every one of its defects — the
+half-written document, the lost scroll position, the whole-document rewrite —
+disappears once the program can serve. Building it now would mean building it
+twice. A self-contained frame player survives either way, because a server
+cannot be emailed and a result that cannot be sent is not finished.
+
 ## The example corpus
 
 ### DG-EX-A — the corpus is `examples/`, not `demos/`

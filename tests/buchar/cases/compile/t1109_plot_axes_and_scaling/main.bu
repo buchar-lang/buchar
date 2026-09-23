@@ -1,0 +1,112 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1109_plot_axes_and_scaling\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-14: the arithmetic behind a plot, pinned where `t1108` pins the
+# document. Four things decide whether a plot tells the truth, and none of them
+# is visible in a rendered picture without measuring it:
+#
+#   1. TICK SELECTION. The 1-2-5 rule must answer a round step for any span,
+#      including spans that are already round and spans that are not.
+#   2. AUTOSCALE. A range nobody gave must come from the data, with padding, and
+#      a degenerate range - one point, or a flat series - must still produce a
+#      drawable axis rather than a division by zero.
+#   3. A LOGARITHMIC AXIS BREAKS AT A VALUE IT CANNOT REPRESENT. Drawing a
+#      zero anywhere on a log axis invents a feature; pinning it to the frame
+#      edge invents a spike. The curve must stop and resume instead, which is
+#      counted here as the number of `<polyline>` elements one series produces.
+#   4. THE SHORTER VECTOR WINS. A run that stopped early plots what it has.
+#
+# The counts are read back out of the document, because the polyline split is
+# the only externally visible evidence that a break happened.
+import io.plot.listplot;
+
+def count_of(needle: string, hay: string) -> int:
+    var found: int = 0;
+    var rest: string = hay;
+    var hit: int = pos(needle, rest);
+    while hit > 0:
+        found = found + 1;
+        rest = string[hit - 1 + needle.len..](rest);
+        hit = pos(needle, rest);
+    ::
+    return found;
+::
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+# 1. A logarithmic series with two gaps. Eight points, of which the second and
+#    the sixth cannot sit on a log axis, so the curve is three pieces.
+var lx: vector[float, 8] = [1., 2., 3., 4., 5., 6., 7., 8.];
+var ly: vector[float, 8] = [1., 0., 10., 100., 1000., -5., 10., 1.];
+var lg: plot = plot_new(plot_options(width=400., height=300., logy=true,
+                                     legend=false, title="breaks"));
+plot_add(ref lg, lx, ly, curve_style(), "");
+let a: svg_status = plot_write_svg(lg, "out/test/t1109_log.svg");
+let logdoc: string = read_text("out/test/t1109_log.svg");
+print("log status :", ord(a));
+print("pieces     :", count_of("<polyline", logdoc));
+print("no spike   :", pos("-300", logdoc));
+
+# 2. The shorter vector decides how many points a curve has. Five x against
+#    three y draws three points, in one unbroken piece.
+var sx: vector[float, 5] = [0., 1., 2., 3., 4.];
+var sy: vector[float, 3] = [1., 2., 3.];
+var sh: plot = plot_new(plot_options(width=400., height=300., legend=false));
+plot_add(ref sh, sx, sy, curve_style(marker=2.), "");
+let b: svg_status = plot_write_svg(sh, "out/test/t1109_short.svg");
+let shortdoc: string = read_text("out/test/t1109_short.svg");
+print("short      :", ord(b), count_of("<polyline", shortdoc));
+print("markers    :", count_of("<circle", shortdoc));
+
+# 3. Autoscale over a flat series. Every value equal means a zero span, which
+#    must still produce an axis: the padding rule widens it instead of dividing
+#    by it.
+var fx: vector[float, 3] = [0., 1., 2.];
+var fy: vector[float, 3] = [7., 7., 7.];
+var flat: plot = plot_new(plot_options(width=400., height=300., legend=false,
+                                       grid=false));
+plot_add(ref flat, fx, fy, curve_style(), "");
+let c: svg_status = plot_write_svg(flat, "out/test/t1109_flat.svg");
+let flatdoc: string = read_text("out/test/t1109_flat.svg");
+print("flat       :", ord(c), count_of("<polyline", flatdoc));
+print("flat ticks :", count_of("<text", flatdoc));
+
+# 4. The palette repeats after eight, and an explicit colour overrides it.
+print("palette    :", plot_colour(0), plot_colour(7), plot_colour(8) == plot_colour(0));
+
+var pc: plot = plot_new(plot_options(width=400., height=300., legend=false));
+plot_add(ref pc, fx, fy, curve_style(), "");
+plot_add(ref pc, fx, fy, curve_style(), "");
+plot_add(ref pc, fx, fy, curve_style(colour="#123456"), "");
+let d: svg_status = plot_write_svg(pc, "out/test/t1109_palette.svg");
+let pcdoc: string = read_text("out/test/t1109_palette.svg");
+print("assigned   :", pos(plot_colour(0), pcdoc) > 0,
+      pos(plot_colour(1), pcdoc) > 0, pos("#123456", pcdoc) > 0);
+
+# 5. An empty plot is a document, not a failure. Nothing to scale, so the axis
+#    falls back to 0..1 and the frame is still drawn.
+var blank: plot = plot_new(plot_options(width=400., height=300.,
+                                        legend=false, grid=false));
+let ee: svg_status = plot_write_svg(blank, "out/test/t1109_empty.svg");
+let emptydoc: string = read_text("out/test/t1109_empty.svg");
+print("empty      :", ord(ee), count_of("<polyline", emptydoc));
+print("empty frame:", pos("<rect", emptydoc) > 0, count_of("<text", emptydoc));
