@@ -169,6 +169,7 @@ module bucle-module {
       %151 = call ptr @pascal_string_from_literal(%149, %150)
       call void @write_cstr(%151)
       call void @write_newline()
+      arc.release(%151)
       br case.merge0
     case.body2:
       %146 = const.cstr "queen"
@@ -176,6 +177,7 @@ module bucle-module {
       %148 = call ptr @pascal_string_from_literal(%146, %147)
       call void @write_cstr(%148)
       call void @write_newline()
+      arc.release(%148)
       br case.merge0
     case.check3:
       %144 = const.i64 81

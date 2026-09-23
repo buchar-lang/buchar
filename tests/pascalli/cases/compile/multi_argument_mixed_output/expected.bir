@@ -13,6 +13,7 @@ module bucle-module {
       %6 = const.f64 3.5
       call void @write_f64(%6)
       call void @write_newline()
+      arc.release(%4)
       %7 = const.i64 1
       call void @write_i64(%7)
       %8 = const.i64 2

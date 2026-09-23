@@ -13,6 +13,7 @@ $bucle_arc_count = comdat any
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
+@kPascalEmptyStringData = internal global [1 x i8] zeroinitializer, align 1
 @.str.11 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
 @.str.2.13 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
 @.str.3 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
@@ -53,74 +54,28 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %6 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.3, i64 18)
   %hdr.i = getelementptr i8, ptr %6, i64 -16
   %rc.i = load i64, ptr %hdr.i, align 4
-  %7 = add i64 %rc.i, 1
-  store i64 %7, ptr %hdr.i, align 4
-  %8 = load i64, ptr %6, align 8, !tbaa !14
-  %9 = icmp slt i64 %8, 7
-  br i1 %9, label %pascal_string_delete.exit, label %10
+  %7 = icmp eq i64 %rc.i, 0
+  br i1 %7, label %do_free.i, label %bucle_arc_release.exit
 
-10:                                               ; preds = %pascal_strings_init.exit
-  %11 = add nsw i64 %8, -6
-  %12 = tail call i64 @llvm.umin.i64(i64 %11, i64 6)
-  %13 = sub nuw nsw i64 %8, %12
-  %14 = getelementptr inbounds nuw i8, ptr %6, i64 16
-  %15 = load ptr, ptr %14, align 8, !tbaa !19
-  %16 = getelementptr inbounds nuw i8, ptr %15, i64 6
-  %17 = getelementptr inbounds nuw i8, ptr %16, i64 %12
-  %18 = sub nsw i64 %11, %12
-  tail call void @llvm.memmove.p0.p0.i64(ptr nonnull align 1 %16, ptr nonnull align 1 %17, i64 %18, i1 false)
-  %19 = load ptr, ptr %14, align 8, !tbaa !19
-  %20 = getelementptr inbounds nuw i8, ptr %19, i64 %13
-  store i8 0, ptr %20, align 1, !tbaa !20
-  store i64 %13, ptr %6, align 8, !tbaa !14
-  br label %pascal_string_delete.exit
-
-pascal_string_delete.exit:                        ; preds = %pascal_strings_init.exit, %10
-  %21 = getelementptr inbounds nuw i8, ptr %6, i64 16
-  %22 = load ptr, ptr %21, align 8, !tbaa !19
-  %23 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %22) #16
-  %putchar.i = tail call i32 @putchar(i32 10)
-  %24 = load i64, ptr %6, align 8, !tbaa !14
-  %.not.not = icmp eq i64 %24, -9223372036854775808
-  br i1 %.not.not, label %pascal_string_delete.exit7, label %25
-
-25:                                               ; preds = %pascal_string_delete.exit
-  %26 = add nsw i64 %24, -1
-  %27 = load ptr, ptr %21, align 8, !tbaa !19
-  %28 = getelementptr inbounds i8, ptr %27, i64 %26
-  store i8 0, ptr %28, align 1, !tbaa !20
-  store i64 %26, ptr %6, align 8, !tbaa !14
-  br label %pascal_string_delete.exit7
-
-pascal_string_delete.exit7:                       ; preds = %pascal_string_delete.exit, %25
-  %29 = load ptr, ptr %21, align 8, !tbaa !19
-  %30 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %29) #16
-  %putchar.i8 = tail call i32 @putchar(i32 10)
-  %rc.i10 = load i64, ptr %hdr.i, align 8
-  %rc1.i = add i64 %rc.i10, -1
-  store i64 %rc1.i, ptr %hdr.i, align 8
-  %31 = icmp eq i64 %rc1.i, 0
-  br i1 %31, label %do_free.i, label %bucle_arc_release.exit
-
-do_free.i:                                        ; preds = %pascal_string_delete.exit7
+do_free.i:                                        ; preds = %pascal_strings_init.exit
   %tidp.i = getelementptr i8, ptr %6, i64 -8
   %tid.i = load i32, ptr %tidp.i, align 4
-  %32 = add i32 %tid.i, -1
-  %33 = icmp ult i32 %32, 63
-  br i1 %33, label %lookup_desc.i, label %skip_dtor.i
+  %8 = add i32 %tid.i, -1
+  %9 = icmp ult i32 %8, 63
+  br i1 %9, label %lookup_desc.i, label %skip_dtor.i
 
 lookup_desc.i:                                    ; preds = %do_free.i
   %idx.i = zext nneg i32 %tid.i to i64
   %slot.i = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i
   %desc.i = load ptr, ptr %slot.i, align 8
-  %34 = icmp eq ptr %desc.i, null
-  br i1 %34, label %skip_dtor.i, label %read_dtor.i
+  %10 = icmp eq ptr %desc.i, null
+  br i1 %10, label %skip_dtor.i, label %read_dtor.i
 
 read_dtor.i:                                      ; preds = %lookup_desc.i
   %dtorp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 16
   %dtor.i = load ptr, ptr %dtorp.i, align 8
-  %35 = icmp eq ptr %dtor.i, null
-  br i1 %35, label %skip_dtor.i, label %call_dtor.i
+  %11 = icmp eq ptr %dtor.i, null
+  br i1 %11, label %skip_dtor.i, label %call_dtor.i
 
 call_dtor.i:                                      ; preds = %read_dtor.i
   tail call void %dtor.i(ptr nonnull %6)
@@ -130,7 +85,83 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   tail call void @free(ptr %hdr.i)
   br label %bucle_arc_release.exit
 
-bucle_arc_release.exit:                           ; preds = %pascal_string_delete.exit7, %skip_dtor.i
+bucle_arc_release.exit:                           ; preds = %pascal_strings_init.exit, %skip_dtor.i
+  %12 = load i64, ptr %6, align 8, !tbaa !14
+  %13 = icmp slt i64 %12, 7
+  br i1 %13, label %pascal_string_delete.exit, label %14
+
+14:                                               ; preds = %bucle_arc_release.exit
+  %15 = add nsw i64 %12, -6
+  %16 = tail call i64 @llvm.umin.i64(i64 %15, i64 6)
+  %17 = sub nuw nsw i64 %12, %16
+  %18 = getelementptr inbounds nuw i8, ptr %6, i64 16
+  %19 = load ptr, ptr %18, align 8, !tbaa !19
+  %20 = getelementptr inbounds nuw i8, ptr %19, i64 6
+  %21 = getelementptr inbounds nuw i8, ptr %20, i64 %16
+  %22 = sub nsw i64 %15, %16
+  tail call void @llvm.memmove.p0.p0.i64(ptr nonnull align 1 %20, ptr nonnull align 1 %21, i64 %22, i1 false)
+  %23 = load ptr, ptr %18, align 8, !tbaa !19
+  %24 = getelementptr inbounds nuw i8, ptr %23, i64 %17
+  store i8 0, ptr %24, align 1, !tbaa !20
+  store i64 %17, ptr %6, align 8, !tbaa !14
+  br label %pascal_string_delete.exit
+
+pascal_string_delete.exit:                        ; preds = %bucle_arc_release.exit, %14
+  %25 = getelementptr inbounds nuw i8, ptr %6, i64 16
+  %26 = load ptr, ptr %25, align 8, !tbaa !19
+  %27 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %26) #16
+  %putchar.i = tail call i32 @putchar(i32 10)
+  %28 = load i64, ptr %6, align 8, !tbaa !14
+  %.not.not = icmp eq i64 %28, -9223372036854775808
+  br i1 %.not.not, label %pascal_string_delete.exit9, label %29
+
+29:                                               ; preds = %pascal_string_delete.exit
+  %30 = add nsw i64 %28, -1
+  %31 = load ptr, ptr %25, align 8, !tbaa !19
+  %32 = getelementptr inbounds i8, ptr %31, i64 %30
+  store i8 0, ptr %32, align 1, !tbaa !20
+  store i64 %30, ptr %6, align 8, !tbaa !14
+  br label %pascal_string_delete.exit9
+
+pascal_string_delete.exit9:                       ; preds = %pascal_string_delete.exit, %29
+  %33 = load ptr, ptr %25, align 8, !tbaa !19
+  %34 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %33) #16
+  %putchar.i10 = tail call i32 @putchar(i32 10)
+  %rc.i12 = load i64, ptr %hdr.i, align 8
+  %rc1.i13 = add i64 %rc.i12, -1
+  store i64 %rc1.i13, ptr %hdr.i, align 8
+  %35 = icmp eq i64 %rc1.i13, 0
+  br i1 %35, label %do_free.i14, label %bucle_arc_release.exit26
+
+do_free.i14:                                      ; preds = %pascal_string_delete.exit9
+  %tidp.i15 = getelementptr i8, ptr %6, i64 -8
+  %tid.i16 = load i32, ptr %tidp.i15, align 4
+  %36 = add i32 %tid.i16, -1
+  %37 = icmp ult i32 %36, 63
+  br i1 %37, label %lookup_desc.i18, label %skip_dtor.i17
+
+lookup_desc.i18:                                  ; preds = %do_free.i14
+  %idx.i19 = zext nneg i32 %tid.i16 to i64
+  %slot.i20 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i19
+  %desc.i21 = load ptr, ptr %slot.i20, align 8
+  %38 = icmp eq ptr %desc.i21, null
+  br i1 %38, label %skip_dtor.i17, label %read_dtor.i22
+
+read_dtor.i22:                                    ; preds = %lookup_desc.i18
+  %dtorp.i23 = getelementptr inbounds nuw i8, ptr %desc.i21, i64 16
+  %dtor.i24 = load ptr, ptr %dtorp.i23, align 8
+  %39 = icmp eq ptr %dtor.i24, null
+  br i1 %39, label %skip_dtor.i17, label %call_dtor.i25
+
+call_dtor.i25:                                    ; preds = %read_dtor.i22
+  tail call void %dtor.i24(ptr nonnull %6)
+  br label %skip_dtor.i17
+
+skip_dtor.i17:                                    ; preds = %call_dtor.i25, %read_dtor.i22, %lookup_desc.i18, %do_free.i14
+  tail call void @free(ptr %hdr.i)
+  br label %bucle_arc_release.exit26
+
+bucle_arc_release.exit26:                         ; preds = %pascal_string_delete.exit9, %skip_dtor.i17
   ret i32 0
 }
 
@@ -406,9 +437,17 @@ pascal_string_alloc.exit:                         ; preds = %24
 declare void @llvm.memcpy.p0.p0.i64(ptr noalias writeonly captures(none), ptr noalias readonly captures(none), i64, i1 immarg) #9
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local i64 @pascal_string_length(ptr noundef readonly captures(none) %0) local_unnamed_addr #10 {
-  %2 = load i64, ptr %0, align 8, !tbaa !14
-  ret i64 %2
+define dso_local i64 @pascal_string_length(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #10 {
+  %2 = icmp eq ptr %0, null
+  br i1 %2, label %5, label %3
+
+3:                                                ; preds = %1
+  %4 = load i64, ptr %0, align 8, !tbaa !14
+  br label %5
+
+5:                                                ; preds = %1, %3
+  %6 = phi i64 [ %4, %3 ], [ 0, %1 ]
+  ret i64 %6
 }
 
 ; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
@@ -418,39 +457,51 @@ declare i64 @llvm.smin.i64(i64, i64) #7
 declare void @llvm.memmove.p0.p0.i64(ptr writeonly captures(none), ptr readonly captures(none), i64, i1 immarg) #9
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(readwrite, inaccessiblemem: none, target_mem0: none, target_mem1: none) uwtable
-define dso_local void @pascal_string_delete(ptr noundef captures(none) %0, i64 noundef %1, i64 noundef %2) local_unnamed_addr #11 {
-  %4 = load i64, ptr %0, align 8, !tbaa !14
-  %5 = add i64 %1, -1
-  %6 = icmp sge i64 %5, %4
-  %7 = icmp slt i64 %2, 1
-  %8 = or i1 %7, %6
-  br i1 %8, label %20, label %9
+define dso_local void @pascal_string_delete(ptr noundef captures(address_is_null) %0, i64 noundef %1, i64 noundef %2) local_unnamed_addr #11 {
+  %4 = icmp eq ptr %0, null
+  br i1 %4, label %22, label %5
 
-9:                                                ; preds = %3
-  %10 = sub i64 %4, %5
-  %11 = tail call i64 @llvm.smin.i64(i64 %2, i64 %10)
-  %12 = sub i64 %4, %11
-  %13 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %14 = load ptr, ptr %13, align 8, !tbaa !19
-  %15 = getelementptr inbounds i8, ptr %14, i64 %5
-  %16 = getelementptr inbounds i8, ptr %15, i64 %11
-  %17 = sub i64 %10, %11
-  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %15, ptr align 1 %16, i64 %17, i1 false)
-  %18 = load ptr, ptr %13, align 8, !tbaa !19
-  %19 = getelementptr inbounds i8, ptr %18, i64 %12
-  store i8 0, ptr %19, align 1, !tbaa !20
-  store i64 %12, ptr %0, align 8, !tbaa !14
-  br label %20
+5:                                                ; preds = %3
+  %6 = load i64, ptr %0, align 8, !tbaa !14
+  %7 = add i64 %1, -1
+  %8 = icmp sge i64 %7, %6
+  %9 = icmp slt i64 %2, 1
+  %10 = or i1 %9, %8
+  br i1 %10, label %22, label %11
 
-20:                                               ; preds = %3, %9
+11:                                               ; preds = %5
+  %12 = sub i64 %6, %7
+  %13 = tail call i64 @llvm.smin.i64(i64 %2, i64 %12)
+  %14 = sub i64 %6, %13
+  %15 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  %16 = load ptr, ptr %15, align 8, !tbaa !19
+  %17 = getelementptr inbounds i8, ptr %16, i64 %7
+  %18 = getelementptr inbounds i8, ptr %17, i64 %13
+  %19 = sub i64 %12, %13
+  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %17, ptr align 1 %18, i64 %19, i1 false)
+  %20 = load ptr, ptr %15, align 8, !tbaa !19
+  %21 = getelementptr inbounds i8, ptr %20, i64 %14
+  store i8 0, ptr %21, align 1, !tbaa !20
+  store i64 %14, ptr %0, align 8, !tbaa !14
+  br label %22
+
+22:                                               ; preds = %11, %5, %3
   ret void
 }
 
 ; Function Attrs: nofree nounwind uwtable
-define dso_local void @write_cstr(ptr noundef readonly captures(none) %0) local_unnamed_addr #12 {
-  %2 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %3 = load ptr, ptr %2, align 8, !tbaa !19
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %3) #16
+define dso_local void @write_cstr(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #12 {
+  %2 = icmp eq ptr %0, null
+  br i1 %2, label %6, label %3
+
+3:                                                ; preds = %1
+  %4 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  %5 = load ptr, ptr %4, align 8, !tbaa !19
+  br label %6
+
+6:                                                ; preds = %1, %3
+  %7 = phi ptr [ %5, %3 ], [ @kPascalEmptyStringData, %1 ]
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %7) #16
   ret void
 }
 

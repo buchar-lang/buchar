@@ -18,7 +18,9 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | Hook | Used by | Purpose |
 | --- | --- | --- |
 | `hook_resolve_set_type_for_decl` | parameter and variable declaration typing | Resolve set type specs when declaration propagation needs their concrete type. |
-| `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific binary operations, then fall back to normal binary operator typing. |
+| `hook_resolve_unary_operator_type` | unary operator typing | Resolve supported operators and diagnose an unsupported operand type. |
+| `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific operations, fall back to normal typing, and diagnose an unsupported operand pair. |
+| `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks. |
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
@@ -42,7 +44,17 @@ This hook handles set operators that need more than a simple builtin operator
 table row. It recognizes set participation for operations such as membership and
 set arithmetic/intersection-style operators, resolves the resulting type, and
 uses the generic binary operator typing implementation when the operation is not
-set-specific.
+set-specific. A failed lookup produces a source-located diagnostic instead of
+leaving an error-typed expression for lowering. The unary hook applies the same
+rule to prefix operators.
+
+## `hook_validate_assignment`
+
+This hook resolves a function-name target to its declared return type, handles
+named routine values, and accepts PASCALLI's structural, string-family,
+integer-family, integer-to-real, and nil-to-pointer assignments. Other pairs
+receive a source-located type-mismatch diagnostic. Fixed-string literal capacity
+validation remains part of this hook.
 
 ## Package Note
 

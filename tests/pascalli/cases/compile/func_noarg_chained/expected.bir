@@ -32,6 +32,7 @@ module bucle-module {
       %9 = load.ptr(%3)
       arc.release(%9)
       store.ptr(%3, %8)
+      arc.release(%7)
       %10 = load.ptr(%3)
       ret.ptr %10
   }

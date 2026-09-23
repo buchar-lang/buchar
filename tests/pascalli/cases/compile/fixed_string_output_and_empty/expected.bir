@@ -27,6 +27,7 @@ module bucle-module {
       %24 = const.cstr "alpha"
       %25 = const.i64 5
       call void @bucle_fixed_string_init_literal(%1, %23, %24, %25)
+      arc.release(%22)
       call void @bucle_fixed_string_print(%1)
       call void @write_newline()
       call void @inspect(%1)

@@ -61,6 +61,12 @@ struct LoweringContext {
   // the collection. Populated by the language for-in lowering.
   std::unordered_set<const ::bucle::sem::Symbol*> borrowedLocals;
 
+  // Value parameters for which the current lowering prologue acquired an ARC
+  // reference. Parameter modes alone cannot answer this: PASCALLI value strings
+  // are owned local copies, while BUCHAR value parameters are borrows. Scope
+  // cleanup releases only entries whose prologue recorded ownership here.
+  std::unordered_set<const ::bucle::sem::Symbol*> ownedValueParams;
+
   // BIR function currently being lowered into.
   ::bucle::bir::Function* currentFn = nullptr;
 

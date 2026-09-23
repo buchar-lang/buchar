@@ -13,6 +13,7 @@ module bucle-module {
       %8 = load.ptr(%1)
       arc.release(%8)
       store.ptr(%1, %7)
+      arc.release(%6)
       %9 = load.ptr(%1)
       %10 = call i64 @pascal_string_length(%9)
       store.i64(%3, %10)

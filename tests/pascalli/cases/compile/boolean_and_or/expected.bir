@@ -30,6 +30,7 @@ module bucle-module {
       %15 = call ptr @pascal_string_from_literal(%13, %14)
       call void @write_cstr(%15)
       call void @write_newline()
+      arc.release(%15)
       br if.merge3
     if.merge3:
       %19 = load.i1(%1)
@@ -44,6 +45,7 @@ module bucle-module {
       %18 = call ptr @pascal_string_from_literal(%16, %17)
       call void @write_cstr(%18)
       call void @write_newline()
+      arc.release(%18)
       br if.merge3
     and.rhs5:
       store.i1(%21, %20)
@@ -57,6 +59,7 @@ module bucle-module {
       %26 = call ptr @pascal_string_from_literal(%24, %25)
       call void @write_cstr(%26)
       call void @write_newline()
+      arc.release(%26)
       br if.merge8
     if.merge8:
       %30 = load.i1(%2)
@@ -71,6 +74,7 @@ module bucle-module {
       %29 = call ptr @pascal_string_from_literal(%27, %28)
       call void @write_cstr(%29)
       call void @write_newline()
+      arc.release(%29)
       br if.merge8
     or.rhs10:
       store.i1(%32, %31)
@@ -84,6 +88,7 @@ module bucle-module {
       %37 = call ptr @pascal_string_from_literal(%35, %36)
       call void @write_cstr(%37)
       call void @write_newline()
+      arc.release(%37)
       br if.merge13
     if.merge13:
       %41 = load.i1(%2)
@@ -98,6 +103,7 @@ module bucle-module {
       %40 = call ptr @pascal_string_from_literal(%38, %39)
       call void @write_cstr(%40)
       call void @write_newline()
+      arc.release(%40)
       br if.merge13
     or.rhs15:
       store.i1(%43, %42)
@@ -111,6 +117,7 @@ module bucle-module {
       %48 = call ptr @pascal_string_from_literal(%46, %47)
       call void @write_cstr(%48)
       call void @write_newline()
+      arc.release(%48)
       br if.merge18
     if.merge18:
       %52 = load.i1(%1)
@@ -125,6 +132,7 @@ module bucle-module {
       %51 = call ptr @pascal_string_from_literal(%49, %50)
       call void @write_cstr(%51)
       call void @write_newline()
+      arc.release(%51)
       br if.merge18
     and.rhs20:
       store.i1(%54, %53)
@@ -148,6 +156,7 @@ module bucle-module {
       %63 = call ptr @pascal_string_from_literal(%61, %62)
       call void @write_cstr(%63)
       call void @write_newline()
+      arc.release(%63)
       br if.merge25
     if.merge25:
       %67 = load.i1(%2)
@@ -162,6 +171,7 @@ module bucle-module {
       %66 = call ptr @pascal_string_from_literal(%64, %65)
       call void @write_cstr(%66)
       call void @write_newline()
+      arc.release(%66)
       br if.merge25
     or.rhs27:
       store.i1(%69, %68)
@@ -185,6 +195,7 @@ module bucle-module {
       %78 = call ptr @pascal_string_from_literal(%76, %77)
       call void @write_cstr(%78)
       call void @write_newline()
+      arc.release(%78)
       br if.merge32
     if.merge32:
       %82 = load.i1(%2)
@@ -199,6 +210,7 @@ module bucle-module {
       %81 = call ptr @pascal_string_from_literal(%79, %80)
       call void @write_cstr(%81)
       call void @write_newline()
+      arc.release(%81)
       br if.merge32
     or.rhs34:
       store.i1(%84, %83)
@@ -232,6 +244,7 @@ module bucle-module {
       %97 = call ptr @pascal_string_from_literal(%95, %96)
       call void @write_cstr(%97)
       call void @write_newline()
+      arc.release(%97)
       br if.merge41
     if.merge41:
       %101 = const.i64 6
@@ -256,6 +269,7 @@ module bucle-module {
       %100 = call ptr @pascal_string_from_literal(%98, %99)
       call void @write_cstr(%100)
       call void @write_newline()
+      arc.release(%100)
       br if.merge41
   }
   func pascal_strings_init(): void {

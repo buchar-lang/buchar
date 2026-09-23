@@ -16,6 +16,7 @@ module bucle-module {
       %3 = call ptr @pascal_string_from_literal(%1, %2)
       call void @write_cstr(%3)
       call void @write_newline()
+      arc.release(%3)
       ret.void
   }
   func pascal_string_from_literal(): ptr {

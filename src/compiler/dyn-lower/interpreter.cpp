@@ -357,7 +357,9 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("argumentsField", "ARGUMENTS"),
       builtinFns,
       pureFns,
-      args.value("preferStringViews", true));
+      args.value("preferStringViews", true),
+      args.value("addressInlineAggregateArgs", false),
+      args.value("arcOwnedResults", false));
     return true;
   }
 

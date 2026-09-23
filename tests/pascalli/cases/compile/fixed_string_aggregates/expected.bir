@@ -17,6 +17,7 @@ module bucle-module {
       %13 = const.cstr "first"
       %14 = const.i64 5
       call void @bucle_fixed_string_init_literal(%11, %12, %13, %14)
+      arc.release(%6)
       %15 = const.i64 1
       %16 = const.i64 1
       %17 = const.i64 1

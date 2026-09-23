@@ -11,6 +11,7 @@ module bucle-module {
       %7 = const.cstr "Alice"
       %8 = const.i64 5
       call void @bucle_fixed_string_init_literal(%5, %6, %7, %8)
+      arc.release(%4)
       %9 = const.cstr "none"
       %10 = const.i64 4
       %11 = call ptr @pascal_string_from_literal(%9, %10)
@@ -19,6 +20,7 @@ module bucle-module {
       %14 = const.cstr "none"
       %15 = const.i64 4
       call void @bucle_fixed_string_init_literal(%12, %13, %14, %15)
+      arc.release(%11)
       %16 = const.i64 30
       %17 = gep.struct.struct record(%1)
       store.i64(%17, %16)
@@ -40,6 +42,7 @@ module bucle-module {
       %27 = const.cstr "Bob"
       %28 = const.i64 3
       call void @bucle_fixed_string_init_literal(%25, %26, %27, %28)
+      arc.release(%24)
       %29 = gep.struct.struct record(%1)
       call void @bucle_fixed_string_print(%29)
       call void @write_newline()

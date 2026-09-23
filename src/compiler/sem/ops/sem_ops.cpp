@@ -1190,7 +1190,8 @@ void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField,
                                        const std::string& argumentItemField,
-                                       bool allowNumericWidening) {
+                                       bool allowNumericWidening,
+                                       bool diagnoseArity) {
   if (!s.currentNode) return;
   // Skip builtin calls — they have no paramModes
   if (s.sem.resolvedCall.count(s.currentNode)) return;
@@ -1200,11 +1201,23 @@ void impl_sem_validate_call_arguments(SemOpState& s,
   auto symIt = s.sem.resolvedSymbol.find(calleeNode);
   if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
   const Type* declType = symIt->second->declaredType;
-  if (!declType || declType->paramModes.empty()) return;
+  if (!declType || (declType->kind != TypeKind::Function &&
+                    declType->kind != TypeKind::Procedure))
+    return;
 
   const auto* argsHead = child_field_node(*s.currentNode, argumentsField);
   const auto argNodes = collect_sequence_items(argsHead, argumentItemField);
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  const std::size_t expectedCount = declType->paramModes.size();
+  if (diagnoseArity && argNodes.size() != expectedCount) {
+    helpers::addDiagnostic(
+        s.sem, s.currentNode,
+        "call to '" + symIt->second->name + "' expects " +
+            std::to_string(expectedCount) + " argument(s), but " +
+            std::to_string(argNodes.size()) + " provided");
+    s.sem.resolvedType[s.currentNode] = errorType;
+    return;
+  }
   // For Function types, params[0] is the return type, so param types start at [1].
   const std::size_t paramTypeOffset =
       (declType->kind == TypeKind::Function) ? std::size_t{1} : std::size_t{0};

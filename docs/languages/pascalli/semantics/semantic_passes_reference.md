@@ -19,7 +19,8 @@
 | `collect-decls` | `PascalliCollectDeclsAST` | Declare symbols into their owning scopes. |
 | `resolve-names` | `PascalliResolveNamesAST` | Bind identifier uses to symbols. |
 | `resolve-builtins` | `PascalliResolveBuiltinsAST` | Bind builtin calls and builtin value identifiers. |
-| `resolve-types` | `PascalliResolveTypesAST` | Resolve types, constants, value categories, calls, and validations. |
+| `resolve-types` | `PascalliResolveTypesAST` | Resolve types, constants, value categories, calls, and operators. |
+| `validate-contracts` | `PascalliValidateContractsAST` | Validate call arguments and assignment compatibility after type resolution. |
 | `wire-uses` | `PascalliResolveNamesAST` | Compatibility alias. |
 
 ## `resolve-uses`
@@ -97,8 +98,8 @@ It only uses builtin binding when no user symbol has already been resolved.
 ## `resolve-types`
 
 This generated AST pass walks children before processing each node. It resolves
-type specs, expression types, declaration types, constants, calls, operators, and
-validations. Important node families include:
+type specs, expression types, declaration types, constants, calls, and
+operators. Important node families include:
 
 * `TypeSpecificationItemASTNode`, array, record, enum, subrange, set, pointer,
   procedure-type, and function-type specs;
@@ -107,12 +108,21 @@ validations. Important node families include:
 * identifiers, array access, field access, set ranges, and set literals;
 * parameter, variable, const, procedure, and function declarations;
 * unary and binary operators;
-* function calls, procedure calls, and assignments.
+* function calls, procedure calls, and assignment value categories.
 
 The pass calls Pascalli hooks for set declaration typing and binary operator
 typing, routine type construction, and forward-declaration handling. It also
 checks that non-forward routine definitions match previous forward declarations.
 
-Pascalli has five JSON semantic passes (`build_scopes`, `collect_decls`,
-`resolve_names`, `resolve_builtins`, and `resolve_types`) plus the handwritten
-`resolve-uses` bridge pass. The bridge is not a sixth JSON pass.
+## `validate-contracts`
+
+This generated postorder pass runs after `resolve-types`. It re-establishes
+function-call result types where required, compares actual and formal argument
+counts before validating individual arguments, and applies PASCALLI assignment
+compatibility. Function-name result assignments are checked against the
+declared return type here, after every routine signature is available.
+
+Pascalli has six JSON semantic passes (`build_scopes`, `collect_decls`,
+`resolve_names`, `resolve_builtins`, `resolve_types`, and
+`validate_contracts`) plus the handwritten `resolve-uses` bridge pass. The
+bridge is not a JSON pass.

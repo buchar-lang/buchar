@@ -1,9 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-Call parameter type does not match function signature!
-i64 42
- ptr  %1 = call ptr @bucle_arc_retain(i64 42)
-Call parameter type does not match function signature!
-i64 42
- ptr  %1 = call ptr @bucle_arc_retain(i64 42)
-IR verification failed.
+<repo>\tests\pascalli\cases\compile\function_return_integer_for_string_error\main.pas:12:20: error: type mismatch: cannot assign 'integer' to 'string'
+  InvalidResult := 42
+-------------------^

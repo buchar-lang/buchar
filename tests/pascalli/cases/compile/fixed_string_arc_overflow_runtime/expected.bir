@@ -21,6 +21,7 @@ module bucle-module {
       %14 = load.ptr(%1)
       arc.release(%14)
       store.ptr(%1, %13)
+      arc.release(%12)
       %15 = load.ptr(%1)
       %16 = const.i64 3
       call void @bucle_fixed_string_from_arc(%3, %16, %15)

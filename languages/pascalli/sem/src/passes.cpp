@@ -442,7 +442,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: unary_operator_type
   if (nmatch(node, "UnaryOperatorASTNode")) {
-      ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(_s, "oper", "OPERAND", "unaryOperatorTyping");
+      hook_resolve_unary_operator_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: binary_operator_type
@@ -455,22 +455,15 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false);
-      hook_validate_fixed_string_call(_s);
   }
   // rule: procedure_call_statement_type
   if (nmatch(node, "ProcedureCallStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type(_s, "void");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false);
-      ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
-      hook_validate_fixed_string_call(_s);
   }
   // rule: assignment_lhs_mutability
   if (nmatch(node, "AssignmentStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "LHS");
-      ::bucle::sem::ops::impl_sem_validate_assignment_types(_s, "LHS", "RHS");
-      hook_validate_fixed_string_assignment(_s);
   }
   return true;
 }
@@ -489,6 +482,50 @@ static bool pascalli_resolve_types_walk(
   for (const auto* c : _ch)
     if (c && !pascalli_resolve_types_walk(*c, sem, childScope)) return false;
   if (!pascalli_resolve_types_process(node, sem, encl)) return false;
+  return true;
+}
+
+static bool pascalli_validate_contracts_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: validate_function_call
+  if (nmatch(node, "FunctionCallASTNode")) {
+      ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
+      ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
+      hook_validate_fixed_string_call(_s);
+  }
+  // rule: validate_procedure_call
+  if (nmatch(node, "ProcedureCallStatementASTNode")) {
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
+      ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
+      hook_validate_fixed_string_call(_s);
+  }
+  // rule: validate_assignment
+  if (nmatch(node, "AssignmentStatementASTNode")) {
+      hook_validate_assignment(_s);
+  }
+  return true;
+}
+
+static bool pascalli_validate_contracts_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_validate_contracts_walk(*c, sem, childScope)) return false;
+  if (!pascalli_validate_contracts_process(node, sem, encl)) return false;
   return true;
 }
 
@@ -567,6 +604,21 @@ public:
   }
 };
 
+class PascalliValidateContractsAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "PascalliValidateContractsAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_validate_contracts_walk(root, sem, nullptr);
+  }
+};
+
 } // namespace
 
 void register_pascalli_semantic_passes() {
@@ -585,6 +637,9 @@ void register_pascalli_semantic_passes() {
   ::bucle::passes::registerAstPassFactory(
     "PascalliResolveTypesAST",
     []() { return std::make_unique<PascalliResolveTypesAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "PascalliValidateContractsAST",
+    []() { return std::make_unique<PascalliValidateContractsAST>(); });
 }
 
 } // namespace bucle::langs::pascalli::sem

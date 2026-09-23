@@ -133,11 +133,15 @@ void impl_sem_set_type_from_callee_return_type(SemOpState& s,
 //   between integer widths); narrowing stays an error. Off by default, so a
 //   language that requires exact numeric types is unaffected. It is a property
 //   of the language's assignability rule, not of any particular language.
+// diagnoseArity: when true, reports a source-located diagnostic when the actual
+//   and formal argument counts differ. Off by default for languages that own a
+//   more specific arity diagnostic in a language hook.
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField,
                                        const std::string& argumentItemField = "ITEM",
-                                       bool allowNumericWidening = false);
+                                       bool allowNumericWidening = false,
+                                       bool diagnoseArity = false);
 
 // lhsField: AST field name of the assignment left-hand-side child.
 // If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.

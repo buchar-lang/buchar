@@ -2453,6 +2453,11 @@
   },
   {
    "owner": "pascalli",
+   "name": "pascal_string_ensure",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
    "name": "pascal_string_eq",
    "sig": "i64(ptr, ptr)"
   },

@@ -1,0 +1,85 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = const.i64 0
+      %3 = sizeof.struct record()
+      memset %1, %2, %3
+      %4 = alloca.ptr()
+      %5 = const.i64 0
+      %6 = sizeof.struct record()
+      memset %4, %5, %6
+      %7 = gep.struct.struct record(%1)
+      %8 = load.ptr(%7)
+      %9 = call i64 @pascal_string_length(%8)
+      call void @write_i64(%9)
+      call void @write_newline()
+      %10 = const.cstr "seed"
+      %11 = const.i64 4
+      %12 = call ptr @pascal_string_from_literal(%10, %11)
+      %13 = gep.struct.struct record(%1)
+      %14 = load.ptr(%13)
+      %15 = const.i64 1
+      %16 = call ptr @pascal_string_ensure(%14)
+      store.ptr(%13, %16)
+      call void @pascal_string_insert(%12, %16, %15)
+      arc.release(%12)
+      %17 = load.struct record(%1)
+      %18 = gep.struct.struct record(%4)
+      %19 = load.ptr(%18)
+      arc.release(%19)
+      %20 = sizeof.struct record()
+      memcpy %4, %1, %20
+      %21 = gep.struct.struct record(%4)
+      %22 = load.ptr(%21)
+      %23 = arc.retain.ptr(%22)
+      %24 = gep.struct.struct record(%1)
+      %25 = load.ptr(%24)
+      %26 = const.cstr "-changed"
+      %27 = const.i64 8
+      %28 = call ptr @pascal_string_from_literal(%26, %27)
+      %29 = call ptr @pascal_string_concat(%25, %28)
+      %30 = gep.struct.struct record(%1)
+      %31 = arc.retain.ptr(%29)
+      %32 = load.ptr(%30)
+      arc.release(%32)
+      store.ptr(%30, %31)
+      arc.release(%29)
+      arc.release(%28)
+      %33 = gep.struct.struct record(%1)
+      %34 = load.ptr(%33)
+      call void @write_cstr(%34)
+      call void @write_newline()
+      %35 = gep.struct.struct record(%4)
+      %36 = load.ptr(%35)
+      call void @write_cstr(%36)
+      call void @write_newline()
+      %37 = gep.struct.struct record(%4)
+      %38 = load.ptr(%37)
+      arc.release(%38)
+      %39 = gep.struct.struct record(%1)
+      %40 = load.ptr(%39)
+      arc.release(%40)
+      %41 = const.i64 0
+      ret.i32 %41
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_length(): i64 {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_ensure(): ptr {
+  }
+  func pascal_string_insert(): void {
+  }
+  func pascal_string_concat(): ptr {
+  }
+  func write_cstr(): void {
+  }
+}
