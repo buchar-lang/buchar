@@ -3,7 +3,7 @@
 
 # BUCHAR/7-14 - plotting computed data
 
-**Commit:** pending (2026-09-23)
+**Commit:** `2400efe5` (2026-09-23)
 
 Added `io/plot/svg.bu` and `io/plot/listplot.bu` to the BUCHAR standard library:
 a `ListPlot` equivalent that turns data a program already holds into an SVG
