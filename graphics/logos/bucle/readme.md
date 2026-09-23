@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: LicenseRef-BUCHAR-marks -->
+
 # BUCLE logo masters
 
 Hand-made vector artwork. Icons and web images are generated from it by

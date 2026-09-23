@@ -1247,3 +1247,109 @@ obligations are written, `providers/superlu/licenses/` already reasons about
 MC64, and an external provider is a DLL loaded at run time rather than a part
 of any program this compiler emits. `BUCHAR/INSTALL-1` makes the call with
 that in hand.
+
+### DG-LICENCE-H - the contribution regime
+
+Resolved (2026-09-23): **a contributor licence agreement, in an individual and
+a corporate form, carrying a written undertaking that every contribution stays
+available under an OSI-approved licence.** Issues, questions and design
+discussion need no agreement of any kind; code does.
+
+The gate is usually presented as a choice between three instruments, and that
+framing hides where the decision actually lies. Apache-2.0 section 5 already
+makes a submitted contribution inbound-equal-to-outbound, with the section 3
+patent grant, and it needs no signature. So the question was never how to
+obtain an inbound licence - the tree has had one since L4 - but what to add on
+top of it, and there are only two candidates. A **DCO** adds an attestation
+that the contributor had the right to give what they gave. A **CLA** adds
+rights the outbound licence does not carry, of which exactly one matters: the
+right to sublicense, and therefore to offer the same code commercially.
+
+**The trigger is the commercial licence, and it is the only thing that could
+have forced a CLA.** Every other line in the concept document's sections 2.6, 3
+and 4 survives a DCO untouched: Apache-2.0 permits proprietary derivative
+works, so professional tooling, premium numerical libraries and a hosted
+service may all contain contributed code without any agreement beyond the
+repository licence. What a permissive inbound licence cannot do is let this
+project *sell* a licence over someone else's contribution, because selling a
+licence requires the right to sublicense it. The maintainer holds the
+dual-licensing option open as a plan rather than as a listed alternative, and
+that settles it. The instrument cannot be retrofitted: a contribution merged
+without it is a permanent hole in whatever commercial offering is built later,
+repairable only by tracing its author, which succeeds while there are five
+contributors and fails at fifty.
+
+**The friction argument does not apply to the contributions this project
+wants.** The standard case against a CLA is the drive-by fix abandoned at the
+signature page, and it is a real effect. It is also an argument about a
+contribution this repository is not seeking: a single-maintainer compiler with
+a phase-gated process, a parity harness and 1,180 BUCHAR cases pays the same
+review cost for three words as for three hundred lines, and a typo is better
+reported as an issue, where the fix still lands and neither side pays for it.
+For the substantial contribution the project does want - a standard-library
+module, a numerical kernel, a platform port - a signature is an ordinary
+professional step that its author will not notice. The effect the objection
+describes is therefore a filter here rather than a loss, and it filters in the
+direction the project wants.
+
+**The strongest argument for the CLA has nothing to do with relicensing.**
+Czech law places the exercise of economic rights in an employee work with the
+employer and extends that regime to computer programs, which is the same rule
+that binds the maintainer's own position under `DG-LICENCE-A`'s fourth rider.
+Applied to contributors it means an employed engineer or academic may grant a
+licence they do not hold, in good faith, and the project discovers it only when
+the employer appears. A DCO obtains that person's *certification* that they had
+the right, which improves the evidentiary position and cannot make a void grant
+good. A corporate CLA obtains the grant from the party that actually holds the
+rights. With a European and largely employed contributor population in
+prospect, that is the difference between a document from the rightsholder and a
+statement from someone who believed they were one - and it is why the corporate
+form, not the individual one, is the one this decision is really about.
+
+**The undertaking in clause 6 is what makes the instrument honest**, and it was
+the condition on adopting it. A CLA with no explanation is read against Elastic,
+MongoDB and HashiCorp, and the reader supplies the motive; silence is what
+creates the suspicion, not the agreement. The clause reserves what this project
+actually wants - "the Project may additionally offer the same material under
+separate commercial terms" - while making it a breach of the project's own
+agreement to do what those three did, because SSPL, the Elastic License and BSL
+1.1 are none of them OSI-approved. Accepting a constraint in the same document
+that grants the rights is a stronger answer than asking to be trusted, and it
+costs nothing that was wanted. Its limit is stated in `CONTRIBUTING.md` rather
+than glossed: it does not promise Apache-2.0 in perpetuity, only an
+OSI-approved licence, so a later move to AGPL-3.0 remains open and would be
+felt as a tightening by some users. Published versions stay under the licence
+they were published with, because those grants are irrevocable.
+
+Rejected: **the DCO.** It is the better instrument for a project seeking wide
+casual contribution and no commercial licence, which describes neither half of
+this one, and its attestation does not reach the employee-work case that the
+corporate form answers. Its per-commit record is genuinely attractive against
+this repository's other provenance machinery - the `# Derivation:` rule, the
+`ALLOWED_CRT` allowlist, notices verified against artefacts - and clause 5 of
+the individual form carries the same representations into the agreement, which
+is where they now live. The `Signed-off-by` trailer stays welcome as a habit
+and carries no rights.
+
+Rejected: **direct contribution under Apache-2.0 section 5 alone.** It is what
+the tree already had, and it leaves nothing on the record saying the
+contributor was entitled to contribute - the question a diligence review asks
+fourth and the one an employer's counsel asks first.
+
+Rejected: **a relicensing sentence in `CONTRIBUTING.md` without a signed
+agreement.** A CLA in substance with no signature: contributors read it as one
+and object, while its formation by the act of opening a pull request is exactly
+the question not worth testing. Rejected: **copyright assignment.** Continental
+systems do not treat authorship as transferable the way a US-style assignment
+assumes, moral rights are not assignable, and the licence form obtains
+everything this project needs. Rejected: **a CLA above a size threshold.** It
+makes a judgement call in the middle of every review and leaves a tree in which
+some files are sublicensable and some are not, which is the state the
+instrument exists to prevent.
+
+The GitLab split - a DCO on the open tree and a CLA on the proprietary one -
+was considered and is the one hybrid with a serious precedent. It is not
+adopted, because it answers the relicensing question for a proprietary
+repository that does not exist yet while leaving the open tree unsublicensable,
+which is the half the commercial plan needs. Nothing about this decision
+prevents it later for a separate product repository.

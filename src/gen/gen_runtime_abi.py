@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Generate the runtime ABI headers from the `*_abi.json` descriptions.
 
 BUCLE/RUNTIME-0, resolving DG-RT-C (the description generates both consumers)

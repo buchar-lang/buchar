@@ -1,0 +1,258 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Contributing
+
+Thank you for reading this before writing code. This page says what the project
+wants, what it does not want yet, and what it asks of anyone whose work it
+takes in.
+
+Two things are true at once and the rest of this page follows from them.
+
+**Everything here is open source and stays open source.** Apache-2.0 with the
+LLVM Exception, irrevocably, for every version already published. You may use
+it, fork it, build a business on it, and never speak to anyone about it.
+[`LICENSE`](LICENSE) and [`COPYRIGHT`](COPYRIGHT) are the whole of it.
+
+**Code contributions need a signed agreement first.** Not because the project
+distrusts anyone, and not as a step towards closing the source - the agreement
+itself forbids that, in the section quoted below. The reasons are stated in
+full in [Why an agreement](#why-an-agreement), because a requirement whose
+reason is withheld is one people are right to be suspicious of.
+
+## What is welcome right now, with no paperwork at all
+
+All of this is genuinely wanted, and none of it requires you to sign anything:
+
+- **Bug reports.** A program that fails to compile, compiles wrongly, crashes,
+  leaks, or produces a number you can show is wrong. These are the most
+  valuable thing an outside reader can send.
+- **A program that broke something.** The smallest source file that reproduces
+  it is worth more than a description of it.
+- **Questions about the language**, including "why does it work this way" and
+  "I expected X". Several diagnostics exist because somebody expected X.
+- **Discussion of design**: dimensional analysis, the symbolic engine, the
+  numerics, what a scientific language should do that this one does not.
+- **Reports that the documentation is wrong**, misleading, or missing the thing
+  you came for.
+- **Benchmarks and real programs**, especially ones from a field the author has
+  not worked in.
+
+Open an issue. There is no template to satisfy and no agreement to sign,
+because none of that is a contribution of copyrightable material to the
+project - it is a report about it.
+
+## What code contributions the project is looking for
+
+Honestly: few, and substantial.
+
+This is a single-maintainer compiler with a phase-gated development process,
+a full parity harness, and roughly 1,180 BUCHAR test cases that all have to
+keep passing. Reviewing a change to it is expensive, and the cost does not
+scale down with the size of the change. So:
+
+- **A substantial, self-contained piece of work** - a standard-library module,
+  a numerical kernel, an editor integration, a platform port, a documented and
+  tested language feature - is welcome, and worth discussing in an issue
+  *before* you write it, so that neither of us discovers a conflict at review
+  time.
+- **A single-line typo fix is better sent as an issue.** Point at the line and
+  say what it should read. That is faster for you than signing an agreement and
+  faster for the maintainer than reviewing a pull request, and the fix lands
+  either way.
+- **Wide mechanical changes are not accepted**: reformatting, renaming,
+  rearranging, or "modernising" code that works. The repository's own policy
+  forbids them internally too.
+
+If you are unsure whether something is wanted, ask in an issue first. An
+unwanted pull request is a waste of your evening, and the maintainer would
+rather spend a paragraph than let you spend a weekend.
+
+## Why an agreement
+
+Two reasons, and the second is the one that usually goes unsaid elsewhere.
+
+### 1. Because of who may actually own your code
+
+This is the reason that applies to most contributors and is almost never
+noticed by them.
+
+Under Czech law - and under comparable rules across much of Europe - the
+economic rights in a work created in the performance of employment duties are
+exercised by the **employer**, not by the employee who wrote it. The rule
+extends expressly to computer programs. So an engineer or an academic who
+writes a numerical routine on a Tuesday afternoon may sincerely believe the
+code is theirs to give, and be wrong about it, through no fault of their own.
+
+If that happens, the licence they granted was a licence they did not hold, and
+the project has to remove the code and everything derived from it. In a
+compiler, "everything derived from it" is rarely a small area.
+
+The maintainer is settling exactly the same question about his own work with
+his own employer, in writing, before publication. Asking contributors for the
+same clarity is not a double standard - it is the same standard, and it is why
+the corporate form of the agreement exists and matters more than the individual
+one.
+
+### 2. Because the project sells commercial licences alongside the open one
+
+The compiler is free and will remain free. The work on it is funded, in part,
+by offering the same code under separate commercial terms to organisations that
+cannot or will not accept the open licence, and by professional tooling and
+services built around it.
+
+Selling a licence to a piece of code requires the right to sublicense that
+code. The open licence does not give the project that right over *your*
+contribution; only an agreement with you does. This is stated here, up front,
+rather than discovered later.
+
+### What the agreement promises you in return
+
+The agreement is not one-directional. It carries this undertaking, and the
+undertaking is the reason it can be signed without worrying about what happens
+in five years:
+
+> The project undertakes that every contribution accepted under this agreement
+> will remain available to the public under an OSI-approved open-source
+> licence, in perpetuity. The project may additionally offer the same code
+> under separate commercial terms.
+
+Read plainly, that means:
+
+- The project **may** sell commercial licences over your code. That is the
+  point of the agreement and it is said openly.
+- The project **may not** take the code source-available or proprietary. Doing
+  what several well-known projects did - moving to a licence that is not
+  OSI-approved - would breach this undertaking.
+- It does **not** promise the licence will always be Apache-2.0 specifically. A
+  future move to another OSI-approved licence is possible. Every version
+  already published stays under the licence it was published with, permanently,
+  because those grants are irrevocable.
+- You keep your copyright. You may use your own contribution anywhere else,
+  under any terms you like, forever. You are granting a licence, not giving
+  anything away.
+
+### The two forms
+
+- **[Individual agreement](docs/legal/cla-individual.md)** - if you are
+  contributing on your own behalf and no employer has a claim on the work.
+- **[Corporate agreement](docs/legal/cla-corporate.md)** - signed by someone
+  authorised to bind your employer, if the work was done in the course of your
+  employment, on your employer's equipment, or in your employer's field of
+  business. If you are unsure which applies, it is the corporate one.
+
+Sign once; it covers everything you contribute afterwards. The procedure is at
+the top of each document.
+
+**Both documents are drafts pending review by a qualified lawyer.** They are
+published in this state deliberately, so that the terms are visible and can be
+argued with before anybody signs one, rather than appearing fully formed on the
+day the project needs them.
+
+## AI-assisted contributions
+
+They are permitted, and the project would be in a poor position to say
+otherwise - [`AI_USAGE.md`](AI_USAGE.md) records that its own code was written
+with AI assistance throughout, and [`PROVENANCE.md`](PROVENANCE.md) explains
+what that does and does not mean.
+
+What is required is that a human takes responsibility. By submitting a
+contribution you represent that:
+
+1. you have the right to submit it, including any AI-assisted portions;
+2. you have read and understood it, and can explain what it does and why;
+3. it does not knowingly include third-party code under an incompatible
+   licence, and you did not prompt a system to reproduce such code;
+4. any third-party material that requires attribution is disclosed in the
+   contribution itself.
+
+Point 2 is not a formality. A pull request whose author cannot answer a
+question about their own patch will not be merged, whatever wrote it.
+
+## The practical part
+
+### Building
+
+See [the build guide](docs/howto/build_buchar.md). In short, the project
+targets native Windows on x64 through the LLVM-MinGW UCRT toolchain, which is
+the one supported configuration, and there are exactly two presets:
+
+```powershell
+cmake --preset llvm-mingw-release-stable
+cmake --build --preset build-llvm-mingw-release-stable
+```
+
+`llvm-mingw-release-stable` builds from the submitted sources and needs nothing
+generated. `llvm-mingw-release-dev` builds from regenerated sources and is what
+you need if your change touches a language description. There is no debug
+preset.
+
+### Before you open a pull request
+
+Run the narrowest thing your change can break, then broaden:
+
+```powershell
+python tests/harness/test.py run buchar compile --strategy parity --jobs auto --build dev
+python tests/docs/check_license_headers.py
+```
+
+A change that touches shared infrastructure runs all six language suites -
+`buchar`, `pascalli` and `bubas`, each with a `frontend` and a `compile` suite -
+and the checkers under `tests/runtime/` and `tests/docs/`. Say in the pull
+request which of them you ran and what they said, including anything that
+failed.
+
+Two rules the project applies to itself and will apply to your patch:
+
+- **A new or changed case passes parity before its golden is accepted.** Both
+  compilation modes must agree. Golden files are written through
+  `python tests/harness/test.py update`, never by hand.
+- **A failing test is never weakened to make it pass.** If a test has to change,
+  the pull request says why in words.
+
+### What a good pull request looks like
+
+- One coherent change. Not a feature plus a cleanup plus a rename.
+- Every new file carries its two SPDX tags;
+  `python tests/docs/check_license_headers.py` tells you if it does not.
+- Implementation, tests, and documentation move together. A language feature
+  without a test case and a line in its guide is not finished.
+- The commit message says what changed and why, in prose.
+- Your `Signed-off-by:` line is welcome but not required; the agreement, not
+  the trailer, is what carries the rights here.
+
+### How the repository is run
+
+Worth knowing, because it is unusual and it explains the review latency:
+
+- Work happens in named **phases**, each on its own branch, each with a written
+  specification and a dated log under
+  [`docs/references/development/logs/`](docs/references/development/logs/).
+- **Architectural decisions are written down before they are implemented**, as
+  decision gates with the options and the reasoning, in
+  [`docs/visions.md`](docs/visions.md). If your change makes an architectural
+  choice, expect to be asked to write one - or to be asked to wait while the
+  maintainer does.
+- **Every git operation that writes refs, history or remotes is the
+  maintainer's.** Branches, merges, tags and pushes are not delegated, to
+  humans or to tools. Your pull request will be merged by hand.
+
+## Security
+
+If you believe you have found a vulnerability, please do not open a public
+issue. Report it privately to the maintainer, and allow reasonable time for a
+fix before disclosing it.
+
+## Conduct
+
+Be accurate, be direct, and assume the other person is trying to get it right.
+Disagreement about a technical matter is the point of the exercise. Anything
+that would make a colleague reluctant to post a question is out of place here.
+
+## The short version
+
+| You want to | You need |
+| --- | --- |
+| Report a bug, ask a question, argue about design | nothing |
+| Point out a typo or a documentation error | nothing - an issue is ideal |
+| Contribute code, tests, documentation or a language description | a signed agreement, and an issue first |

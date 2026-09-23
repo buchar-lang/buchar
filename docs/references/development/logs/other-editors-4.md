@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # OTHER/EDITORS-4 - refresh editor-package identity and BGSYN artwork
 
 **Commit:** `4abe400a` (2026-09-21)

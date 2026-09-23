@@ -110,14 +110,21 @@ Three conventions are deliberate:
 
   Some files carry no tag, and a directory statement covers them instead. JSON
   has no comment syntax, so the canonical language inputs, the manifests and
-  the editor configuration are covered by this document. A test case source
-  carries no tag either: the expected-output goldens pin the line and column
-  of every diagnostic, so a header prepended to a case would move every one of
-  them, and tests/LICENSE covers the case corpus. Binary artefacts - icons,
-  images, fixtures that are a byte-exact contract - are covered by the
-  statement in their directory. So is the agent safety configuration under
-  .claude/, which this repository's own policy forbids editing for any reason
-  but an explicit request.
+  the editor configuration are covered by this document. Under tests/ it is the
+  expected output rather than the case that goes untagged: a golden, a marker
+  that selects a case's expectations, and a data file a case reads while it
+  runs are each a byte-exact contract, and a header prepended to one would
+  change the thing being compared. The case source itself carries the tags,
+  inside the banner it already had, and tests/LICENSE covers the corpus either
+  way. Binary artefacts - icons, images, the editor tokenizer fixtures - are
+  covered by the statement in their directory. So is the agent safety
+  configuration under .claude/, which this repository's own policy forbids
+  editing for any reason but an explicit request.
+
+  tests/docs/check_license_headers.py enforces all of the above. It holds the
+  exempt categories as an allowlist with a reason on each, so a file kind
+  nobody has classified fails the check rather than passing under a rule
+  written for something else.
 
 
 What is not open

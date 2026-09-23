@@ -116,6 +116,8 @@ other two are how the chassis is kept general.
 ### Legal
 
 * [`legal/compiler-output.md`](./legal/compiler-output.md) — what a compiled program contains, and the one obligation it carries
+* [`legal/cla-individual.md`](./legal/cla-individual.md) — the individual contributor licence agreement (draft)
+* [`legal/cla-corporate.md`](./legal/cla-corporate.md) — the corporate contributor licence agreement (draft), and why it is the one that matters
 
 ### Graphics
 
