@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+Logical operators only work with integral types!
+  %1 = and double 1.500000e+00, 2.500000e+00
+Logical operators only work with integral types!
+  %1 = and double 1.500000e+00, 2.500000e+00
+IR verification failed.

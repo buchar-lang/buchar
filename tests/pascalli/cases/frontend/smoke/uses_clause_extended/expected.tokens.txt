@@ -1,0 +1,21 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/uses_clause_extended/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="UsesClauseExtended"
+   1:   9: 27  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_USES)  lexeme="uses"
+   1:  10:  6  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="mathutil"
+   1:  10: 14  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  12:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="writeln"
+   1:  12: 10  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  12: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Scale"
+   1:  12: 16  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  12: 17  Number      id=<id> (TK_NUMBER)  lexeme="4"
+   1:  12: 18  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  12: 19  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  13:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  13:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  13:  4  EOF         id=<id> (TK_EOF)

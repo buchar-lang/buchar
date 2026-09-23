@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\unit_top_level_statement_error\main.pas:12:3: error: Unexpected token. Expected <unit_sequence>, got 'writeln'. While matching rule: start.
+  writeln('hi')
+--^~~~~~~
+  got token: id=10, lexeme='writeln'
+Failed to parse: <repo>\tests\pascalli\cases\compile\unit_top_level_statement_error\main.pas

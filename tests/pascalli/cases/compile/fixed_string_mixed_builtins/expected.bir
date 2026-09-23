@@ -1,0 +1,206 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = gep.struct.struct fixed_string[16](%1)
+      %3 = const.i64 0
+      store.i32(%2, %3)
+      %4 = gep.struct.struct fixed_string[16](%1)
+      %5 = const.i64 0
+      %6 = gep.array.array %4, %5
+      %7 = const.i64 0
+      store.i8(%6, %7)
+      %8 = alloca.ptr()
+      %9 = ptr.null.ptr()
+      store.ptr(%8, %9)
+      %10 = alloca.ptr()
+      %11 = gep.struct.struct fixed_string[4](%10)
+      %12 = const.i64 0
+      store.i32(%11, %12)
+      %13 = gep.struct.struct fixed_string[4](%10)
+      %14 = const.i64 0
+      %15 = gep.array.array %13, %14
+      %16 = const.i64 0
+      store.i8(%15, %16)
+      %17 = const.cstr "hello"
+      %18 = const.i64 5
+      %19 = call ptr @pascal_string_from_literal(%17, %18)
+      %20 = const.i64 16
+      %21 = const.cstr "hello"
+      %22 = const.i64 5
+      call void @bucle_fixed_string_init_literal(%1, %20, %21, %22)
+      %23 = const.cstr "hello"
+      %24 = const.i64 5
+      %25 = call ptr @pascal_string_from_literal(%23, %24)
+      %26 = arc.retain.ptr(%25)
+      %27 = load.ptr(%8)
+      arc.release(%27)
+      store.ptr(%8, %26)
+      %28 = load.ptr(%8)
+      %29 = call ptr @bucle_fixed_string_data(%1)
+      %30 = call i64 @bucle_fixed_string_length(%1)
+      %31 = call ptr @bucle_string_arc_data(%28)
+      %32 = call i64 @bucle_string_arc_length(%28)
+      %33 = call i64 @bucle_string_view_equal(%29, %30, %31, %32)
+      %34 = const.i64 0
+      %35 = icmp.ne.i1 %33, %34
+      call void @write_bool(%35)
+      call void @write_newline()
+      %36 = load.ptr(%8)
+      %37 = call ptr @bucle_string_arc_data(%36)
+      %38 = call i64 @bucle_string_arc_length(%36)
+      %39 = call ptr @bucle_fixed_string_data(%1)
+      %40 = call i64 @bucle_fixed_string_length(%1)
+      %41 = call i64 @bucle_string_view_equal(%37, %38, %39, %40)
+      %42 = const.i64 0
+      %43 = icmp.ne.i1 %41, %42
+      call void @write_bool(%43)
+      call void @write_newline()
+      %44 = const.cstr "hello"
+      %45 = const.i64 5
+      %46 = call ptr @pascal_string_from_literal(%44, %45)
+      %47 = call ptr @bucle_fixed_string_data(%1)
+      %48 = call i64 @bucle_fixed_string_length(%1)
+      %49 = call ptr @bucle_string_arc_data(%46)
+      %50 = call i64 @bucle_string_arc_length(%46)
+      %51 = call i64 @bucle_string_view_equal(%47, %48, %49, %50)
+      %52 = const.i64 0
+      %53 = icmp.ne.i1 %51, %52
+      call void @write_bool(%53)
+      call void @write_newline()
+      %54 = const.cstr "hello"
+      %55 = const.i64 5
+      %56 = call ptr @pascal_string_from_literal(%54, %55)
+      %57 = call ptr @bucle_string_arc_data(%56)
+      %58 = call i64 @bucle_string_arc_length(%56)
+      %59 = call ptr @bucle_fixed_string_data(%1)
+      %60 = call i64 @bucle_fixed_string_length(%1)
+      %61 = call i64 @bucle_string_view_equal(%57, %58, %59, %60)
+      %62 = const.i64 0
+      %63 = icmp.ne.i1 %61, %62
+      call void @write_bool(%63)
+      call void @write_newline()
+      %64 = load.ptr(%8)
+      %65 = call ptr @bucle_fixed_string_data(%1)
+      %66 = call i64 @bucle_fixed_string_length(%1)
+      %67 = call ptr @bucle_string_arc_data(%64)
+      %68 = call i64 @bucle_string_arc_length(%64)
+      %69 = call i64 @bucle_string_view_equal(%65, %66, %67, %68)
+      %70 = const.i64 0
+      %71 = icmp.eq.i1 %69, %70
+      call void @write_bool(%71)
+      call void @write_newline()
+      %72 = const.cstr "world"
+      %73 = const.i64 5
+      %74 = call ptr @pascal_string_from_literal(%72, %73)
+      %75 = call ptr @bucle_fixed_string_data(%1)
+      %76 = call i64 @bucle_fixed_string_length(%1)
+      %77 = call ptr @bucle_string_arc_data(%74)
+      %78 = call i64 @bucle_string_arc_length(%74)
+      %79 = call i64 @bucle_string_view_equal(%75, %76, %77, %78)
+      %80 = const.i64 0
+      %81 = icmp.eq.i1 %79, %80
+      call void @write_bool(%81)
+      call void @write_newline()
+      %82 = const.cstr "say hello now"
+      %83 = const.i64 13
+      %84 = call ptr @pascal_string_from_literal(%82, %83)
+      %85 = call ptr @bucle_fixed_string_data(%1)
+      %86 = call i64 @bucle_fixed_string_length(%1)
+      %87 = call ptr @bucle_string_arc_data(%84)
+      %88 = call i64 @bucle_string_arc_length(%84)
+      %89 = call i64 @bucle_string_view_pos(%85, %86, %87, %88)
+      call void @write_i64(%89)
+      call void @write_newline()
+      %90 = const.cstr "ell"
+      %91 = const.i64 3
+      %92 = call ptr @pascal_string_from_literal(%90, %91)
+      %93 = call ptr @bucle_string_arc_data(%92)
+      %94 = call i64 @bucle_string_arc_length(%92)
+      %95 = call ptr @bucle_fixed_string_data(%1)
+      %96 = call i64 @bucle_fixed_string_length(%1)
+      %97 = call i64 @bucle_string_view_pos(%93, %94, %95, %96)
+      call void @write_i64(%97)
+      call void @write_newline()
+      %98 = load.ptr(%8)
+      %99 = call ptr @bucle_fixed_string_data(%1)
+      %100 = call i64 @bucle_fixed_string_length(%1)
+      %101 = call ptr @bucle_string_arc_data(%98)
+      %102 = call i64 @bucle_string_arc_length(%98)
+      %103 = call i64 @bucle_string_view_pos(%99, %100, %101, %102)
+      call void @write_i64(%103)
+      call void @write_newline()
+      %104 = load.ptr(%8)
+      %105 = call ptr @bucle_fixed_string_data(%1)
+      %106 = call i64 @bucle_fixed_string_length(%1)
+      %107 = call ptr @bucle_string_arc_data(%104)
+      %108 = call i64 @bucle_string_arc_length(%104)
+      %109 = call ptr @bucle_string_view_concat(%105, %106, %107, %108)
+      call void @write_cstr(%109)
+      call void @write_newline()
+      %110 = load.ptr(%8)
+      %111 = call ptr @bucle_string_arc_data(%110)
+      %112 = call i64 @bucle_string_arc_length(%110)
+      %113 = call ptr @bucle_fixed_string_data(%1)
+      %114 = call i64 @bucle_fixed_string_length(%1)
+      %115 = call ptr @bucle_string_view_concat(%111, %112, %113, %114)
+      call void @write_cstr(%115)
+      call void @write_newline()
+      %116 = call ptr @bucle_fixed_string_data(%10)
+      %117 = call i64 @bucle_fixed_string_length(%10)
+      call void @write_i64(%117)
+      call void @write_newline()
+      %118 = const.cstr ""
+      %119 = const.i64 0
+      %120 = call ptr @pascal_string_from_literal(%118, %119)
+      %121 = call ptr @bucle_fixed_string_data(%10)
+      %122 = call i64 @bucle_fixed_string_length(%10)
+      %123 = call ptr @bucle_string_arc_data(%120)
+      %124 = call i64 @bucle_string_arc_length(%120)
+      %125 = call i64 @bucle_string_view_equal(%121, %122, %123, %124)
+      %126 = const.i64 0
+      %127 = icmp.ne.i1 %125, %126
+      call void @write_bool(%127)
+      call void @write_newline()
+      %128 = call ptr @bucle_fixed_string_data(%10)
+      %129 = call i64 @bucle_fixed_string_length(%10)
+      %130 = call ptr @bucle_fixed_string_data(%1)
+      %131 = call i64 @bucle_fixed_string_length(%1)
+      %132 = call ptr @bucle_string_view_concat(%128, %129, %130, %131)
+      call void @write_cstr(%132)
+      call void @write_newline()
+      %133 = load.ptr(%8)
+      arc.release(%133)
+      %134 = const.i64 0
+      ret.i32 %134
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func bucle_fixed_string_init_literal(): void {
+  }
+  func bucle_fixed_string_data(): ptr {
+  }
+  func bucle_fixed_string_length(): i64 {
+  }
+  func bucle_string_arc_data(): ptr {
+  }
+  func bucle_string_arc_length(): i64 {
+  }
+  func bucle_string_view_equal(): i64 {
+  }
+  func write_bool(): void {
+  }
+  func write_newline(): void {
+  }
+  func bucle_string_view_pos(): i64 {
+  }
+  func write_i64(): void {
+  }
+  func bucle_string_view_concat(): ptr {
+  }
+  func write_cstr(): void {
+  }
+}

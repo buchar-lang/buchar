@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/fixed_string_alias_extended/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=FixedStringAliasExtended, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_VAR)
+|  |- item: pascalli::TypeAliasDeclarationBlockASTNode(TOK_TYPE)
+|  |  +- aliases: pascalli::SequenceItemASTNode(TOK_VAR)
+|  |     +- item: pascalli::TypeAliasDeclarationItemASTNode(TOK_ASSIGN)
+|  |        |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=Name, role=type_name_declaration)
+|  |        +- type: pascalli::FixedStringTypeASTNode(TOK_STRING)
+|  |           +- capacity: pascalli::NumberASTNode(TK_NUMBER, value=32, text=32)
+|  +- next: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|     +- item: pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+|        +- variables: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|           +- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|              |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|              |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=variable_declaration)
+|              +- type: pascalli::TypeSpecificationItemASTNode(TK_IDENTIFIER, tname=Name)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=variable_assignment_lhs)
+         +- rhs: pascalli::StringASTNode(TK_STRING, text=alpha)

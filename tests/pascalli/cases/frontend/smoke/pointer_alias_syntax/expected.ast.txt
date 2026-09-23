@@ -1,0 +1,31 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/pointer_alias_syntax/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=PointerAliasSyntax, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|  +- item: pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+|     +- variables: pascalli::SequenceItemASTNode(TK_IDENTIFIER)
+|        |- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|        |  |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|        |  |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=variable_declaration)
+|        |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|        +- next: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|           +- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|              |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|              |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=hook, role=variable_declaration)
+|              +- type: pascalli::PointerTypeASTNode(TOK_SEMI)
+|                 +- element_type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_SEMI)
+      |- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+      |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=hook, role=variable_assignment_lhs)
+      |  +- rhs: pascalli::AddressOfASTNode(TOK_SEMI)
+      |     +- variable: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=)
+      +- next: pascalli::SequenceItemASTNode(TOK_END)
+         +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+            |- lhs: pascalli::DereferenceASTNode(TOK_CARET, role=deref_lhs)
+            |  +- pointer: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=hook, role=pointer_base)
+            +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=10, text=10)

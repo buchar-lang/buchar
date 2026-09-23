@@ -1,0 +1,10 @@
+Q7
+a
+b
+c
+true
+false
+b
+true
+false
+queen

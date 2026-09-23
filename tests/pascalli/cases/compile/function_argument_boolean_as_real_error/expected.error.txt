@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\function_argument_boolean_as_real_error\main.pas:15:23: error: argument 1 type mismatch: 'boolean' cannot be passed as 'real'
+  writeln(ExpectsReal(true))
+----------------------^

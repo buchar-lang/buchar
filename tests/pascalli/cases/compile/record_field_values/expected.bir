@@ -1,0 +1,29 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = const.f64 1
+      %3 = gep.struct.struct record(%1)
+      store.f64(%3, %2)
+      %4 = const.f64 2
+      %5 = gep.struct.struct record(%1)
+      store.f64(%5, %4)
+      %6 = gep.struct.struct record(%1)
+      %7 = load.f64(%6)
+      call void @write_f64(%7)
+      call void @write_newline()
+      %8 = gep.struct.struct record(%1)
+      %9 = load.f64(%8)
+      call void @write_f64(%9)
+      call void @write_newline()
+      %10 = const.i64 0
+      ret.i32 %10
+  }
+  func pascal_strings_init(): void {
+  }
+  func write_f64(): void {
+  }
+  func write_newline(): void {
+  }
+}

@@ -1,0 +1,41 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = gep.struct.struct fixed_string[3](%1)
+      %3 = const.i64 0
+      store.i32(%2, %3)
+      %4 = gep.struct.struct fixed_string[3](%1)
+      %5 = const.i64 0
+      %6 = gep.array.array %4, %5
+      %7 = const.i64 0
+      store.i8(%6, %7)
+      %8 = alloca.ptr()
+      %9 = gep.struct.struct fixed_string[5](%8)
+      %10 = const.i64 0
+      store.i32(%9, %10)
+      %11 = gep.struct.struct fixed_string[5](%8)
+      %12 = const.i64 0
+      %13 = gep.array.array %11, %12
+      %14 = const.i64 0
+      store.i8(%13, %14)
+      %18 = const.i64 3
+      call void @bucle_fixed_string_copy(%1, %18, %8)
+      call void @inspect(%8)
+      %19 = const.i64 0
+      ret.i32 %19
+  }
+  func pascal_strings_init(): void {
+  }
+  func inspect(): void {
+    entry:
+      %15 = arg 0
+      %16 = alloca.ptr()
+      %17 = const.i64 3
+      call void @bucle_fixed_string_copy(%16, %17, %15)
+      ret.void
+  }
+  func bucle_fixed_string_copy(): void {
+  }
+}

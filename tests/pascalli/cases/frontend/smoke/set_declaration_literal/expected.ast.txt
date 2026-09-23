@@ -1,0 +1,28 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/set_declaration_literal/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=SetDeclarationLiteral, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|  +- item: pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+|     +- variables: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|        +- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|           |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|           |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=values, role=variable_declaration)
+|           +- type: pascalli::SetTypeSpecASTNode(TOK_SEMI)
+|              +- element_type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=values, role=variable_assignment_lhs)
+         +- rhs: pascalli::SetLiteralASTNode(TOK_LBRACK)
+            +- elements: pascalli::SequenceItemASTNode(TOK_COMMA)
+               |- item: pascalli::NumberASTNode(TK_NUMBER, value=1, text=1)
+               +- next: pascalli::SequenceItemASTNode(TOK_COMMA)
+                  |- item: pascalli::NumberASTNode(TK_NUMBER, value=2, text=2)
+                  +- next: pascalli::SequenceItemASTNode(TOK_RBRACK)
+                     +- item: pascalli::SetElementRangeASTNode(TOK_RBRACK)
+                        |- low: pascalli::NumberASTNode(TK_NUMBER, value=5, text=5)
+                        +- high: pascalli::NumberASTNode(TK_NUMBER, value=8, text=8)

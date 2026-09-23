@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\fixed_string_array_element_overflow_error\main.pas:12:15: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
+  names[0] := 'four';
+--------------^
