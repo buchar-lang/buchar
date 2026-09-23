@@ -216,6 +216,8 @@ applies in full.
 - [`TRADEMARKS.md`](TRADEMARKS.md) - what may be done with the names and marks.
 - [`docs/legal/compiler-output.md`](docs/legal/compiler-output.md) - the output
   policy, at length.
+- [`PROVENANCE.md`](PROVENANCE.md) - where this code came from, and what can be
+  checked rather than taken on trust.
 
 Any built compiler will also tell you, without a network or a lawyer:
 
@@ -223,11 +225,25 @@ Any built compiler will also tell you, without a network or a lawyer:
 bucle licence
 ```
 
+## Contributing
+
+Bug reports, questions and design discussion are welcome from anyone, with no
+paperwork of any kind - an issue is the right place for all three, and a
+program that broke something is the most useful thing you can send.
+
+Code contributions are accepted selectively, for substantial work, and need a
+signed agreement first. [`CONTRIBUTING.md`](CONTRIBUTING.md) says what the
+project is looking for, and explains in full why the agreement is asked for -
+including the undertaking it carries in return, that every contribution stays
+available to the public under an OSI-approved open-source licence.
+
 ## Authorship
 
 Copyright (c) 2025-2026 Pavel Mokrý. This project was developed by its human
 maintainer with assistance from AI coding tools. All accepted code is reviewed,
 tested, integrated, and maintained by the maintainer.
+[`AI_USAGE.md`](AI_USAGE.md) is the policy, and explains how to read the tool
+attributions in the commit history.
 
 That is a description of the record rather than a posture. The review
 discipline is checked in at the repository root as
