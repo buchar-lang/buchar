@@ -1,0 +1,24 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/type_alias_declaration/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="TypeAliasDeclaration"
+   1:   9: 29  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_TYPE)  lexeme="type"
+   1:  10:  6  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Count"
+   1:  10: 12  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  10: 14  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  10: 21  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  11:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  11: 10  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  11: 12  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Count"
+   1:  11: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  12:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  13:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  13:  9  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  13: 12  Number      id=<id> (TK_NUMBER)  lexeme="4"
+   1:  14:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  14:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  14:  4  EOF         id=<id> (TK_EOF)

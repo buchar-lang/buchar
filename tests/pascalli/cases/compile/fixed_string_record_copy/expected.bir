@@ -1,0 +1,61 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = alloca.ptr()
+      %3 = const.cstr "Alice"
+      %4 = const.i64 5
+      %5 = call ptr @pascal_string_from_literal(%3, %4)
+      %6 = gep.struct.struct record(%1)
+      %7 = const.i64 16
+      %8 = const.cstr "Alice"
+      %9 = const.i64 5
+      call void @bucle_fixed_string_init_literal(%6, %7, %8, %9)
+      %10 = const.i64 30
+      %11 = gep.struct.struct record(%1)
+      store.i64(%11, %10)
+      %12 = load.struct record(%1)
+      %13 = sizeof.struct record()
+      memcpy %2, %1, %13
+      %14 = const.cstr "Bob"
+      %15 = const.i64 3
+      %16 = call ptr @pascal_string_from_literal(%14, %15)
+      %17 = gep.struct.struct record(%2)
+      %18 = const.i64 16
+      %19 = const.cstr "Bob"
+      %20 = const.i64 3
+      call void @bucle_fixed_string_init_literal(%17, %18, %19, %20)
+      %21 = const.i64 41
+      %22 = gep.struct.struct record(%2)
+      store.i64(%22, %21)
+      %23 = gep.struct.struct record(%1)
+      call void @bucle_fixed_string_print(%23)
+      call void @write_newline()
+      %24 = gep.struct.struct record(%1)
+      %25 = load.i64(%24)
+      call void @write_i64(%25)
+      call void @write_newline()
+      %26 = gep.struct.struct record(%2)
+      call void @bucle_fixed_string_print(%26)
+      call void @write_newline()
+      %27 = gep.struct.struct record(%2)
+      %28 = load.i64(%27)
+      call void @write_i64(%28)
+      call void @write_newline()
+      %29 = const.i64 0
+      ret.i32 %29
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func bucle_fixed_string_init_literal(): void {
+  }
+  func bucle_fixed_string_print(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_i64(): void {
+  }
+}

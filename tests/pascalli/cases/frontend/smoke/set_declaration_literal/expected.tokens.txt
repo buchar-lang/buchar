@@ -1,0 +1,29 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/set_declaration_literal/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="SetDeclarationLiteral"
+   1:   9: 30  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  10:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="values"
+   1:  10: 11  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  10: 13  Keyword     id=<id> (TOK_SET)  lexeme="set"
+   1:  10: 17  Keyword     id=<id> (TOK_OF)  lexeme="of"
+   1:  10: 20  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  10: 27  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  12:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="values"
+   1:  12: 10  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  12: 13  Terminal    id=<id> (TOK_LBRACK)  lexeme="["
+   1:  12: 14  Number      id=<id> (TK_NUMBER)  lexeme="1"
+   1:  12: 15  Terminal    id=<id> (TOK_COMMA)  lexeme=","
+   1:  12: 17  Number      id=<id> (TK_NUMBER)  lexeme="2"
+   1:  12: 18  Terminal    id=<id> (TOK_COMMA)  lexeme=","
+   1:  12: 20  Number      id=<id> (TK_NUMBER)  lexeme="5"
+   1:  12: 21  Terminal    id=<id> (TOK_DOT_DOT)  lexeme=".."
+   1:  12: 23  Number      id=<id> (TK_NUMBER)  lexeme="8"
+   1:  12: 24  Terminal    id=<id> (TOK_RBRACK)  lexeme="]"
+   1:  13:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  13:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  13:  4  EOF         id=<id> (TK_EOF)

@@ -1,0 +1,19 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/uses_clause_extended/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=UsesClauseExtended, role=program_name)
+|- uses: pascalli::UsesClauseASTNode(TOK_SEMI)
+|  +- units: pascalli::SequenceItemASTNode(TOK_SEMI)
+|     +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=mathutil, role=uses_unit_name)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+         |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+         +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+            +- item: pascalli::FunctionCallASTNode(TOK_LPAREN)
+               |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=Scale, role=func_callee)
+               +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+                  +- item: pascalli::NumberASTNode(TK_NUMBER, value=4, text=4)

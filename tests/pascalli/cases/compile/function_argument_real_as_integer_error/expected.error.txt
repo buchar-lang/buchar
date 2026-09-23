@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\function_argument_real_as_integer_error\main.pas:15:26: error: argument 1 type mismatch: 'real' cannot be passed as 'integer'
+  writeln(ExpectsInteger(3.14))
+-------------------------^

@@ -1,0 +1,53 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = const.cstr "I am "
+      %2 = const.i64 5
+      %3 = call ptr @pascal_string_from_literal(%1, %2)
+      call void @write_cstr(%3)
+      %4 = const.i64 35
+      call void @write_i64(%4)
+      %5 = const.cstr " years old."
+      %6 = const.i64 11
+      %7 = call ptr @pascal_string_from_literal(%5, %6)
+      call void @write_cstr(%7)
+      call void @write_newline()
+      %8 = const.i64 1
+      call void @write_i64(%8)
+      %9 = const.cstr " "
+      %10 = const.i64 1
+      %11 = call ptr @pascal_string_from_literal(%9, %10)
+      call void @write_cstr(%11)
+      %12 = const.i64 1
+      call void @write_bool(%12)
+      %13 = const.cstr " "
+      %14 = const.i64 1
+      %15 = call ptr @pascal_string_from_literal(%13, %14)
+      call void @write_cstr(%15)
+      %16 = const.cstr "x"
+      %17 = const.i64 1
+      %18 = call ptr @pascal_string_from_literal(%16, %17)
+      call void @write_cstr(%18)
+      call void @write_newline()
+      %19 = const.f64 3.14
+      call void @write_f64(%19)
+      call void @write_newline()
+      %20 = const.i64 0
+      ret.i32 %20
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_bool(): void {
+  }
+  func write_f64(): void {
+  }
+}

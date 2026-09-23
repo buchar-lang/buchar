@@ -1,0 +1,27 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/fixed_string_alias_extended/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="FixedStringAliasExtended"
+   1:   9: 33  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_TYPE)  lexeme="type"
+   1:  10:  6  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Name"
+   1:  10: 11  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  10: 13  Keyword     id=<id> (TOK_STRING)  lexeme="string"
+   1:  10: 19  Terminal    id=<id> (TOK_LBRACK)  lexeme="["
+   1:  10: 20  Number      id=<id> (TK_NUMBER)  lexeme="32"
+   1:  10: 22  Terminal    id=<id> (TOK_RBRACK)  lexeme="]"
+   1:  10: 23  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  11:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  11: 10  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  11: 12  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Name"
+   1:  11: 16  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  12:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  13:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  13:  9  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  13: 12  String      id=<id> (TK_STRING)  lexeme="alpha"
+   1:  14:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  14:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  14:  4  EOF         id=<id> (TK_EOF)

@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/conditional_assignment/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ConditionalAssignment"
+   1:   9: 30  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  10:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:  10:  6  Terminal    id=<id> (TOK_COMMA)  lexeme=","
+   1:  10:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="result"
+   1:  10: 14  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  10: 16  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  10: 23  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  12:  3  Keyword     id=<id> (TOK_IF)  lexeme="if"
+   1:  12:  6  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:  12:  8  Terminal    id=<id> (TOK_GT)  lexeme=">"
+   1:  12: 10  Number      id=<id> (TK_NUMBER)  lexeme="5"
+   1:  12: 12  Keyword     id=<id> (TOK_THEN)  lexeme="then"
+   1:  12: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="result"
+   1:  12: 24  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  12: 27  Number      id=<id> (TK_NUMBER)  lexeme="1"
+   1:  13:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  13:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  13:  4  EOF         id=<id> (TK_EOF)

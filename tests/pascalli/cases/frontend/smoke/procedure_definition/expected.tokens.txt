@@ -1,0 +1,30 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/procedure_definition/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ProcedureDefinition"
+   1:   9: 28  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_PROCEDURE)  lexeme="procedure"
+   1:  10: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ShowValue"
+   1:  10: 20  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  10: 21  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  10: 26  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  10: 28  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  10: 35  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  10: 36  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  11:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  12:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="writeln"
+   1:  12: 10  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  12: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  12: 16  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  13:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  13:  4  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  14:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  15:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ShowValue"
+   1:  15: 12  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  15: 13  Number      id=<id> (TK_NUMBER)  lexeme="42"
+   1:  15: 15  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  16:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  16:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  16:  4  EOF         id=<id> (TK_EOF)

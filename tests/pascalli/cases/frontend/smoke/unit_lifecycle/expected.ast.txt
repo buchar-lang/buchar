@@ -1,0 +1,21 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/unit_lifecycle/main.pas --
+-- Full AST --
+pascalli::UnitDeclarationASTNode(TOK_UNIT)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=UnitLifecycle, role=unit_name)
+|- interface: pascalli::InterfaceSectionASTNode(TOK_IMPLEMENTATION)
+|- implementation: pascalli::ImplementationSectionASTNode(TOK_INITIALIZATION)
+|- initialization: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+|  +- statements: pascalli::SequenceItemASTNode(TOK_END)
+|     +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+|        |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+|        +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+|           +- item: pascalli::NumberASTNode(TK_NUMBER, value=100, text=100)
++- finalization: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+         |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+         +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+            +- item: pascalli::NumberASTNode(TK_NUMBER, value=200, text=200)

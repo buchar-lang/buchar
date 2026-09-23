@@ -1,0 +1,11 @@
+A
+65
+B
+b
+true
+true
+true
+true
+b
+a
+n

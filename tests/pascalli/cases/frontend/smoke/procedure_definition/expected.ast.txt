@@ -1,0 +1,30 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- parsing: tests/pascalli/cases/frontend/smoke/procedure_definition/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ProcedureDefinition, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|  +- item: pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|     |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ShowValue, role=procedure_name)
+|     |- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|     |  +- parameters: pascalli::SequenceItemASTNode(TOK_RPAREN)
+|     |     +- item: pascalli::ParamDeclarationItemASTNode(TOK_RPAREN, mode=)
+|     |        |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|     |        |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=parameter)
+|     |        +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|     +- implementation: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|        +- next: pascalli::SequenceItemASTNode(TOK_SEMI)
+|           +- item: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+|              +- statements: pascalli::SequenceItemASTNode(TOK_END)
+|                 +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+|                    |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+|                    +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+|                       +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=value, role=variable_operand_rhs)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+         |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ShowValue, role=procedure_callee)
+         +- arguments: pascalli::SequenceItemASTNode(TOK_RPAREN)
+            +- item: pascalli::NumberASTNode(TK_NUMBER, value=42, text=42)

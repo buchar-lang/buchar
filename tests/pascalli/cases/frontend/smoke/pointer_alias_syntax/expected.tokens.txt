@@ -1,0 +1,30 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/pointer_alias_syntax/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="PointerAliasSyntax"
+   1:   9: 27  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  11:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  11:  8  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  11: 10  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  11: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  12:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="hook"
+   1:  12:  7  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  12:  9  Terminal    id=<id> (TOK_CARET)  lexeme="^"
+   1:  12: 10  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  12: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  13:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  14:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="hook"
+   1:  14:  8  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  14: 11  Terminal    id=<id> (TOK_ATSIGN)  lexeme="@"
+   1:  14: 12  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="value"
+   1:  14: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  15:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="hook"
+   1:  15:  7  Terminal    id=<id> (TOK_CARET)  lexeme="^"
+   1:  15:  9  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  15: 12  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:  16:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  16:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  16:  4  EOF         id=<id> (TK_EOF)

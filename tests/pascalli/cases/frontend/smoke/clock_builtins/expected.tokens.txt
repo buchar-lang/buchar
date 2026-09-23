@@ -1,0 +1,33 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/clock_builtins/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   9:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ClockBuiltins"
+   1:   9: 22  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_VAR)  lexeme="var"
+   1:  11:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="started"
+   1:  11: 10  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  11: 12  Keyword     id=<id> (TOK_REAL)  lexeme="real"
+   1:  11: 16  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  12:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="cycles"
+   1:  12:  9  Terminal    id=<id> (TOK_COMMA)  lexeme=","
+   1:  12: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="milliseconds"
+   1:  12: 23  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:  12: 25  Keyword     id=<id> (TOK_INTEGER)  lexeme="integer"
+   1:  12: 32  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  13:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  14:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="started"
+   1:  14: 11  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  14: 14  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Now"
+   1:  14: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  15:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="cycles"
+   1:  15: 10  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  15: 13  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="Ticks"
+   1:  15: 18  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  16:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="milliseconds"
+   1:  16: 16  Terminal    id=<id> (TOK_COLON_EQ)  lexeme=":="
+   1:  16: 19  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="MSecNow"
+   1:  17:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  17:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  17:  4  EOF         id=<id> (TK_EOF)

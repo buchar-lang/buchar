@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/unit_lifecycle/main.pas --
+   1:   9:  1  Keyword     id=<id> (TOK_UNIT)  lexeme="unit"
+   1:   9:  6  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="UnitLifecycle"
+   1:   9: 19  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Keyword     id=<id> (TOK_INTERFACE)  lexeme="interface"
+   1:  11:  1  Keyword     id=<id> (TOK_IMPLEMENTATION)  lexeme="implementation"
+   1:  12:  1  Keyword     id=<id> (TOK_INITIALIZATION)  lexeme="initialization"
+   1:  13:  3  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  14:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="writeln"
+   1:  14: 12  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  14: 13  Number      id=<id> (TK_NUMBER)  lexeme="100"
+   1:  14: 16  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  15:  3  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  16:  1  Keyword     id=<id> (TOK_FINALIZATION)  lexeme="finalization"
+   1:  17:  3  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:  18:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="writeln"
+   1:  18: 12  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  18: 13  Number      id=<id> (TK_NUMBER)  lexeme="200"
+   1:  18: 16  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  19:  3  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  20:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:  20:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:  20:  4  EOF         id=<id> (TK_EOF)

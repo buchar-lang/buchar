@@ -1,0 +1,139 @@
+-- SEM --
+language: pascalli
+types:
+  t0: kind=Enum name=enum
+  t1: kind=Error name=weather
+  t2: kind=Function name=function params=[t0, t0]
+  t3: kind=Error name=error
+  t4: kind=Void name=void
+  t5: kind=Integer name=integer
+  t6: kind=Real name=real
+  t7: kind=Boolean name=boolean
+  t8: kind=String name=string
+  t9: kind=Char name=char
+  t10: kind=Byte name=byte
+  t11: kind=Shortint name=shortint
+  t12: kind=Word name=word
+  t13: kind=Longword name=longword
+scopes:
+  s0: kind=Unit parent=- owner=-
+    name cloudy -> y1
+    name rainy -> y2
+    name sunny -> y0
+    name today -> y4
+    name tomorrow -> y5
+    name weather -> y3
+  s1: kind=Global parent=- owner=n0
+    name ord -> y7
+    name writeln -> y6
+  s2: kind=Block parent=s1 owner=n5
+symbols:
+  y0: kind=Constant name=Sunny scope=- decl=? type=t0 mutable=false external=true
+  y1: kind=Constant name=Cloudy scope=- decl=? type=t0 mutable=false external=true
+  y2: kind=Constant name=Rainy scope=- decl=? type=t0 mutable=false external=true
+  y3: kind=TypeName name=Weather scope=- decl=? type=t0 mutable=false external=true
+  y4: kind=Variable name=today scope=- decl=? type=t0 mutable=true external=true
+  y5: kind=Function name=Tomorrow scope=- decl=? type=t2 mutable=false external=true
+  y6: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
+  y7: kind=Builtin name=Ord scope=s1 decl=- type=- mutable=false external=false
+facts:
+  owningScope:
+    n0 pascalli::ProgramDeclarationASTNode -> s1
+    n1 pascalli::IdentifierASTNode -> s1
+    n2 pascalli::UsesClauseASTNode -> s1
+    n3 pascalli::SequenceItemASTNode -> s1
+    n4 pascalli::IdentifierASTNode -> s1
+    n5 pascalli::CompoundStatementASTNode -> s2
+    n6 pascalli::SequenceItemASTNode -> s2
+    n7 pascalli::ProcedureCallStatementASTNode -> s2
+    n8 pascalli::IdentifierASTNode -> s2
+    n9 pascalli::SequenceItemASTNode -> s2
+    n10 pascalli::FunctionCallASTNode -> s2
+    n11 pascalli::IdentifierASTNode -> s2
+    n12 pascalli::SequenceItemASTNode -> s2
+    n13 pascalli::IdentifierASTNode -> s2
+    n14 pascalli::SequenceItemASTNode -> s2
+    n15 pascalli::ProcedureCallStatementASTNode -> s2
+    n16 pascalli::IdentifierASTNode -> s2
+    n17 pascalli::SequenceItemASTNode -> s2
+    n18 pascalli::FunctionCallASTNode -> s2
+    n19 pascalli::IdentifierASTNode -> s2
+    n20 pascalli::SequenceItemASTNode -> s2
+    n21 pascalli::FunctionCallASTNode -> s2
+    n22 pascalli::IdentifierASTNode -> s2
+    n23 pascalli::SequenceItemASTNode -> s2
+    n24 pascalli::IdentifierASTNode -> s2
+    n25 pascalli::SequenceItemASTNode -> s2
+    n26 pascalli::ProcedureCallStatementASTNode -> s2
+    n27 pascalli::IdentifierASTNode -> s2
+    n28 pascalli::SequenceItemASTNode -> s2
+    n29 pascalli::BinaryOperatorASTNode -> s2
+    n30 pascalli::FunctionCallASTNode -> s2
+    n31 pascalli::IdentifierASTNode -> s2
+    n32 pascalli::SequenceItemASTNode -> s2
+    n33 pascalli::IdentifierASTNode -> s2
+    n34 pascalli::IdentifierASTNode -> s2
+  resolvedSymbol:
+    n4 pascalli::IdentifierASTNode -> y3
+    n8 pascalli::IdentifierASTNode -> y6
+    n11 pascalli::IdentifierASTNode -> y7
+    n13 pascalli::IdentifierASTNode -> y4
+    n16 pascalli::IdentifierASTNode -> y6
+    n19 pascalli::IdentifierASTNode -> y7
+    n22 pascalli::IdentifierASTNode -> y5
+    n24 pascalli::IdentifierASTNode -> y4
+    n27 pascalli::IdentifierASTNode -> y6
+    n31 pascalli::IdentifierASTNode -> y5
+    n33 pascalli::IdentifierASTNode -> y4
+    n34 pascalli::IdentifierASTNode -> y2
+  resolvedType:
+    n1 pascalli::IdentifierASTNode -> t3
+    n4 pascalli::IdentifierASTNode -> t0
+    n7 pascalli::ProcedureCallStatementASTNode -> t4
+    n8 pascalli::IdentifierASTNode -> t3
+    n10 pascalli::FunctionCallASTNode -> t5
+    n11 pascalli::IdentifierASTNode -> t3
+    n13 pascalli::IdentifierASTNode -> t0
+    n15 pascalli::ProcedureCallStatementASTNode -> t4
+    n16 pascalli::IdentifierASTNode -> t3
+    n18 pascalli::FunctionCallASTNode -> t5
+    n19 pascalli::IdentifierASTNode -> t3
+    n21 pascalli::FunctionCallASTNode -> t0
+    n22 pascalli::IdentifierASTNode -> t0
+    n24 pascalli::IdentifierASTNode -> t0
+    n26 pascalli::ProcedureCallStatementASTNode -> t4
+    n27 pascalli::IdentifierASTNode -> t3
+    n29 pascalli::BinaryOperatorASTNode -> t7
+    n30 pascalli::FunctionCallASTNode -> t0
+    n31 pascalli::IdentifierASTNode -> t0
+    n33 pascalli::IdentifierASTNode -> t0
+    n34 pascalli::IdentifierASTNode -> t0
+  valueCategory:
+    n1 pascalli::IdentifierASTNode -> Invalid
+    n4 pascalli::IdentifierASTNode -> RValue
+    n7 pascalli::ProcedureCallStatementASTNode -> RValue
+    n8 pascalli::IdentifierASTNode -> RValue
+    n10 pascalli::FunctionCallASTNode -> RValue
+    n11 pascalli::IdentifierASTNode -> RValue
+    n13 pascalli::IdentifierASTNode -> LValue
+    n15 pascalli::ProcedureCallStatementASTNode -> RValue
+    n16 pascalli::IdentifierASTNode -> RValue
+    n18 pascalli::FunctionCallASTNode -> RValue
+    n19 pascalli::IdentifierASTNode -> RValue
+    n21 pascalli::FunctionCallASTNode -> RValue
+    n22 pascalli::IdentifierASTNode -> RValue
+    n24 pascalli::IdentifierASTNode -> LValue
+    n26 pascalli::ProcedureCallStatementASTNode -> RValue
+    n27 pascalli::IdentifierASTNode -> RValue
+    n29 pascalli::BinaryOperatorASTNode -> RValue
+    n30 pascalli::FunctionCallASTNode -> RValue
+    n31 pascalli::IdentifierASTNode -> RValue
+    n33 pascalli::IdentifierASTNode -> LValue
+    n34 pascalli::IdentifierASTNode -> RValue
+  constValue:
+  resolvedCall:
+    n7 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y6 runtimeIntrinsic=false
+    n10 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y7 runtimeIntrinsic=false
+    n15 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y6 runtimeIntrinsic=false
+    n18 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y7 runtimeIntrinsic=false
+    n26 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y6 runtimeIntrinsic=false

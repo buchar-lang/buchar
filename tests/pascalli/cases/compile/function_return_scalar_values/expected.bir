@@ -1,0 +1,73 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %18 = call i64 @getint()
+      call void @write_i64(%18)
+      call void @write_newline()
+      %19 = call f64 @getreal()
+      call void @write_f64(%19)
+      call void @write_newline()
+      %20 = call i1 @getbool()
+      call void @write_bool(%20)
+      call void @write_newline()
+      %21 = call ptr @getstring()
+      call void @write_cstr(%21)
+      call void @write_newline()
+      %22 = const.i64 0
+      ret.i32 %22
+  }
+  func pascal_strings_init(): void {
+  }
+  func getint(): i64 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 99
+      store.i64(%1, %2)
+      %3 = load.i64(%1)
+      ret.i64 %3
+  }
+  func getreal(): f64 {
+    entry:
+      %4 = alloca.ptr()
+      %5 = const.f64 2.71
+      store.f64(%4, %5)
+      %6 = load.f64(%4)
+      ret.f64 %6
+  }
+  func getbool(): i1 {
+    entry:
+      %7 = alloca.ptr()
+      %8 = const.i64 1
+      store.i1(%7, %8)
+      %9 = load.i1(%7)
+      ret.i1 %9
+  }
+  func getstring(): ptr {
+    entry:
+      %10 = alloca.ptr()
+      %11 = ptr.null.ptr()
+      store.ptr(%10, %11)
+      %12 = const.cstr "ok"
+      %13 = const.i64 2
+      %14 = call ptr @pascal_string_from_literal(%12, %13)
+      %15 = arc.retain.ptr(%14)
+      %16 = load.ptr(%10)
+      arc.release(%16)
+      store.ptr(%10, %15)
+      %17 = load.ptr(%10)
+      ret.ptr %17
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_f64(): void {
+  }
+  func write_bool(): void {
+  }
+  func write_cstr(): void {
+  }
+}
