@@ -21,6 +21,7 @@ module bucle-module {
       %14 = const.cstr "abc"
       %15 = const.i64 3
       call void @bucle_fixed_string_init_literal(%1, %13, %14, %15)
+      arc.release(%12)
       call void @bucle_fixed_string_print(%1)
       call void @write_newline()
       %16 = const.cstr "toolong"
@@ -30,6 +31,7 @@ module bucle-module {
       %20 = load.ptr(%8)
       arc.release(%20)
       store.ptr(%8, %19)
+      arc.release(%18)
       %21 = load.ptr(%8)
       %22 = const.i64 3
       call void @bucle_fixed_string_from_arc(%1, %22, %21)

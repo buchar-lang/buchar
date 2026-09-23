@@ -452,6 +452,17 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   } else {
     C.slots[sym] = C.B.alloca_ty(bir_storage_type(C, ty));
   }
+
+  // Inline aggregates that own ARC leaves start with null in every owning
+  // slot. This is both their default value and the precondition that makes
+  // partial field/element initialization and scope-exit destruction safe.
+  // Direct ARC values were initialized in their dedicated arm above.
+  if (ty && C.slots[sym] != kNoValue &&
+      !::bucle::sem::helpers::isArcOwning(ty) &&
+      ::bucle::sem::helpers::transitivelyOwnsArc(ty)) {
+    C.B.memset(C.slots[sym], C.B.const_i64(0),
+               C.B.size_of_ty(global_storage_type(C, ty)));
+  }
 }
 
 static std::string canon_op(std::string_view text) {
@@ -958,6 +969,19 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
         handleLeaf(elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)));
       break;
     }
+    case K::Array: {
+      long long totalCount = 1;
+      const ::bucle::sem::Type* elemTy = semTy;
+      while (elemTy && elemTy->kind == K::Array) {
+        totalCount *= elemTy->highBound - elemTy->lowBound + 1;
+        elemTy = elemTy->elementType;
+      }
+      if (!elemTy) break;
+      Type* birElemTy = bir_storage_type(C, elemTy);
+      for (long long i = 0; i < totalCount; ++i)
+        handleLeaf(elemTy, C.B.gep(birElemTy, addr, C.B.const_i64(i)));
+      break;
+    }
     case K::TaggedUnion: {
       const char* runtimeFn = op == AggArcOp::Destroy ? taggedUnionDestroyFn
           : op == AggArcOp::Retain ? taggedUnionRetainFn
@@ -1114,7 +1138,9 @@ static void lower_subroutine_body(
   const unsigned savedCounter = C.blockCounter;
   // L1b-4: isolate this function's slots so scope-exit releases only touch locals.
   auto  savedSlots   = std::move(C.slots);
+  auto  savedOwnedValueParams = std::move(C.ownedValueParams);
   C.slots.clear();
+  C.ownedValueParams.clear();
 
   C.loopStack.clear();
   C.labelBlocks.clear();
@@ -1170,6 +1196,18 @@ static void lower_subroutine_body(
         // Value/const param: copy into a local slot.
         Type* paramTy = bir_type(C, sym->declaredType);
         ValueId argVal = C.B.arg(paramIdx++, paramTy);
+        // A by-value string parameter owns an independent reference to its
+        // shared immutable payload. Retaining on entry lets assignment replace
+        // the local value without invalidating the caller's string; scope exit
+        // releases this matching reference below.
+        if (sym->declaredType &&
+            sym->declaredType->kind == ::bucle::sem::TypeKind::String &&
+            (sym->paramMode == ::bucle::sem::ParamMode::Value ||
+             sym->paramMode == ::bucle::sem::ParamMode::Copy)) {
+          argVal = C.B.arc_retain(argVal);
+          if (sym->paramMode == ::bucle::sem::ParamMode::Value)
+            C.ownedValueParams.insert(sym);
+        }
         ValueId slot   = C.B.alloca_ty(paramTy);
         C.slots[sym]   = slot;
         C.B.store_ty(paramTy, slot, argVal);
@@ -1210,6 +1248,7 @@ static void lower_subroutine_body(
   C.resultType   = savedRetTy;
   C.blockCounter = savedCounter;
   C.slots        = std::move(savedSlots);
+  C.ownedValueParams = std::move(savedOwnedValueParams);
 }
 
 } // namespace
@@ -1483,7 +1522,8 @@ static void release_scope_slots(LoweringContext& C,
     const bool isVariable = sym->kind == ::bucle::sem::SymbolKind::Variable;
     const bool isOwnParam =
         sym->kind == ::bucle::sem::SymbolKind::Parameter &&
-        sym->paramMode == ::bucle::sem::ParamMode::Copy;
+        (sym->paramMode == ::bucle::sem::ParamMode::Copy ||
+         C.ownedValueParams.count(sym) != 0);
     if (!isVariable && !isOwnParam) continue;
     if (sym == skipReturned) continue;   // moved to the caller — do not free here
     if (C.symToGlobal.count(sym)) continue;
@@ -2834,6 +2874,32 @@ static void emit_std_function(LoweringContext& C,
       const auto* targetTy = resolved_type(C, items[1]);
       const bool targetFixed = targetTy &&
           targetTy->kind == ::bucle::sem::TypeKind::FixedString;
+      // A language whose default ARC string is null may provide ArcEnsure.
+      // Materialize writable empty storage only when a mutating operation
+      // actually needs it, then publish the handle back through the target's
+      // lvalue address before calling the in-place runtime ABI.
+      const std::string ensureFn = getFn("ArcEnsure");
+      if (!targetFixed && !ensureFn.empty() && targetTy &&
+          targetTy->kind == ::bucle::sem::TypeKind::String) {
+        ValueId targetAddress = C.addr.count(items[1])
+            ? C.addr[items[1]] : kNoValue;
+        if (targetAddress == kNoValue) {
+          const auto* targetSym = resolved_symbol(C, items[1]);
+          if (targetSym) {
+            ensure_slot(C, targetSym);
+            targetAddress = slot_for(C, targetSym);
+          }
+        }
+        if (targetAddress != kNoValue) {
+          Type* ptrTy = C.B.typePtr(C.B.typeI8());
+          // Ensuring a null value allocates and registers the language's string
+          // type, so this declaration must never carry the pure/readnone claim.
+          Function* ensure = ensure_fn(C, ensureFn, ptrTy, {ptrTy});
+          s = C.B.call_v(*ensure, {s}, ptrTy);
+          C.B.store_ty(ptrTy, targetAddress, s);
+          C.val[items[1]] = s;
+        }
+      }
       const std::string viewFn = targetFixed ? std::string(rt::kFixedInsert)
                                              : getFn("ArcInsert");
       if (!viewFn.empty() && ::bucle::sem::helpers::isStringLike(targetTy)) {

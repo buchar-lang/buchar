@@ -22,6 +22,7 @@ module bucle-module {
       %10 = call i64 @suffix(%9)
       call void @write_i64(%10)
       call void @write_newline()
+      arc.release(%9)
       %11 = load.ptr(%1)
       call void @write_cstr(%11)
       call void @write_newline()

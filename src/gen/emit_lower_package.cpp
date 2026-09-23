@@ -833,10 +833,17 @@ void emit_lower_step_body(std::ostringstream& os,
     }
     os << "}";
     emit_pure_fns_argument(os, I, pureFns);
-    if (A.contains("preferStringViews")) {
+    if (A.contains("preferStringViews") ||
+        A.contains("addressInlineAggregateArgs") ||
+        A.contains("arcOwnedResults")) {
       if (!pureFns.is_array() || pureFns.empty()) os << ", {}";
       os << ", " << (A.value("preferStringViews", true) ? "true" : "false");
     }
+    if (A.contains("addressInlineAggregateArgs") ||
+        A.contains("arcOwnedResults"))
+      os << ", " << (A.value("addressInlineAggregateArgs", false) ? "true" : "false");
+    if (A.contains("arcOwnedResults"))
+      os << ", " << (A.value("arcOwnedResults", false) ? "true" : "false");
     os << ");\n";
     return;
   }

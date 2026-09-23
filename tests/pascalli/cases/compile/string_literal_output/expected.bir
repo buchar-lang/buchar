@@ -12,6 +12,7 @@ module bucle-module {
       %7 = load.ptr(%1)
       arc.release(%7)
       store.ptr(%1, %6)
+      arc.release(%5)
       %8 = load.ptr(%1)
       call void @write_cstr(%8)
       call void @write_newline()

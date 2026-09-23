@@ -36,6 +36,7 @@ module bucle-module {
       %47 = const.cstr "hello"
       %48 = const.i64 5
       call void @bucle_fixed_string_init_literal(%1, %46, %47, %48)
+      arc.release(%45)
       call void @transfer(%1, %1, %8, %15)
       call void @bucle_fixed_string_print(%1)
       call void @write_newline()
@@ -68,6 +69,7 @@ module bucle-module {
       %32 = const.cstr "copy"
       %33 = const.i64 4
       call void @bucle_fixed_string_init_literal(%23, %31, %32, %33)
+      arc.release(%30)
       %34 = const.i64 12
       call void @bucle_fixed_string_copy(%26, %34, %25)
       %35 = const.i64 8
@@ -84,6 +86,7 @@ module bucle-module {
       %41 = const.cstr "made"
       %42 = const.i64 4
       call void @bucle_fixed_string_init_literal(%36, %40, %41, %42)
+      arc.release(%39)
       ret.void
   }
   func bucle_fixed_string_copy(): void {

@@ -29,6 +29,7 @@ follow-up work.
 | Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/lowering_engine.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
 | Fixed-capacity strings | implemented | `string[N]` grammar/semantics, shared fixed-string runtime, and `tests/pascalli/cases/compile/fixed_string_*` |
+| Default heap strings | implemented | null-as-empty runtime contract and scalar, record, array, and unit-global compile cases |
 | Units and linkage | implemented | L9b entry in the phase logs, `tests/pascalli/cases/compile/uses_*` |
 | Source formatter | implemented | FMT-1/FMT-2/FMT-4 in the phase logs, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
 

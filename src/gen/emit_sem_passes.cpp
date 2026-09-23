@@ -672,7 +672,8 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
        << ::bucle::gen::cxx_string_literal(args.value("calleeField",       "")) << ", "
        << ::bucle::gen::cxx_string_literal(args.value("argumentsField",    "")) << ", "
        << ::bucle::gen::cxx_string_literal(args.value("argumentItemField", "ITEM")) << ", "
-       << (args.value("allowNumericWidening", false) ? "true" : "false") << ");\n";
+       << (args.value("allowNumericWidening", false) ? "true" : "false") << ", "
+       << (args.value("diagnoseArity", false) ? "true" : "false") << ");\n";
     return;
   }
 

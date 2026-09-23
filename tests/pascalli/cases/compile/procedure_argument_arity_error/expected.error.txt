@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\procedure_argument_arity_error\main.pas:15:8: error: call to 'Touch' expects 0 argument(s), but 1 provided
+  Touch(1)
+-------^

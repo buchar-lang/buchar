@@ -14,32 +14,39 @@ module bucle-module {
       %7 = call ptr @bucle_args_get(%6)
       call void @write_cstr(%7)
       call void @write_newline()
+      arc.release(%7)
       %8 = const.i64 2
       %9 = call ptr @bucle_args_get(%8)
       call void @write_cstr(%9)
       call void @write_newline()
+      arc.release(%9)
       %10 = const.i64 3
       %11 = call ptr @bucle_args_get(%10)
       %12 = call i64 @pascal_string_length(%11)
       call void @write_i64(%12)
       call void @write_newline()
+      arc.release(%11)
       %13 = const.i64 4
       %14 = call ptr @bucle_args_get(%13)
       call void @write_cstr(%14)
       call void @write_newline()
+      arc.release(%14)
       %15 = const.i64 5
       %16 = call ptr @bucle_args_get(%15)
       call void @write_cstr(%16)
       call void @write_newline()
+      arc.release(%16)
       %17 = const.i64 6
       %18 = call ptr @bucle_args_get(%17)
       %19 = call i64 @pascal_string_length(%18)
       call void @write_i64(%19)
       call void @write_newline()
+      arc.release(%18)
       %20 = const.i64 7
       %21 = call ptr @bucle_args_get(%20)
       call void @write_cstr(%21)
       call void @write_newline()
+      arc.release(%21)
       %22 = const.i64 0
       %23 = call ptr @bucle_args_get(%22)
       %24 = call i64 @pascal_string_length(%23)
@@ -47,17 +54,20 @@ module bucle-module {
       %26 = icmp.sgt.i1 %24, %25
       call void @write_bool(%26)
       call void @write_newline()
+      arc.release(%23)
       %27 = const.i64 8
       %28 = call ptr @bucle_args_get(%27)
       %29 = call i64 @pascal_string_length(%28)
       call void @write_i64(%29)
       call void @write_newline()
+      arc.release(%28)
       %30 = const.i64 1
       %31 = call ptr @bucle_args_get(%30)
       %32 = arc.retain.ptr(%31)
       %33 = load.ptr(%3)
       arc.release(%33)
       store.ptr(%3, %32)
+      arc.release(%31)
       %34 = load.ptr(%3)
       call void @write_cstr(%34)
       call void @write_newline()
@@ -78,6 +88,7 @@ module bucle-module {
       %43 = call i64 @pascal_string_length(%42)
       %44 = add.i64 %40, %43
       store.i64(%2, %44)
+      arc.release(%42)
       br for.step2
     for.step2:
       %45 = load.i64(%1)

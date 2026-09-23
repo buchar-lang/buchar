@@ -12,6 +12,7 @@ module bucle-module {
       %8 = const.cstr "Alice"
       %9 = const.i64 5
       call void @bucle_fixed_string_init_literal(%6, %7, %8, %9)
+      arc.release(%5)
       %10 = const.i64 30
       %11 = gep.struct.struct record(%1)
       store.i64(%11, %10)
@@ -26,6 +27,7 @@ module bucle-module {
       %19 = const.cstr "Bob"
       %20 = const.i64 3
       call void @bucle_fixed_string_init_literal(%17, %18, %19, %20)
+      arc.release(%16)
       %21 = const.i64 41
       %22 = gep.struct.struct record(%2)
       store.i64(%22, %21)

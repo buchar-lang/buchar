@@ -6,6 +6,8 @@
 ## Sources of Truth
 
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
+* `languages/pascalli/runtime/pascalli_string_rt.c`
+* `languages/pascalli/runtime/pascalli_abi.json`
 * `languages/pascalli/lowering/src/context.cpp`
 * `languages/pascalli/lowering/pascalli_lower.json`
 * `src/compiler/lowering/ops/lower_ops.cpp`
@@ -52,6 +54,7 @@ Pascalli strings use a `PascalString` runtime struct with length, capacity, and
 data pointer fields. The backend materializes helpers such as:
 
 * `pascal_string_alloc`
+* `pascal_string_ensure`
 * `pascal_string_free`
 * `pascal_string_from_literal`
 * `pascal_string_concat`
@@ -66,7 +69,10 @@ data pointer fields. The backend materializes helpers such as:
 * `pascal_string_delete`
 
 String allocation is ARC-backed and lazily initializes the Pascal string type
-descriptor.
+descriptor. A null heap-string handle is the canonical default empty value:
+read, compare, copy, concatenate, and output helpers treat it as a zero-length
+string without allocating. Mutating helpers use `pascal_string_ensure` to
+materialize writable empty storage only when needed.
 
 ## Set Helpers
 

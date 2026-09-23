@@ -2139,20 +2139,9 @@
           },
           "steps": [
             {
-              "op": "apply_unary_operator_typing",
+              "op": "hook_call",
               "args": {
-                "operatorField": {
-                  "kind": "field",
-                  "name": "oper"
-                },
-                "operand": {
-                  "kind": "field",
-                  "name": "OPERAND"
-                },
-                "table": {
-                  "kind": "table",
-                  "name": "unaryOperatorTyping"
-                }
+                "fn": "hook_resolve_unary_operator_type"
               }
             },
             {
@@ -2241,19 +2230,6 @@
                   "value": "RValue"
                 }
               }
-            },
-            {
-              "op": "validate_call_arguments",
-              "args": {
-                "calleeField": "CALLEE",
-                "argumentsField": "ARGUMENTS"
-              }
-            },
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_validate_fixed_string_call"
-              }
             }
           ],
           "control": "continue"
@@ -2294,25 +2270,6 @@
                   "value": "RValue"
                 }
               }
-            },
-            {
-              "op": "validate_call_arguments",
-              "args": {
-                "calleeField": "CALLEE",
-                "argumentsField": "ARGUMENTS"
-              }
-            },
-            {
-              "op": "validate_callee_is_procedure",
-              "args": {
-                "calleeField": "CALLEE"
-              }
-            },
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_validate_fixed_string_call"
-              }
             }
           ],
           "control": "continue"
@@ -2335,18 +2292,134 @@
               "args": {
                 "lhsField": "LHS"
               }
+            }
+          ],
+          "control": "continue"
+        }
+      ],
+      "postconditions": []
+    },
+    {
+      "name": "validate_contracts",
+      "kind": "validation",
+      "requires": [
+        "resolve_types"
+      ],
+      "reads": [
+        "resolvedSymbol",
+        "resolvedCall",
+        "resolvedType",
+        "valueCategory"
+      ],
+      "writes": [
+        "resolvedType"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "postorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "validate_function_call",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionCallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type_from_callee_return_type",
+              "args": {
+                "calleeField": "CALLEE"
+              }
             },
             {
-              "op": "validate_assignment_types",
+              "op": "set_type_from_builtin_call_table",
               "args": {
-                "lhsField": "LHS",
-                "rhsField": "RHS"
+                "table": "builtinReturnTypes",
+                "argumentsField": "ARGUMENTS"
+              }
+            },
+            {
+              "op": "validate_call_arguments",
+              "args": {
+                "calleeField": "CALLEE",
+                "argumentsField": "ARGUMENTS",
+                "diagnoseArity": true
               }
             },
             {
               "op": "hook_call",
               "args": {
-                "fn": "hook_validate_fixed_string_assignment"
+                "fn": "hook_validate_fixed_string_call"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "validate_procedure_call",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureCallStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "validate_call_arguments",
+              "args": {
+                "calleeField": "CALLEE",
+                "argumentsField": "ARGUMENTS",
+                "diagnoseArity": true
+              }
+            },
+            {
+              "op": "validate_callee_is_procedure",
+              "args": {
+                "calleeField": "CALLEE"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_validate_fixed_string_call"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "validate_assignment",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AssignmentStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_validate_assignment"
               }
             }
           ],

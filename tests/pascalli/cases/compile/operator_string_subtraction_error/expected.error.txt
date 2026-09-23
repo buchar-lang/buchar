@@ -1,7 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-Integer arithmetic operators only work with integral types!
-  %3 = sub ptr %1, %2
-Integer arithmetic operators only work with integral types!
-  %3 = sub ptr %1, %2
-IR verification failed.
+<repo>\tests\pascalli\cases\compile\operator_string_subtraction_error\main.pas:12:19: error: operator '-' is not defined for 'string' and 'string'
+  value := 'left' - 'right'
+------------------^

@@ -45,6 +45,7 @@ module bucle-module {
       %33 = const.cstr "abc"
       %34 = const.i64 3
       call void @bucle_fixed_string_init_literal(%1, %32, %33, %34)
+      arc.release(%31)
       call void @bucle_fixed_string_print(%1)
       call void @write_newline()
       %35 = call ptr @bucle_fixed_string_data(%1)
@@ -58,6 +59,7 @@ module bucle-module {
       %41 = const.cstr "x"
       %42 = const.i64 1
       call void @bucle_fixed_string_init_literal(%8, %40, %41, %42)
+      arc.release(%39)
       call void @bucle_fixed_string_print(%8)
       call void @write_newline()
       %43 = call ptr @bucle_fixed_string_data(%15)
@@ -71,6 +73,7 @@ module bucle-module {
       %49 = const.cstr "abc"
       %50 = const.i64 3
       call void @bucle_fixed_string_init_literal(%22, %48, %49, %50)
+      arc.release(%47)
       %51 = const.cstr "de"
       %52 = const.i64 2
       %53 = call ptr @pascal_string_from_literal(%51, %52)
@@ -78,6 +81,7 @@ module bucle-module {
       %55 = const.cstr "de"
       %56 = const.i64 2
       call void @bucle_fixed_string_init_literal(%22, %54, %55, %56)
+      arc.release(%53)
       call void @bucle_fixed_string_print(%22)
       call void @write_newline()
       %57 = call ptr @bucle_fixed_string_data(%22)
@@ -91,6 +95,7 @@ module bucle-module {
       %63 = const.cstr "fghij"
       %64 = const.i64 5
       call void @bucle_fixed_string_init_literal(%22, %62, %63, %64)
+      arc.release(%61)
       call void @bucle_fixed_string_print(%22)
       call void @write_newline()
       %65 = call ptr @bucle_fixed_string_data(%22)

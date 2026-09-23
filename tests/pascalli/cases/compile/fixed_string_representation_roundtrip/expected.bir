@@ -66,6 +66,7 @@ module bucle-module {
       %48 = const.cstr "abc"
       %49 = const.i64 3
       call void @bucle_fixed_string_init_literal(%1, %47, %48, %49)
+      arc.release(%46)
       %50 = const.i64 16
       call void @bucle_fixed_string_copy(%8, %50, %1)
       %51 = call ptr @bucle_fixed_string_to_arc(%8)
@@ -82,6 +83,7 @@ module bucle-module {
       %58 = load.ptr(%17)
       arc.release(%58)
       store.ptr(%17, %57)
+      arc.release(%56)
       %59 = load.ptr(%17)
       %60 = const.i64 4
       call void @bucle_fixed_string_from_arc(%19, %60, %59)
@@ -99,6 +101,7 @@ module bucle-module {
       %68 = const.cstr "seed"
       %69 = const.i64 4
       call void @bucle_fixed_string_init_literal(%28, %67, %68, %69)
+      arc.release(%66)
       %70 = load.ptr(%17)
       %71 = const.i64 8
       call void @bucle_fixed_string_from_arc(%28, %71, %70)

@@ -13,6 +13,7 @@ module bucle-module {
       %7 = call ptr @pascal_string_from_literal(%5, %6)
       call void @write_cstr(%7)
       call void @write_newline()
+      arc.release(%7)
       %8 = load.i64(%2)
       %9 = load.i64(%1)
       %10 = const.i64 0
@@ -31,6 +32,7 @@ module bucle-module {
       %16 = call ptr @pascal_string_from_literal(%14, %15)
       call void @write_cstr(%16)
       call void @write_newline()
+      arc.release(%16)
       %17 = const.i64 0
       ret.i32 %17
   }

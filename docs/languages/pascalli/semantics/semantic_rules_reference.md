@@ -102,8 +102,12 @@ symbol takes precedence.
 * literals and constant values;
 * declaration type propagation;
 * routine signatures and forward declaration equivalence;
-* function and procedure call results and argument validation;
-* assignment LHS mutability and assignment type compatibility.
+* function and procedure call result types;
+* assignment LHS mutability.
+
+`validate_contracts` then checks function and procedure argument contracts and
+PASCALLI assignment compatibility after all routine signatures and expression
+types have been established.
 
 ## Editing Rule
 

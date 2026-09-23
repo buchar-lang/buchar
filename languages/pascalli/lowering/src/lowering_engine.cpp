@@ -192,7 +192,7 @@ public:
 
   void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS",
-        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"ArgumentString", "bucle_args_get"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false);
+        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"ArcEnsure", "pascal_string_ensure"}, {"ArgumentString", "bucle_args_get"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false, false, true);
   }
 
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -238,7 +238,7 @@ public:
         {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"subrange", "write_i64"}, {"word", "write_i64"}},
         "write_newline",
         {{"fixed-string", "read_line"}, {"integer", "read_i64"}, {"real", "read_f64"}, {"string", "read_line"}},
-        {{"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}}, false);
+        {{"ArcEnsure", "pascal_string_ensure"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}}, false);
   }
 
   void exec_ProcedureDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -260,7 +260,7 @@ public:
   }
 
   void exec_StringASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "pascal_string_from_literal");
+    ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "pascal_string_from_literal", true);
   }
 
   void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {

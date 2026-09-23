@@ -377,6 +377,79 @@ static const ::bucle::sem::Type* resolved_type(
   return it == sem.resolvedType.end() ? nullptr : it->second;
 }
 
+static bool is_integer_storage_type(const ::bucle::sem::Type* type) {
+  if (!type) return false;
+  using TK = ::bucle::sem::TypeKind;
+  switch (type->kind) {
+    case TK::Integer:
+    case TK::Byte:
+    case TK::Shortint:
+    case TK::Word:
+    case TK::Longword:
+    case TK::Subrange:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static const ::bucle::sem::Type* assignment_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node,
+    bool destination,
+    const ::bucle::sem::Type* destinationType = nullptr) {
+  if (!node) return nullptr;
+  auto symbolIt = sem.resolvedSymbol.find(node);
+  if (symbolIt != sem.resolvedSymbol.end() && symbolIt->second) {
+    const auto* symbol = symbolIt->second;
+    const auto* declared = symbol->declaredType;
+    if (destination && symbol->kind == ::bucle::sem::SymbolKind::Function &&
+        declared && declared->kind == ::bucle::sem::TypeKind::Function &&
+        !declared->params.empty())
+      return declared->params.front();
+    if (!destination && destinationType && declared &&
+        ((destinationType->kind == ::bucle::sem::TypeKind::Function &&
+          symbol->kind == ::bucle::sem::SymbolKind::Function) ||
+         (destinationType->kind == ::bucle::sem::TypeKind::Procedure &&
+          symbol->kind == ::bucle::sem::SymbolKind::Procedure)))
+      return declared;
+  }
+  const auto* type = resolved_type(sem, node);
+  if (!destination && type && type->kind == ::bucle::sem::TypeKind::Function &&
+      (!destinationType ||
+       destinationType->kind != ::bucle::sem::TypeKind::Function) &&
+      !type->params.empty())
+    return type->params.front();
+  return type;
+}
+
+static bool assignment_compatible(const ::bucle::sem::Type* destination,
+                                  const ::bucle::sem::Type* source) {
+  if (!destination || !source) return true;
+  using TK = ::bucle::sem::TypeKind;
+  if (destination->kind == TK::Error || source->kind == TK::Error) return true;
+  if (::bucle::sem::helpers::areTypesStructurallyEquivalent(destination, source))
+    return true;
+  if (destination->kind == TK::Set && source->kind == TK::Set) return true;
+  if (::bucle::sem::helpers::isStringLike(destination) &&
+      ::bucle::sem::helpers::isStringLike(source))
+    return true;
+  if (is_integer_storage_type(destination) && is_integer_storage_type(source))
+    return true;
+  if (destination->kind == TK::Real && is_integer_storage_type(source))
+    return true;
+  if (destination->kind == TK::Pointer && source->kind == TK::Pointer &&
+      source->pointeeType && source->pointeeType->kind == TK::Void)
+    return true;
+  return false;
+}
+
+static std::string type_name(const ::bucle::sem::Type* type) {
+  if (!type) return "<unknown>";
+  if (!type->name.empty()) return type->name;
+  return "<unnamed>";
+}
+
 static std::vector<const ::bucle::ast::BaseASTNode*> sequence_items(
     const ::bucle::ast::BaseASTNode* head) {
   std::vector<const ::bucle::ast::BaseASTNode*> result;
@@ -514,35 +587,84 @@ void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s) {
 }
 
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
-  if (!try_set_operator_typing_impl(*_s.currentNode, _s.sem))
-    ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(
-        _s, "oper", "LHS", "RHS", "binaryOperatorTyping");
+  if (!_s.currentNode || try_set_operator_typing_impl(*_s.currentNode, _s.sem))
+    return;
+  const ::bucle::ast::BaseASTNode* lhs = nullptr;
+  const ::bucle::ast::BaseASTNode* rhs = nullptr;
+  _s.currentNode->getField("LHS", lhs);
+  _s.currentNode->getField("RHS", rhs);
+  const auto* lhsType = resolved_type(_s.sem, lhs);
+  const auto* rhsType = resolved_type(_s.sem, rhs);
+  ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(
+      _s, "oper", "LHS", "RHS", "binaryOperatorTyping");
+  const auto* resultType = resolved_type(_s.sem, _s.currentNode);
+  if (!resultType || resultType->kind != ::bucle::sem::TypeKind::Error ||
+      !lhsType || !rhsType ||
+      lhsType->kind == ::bucle::sem::TypeKind::Error ||
+      rhsType->kind == ::bucle::sem::TypeKind::Error)
+    return;
+  std::string oper;
+  _s.currentNode->getFieldStr("oper", oper);
+  ::bucle::sem::helpers::addDiagnostic(
+      _s.sem, _s.currentNode,
+      "operator '" + oper + "' is not defined for '" + type_name(lhsType) +
+          "' and '" + type_name(rhsType) + "'");
 }
 
-void hook_validate_fixed_string_assignment(::bucle::sem::SemOpState& _s) {
+void hook_resolve_unary_operator_type(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* operand = nullptr;
+  _s.currentNode->getField("OPERAND", operand);
+  const auto* operandType = resolved_type(_s.sem, operand);
+  ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(
+      _s, "oper", "OPERAND", "unaryOperatorTyping");
+  const auto* resultType = resolved_type(_s.sem, _s.currentNode);
+  if (!resultType || resultType->kind != ::bucle::sem::TypeKind::Error ||
+      !operandType || operandType->kind == ::bucle::sem::TypeKind::Error)
+    return;
+  std::string oper;
+  _s.currentNode->getFieldStr("oper", oper);
+  ::bucle::sem::helpers::addDiagnostic(
+      _s.sem, _s.currentNode,
+      "operator '" + oper + "' is not defined for '" +
+          type_name(operandType) + "'");
+}
+
+void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
   if (!_s.currentNode) return;
   const ::bucle::ast::BaseASTNode* lhs = nullptr;
   const ::bucle::ast::BaseASTNode* rhs = nullptr;
   _s.currentNode->getField("LHS", lhs);
   _s.currentNode->getField("RHS", rhs);
-  const ::bucle::sem::Type* destination = resolved_type(_s.sem, lhs);
-  auto lhsSymbolIt = _s.sem.resolvedSymbol.find(lhs);
-  if (lhsSymbolIt != _s.sem.resolvedSymbol.end() && lhsSymbolIt->second &&
-      lhsSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function)
-    destination = lhsSymbolIt->second->declaredType;
-  if (destination && destination->kind == ::bucle::sem::TypeKind::Function &&
-      !destination->params.empty())
-    destination = destination->params[0];
-  const ::bucle::sem::Type* source = resolved_type(_s.sem, rhs);
+  const auto* destination = assignment_type(_s.sem, lhs, true);
+  const auto* source = assignment_type(_s.sem, rhs, false, destination);
+  if (!destination || !source ||
+      destination->kind == ::bucle::sem::TypeKind::Error ||
+      source->kind == ::bucle::sem::TypeKind::Error)
+    return;
+
   const bool hasFixedEndpoint =
-      (destination && destination->kind == ::bucle::sem::TypeKind::FixedString) ||
-      (source && source->kind == ::bucle::sem::TypeKind::FixedString);
-  if (!hasFixedEndpoint) return;
-  const bool destinationString = ::bucle::sem::helpers::isStringLike(destination);
-  const bool sourceString = ::bucle::sem::helpers::isStringLike(source);
-  if (destinationString != sourceString) {
+      destination->kind == ::bucle::sem::TypeKind::FixedString ||
+      source->kind == ::bucle::sem::TypeKind::FixedString;
+  if (hasFixedEndpoint &&
+      (::bucle::sem::helpers::isStringLike(destination) !=
+       ::bucle::sem::helpers::isStringLike(source))) {
     ::bucle::sem::helpers::addDiagnostic(
-        _s.sem, rhs, "type mismatch: fixed strings convert only to or from string values");
+        _s.sem, rhs,
+        "type mismatch: fixed strings convert only to or from string values");
+    _s.sem.resolvedType[rhs] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+    return;
+  }
+  if (!assignment_compatible(destination, source)) {
+    std::string message = "type mismatch: cannot assign '" + type_name(source) +
+                          "' to '" + type_name(destination) + "'";
+    if (is_integer_storage_type(destination) &&
+        source->kind == ::bucle::sem::TypeKind::Real)
+      message += " without explicit conversion";
+    ::bucle::sem::helpers::addDiagnostic(_s.sem, rhs, message);
+    _s.sem.resolvedType[rhs] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
     return;
   }
   validate_fixed_literal(_s, destination, rhs);
@@ -654,8 +776,11 @@ void registerPascalliSemExtensions() {
         "hook_resolve_binary_operator_type",
         &::bucle::langs::pascalli::sem::hook_resolve_binary_operator_type);
     ::bucle::sem::registerSemStateHook("pascalli",
-        "hook_validate_fixed_string_assignment",
-        &::bucle::langs::pascalli::sem::hook_validate_fixed_string_assignment);
+        "hook_resolve_unary_operator_type",
+        &::bucle::langs::pascalli::sem::hook_resolve_unary_operator_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_validate_assignment",
+        &::bucle::langs::pascalli::sem::hook_validate_assignment);
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_validate_fixed_string_call",
         &::bucle::langs::pascalli::sem::hook_validate_fixed_string_call);

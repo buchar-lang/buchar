@@ -348,6 +348,8 @@ bool transitivelyOwnsArc(const Type* type) {
       return false;
     case TypeKind::StaticArray:
       return !type->params.empty() && transitivelyOwnsArc(type->params[0]);
+    case TypeKind::Array:
+      return type->elementType && transitivelyOwnsArc(type->elementType);
     case TypeKind::TaggedUnion:
       for (const Type* alternative : type->params)
         if (transitivelyOwnsArc(alternative)) return true;
@@ -383,6 +385,8 @@ bool arcLeavesAllString(const Type* type) {
       return true;
     case TypeKind::StaticArray:
       return type->params.empty() || arcLeavesAllString(type->params[0]);
+    case TypeKind::Array:
+      return !type->elementType || arcLeavesAllString(type->elementType);
     case TypeKind::TaggedUnion:
       // A union needs tag-aware copy/drop even when its only ARC alternative is
       // a string. Do not select the aggregate all-string field-walk fast path.

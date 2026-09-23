@@ -368,7 +368,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
         args.value("calleeField",       ""),
         args.value("argumentsField",    ""),
         args.value("argumentItemField", "ITEM"),
-        args.value("allowNumericWidening", false));
+        args.value("allowNumericWidening", false),
+        args.value("diagnoseArity", false));
     return true;
   }
 

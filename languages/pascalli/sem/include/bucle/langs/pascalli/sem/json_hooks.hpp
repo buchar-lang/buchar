@@ -52,8 +52,14 @@ void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s);
 // no set rule matches.
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s);
 
-// Validates fixed-string conversions whose destination capacity is known.
-void hook_validate_fixed_string_assignment(::bucle::sem::SemOpState& _s);
+// Resolves unary operator type and diagnoses an unsupported operand before
+// lowering.
+void hook_resolve_unary_operator_type(::bucle::sem::SemOpState& _s);
+
+// Validates PASCALLI assignment compatibility after routine signatures and all
+// expression types are available. This includes function-result assignment and
+// fixed-string capacity checks.
+void hook_validate_assignment(::bucle::sem::SemOpState& _s);
 
 // Validates string built-ins and fixed-string routine arguments.
 void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s);

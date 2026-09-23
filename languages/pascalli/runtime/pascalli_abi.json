@@ -211,6 +211,21 @@
       "doc": "Concatenate two ARC strings; returns one owned reference."
     },
     {
+      "name": "string_ensure",
+      "legacyName": "pascal_string_ensure",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Return an existing string or materialize writable empty storage for a mutating operation."
+    },
+    {
       "name": "string_copy",
       "legacyName": "pascal_string_copy",
       "visibility": "internal",
