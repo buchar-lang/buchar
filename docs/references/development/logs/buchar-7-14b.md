@@ -3,7 +3,7 @@
 
 # BUCHAR/7-14B - pinning the (x, y) mapping of a plotted curve
 
-**Commit:** pending (2026-09-23)
+**Commit:** `3b6f8890` (2026-09-23)
 
 A follow-up to `BUCHAR/7-14`, opened on a suspected design flaw in `plot_add`:
 that a curve carried ordinates alone and took its abscissae from the position
