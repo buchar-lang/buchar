@@ -61,6 +61,12 @@ int check_runtime_fragments() {
               << " undefined external(s)\n";
     for (const std::string& symbol : fragment.undefined)
       std::cout << "    " << symbol << "\n";
+    // BUCLE/NETWORKING, DG-NET-C: what selecting this fragment puts on a
+    // program's link line. Empty for every fragment but the socket one, and
+    // printed per fragment rather than only as a union so the audit can say
+    // WHICH fragment's claim went missing.
+    for (const std::string& library : fragment.requiresLibraries)
+      std::cout << "    requires-library " << library << "\n";
     for (const std::string& symbol : fragment.missing) {
       std::cerr << "    MISSING: " << symbol
                 << " is declared provided but is not defined by the bitcode\n";
@@ -76,6 +82,22 @@ int check_runtime_fragments() {
   std::cout << "runtime-supplied (" << surface.runtimeSupplied.size() << "):";
   for (const std::string& symbol : surface.runtimeSupplied)
     std::cout << " " << symbol;
+  std::cout << "\n";
+
+  // BUCLE/NETWORKING, DG-NET-C. What runtimeModuleRequiredLibraries answers for
+  // the probe module, which by construction has linked every registered
+  // fragment. This is the query's only positive exercise anywhere: a real
+  // compile reaches it through finalize_program_runtime, but no program in the
+  // corpus selects a fragment with a library requirement, so every real answer
+  // is empty and would agree with a query that had stopped working.
+  //
+  // The audit compares this against the per-fragment claims above. They are
+  // produced by different code - one reads the registry, the other reads a
+  // materialized module - so agreement means the link between them holds.
+  std::cout << "required-libraries (" << surface.requiredLibraries.size()
+            << "):";
+  for (const std::string& library : surface.requiredLibraries)
+    std::cout << " " << library;
   std::cout << "\n";
 
   const llvmutil::JITSymbolResolution resolution =

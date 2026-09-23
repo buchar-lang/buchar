@@ -1002,6 +1002,365 @@ BUCLE_RT_INLINE int64_t bucle_rt_unix_ms(void) {
                    / BUCLE_RT_FILETIME_PER_MS);
 }
 
+/* ── loopback sockets ───────────────────────────────────────────────────────
+ *
+ * BUCLE/NETWORKING, and the fourth block here that is the operating system's
+ * door rather than the C runtime's. It sits in this header for the reason the
+ * loader's block and the clocks' do: BUCLE/TOOLCHAIN's property is that
+ * swapping the platform rewrites one file, and a fragment declaring WSAStartup
+ * in its own .c would break that for a distinction no caller can observe. A
+ * future Linux or macOS backend replaces these thirteen declarations, the
+ * constants, the BUCLE_NET_* vocabulary and the doors over them - socket, bind,
+ * listen, accept, recv, send, close and fcntl, with no initialisation pair to
+ * write at all - and nothing else.
+ *
+ * LOOPBACK ONLY, AND THAT IS THE DESIGN. Every bind below is 127.0.0.1, and
+ * there is no parameter that could ask for another interface. A numerical
+ * program should not be able to become a network service on a shared machine,
+ * and a door that is not there cannot be opened by accident. It also keeps
+ * Windows Firewall silent, which is what lets check_clean_machine.py stay quiet
+ * about a suite that now opens sockets.
+ *
+ * NON-BLOCKING IN PRACTICE (DG-NET-B, option B1). The runtime has no threads
+ * and is not acquiring any, so a blocking accept would stop a solve between
+ * steps waiting for a browser. bucle_net_listen sets the listener non-blocking
+ * before it returns and bucle_net_accept sets the accepted socket the same way,
+ * so a caller's loop is `step(); serve_poll();` and nothing more. The mode door
+ * is exposed rather than hidden because a mode that cannot be observed cannot
+ * be tested.
+ *
+ * SOCKETS ONLY (DG-NET-A, option A1). There is no HTTP here - no request line
+ * is parsed and no response is composed. Framing a text protocol is generic
+ * string handling with no platform in it, so it belongs above this line, in
+ * whichever language acquires the surface; a parser in the runtime would be
+ * logic no language can inspect and no harness can reach.
+ *
+ * WHY NOT <winsock2.h>. The same answer the CRT surface gives and the loader's
+ * block repeats. It would widen the emitted surface far past what is declared
+ * here, and it would drag in SOCKET, WORD, the whole BOOL/DWORD vocabulary and
+ * a sockaddr family the runtime then has to keep out of its own types. Every
+ * parameter below is spelled in fixed-width C: a SOCKET is a UINT_PTR, which is
+ * 64-bit unsigned on this target, and Winsock's lengths are plain `int` on
+ * every Windows ABI, so these declarations are exact rather than approximate.
+ *
+ * The ABI above this block does not inherit that width question. Every entry
+ * point hands a socket back as a plain uint64_t and casts at this boundary, so
+ * bucle_net_*'s signatures say nothing about how wide a platform's descriptor
+ * is - which is what a platform door is for.
+ *
+ * THESE ARE ws2_32 EXPORTS, NOT kernel32's, and that is the one place this
+ * phase differs from every platform block before it. kernel32 is in the target
+ * sysroot's defaultLibs and is mapped into every Windows process before any
+ * BUCLE code runs, so the loader and the clocks needed neither a link-recipe
+ * line nor a jit.cpp line. ws2_32 is in neither position, so DG-NET-C gives it
+ * both: the fragment declares the library it requires, fragment selection
+ * carries that onto the program's link line, and jit.cpp names ws2_32.dll as a
+ * generator so the JIT resolves these to a chosen module rather than to
+ * whatever module load order reaches first (BUCLE/RUNTIME-11).
+ */
+
+/* A Winsock descriptor. UINT_PTR in Windows' own spelling, which is 64-bit
+ * unsigned here; uintptr_t states the same thing without a platform header.
+ * INVALID_SOCKET is (SOCKET)(~0), which is that type's all-ones value, and
+ * SOCKET_ERROR is -1 - a different thing from an invalid socket, because the
+ * calls that return one never return the other. */
+typedef uintptr_t BucleRtSocket;
+
+#define BUCLE_RT_SOCK_INVALID ((BucleRtSocket)~(uintptr_t)0)
+#define BUCLE_RT_SOCK_ERROR   (-1)
+
+/* IPv4, streaming, TCP. Spelled here so no caller includes <winsock2.h>,
+ * exactly as the seek origins are spelled so no caller includes <stdio.h>.
+ * IPv6 is deliberately absent: loopback needs none of it, and the phase
+ * excludes it by name. */
+#define BUCLE_RT_SOCK_AF_INET      2
+#define BUCLE_RT_SOCK_STREAM       1
+#define BUCLE_RT_SOCK_IPPROTO_TCP  6
+
+/* 127.0.0.1 as the four bytes sit in memory, which for an address is network
+ * byte order - most significant first, so 127 is the low byte of the little
+ * endian word. Written as the constant rather than obtained from inet_addr so
+ * the surface stays one symbol narrower and so the value is reviewable.
+ *
+ * INADDR_ANY is not here, and its absence is the loopback property enforced
+ * rather than documented: there is no constant in this block that binds to
+ * anything but the local machine. */
+#define BUCLE_RT_SOCK_LOOPBACK 0x0100007Fu
+
+/* FIONBIO, the ioctl that sets non-blocking mode. The encoding is Winsock's
+ * own - IOC_IN | ((sizeof(u_long) & IOCPARM_MASK) << 16) | ('f' << 8) | 126 -
+ * and it is written as the resulting constant for the reason the address above
+ * is: one number a reader can check against the platform's own header beats
+ * four macros restated from it. */
+#define BUCLE_RT_SOCK_FIONBIO 0x8004667Eu
+
+/* SD_SEND. The half-close that tells a peer the response is complete, which is
+ * what lets a client stop waiting without the whole connection being torn down
+ * under it. SD_RECEIVE and SD_BOTH are not offered: closing the socket says
+ * everything the second would, and refusing to read what a peer is still
+ * sending is not a thing this mechanism has a reason to do. */
+#define BUCLE_RT_SOCK_SHUT_SEND 1
+
+/* The Winsock version bucle_net_init requests: 2.2, packed low byte major,
+ * high byte minor, so (2 << 8) | 2. Every Windows this compiler targets has had
+ * it since 1998; requesting it rather than 1.1 is what makes the non-blocking
+ * and ioctl behaviour below the documented one. */
+#define BUCLE_RT_SOCK_VERSION_2_2 0x0202u
+
+/* WSADATA, as a buffer rather than as a layout.
+ *
+ * Nothing in this runtime reads a field of it - the version negotiation is the
+ * return code's job and the description strings are for a human at a console -
+ * so restating the structure would be restating a layout for no reader. Windows
+ * documents it at just over 400 bytes on a 64-bit ABI; 512 with 8-byte
+ * alignment is generous against that and still a stack local well under a page,
+ * so no stack probe is introduced.
+ *
+ * WSAStartup is told nothing about the buffer's size, so the margin is the
+ * protection rather than a check, and the number is stated here where a port
+ * reviews it rather than inside a function where it would not be found. */
+typedef struct BucleRtWsaData { uint64_t opaque[64]; } BucleRtWsaData;
+
+/* The IPv4 socket address, which is the one layout this block cannot avoid
+ * restating: it is passed by address to bind and getsockname, so its shape is
+ * part of the call rather than of a header.
+ *
+ * Sixteen bytes, every field fixed-width: sin_family is a 16-bit `short`,
+ * sin_port and sin_addr are already in network byte order, and the eight
+ * trailing bytes are the padding that makes this structure the same size as the
+ * generic sockaddr it is passed as. Declaring it here rather than including it
+ * is what keeps `struct sockaddr`, `u_short` and `IN_ADDR` out of the runtime's
+ * own type vocabulary. */
+typedef struct BucleRtSockAddrIn {
+  uint16_t family;
+  uint16_t port;      /* network byte order */
+  uint32_t address;   /* network byte order */
+  uint8_t  zero[8];
+} BucleRtSockAddrIn;
+
+extern BucleRtSocket socket(int domain, int type, int protocol);
+extern int           bind(BucleRtSocket s, const void* name, int name_length);
+extern int           listen(BucleRtSocket s, int backlog);
+extern BucleRtSocket accept(BucleRtSocket s, void* address, int* address_length);
+extern int           recv(BucleRtSocket s, char* buffer, int length, int flags);
+extern int           send(BucleRtSocket s, const char* buffer, int length,
+                          int flags);
+extern int           shutdown(BucleRtSocket s, int how);
+extern int           closesocket(BucleRtSocket s);
+extern int           ioctlsocket(BucleRtSocket s, long command,
+                                 uint32_t* argument);
+extern int           getsockname(BucleRtSocket s, void* name, int* name_length);
+extern int           WSAStartup(uint16_t version, BucleRtWsaData* data);
+extern int           WSACleanup(void);
+extern int           WSAGetLastError(void);
+
+/* ── the platform socket failure vocabulary ─────────────────────────────────
+ *
+ * A raw Winsock error code never decides anything above this block. The door
+ * normalizes it into these categories, so the fragment, its callers and every
+ * language's own reporting share one vocabulary that names no operating
+ * system - the same discipline BUCLE_IO_* follows for errno and BUCLE_DL_* for
+ * the loader. Zero is success.
+ *
+ * The numeric code is not discarded: every entry point hands it back through an
+ * `os_error` out-parameter, because the category answers "what kind of failure"
+ * and only the platform's own number answers "which one".
+ *
+ * BUCLE_NET_WOULD_BLOCK IS NOT A FAILURE, and it is why this vocabulary is not
+ * BUCLE_IO_*'s. Under B1 it is the ordinary answer to "is there a connection
+ * waiting" and "has the peer sent anything yet", so a caller's loop reads it
+ * many times per second and must not treat it as an error. Folding it into
+ * BUCLE_IO_INVALID, which is the nearest existing category, would make the
+ * normal case indistinguishable from a caller defect.
+ *
+ * BUCLE_NET_CLOSED covers the orderly end of a connection - recv returning
+ * zero - as well as a call on a handle that is not a socket. A caller tells
+ * them apart by which call it made, and neither is a platform failure.
+ */
+enum {
+  BUCLE_NET_OK          = 0,  /* the operation succeeded                      */
+  BUCLE_NET_INVALID     = 1,  /* the request was wrong: a null out-parameter, */
+                              /* a negative length, or a port out of range    */
+  BUCLE_NET_WOULD_BLOCK = 2,  /* nothing to accept or receive right now, and  */
+                              /* the ordinary answer rather than a failure    */
+  BUCLE_NET_CLOSED      = 3,  /* the peer closed, or it is not a socket       */
+  BUCLE_NET_IN_USE      = 4,  /* the address is already bound                 */
+  BUCLE_NET_REFUSED     = 5,  /* the connection was reset, aborted or refused */
+  BUCLE_NET_UNAVAILABLE = 6,  /* out of descriptors or buffers, the network   */
+                              /* is down, or Winsock was never initialised    */
+  BUCLE_NET_PLATFORM    = 7   /* anything else; read os_error                 */
+};
+
+/* The Winsock status codes this block reads. Spelled here so no caller includes
+ * <winerror.h>, exactly as the loader's are. */
+#define BUCLE_RT_SOCK_E_INTR           10004
+#define BUCLE_RT_SOCK_E_BADF           10009
+#define BUCLE_RT_SOCK_E_ACCES          10013
+#define BUCLE_RT_SOCK_E_FAULT          10014
+#define BUCLE_RT_SOCK_E_INVAL          10022
+#define BUCLE_RT_SOCK_E_MFILE          10024
+#define BUCLE_RT_SOCK_E_WOULDBLOCK     10035
+#define BUCLE_RT_SOCK_E_NOTSOCK        10038
+#define BUCLE_RT_SOCK_E_ADDRINUSE      10048
+#define BUCLE_RT_SOCK_E_ADDRNOTAVAIL   10049
+#define BUCLE_RT_SOCK_E_NETDOWN        10050
+#define BUCLE_RT_SOCK_E_CONNABORTED    10053
+#define BUCLE_RT_SOCK_E_CONNRESET      10054
+#define BUCLE_RT_SOCK_E_NOBUFS         10055
+#define BUCLE_RT_SOCK_E_NOTCONN        10057
+#define BUCLE_RT_SOCK_E_SHUTDOWN       10058
+#define BUCLE_RT_SOCK_E_CONNREFUSED    10061
+#define BUCLE_RT_SOCK_E_NOTINITIALISED 10093
+
+/* Normalize a failure the platform has already reported. Never returns OK: it
+ * is reached only once a call has failed, and a platform that failed while
+ * leaving its last error at zero is still a failure - BUCLE_NET_PLATFORM with
+ * an os_error of 0 is exactly that state, stated rather than hidden.
+ *
+ * WSAEINTR maps to WOULD_BLOCK rather than to a failure class. An interrupted
+ * call did not happen, which from a poller's point of view is the same
+ * situation as nothing having arrived: retry on the next iteration. */
+BUCLE_RT_INLINE int32_t bucle_rt_sock_category(int32_t os_error) {
+  switch (os_error) {
+    case BUCLE_RT_SOCK_E_WOULDBLOCK:
+    case BUCLE_RT_SOCK_E_INTR:
+      return BUCLE_NET_WOULD_BLOCK;
+    case BUCLE_RT_SOCK_E_NOTSOCK:
+    case BUCLE_RT_SOCK_E_BADF:
+    case BUCLE_RT_SOCK_E_NOTCONN:
+    case BUCLE_RT_SOCK_E_SHUTDOWN:
+      return BUCLE_NET_CLOSED;
+    case BUCLE_RT_SOCK_E_ADDRINUSE:
+      return BUCLE_NET_IN_USE;
+    case BUCLE_RT_SOCK_E_CONNRESET:
+    case BUCLE_RT_SOCK_E_CONNABORTED:
+    case BUCLE_RT_SOCK_E_CONNREFUSED:
+      return BUCLE_NET_REFUSED;
+    case BUCLE_RT_SOCK_E_MFILE:
+    case BUCLE_RT_SOCK_E_NOBUFS:
+    case BUCLE_RT_SOCK_E_NETDOWN:
+    case BUCLE_RT_SOCK_E_NOTINITIALISED:
+      return BUCLE_NET_UNAVAILABLE;
+    case BUCLE_RT_SOCK_E_INVAL:
+    case BUCLE_RT_SOCK_E_FAULT:
+    case BUCLE_RT_SOCK_E_ACCES:
+    case BUCLE_RT_SOCK_E_ADDRNOTAVAIL:
+      return BUCLE_NET_INVALID;
+    default:
+      return BUCLE_NET_PLATFORM;
+  }
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_error(void) {
+  return (int32_t)WSAGetLastError();
+}
+
+/* Winsock's own reference count is the initialisation state, and this runtime
+ * keeps none of its own beside it.
+ *
+ * That is DG-1-18-D honoured rather than sidestepped: a static holding "have we
+ * started up yet" would be exactly the process-wide mutable state the file
+ * handle and the environment door both refused, and it would be wrong in the
+ * one case that matters - two independent parts of a program each starting up
+ * and each shutting down. Windows counts the pairs itself and tears the library
+ * down on the last one, so the honest answer is to pass the pairing through and
+ * hold nothing.
+ *
+ * WSAStartup reports its failure as the return value rather than through
+ * WSAGetLastError, because there is no initialised library for a last error to
+ * live in yet. It is the one call in this block whose code the caller reads
+ * directly. */
+BUCLE_RT_INLINE int32_t bucle_rt_sock_startup(void) {
+  BucleRtWsaData data;
+  return (int32_t)WSAStartup(BUCLE_RT_SOCK_VERSION_2_2, &data);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_cleanup(void) {
+  return (int32_t)WSACleanup();
+}
+
+BUCLE_RT_INLINE BucleRtSocket bucle_rt_sock_open(void) {
+  return socket(BUCLE_RT_SOCK_AF_INET, BUCLE_RT_SOCK_STREAM,
+                BUCLE_RT_SOCK_IPPROTO_TCP);
+}
+
+/* Bind to 127.0.0.1 on `port`, which may be 0 to let the platform choose one.
+ *
+ * The address is composed here rather than taken from the caller, which is the
+ * loopback restriction expressed as a signature: there is no argument that
+ * could name another interface, so no caller above this line can ask for one.
+ *
+ * SO_REUSEADDR is deliberately not set, and on this platform that is a
+ * correctness decision rather than a stylistic one: Windows' SO_REUSEADDR lets
+ * a second socket bind an address another socket is actively listening on and
+ * silently take its connections, which is the opposite of what the option means
+ * elsewhere. The lingering-TIME_WAIT problem it is usually reached for does not
+ * arise here, because the port is ephemeral. */
+BUCLE_RT_INLINE int32_t bucle_rt_sock_bind_loopback(BucleRtSocket s,
+                                                    uint16_t port) {
+  BucleRtSockAddrIn address;
+  int i;
+  address.family  = BUCLE_RT_SOCK_AF_INET;
+  address.port    = __builtin_bswap16(port);
+  address.address = BUCLE_RT_SOCK_LOOPBACK;
+  for (i = 0; i < 8; ++i) address.zero[i] = 0;
+  return (int32_t)bind(s, &address, (int)sizeof address);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_listen(BucleRtSocket s, int32_t backlog) {
+  return (int32_t)listen(s, (int)backlog);
+}
+
+/* The port the platform actually bound, in host byte order, or 0 on failure.
+ *
+ * This is what makes an ephemeral bind usable, and DG-NET-D's test rests on it:
+ * a suite that pinned a fixed port would fail on a machine already using it and
+ * would collide with itself under --jobs auto. Asking for 0 and reading the
+ * answer back is the only arrangement with neither property. */
+BUCLE_RT_INLINE int32_t bucle_rt_sock_port(BucleRtSocket s) {
+  BucleRtSockAddrIn address;
+  int length = (int)sizeof address;
+  if (getsockname(s, &address, &length) == BUCLE_RT_SOCK_ERROR) return 0;
+  return (int32_t)__builtin_bswap16(address.port);
+}
+
+/* The accepted connection, or BUCLE_RT_SOCK_INVALID. The peer's address is
+ * deliberately not reported: on a loopback-only listener it is always the local
+ * machine, so a caller could learn nothing from it the bind did not already
+ * decide. */
+BUCLE_RT_INLINE BucleRtSocket bucle_rt_sock_accept(BucleRtSocket s) {
+  return accept(s, 0, 0);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_set_non_blocking(BucleRtSocket s,
+                                                       int32_t non_blocking) {
+  uint32_t mode = non_blocking ? 1u : 0u;
+  return (int32_t)ioctlsocket(s, (long)BUCLE_RT_SOCK_FIONBIO, &mode);
+}
+
+/* Winsock's lengths are `int`, so these doors are too, and the entry points
+ * above clamp a caller's 64-bit length before it reaches here. Clamping rather
+ * than refusing is right for a stream: a short transfer is already the normal
+ * outcome and the caller is already reading how much moved, so a clamp costs an
+ * extra iteration while a refusal would cost a special case. */
+BUCLE_RT_INLINE int32_t bucle_rt_sock_receive(BucleRtSocket s, void* buffer,
+                                              int32_t capacity) {
+  return (int32_t)recv(s, (char*)buffer, (int)capacity, 0);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_send(BucleRtSocket s, const void* buffer,
+                                           int32_t length) {
+  return (int32_t)send(s, (const char*)buffer, (int)length, 0);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_shutdown_send(BucleRtSocket s) {
+  return (int32_t)shutdown(s, BUCLE_RT_SOCK_SHUT_SEND);
+}
+
+BUCLE_RT_INLINE int32_t bucle_rt_sock_close(BucleRtSocket s) {
+  return (int32_t)closesocket(s);
+}
+
 /* ── process command line ───────────────────────────────────────────────────
  *
  * BUCLE/CMDLN-ARGS-1, and the third block here that is the operating system's

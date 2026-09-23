@@ -343,6 +343,42 @@ llvm::Error addUcrtSymbolGenerator(llvm::orc::LLJIT& jit) {
   jit.getMainJITDylib().addGenerator(std::move(*generator));
   return llvm::Error::success();
 }
+
+// BUCLE/NETWORKING, DG-NET-C's JIT half: name Winsock for the same reason the
+// UCRT is named above, plus one this phase is the first to meet.
+//
+// Every platform entry point the runtime reached before this phase was a
+// kernel32 export, and the comment on addProcessSymbolGenerator below says why
+// that needed nothing: kernel32.dll is mapped into every Windows process before
+// any BUCLE code runs, and only kernel32 exports kernel32's entry points, so
+// the process search reaches the right module by construction. Neither half of
+// that holds for ws2_32.
+//
+// PRESENCE is the new problem. The process search can only find a module that
+// is loaded, and ws2_32.dll is loaded into this process only if something
+// happened to pull it in - which is a property of the compiler's own dependency
+// graph, not of the program being run. `Load` both maps the library and names
+// it, so `bucle run` on a program that opens a socket stops depending on
+// whether the compiler already had Winsock mapped for unrelated reasons.
+//
+// Loading it unconditionally rather than on demand is deliberate. The
+// alternative is to inspect the program's runtime module for socket symbols and
+// add the generator only then, which puts a runtime-domain question inside the
+// JIT's setup and would have to be kept in step with the fragment registry by
+// hand - the second statement of one fact that DG-NET-C's link-line half exists
+// to avoid. Mapping a system DLL the loader already has in its cache costs a
+// page table update, and only for `bucle run`.
+//
+// Ordering against ucrtbase.dll does not matter: the two libraries' exports do
+// not overlap. It sits after it so the file reads in the order the policy was
+// written.
+llvm::Error addWinsockSymbolGenerator(llvm::orc::LLJIT& jit) {
+  auto generator = llvm::orc::DynamicLibrarySearchGenerator::Load(
+      "ws2_32.dll", jit.getDataLayout().getGlobalPrefix());
+  if (!generator) return generator.takeError();
+  jit.getMainJITDylib().addGenerator(std::move(*generator));
+  return llvm::Error::success();
+}
 #endif
 
 // BUCLE/RUNTIME-2: everything else the runtime reaches - malloc, free, memset,
@@ -390,6 +426,10 @@ llvm::Expected<std::unique_ptr<llvm::orc::LLJIT>> makeJIT(OptLevel optLevel) {
 #if defined(_WIN32)
   // Ahead of the process search, and the order is the policy: see DG-RT-O.
   if (llvm::Error error = addUcrtSymbolGenerator(**jit))
+    return std::move(error);
+  // BUCLE/NETWORKING: the platform's socket library, named for the same reason
+  // and additionally so that it is loaded at all.
+  if (llvm::Error error = addWinsockSymbolGenerator(**jit))
     return std::move(error);
 #endif
   if (llvm::Error error = addProcessSymbolGenerator(**jit))

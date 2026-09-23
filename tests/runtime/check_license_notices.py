@@ -84,6 +84,12 @@ SYSROOT_COMPONENTS = {
     "lib/libadvapi32.a": "mingw-w64",
     "lib/libshell32.a": "mingw-w64",
     "lib/libuser32.a": "mingw-w64",
+    # BUCLE/NETWORKING. Staged so a program that selected the socket fragment
+    # can link, and absent from `defaultLibs` on purpose (DG-NET-C), so it is
+    # the first sysroot member that is present without every program naming it.
+    # The component group is unchanged: it is a mingw-w64 import library like
+    # the four beside it, and the notice already states that component.
+    "lib/libws2_32.a": "mingw-w64",
     "lib/libunwind.a": "llvm",
     "builtins/libclang_rt.builtins-x86_64.a": "llvm",
     "LICENSE.TXT": "notice",
@@ -106,6 +112,11 @@ DEFAULT_LIB_PATHS = {
     "msvcrt": "lib/libmsvcrt.a",
     "kernel32": "lib/libkernel32.a",
     "advapi32": "lib/libadvapi32.a",
+    # BUCLE/NETWORKING. Not in `defaultLibs` (DG-NET-C) and so never looked up
+    # through this table today; it is here so the two tables stay symmetric, and
+    # so a later phase that did put Winsock in defaultLibs would resolve to a
+    # path this audit already accounts for rather than to a bare name it cannot.
+    "ws2_32": "lib/libws2_32.a",
     "shell32": "lib/libshell32.a",
     "user32": "lib/libuser32.a",
     "unwind": "lib/libunwind.a",
@@ -212,11 +223,17 @@ def check_sysroot_components(report: Report, binroot: pathlib.Path) -> None:
                 f"SYSROOT_COMPONENTS and to NOTICE-COMPILED-PROGRAM.txt"
             )
             continue
+        # BUCLE/NETWORKING made "linked into every program" no longer true of
+        # every member: libws2_32.a is staged so that a program which selected
+        # the socket fragment can link, and reaches no other program's link line
+        # (DG-NET-C). The obligation is unchanged - it ships in the sysroot and
+        # may end up inside a program, so the notice must account for it - so
+        # the check is the same and only its wording had to stop overstating.
         report.check(
             pathlib.PurePosixPath(rel).name in program_notice
             or group in ("manifest",),
-            f"NOTICE-COMPILED-PROGRAM.txt does not name {rel}, which is "
-            f"linked into every program",
+            f"NOTICE-COMPILED-PROGRAM.txt does not name {rel}, which this "
+            f"compiler ships and can link into a program",
         )
     for rel in SYSROOT_COMPONENTS:
         report.check(

@@ -908,7 +908,36 @@ bucle_add_runtime_fragment(bucle_args_rt
   SYMBOL    "kBucleArgsRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all ten, so the fragment mechanism's own
+# BUCLE/NETWORKING - loopback TCP sockets, and BUCLE's ninth unowned fragment.
+#
+# BUCLE's on LA4's own words - the target platform's own entry points belong in
+# bucle_rt_platform.h "always" - and on LA1's test beside it: a byte stream is
+# not a BUCHAR idea, and accepting a connection contains no language decision.
+#
+# A fragment of its own on DG-RT-B's closure rule, argued as bucle_dynlib_rt's
+# was and with one more reason on top of it. Practically no program opens a
+# socket, so folding these eleven symbols into bucle_io_rt would tie every
+# program that opens a FILE to Winsock - and since DG-NET-C this fragment
+# carries a LINK-LINE entry with it, so a program that acquired it on another
+# cluster's back would acquire a ws2_32 import too. Its closure is exactly these
+# eleven: every platform call goes through an always_inline door in
+# bucle_rt_platform.h's `loopback sockets` block, so it references no other
+# fragment.
+#
+# The ws2_32 requirement is declared in runtime_fragment.cpp beside the
+# `provides` list rather than here, because it is a property of the PROGRAM that
+# selects the fragment rather than of the bitcode this step produces. Nothing
+# about building the bitcode needs Winsock: every platform entry point is a
+# declaration, and a declaration links nothing.
+#
+# No TARGET argument: eleven argument checks and thirteen platform calls
+# vectorize nothing.
+bucle_add_runtime_fragment(bucle_net_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_net_rt.c"
+  SYMBOL    "kBucleNetRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all eleven, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -921,7 +950,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_oom_rt
                                bucle_fragment_bucle_dynlib_rt
                                bucle_fragment_bucle_time_rt
-                               bucle_fragment_bucle_args_rt)
+                               bucle_fragment_bucle_args_rt
+                               bucle_fragment_bucle_net_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #
@@ -1183,6 +1213,7 @@ if(DEFINED BUCLE_TARGET_SYSROOT_SOURCE AND NOT BUCLE_TARGET_SYSROOT_SOURCE STREQ
     "${_MG_LIB}/libmingw32.a" "${_MG_LIB}/libmingwex.a" "${_MG_LIB}/libmoldname.a"
     "${_MG_LIB}/libunwind.a" "${_MG_LIB}/libmsvcrt.a" "${_MG_LIB}/libkernel32.a"
     "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
+    "${_MG_LIB}/libws2_32.a"
     "${_MG_NOTICE_LLVM}" "${_MG_NOTICE_MINGW}"
   )
   set(_MG_MISSING FALSE)
@@ -1211,6 +1242,18 @@ if(DEFINED BUCLE_TARGET_SYSROOT_SOURCE AND NOT BUCLE_TARGET_SYSROOT_SOURCE STREQ
          "${_MG_LIB}/libmingw32.a" "${_MG_LIB}/libmingwex.a" "${_MG_LIB}/libmoldname.a"
          "${_MG_LIB}/libunwind.a" "${_MG_LIB}/libmsvcrt.a" "${_MG_LIB}/libkernel32.a"
          "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
+         # BUCLE/NETWORKING, DG-NET-C. Staged but deliberately NOT added to
+         # defaultLibs below: the archive has to be present for a link to be
+         # possible at all, and which programs name it is decided per program by
+         # the fragment that requires it. Putting it in defaultLibs instead would
+         # have been one line and would have made "which host libraries does this
+         # program require" unanswerable from the program, which is what DG-RT-B's
+         # smallest-set rule is for. An unreferenced import library contributes no
+         # import directory entry either way, so this is an audit property rather
+         # than a runtime cost - and the audit property is the one that matters,
+         # because the next fragment with a library requirement inherits whichever
+         # answer is given here.
+         "${_MG_LIB}/libws2_32.a"
          DESTINATION "${_MG_STAGE}/lib")
     file(COPY "${_MG_BUILTINS}" DESTINATION "${_MG_STAGE}/builtins")
     # Unconditional: _MG_SYSROOT_FILES already refused a toolchain missing

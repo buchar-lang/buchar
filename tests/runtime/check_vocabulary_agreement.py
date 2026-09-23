@@ -4,7 +4,8 @@
 
 """Audit the runtime facts that two authorities agree by hand.
 
-BUCLE/RUNTIME-13, extended by BUCHAR/1-36. Six agreements, none of them derived
+BUCLE/RUNTIME-13, extended by BUCHAR/1-36 and BUCLE/NETWORKING. Seven
+agreements, none of them derived
 and none of them checked before this file existed. A disagreement in any of them
 is silent: the wrong ordinal opens a file in the wrong mode, or writes a column
 with the wrong separator, or scans an element at the wrong width, or projects a
@@ -64,6 +65,21 @@ only when a program calls it.
    accessors and reshape thunks of the BUCHAR collections and sparse fragments,
    whose ADDRESSES lowering hands to the container runtime, so none of them ever
    selected its own fragment by being called.
+
+7. Required host libraries.  Every host library a fragment's registration claims
+   against the sysroot staging list in `CMakeLists.txt`.
+
+   BUCLE/NETWORKING, DG-NET-C. A fragment may now name a library its selection
+   puts on a program's link line - `ws2_32` for the socket fragment, nothing for
+   every other one - and that claim meets the build in one hand-written place.
+   The evidence is the staged import ARCHIVE rather than the manifest's
+   `defaultLibs`, and the distinction is the design: DG-NET-C stages the archive
+   deliberately without adding it to `defaultLibs`, so that a program which never
+   opens a socket does not name Winsock. A check keyed on `defaultLibs` would
+   report that working arrangement as broken; one keyed on the archive reports a
+   phase that forgot to stage as broken, which is the real failure - the
+   compiler would emit `-lws2_32` and lld would name the missing library rather
+   than the fragment that asked for it.
 
 Everything is read from canonical source - never from `out/generated/`, never
 from a build product - because the point is to compare the two authorities, not
@@ -607,11 +623,22 @@ def fragment_sources():
 
 
 REGISTRATION = re.compile(
-    r"registerRuntimeFragment\(RuntimeFragment\{(.*?)\}\}\);", re.S)
+    r"registerRuntimeFragment\(RuntimeFragment\{(.*?)\}\s*\)\s*;", re.S)
+
+# The brace-enclosed vectors inside one registration, in order: `provides`
+# first, and since BUCLE/NETWORKING an optional `requiresLibraries` after it.
+#
+# Reading them positionally rather than taking every string literal in the
+# registration is what this phase had to change. The old parser took the first
+# literal as the fragment's name and ALL the rest as provided symbols, which was
+# exact while a registration held exactly one vector - and silently wrong the
+# moment one held two: `ws2_32` was read as an eleventh provided symbol, and
+# both directions of check 6 then failed for a defect that was this parser's.
+BRACE_VECTOR = re.compile(r"\{(.*?)\}", re.S)
 
 
-def fragment_provides():
-    """Fragment name -> its `provides` vector, from the owning registration.
+def fragment_registrations():
+    """Fragment name -> (provides, requiresLibraries), from the registration.
 
     Read with comments removed and literals kept: several of these vectors carry
     a paragraph of prose between two entries, and a quoted word inside one would
@@ -620,9 +647,20 @@ def fragment_provides():
     found = {}
     for site in REGISTRATION_SITES:
         for match in REGISTRATION.finditer(without_comments(read(site))):
-            names = re.findall(r'"([^"]+)"', match.group(1))
-            found[names[0]] = names[1:]
+            body = match.group(1)
+            name = re.search(r'"([^"]+)"', body).group(1)
+            vectors = BRACE_VECTOR.findall(body)
+            provides = re.findall(r'"([^"]+)"', vectors[0]) if vectors else []
+            libraries = (re.findall(r'"([^"]+)"', vectors[1])
+                         if len(vectors) > 1 else [])
+            found[name] = (provides, libraries)
     return found
+
+
+def fragment_provides():
+    """Fragment name -> its `provides` vector alone."""
+    return {name: provides
+            for name, (provides, _) in fragment_registrations().items()}
 
 
 def described_symbols():
@@ -688,6 +726,43 @@ def check_provided_symbols():
     return failures
 
 
+def check_required_libraries():
+    """Agreement 7: a fragment's claimed host library is one the build ships.
+
+    BUCLE/NETWORKING, DG-NET-C. A fragment may now name a host library its
+    selection puts on a program's link line, and that claim meets the build in
+    exactly one place: the sysroot staging list in CMakeLists.txt, which is
+    hand-written. Nothing else compares them, and the failure mode is the worst
+    kind - the compiler emits `-lws2_32` and lld reports a missing library for a
+    program whose source is correct, with nothing naming the fragment that asked
+    for it.
+
+    The import archive is the evidence rather than the manifest's `defaultLibs`,
+    and that distinction is the point: DG-NET-C deliberately staged the archive
+    WITHOUT adding it to defaultLibs, so a check keyed on defaultLibs would
+    report a phase that worked as broken, and one keyed on the archive reports a
+    phase that forgot to stage as broken. Only the second is a real failure.
+    """
+    cmake = read("CMakeLists.txt")
+    failures = []
+    claimed = 0
+    for name, (_, libraries) in sorted(fragment_registrations().items()):
+        for library in libraries:
+            claimed += 1
+            if f"lib{library}.a" not in cmake:
+                failures.append(
+                    f"required libraries: fragment `{name}` claims host library "
+                    f"`{library}`, and CMakeLists.txt stages no lib{library}.a "
+                    f"into the target sysroot - a program that selects this "
+                    f"fragment would be linked with -l{library} against a "
+                    f"sysroot that has no such archive, and lld would name the "
+                    f"library rather than the fragment that asked for it")
+    if not failures:
+        print(f"[ok] required libraries: {claimed} claimed by fragments are "
+              f"staged into the target sysroot")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Audit the runtime facts two authorities agree by hand.")
@@ -703,6 +778,7 @@ def main():
     failures += check_element_codes()
     failures += check_variant_alternatives()
     failures += check_provided_symbols()
+    failures += check_required_libraries()
 
     if failures:
         print()

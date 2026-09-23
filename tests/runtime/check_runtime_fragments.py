@@ -4,8 +4,10 @@
 
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Six numbered checks, all about the boundary between a runtime fragment and
-its host.
+Nine checks, all about the boundary between a runtime fragment and its host.
+Seven carry a numbered entry below; 7 and 8 are the private-fragment-header
+and provider-ABI-header audits, whose rules live in AGENTS.md's LA4 rather
+than here.
 
 1. Every fragment's undefined externals resolve under the JIT.
 
@@ -111,10 +113,28 @@ its host.
    instead of restating it - a widened allowlist with no matching thunk fails
    here, and so does deleting the generator.
 
+9. The host-library query answers what the fragment registry claims.
+
+   BUCLE/NETWORKING, DG-NET-C. A fragment may declare a host library its
+   selection puts on a program's link line, and `runtimeModuleRequiredLibraries`
+   turns that claim into the `-l` entry the link recipe carries.
+
+   It is checked HERE because nowhere else can reach it. A compiled program
+   reaches the query through `finalize_program_runtime`, but no program in the
+   corpus selects a fragment with a library requirement - the only such fragment
+   is the socket one, and no language names its symbols yet - so every real
+   compile gets an empty answer and passes identically whether the query works
+   or is `return {}`. `--check-runtime-fragments` builds the one module that has
+   linked every registered fragment, so it is the one place the query can be
+   asked a question whose answer is not empty.
+
+   The claims are read off the registry and the union off a materialized module,
+   by different code, which is what makes their agreement mean something.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all eight checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all nine checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -349,6 +369,56 @@ ALLOWED_PLATFORM = {
     # compiler - jit.cpp's hand-defined table answers it with the program's
     # command line, and a JITDylib's own definitions win over every generator.
     "GetCommandLineW",
+    # BUCLE/NETWORKING, from the `loopback sockets` block. The first thirteen
+    # entries here that are NOT kernel32 exports, which is why PLATFORM_LIBRARIES
+    # below is a tuple rather than the single name it was: Winsock is a second
+    # operating-system library, so "the platform surface is one library's
+    # exports" had to become "each platform name belongs to a platform library
+    # this repository states".
+    #
+    # They are also the first platform names that needed work at BOTH ends.
+    # kernel32 is in the target sysroot's defaultLibs and mapped into every
+    # Windows process, so the loader, the clocks and the command line needed
+    # neither a link-recipe line nor a jit.cpp line. ws2_32 is in neither
+    # position, so DG-NET-C gives it both: the fragment declares the library it
+    # requires and fragment selection carries it onto the link line of the
+    # program that selected it, while jit.cpp names ws2_32.dll as a generator -
+    # which under the JIT also LOADS it, the process search being unable to find
+    # a module nothing happened to map.
+    #
+    # The omissions are decisions here as they are for the loader and the
+    # clocks. There is no inet_addr and no htons: 127.0.0.1 is a constant this
+    # runtime writes down and a port is swapped with __builtin_bswap16, so two
+    # symbols buy nothing a compiler builtin does not. There is no setsockopt,
+    # and SO_REUSEADDR in particular is refused rather than merely unused -
+    # on Windows it lets a second socket take over an address another socket is
+    # actively listening on. There is no select, WSAPoll or overlapped I/O: the
+    # non-blocking calls below ARE the polling model (DG-NET-B, option B1), and
+    # a readiness API would be the threading story the runtime has not got. And
+    # there is nothing for outbound connections, names, TLS or datagrams, each
+    # excluded by the phase specification by name.
+    "socket", "bind", "listen", "accept", "recv", "send", "shutdown",
+    "closesocket", "ioctlsocket", "getsockname",
+    "WSAStartup", "WSACleanup", "WSAGetLastError",
+}
+
+
+# BUCLE/NETWORKING. Which platform library answers which platform name.
+#
+# Stated per name rather than as one library because there are now two, and
+# because the check below must be able to fail for the right reason: a socket
+# entry point that kernel32 does not export is correct, and a NEW name that
+# neither library exports is the widened surface this audit exists to catch.
+# One combined set of exports would have accepted a name from either library
+# without ever asking which, which is the question DG-RT-O's ordered chain will
+# have to answer explicitly.
+PLATFORM_LIBRARY_OF = {
+    "socket": "ws2_32.dll", "bind": "ws2_32.dll", "listen": "ws2_32.dll",
+    "accept": "ws2_32.dll", "recv": "ws2_32.dll", "send": "ws2_32.dll",
+    "shutdown": "ws2_32.dll", "closesocket": "ws2_32.dll",
+    "ioctlsocket": "ws2_32.dll", "getsockname": "ws2_32.dll",
+    "WSAStartup": "ws2_32.dll", "WSACleanup": "ws2_32.dll",
+    "WSAGetLastError": "ws2_32.dll",
 }
 
 
@@ -807,6 +877,77 @@ def check_jit_resolution(compiler: pathlib.Path) -> list:
     return []
 
 
+_REQUIRES_LIBRARY = re.compile(r"^\s+requires-library (\S+)$", re.M)
+_REQUIRED_LIBRARIES = re.compile(r"^required-libraries \(\d+\):(.*)$", re.M)
+
+
+def check_required_libraries(compiler: pathlib.Path) -> list:
+    """Check 9: the host-library query answers what the registry claims.
+
+    BUCLE/NETWORKING, DG-NET-C. A fragment may declare a host library its
+    selection puts on a program's link line, and `runtimeModuleRequiredLibraries`
+    is what turns that claim into the `-l` entry `link_program` appends.
+
+    THE REASON THIS CHECK EXISTS IS THAT NOTHING ELSE CAN REACH IT. A compiled
+    program reaches the query through `finalize_program_runtime`, but no program
+    in the corpus selects a fragment with a library requirement - the only such
+    fragment is the socket one, and no language can name its symbols yet - so
+    every real compile gets an empty answer and passes identically whether the
+    query works or is `return {}`. The whole BUCHAR suite is blind to it.
+
+    `--check-runtime-fragments` is the one place with a module that has linked
+    every registered fragment, so it is the one place the query can be asked a
+    question with a non-empty answer.
+
+    The two sides are produced by different code and that is the point: the
+    per-fragment lines are read off the REGISTRY, and the union is what the query
+    returned for a materialized MODULE. Summing the registry here and comparing
+    it with itself would agree by construction and notice nothing. A query that
+    lost the linkage test, the deduplication, or the field itself disagrees.
+
+    What it does not cover is stated rather than implied: this proves the answer
+    is right, not that `finalize_program_runtime` asks for it or that
+    `link_program` forwards it. `check_program_target.py` covers the rest of that
+    chain from the other end.
+    """
+    result = subprocess.run([str(compiler), "run", "--check-runtime-fragments"],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        return ["--check-runtime-fragments failed, so the host-library query "
+                "could not be read"]
+
+    claimed = sorted(set(_REQUIRES_LIBRARY.findall(result.stdout)))
+    union = _REQUIRED_LIBRARIES.search(result.stdout)
+    if union is None:
+        return ["--check-runtime-fragments printed no `required-libraries` "
+                "line - runtimeModuleRequiredLibraries is no longer being "
+                "asked, and the link-line half of DG-NET-C is then covered by "
+                "nothing at all"]
+    answered = sorted(union.group(1).split())
+
+    if answered != claimed:
+        return [
+            "the host-library query disagrees with the fragment registry: "
+            f"fragments claim {claimed or '[]'} and "
+            f"runtimeModuleRequiredLibraries answered {answered or '[]'} for a "
+            "module that linked every one of them - a program selecting such a "
+            "fragment would be linked with the wrong `-l` set, and the failure "
+            "would surface as an undefined platform symbol naming neither the "
+            "fragment nor this mechanism"]
+
+    if not claimed:
+        # Correct but vacuous, and worth saying so rather than printing an `ok`
+        # that reads like coverage. It becomes non-vacuous again the moment any
+        # fragment declares a library.
+        print("[skip] no fragment declares a host library, so the query has "
+              "nothing to answer")
+        return []
+
+    print(f"[ok] the host-library query answers the registry's claims "
+          f"({', '.join(answered)})")
+    return []
+
+
 # BUCLE/RUNTIME-11, DG-RT-O. The two files below state one policy between them,
 # and this check is what keeps them saying the same thing.
 #
@@ -824,14 +965,31 @@ _JIT_HAND_DEFINED = re.compile(r'mangleAndIntern\("([^"]+)"\)')
 _JIT_NAMED_LIBRARY = re.compile(
     r'DynamicLibrarySearchGenerator::Load\(\s*"([^"]+)"')
 
-# The operating system's own entry points are not in that story and need no
-# generator of their own. Only kernel32.dll exports them - there is no second
-# kernel32 for a load order to choose between - so the process search reaches the
-# right module for these by construction rather than by luck. The library is
-# named here anyway, because "attributable to a named library" is the property
-# under audit and DG-RT-O's option (c), which replaces the process search with an
-# ordered chain of named libraries, should find this already answered.
+# The operating system's own entry points are not in that story, and until
+# BUCLE/NETWORKING none of them needed a generator either. Only kernel32.dll
+# exports kernel32's entry points - there is no second kernel32 for a load order
+# to choose between - so the process search reaches the right module for those by
+# construction rather than by luck. The library is named here anyway, because
+# "attributable to a named library" is the property under audit and DG-RT-O's
+# option (c), which replaces the process search with an ordered chain of named
+# libraries, should find this already answered.
+#
+# BUCLE/NETWORKING made it two. Winsock's entry points are ws2_32.dll's, and
+# that library differs from kernel32 in the property this audit rests on: it is
+# not necessarily MAPPED into the compiler's process at all, so the process
+# search could fail to find it rather than find the wrong one. jit.cpp therefore
+# names it with a generator, which both chooses the module and loads it -
+# and because it is named there, check 6 below finds it through
+# _JIT_NAMED_LIBRARY without this file restating the policy.
+#
+# The default for a platform name with no entry in PLATFORM_LIBRARY_OF above.
+# kernel32 rather than "unknown" because that is what every platform block
+# before this phase reached, so a new name lands on the existing claim and has
+# to be moved deliberately rather than silently acquiring a new library.
 PLATFORM_LIBRARY = "kernel32.dll"
+
+PLATFORM_LIBRARIES = sorted(
+    {PLATFORM_LIBRARY} | set(PLATFORM_LIBRARY_OF.values()))
 
 
 def _exported_names(library: str, names) -> set:
@@ -888,15 +1046,46 @@ def check_jit_crt_attribution() -> list:
         print(f"[ok] ALLOWED_CRT resolves from {', '.join(libraries)} "
               f"and {len(hand_defined)} hand-defined symbols")
 
-    off_platform = sorted(
-        ALLOWED_PLATFORM - _exported_names(PLATFORM_LIBRARY, ALLOWED_PLATFORM))
+    # BUCLE/NETWORKING. Each platform name is checked against the library this
+    # file says answers it, not against the union of both libraries' exports.
+    # The distinction matters: a union would accept a new kernel32-shaped name
+    # that only ws2_32 exports, and silently move a symbol between two hosts
+    # whose availability differs - ws2_32 has to be loaded, kernel32 always is.
+    off_platform = []
+    for library in PLATFORM_LIBRARIES:
+        claimed = {name for name in ALLOWED_PLATFORM
+                   if PLATFORM_LIBRARY_OF.get(name, PLATFORM_LIBRARY) == library}
+        if not claimed:
+            continue
+        missing = sorted(claimed - _exported_names(library, claimed))
+        if missing:
+            off_platform.append(f"{library}: {', '.join(missing)}")
+        else:
+            print(f"[ok] {len(claimed)} ALLOWED_PLATFORM names resolve "
+                  f"from {library}")
     if off_platform:
         failures.append(
-            f"ALLOWED_PLATFORM names symbols {PLATFORM_LIBRARY} does not "
-            f"export: {', '.join(off_platform)} - the platform surface is "
-            "stated as one library's exports and this one is not")
+            "ALLOWED_PLATFORM names symbols the library this file attributes "
+            "them to does not export (" + "; ".join(off_platform) + ") - the "
+            "platform surface is stated per name as one library's exports, and "
+            "these are not")
+
+    # A platform library the JIT does not name is one the process search would
+    # have to find by itself, which for a library that may not be mapped is not
+    # a search that can be relied on. kernel32 is exempt because it is mapped
+    # into every Windows process before any BUCLE code runs and is the default
+    # this file attributes an unlisted name to.
+    unnamed = sorted(set(PLATFORM_LIBRARY_OF.values())
+                     - {library.lower() for library in libraries})
+    if unnamed:
+        failures.append(
+            "ALLOWED_PLATFORM attributes names to platform libraries jit.cpp "
+            f"does not name: {', '.join(unnamed)} - under the JIT those "
+            "resolve only if something happened to map the library, which is "
+            "a property of the compiler's dependencies rather than of the "
+            "program being run (BUCLE/NETWORKING, DG-NET-C)")
     else:
-        print(f"[ok] ALLOWED_PLATFORM resolves from {PLATFORM_LIBRARY}")
+        print(f"[ok] every non-default platform library is named by jit.cpp")
 
     return failures
 
@@ -1034,6 +1223,7 @@ def main() -> int:
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
 
     failures = check_jit_resolution(compiler)
+    failures += check_required_libraries(compiler)
     failures += check_jit_crt_attribution()
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)

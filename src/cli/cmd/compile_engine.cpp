@@ -43,6 +43,7 @@
 #include <bucle/compiler/sem/printer.hpp>
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
+#include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
 #include <bucle/compiler/backend/runtime/runtime_module.hpp>
 
 #include <bucle/compiler/backend/llvm/pipeline.hpp>                
@@ -119,8 +120,18 @@ static int link_program(const std::vector<std::string>& objs,
                         const std::string& exePath,
                         const ::bucle::cli::cmd::CompileOptions& opt,
                         bucle::llvmutil::LtoMode lto,
-                        bucle::llvmutil::OptLevel ltoOpt) {
+                        bucle::llvmutil::OptLevel ltoOpt,
+                        const std::vector<std::string>& hostLibraries = {}) {
   std::vector<std::string> extraObjs, extraLibs;
+  // BUCLE/NETWORKING, DG-NET-C: what the program's own runtime module requires
+  // because of the fragments that were linked into it. Empty for every program
+  // that opened no socket, which is every program in the suite today.
+  //
+  // It joins the same `extraDefaultLibs` channel --heaptrc-trace has used for
+  // kernel32 since HEAPTRC's Tier B landed, so this phase adds a SUPPLIER to an
+  // existing seam rather than a mechanism: what was new is that fragment
+  // selection can now reach it, not that the link recipe can take a library.
+  extraLibs.insert(extraLibs.end(), hostLibraries.begin(), hostLibraries.end());
   if (opt.heaptrc_trace) {
     std::string rt = locate_heaptrc_runtime_obj();
     if (rt.empty()) {
@@ -719,7 +730,8 @@ static int finalize_program_runtime(
     const CompileOptions& opt,
     const ::bucle::runtime::ProgramRuntimeRequirements& requirements,
     std::vector<std::string>& objPaths,
-    CompiledProgram* inMemoryProgram)
+    CompiledProgram* inMemoryProgram,
+    std::vector<std::string>* hostLibraries = nullptr)
 {
   if (requirements.empty()) return 0;
 
@@ -727,6 +739,18 @@ static int finalize_program_runtime(
   auto module  = ::bucle::runtime::buildProgramRuntimeModule(
       *context, requirements, bucle::llvmutil::hostDataLayoutString());
   if (!module) return 9;
+
+  // BUCLE/NETWORKING, DG-NET-C. Asked here because this is the one place a
+  // program's whole runtime exists as a module: RUNTIME-1 made that module
+  // per-program, so the union of what its fragments require IS what the program
+  // requires. Asked BEFORE optimizeAndEmit for the same reason - the query reads
+  // fragment bodies, and at -O 2 the optimizer is entitled to remove one the
+  // program does not call.
+  //
+  // The JIT path needs no answer: it links no program, and jit.cpp names the
+  // library it resolves against directly (BUCLE/RUNTIME-11).
+  if (hostLibraries)
+    *hostLibraries = ::bucle::runtime::runtimeModuleRequiredLibraries(*module);
 
   // The runtime holds nearly every malloc/free the program performs, so the
   // diagnostic regime has to reach it here rather than only in the user modules.
@@ -1362,14 +1386,16 @@ static int run_compile_impl(const CompileOptions& opt,
       }
       if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
 
+      std::vector<std::string> hostLibraries;
       if (const int rt = finalize_program_runtime(opt, programRuntime,
-                                                  allObjPaths, nullptr))
+                                                  allObjPaths, nullptr,
+                                                  &hostLibraries))
         return rt;
 
       const std::string exePath =
           bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
       return link_program(allObjPaths, exePath, opt, toLlLto(opt.lto),
-                          toLlOpt(opt.opt));
+                          toLlOpt(opt.opt), hostLibraries);
     }
 
     // --- Non-EXE path (ll / bc / obj / bir): single-file pipeline per input ---
@@ -1642,14 +1668,16 @@ static int run_compile_impl(const CompileOptions& opt,
     }
     if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
 
+    std::vector<std::string> hostLibraries;
     if (const int rt = finalize_program_runtime(opt, programRuntime,
-                                                allObjPaths, nullptr))
+                                                allObjPaths, nullptr,
+                                                &hostLibraries))
       return rt;
 
     const std::string exePath =
         bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
     return link_program(allObjPaths, exePath, opt, toLlLto(opt.lto),
-                        toLlOpt(opt.opt));
+                        toLlOpt(opt.opt), hostLibraries);
   }
 
   // --- Non-EXE path: single-file pipeline per input ---

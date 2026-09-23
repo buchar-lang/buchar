@@ -23,6 +23,7 @@
 #include "embedded_bucle_dynlib_rt.hpp"
 #include "embedded_bucle_time_rt.hpp"
 #include "embedded_bucle_args_rt.hpp"
+#include "embedded_bucle_net_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -494,6 +495,44 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleArgsRuntimeBitcode,
         fragments::kBucleArgsRuntimeBitcode_size,
         {"bucle_args_count", "bucle_args_get"}});
+
+    // BUCLE/NETWORKING. Loopback TCP sockets, and the ninth fragment BUCLE owns
+    // outright. It registers here for the other eight's reason - no language
+    // adapter owns it - and LA4 makes that structural rather than conventional:
+    // the target platform's own entry points belong in bucle_rt_platform.h
+    // "always", and a byte stream is not a BUCHAR idea. No language reaches
+    // these eleven symbols when this phase lands, which is correct and is how
+    // BUCLE/DYNLOAD-1 shipped; the language surface is its own phase.
+    //
+    // Order is not load-bearing, as it is not for the loader or the clocks:
+    // every platform call goes through an always_inline door in the `loopback
+    // sockets` block, so this fragment calls no symbol of any neighbour.
+    //
+    // THE ONE FRAGMENT WITH A LINK-LINE REQUIREMENT (DG-NET-C). Every platform
+    // entry point the runtime reached before this phase was a kernel32 export,
+    // which is already in the target sysroot's defaultLibs and already mapped
+    // into every Windows process. Winsock is neither, so the fragment declares
+    // `ws2_32` and fragment selection carries it onto the link line of the
+    // program that selected this fragment - and of no other program, which is
+    // DG-RT-B's smallest-set rule applied to the link line rather than only to
+    // the bitcode.
+    //
+    // The `provides` list is stated here rather than derived from the bitcode,
+    // for the reason every other one is: the mechanism selects on these names,
+    // so an omission leaves the symbol undefined and fails at the LINK rather
+    // than here. check_vocabulary_agreement.py audits the list against the
+    // fragment's own definitions and against bucle_abi.json in both directions.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_net_rt",
+        fragments::kBucleNetRuntimeBitcode,
+        fragments::kBucleNetRuntimeBitcode_size,
+        {"bucle_net_invalid_socket", "bucle_net_init",
+         "bucle_net_cleanup",        "bucle_net_listen",
+         "bucle_net_accept",         "bucle_net_receive",
+         "bucle_net_send",           "bucle_net_shutdown_send",
+         "bucle_net_close",          "bucle_net_set_non_blocking",
+         "bucle_net_category_text"},
+        {"ws2_32"}});
   });
 }
 
@@ -616,6 +655,24 @@ bool linkRequiredRuntimeFragments(llvm::Module& module) {
   return linkedAny;
 }
 
+std::vector<std::string> runtimeModuleRequiredLibraries(const llvm::Module& module) {
+  // BUCLE/NETWORKING, DG-NET-C. The module is asked what it contains rather
+  // than a link being asked what it did, which is fragmentAlreadyLinked's own
+  // argument reused: a fragment arrives whole, so its symbols carrying bodies
+  // is the record, and it is a record that cannot drift from the module it
+  // describes. It also makes the query independent of how many times
+  // materializeBuiltinRuntime linked - it links three times - where a counter
+  // would have had to be reset correctly by each of them.
+  std::set<std::string> libraries;
+  for (const RuntimeFragment& fragment : runtimeFragments()) {
+    if (fragment.requiresLibraries.empty()) continue;
+    if (!fragmentAlreadyLinked(module, fragment)) continue;
+    for (const std::string& library : fragment.requiresLibraries)
+      libraries.insert(library);
+  }
+  return std::vector<std::string>(libraries.begin(), libraries.end());
+}
+
 void releaseRuntimeFragmentLinkageExemption(
     llvm::Module& module, const std::set<std::string>& preDeclared) {
   for (const std::string& name : interFragmentSymbols()) {
@@ -656,6 +713,7 @@ bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
 
     RuntimeFragmentExternals externals;
     externals.fragment = fragment.name;
+    externals.requiresLibraries = fragment.requiresLibraries;
     std::set<std::string> undefined;
     for (llvm::Function& fn : module) {
       if (!fn.hasName() || !fn.isDeclaration() || fn.use_empty()) continue;
@@ -729,6 +787,20 @@ bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
   for (const std::string& name : dataExternals)
     if (!functionExternals.count(name)) out.hostSupplied.push_back(name);
   std::sort(out.hostSupplied.begin(), out.hostSupplied.end());
+
+  // BUCLE/NETWORKING, DG-NET-C. Ask the real query what this module requires.
+  //
+  // The probe is the one module in the repository that has linked every
+  // registered fragment, which is what makes it the only place the query can be
+  // exercised with a non-empty answer: no program in the corpus selects a
+  // fragment with a library requirement, so every real compile gets an empty
+  // one and cannot tell a working query from `return {}`.
+  //
+  // It is asked here rather than recomputed from the registry on purpose. A
+  // check that summed `requiresLibraries` itself would agree with the registry
+  // by construction and would notice nothing; this runs the same function the
+  // link line runs, over a module the same materialization built.
+  out.requiredLibraries = runtimeModuleRequiredLibraries(probe);
 
   return true;
 }
