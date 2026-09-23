@@ -1,0 +1,11 @@
+log status : 0
+pieces     : 3
+no spike   : 0
+short      : 0 1
+markers    : 3
+flat       : 0 1
+flat ticks : 18
+palette    : #3b6ea5 #555555 true
+assigned   : true true true
+empty      : 0 0
+empty frame: true 17

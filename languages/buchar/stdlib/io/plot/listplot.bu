@@ -1,0 +1,622 @@
+# =============================================
+# File: languages\buchar\stdlib\io\plot\listplot.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# listplot.bu — a customised 1-D plot of computed data, written as SVG
+# Part of the BUCHAR standard library.
+# Import with: import io.plot.listplot;
+#
+# Derivation: independent of Wolfram Language's ListPlot, which states the goal
+# - a plot of data a program already holds, with a plot range, per-curve style,
+# axis labels, a legend and an epilog - and contributed no code. The axis
+# tick selection is the textbook 1-2-5 rule over a decade, and the rendering is
+# this library's own over `io.plot.svg`.
+#
+# WHAT THIS MODULE CANNOT BE. A library module cannot take a callback and own a
+# loop, so there is no `plot(f, xmin, xmax)` here: a function type does not
+# cross a module boundary. The caller samples and passes the samples, which is
+# what makes this ListPlot rather than Plot.
+#
+# THE SURFACE IS RECORDS, because BUCHAR has no keyword arguments and no
+# default arguments. A setting is a field with a default, and a caller changes
+# the fields it cares about:
+#
+#     var p: plot = plot_new(plot_options(xlabel="t", ylabel="u"));
+#     plot_add(ref p, ts, us, curve_style(colour="crimson"), "numerical");
+#     let w: svg_status = plot_write_html(p, "run.html");
+#     print(plot_ok(w));
+#
+# CONSTRUCT THE OPTION RECORDS, never declare them. `plot_options()` applies the
+# defaults below; `var o: plot_options;` zeroes the storage instead, and a
+# zeroed width draws a complete document in which every curve is invisible.
+# That is the trap BUCHAR/7-12 recorded for `fdm_control`, and it reads here as
+# a data defect rather than a declaration defect.
+
+module io.plot.listplot;
+
+import io.plot.svg;
+
+# ------------------------------------------------------------------- types
+
+# How one curve is drawn. An empty `colour` means "take the next palette
+# entry", so consecutive curves differ without the caller choosing. `dash` is
+# an SVG dash pattern such as "6,3"; `marker` is a point radius in pixels, and
+# 0 draws no markers.
+type curve_style = record:
+    colour: string = "";
+    width: float = 1.5;
+    dash: string = "";
+    marker: float = 0.;
+::
+
+# The plot as a whole. A range whose two bounds are equal is autoscaled from
+# the data, which is why the default is 0 and 0 rather than a guess.
+type plot_options = record:
+    width: float = 800.;
+    height: float = 500.;
+    xmin: float = 0.;
+    xmax: float = 0.;
+    ymin: float = 0.;
+    ymax: float = 0.;
+    xlabel: string = "";
+    ylabel: string = "";
+    title: string = "";
+    legend: bool = true;
+    grid: bool = true;
+    logx: bool = false;
+    logy: bool = false;
+    xticks: int = 8;
+    yticks: int = 6;
+    margin_left: float = 72.;
+    margin_right: float = 24.;
+    margin_top: float = 40.;
+    margin_bottom: float = 56.;
+    font_size: float = 12.;
+    background: string = "#ffffff";
+    panel: string = "#ffffff";
+    axis_colour: string = "#333333";
+    grid_colour: string = "#dddddd";
+    text_colour: string = "#222222";
+::
+
+type series = record:
+    x: vector[float, 1];
+    y: vector[float, 1];
+    style: curve_style;
+    label: string = "";
+::
+
+type plot = record:
+    options: plot_options;
+    items: list[series];
+    epilog: list[graphic];
+::
+
+# The drawing frame, in both coordinate systems at once: px0..px1 and py0..py1
+# are the panel in pixels, and xmin..ymax is the data window, already in log
+# space when the corresponding axis is logarithmic.
+type _frame = record:
+    px0: float = 0.;
+    py0: float = 0.;
+    px1: float = 0.;
+    py1: float = 0.;
+    xmin: float = 0.;
+    xmax: float = 1.;
+    ymin: float = 0.;
+    ymax: float = 1.;
+    logx: bool = false;
+    logy: bool = false;
+::
+
+# --------------------------------------------------------------- the palette
+
+# Eight hues that stay distinguishable next to each other and on a projector.
+def plot_colour(index: int) -> string:
+    match index % 8:
+        case 0:
+            return "#3b6ea5";
+        case 1:
+            return "#c0392b";
+        case 2:
+            return "#2e8b57";
+        case 3:
+            return "#b8860b";
+        case 4:
+            return "#7d3c98";
+        case 5:
+            return "#17879c";
+        case 6:
+            return "#cc6600";
+        else:
+            return "#555555";
+    ::
+::
+
+# ------------------------------------------------------------- construction
+
+def plot_new(options: plot_options) -> plot:
+    var p: plot = plot();
+    p.options = options;
+    return p;
+::
+
+# Add one curve. The two vectors are matched element by element up to the
+# shorter of the two, so a run that stopped early plots what it produced
+# instead of refusing or reading past its data.
+def plot_add(ref p: plot, xs: vector[float, 1], ys: vector[float, 1],
+             style: curve_style, label: string) -> void:
+    var s: series = series();
+    s.x = xs;
+    s.y = ys;
+    s.style = style;
+    if s.style.colour.len == 0:
+        s.style.colour = plot_colour(p.items.len);
+    ::
+    s.label = label;
+    p.items.append(s);
+::
+
+# ------------------------------------------------------------------ epilog
+
+# Epilog graphics are given in DATA coordinates and converted with the curves,
+# so an annotation stays on the feature it annotates when the range changes.
+# They are the same primitives the plotter draws with; `io.plot.svg` exports
+# them, and a caller that wants more than these four reaches for that module.
+
+def plot_epilog_line(ref p: plot, x0: float, y0: float, x1: float, y1: float,
+                     colour: string, width: float) -> void:
+    p.epilog.append(graphic_line(x0, y0, x1, y1, colour, width));
+::
+
+def plot_epilog_point(ref p: plot, x: float, y: float, size: float,
+                      colour: string) -> void:
+    p.epilog.append(graphic_point(x, y, size, colour));
+::
+
+def plot_epilog_text(ref p: plot, x: float, y: float, text: string,
+                     colour: string, size: float) -> void:
+    p.epilog.append(graphic_text(x, y, text, colour, size));
+::
+
+def plot_epilog_rect(ref p: plot, x0: float, y0: float, x1: float, y1: float,
+                     colour: string, width: float) -> void:
+    p.epilog.append(graphic_rect(x0, y0, x1, y1, colour, width));
+::
+
+# ------------------------------------------------------------------ scaling
+
+# A value's position on a logarithmic axis. Zero and negative values have none.
+# A curve breaks at such a point rather than drawing it - see `_point_drawable`
+# - so this floor is reached only by an epilog coordinate, which is the
+# caller's own annotation and is clipped to the panel like everything else.
+def _axis_value(value: float, is_log: bool) -> float:
+    if is_log:
+        if value <= 0.:
+            return -300.;
+        ::
+        return log10(value);
+    ::
+    return value;
+::
+
+def _mapx(f: _frame, x: float) -> float:
+    let v: float = _axis_value(x, f.logx);
+    let span: float = f.xmax - f.xmin;
+    if span <= 0.:
+        return f.px0;
+    ::
+    return f.px0 + (v - f.xmin) / span * (f.px1 - f.px0);
+::
+
+# y grows downward in SVG, so the panel's bottom edge carries the data minimum.
+def _mapy(f: _frame, y: float) -> float:
+    let v: float = _axis_value(y, f.logy);
+    let span: float = f.ymax - f.ymin;
+    if span <= 0.:
+        return f.py1;
+    ::
+    return f.py1 - (v - f.ymin) / span * (f.py1 - f.py0);
+::
+
+# How many points of a series are usable: the shorter of its two vectors.
+def _series_len(s: series) -> int:
+    return min(s.x.dimensions(0), s.y.dimensions(0));
+::
+
+# The data window, before padding. Answers whether anything was seen at all,
+# since a plot with no points has no range to compute.
+def _data_bounds(p: plot, want_x: bool, ref lo: float, ref hi: float) -> bool:
+    var seen: bool = false;
+    let is_log: bool = (want_x and p.options.logx)
+                       or ((not want_x) and p.options.logy);
+    for s in p.items:
+        let n: int = _series_len(s);
+        for i in range(n):
+            var raw: float = s.y[i];
+            if want_x:
+                raw = s.x[i];
+            ::
+            if (not is_log) or (raw > 0.):
+                let v: float = _axis_value(raw, is_log);
+                if not seen:
+                    lo = v;
+                    hi = v;
+                    seen = true;
+                else:
+                    lo = min(lo, v);
+                    hi = max(hi, v);
+                ::
+            ::
+        ::
+    ::
+    return seen;
+::
+
+# A range that is empty or degenerate still has to produce a drawable axis.
+def _pad_range(ref lo: float, ref hi: float, is_log: bool) -> void:
+    if hi > lo:
+        let pad: float = (hi - lo) * 0.05;
+        lo = lo - pad;
+        hi = hi + pad;
+        return;
+    ::
+    if is_log:
+        lo = lo - 0.5;
+        hi = hi + 0.5;
+        return;
+    ::
+    var step: float = abs(lo) * 0.05;
+    if step <= 0.:
+        step = 1.;
+    ::
+    lo = lo - step;
+    hi = hi + step;
+::
+
+# ------------------------------------------------------------------- ticks
+
+# The 1-2-5 rule: the step is the power of ten below the naive division, times
+# whichever of 1, 2, 5 or 10 brings the count closest to what was asked.
+def _nice_step(span: float, target: int) -> float:
+    var want: int = target;
+    if want < 2:
+        want = 2;
+    ::
+    let raw: float = span / float(want);
+    if raw <= 0.:
+        return 1.;
+    ::
+    let mag: float = 10. ^ floor(log10(raw));
+    let norm: float = raw / mag;
+    if norm < 1.5:
+        return mag;
+    ::
+    if norm < 3.:
+        return 2. * mag;
+    ::
+    if norm < 7.:
+        return 5. * mag;
+    ::
+    return 10. * mag;
+::
+
+def _ticks(lo: float, hi: float, target: int, is_log: bool) -> list[float]:
+    var out: list[float] = list[float]();
+    if hi <= lo:
+        out.append(lo);
+        return out;
+    ::
+    var step: float = _nice_step(hi - lo, target);
+    if is_log and (step < 1.):
+        step = 1.;
+    ::
+    var t: float = ceil(lo / step) * step;
+    let guard: float = step * 1.e-6;
+    var count: int = 0;
+    while (t <= hi + guard) and (count < 1000):
+        out.append(t);
+        t = t + step;
+        count = count + 1;
+    ::
+    return out;
+::
+
+# A tick label carries exactly the digits its step needs: a step of 0.25 wants
+# two decimals, a step of 20 wants none.
+def _tick_text(value: float, step: float, is_log: bool) -> string:
+    if is_log:
+        return "1e" + str(int(round(value)));
+    ::
+    var digits: int = 0;
+    if step > 0.:
+        let decade: float = floor(log10(step));
+        if decade < 0.:
+            digits = int(-decade);
+        ::
+    ::
+    if digits > 6:
+        digits = 6;
+    ::
+    return svg_num(value, digits);
+::
+
+# ------------------------------------------------------------------ frame
+
+def _make_frame(p: plot) -> _frame:
+    var f: _frame = _frame();
+    let o: plot_options = p.options;
+    f.px0 = o.margin_left;
+    f.px1 = o.width - o.margin_right;
+    f.py0 = o.margin_top;
+    f.py1 = o.height - o.margin_bottom;
+    f.logx = o.logx;
+    f.logy = o.logy;
+
+    var lo: float = 0.;
+    var hi: float = 1.;
+    if o.xmin != o.xmax:
+        f.xmin = _axis_value(o.xmin, o.logx);
+        f.xmax = _axis_value(o.xmax, o.logx);
+    else:
+        if _data_bounds(p, true, ref lo, ref hi):
+            _pad_range(ref lo, ref hi, o.logx);
+        else:
+            lo = 0.;
+            hi = 1.;
+        ::
+        f.xmin = lo;
+        f.xmax = hi;
+    ::
+
+    var ylo: float = 0.;
+    var yhi: float = 1.;
+    if o.ymin != o.ymax:
+        f.ymin = _axis_value(o.ymin, o.logy);
+        f.ymax = _axis_value(o.ymax, o.logy);
+    else:
+        if _data_bounds(p, false, ref ylo, ref yhi):
+            _pad_range(ref ylo, ref yhi, o.logy);
+        else:
+            ylo = 0.;
+            yhi = 1.;
+        ::
+        f.ymin = ylo;
+        f.ymax = yhi;
+    ::
+    return f;
+::
+
+# ----------------------------------------------------------------- drawing
+
+def _draw_axes(ref s: sink, p: plot, f: _frame) -> void:
+    let o: plot_options = p.options;
+    let xt: list[float] = _ticks(f.xmin, f.xmax, o.xticks, o.logx);
+    let yt: list[float] = _ticks(f.ymin, f.ymax, o.yticks, o.logy);
+    let xstep: float = _nice_step(f.xmax - f.xmin, o.xticks);
+    let ystep: float = _nice_step(f.ymax - f.ymin, o.yticks);
+
+    if o.grid:
+        for t in xt:
+            let px: float = f.px0 + (t - f.xmin) / (f.xmax - f.xmin)
+                            * (f.px1 - f.px0);
+            svg_line(ref s, px, f.py0, px, f.py1, o.grid_colour, 1., "");
+        ::
+        for t in yt:
+            let py: float = f.py1 - (t - f.ymin) / (f.ymax - f.ymin)
+                            * (f.py1 - f.py0);
+            svg_line(ref s, f.px0, py, f.px1, py, o.grid_colour, 1., "");
+        ::
+    ::
+
+    svg_rect(ref s, f.px0, f.py0, f.px1 - f.px0, f.py1 - f.py0,
+             "none", o.axis_colour, 1.);
+
+    for t in xt:
+        let px: float = f.px0 + (t - f.xmin) / (f.xmax - f.xmin)
+                        * (f.px1 - f.px0);
+        svg_line(ref s, px, f.py1, px, f.py1 + 5., o.axis_colour, 1., "");
+        svg_text(ref s, px, f.py1 + 6. + o.font_size,
+                 _tick_text(t, xstep, o.logx), o.text_colour, o.font_size,
+                 "middle", 0.);
+    ::
+    for t in yt:
+        let py: float = f.py1 - (t - f.ymin) / (f.ymax - f.ymin)
+                        * (f.py1 - f.py0);
+        svg_line(ref s, f.px0 - 5., py, f.px0, py, o.axis_colour, 1., "");
+        svg_text(ref s, f.px0 - 9., py + o.font_size * 0.35,
+                 _tick_text(t, ystep, o.logy), o.text_colour, o.font_size,
+                 "end", 0.);
+    ::
+
+    if o.title.len > 0:
+        svg_text(ref s, (f.px0 + f.px1) * 0.5, f.py0 - 14., o.title,
+                 o.text_colour, o.font_size * 1.3, "middle", 0.);
+    ::
+    if o.xlabel.len > 0:
+        svg_text(ref s, (f.px0 + f.px1) * 0.5, o.height - 12., o.xlabel,
+                 o.text_colour, o.font_size * 1.1, "middle", 0.);
+    ::
+    if o.ylabel.len > 0:
+        svg_text(ref s, 16., (f.py0 + f.py1) * 0.5, o.ylabel, o.text_colour,
+                 o.font_size * 1.1, "middle", -90.);
+    ::
+::
+
+# A point a logarithmic axis cannot represent. Drawing it anywhere is a lie -
+# pinned to the frame edge it becomes a spike the data does not contain - so
+# the curve BREAKS there and resumes at the next representable point.
+def _point_drawable(p: plot, x: float, y: float) -> bool:
+    if p.options.logx and (x <= 0.):
+        return false;
+    ::
+    if p.options.logy and (y <= 0.):
+        return false;
+    ::
+    return true;
+::
+
+def _draw_series(ref s: sink, p: plot, f: _frame) -> void:
+    for item in p.items:
+        let n: int = _series_len(item);
+        var drawing: bool = false;
+        for i in range(n):
+            if _point_drawable(p, item.x[i], item.y[i]):
+                if not drawing:
+                    svg_poly_begin(ref s, item.style.colour, item.style.width,
+                                   item.style.dash);
+                    drawing = true;
+                ::
+                svg_poly_point(ref s, _mapx(f, item.x[i]),
+                               _mapy(f, item.y[i]));
+            else:
+                if drawing:
+                    svg_poly_end(ref s);
+                    drawing = false;
+                ::
+            ::
+        ::
+        if drawing:
+            svg_poly_end(ref s);
+        ::
+        if item.style.marker > 0.:
+            for i in range(n):
+                if _point_drawable(p, item.x[i], item.y[i]):
+                    svg_circle(ref s, _mapx(f, item.x[i]),
+                               _mapy(f, item.y[i]), item.style.marker,
+                               item.style.colour, "", 0.);
+                ::
+            ::
+        ::
+    ::
+::
+
+def _draw_epilog(ref s: sink, p: plot, f: _frame) -> void:
+    for g in p.epilog:
+        var drawn: graphic = g;
+        drawn.x0 = _mapx(f, g.x0);
+        drawn.y0 = _mapy(f, g.y0);
+        drawn.x1 = _mapx(f, g.x1);
+        drawn.y1 = _mapy(f, g.y1);
+        svg_graphic(ref s, drawn);
+    ::
+::
+
+# The legend sits inside the panel at the top right, over a panel-coloured box
+# so it stays readable where it overlaps a curve. Its width is estimated from
+# the label lengths, since there is no text metric to ask.
+def _draw_legend(ref s: sink, p: plot, f: _frame) -> void:
+    let o: plot_options = p.options;
+    var rows: int = 0;
+    var longest: int = 0;
+    for item in p.items:
+        if item.label.len > 0:
+            rows = rows + 1;
+            longest = max(longest, item.label.len);
+        ::
+    ::
+    if rows == 0:
+        return;
+    ::
+    let line_h: float = o.font_size * 1.5;
+    let box_w: float = 34. + float(longest) * o.font_size * 0.58;
+    let box_h: float = float(rows) * line_h + 10.;
+    let bx: float = f.px1 - box_w - 10.;
+    let by: float = f.py0 + 10.;
+    svg_rect(ref s, bx, by, box_w, box_h, o.panel, o.grid_colour, 1.);
+
+    var row: int = 0;
+    for item in p.items:
+        if item.label.len > 0:
+            let cy: float = by + 5. + float(row) * line_h + line_h * 0.5;
+            svg_line(ref s, bx + 8., cy, bx + 26., cy, item.style.colour,
+                     item.style.width, item.style.dash);
+            if item.style.marker > 0.:
+                svg_circle(ref s, bx + 17., cy, item.style.marker,
+                           item.style.colour, "", 0.);
+            ::
+            svg_text(ref s, bx + 30., cy + o.font_size * 0.35, item.label,
+                     o.text_colour, o.font_size, "start", 0.);
+            row = row + 1;
+        ::
+    ::
+::
+
+# The whole document, in the order a reader expects to find it: background,
+# grid, data, annotation, legend, frame furniture. Data and epilog are clipped
+# to the panel so a fixed range crops rather than overflows.
+def _render(ref s: sink, p: plot) -> void:
+    let o: plot_options = p.options;
+    let f: _frame = _make_frame(p);
+    svg_begin(ref s, o.width, o.height);
+    svg_clip_define(ref s, "panel", f.px0, f.py0, f.px1 - f.px0,
+                    f.py1 - f.py0);
+    svg_rect(ref s, 0., 0., o.width, o.height, o.background, "", 0.);
+    svg_rect(ref s, f.px0, f.py0, f.px1 - f.px0, f.py1 - f.py0, o.panel,
+             "", 0.);
+    _draw_axes(ref s, p, f);
+    svg_clip_begin(ref s, "panel");
+    _draw_series(ref s, p, f);
+    _draw_epilog(ref s, p, f);
+    svg_group_end(ref s);
+    if o.legend:
+        _draw_legend(ref s, p, f);
+    ::
+    svg_end(ref s);
+::
+
+# ------------------------------------------------------------------ output
+
+# A standalone vector document. This is the artefact that goes into a paper.
+def plot_write_svg(p: plot, path: string) -> svg_status:
+    var s: sink = svg_sink();
+    _render(ref s, p);
+    return svg_write(ref s, path);
+::
+
+# The same drawing inside a page, which is what a browser opens by
+# double-click. `refresh` is a whole-second reload interval; 0 writes no
+# refresh at all, and a running solve that rewrites this file is then watched
+# by a page that reloads itself.
+def plot_write_html_refresh(p: plot, path: string, refresh: int) -> svg_status:
+    var s: sink = svg_sink();
+    let o: plot_options = p.options;
+    svg_put_line(ref s, "<!DOCTYPE html>");
+    svg_put_line(ref s, "<html lang=" + chr(34) + "en" + chr(34) + ">");
+    svg_put_line(ref s, "<head>");
+    svg_put_line(ref s, "<meta charset=" + chr(34) + "utf-8" + chr(34) + ">");
+    if refresh > 0:
+        svg_put(ref s, "<meta http-equiv=" + chr(34) + "refresh" + chr(34));
+        svg_put_line(ref s, " content=" + chr(34) + str(refresh) + chr(34)
+                     + ">");
+    ::
+    var heading: string = o.title;
+    if heading.len == 0:
+        heading = "BUCHAR plot";
+    ::
+    svg_put_line(ref s, "<title>" + svg_escape(heading) + "</title>");
+    svg_put_line(ref s, "</head>");
+    svg_put_line(ref s, "<body style=" + chr(34)
+                 + "margin:0;padding:16px;background:#f4f4f4;"
+                 + "font-family:sans-serif" + chr(34) + ">");
+    _render(ref s, p);
+    svg_put_line(ref s, "</body>");
+    svg_put_line(ref s, "</html>");
+    return svg_write(ref s, path);
+::
+
+def plot_write_html(p: plot, path: string) -> svg_status:
+    return plot_write_html_refresh(p, path, 0);
+::
+
+# Did it arrive? The `svg_status` enumerators belong to `io.plot.svg`, and an
+# import is not transitive, so a caller importing this module alone can hold
+# the value a writer returned without being able to name any of its cases.
+# This is the question they have; telling the three failures apart needs
+# `import io.plot.svg;` as well.
+def plot_ok(status: svg_status) -> bool:
+    return svg_succeeded(status);
+::
