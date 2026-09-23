@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-1 - close semantic guards and default-string safety
 
-**Commit:** pending (2026-09-23)
+**Commit:** `fe94b835` (2026-09-23)
 
 PASCALLI now rejects call arity, assignment, function-result, and unsupported
 operator mismatches in a post-resolution semantic validation pass, before BIR
