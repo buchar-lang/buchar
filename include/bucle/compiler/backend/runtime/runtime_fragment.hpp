@@ -38,6 +38,26 @@ struct RuntimeFragment {
   const unsigned char* bitcode = nullptr;
   std::size_t bitcodeSize = 0;
   std::vector<std::string> provides;    // ABI symbols this fragment defines
+
+  // BUCLE/NETWORKING, DG-NET-C. Host libraries a program must link because it
+  // selected this fragment - `ws2_32` for the socket fragment, and nothing at
+  // all for every other one.
+  //
+  // Empty for ten of the eleven fragments, and that is the point rather than an
+  // accident. Every platform entry point the runtime reached before this phase
+  // was a kernel32 export, and kernel32 is already in the target sysroot's
+  // defaultLibs and already mapped into every Windows process, so the loader
+  // and the clocks needed neither a link-recipe line nor a jit.cpp line. ws2_32
+  // is in neither position, so the requirement has to travel with the fragment
+  // that has it.
+  //
+  // It is declared here rather than added to the sysroot manifest's defaultLibs
+  // because DG-RT-B's rule is that a program links the smallest set of runtime
+  // definitions it needs, and a link line is part of what a program links. A
+  // numerical program that never opens a socket should not name Winsock, and
+  // "which host libraries does this program require" should stay a question the
+  // program's own contents answer.
+  std::vector<std::string> requiresLibraries;
 };
 
 // Register a fragment. Called once at composition time by the owning language's
@@ -59,6 +79,20 @@ std::vector<RuntimeFragment> runtimeFragments();
 // runtime ABI audit's ground truth and the optimizer already removes what is
 // unreachable.
 bool linkRequiredRuntimeFragments(llvm::Module& module);
+
+// BUCLE/NETWORKING, DG-NET-C: the host libraries `module` requires because of
+// the fragments that were linked into it, sorted and without duplicates.
+//
+// Asked of the module's own contents rather than recorded during the link, for
+// the reason fragmentAlreadyLinked gives: a fragment is linked whole, so every
+// symbol it provides carrying a body IS the record, and a record kept beside
+// the module is one more thing that can disagree with it. It is therefore
+// correct to call at any point after materialization and before the module's
+// symbols are optimized away, which is where finalize_program_runtime calls it.
+//
+// Empty for every program that selected no fragment with a requirement, which
+// today is every program that does not open a socket.
+std::vector<std::string> runtimeModuleRequiredLibraries(const llvm::Module& module);
 
 // BUCLE/RUNTIME-4: release the linkage exemption the fragment link had to hold.
 //
@@ -82,6 +116,10 @@ struct RuntimeFragmentExternals {
   std::string fragment;
   std::vector<std::string> undefined;   // referenced, not defined, not intrinsic
   std::vector<std::string> missing;     // declared in `provides`, absent from bitcode
+  // BUCLE/NETWORKING. This fragment's own `requiresLibraries`, echoed so the
+  // audit can compare the registry's claims against what the query below
+  // actually returns for a module that linked them all.
+  std::vector<std::string> requiresLibraries;
 };
 
 // Every fragment's undefined externals, and the union of them split by who
@@ -98,6 +136,18 @@ struct RuntimeFragmentSurface {
   std::vector<RuntimeFragmentExternals> fragments;
   std::vector<std::string> runtimeSupplied;  // materializeBuiltinRuntime fills it
   std::vector<std::string> hostSupplied;     // the process must export it
+
+  // BUCLE/NETWORKING, DG-NET-C. What `runtimeModuleRequiredLibraries` returns
+  // for the probe module below - a module that, by construction, has linked
+  // every registered fragment.
+  //
+  // This is the query's only positive exercise anywhere. A compiled program
+  // reaches it through finalize_program_runtime, but no program in the corpus
+  // selects a fragment with a library requirement, so every real compile gets
+  // an empty answer and would pass whatever the query did. Here the answer must
+  // equal the union of the registry's own claims, which a query that lost the
+  // linkage test, the deduplication or the field itself cannot produce.
+  std::vector<std::string> requiredLibraries;
 };
 
 // Parse every registered fragment, report what each leaves undefined, and

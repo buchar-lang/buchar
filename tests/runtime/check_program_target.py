@@ -81,6 +81,34 @@ could fail a run.
    is wrong on some machine nobody has. Reading all three is cheap and makes
    the disagreement the failure.
 
+4. The link line carries the sysroot's libraries, plus exactly what a supplier
+   asked for.
+
+   BUCLE/NETWORKING, DG-NET-C. `linkObjects` composes a program's `-l` set from
+   two sources: the sysroot manifest's `defaultLibs`, which every program gets,
+   and `extraDefaultLibs`, which a caller supplies per program. The second is
+   how a runtime fragment's `requiresLibraries` reaches lld, and it is how
+   `--heaptrc-trace` has reached kernel32 since HEAPTRC's Tier B. Neither half
+   had a test.
+
+   A program that asked for nothing must carry nothing beyond the manifest -
+   which is DG-NET-C's own property read from the program's end, the rejected
+   option there having been to put `ws2_32` in `defaultLibs` and make "which
+   host libraries does this program require" unanswerable from the program. The
+   expectation is read out of `toolchain.json` rather than restated, so a
+   deliberate change moves both sides and an accidental one moves neither.
+
+   A program that asked for something must carry exactly that, measured as the
+   difference `--heaptrc-trace` makes to the same program's recipe. That is the
+   only positive exercise of the channel available today: its other supplier is
+   the socket fragment, which no program can select until a language surface
+   names its symbols.
+
+   It proves the channel reaches lld, not that `finalize_program_runtime` feeds
+   it - check 9 of `check_runtime_fragments.py` covers the query from the other
+   end, and the call site between them is covered by the first program that
+   needs a library.
+
 Checks 1 and 2 share one walk over the compile corpus, and they share it with
 `harvest_runtime_abi.py` by importing its `SUITES` table rather than restating
 it, so a language added there is audited here without a second edit. What they
@@ -111,7 +139,7 @@ Usage:
     python tests/runtime/check_program_target.py --write-baseline
     python tests/runtime/check_program_target.py --lto thin
 
-Exit code 0 when both checks pass. Programs are emitted under local/tmp/ per
+Exit code 0 when every check passes. Programs are emitted under local/tmp/ per
 repository artifact policy, one case at a time, and removed as soon as they
 are scanned unless --keep is given.
 """
@@ -415,6 +443,137 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
             shutil.rmtree(out_dir, ignore_errors=True)
 
 
+# BUCLE/NETWORKING, DG-NET-C. One case, compiled twice, to read the link
+# recipe rather than the program. It is a fixed case rather than one of the
+# selected corpus because this check is about the recipe's COMPOSITION, which is
+# the same for every program, and because --language/--filter must not be able
+# to select it away.
+RECIPE_CASE = pathlib.Path("tests/buchar/cases/compile/t24_cast_builtins/main.bu")
+
+
+def _recipe_libraries(recipe: list) -> list:
+    """The `-l<name>` entries of a recipe, in order and with repeats kept.
+
+    Repeats are the point rather than noise: the sysroot's own library group is
+    emitted twice to close the circular mingwex/msvcrt dependency under
+    single-pass GNU archive resolution, so a multiset is the only form in which
+    "one more kernel32 than before" is a statement.
+    """
+    return [argument[2:] for argument in recipe if argument.startswith("-l")]
+
+
+def check_link_recipe(compiler: pathlib.Path, keep: bool) -> list:
+    """Check 4: the link line carries the sysroot's libraries, plus exactly what
+    a supplier asked for.
+
+    BUCLE/NETWORKING, DG-NET-C. `linkObjects` composes a program's `-l` set from
+    two sources: the sysroot manifest's `defaultLibs`, which every program gets,
+    and `extraDefaultLibs`, which a caller supplies per program. The second is
+    how a fragment's `requiresLibraries` reaches lld, and it is how
+    `--heaptrc-trace` has reached kernel32 since HEAPTRC's Tier B.
+
+    Neither half had a test. Two assertions close both.
+
+    **A program that asked for nothing carries nothing extra.** This is the
+    DG-NET-C property itself, stated from the program's end: the gate's rejected
+    option was to put `ws2_32` in `defaultLibs`, and the whole argument against
+    it was that "which host libraries does this program require" must stay
+    answerable from the program. If that answer ever silently widens - a library
+    added to the manifest, a supplier that fires unconditionally - this fails.
+    The expectation is read out of `toolchain.json` rather than restated, so a
+    deliberate manifest change moves both sides together and an accidental one
+    moves neither.
+
+    **A program that asked for something carries exactly that.**
+    `--heaptrc-trace` pushes one `kernel32` through `extraDefaultLibs`, so its
+    recipe must carry exactly one more `-lkernel32` than the plain one. This is
+    the only positive exercise of that channel available today: the other
+    supplier is the socket fragment, and no program can select it until a
+    language surface names its symbols. When one does, the same channel is
+    already under test here.
+
+    What this does not cover is stated rather than implied: it proves the channel
+    reaches lld, not that `finalize_program_runtime` feeds it from
+    `runtimeModuleRequiredLibraries`. Check 9 of `check_runtime_fragments.py`
+    covers the query from the other end; the four-line call site between them is
+    covered by the first program that needs a library.
+    """
+    source = ROOT / RECIPE_CASE
+    if not source.is_file():
+        return [f"the link-recipe case is missing: {RECIPE_CASE.as_posix()}"]
+
+    manifest = compiler.parent / SYSROOT_REL / "toolchain.json"
+    if not manifest.is_file():
+        return [f"no sysroot manifest at {SYSROOT_REL.as_posix()}, so the "
+                f"expected library set cannot be derived"]
+    default_libs = [name for name in
+                    json.loads(manifest.read_text(encoding="utf-8"))["defaultLibs"]
+                    if not name.endswith(".a")]
+
+    out_dir = OUT_ROOT / "link_recipe"
+    failures = []
+
+    def compile_with(extra: list, tag: str):
+        target = out_dir / tag
+        target.mkdir(parents=True, exist_ok=True)
+        built = subprocess.run(
+            [str(compiler), "compile", "--language", "buchar",
+             "--mode", "hardcoded", "--emit", "exe", "--verbosity", "1",
+             *extra, "--output-dir", str(target), str(source)],
+            capture_output=True, text=True, cwd=ROOT)
+        return built, link_recipe(built.stdout + built.stderr)
+
+    try:
+        plain_run, plain = compile_with([], "plain")
+        if not plain:
+            return ["the plain compile printed no link recipe, so neither half "
+                    "of the link line could be read: "
+                    + (plain_run.stderr or plain_run.stdout)[-300:]]
+
+        found = _recipe_libraries(plain)
+        if found != default_libs:
+            failures.append(
+                "a program that requires no host library does not carry the "
+                "sysroot's library set exactly:\n"
+                f"  toolchain.json: {default_libs}\n"
+                f"  link recipe:    {found}\n"
+                "  - an entry the manifest does not name reached the link line "
+                "from somewhere else, which is the widening DG-NET-C's "
+                "per-program answer exists to prevent")
+        else:
+            print(f"[ok] a program requiring nothing carries the sysroot's "
+                  f"{len(found)} libraries and nothing else")
+
+        traced_run, traced = compile_with(["--heaptrc-trace"], "heaptrc")
+        if not traced:
+            # The Tier B runtime ships beside the compiler; without it the flag
+            # refuses by design, and the channel simply cannot be measured here.
+            print("[skip] --heaptrc-trace produced no recipe, so the "
+                  "extraDefaultLibs channel could not be measured: "
+                  + (traced_run.stderr or traced_run.stdout).strip()[-200:])
+            return failures
+
+        extra = collections.Counter(_recipe_libraries(traced))
+        extra.subtract(collections.Counter(found))
+        added = sorted((name, count) for name, count in extra.items() if count)
+        if added != [("kernel32", 1)]:
+            failures.append(
+                "--heaptrc-trace did not add exactly one kernel32 to the link "
+                f"recipe; the difference was {added or '[]'} - the "
+                "extraDefaultLibs channel is how a runtime fragment's "
+                "requiresLibraries reaches lld (BUCLE/NETWORKING, DG-NET-C), "
+                "and a supplier that no longer reaches it would leave the first "
+                "socket program failing on an undefined platform symbol")
+        else:
+            print("[ok] a supplier's library reaches the link recipe through "
+                  "extraDefaultLibs")
+    finally:
+        if not keep:
+            shutil.rmtree(out_dir, ignore_errors=True)
+
+    return failures
+
+
 def check_imports(results: list) -> list:
     """Check 1: every imported DLL is a UCRT API set or an allowed system DLL."""
     failures = []
@@ -683,6 +842,7 @@ def main() -> int:
         write_baseline(mnemonics)
 
     failures = check_baseline_agreement(compiler)
+    failures += check_link_recipe(compiler, args.keep)
     failures += check_imports(results)
     failures += check_cpu_baseline(results, mnemonics)
     failures += check_coverage(results)
@@ -696,7 +856,7 @@ def main() -> int:
             print("FAIL: " + failure)
         return 1
     print("\nthe emitted program's target holds: UCRT imports, x86-64-v3 "
-          "instructions")
+          "instructions, and a link line carrying only what was asked for")
     return 0
 
 

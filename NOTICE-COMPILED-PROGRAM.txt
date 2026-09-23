@@ -55,6 +55,11 @@ What is actually inside your program
       These bind your program to Microsoft's Universal CRT and Win32 API at
       load time. No Microsoft code is inside your executable.
 
+      libws2_32.a is in the same group and on the same terms, and is the one
+      member of this list your program links only if it uses it: it binds the
+      Windows socket API, and it reaches your program's link line only when
+      your program opens a socket. A program that does not is unchanged.
+
 That is the whole list. It is fixed by the compiler's own packaged target
 sysroot, not by anything on the machine that built your program, so it does
 not vary between builds or between machines.

@@ -21,6 +21,7 @@
     "text": "Buffered numerical text, BUCHAR/1-18D, in src/compiler/backend/runtime/fragments/bucle_text_rt.c. BUCLE's for the reason `io` and `bud` are: splitting a line on a comma, turning a run of digits into a double and formatting one back contain no language decision, so a language acquires text I/O by adding a surface rather than a second scanner. A third I/O fragment rather than more of `bud`, on DG-RT-B's whole-cluster rule and on the cut W4 named before either file existed: a program that only writes a .bud snapshot carries no strtod-class scanner, and a program that only writes a two-column log carries no CRC table. DG-1-18-K settles what the format is: one row per line, LF terminated, no header, the integer family and float only, with whitespace, csv and tsv as a closed delimiter vocabulary the language folds to an ordinal at compile time. A float is written at seventeen significant digits by default because that is what round-trips an IEEE double exactly (DG-1-18-K3). Reading is deliberately the more permissive direction - CRLF or LF, blank lines and `#` comment lines skipped - because the file may have been written by something else. The one-shot pair holds no state; the two handles hold all of theirs in their own ARC payload (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT for a file that is not what it claims and BUCLE_IO_INVALID for a call that was wrong.",
     "dynlib": "Target-platform library loading, 5 symbols, in src/compiler/backend/runtime/fragments/bucle_dynlib_rt.c. BUCLE/DYNLOAD-1, kept out of BUCHAR/7-2D by DG-7-2-C-D because it is a new core subsystem with a platform surface rather than a header addition. BUCLE's on LA1's own test: opening a file the operating system happens to execute, resolving a name in it and counting references to it contain no language decision. Runtime rather than compiler because its caller is - 7-2D's provider registry lives behind the direct solver's backend vtable and runs inside the compiled program - and the C++ lang::ProviderRegistry that selects language frontends inside `bucle` is a different mechanism at a different time that must not be extended to serve it. The mechanism carries no discovery, no factor class, no provider name, no ABI negotiation and no fallback policy: a caller decides which file by itself and passes an absolute path. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_arith_rt.c reads it - practically no program loads a library, so these five symbols must not ride into one on another cluster's back. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it has no `last error` a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `dynamic libraries` block of bucle_rt_platform.h, which states the BUCLE_DL_* category vocabulary the same way it states BUCLE_IO_* for errno.",
     "args": "The program's command-line arguments, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_args_rt.c. BUCLE/CMDLN-ARGS-1. BUCLE's on LA1's own test: splitting a command line contains no language decision, and each language maps its own spelling onto these two. The fragment reads the platform's wide command line and splits it with the UCRT's rules on every call, holding no state; under the JIT, jit.cpp supplies the command line through a host thunk, so the splitter is one body in both domains.",
+    "net": "Loopback TCP sockets, 11 symbols, in src/compiler/backend/runtime/fragments/bucle_net_rt.c. BUCLE/NETWORKING. BUCLE's on LA4's own words - the target platform's own entry points belong in bucle_rt_platform.h \"always\" - and on LA1's test beside it: a byte stream is not a BUCHAR idea, and accepting a connection contains no language decision. The split is the one the file surface already demonstrates, with bucle_io_rt.c the neutral fragment and a language runtime the caller; this phase writes the fragment and no language surface, so nothing can reach it when it lands, exactly as BUCLE/DYNLOAD-1 shipped. DG-NET-A keeps protocol out: no request line is parsed and no response composed here, because framing a text protocol is generic string handling with no platform in it and belongs where a harness can reach it. DG-NET-B makes every socket non-blocking before a caller sees it, so a solve loop reads step(); serve_poll(); and the runtime needs no threads. Loopback only, and enforced by shape rather than by check: bucle_rt_sock_bind_loopback takes no address, so no entry point here has an argument that could name another interface. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_dynlib_rt.c's was and with one more reason - DG-NET-C makes this the first fragment that contributes an entry to the program's LINK LINE, so a program that acquired it on another cluster's back would acquire a ws2_32 import with it. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it keeps no \"is Winsock started\" flag beside the platform's own reference count (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each returns a BUCLE_NET_* category and hands the platform's number back through an os_error out-parameter. The vocabulary is stated by the `loopback sockets` block of bucle_rt_platform.h the same way it states BUCLE_IO_* for errno and BUCLE_DL_* for the loader, and BUCLE_NET_WOULD_BLOCK is a normal answer rather than a failure, which is why it is not BUCLE_IO_*.",
     "time": "The three clocks, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic."
   },
   "functions": [
@@ -3034,6 +3035,271 @@
       "coverage": "untested",
       "implementation": "bucle",
       "doc": "The BUCLE_DL_* category's own name, neutral English naming no operating system, for a caller composing a diagnostic. BUCLE's to state for the reason bucle_rt_out_of_memory owns the text of its own report; a language that wants different phrasing maps the category itself, and must not invent a sixth category, because the vocabulary is closed. The platform's number is deliberately not part of the text - the caller has it from the same call, and only the caller knows whether its reader is a developer or a program user."
+    },
+    {
+      "name": "net_invalid_socket",
+      "legacyName": "bucle_net_invalid_socket",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "u64",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "The invalid-socket sentinel, as a value rather than as a constant every caller restates. It is the one part of a socket's representation a caller cannot avoid knowing, and exactly the kind of number a language surface would otherwise hard-code into its own lowering table - where it would be a second statement of a platform fact with nothing keeping the two equal. Asking here keeps the width question inside the platform door: this ABI says u64, the platform says UINT_PTR, and the cast happens in the fragment. The only entry point in this domain that cannot fail, which is why it takes no os_error."
+    },
+    {
+      "name": "net_init",
+      "legacyName": "bucle_net_init",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Initialise the platform's socket library. Every other entry point in this domain except net_invalid_socket and net_category_text requires this to have succeeded, and each call pairs with exactly one bucle_net_cleanup. The pairing is the caller's to keep and the fragment holds no count of its own beside the platform's - a flag here would be the process-wide mutable state DG-1-18-D refused for the file handle, and it would be wrong in the one case that matters, two independent parts of one program each initialising. WSAStartup reports its failure as the return value rather than through the last-error channel, there being no initialised library for a last error to live in yet; it is the one call in this mechanism whose code is read directly."
+    },
+    {
+      "name": "net_cleanup",
+      "legacyName": "bucle_net_cleanup",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Drop one initialisation. The platform tears the library down on the last one, at which point every socket still open becomes invalid - which is why a caller closes its sockets before it cleans up, and why the fragment cannot do that for it: it holds no registry of what is open, by design."
+    },
+    {
+      "name": "net_listen",
+      "legacyName": "bucle_net_listen",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "port",
+          "type": "i32"
+        },
+        {
+          "name": "backlog",
+          "type": "i32"
+        },
+        {
+          "name": "socket_out",
+          "type": "buf:u64"
+        },
+        {
+          "name": "port_out",
+          "type": "buf:i32"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Open a non-blocking listener on 127.0.0.1 and report the port it bound. `port` may be 0, which asks the platform for an ephemeral one and fills `*port_out` with what it chose; that is the supported way to use this, and DG-NET-D's test depends on it, a fixed port being both hostile to --jobs auto and liable to fail on a machine already using it. `backlog` of zero or less asks for the platform's own default. THE INTERFACE IS NOT A PARAMETER: bucle_rt_sock_bind_loopback takes no address, so the loopback restriction is the shape of the call rather than a check inside it, and there is nothing here a later caller could relax. The socket is set non-blocking BEFORE listen, so it can never be accepting while still in blocking mode. On any failure the socket is closed before returning and `*socket_out` is the invalid sentinel with `*port_out` at 0 - four platform calls sit between socket and success, and without this a failure in any of them would leak a descriptor the caller never learned about and therefore could never close."
+    },
+    {
+      "name": "net_accept",
+      "legacyName": "bucle_net_accept",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "listener",
+          "type": "u64"
+        },
+        {
+          "name": "socket_out",
+          "type": "buf:u64"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Take one waiting connection, or report that none is waiting. BUCLE_NET_WOULD_BLOCK is the ORDINARY answer rather than a failure: under DG-NET-B's option B1 a caller polls this once per iteration of its own loop and sees it far more often than it sees a connection. `*socket_out` is the invalid sentinel then, as it is on a real failure, so the two are distinguished by the category and never by the handle. The accepted socket is set non-blocking here rather than by relying on Windows' rule that it inherits the listener's mode: the rule is real, but a port to a platform that did not share it would silently produce a blocking connection from a non-blocking listener, which is the exact state B1 exists to prevent, and not relying on it costs one call per connection. A failure to set the mode closes the accepted socket rather than handing back a connection whose blocking behaviour the fragment cannot vouch for."
+    },
+    {
+      "name": "net_receive",
+      "legacyName": "bucle_net_receive",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "handle",
+          "type": "u64"
+        },
+        {
+          "name": "buffer",
+          "type": "buf:u8"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "received",
+          "type": "buf:i64"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Read up to `capacity` bytes into `buffer` and report how many arrived. Three outcomes a caller must tell apart, and the category is what tells them: BUCLE_NET_OK with `*received` above zero, BUCLE_NET_WOULD_BLOCK with nothing arrived YET and the connection still open, and BUCLE_NET_CLOSED with the peer having closed its sending side and nothing more ever to arrive. The last two are the pair a stream API gets wrong most often, because both present as zero bytes at the platform - recv returning 0 means orderly shutdown while recv failing with WSAEWOULDBLOCK means try again, and a caller that conflated them would either spin forever on a closed connection or drop a live one. A capacity of 0 is refused rather than treated as a no-op, because recv with a zero length returns 0 on Windows and would have to be reported as CLOSED on a connection that is fine. A capacity above INT32_MAX is clamped rather than refused: a stream transfer is partial by nature and the caller is already reading how much moved."
+    },
+    {
+      "name": "net_send",
+      "legacyName": "bucle_net_send",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "handle",
+          "type": "u64"
+        },
+        {
+          "name": "buffer",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        },
+        {
+          "name": "sent",
+          "type": "buf:i64"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Write up to `length` bytes from `buffer` and report how many left. A PARTIAL SEND IS SUCCESS, and this is the half of a stream API a caller most often forgets: `*sent` below `length` with a category of BUCLE_NET_OK means the platform's send buffer filled, so the caller advances by `*sent` and calls again, and nothing is lost. Reporting that as a failure would be wrong, and looping inside the runtime until everything moved would be a blocking write in a non-blocking mechanism - DG-NET-B's rejected option B2 smuggled in through the back door. BUCLE_NET_WOULD_BLOCK with `*sent` at 0 is the same situation with nothing having moved, and is likewise not a failure. A length of 0 is refused for net_receive's reason, and one above INT32_MAX is clamped for its reason."
+    },
+    {
+      "name": "net_shutdown_send",
+      "legacyName": "bucle_net_shutdown_send",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "handle",
+          "type": "u64"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Close the sending side and leave the receiving side open. This is what tells a peer a response is complete without tearing the connection down under it, which for the phase's first caller is the difference between a browser rendering a page and a browser waiting for more of it. The receiving side stays open on purpose: a caller may still have to drain what the peer sent before it noticed. Only the sending direction is offered - closing the socket says everything a both-directions shutdown would, and refusing to read what a peer is still sending is not something this mechanism has a reason to do."
+    },
+    {
+      "name": "net_close",
+      "legacyName": "bucle_net_close",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "handle",
+          "type": "u64"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Close a socket, listener or connection alike. Closing the invalid sentinel is reported as BUCLE_NET_INVALID rather than accepted quietly, for the reason bucle_dynlib_close refuses a null module: a mechanism that ignored it would make a double close - the thing that shuts down a connection another part of the program is still using, once the platform has reused the descriptor number - indistinguishable from correct code."
+    },
+    {
+      "name": "net_set_non_blocking",
+      "legacyName": "bucle_net_set_non_blocking",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "handle",
+          "type": "u64"
+        },
+        {
+          "name": "non_blocking",
+          "type": "i32"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Change a socket's blocking mode; non-zero asks for non-blocking. Every socket this domain hands out is ALREADY non-blocking, so this exists for two reasons rather than as the normal way to reach that state. It makes the mode observable, which is what lets check_loopback_socket.py demonstrate that a blocking accept and a non-blocking one differ - a property no test could otherwise reach. And it leaves the door open for a caller with a reason to block on one specific socket, which is a decision belonging to a caller with its own control flow rather than to the runtime. It is not a route to DG-NET-B's rejected option B2: nothing in this mechanism waits whatever mode a socket is in, because a blocking socket makes the CALLER's next receive wait, inside the caller's own loop, where it can see it."
+    },
+    {
+      "name": "net_category_text",
+      "legacyName": "bucle_net_category_text",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "cstr",
+      "params": [
+        {
+          "name": "category",
+          "type": "i32"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "The BUCLE_NET_* category's own name, neutral English naming no operating system, for a caller composing a diagnostic. BUCLE's to state for the reason bucle_dynlib_category_text owns the loader's; a language that wants different phrasing maps the category itself, and must not invent a ninth category, because the vocabulary is closed. WOULD_BLOCK's text says what it IS rather than what went wrong, because nothing did - a caller that puts this string in front of a user on every poll has misread the category, and a wording that called it an error would be the reason it did. The platform's number is deliberately not part of the text: the caller has it from the same call, and only the caller knows whether its reader is a developer or a program user."
     },
     {
       "name": "args_count",
