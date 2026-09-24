@@ -1,0 +1,486 @@
+# =============================================
+# File: languages\buchar\stdlib\io\plot\canvas.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# canvas.bu — the byte sink, the device-space display list, and the text metric
+# Part of the BUCHAR standard library.
+# Import with: import io.plot.canvas;
+#
+# Derivation: original. The character width table is the published Adobe
+# Helvetica metric for the base-14 fonts, which is a specification rather than
+# an implementation; no other implementation was a source.
+#
+# This module is what the two writers have in common and neither owns. A plot
+# is computed once into a list of device-space primitives, and `io.plot.svg`
+# and `io.plot.pdf` each turn that one list into a document. Putting the list
+# here rather than in either writer is what keeps them peers: neither imports
+# the other, and a third writer costs the geometry nothing.
+#
+# Three things live here. The byte sink, because a document is assembled by
+# appending and a BUCHAR string reaches a file only as bytes. The display list,
+# because it is the two writers' shared vocabulary. And the text metric,
+# because a PDF has no `text-anchor` - a centred label is centred by the writer
+# or not at all - and the same widths size the legend box for both backends.
+#
+# Coordinates here are PIXELS with y growing DOWNWARD, which is the SVG frame.
+# A writer whose device disagrees converts on its way out; `io.plot.pdf` does.
+
+module io.plot.canvas;
+
+# The quote and the newline are built rather than written. BUCHAR decodes no
+# escape anywhere, so a backslash in a string literal reaches the file as a
+# backslash - which is exactly wrong inside an XML attribute and inside a PDF
+# string. Every writer takes its delimiters from here.
+let canvas_dq: char = chr(34);
+let canvas_nl: char = chr(10);
+let canvas_bs: char = chr(92);
+
+# ---------------------------------------------------------------- the sink
+
+# A document under construction. `used` is how many bytes are live; the buffer
+# beyond it is capacity, not content, which is why nothing reads
+# `bytes.dimensions(0)` as a length.
+type sink = record:
+    bytes: dynarray[uint8, 1];
+    used: int = 0;
+::
+
+# The starting capacity is one page. It doubles, so a large document costs a
+# logarithmic number of copies rather than one per append.
+def canvas_sink() -> sink:
+    var s: sink = sink();
+    s.bytes.resize(4096);
+    s.used = 0;
+    return s;
+::
+
+# Append text. This is the only writer: every primitive in every backend
+# funnels through it, so the growth policy exists once.
+def canvas_put(ref s: sink, text: string) -> void:
+    if text.len == 0:
+        return;
+    ::
+    let need: int = s.used + text.len;
+    var cap: int = s.bytes.dimensions(0);
+    if need > cap:
+        if cap == 0:
+            cap = 4096;
+        ::
+        while cap < need:
+            cap = cap * 2;
+        ::
+        s.bytes.resize(cap);
+    ::
+    for ch at i in text:
+        s.bytes[s.used + i] = uint8(ord(ch));
+    ::
+    s.used = need;
+::
+
+def canvas_put_line(ref s: sink, text: string) -> void:
+    canvas_put(ref s, text + canvas_nl);
+::
+
+# How many bytes are live. A PDF cross-reference table is a list of byte
+# offsets into the document, so the writer asks the sink where it is.
+def canvas_offset(s: sink) -> int:
+    return s.used;
+::
+
+# Append one sink's live bytes to another. A PDF content stream must declare
+# its own length BEFORE it is written, so the PDF writer builds the stream in
+# a second sink, asks it how long it is, and only then copies it into the
+# document. Going through a `string` instead would make that copy quadratic,
+# which is the cost this buffer exists to avoid.
+def canvas_append(ref s: sink, other: sink) -> void:
+    if other.used == 0:
+        return;
+    ::
+    let need: int = s.used + other.used;
+    var cap: int = s.bytes.dimensions(0);
+    if need > cap:
+        if cap == 0:
+            cap = 4096;
+        ::
+        while cap < need:
+            cap = cap * 2;
+        ::
+        s.bytes.resize(cap);
+    ::
+    for i in range(other.used):
+        s.bytes[s.used + i] = other.bytes[i];
+    ::
+    s.used = need;
+::
+
+# A builtin `io_status` cannot cross a module boundary today, while an enum a
+# module declares can - `math.sparse` returns its own `numerical_status` the
+# same way. So the outcome is named here, which also spares a caller the wider
+# file-I/O vocabulary for the three things that can actually go wrong.
+type canvas_status = enum[canvas_ok, canvas_open_failed, canvas_write_failed,
+                          canvas_close_failed];
+
+# Write the document and forget it. The buffer is shrunk to what is live
+# first, because `writebytes` writes a whole buffer rather than a count, and
+# the whole document goes out in ONE call: there is no `rename` to make a
+# replacement atomic, so the window in which a reader can see half a document
+# is one write rather than one document.
+def canvas_write(ref s: sink, path: string) -> canvas_status:
+    s.bytes.resize(s.used);
+    var f: file = open(path, "write");
+    if f.status != io_success:
+        return canvas_open_failed;
+    ::
+    let wrote: io_status = f.writebytes(s.bytes);
+    let closed: io_status = f.close();
+    if wrote != io_success:
+        return canvas_write_failed;
+    ::
+    if closed != io_success:
+        return canvas_close_failed;
+    ::
+    return canvas_ok;
+::
+
+# An import is not transitive and BUCHAR has no re-export, so a module that
+# merely passes a `canvas_status` outward hands its caller a value whose
+# enumerators are not in scope. This answers the one question most callers
+# have without them.
+def canvas_succeeded(status: canvas_status) -> bool:
+    return status == canvas_ok;
+::
+
+# ------------------------------------------------------------------ values
+
+# A number as document text, built digit by digit rather than by `str`.
+#
+# `str` on a float is six significant digits in `%g` form, which means it
+# answers `1e+06` above a million and `1e-05` below a ten-thousandth. SVG
+# accepts that; a PDF content stream does NOT - exponent notation is not a
+# PDF number, and a document carrying one is rejected rather than misdrawn.
+# So the fraction is scaled to an integer and formatted from `str` on INTEGERS,
+# which is exact, and the two backends share one spelling of every coordinate.
+def canvas_num(value: float, digits: int) -> string:
+    var scale: int = 1;
+    for i in range(digits):
+        scale = scale * 10;
+    ::
+    var n: int = int(round(value * float(scale)));
+    var negative: bool = false;
+    if n < 0:
+        negative = true;
+        n = -n;
+    ::
+    let whole: int = n // scale;
+    var frac: int = n % scale;
+
+    # Trailing zeros carry no information and cost bytes on every coordinate.
+    var fdigits: int = digits;
+    while (fdigits > 0) and (frac % 10 == 0):
+        frac = frac // 10;
+        fdigits = fdigits - 1;
+    ::
+
+    var out: string = str(whole);
+    if fdigits > 0:
+        var fs: string = str(frac);
+        while fs.len < fdigits:
+            fs = "0" + fs;
+        ::
+        out = out + "." + fs;
+    ::
+    # A value that rounded to zero is zero, not "-0".
+    if negative and (n > 0):
+        out = "-" + out;
+    ::
+    return out;
+::
+
+# Two decimals is sub-pixel at any plot size this library produces.
+def canvas_px(value: float) -> string:
+    return canvas_num(value, 2);
+::
+
+# ----------------------------------------------------------------- colour
+
+# One hexadecimal digit, or -1 for anything that is not one.
+def _hex_digit(c: char) -> int:
+    let v: int = ord(c);
+    if (v >= 48) and (v <= 57):
+        return v - 48;
+    ::
+    if (v >= 97) and (v <= 102):
+        return v - 87;
+    ::
+    if (v >= 65) and (v <= 70):
+        return v - 55;
+    ::
+    return -1;
+::
+
+# `#rgb` or `#rrggbb` as three components in 0..1, which is what a PDF paint
+# operator takes. SVG passes the string through untouched and never calls
+# this, so the restriction is the PDF backend's alone: a CSS colour NAME is
+# not recognised here and reports false, and its caller then leaves the
+# primitive unpainted rather than guessing a colour. Every colour this library
+# produces by default is already hexadecimal.
+def canvas_colour_rgb(colour: string, ref r: float, ref g: float,
+                      ref b: float) -> bool:
+    if colour.len == 0:
+        return false;
+    ::
+    if ord(colour[0]) != 35:
+        return false;
+    ::
+    var nib: list[int];
+    for ch at i in colour:
+        if i > 0:
+            let d: int = _hex_digit(ch);
+            if d < 0:
+                return false;
+            ::
+            nib.append(d);
+        ::
+    ::
+    if nib.len == 3:
+        # `#abc` is `#aabbcc`: each nibble doubled, which is nibble * 17.
+        r = float(nib[0] * 17) / 255.;
+        g = float(nib[1] * 17) / 255.;
+        b = float(nib[2] * 17) / 255.;
+        return true;
+    ::
+    if nib.len == 6:
+        r = float(nib[0] * 16 + nib[1]) / 255.;
+        g = float(nib[2] * 16 + nib[3]) / 255.;
+        b = float(nib[4] * 16 + nib[5]) / 255.;
+        return true;
+    ::
+    return false;
+::
+
+# Is this a colour at all? `""` and `"none"` both mean "do not paint", and
+# both writers ask the same question so the two documents agree about which
+# primitives are painted.
+def canvas_paints(colour: string) -> bool:
+    if colour.len == 0:
+        return false;
+    ::
+    if colour == "none":
+        return false;
+    ::
+    return true;
+::
+
+# ------------------------------------------------------------ text metric
+
+# Adobe Helvetica advance widths for ASCII 32..126, in thousandths of the font
+# size. This is the metric of the base-14 `Helvetica` a PDF names without
+# embedding anything, so for that backend it is EXACT rather than an estimate.
+# The SVG backend asks a renderer for `font-family="sans-serif"`, which is
+# whatever that machine has, so there the same numbers are a close
+# approximation - and a far better one than a single per-character constant,
+# which is what sized the legend box before this table existed.
+let _helvetica: list[int] = [
+    278,  278,  355,  556,  556,  889,  667,  191,
+    333,  333,  389,  584,  278,  333,  278,  278,
+    556,  556,  556,  556,  556,  556,  556,  556,
+    556,  556,  278,  278,  584,  584,  584,  556,
+    1015, 667,  667,  722,  722,  667,  611,  778,
+    722,  278,  500,  667,  556,  833,  722,  778,
+    667,  778,  722,  667,  611,  722,  667,  944,
+    667,  667,  611,  278,  278,  278,  469,  556,
+    333,  556,  556,  500,  556,  556,  278,  556,
+    556,  222,  222,  500,  222,  833,  556,  556,
+    556,  556,  333,  500,  278,  556,  500,  722,
+    500,  500,  500,  334,  260,  334,  584];
+
+# How wide this text is, drawn at this size. A character the table does not
+# cover is charged the digit width, which is Helvetica's most common one.
+def canvas_text_width(text: string, size: float) -> float:
+    var units: int = 0;
+    for ch in text:
+        let c: int = ord(ch);
+        if (c >= 32) and (c <= 126):
+            units = units + _helvetica[c - 32];
+        else:
+            units = units + 556;
+        ::
+    ::
+    return float(units) * size / 1000.;
+::
+
+# How far LEFT of its x a label must start, given how it is anchored. A writer
+# with no anchor of its own adds this to the text origin; a writer that has
+# one ignores it and lets the renderer measure.
+def canvas_anchor_shift(anchor: string, width: float) -> float:
+    if anchor == "middle":
+        return -width * 0.5;
+    ::
+    if anchor == "end":
+        return -width;
+    ::
+    return 0.;
+::
+
+# ------------------------------------------------------------ display list
+
+# One drawable. BUCHAR's `variant` carries only scalars, so a drawable cannot
+# be a sum type over records: it is one flat record with a discriminating
+# `kind`, and each kind reads the fields it needs.
+#
+# A polyline is the reason the last three kinds exist. A curve holds as many
+# points as the solve produced, and a flat record cannot carry a variable
+# number of them - so a polyline is a RUN in the list, `g_poly_begin` then one
+# `g_poly_point` per vertex then `g_poly_end`, rather than a single entry. The
+# alternative was a vector pair on every graphic, which every non-polyline
+# entry would then carry empty, and a series drawn with markers produces one
+# entry per point.
+#
+# `colour` is the stroke for a line, a polyline and a rectangle, and the paint
+# for a point and for text. `fill` is a rectangle's interior and is `""` when
+# it has none.
+type gkind = enum[g_line, g_point, g_text, g_rect,
+                  g_poly_begin, g_poly_point, g_poly_end,
+                  g_clip_push, g_clip_pop];
+
+type graphic = record:
+    kind: gkind = g_line;
+    x0: float = 0.;
+    y0: float = 0.;
+    x1: float = 0.;
+    y1: float = 0.;
+    size: float = 3.;
+    text: string = "";
+    colour: string = "#000000";
+    fill: string = "";
+    width: float = 1.;
+    anchor: string = "middle";
+    rotate: float = 0.;
+    dash: string = "";
+::
+
+def graphic_line(x0: float, y0: float, x1: float, y1: float,
+                 colour: string, width: float) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_line;
+    g.x0 = x0;
+    g.y0 = y0;
+    g.x1 = x1;
+    g.y1 = y1;
+    g.colour = colour;
+    g.width = width;
+    return g;
+::
+
+def graphic_dashed(x0: float, y0: float, x1: float, y1: float,
+                   colour: string, width: float, dash: string) -> graphic:
+    var g: graphic = graphic_line(x0, y0, x1, y1, colour, width);
+    g.dash = dash;
+    return g;
+::
+
+def graphic_point(x: float, y: float, size: float, colour: string) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_point;
+    g.x0 = x;
+    g.y0 = y;
+    g.size = size;
+    g.colour = colour;
+    return g;
+::
+
+def graphic_text(x: float, y: float, text: string, colour: string,
+                 size: float) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_text;
+    g.x0 = x;
+    g.y0 = y;
+    g.text = text;
+    g.colour = colour;
+    g.size = size;
+    return g;
+::
+
+# A label placed and turned. `anchor` is `start`, `middle` or `end`; `rotate`
+# is degrees clockwise about the anchor, matching SVG's `rotate(a x y)`, so a
+# y-axis title is -90.
+def graphic_label(x: float, y: float, text: string, colour: string,
+                  size: float, anchor: string, rotate: float) -> graphic:
+    var g: graphic = graphic_text(x, y, text, colour, size);
+    g.anchor = anchor;
+    g.rotate = rotate;
+    return g;
+::
+
+# An outline. This is the epilog's rectangle, which annotates data it must not
+# hide, so it has no interior.
+def graphic_rect(x0: float, y0: float, x1: float, y1: float,
+                 colour: string, width: float) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_rect;
+    g.x0 = x0;
+    g.y0 = y0;
+    g.x1 = x1;
+    g.y1 = y1;
+    g.colour = colour;
+    g.width = width;
+    return g;
+::
+
+# A panel. `stroke` of `""` leaves it unoutlined, which is what a background
+# wants.
+def graphic_panel(x0: float, y0: float, x1: float, y1: float, fill: string,
+                  stroke: string, width: float) -> graphic:
+    var g: graphic = graphic_rect(x0, y0, x1, y1, stroke, width);
+    g.fill = fill;
+    return g;
+::
+
+def graphic_poly_begin(colour: string, width: float,
+                       dash: string) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_poly_begin;
+    g.colour = colour;
+    g.width = width;
+    g.dash = dash;
+    return g;
+::
+
+def graphic_poly_point(x: float, y: float) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_poly_point;
+    g.x0 = x;
+    g.y0 = y;
+    return g;
+::
+
+def graphic_poly_end() -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_poly_end;
+    return g;
+::
+
+# Everything between a push and its pop is confined to this rectangle. Without
+# it a caller that fixes a plot region narrower than its data draws the
+# overflow across the axes and the margins, which reads as a broken document
+# rather than as a deliberate window.
+def graphic_clip_push(x0: float, y0: float, x1: float,
+                      y1: float) -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_clip_push;
+    g.x0 = x0;
+    g.y0 = y0;
+    g.x1 = x1;
+    g.y1 = y1;
+    return g;
+::
+
+def graphic_clip_pop() -> graphic:
+    var g: graphic = graphic();
+    g.kind = g_clip_pop;
+    return g;
+::

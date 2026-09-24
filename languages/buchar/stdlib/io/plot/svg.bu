@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
-# svg.bu — SVG drawing primitives and the byte door they are written through
+# svg.bu — the SVG writer over the shared display list
 # Part of the BUCHAR standard library.
 # Import with: import io.plot.svg;
 #
@@ -14,125 +14,21 @@
 # attribute vocabulary, which is a published specification rather than an
 # implementation; no other implementation was a source.
 #
-# This module owns two things and no policy. The first is a growable byte
-# buffer with one door to a file, because a BUCHAR string reaches a file only
-# as bytes and a document assembled by repeated concatenation would be
-# quadratic. The second is one function per SVG element, each of which writes
-# its own text and nothing else: no coordinate system, no scaling, no defaults
-# that belong to a plot. `io.plot.listplot` supplies all of that and is this
-# module's first caller.
+# This module owns one function per SVG element and nothing else: no
+# coordinate system, no scaling, no defaults that belong to a plot. The byte
+# sink, the display list it consumes and the text metric are `io.plot.canvas`,
+# which `io.plot.pdf` reads too; the two writers are peers and neither imports
+# the other.
 #
-# Coordinates here are PIXELS in the SVG frame, where y grows downward. A
-# caller working in data coordinates converts before it arrives.
+# Coordinates here are PIXELS in the SVG frame, where y grows downward, which
+# is the display list's own convention - so this writer passes every
+# coordinate through untouched. `io.plot.pdf` does not.
 
 module io.plot.svg;
 
-# The quote and the newline are built rather than written. BUCHAR decodes no
-# escape anywhere, so a backslash in a string literal reaches the file as a
-# backslash - which is exactly wrong inside an XML attribute.
-let _dq: char = chr(34);
-let _nl: char = chr(10);
-
-# ---------------------------------------------------------------- the sink
-
-# A document under construction. `used` is how many bytes are live; the buffer
-# beyond it is capacity, not content, which is why nothing reads
-# `bytes.dimensions(0)` as a length.
-type sink = record:
-    bytes: dynarray[uint8, 1];
-    used: int = 0;
-::
-
-# The starting capacity is one page. It doubles, so a large document costs a
-# logarithmic number of copies rather than one per append.
-def svg_sink() -> sink:
-    var s: sink = sink();
-    s.bytes.resize(4096);
-    s.used = 0;
-    return s;
-::
-
-# Append text. This is the only writer: every primitive below funnels through
-# it, so the growth policy exists once.
-def svg_put(ref s: sink, text: string) -> void:
-    if text.len == 0:
-        return;
-    ::
-    let need: int = s.used + text.len;
-    var cap: int = s.bytes.dimensions(0);
-    if need > cap:
-        if cap == 0:
-            cap = 4096;
-        ::
-        while cap < need:
-            cap = cap * 2;
-        ::
-        s.bytes.resize(cap);
-    ::
-    for ch at i in text:
-        s.bytes[s.used + i] = uint8(ord(ch));
-    ::
-    s.used = need;
-::
-
-def svg_put_line(ref s: sink, text: string) -> void:
-    svg_put(ref s, text + _nl);
-::
-
-# A builtin `io_status` cannot cross a module boundary today, while an enum a
-# module declares can - `math.sparse` returns its own `numerical_status` the
-# same way. So the outcome is named here, which also spares a caller the wider
-# file-I/O vocabulary for the three things that can actually go wrong.
-type svg_status = enum[svg_ok, svg_open_failed, svg_write_failed,
-                       svg_close_failed];
-
-# Write the document and forget it. The buffer is shrunk to what is live first,
-# because `writebytes` writes a whole buffer rather than a count, and the whole
-# document goes out in ONE call: there is no `rename` to make a replacement
-# atomic, so the window in which a reader can see half a document is one write
-# rather than one document.
-def svg_write(ref s: sink, path: string) -> svg_status:
-    s.bytes.resize(s.used);
-    var f: file = open(path, "write");
-    if f.status != io_success:
-        return svg_open_failed;
-    ::
-    let wrote: io_status = f.writebytes(s.bytes);
-    let closed: io_status = f.close();
-    if wrote != io_success:
-        return svg_write_failed;
-    ::
-    if closed != io_success:
-        return svg_close_failed;
-    ::
-    return svg_ok;
-::
-
-# An import is not transitive and BUCHAR has no re-export, so a module that
-# merely passes a `svg_status` outward hands its caller a value whose
-# enumerators are not in scope. This answers the one question most callers
-# have without them.
-def svg_succeeded(status: svg_status) -> bool:
-    return status == svg_ok;
-::
+import io.plot.canvas;
 
 # ------------------------------------------------------------------ values
-
-# A number as SVG text. `str` on a float gives six significant digits, which is
-# more than a pixel coordinate can use and less than a data label may want, so
-# the digit count is the caller's.
-def svg_num(value: float, digits: int) -> string:
-    var scale: float = 1.;
-    for i in range(digits):
-        scale = scale * 10.;
-    ::
-    return str(round(value * scale) / scale);
-::
-
-# Two decimals is sub-pixel at any plot size this library produces.
-def svg_px(value: float) -> string:
-    return svg_num(value, 2);
-::
 
 # XML text, with the five entities that must not travel raw. Applied to every
 # label and every tick this library writes, so a title containing `&` or `<`
@@ -161,11 +57,12 @@ def svg_escape(text: string) -> string:
 # One attribute, quoted and escaped. Every attribute this module emits goes
 # through here, so the quoting is correct in one place.
 def svg_attr(ref s: sink, name: string, value: string) -> void:
-    svg_put(ref s, " " + name + "=" + _dq + svg_escape(value) + _dq);
+    canvas_put(ref s, " " + name + "=" + canvas_dq + svg_escape(value)
+               + canvas_dq);
 ::
 
 def svg_attr_num(ref s: sink, name: string, value: float) -> void:
-    svg_attr(ref s, name, svg_px(value));
+    svg_attr(ref s, name, canvas_px(value));
 ::
 
 # ---------------------------------------------------------------- document
@@ -173,71 +70,73 @@ def svg_attr_num(ref s: sink, name: string, value: float) -> void:
 # The root element. `viewBox` is what makes the document scale to whatever box
 # it is placed in while keeping the geometry in the units the caller drew with.
 def svg_begin(ref s: sink, width: float, height: float) -> void:
-    svg_put(ref s, "<svg xmlns=" + _dq + "http://www.w3.org/2000/svg" + _dq);
+    canvas_put(ref s, "<svg xmlns=" + canvas_dq
+               + "http://www.w3.org/2000/svg" + canvas_dq);
     svg_attr_num(ref s, "width", width);
     svg_attr_num(ref s, "height", height);
-    svg_attr(ref s, "viewBox", "0 0 " + svg_px(width) + " " + svg_px(height));
-    svg_put_line(ref s, ">");
+    svg_attr(ref s, "viewBox",
+             "0 0 " + canvas_px(width) + " " + canvas_px(height));
+    canvas_put_line(ref s, ">");
 ::
 
 def svg_end(ref s: sink) -> void:
-    svg_put_line(ref s, "</svg>");
+    canvas_put_line(ref s, "</svg>");
 ::
 
 def svg_group_begin(ref s: sink, label: string) -> void:
-    svg_put(ref s, "<g");
+    canvas_put(ref s, "<g");
     if label.len > 0:
         svg_attr(ref s, "id", label);
     ::
-    svg_put_line(ref s, ">");
+    canvas_put_line(ref s, ">");
 ::
 
 def svg_group_end(ref s: sink) -> void:
-    svg_put_line(ref s, "</g>");
+    canvas_put_line(ref s, "</g>");
 ::
 
-# A clip rectangle, declared once and referred to by name. Without it a caller
-# that fixes a plot region narrower than its data draws the overflow across the
-# axes and the margins, which reads as a broken document rather than as a
-# deliberate window.
-def svg_clip_define(ref s: sink, id: string, x: float, y: float,
-                    width: float, height: float) -> void:
-    svg_put(ref s, "<defs><clipPath");
+# A clip rectangle, declared and entered in one step. `<defs>` is legal
+# wherever an element is, so declaring it immediately before its only use
+# keeps this writer stateless apart from the counter that makes the id unique.
+def svg_clip_begin(ref s: sink, id: string, x: float, y: float,
+                   width: float, height: float) -> void:
+    canvas_put(ref s, "<defs><clipPath");
     svg_attr(ref s, "id", id);
-    svg_put(ref s, "><rect");
+    canvas_put(ref s, "><rect");
     svg_attr_num(ref s, "x", x);
     svg_attr_num(ref s, "y", y);
     svg_attr_num(ref s, "width", width);
     svg_attr_num(ref s, "height", height);
-    svg_put_line(ref s, "/></clipPath></defs>");
-::
-
-def svg_clip_begin(ref s: sink, id: string) -> void:
-    svg_put(ref s, "<g");
+    canvas_put_line(ref s, "/></clipPath></defs>");
+    canvas_put(ref s, "<g");
     svg_attr(ref s, "clip-path", "url(#" + id + ")");
-    svg_put_line(ref s, ">");
+    canvas_put_line(ref s, ">");
 ::
 
 # --------------------------------------------------------------- primitives
 
 def svg_rect(ref s: sink, x: float, y: float, width: float, height: float,
              fill: string, stroke: string, stroke_width: float) -> void:
-    svg_put(ref s, "<rect");
+    canvas_put(ref s, "<rect");
     svg_attr_num(ref s, "x", x);
     svg_attr_num(ref s, "y", y);
     svg_attr_num(ref s, "width", width);
     svg_attr_num(ref s, "height", height);
-    svg_attr(ref s, "fill", fill);
-    if stroke.len > 0:
+    if canvas_paints(fill):
+        svg_attr(ref s, "fill", fill);
+    else:
+        svg_attr(ref s, "fill", "none");
+    ::
+    if canvas_paints(stroke):
         svg_attr(ref s, "stroke", stroke);
         svg_attr_num(ref s, "stroke-width", stroke_width);
     ::
-    svg_put_line(ref s, "/>");
+    canvas_put_line(ref s, "/>");
 ::
 
 def svg_line(ref s: sink, x0: float, y0: float, x1: float, y1: float,
              stroke: string, stroke_width: float, dash: string) -> void:
-    svg_put(ref s, "<line");
+    canvas_put(ref s, "<line");
     svg_attr_num(ref s, "x1", x0);
     svg_attr_num(ref s, "y1", y0);
     svg_attr_num(ref s, "x2", x1);
@@ -247,28 +146,35 @@ def svg_line(ref s: sink, x0: float, y0: float, x1: float, y1: float,
     if dash.len > 0:
         svg_attr(ref s, "stroke-dasharray", dash);
     ::
-    svg_put_line(ref s, "/>");
+    canvas_put_line(ref s, "/>");
 ::
 
 def svg_circle(ref s: sink, cx: float, cy: float, r: float,
                fill: string, stroke: string, stroke_width: float) -> void:
-    svg_put(ref s, "<circle");
+    canvas_put(ref s, "<circle");
     svg_attr_num(ref s, "cx", cx);
     svg_attr_num(ref s, "cy", cy);
     svg_attr_num(ref s, "r", r);
     svg_attr(ref s, "fill", fill);
-    if stroke.len > 0:
+    if canvas_paints(stroke):
         svg_attr(ref s, "stroke", stroke);
         svg_attr_num(ref s, "stroke-width", stroke_width);
     ::
-    svg_put_line(ref s, "/>");
+    canvas_put_line(ref s, "/>");
 ::
 
 # `anchor` is `start`, `middle` or `end`; `rotate` turns the label about its
 # own anchor, which is how a y-axis title is written.
+#
+# The anchor is handed to the RENDERER rather than resolved here, although
+# `canvas_text_width` could resolve it. That is deliberate: the renderer
+# measures the font it actually has, and this document asks for
+# `sans-serif`, which is whatever that machine calls one. `io.plot.pdf` names
+# Helvetica and therefore measures it itself. Each backend places text with
+# the best information available to it.
 def svg_text(ref s: sink, x: float, y: float, text: string, fill: string,
              size: float, anchor: string, rotate: float) -> void:
-    svg_put(ref s, "<text");
+    canvas_put(ref s, "<text");
     svg_attr_num(ref s, "x", x);
     svg_attr_num(ref s, "y", y);
     svg_attr(ref s, "fill", fill);
@@ -277,11 +183,11 @@ def svg_text(ref s: sink, x: float, y: float, text: string, fill: string,
     svg_attr(ref s, "text-anchor", anchor);
     if rotate != 0.:
         svg_attr(ref s, "transform",
-                 "rotate(" + svg_px(rotate) + " " + svg_px(x) + " "
-                 + svg_px(y) + ")");
+                 "rotate(" + canvas_px(rotate) + " " + canvas_px(x) + " "
+                 + canvas_px(y) + ")");
     ::
-    svg_put(ref s, ">" + svg_escape(text));
-    svg_put_line(ref s, "</text>");
+    canvas_put(ref s, ">" + svg_escape(text));
+    canvas_put_line(ref s, "</text>");
 ::
 
 # ---------------------------------------------------------------- polyline
@@ -291,7 +197,7 @@ def svg_text(ref s: sink, x: float, y: float, text: string, fill: string,
 # document is the only place large enough to put them.
 def svg_poly_begin(ref s: sink, stroke: string, stroke_width: float,
                    dash: string) -> void:
-    svg_put(ref s, "<polyline");
+    canvas_put(ref s, "<polyline");
     svg_attr(ref s, "fill", "none");
     svg_attr(ref s, "stroke", stroke);
     svg_attr_num(ref s, "stroke-width", stroke_width);
@@ -300,102 +206,56 @@ def svg_poly_begin(ref s: sink, stroke: string, stroke_width: float,
     if dash.len > 0:
         svg_attr(ref s, "stroke-dasharray", dash);
     ::
-    svg_put(ref s, " points=" + _dq);
+    canvas_put(ref s, " points=" + canvas_dq);
 ::
 
 def svg_poly_point(ref s: sink, x: float, y: float) -> void:
-    svg_put(ref s, svg_px(x) + "," + svg_px(y) + " ");
+    canvas_put(ref s, canvas_px(x) + "," + canvas_px(y) + " ");
 ::
 
 def svg_poly_end(ref s: sink) -> void:
-    svg_put(ref s, _dq + "");
-    svg_put_line(ref s, "/>");
+    canvas_put(ref s, canvas_dq + "");
+    canvas_put_line(ref s, "/>");
 ::
 
-# ------------------------------------------------------- epilog primitives
+# ---------------------------------------------------------------- the list
 
-# BUCHAR's `variant` carries only scalars, so a drawable cannot be a sum type
-# over records. It is one flat record with a discriminating `kind`, and each
-# kind reads the fields it needs. A caller builds one with the constructors
-# below rather than filling fields by hand.
-type gkind = enum[g_line, g_point, g_text, g_rect];
-
-type graphic = record:
-    kind: gkind = g_line;
-    x0: float = 0.;
-    y0: float = 0.;
-    x1: float = 0.;
-    y1: float = 0.;
-    size: float = 3.;
-    text: string = "";
-    colour: string = "#000000";
-    width: float = 1.;
-    anchor: string = "middle";
-    dash: string = "";
-::
-
-def graphic_line(x0: float, y0: float, x1: float, y1: float,
-                 colour: string, width: float) -> graphic:
-    var g: graphic = graphic();
-    g.kind = g_line;
-    g.x0 = x0;
-    g.y0 = y0;
-    g.x1 = x1;
-    g.y1 = y1;
-    g.colour = colour;
-    g.width = width;
-    return g;
-::
-
-def graphic_point(x: float, y: float, size: float, colour: string) -> graphic:
-    var g: graphic = graphic();
-    g.kind = g_point;
-    g.x0 = x;
-    g.y0 = y;
-    g.size = size;
-    g.colour = colour;
-    return g;
-::
-
-def graphic_text(x: float, y: float, text: string, colour: string,
-                 size: float) -> graphic:
-    var g: graphic = graphic();
-    g.kind = g_text;
-    g.x0 = x;
-    g.y0 = y;
-    g.text = text;
-    g.colour = colour;
-    g.size = size;
-    return g;
-::
-
-def graphic_rect(x0: float, y0: float, x1: float, y1: float,
-                 colour: string, width: float) -> graphic:
-    var g: graphic = graphic();
-    g.kind = g_rect;
-    g.x0 = x0;
-    g.y0 = y0;
-    g.x1 = x1;
-    g.y1 = y1;
-    g.colour = colour;
-    g.width = width;
-    return g;
-::
-
-# Draw one primitive at pixel coordinates already computed by the caller. A
-# `g_rect` is drawn unfilled, since an epilog sits over the data it annotates.
-def svg_graphic(ref s: sink, g: graphic) -> void:
-    match ord(g.kind):
-        case 0:
-            svg_line(ref s, g.x0, g.y0, g.x1, g.y1, g.colour, g.width, g.dash);
-        case 1:
-            svg_circle(ref s, g.x0, g.y0, g.size, g.colour, "", 0.);
-        case 2:
-            svg_text(ref s, g.x0, g.y0, g.text, g.colour, g.size, g.anchor, 0.);
-        case 3:
-            svg_rect(ref s, min(g.x0, g.x1), min(g.y0, g.y1),
-                     abs(g.x1 - g.x0), abs(g.y1 - g.y0),
-                     "none", g.colour, g.width);
-        else:
+# The whole display list as one document body, between the root element and
+# its close. The caller supplies the page size because the list carries
+# geometry rather than a page.
+def svg_document(ref s: sink, width: float, height: float,
+                 d: list[graphic]) -> void:
+    svg_begin(ref s, width, height);
+    var clips: int = 0;
+    for g in d:
+        match ord(g.kind):
+            case 0:
+                svg_line(ref s, g.x0, g.y0, g.x1, g.y1, g.colour, g.width,
+                         g.dash);
+            case 1:
+                svg_circle(ref s, g.x0, g.y0, g.size, g.colour, "", 0.);
+            case 2:
+                svg_text(ref s, g.x0, g.y0, g.text, g.colour, g.size,
+                         g.anchor, g.rotate);
+            case 3:
+                svg_rect(ref s, min(g.x0, g.x1), min(g.y0, g.y1),
+                         abs(g.x1 - g.x0), abs(g.y1 - g.y0),
+                         g.fill, g.colour, g.width);
+            case 4:
+                svg_poly_begin(ref s, g.colour, g.width, g.dash);
+            case 5:
+                svg_poly_point(ref s, g.x0, g.y0);
+            case 6:
+                svg_poly_end(ref s);
+            case 7:
+                clips = clips + 1;
+                svg_clip_begin(ref s, "clip" + str(clips),
+                               min(g.x0, g.x1), min(g.y0, g.y1),
+                               abs(g.x1 - g.x0), abs(g.y1 - g.y0));
+            case 8:
+                svg_group_end(ref s);
+            else:
+        ::
     ::
+    svg_end(ref s);
 ::

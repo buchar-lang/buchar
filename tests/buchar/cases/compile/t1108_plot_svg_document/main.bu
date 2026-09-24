@@ -65,7 +65,7 @@ plot_add(ref p, xs, squares, curve_style(), "square");
 plot_add(ref p, xs, doubles, curve_style(dash="4,2", marker=2.), "double");
 plot_epilog_text(ref p, 2., 8., "mid", "#000000", 10.);
 
-let wrote: svg_status = plot_write_svg(p, "out/test/t1108.svg");
+let wrote: canvas_status = plot_write_svg(p, "out/test/t1108.svg");
 print("status   :", ord(wrote), plot_ok(wrote));
 
 let doc: string = read_text("out/test/t1108.svg");
@@ -83,8 +83,8 @@ print("epilog   :", pos(">mid</text>", doc) > 0);
 
 # The HTML wrapper carries the same drawing inside a page, and a refresh
 # interval only when one was asked for.
-let plain: svg_status = plot_write_html(p, "out/test/t1108_plain.html");
-let live: svg_status = plot_write_html_refresh(p, "out/test/t1108_live.html", 2);
+let plain: canvas_status = plot_write_html(p, "out/test/t1108_plain.html");
+let live: canvas_status = plot_write_html_refresh(p, "out/test/t1108_live.html", 2);
 print("html     :", ord(plain), ord(live));
 
 let page: string = read_text("out/test/t1108_plain.html");

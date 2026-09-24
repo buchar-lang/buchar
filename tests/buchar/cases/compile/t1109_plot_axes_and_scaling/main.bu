@@ -60,7 +60,7 @@ var ly: vector[float, 8] = [1., 0., 10., 100., 1000., -5., 10., 1.];
 var lg: plot = plot_new(plot_options(width=400., height=300., logy=true,
                                      legend=false, title="breaks"));
 plot_add(ref lg, lx, ly, curve_style(), "");
-let a: svg_status = plot_write_svg(lg, "out/test/t1109_log.svg");
+let a: canvas_status = plot_write_svg(lg, "out/test/t1109_log.svg");
 let logdoc: string = read_text("out/test/t1109_log.svg");
 print("log status :", ord(a));
 print("pieces     :", count_of("<polyline", logdoc));
@@ -72,7 +72,7 @@ var sx: vector[float, 5] = [0., 1., 2., 3., 4.];
 var sy: vector[float, 3] = [1., 2., 3.];
 var sh: plot = plot_new(plot_options(width=400., height=300., legend=false));
 plot_add(ref sh, sx, sy, curve_style(marker=2.), "");
-let b: svg_status = plot_write_svg(sh, "out/test/t1109_short.svg");
+let b: canvas_status = plot_write_svg(sh, "out/test/t1109_short.svg");
 let shortdoc: string = read_text("out/test/t1109_short.svg");
 print("short      :", ord(b), count_of("<polyline", shortdoc));
 print("markers    :", count_of("<circle", shortdoc));
@@ -85,7 +85,7 @@ var fy: vector[float, 3] = [7., 7., 7.];
 var flat: plot = plot_new(plot_options(width=400., height=300., legend=false,
                                        grid=false));
 plot_add(ref flat, fx, fy, curve_style(), "");
-let c: svg_status = plot_write_svg(flat, "out/test/t1109_flat.svg");
+let c: canvas_status = plot_write_svg(flat, "out/test/t1109_flat.svg");
 let flatdoc: string = read_text("out/test/t1109_flat.svg");
 print("flat       :", ord(c), count_of("<polyline", flatdoc));
 print("flat ticks :", count_of("<text", flatdoc));
@@ -97,7 +97,7 @@ var pc: plot = plot_new(plot_options(width=400., height=300., legend=false));
 plot_add(ref pc, fx, fy, curve_style(), "");
 plot_add(ref pc, fx, fy, curve_style(), "");
 plot_add(ref pc, fx, fy, curve_style(colour="#123456"), "");
-let d: svg_status = plot_write_svg(pc, "out/test/t1109_palette.svg");
+let d: canvas_status = plot_write_svg(pc, "out/test/t1109_palette.svg");
 let pcdoc: string = read_text("out/test/t1109_palette.svg");
 print("assigned   :", pos(plot_colour(0), pcdoc) > 0,
       pos(plot_colour(1), pcdoc) > 0, pos("#123456", pcdoc) > 0);
@@ -106,7 +106,7 @@ print("assigned   :", pos(plot_colour(0), pcdoc) > 0,
 #    falls back to 0..1 and the frame is still drawn.
 var blank: plot = plot_new(plot_options(width=400., height=300.,
                                         legend=false, grid=false));
-let ee: svg_status = plot_write_svg(blank, "out/test/t1109_empty.svg");
+let ee: canvas_status = plot_write_svg(blank, "out/test/t1109_empty.svg");
 let emptydoc: string = read_text("out/test/t1109_empty.svg");
 print("empty      :", ord(ee), count_of("<polyline", emptydoc));
 print("empty frame:", pos("<rect", emptydoc) > 0, count_of("<text", emptydoc));

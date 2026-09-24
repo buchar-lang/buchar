@@ -3573,7 +3573,7 @@ c.close();                              # error: the net_status must be used
 ## Plotting computed data
 
 `import io.plot.listplot;` draws data a program already holds and writes it as
-SVG, alone or inside an HTML page.
+SVG or PDF, alone or inside an HTML page.
 
 ```buchar
 import io.plot.listplot;
@@ -3593,10 +3593,10 @@ plot_add(ref p, t, u, curve_style(width=2.), "u(t)");
 plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
 plot_epilog_text(ref p, 1.4, 0.8, "u(0) = 1", "#c0392b", 12.);
 
-let written: svg_status = plot_write_svg(p, "damped.svg");
+let written: canvas_status = plot_write_svg(p, "damped.svg");
 print(plot_ok(written));                     # true
 
-let page: svg_status = plot_write_html_refresh(p, "live.html", 2);
+let page: canvas_status = plot_write_html_refresh(p, "live.html", 2);
 print(plot_ok(page));                        # true
 ```
 
@@ -3622,9 +3622,43 @@ print(plot_ok(page));                        # true
 - `plot_write_svg` writes a vector document, `plot_write_html` a page, and
   `plot_write_html_refresh(p, path, seconds)` a page that reloads itself — so
   a running solve that rewrites the file is watched while it proceeds.
-- Each answers a `svg_status`; `plot_ok` says whether it arrived. Telling the
-  three failures apart needs `import io.plot.svg;` for the enumerators, which
-  also exports the drawing primitives an epilog is made of.
+- `plot_write_pdf` writes the same plot as a PDF.
+
+```buchar
+import io.plot.listplot;
+import io.plot.canvas;
+
+var x: vector[float, 40];
+var y: vector[float, 40];
+for i in range(40):
+    x[i] = float(i) * 0.25;
+    y[i] = x[i] * x[i];
+::
+
+var p: plot = plot_new(plot_options(title="y = x^2", xlabel="x", ylabel="y"));
+plot_add(ref p, x, y, curve_style(width=2.), "quadratic");
+
+# The same plot in either format. The geometry is computed once, so the two
+# documents place everything identically.
+let vector_file: canvas_status = plot_write_pdf(p, "figure.pdf");
+let web_file: canvas_status = plot_write_svg(p, "figure.svg");
+print(plot_ok(vector_file), plot_ok(web_file));   # true true
+
+# The PDF embeds no font and compresses nothing, so it needs no converter and
+# no external tool to exist. One pixel is one PDF point.
+let status: canvas_status = plot_write_pdf(p, "/nowhere/figure.pdf");
+print(plot_ok(status));                           # false
+print(status == canvas_open_failed);              # true
+
+# How wide a label is, in the font the PDF names. This is what centres a tick
+# label and sizes the legend box.
+print(canvas_text_width("Hello", 12.));           # 27.336
+```
+
+- Each answers a `canvas_status`; `plot_ok` says whether it arrived. Telling
+  the three failures apart needs `import io.plot.canvas;` for the enumerators,
+  which also exports `canvas_text_width` and the drawing primitives an epilog
+  is made of.
 
 ## Complete executable program
 

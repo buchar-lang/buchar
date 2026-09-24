@@ -69,14 +69,17 @@ plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
 plot_epilog_point(ref p, 0., 1., 4., "#c0392b");
 plot_epilog_text(ref p, 1.4, 0.82, "u(0) = 1", "#c0392b", 12.);
 
-# Two documents from one drawing. The `.svg` is a vector file that opens in a
-# browser, in a drawing program, and in a paper; the `.html` is a page that a
-# double-click opens.
-let vector_file: svg_status = plot_write_svg(p, "damped.svg");
-let page: svg_status = plot_write_html(p, "damped.html");
+# Three documents from one drawing. The `.svg` is a vector file that opens in
+# a browser and in a drawing program; the `.html` is a page that a double-click
+# opens; the `.pdf` is what a journal asks for, and it is written here rather
+# than converted, so no other tool has to be installed for it to exist.
+let vector_file: canvas_status = plot_write_svg(p, "damped.svg");
+let page: canvas_status = plot_write_html(p, "damped.html");
+let print_file: canvas_status = plot_write_pdf(p, "damped.pdf");
 
 print("svg written :", plot_ok(vector_file));      # true
 print("html written:", plot_ok(page));             # true
+print("pdf written :", plot_ok(print_file));       # true
 
 # A plot with no range given takes one from the data, padded so the extremes do
 # not sit on the frame. Autoscaling is what the default 0 and 0 mean - not a
@@ -86,7 +89,7 @@ var scaled: plot = plot_new(plot_options(
     xlabel = "t",
     ylabel = "u(t)"));
 plot_add(ref scaled, t, u, curve_style(), "u(t)");
-let auto_file: svg_status = plot_write_svg(scaled, "autoscaled.svg");
+let auto_file: canvas_status = plot_write_svg(scaled, "autoscaled.svg");
 print("autoscaled  :", plot_ok(auto_file));        # true
 
 # A logarithmic axis suits the envelope, which is a straight line under one.
@@ -98,12 +101,12 @@ var decay: plot = plot_new(plot_options(
     ylabel = "exp(-a t)",
     logy = true));
 plot_add(ref decay, t, envelope, curve_style(colour = "#2e8b57"), "envelope");
-let log_file: svg_status = plot_write_svg(decay, "envelope_log.svg");
+let log_file: canvas_status = plot_write_svg(decay, "envelope_log.svg");
 print("logarithmic :", plot_ok(log_file));         # true
 
 # WATCHING A RUN. `plot_write_html_refresh` adds a reload interval to the page,
 # so a solve that rewrites the same file every few steps is watched in a
 # browser while it proceeds. The whole document goes out in one write, which is
 # what keeps a reader from catching a half-written file.
-let live: svg_status = plot_write_html_refresh(p, "live.html", 2);
+let live: canvas_status = plot_write_html_refresh(p, "live.html", 2);
 print("live page   :", plot_ok(live));             # true

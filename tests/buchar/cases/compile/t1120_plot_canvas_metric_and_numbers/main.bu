@@ -1,0 +1,118 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1120_plot_canvas_metric_and_numbers\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-16: the two things `io.plot.canvas` owns that a rendering does not
+# show - how a number reaches a document, and how wide a label is.
+#
+# THE NUMBER. `str` on a float is six significant digits in `%g` form, so it
+# answers `1e+06` above a million and `1e-05` below a ten-thousandth. SVG
+# accepts exponent notation; a PDF content stream does NOT, and a document
+# carrying one is refused rather than misdrawn. `canvas_num` therefore formats
+# from integers, and this case pins it exactly at the two boundaries where
+# `str` changes form - the only places the defect could return.
+#
+# THE WIDTH. A PDF has no `text-anchor`: a centred tick label is centred by the
+# writer or not at all. `canvas_text_width` sums the published Helvetica
+# advances, which is exact for the PDF because that document names Helvetica.
+# The same table now sizes the legend box, which until this phase was the
+# longest label times a per-character constant - an estimate a wide label
+# overhangs, recorded as a plotting follow-up when `BUCHAR/7-14` shipped.
+import io.plot.canvas;
+import io.plot.listplot;
+
+# --------------------------------------------------------------- numbers
+
+# `str` changes form at exactly these two magnitudes; `canvas_num` must not.
+print("str 1e6  :", str(1000000.));
+print("str 1e-5 :", str(0.00001));
+print("num 1e6  :", canvas_num(1000000., 2));
+print("num 1e-5 :", canvas_num(0.00001, 2));
+print("num 1e5  :", canvas_num(100000., 2));
+print("num 1e7  :", canvas_num(10000000., 2));
+
+# Rounding, trailing zeros, and the sign.
+print("round    :", canvas_num(1.239, 2), canvas_num(1.231, 2));
+print("trailing :", canvas_num(3.10, 2), canvas_num(3.00, 2));
+print("negative :", canvas_num(-12.345, 2), canvas_num(-0.5, 2));
+print("no neg 0 :", canvas_num(-0.001, 2));
+print("digits   :", canvas_num(1.23456, 0), canvas_num(1.23456, 4));
+print("px       :", canvas_px(72.5), canvas_px(0.));
+
+# ---------------------------------------------------------------- colour
+
+var r: float = 0.;
+var g: float = 0.;
+var b: float = 0.;
+print("six      :", canvas_colour_rgb("#3b7dd8", ref r, ref g, ref b),
+      canvas_num(r, 4), canvas_num(g, 4), canvas_num(b, 4));
+print("three    :", canvas_colour_rgb("#f0c", ref r, ref g, ref b),
+      canvas_num(r, 4), canvas_num(g, 4), canvas_num(b, 4));
+print("black    :", canvas_colour_rgb("#000000", ref r, ref g, ref b),
+      canvas_num(r, 4));
+
+# A CSS colour NAME carries no components, so the PDF writer declines it rather
+# than guessing; an SVG passes the same string to a renderer that knows it.
+print("name     :", canvas_colour_rgb("crimson", ref r, ref g, ref b));
+print("short    :", canvas_colour_rgb("#12", ref r, ref g, ref b));
+print("bad hex  :", canvas_colour_rgb("#12345g", ref r, ref g, ref b));
+print("no hash  :", canvas_colour_rgb("3b7dd8", ref r, ref g, ref b));
+print("paints   :", canvas_paints("#000"), canvas_paints("none"),
+      canvas_paints(""));
+
+# ----------------------------------------------------------- text metric
+
+# Helvetica advances are thousandths of the font size, so these are exact:
+# H722 e556 l222 l222 o556 is 2278, and at 12 points that is 27.336.
+print("Hello    :", canvas_num(canvas_text_width("Hello", 12.), 3));
+print("iii      :", canvas_num(canvas_text_width("iii", 12.), 3));
+print("WWW      :", canvas_num(canvas_text_width("WWW", 12.), 3));
+print("empty    :", canvas_num(canvas_text_width("", 12.), 3));
+print("scales   :", canvas_num(canvas_text_width("Hello", 24.), 3));
+
+# The width is per character, which is the whole point: ten narrow letters and
+# ten wide ones are not the same width, and one per-character constant said
+# they were.
+print("narrow   :", canvas_num(canvas_text_width("iiiiiiiiii", 12.), 3));
+print("wide     :", canvas_num(canvas_text_width("WWWWWWWWWW", 12.), 3));
+
+print("anchors  :", canvas_num(canvas_anchor_shift("start", 40.), 2),
+      canvas_num(canvas_anchor_shift("middle", 40.), 2),
+      canvas_num(canvas_anchor_shift("end", 40.), 2));
+
+# ------------------------------------------------- the legend box, sized
+
+# The legend box must hold its widest label. The box and that label are both in
+# the display list, so the fit is checked where it is decided rather than by
+# looking at a picture. The last rectangle in the list is the legend panel,
+# because the legend is the last thing the geometry pass appends.
+var xs: vector[float, 3] = [0., 1., 2.];
+var ys: vector[float, 3] = [0., 1., 2.];
+
+def box_holds_label(label: string) -> bool:
+    var p: plot = plot_new(plot_options(width=420., height=300.));
+    plot_add(ref p, xs, ys, curve_style(), label);
+    let d: list[graphic] = plot_display_list(p);
+    var box: float = 0.;
+    var text: float = 0.;
+    for item in d:
+        if ord(item.kind) == 3:
+            box = abs(item.x1 - item.x0);
+        ::
+        if ord(item.kind) == 2:
+            if item.text == label:
+                text = canvas_text_width(label, item.size);
+            ::
+        ::
+    ::
+    # 30 points of the box are the line sample and its gap, 8 the right margin.
+    return box >= text + 38.;
+::
+
+print("fits thin:", box_holds_label("iiiiiiiiiiiiiiii"));
+print("fits wide:", box_holds_label("WWWWWWWWWWWWWWWW"));
+print("fits mix :", box_holds_label("numerical solution u(t)"));

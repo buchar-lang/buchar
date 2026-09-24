@@ -1,0 +1,21 @@
+status   : 0 true
+bytes    : 5596
+header   : %PDF-1.4
+objects  : 5
+font     : true
+mediabox : true
+length   : 5016 5016 true
+startxref: true
+xref     : 5
+moveto   : true
+stroked  : true
+filled   : true
+rects    : 5
+clip     : 1 1 1
+curves   : 24
+texts    : 24
+dashed   : true
+escaped  : true
+raw paren: 0
+rotated  : true
+upright  : true

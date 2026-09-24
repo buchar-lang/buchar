@@ -1652,7 +1652,7 @@ other interface.
 ## Plotting computed data
 
 `import io.plot.listplot;` draws data a program already holds and writes it as
-SVG, alone or inside an HTML page.
+SVG or PDF, alone or inside an HTML page.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai259_plotting_computed_data/main.bu","outcome":"frontend-pass"} -->
 
@@ -1678,9 +1678,14 @@ SVG, alone or inside an HTML page.
 - `plot_write_svg` writes a vector document, `plot_write_html` a page, and
   `plot_write_html_refresh(p, path, seconds)` a page that reloads itself — so
   a running solve that rewrites the file is watched while it proceeds.
-- Each answers a `svg_status`; `plot_ok` says whether it arrived. Telling the
-  three failures apart needs `import io.plot.svg;` for the enumerators, which
-  also exports the drawing primitives an epilog is made of.
+- `plot_write_pdf` writes the same plot as a PDF.
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai_201/main.bu","outcome":"frontend-pass"} -->
+
+- Each answers a `canvas_status`; `plot_ok` says whether it arrived. Telling
+  the three failures apart needs `import io.plot.canvas;` for the enumerators,
+  which also exports `canvas_text_width` and the drawing primitives an epilog
+  is made of.
 
 ## Complete executable program
 
