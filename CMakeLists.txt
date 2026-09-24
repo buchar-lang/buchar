@@ -940,7 +940,37 @@ bucle_add_runtime_fragment(bucle_net_rt
   SYMBOL    "kBucleNetRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all eleven, so the fragment mechanism's own
+# BUCLE/SYSTEM - child processes, and BUCLE's tenth unowned fragment.
+#
+# BUCLE's on LA4's own words - the target platform's own entry points belong in
+# bucle_rt_platform.h "always" - and on LA1's test beside it: an exit code is
+# not a BUCHAR idea, and waiting for a child contains no language decision.
+#
+# A fragment of its own on DG-RT-B's whole-cluster rule, argued as
+# bucle_dynlib_rt's and bucle_net_rt's were: practically no program starts
+# another program, so folding these seven symbols into bucle_io_rt would put the
+# process machinery into every program that opens a file. Its closure is exactly
+# these seven - every platform call goes through an always_inline door in
+# bucle_rt_platform.h's `child processes` block, and the command-line composition
+# is written out in the fragment - so it references no other fragment, not even
+# the allocation reports: it has a status channel and reports a refused
+# allocation through it rather than trapping.
+#
+# UNLIKE bucle_net_rt, IT CLAIMS NO HOST LIBRARY. Every platform entry point it
+# reaches is a kernel32 export, which is already in the target sysroot's
+# defaultLibs and already mapped into every Windows process, so this phase adds
+# no `requiresLibraries` line in runtime_fragment.cpp, no jit.cpp generator and
+# no staging entry beside libws2_32.a. DG-NET-C's mechanism is inherited and
+# simply not needed.
+#
+# No TARGET argument: eleven platform calls and a byte-at-a-time quoter
+# vectorize nothing.
+bucle_add_runtime_fragment(bucle_proc_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_proc_rt.c"
+  SYMBOL    "kBucleProcRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all twelve, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -954,7 +984,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_dynlib_rt
                                bucle_fragment_bucle_time_rt
                                bucle_fragment_bucle_args_rt
-                               bucle_fragment_bucle_net_rt)
+                               bucle_fragment_bucle_net_rt
+                               bucle_fragment_bucle_proc_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

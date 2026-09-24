@@ -22,7 +22,8 @@
     "dynlib": "Target-platform library loading, 5 symbols, in src/compiler/backend/runtime/fragments/bucle_dynlib_rt.c. BUCLE/DYNLOAD-1, kept out of BUCHAR/7-2D by DG-7-2-C-D because it is a new core subsystem with a platform surface rather than a header addition. BUCLE's on LA1's own test: opening a file the operating system happens to execute, resolving a name in it and counting references to it contain no language decision. Runtime rather than compiler because its caller is - 7-2D's provider registry lives behind the direct solver's backend vtable and runs inside the compiled program - and the C++ lang::ProviderRegistry that selects language frontends inside `bucle` is a different mechanism at a different time that must not be extended to serve it. The mechanism carries no discovery, no factor class, no provider name, no ABI negotiation and no fallback policy: a caller decides which file by itself and passes an absolute path. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_arith_rt.c reads it - practically no program loads a library, so these five symbols must not ride into one on another cluster's back. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it has no `last error` a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `dynamic libraries` block of bucle_rt_platform.h, which states the BUCLE_DL_* category vocabulary the same way it states BUCLE_IO_* for errno.",
     "args": "The program's command-line arguments, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_args_rt.c. BUCLE/CMDLN-ARGS-1. BUCLE's on LA1's own test: splitting a command line contains no language decision, and each language maps its own spelling onto these two. The fragment reads the platform's wide command line and splits it with the UCRT's rules on every call, holding no state; under the JIT, jit.cpp supplies the command line through a host thunk, so the splitter is one body in both domains.",
     "net": "Loopback TCP sockets, 11 symbols, in src/compiler/backend/runtime/fragments/bucle_net_rt.c. BUCLE/NETWORKING. BUCLE's on LA4's own words - the target platform's own entry points belong in bucle_rt_platform.h \"always\" - and on LA1's test beside it: a byte stream is not a BUCHAR idea, and accepting a connection contains no language decision. The split is the one the file surface already demonstrates, with bucle_io_rt.c the neutral fragment and a language runtime the caller; this phase writes the fragment and no language surface, so nothing can reach it when it lands, exactly as BUCLE/DYNLOAD-1 shipped. DG-NET-A keeps protocol out: no request line is parsed and no response composed here, because framing a text protocol is generic string handling with no platform in it and belongs where a harness can reach it. DG-NET-B makes every socket non-blocking before a caller sees it, so a solve loop reads step(); serve_poll(); and the runtime needs no threads. Loopback only, and enforced by shape rather than by check: bucle_rt_sock_bind_loopback takes no address, so no entry point here has an argument that could name another interface. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_dynlib_rt.c's was and with one more reason - DG-NET-C makes this the first fragment that contributes an entry to the program's LINK LINE, so a program that acquired it on another cluster's back would acquire a ws2_32 import with it. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it keeps no \"is Winsock started\" flag beside the platform's own reference count (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each returns a BUCLE_NET_* category and hands the platform's number back through an os_error out-parameter. The vocabulary is stated by the `loopback sockets` block of bucle_rt_platform.h the same way it states BUCLE_IO_* for errno and BUCLE_DL_* for the loader, and BUCLE_NET_WOULD_BLOCK is a normal answer rather than a failure, which is why it is not BUCLE_IO_*.",
-    "time": "The three clocks, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic."
+    "time": "The three clocks, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic.",
+    "proc": "Child processes, 7 symbols, in src/compiler/backend/runtime/fragments/bucle_proc_rt.c. BUCLE/SYSTEM. BUCLE's on LA4's own words - the target platform's own entry points belong in bucle_rt_platform.h \"always\" - and on LA1's test beside it: an exit code is not a BUCHAR idea and waiting for a child contains no language decision. The split is the one the file surface already demonstrates, with bucle_io_rt.c the neutral fragment and a language runtime the caller; this phase writes the fragment and no language surface, so nothing can reach it when it lands, exactly as BUCLE/DYNLOAD-1 and BUCLE/NETWORKING shipped. DG-SYS-A puts the argument quoting here rather than on every caller, because this is the one place the C runtime's asymmetric backslash and quote rules can be tested - and the repository already holds their inverse in bucle_args_rt.c's splitter, which is the oracle check_child_process.py round-trips against. DG-SYS-B captures through temporary files rather than pipes: two pipes deadlock unless something drains both, and the runtime has no threads to spend on that, while a file cannot fill so neither side ever blocks. DG-SYS-C makes a child that could not be STARTED a distinguished category rather than a reserved exit code, because any value reserved here is a value a real program can return. DG-SYS-D admits an executable path and no shell line, enforced by the shape of the platform door rather than by a check: the spawn always passes the path as lpApplicationName, which is the parameter whose presence switches Windows' own search off. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_dynlib_rt.c's and bucle_net_rt.c's were: practically no program starts another program, so these seven symbols must not ride into one on the file cluster's back. Unlike the socket fragment it claims no host library - every platform entry point it reaches is a kernel32 export, already in the target sysroot's defaultLibs and already mapped into every Windows process - so it adds no link-recipe line, no jit.cpp generator and no staging entry. It allocates, which the loader and the sockets do not, and it does so through bucle_rt_alloc directly rather than through a checked door: BUCLE/RUNTIME-8's DG-RT-L sends an allocation with nowhere to put a failure through a trap and says in the same breath that a caller which HAS a status channel keeps using it, and every allocation here is on a path that has one. It holds no process-wide state (DG-1-18-D): no table of running children, no last error, no cached temporary directory, and the only thing that outlives a call is the capture handle the caller was explicitly given and explicitly releases. No entry point terminates a program (DG-1-18-C): each returns a BUCLE_PROC_* category and hands the platform's number back through an os_error out-parameter. The vocabulary is stated by the `child processes` block of bucle_rt_platform.h the same way it states BUCLE_IO_* for errno, BUCLE_DL_* for the loader and BUCLE_NET_* for sockets, and BUCLE_PROC_CAPTURE is the one category reporting a child that RAN - the exit code is real and only the output was lost."
   },
   "functions": [
     {
@@ -3300,6 +3301,196 @@
       "coverage": "untested",
       "implementation": "bucle",
       "doc": "The BUCLE_NET_* category's own name, neutral English naming no operating system, for a caller composing a diagnostic. BUCLE's to state for the reason bucle_dynlib_category_text owns the loader's; a language that wants different phrasing maps the category itself, and must not invent a ninth category, because the vocabulary is closed. WOULD_BLOCK's text says what it IS rather than what went wrong, because nothing did - a caller that puts this string in front of a user on every poll has misread the category, and a wording that called it an error would be the reason it did. The platform's number is deliberately not part of the text: the caller has it from the same call, and only the caller knows whether its reader is a developer or a program user."
+    },
+    {
+      "name": "proc_run",
+      "legacyName": "bucle_proc_run",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "args",
+          "type": "buf:const ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "exit_code",
+          "type": "buf:i32"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Start the executable at `path` with `count` arguments, let it inherit the parent's console, wait for it, and report its exit code. Nothing is redirected and nothing is captured: the child writes where the parent writes, so its output interleaves with the parent's exactly as a program started from the same console would. Handle inheritance is deliberately OFF - a console is inherited whatever that flag says, so asking for it would hand the child every inheritable handle the parent happens to hold, for no gain. `path` names the file and nothing searches for it (DG-SYS-D); `args` are quoted into one Windows command line by bucle_proc_quote (DG-SYS-A), the program name under the C runtime's own token-0 rule and every later argument under its general one. `*exit_code` is written only on BUCLE_PROC_OK, because every other category means no child ran and there is no exit code to report."
+    },
+    {
+      "name": "proc_capture",
+      "legacyName": "bucle_proc_capture",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "args",
+          "type": "buf:const ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "capture",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "exit_code",
+          "type": "buf:i32"
+        },
+        {
+          "name": "os_error",
+          "type": "buf:u32"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Start the executable at `path`, capture both output directions, wait for it, and report its exit code together with a handle holding everything it wrote. DG-SYS-B option B1: each stream is redirected to a temporary file the platform names atomically, and both are read back after the child exits. Pipes were refused because two of them deadlock - a parent draining one while the child fills the other waits forever on both sides - and the three usual answers are threads, overlapped I/O or a poll interval, of which the runtime has none and wants none. The cost is that nothing streams, which the contract 'answer when the child is finished' does not need. The child's standard INPUT is the parent's own and is not redirected. `*capture` is the caller's on BUCLE_PROC_OK and is released with bucle_proc_capture_release exactly once; it is null on every other category. BUCLE_PROC_CAPTURE is the one failure that still writes `*exit_code`: the child ran and its code is real, and only the output was lost."
+    },
+    {
+      "name": "proc_capture_length",
+      "legacyName": "bucle_proc_capture_length",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "capture",
+          "type": "ptr"
+        },
+        {
+          "name": "stream",
+          "type": "i32"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "How many bytes the child wrote to one stream - BUCLE_PROC_STREAM_OUTPUT or BUCLE_PROC_STREAM_ERROR. The NUL the fragment writes one past the end is not counted, so binary output containing NUL bytes is reported exactly. An unknown stream or a null capture answers -1 rather than 0, because 0 is a real answer that a silent child produces and a caller must be able to tell the two apart."
+    },
+    {
+      "name": "proc_capture_bytes",
+      "legacyName": "bucle_proc_capture_bytes",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "cstr",
+      "params": [
+        {
+          "name": "capture",
+          "type": "ptr"
+        },
+        {
+          "name": "stream",
+          "type": "i32"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "The bytes of one stream, NUL terminated one past its length. BORROWED, not owned: the pointer is valid until bucle_proc_capture_release and a caller that wants to keep the text copies it - the same contract bucle_dynlib_symbol states for an address resolved from a module, and what keeps this mechanism's ownership one pair rather than one per stream. A stream the child wrote nothing to is an empty string rather than null, so a caller composing a diagnostic never has to test; null is reserved for an unknown stream or a null capture."
+    },
+    {
+      "name": "proc_capture_release",
+      "legacyName": "bucle_proc_capture_release",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "capture",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Release a capture and everything it holds. Null is accepted and does nothing, which is the opposite of what bucle_net_close and bucle_dynlib_close do with their own null, and the difference is deliberate: those guard an operating-system resource whose double release harms another part of the program, while this releases memory handed over by one call on a path where a null capture is the ordinary state after a failed one. By the time a caller holds a capture the child has exited, both temporary files are deleted and every handle is closed, so this is a free rather than a teardown, and a caller that forgets it leaks bytes rather than holding a process open."
+    },
+    {
+      "name": "proc_quote",
+      "legacyName": "bucle_proc_quote",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "i32",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "args",
+          "type": "buf:const ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "buffer",
+          "type": "buf:i8"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "needed",
+          "type": "buf:i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "Compose `path` and `count` arguments into one Windows command line (DG-SYS-A, option A1). Windows has no argv: CreateProcessW takes one string and the child's C runtime splits it back by rules that are neither obvious nor symmetric, so the composition has to happen somewhere and A1 puts it in the one place that can be tested. The program name follows the C runtime's token-0 rule - it ends at the first separator outside quotes, quotes are dropped and backslashes are ALWAYS literal, because a Windows path cannot contain a quote - while every later argument follows the general rule, in which a run of backslashes is doubled before a quote and before the closing quote and left alone everywhere else. Escaping a path the way an argument is escaped would double every separator in it, which is why there are two rules and not one. It is exported rather than internal so a test can reach it without starting a process: bucle_args_rt.c already implements the inverse, and check_child_process.py round-trips one against the other. A null `buffer` with a zero `capacity` asks only for the size, which arrives in `*needed` excluding the terminator; a `capacity` short of `*needed + 1` writes nothing and reports BUCLE_PROC_INVALID rather than truncating, because a truncated command line is a different command."
+    },
+    {
+      "name": "proc_category_text",
+      "legacyName": "bucle_proc_category_text",
+      "domain": "proc",
+      "visibility": "abi",
+      "returns": "cstr",
+      "params": [
+        {
+          "name": "category",
+          "type": "i32"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "implementation": "bucle",
+      "doc": "The category's own name, for a caller composing a diagnostic. Neutral English naming no operating system, which is what makes it BUCLE's to state: it is this mechanism's vocabulary rather than any language's wording, the same way bucle_net_category_text owns the sockets' and bucle_dynlib_category_text owns the loader's. A language that wants its own phrasing maps the category itself; what it must not do is invent a ninth category, because the vocabulary is closed here. BUCLE_PROC_CAPTURE's text says what survived rather than what was lost, because a caller reading it still has a real exit code and needs to be told so. The platform's number is deliberately not part of the text: a caller that wants it has it from the same call, and only the caller knows whether its reader is a developer or a program user."
     },
     {
       "name": "args_count",

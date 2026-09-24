@@ -1361,6 +1361,457 @@ BUCLE_RT_INLINE int32_t bucle_rt_sock_close(BucleRtSocket s) {
   return (int32_t)closesocket(s);
 }
 
+/* ── child processes ────────────────────────────────────────────────────────
+ *
+ * BUCLE/SYSTEM, and the fifth block here that is the operating system's door
+ * rather than the C runtime's. It sits in this header for the reason the
+ * loader's, the clocks' and the sockets' do: BUCLE/TOOLCHAIN's property is that
+ * swapping the platform rewrites one file, and a fragment declaring
+ * CreateProcessW in its own .c would break that for a distinction no caller can
+ * observe. A future POSIX backend replaces these eleven declarations, the three
+ * structures, the constants, the BUCLE_PROC_* vocabulary and the doors over
+ * them - fork, execv, waitpid, mkstemp, open, read and close, with no command
+ * line to compose at all - and nothing else.
+ *
+ * WINDOWS ONLY (DG-SYS-F). The phase specification's S1 asked for both
+ * platforms; that was declined, and the reason is the one the `dynamic
+ * libraries`, `clocks` and `loopback sockets` blocks each state in their own
+ * words. There is no #if here and none is wanted: a second branch this
+ * repository cannot build, test or review is the speculative infrastructure the
+ * change discipline forbids, and it would put an unmeasured platform inside the
+ * one file whose whole value is that a port rewrites it entirely.
+ *
+ * AN EXECUTABLE PATH, NOT A COMMAND (DG-SYS-D). Every spawn below passes the
+ * path as `lpApplicationName`, which is the parameter that makes Windows run
+ * exactly that file and search neither %PATH% nor the application directory for
+ * it. Passing null there instead - and letting the command line's first token
+ * choose the file - is the whole of what "admit a shell line" would have cost,
+ * and it would have re-engaged a search order this runtime deliberately does
+ * not perform, for the reason the loader's block gives: discovery is the
+ * caller's, and a door that cannot search cannot be talked into searching.
+ *
+ * WINDOWS HAS NO argv, WHICH IS WHY THE DOOR TAKES A COMMAND LINE (DG-SYS-A).
+ * CreateProcessW takes one string and the child's C runtime parses it back, so
+ * an argument vector has to be composed into a line somewhere. That somewhere
+ * is bucle_proc_rt.c rather than this header, because it is string work with no
+ * platform call in it and because the rules it implements are the exact inverse
+ * of the ones bucle_args_rt.c already implements for reading a line back. Both
+ * are BUCLE's, both are audited against each other, and a port that has a real
+ * argv drops the composer and keeps the door.
+ *
+ * WHY THE COMMAND LINE IS NOT const. CreateProcessW is documented to be able to
+ * modify the buffer it is given, in place, so the parameter is `uint16_t*` and
+ * every caller hands it writable storage. A caller that passed a literal would
+ * be writing into read-only memory on a path nothing here could check.
+ *
+ * WHY NOT <windows.h>. The same answer the CRT surface gives and the three OS
+ * blocks above repeat. It would widen the emitted surface past what is declared
+ * here and drag in HANDLE, DWORD, BOOL, LPWSTR and a STARTUPINFOW whose fields
+ * this runtime would then have to keep out of its own type vocabulary. Every
+ * parameter below is spelled in fixed-width C: a HANDLE is a void*, a DWORD is
+ * a uint32_t and a BOOL is an int on every Windows ABI, so these declarations
+ * are exact rather than approximate.
+ *
+ * THE THREE STRUCTURES ARE RESTATED, AND THAT IS UNAVOIDABLE. Each is passed by
+ * address, so its shape is part of the call rather than of a header - the same
+ * position BucleRtSockAddrIn is in and for the same reason. Each is spelled
+ * with naturally aligned fixed-width fields so the compiler's own padding
+ * reproduces Windows' layout rather than a hand-counted offset doing it: 104
+ * bytes for the startup information, 24 for the process information and 24 for
+ * the security attributes, on this ABI.
+ *
+ * THESE ARE kernel32 EXPORTS, and that is the one way this block is cheaper
+ * than the socket block rather than dearer. kernel32 is already in the target
+ * sysroot's defaultLibs and is mapped into every Windows process before any
+ * BUCLE code runs, so the fragment over these doors needs no
+ * `requiresLibraries` claim, no link-recipe line, no jit.cpp generator and no
+ * sysroot staging entry - exactly the position the loader, the clocks and the
+ * command line were in. Measured rather than assumed:
+ * check_runtime_fragments.py attributes each of the eleven names below to
+ * kernel32.dll by asking the running system for its exports.
+ */
+
+/* An operating-system object handle is a void* on every Windows ABI.
+ * INVALID_HANDLE_VALUE is (HANDLE)(-1), which is a different thing from null:
+ * CreateFileW reports failure with the former while the process-creation call
+ * reports it with a zero return, so a caller tests what each call documents
+ * rather than one shared sentinel. */
+#define BUCLE_RT_PROC_INVALID_HANDLE ((void*)(intptr_t)-1)
+
+/* STARTF_USESTDHANDLES. Without it the three standard-handle fields below are
+ * ignored and the child inherits the parent's console, which is precisely what
+ * an uncaptured run wants and precisely what a captured one must not get. */
+#define BUCLE_RT_PROC_USE_STD_HANDLES 0x00000100u
+
+/* STD_INPUT_HANDLE, as the negative DWORD Windows defines it to be. A captured
+ * child is given the parent's own standard input rather than nothing, so a
+ * program that pipes input to its parent still reaches it; only the two output
+ * directions are redirected. */
+#define BUCLE_RT_PROC_STD_INPUT ((uint32_t)-10)
+
+/* INFINITE. Both entry points in this mechanism wait for the child to finish -
+ * asynchronous children are excluded by the phase specification by name - so
+ * there is no timeout parameter anywhere above this line and no constant for
+ * one here. */
+#define BUCLE_RT_PROC_WAIT_FOREVER 0xFFFFFFFFu
+
+/* WAIT_OBJECT_0. Given no timeout the wait below can only return this or
+ * WAIT_FAILED, so the door tests for this one and reports everything else as a
+ * failure. */
+#define BUCLE_RT_PROC_WAIT_SIGNALLED 0x00000000u
+
+/* The file access, sharing, disposition and attribute constants the capture
+ * files are created and reopened with. Spelled here so no caller includes
+ * <fileapi.h>, exactly as the seek origins are spelled so no caller includes
+ * <stdio.h>.
+ *
+ * FILE_SHARE_READ | FILE_SHARE_WRITE on the write handle is not optional: the
+ * parent holds the file open across the spawn and the child holds its own
+ * inherited handle to it, so a capture file opened exclusively would be a
+ * sharing violation against the mechanism's own second handle.
+ * FILE_ATTRIBUTE_TEMPORARY asks the platform to keep the contents in cache and
+ * avoid writing them back where it can, which for a file created, filled and
+ * deleted inside one call is the whole of its life. */
+#define BUCLE_RT_PROC_GENERIC_READ   0x80000000u
+#define BUCLE_RT_PROC_GENERIC_WRITE  0x40000000u
+#define BUCLE_RT_PROC_SHARE_READ     0x00000001u
+#define BUCLE_RT_PROC_SHARE_WRITE    0x00000002u
+#define BUCLE_RT_PROC_CREATE_ALWAYS  2u
+#define BUCLE_RT_PROC_OPEN_EXISTING  3u
+#define BUCLE_RT_PROC_TEMPORARY      0x00000100u
+#define BUCLE_RT_PROC_NORMAL         0x00000080u
+
+/* The UTF-16 code units a temporary directory and a temporary file name need,
+ * including the terminator. GetTempPathW is documented to want MAX_PATH+1 and
+ * GetTempFileNameW to want MAX_PATH; 512 is generous against both and still
+ * leaves the frame well under a page, so no stack probe is introduced on a path
+ * whose alternative was a heap allocation with a failure mode of its own. */
+#define BUCLE_RT_PROC_TEMP_UNITS 512
+
+/* STARTUPINFOW. Only `cb`, `flags` and the three standard handles are ever
+ * written by this runtime; every other field is zeroed and left to the
+ * platform's own defaults, which is what a child started by a numerical program
+ * should get. The full layout is restated because the structure is passed by
+ * address and CreateProcessW reads all of it. */
+typedef struct BucleRtStartupInfoW {
+  uint32_t  cb;
+  uint16_t* reserved;
+  uint16_t* desktop;
+  uint16_t* title;
+  uint32_t  x;
+  uint32_t  y;
+  uint32_t  x_size;
+  uint32_t  y_size;
+  uint32_t  x_count_chars;
+  uint32_t  y_count_chars;
+  uint32_t  fill_attribute;
+  uint32_t  flags;
+  uint16_t  show_window;
+  uint16_t  reserved2_count;
+  uint8_t*  reserved2;
+  void*     std_input;
+  void*     std_output;
+  void*     std_error;
+} BucleRtStartupInfoW;
+
+/* PROCESS_INFORMATION. Both handles are the CALLER's to close, and both are
+ * closed by bucle_proc_rt.c on every exit path including the failing ones - a
+ * thread handle nobody closes is the classic leak of this API, because the
+ * child still runs, still exits and nothing ever looks wrong. */
+typedef struct BucleRtProcessInformation {
+  void*    process;
+  void*    thread;
+  uint32_t process_id;
+  uint32_t thread_id;
+} BucleRtProcessInformation;
+
+/* SECURITY_ATTRIBUTES, used for one field only: `inherit_handle`. It is what
+ * makes a capture file's write handle cross into the child, and it is applied
+ * to nothing else - the descriptor is always null, which asks for the default
+ * security a file in the temporary directory would get anyway. */
+typedef struct BucleRtSecurityAttributes {
+  uint32_t length;
+  void*    descriptor;
+  int32_t  inherit_handle;
+} BucleRtSecurityAttributes;
+
+extern int      CreateProcessW(const uint16_t* application, uint16_t* command,
+                               void* process_attributes,
+                               void* thread_attributes, int inherit_handles,
+                               uint32_t flags, void* environment,
+                               const uint16_t* directory,
+                               BucleRtStartupInfoW* startup,
+                               BucleRtProcessInformation* information);
+extern uint32_t WaitForSingleObject(void* handle, uint32_t milliseconds);
+extern int      GetExitCodeProcess(void* process, uint32_t* exit_code);
+extern int      CloseHandle(void* object);
+extern void*    GetStdHandle(uint32_t which);
+extern uint32_t GetTempPathW(uint32_t capacity, uint16_t* path);
+extern uint32_t GetTempFileNameW(const uint16_t* directory,
+                                 const uint16_t* prefix, uint32_t unique,
+                                 uint16_t* name);
+extern void*    CreateFileW(const uint16_t* name, uint32_t access,
+                            uint32_t share, BucleRtSecurityAttributes* security,
+                            uint32_t disposition, uint32_t attributes,
+                            void* template_file);
+extern int      ReadFile(void* file, void* buffer, uint32_t count,
+                         uint32_t* read, void* overlapped);
+extern int      GetFileSizeEx(void* file, int64_t* size);
+extern int      DeleteFileW(const uint16_t* name);
+
+/* ── the platform process failure vocabulary ────────────────────────────────
+ *
+ * A raw Windows error code never decides anything above this block. The door
+ * normalizes it into these categories, so the fragment, its callers and every
+ * language's own reporting share one vocabulary that names no operating
+ * system - the same discipline BUCLE_IO_* follows for errno, BUCLE_DL_* for the
+ * loader and BUCLE_NET_* for sockets. Zero is success.
+ *
+ * The numeric code is not discarded: every entry point hands it back through an
+ * `os_error` out-parameter, because the category answers "what kind of failure"
+ * and only the platform's own number answers "which one".
+ *
+ * A CHILD THAT CANNOT BE STARTED IS NOT A CHILD THAT FAILED, which is DG-SYS-C
+ * and the reason this vocabulary exists at all. The alternative was a reserved
+ * exit code, and it was refused because an exit code is the CHILD's to choose:
+ * any value reserved here is a value a real program can return, so a caller
+ * could not tell "the executable is not there" from "the executable ran and
+ * said 127". The category answers the first and the exit code stays entirely
+ * the child's.
+ *
+ * BUCLE_PROC_CAPTURE is the one category that reports a child which RAN. It
+ * means the spawn succeeded, the wait succeeded and the exit code is real, but
+ * the output could not be read back - so a caller that wants the exit code
+ * still has it, and a caller that wanted the text knows not to read an empty
+ * answer as an empty child. Every other non-zero category means no child ran
+ * and no exit code was written.
+ */
+enum {
+  BUCLE_PROC_OK             = 0,  /* the child ran and its exit code is set   */
+  BUCLE_PROC_INVALID        = 1,  /* the request was wrong: a null path, a    */
+                                  /* null out-parameter, a negative count     */
+  BUCLE_PROC_NOT_FOUND      = 2,  /* no such executable, or a missing part of */
+                                  /* the path leading to it                   */
+  BUCLE_PROC_NOT_EXECUTABLE = 3,  /* the file is there and the platform will  */
+                                  /* not run it                               */
+  BUCLE_PROC_DENIED         = 4,  /* permission refused the spawn             */
+  BUCLE_PROC_UNAVAILABLE    = 5,  /* out of memory, handles or temporary      */
+                                  /* files: the request was fine and the      */
+                                  /* machine could not serve it               */
+  BUCLE_PROC_CAPTURE        = 6,  /* the child RAN; its output was lost       */
+  BUCLE_PROC_PLATFORM       = 7   /* anything else; read os_error             */
+};
+
+/* Which captured stream an accessor is asking about. Two values, closed here
+ * the way the categories are: a language maps its own spelling onto these and
+ * must not invent a third, because there are exactly two streams to redirect. */
+#define BUCLE_PROC_STREAM_OUTPUT 0
+#define BUCLE_PROC_STREAM_ERROR  1
+
+/* The Windows status codes this block reads. Spelled here so no caller includes
+ * <winerror.h>, exactly as the loader's and the sockets' are.
+ *
+ * The loader's block already names four of these numbers for its own mapping,
+ * and they are restated under this block's prefix rather than shared. That is
+ * deliberate: the two mechanisms map the same number to their own vocabulary -
+ * 126 is a missing dependent DLL to the loader and means nothing here, 193 is a
+ * bad image to both but reaches BUCLE_DL_NOT_LOADABLE on one side and
+ * BUCLE_PROC_NOT_EXECUTABLE on the other - so a shared table would make a
+ * future change to either mapping silently move the other. */
+#define BUCLE_RT_PROC_E_FILE_NOT_FOUND    2u
+#define BUCLE_RT_PROC_E_PATH_NOT_FOUND    3u
+#define BUCLE_RT_PROC_E_TOO_MANY_OPEN     4u
+#define BUCLE_RT_PROC_E_ACCESS_DENIED     5u
+#define BUCLE_RT_PROC_E_NOT_ENOUGH_MEMORY 8u
+#define BUCLE_RT_PROC_E_OUTOFMEMORY       14u
+#define BUCLE_RT_PROC_E_NO_MORE_FILES     18u
+#define BUCLE_RT_PROC_E_SHARING_VIOLATION 32u
+#define BUCLE_RT_PROC_E_INVALID_NAME      123u
+#define BUCLE_RT_PROC_E_BAD_EXE_FORMAT    193u
+#define BUCLE_RT_PROC_E_FILENAME_EXCED    206u
+
+/* Normalize a Windows error code into the vocabulary above. Reached only once a
+ * call has already failed, so BUCLE_PROC_OK is never a result of this. */
+BUCLE_RT_INLINE int32_t bucle_rt_proc_category(uint32_t os_error) {
+  switch (os_error) {
+    case BUCLE_RT_PROC_E_FILE_NOT_FOUND:
+    case BUCLE_RT_PROC_E_PATH_NOT_FOUND:
+      return BUCLE_PROC_NOT_FOUND;
+    case BUCLE_RT_PROC_E_ACCESS_DENIED:
+    case BUCLE_RT_PROC_E_SHARING_VIOLATION:
+      return BUCLE_PROC_DENIED;
+    case BUCLE_RT_PROC_E_BAD_EXE_FORMAT:
+      return BUCLE_PROC_NOT_EXECUTABLE;
+    case BUCLE_RT_PROC_E_INVALID_NAME:
+    case BUCLE_RT_PROC_E_FILENAME_EXCED:
+      return BUCLE_PROC_INVALID;
+    case BUCLE_RT_PROC_E_TOO_MANY_OPEN:
+    case BUCLE_RT_PROC_E_NOT_ENOUGH_MEMORY:
+    case BUCLE_RT_PROC_E_OUTOFMEMORY:
+    case BUCLE_RT_PROC_E_NO_MORE_FILES:
+      return BUCLE_PROC_UNAVAILABLE;
+    default:
+      return BUCLE_PROC_PLATFORM;
+  }
+}
+
+/* The platform's current failure. A door of this block's own rather than a call
+ * to the loader's identical one, so that a process fragment's source names no
+ * loader vocabulary; both are always_inline forwards to one call, so the
+ * duplication reaches no object file. */
+BUCLE_RT_INLINE uint32_t bucle_rt_proc_error(void) { return GetLastError(); }
+
+/* Start the executable at `application` with the command line `command`.
+ *
+ * `application` is never null, which is DG-SYS-D enforced by the shape of the
+ * call rather than by a check inside it: Windows searches for an executable
+ * only when this parameter IS null, so a door that always passes it cannot be
+ * asked to search. `command` is writable because CreateProcessW may modify it.
+ *
+ * `inherit_handles` is the one parameter a caller varies. An uncaptured run
+ * passes 0, so the child inherits the console and nothing else; a captured run
+ * passes 1, which is what carries the two capture-file handles across, and is
+ * why those two handles are the only inheritable ones the caller creates.
+ *
+ * Returns non-zero on success, at which point `information` holds two handles
+ * the caller owns and must close. */
+BUCLE_RT_INLINE int bucle_rt_proc_spawn(const uint16_t* application,
+                                        uint16_t* command, int inherit_handles,
+                                        BucleRtStartupInfoW* startup,
+                                        BucleRtProcessInformation* information) {
+  return CreateProcessW(application, command, 0, 0, inherit_handles, 0, 0, 0,
+                        startup, information);
+}
+
+/* Wait for a child to finish. No timeout: a caller that wanted one would want
+ * an asynchronous child, which the phase excludes by name. Returns non-zero
+ * when the child is finished and zero when the wait itself failed. */
+BUCLE_RT_INLINE int bucle_rt_proc_wait(void* process) {
+  return WaitForSingleObject(process, BUCLE_RT_PROC_WAIT_FOREVER)
+         == BUCLE_RT_PROC_WAIT_SIGNALLED;
+}
+
+/* A finished child's exit code. Meaningful only after the wait above
+ * succeeded - asked any earlier it answers STILL_ACTIVE, which is an ordinary
+ * number a real program can also return, so the ordering is the correctness
+ * condition rather than a check either side could make. */
+BUCLE_RT_INLINE int bucle_rt_proc_exit_code(void* process, uint32_t* code) {
+  return GetExitCodeProcess(process, code);
+}
+
+/* Drop one operating-system handle. Null and the invalid sentinel are both
+ * accepted and do nothing, so the cleanup paths in bucle_proc_rt.c can close
+ * whatever they hold without first asking which of them were opened. */
+BUCLE_RT_INLINE void bucle_rt_proc_close_handle(void* object) {
+  if (object && object != BUCLE_RT_PROC_INVALID_HANDLE) CloseHandle(object);
+}
+
+/* The parent's own standard input, for a captured child to inherit. May be the
+ * invalid handle on a process started without one, which is passed through
+ * unchanged: a child with no standard input is a state Windows already has a
+ * meaning for, and inventing one here would be this runtime deciding something
+ * the parent's own environment already decided. */
+BUCLE_RT_INLINE void* bucle_rt_proc_std_input(void) {
+  return GetStdHandle(BUCLE_RT_PROC_STD_INPUT);
+}
+
+/* The directory temporary files belong in, NUL terminated, with its trailing
+ * separator. Returns the code units written, or 0 on failure.
+ *
+ * The platform is asked rather than a directory being chosen here, because
+ * where a temporary file belongs is the machine's policy and not this
+ * runtime's: a program run inside a sandbox, under a service account or in a
+ * container gets that environment's answer without this file knowing such
+ * things exist. */
+BUCLE_RT_INLINE uint32_t bucle_rt_proc_temp_directory(uint16_t* path,
+                                                      uint32_t capacity) {
+  return GetTempPathW(capacity, path);
+}
+
+/* Create a uniquely named, empty file in `directory` and report its full path.
+ *
+ * The platform both chooses the name and creates the file, atomically, which is
+ * the property that matters: two programs capturing at the same moment - or one
+ * harness under --jobs auto - cannot be handed the same name, and no window
+ * exists in which a name is known but the file is not yet taken. A name
+ * composed here from a counter or a clock would have both problems.
+ *
+ * Returns non-zero on success. */
+BUCLE_RT_INLINE int bucle_rt_proc_temp_file(const uint16_t* directory,
+                                            uint16_t* name) {
+  /* A local rather than a static, deliberately: a `static const` here would put
+     one module-level constant into every fragment that inlines this door, and
+     the runtime's audits read a fragment's globals. Four code units on the
+     stack cost nothing a process spawn can measure. */
+  const uint16_t prefix[4] = {'b', 'l', 'c', 0};
+  return GetTempFileNameW(directory, prefix, 0, name) != 0;
+}
+
+/* Open a capture file for the child to write into, inheritable.
+ *
+ * `inherit` is security attributes the caller owns and has filled in; it is a
+ * parameter rather than a local because this body is always_inline and the
+ * structure must outlive the call from the compiler's point of view, and
+ * because one caller uses the same one for both streams. */
+BUCLE_RT_INLINE void* bucle_rt_proc_open_capture(
+    const uint16_t* name, BucleRtSecurityAttributes* inherit) {
+  return CreateFileW(name, BUCLE_RT_PROC_GENERIC_WRITE,
+                     BUCLE_RT_PROC_SHARE_READ | BUCLE_RT_PROC_SHARE_WRITE,
+                     inherit, BUCLE_RT_PROC_CREATE_ALWAYS,
+                     BUCLE_RT_PROC_TEMPORARY, 0);
+}
+
+/* Reopen a finished capture file for reading, not inheritable.
+ *
+ * A fresh handle rather than a seek on the write handle, which is one platform
+ * declaration fewer and removes the state a seek would have introduced: this
+ * handle starts at byte zero because it was just opened, rather than because
+ * something set it there. */
+BUCLE_RT_INLINE void* bucle_rt_proc_open_captured(const uint16_t* name) {
+  return CreateFileW(name, BUCLE_RT_PROC_GENERIC_READ,
+                     BUCLE_RT_PROC_SHARE_READ, 0, BUCLE_RT_PROC_OPEN_EXISTING,
+                     BUCLE_RT_PROC_NORMAL, 0);
+}
+
+/* The size of an open file in bytes, or -1 when the platform refused to say. */
+BUCLE_RT_INLINE int64_t bucle_rt_proc_file_size(void* file) {
+  int64_t size = 0;
+  if (!GetFileSizeEx(file, &size)) return -1;
+  return size;
+}
+
+/* Read up to `capacity` bytes, reporting how many arrived. Returns non-zero on
+ * success; zero bytes with a successful return is end of file. `capacity` is a
+ * uint32_t because ReadFile's own count is, and the caller loops. */
+BUCLE_RT_INLINE int bucle_rt_proc_read(void* file, void* buffer,
+                                       uint32_t capacity, uint32_t* read) {
+  return ReadFile(file, buffer, capacity, read, 0);
+}
+
+/* Remove a capture file once its bytes are held in memory. Its result is
+ * deliberately discarded at the one call site: the capture has already
+ * succeeded by then, and failing a completed run because a temporary file
+ * outlived it would report the wrong thing about the child. */
+BUCLE_RT_INLINE int bucle_rt_proc_remove(const uint16_t* name) {
+  return DeleteFileW(name);
+}
+
+/* UTF-8 to UTF-16, into a caller buffer of `capacity` code units, terminator
+ * included. With a null buffer and zero capacity, the units the conversion
+ * needs. Returns 0 on failure.
+ *
+ * This is bucle_rt_lib_widen under a name that does not say "library". The
+ * bodies are identical and deliberately not shared: renaming the loader's door
+ * would be the opportunistic refactor the change discipline forbids, and
+ * calling it from a process fragment would put the loader's vocabulary into a
+ * file that has nothing to do with loading. Both are always_inline forwards to
+ * one platform call, so the duplication reaches no object file. */
+BUCLE_RT_INLINE int32_t bucle_rt_proc_widen(const char* text, uint16_t* wide,
+                                            int32_t capacity) {
+  return (int32_t)MultiByteToWideChar(BUCLE_RT_LIB_CODEPAGE_UTF8, 0, text, -1,
+                                      wide, capacity);
+}
+
 /* ── process command line ───────────────────────────────────────────────────
  *
  * BUCLE/CMDLN-ARGS-1, and the third block here that is the operating system's
