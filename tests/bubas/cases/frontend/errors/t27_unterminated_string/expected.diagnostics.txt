@@ -1,0 +1,5 @@
+<repo>/tests/bubas/cases/frontend/errors/t27_unterminated_string/main.bas:9:13: error: Unexpected token. Expected <expression>, got 'Unterminated delimited block: "..."'. While matching rule: let_statement.
+10 LET S$ = "oops
+------------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  got token: id=<id>, lexeme='Unterminated delimited block: "..."'
+Failed to parse: <repo>/tests/bubas/cases/frontend/errors/t27_unterminated_string/main.bas

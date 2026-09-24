@@ -1,0 +1,88 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %26 = alloca.ptr()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_done
+    sm_done:
+      %16 = const.i64 0
+      ret.i32 %16
+    sm_line10:
+      %17 = const.f64 42
+      call void @bubas_print_number(%17)
+      %18 = const.cstr "Hello"
+      %19 = const.i64 5
+      %20 = call ptr @bubas_string_from_cstr(%18, %19)
+      call void @bubas_print_string(%20)
+      %21 = const.f64 1
+      %22 = const.f64 2
+      %23 = const.f64 1
+      %24 = const.f64 2
+      %25 = fcmp.i1(%23, %24)
+      %27 = const.f64 0
+      store.f64(%26, %27)
+      condbr %25, boolconv.true0, boolconv.merge1
+    sm_line20:
+      %32 = const.f64 1
+      call void @bubas_print_number(%32)
+      %33 = const.f64 2
+      call void @bubas_print_number(%33)
+      %34 = const.f64 3
+      call void @bubas_print_number(%34)
+      call void @bubas_print_newline()
+      %35 = const.i64 30
+      store.i64(%1, %35)
+      br sm_dispatch
+    sm_line30:
+      %36 = const.i64 0
+      ret.i32 %36
+    boolconv.true0:
+      %28 = const.f64 1
+      store.f64(%26, %28)
+      br boolconv.merge1
+    boolconv.merge1:
+      %29 = load.f64(%26)
+      call void @bubas_print_number(%29)
+      %30 = const.f64 3.5
+      call void @bubas_print_number(%30)
+      call void @bubas_print_newline()
+      %31 = const.i64 20
+      store.i64(%1, %31)
+      br sm_dispatch
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+  func bubas_string_from_cstr(): ptr {
+  }
+}

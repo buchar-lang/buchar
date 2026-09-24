@@ -1,0 +1,104 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %24 = alloca.ptr()
+      %27 = alloca.ptr()
+      %34 = alloca.ptr()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_check40
+    sm_check40:
+      %16 = load.i64(%1)
+      %17 = const.i64 40
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, sm_line40, sm_check50
+    sm_check50:
+      %19 = load.i64(%1)
+      %20 = const.i64 50
+      %21 = icmp.eq.i1 %19, %20
+      condbr %21, sm_line50, sm_done
+    sm_done:
+      %22 = const.i64 0
+      ret.i32 %22
+    sm_line10:
+      %23 = const.f64 7
+      store.f64(%24, %23)
+      %25 = const.i64 20
+      store.i64(%1, %25)
+      br sm_dispatch
+    sm_line20:
+      %26 = const.f64 0
+      store.f64(%27, %26)
+      %28 = const.i64 30
+      store.i64(%1, %28)
+      br sm_dispatch
+    sm_line30:
+      %29 = load.f64(%24)
+      %30 = const.f64 5
+      %31 = load.f64(%24)
+      %32 = const.f64 5
+      %33 = fcmp.i1(%31, %32)
+      %35 = const.f64 0
+      store.f64(%34, %35)
+      condbr %33, boolconv.true0, boolconv.merge1
+    sm_line40:
+      %42 = load.f64(%27)
+      call void @bubas_print_number(%42)
+      call void @bubas_print_newline()
+      %43 = const.i64 50
+      store.i64(%1, %43)
+      br sm_dispatch
+    sm_line50:
+      %44 = const.i64 0
+      ret.i32 %44
+    boolconv.true0:
+      %36 = const.f64 1
+      store.f64(%34, %36)
+      br boolconv.merge1
+    boolconv.merge1:
+      %37 = load.f64(%34)
+      %38 = const.f64 0
+      %39 = fcmp.i1(%37, %38)
+      condbr %39, if.then2, if.merge3
+    if.then2:
+      %40 = const.f64 1
+      store.f64(%27, %40)
+      br if.merge3
+    if.merge3:
+      %41 = const.i64 40
+      store.i64(%1, %41)
+      br sm_dispatch
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+}

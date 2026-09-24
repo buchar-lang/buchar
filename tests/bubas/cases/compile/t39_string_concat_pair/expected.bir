@@ -1,0 +1,108 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %26 = alloca.ptr()
+      %27 = ptr.null.ptr()
+      store.ptr(%26, %27)
+      %33 = alloca.ptr()
+      %34 = ptr.null.ptr()
+      store.ptr(%33, %34)
+      %42 = alloca.ptr()
+      %43 = ptr.null.ptr()
+      store.ptr(%42, %43)
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_check40
+    sm_check40:
+      %16 = load.i64(%1)
+      %17 = const.i64 40
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, sm_line40, sm_check50
+    sm_check50:
+      %19 = load.i64(%1)
+      %20 = const.i64 50
+      %21 = icmp.eq.i1 %19, %20
+      condbr %21, sm_line50, sm_done
+    sm_done:
+      %22 = const.i64 0
+      ret.i32 %22
+    sm_line10:
+      %23 = const.cstr "foo"
+      %24 = const.i64 3
+      %25 = call ptr @bubas_string_from_cstr(%23, %24)
+      %28 = load.ptr(%26)
+      arc.release(%28)
+      store.ptr(%26, %25)
+      %29 = const.i64 20
+      store.i64(%1, %29)
+      br sm_dispatch
+    sm_line20:
+      %30 = const.cstr "bar"
+      %31 = const.i64 3
+      %32 = call ptr @bubas_string_from_cstr(%30, %31)
+      %35 = load.ptr(%33)
+      arc.release(%35)
+      store.ptr(%33, %32)
+      %36 = const.i64 30
+      store.i64(%1, %36)
+      br sm_dispatch
+    sm_line30:
+      %37 = load.ptr(%26)
+      %38 = load.ptr(%33)
+      %39 = load.ptr(%26)
+      %40 = load.ptr(%33)
+      %41 = call ptr @bubas_string_concat(%39, %40)
+      %44 = load.ptr(%42)
+      arc.release(%44)
+      store.ptr(%42, %41)
+      %45 = const.i64 40
+      store.i64(%1, %45)
+      br sm_dispatch
+    sm_line40:
+      %46 = load.ptr(%42)
+      call void @bubas_print_string(%46)
+      call void @bubas_print_newline()
+      %47 = const.i64 50
+      store.i64(%1, %47)
+      br sm_dispatch
+    sm_line50:
+      %48 = const.i64 0
+      ret.i32 %48
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_string_from_cstr(): ptr {
+  }
+  func bubas_string_concat(): ptr {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+}

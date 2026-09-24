@@ -1,0 +1,164 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %29 = alloca.ptr()
+      %30 = ptr.null.ptr()
+      store.ptr(%29, %30)
+      %36 = alloca.ptr()
+      %37 = ptr.null.ptr()
+      store.ptr(%36, %37)
+      %43 = alloca.ptr()
+      %44 = ptr.null.ptr()
+      store.ptr(%43, %44)
+      %54 = alloca.ptr()
+      %69 = alloca.ptr()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_check40
+    sm_check40:
+      %16 = load.i64(%1)
+      %17 = const.i64 40
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, sm_line40, sm_check50
+    sm_check50:
+      %19 = load.i64(%1)
+      %20 = const.i64 50
+      %21 = icmp.eq.i1 %19, %20
+      condbr %21, sm_line50, sm_check60
+    sm_check60:
+      %22 = load.i64(%1)
+      %23 = const.i64 60
+      %24 = icmp.eq.i1 %22, %23
+      condbr %24, sm_line60, sm_done
+    sm_done:
+      %25 = const.i64 0
+      ret.i32 %25
+    sm_line10:
+      %26 = const.cstr "hello"
+      %27 = const.i64 5
+      %28 = call ptr @bubas_string_from_cstr(%26, %27)
+      %31 = load.ptr(%29)
+      arc.release(%31)
+      store.ptr(%29, %28)
+      %32 = const.i64 20
+      store.i64(%1, %32)
+      br sm_dispatch
+    sm_line20:
+      %33 = const.cstr "hello"
+      %34 = const.i64 5
+      %35 = call ptr @bubas_string_from_cstr(%33, %34)
+      %38 = load.ptr(%36)
+      arc.release(%38)
+      store.ptr(%36, %35)
+      %39 = const.i64 30
+      store.i64(%1, %39)
+      br sm_dispatch
+    sm_line30:
+      %40 = const.cstr "world"
+      %41 = const.i64 5
+      %42 = call ptr @bubas_string_from_cstr(%40, %41)
+      %45 = load.ptr(%43)
+      arc.release(%45)
+      store.ptr(%43, %42)
+      %46 = const.i64 40
+      store.i64(%1, %46)
+      br sm_dispatch
+    sm_line40:
+      %47 = load.ptr(%29)
+      %48 = load.ptr(%36)
+      %49 = load.ptr(%29)
+      %50 = load.ptr(%36)
+      %51 = call f64 @bubas_string_cmp(%49, %50)
+      %52 = const.f64 0
+      %53 = fcmp.i1(%51, %52)
+      %55 = const.f64 0
+      store.f64(%54, %55)
+      condbr %53, boolconv.true0, boolconv.merge1
+    sm_line50:
+      %62 = load.ptr(%29)
+      %63 = load.ptr(%43)
+      %64 = load.ptr(%29)
+      %65 = load.ptr(%43)
+      %66 = call f64 @bubas_string_cmp(%64, %65)
+      %67 = const.f64 0
+      %68 = fcmp.i1(%66, %67)
+      %70 = const.f64 0
+      store.f64(%69, %70)
+      condbr %68, boolconv.true4, boolconv.merge5
+    sm_line60:
+      %77 = const.i64 0
+      ret.i32 %77
+    boolconv.true0:
+      %56 = const.f64 1
+      store.f64(%54, %56)
+      br boolconv.merge1
+    boolconv.merge1:
+      %57 = load.f64(%54)
+      %58 = const.f64 0
+      %59 = fcmp.i1(%57, %58)
+      condbr %59, if.then2, if.merge3
+    if.then2:
+      %60 = const.f64 1
+      call void @bubas_print_number(%60)
+      call void @bubas_print_newline()
+      br if.merge3
+    if.merge3:
+      %61 = const.i64 50
+      store.i64(%1, %61)
+      br sm_dispatch
+    boolconv.true4:
+      %71 = const.f64 1
+      store.f64(%69, %71)
+      br boolconv.merge5
+    boolconv.merge5:
+      %72 = load.f64(%69)
+      %73 = const.f64 0
+      %74 = fcmp.i1(%72, %73)
+      condbr %74, if.then6, if.merge7
+    if.then6:
+      %75 = const.f64 1
+      call void @bubas_print_number(%75)
+      call void @bubas_print_newline()
+      br if.merge7
+    if.merge7:
+      %76 = const.i64 60
+      store.i64(%1, %76)
+      br sm_dispatch
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_string_from_cstr(): ptr {
+  }
+  func bubas_string_cmp(): f64 {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+}

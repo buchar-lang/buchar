@@ -1,0 +1,69 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_check40
+    sm_check40:
+      %16 = load.i64(%1)
+      %17 = const.i64 40
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, sm_line40, sm_done
+    sm_done:
+      %19 = const.i64 0
+      ret.i32 %19
+    sm_line10:
+      %20 = const.i64 30
+      store.i64(%1, %20)
+      br sm_dispatch
+    sm_line20:
+      %21 = const.f64 0
+      call void @bubas_print_number(%21)
+      call void @bubas_print_newline()
+      %22 = const.i64 30
+      store.i64(%1, %22)
+      br sm_dispatch
+    sm_line30:
+      %23 = const.f64 42
+      call void @bubas_print_number(%23)
+      call void @bubas_print_newline()
+      %24 = const.i64 40
+      store.i64(%1, %24)
+      br sm_dispatch
+    sm_line40:
+      %25 = const.i64 0
+      ret.i32 %25
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+}

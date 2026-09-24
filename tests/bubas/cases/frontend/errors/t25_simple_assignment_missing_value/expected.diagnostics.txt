@@ -1,0 +1,5 @@
+<repo>/tests/bubas/cases/frontend/errors/t25_simple_assignment_missing_value/main.bas:9:11: error: Unexpected token. Expected <expression>, got token#2. While matching rule: let_statement.
+10 LET X =
+----------^
+  got token: id=<id>
+Failed to parse: <repo>/tests/bubas/cases/frontend/errors/t25_simple_assignment_missing_value/main.bas

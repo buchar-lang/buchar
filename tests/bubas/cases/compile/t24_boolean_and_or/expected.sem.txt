@@ -1,0 +1,12 @@
+-- SEM --
+language: bubas
+types:
+scopes:
+symbols:
+facts:
+  owningScope:
+  resolvedSymbol:
+  resolvedType:
+  valueCategory:
+  constValue:
+  resolvedCall:

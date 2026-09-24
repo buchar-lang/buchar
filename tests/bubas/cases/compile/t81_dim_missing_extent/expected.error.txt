@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t81_dim_missing_extent\main.bas:9:10: error: Unexpected token. Expected <dim_argument_list>, got ')'. While matching rule: dim_statement.
+10 DIM A()
+---------^
+  got token: id=2022, lexeme=')'
+Failed to parse: <repo>\tests\bubas\cases\compile\t81_dim_missing_extent\main.bas

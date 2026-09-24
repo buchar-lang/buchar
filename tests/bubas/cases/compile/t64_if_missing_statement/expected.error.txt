@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t64_if_missing_statement\main.bas:9:13: error: Unexpected token. Expected <statement_sequence>, got token#2. While matching rule: if_statement.
+10 IF 1 THEN
+------------^
+  got token: id=2
+Failed to parse: <repo>\tests\bubas\cases\compile\t64_if_missing_statement\main.bas

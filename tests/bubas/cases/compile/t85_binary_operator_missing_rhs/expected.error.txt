@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t85_binary_operator_missing_rhs\main.bas:9:15: error: Unexpected token. Expected <expression>, got token#2. While matching rule: let_statement.
+10 LET A = 1 +
+--------------^
+  got token: id=2
+Failed to parse: <repo>\tests\bubas\cases\compile\t85_binary_operator_missing_rhs\main.bas

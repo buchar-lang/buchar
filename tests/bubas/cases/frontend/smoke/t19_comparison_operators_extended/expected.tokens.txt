@@ -1,0 +1,68 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+   1:   8:  1  NewLine     id=<id> (TK_NEWLINE)
+   1:   9:  1  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   9:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:   9:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:   9: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:   9: 12  Number      id=<id> (TK_NUMBER)  lexeme="2"
+   1:   9: 13  NewLine     id=<id> (TK_NEWLINE)
+   1:  10:  1  Number      id=<id> (TK_NUMBER)  lexeme="20"
+   1:  10:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  10:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  10: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  10: 12  Number      id=<id> (TK_NUMBER)  lexeme="3"
+   1:  10: 13  NewLine     id=<id> (TK_NEWLINE)
+   1:  11:  1  Number      id=<id> (TK_NUMBER)  lexeme="30"
+   1:  11:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  11:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  11: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  11: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  11: 19  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  11: 21  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  11: 22  NewLine     id=<id> (TK_NEWLINE)
+   1:  12:  1  Number      id=<id> (TK_NUMBER)  lexeme="40"
+   1:  12:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  12:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  12: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  12: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  12: 19  Terminal    id=<id> (TOK_LT_GT)  lexeme="<>"
+   1:  12: 22  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  12: 23  NewLine     id=<id> (TK_NEWLINE)
+   1:  13:  1  Number      id=<id> (TK_NUMBER)  lexeme="50"
+   1:  13:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  13:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  13: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  13: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  13: 19  Terminal    id=<id> (TOK_LT)  lexeme="<"
+   1:  13: 21  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  13: 22  NewLine     id=<id> (TK_NEWLINE)
+   1:  14:  1  Number      id=<id> (TK_NUMBER)  lexeme="60"
+   1:  14:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  14:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  14: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  14: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  14: 19  Terminal    id=<id> (TOK_LTE)  lexeme="<="
+   1:  14: 22  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  14: 23  NewLine     id=<id> (TK_NEWLINE)
+   1:  15:  1  Number      id=<id> (TK_NUMBER)  lexeme="70"
+   1:  15:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  15:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  15: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  15: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  15: 19  Terminal    id=<id> (TOK_GT)  lexeme=">"
+   1:  15: 21  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  15: 22  NewLine     id=<id> (TK_NEWLINE)
+   1:  16:  1  Number      id=<id> (TK_NUMBER)  lexeme="80"
+   1:  16:  4  Keyword     id=<id> (TOK_LET)  lexeme="LET"
+   1:  16:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="RESULT"
+   1:  16: 15  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  16: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="A"
+   1:  16: 19  Terminal    id=<id> (TOK_GTE)  lexeme=">="
+   1:  16: 22  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="B"
+   1:  16: 23  NewLine     id=<id> (TK_NEWLINE)
+   1:  17:  1  Number      id=<id> (TK_NUMBER)  lexeme="90"
+   1:  17:  4  Keyword     id=<id> (TOK_STOP)  lexeme="STOP"
+   1:  17:  8  NewLine     id=<id> (TK_NEWLINE)
+   1:  17:  8  EOF         id=<id> (TK_EOF)
