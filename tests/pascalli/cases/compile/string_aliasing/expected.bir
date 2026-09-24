@@ -2,43 +2,41 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %3 = alloca.ptr()
-      %4 = ptr.null.ptr()
-      store.ptr(%3, %4)
-      %5 = const.cstr "hello"
-      %6 = const.i64 5
-      %7 = call ptr @pascal_string_from_literal(%5, %6)
-      %8 = arc.retain.ptr(%7)
-      %9 = load.ptr(%1)
-      arc.release(%9)
-      store.ptr(%1, %8)
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.cstr "hello"
+      %4 = const.i64 5
+      %5 = call ptr @pascal_string_from_literal(%3, %4)
+      %6 = arc.retain.ptr(%5)
+      %7 = load.ptr(%1)
       arc.release(%7)
-      %10 = load.ptr(%1)
-      %11 = arc.retain.ptr(%10)
-      %12 = load.ptr(%3)
-      arc.release(%12)
-      store.ptr(%3, %11)
-      %13 = const.cstr " world"
-      %14 = const.i64 6
-      %15 = call ptr @pascal_string_from_literal(%13, %14)
-      %16 = load.ptr(%1)
-      %17 = const.i64 6
-      %18 = call ptr @pascal_string_ensure(%16)
-      store.ptr(%1, %18)
-      call void @pascal_string_insert(%15, %18, %17)
-      arc.release(%15)
-      %19 = load.ptr(%1)
-      call void @write_cstr(%19)
+      store.ptr(%1, %6)
+      arc.release(%5)
+      %8 = load.ptr(%1)
+      %9 = arc.retain.ptr(%8)
+      %10 = load.ptr(%2)
+      arc.release(%10)
+      store.ptr(%2, %9)
+      %11 = const.cstr " world"
+      %12 = const.i64 6
+      %13 = call ptr @pascal_string_from_literal(%11, %12)
+      %14 = load.ptr(%1)
+      %15 = const.i64 6
+      %16 = call ptr @pascal_string_ensure(%14)
+      store.ptr(%1, %16)
+      call void @pascal_string_insert(%13, %16, %15)
+      arc.release(%13)
+      %17 = load.ptr(%1)
+      call void @write_cstr(%17)
       call void @write_newline()
-      %20 = load.ptr(%3)
-      call void @write_cstr(%20)
+      %18 = load.ptr(%2)
+      call void @write_cstr(%18)
       call void @write_newline()
-      %21 = load.ptr(%1)
-      arc.release(%21)
-      %22 = load.ptr(%3)
+      %19 = op.ptr()
+      %20 = load.ptr(%19)
+      arc.release(%20)
+      %21 = op.ptr()
+      %22 = load.ptr(%21)
       arc.release(%22)
       %23 = const.i64 0
       ret.i32 %23

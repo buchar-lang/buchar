@@ -2,68 +2,65 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %3 = alloca.ptr()
-      %4 = ptr.null.ptr()
-      store.ptr(%3, %4)
-      %5 = alloca.ptr()
-      %6 = ptr.null.ptr()
-      store.ptr(%5, %6)
-      %7 = const.cstr "hello"
-      %8 = const.i64 5
-      %9 = call ptr @pascal_string_from_literal(%7, %8)
-      %10 = arc.retain.ptr(%9)
-      %11 = load.ptr(%1)
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = const.cstr "hello"
+      %5 = const.i64 5
+      %6 = call ptr @pascal_string_from_literal(%4, %5)
+      %7 = arc.retain.ptr(%6)
+      %8 = load.ptr(%1)
+      arc.release(%8)
+      store.ptr(%1, %7)
+      arc.release(%6)
+      %9 = const.cstr "hello"
+      %10 = const.i64 5
+      %11 = call ptr @pascal_string_from_literal(%9, %10)
+      %12 = arc.retain.ptr(%11)
+      %13 = load.ptr(%2)
+      arc.release(%13)
+      store.ptr(%2, %12)
       arc.release(%11)
-      store.ptr(%1, %10)
-      arc.release(%9)
-      %12 = const.cstr "hello"
-      %13 = const.i64 5
-      %14 = call ptr @pascal_string_from_literal(%12, %13)
-      %15 = arc.retain.ptr(%14)
-      %16 = load.ptr(%3)
+      %14 = const.cstr "world"
+      %15 = const.i64 5
+      %16 = call ptr @pascal_string_from_literal(%14, %15)
+      %17 = arc.retain.ptr(%16)
+      %18 = load.ptr(%3)
+      arc.release(%18)
+      store.ptr(%3, %17)
       arc.release(%16)
-      store.ptr(%3, %15)
-      arc.release(%14)
-      %17 = const.cstr "world"
-      %18 = const.i64 5
-      %19 = call ptr @pascal_string_from_literal(%17, %18)
-      %20 = arc.retain.ptr(%19)
-      %21 = load.ptr(%5)
-      arc.release(%21)
-      store.ptr(%5, %20)
-      arc.release(%19)
-      %22 = load.ptr(%1)
-      %23 = load.ptr(%3)
-      %24 = call i64 @pascal_string_eq(%22, %23)
-      %25 = const.i64 0
-      %26 = icmp.ne.i1 %24, %25
-      condbr %26, if.then0, if.merge1
+      %19 = load.ptr(%1)
+      %20 = load.ptr(%2)
+      %21 = call i64 @pascal_string_eq(%19, %20)
+      %22 = const.i64 0
+      %23 = icmp.ne.i1 %21, %22
+      condbr %23, if.then0, if.merge1
     if.then0:
-      %27 = const.i64 1
-      call void @write_i64(%27)
+      %24 = const.i64 1
+      call void @write_i64(%24)
       call void @write_newline()
       br if.merge1
     if.merge1:
-      %28 = load.ptr(%1)
-      %29 = load.ptr(%5)
-      %30 = call i64 @pascal_string_eq(%28, %29)
-      %31 = const.i64 0
-      %32 = icmp.eq.i1 %30, %31
-      condbr %32, if.then2, if.merge3
+      %25 = load.ptr(%1)
+      %26 = load.ptr(%3)
+      %27 = call i64 @pascal_string_eq(%25, %26)
+      %28 = const.i64 0
+      %29 = icmp.eq.i1 %27, %28
+      condbr %29, if.then2, if.merge3
     if.then2:
-      %33 = const.i64 1
-      call void @write_i64(%33)
+      %30 = const.i64 1
+      call void @write_i64(%30)
       call void @write_newline()
       br if.merge3
     if.merge3:
-      %34 = load.ptr(%1)
+      %31 = op.ptr()
+      %32 = load.ptr(%31)
+      arc.release(%32)
+      %33 = op.ptr()
+      %34 = load.ptr(%33)
       arc.release(%34)
-      %35 = load.ptr(%3)
-      arc.release(%35)
-      %36 = load.ptr(%5)
+      %35 = op.ptr()
+      %36 = load.ptr(%35)
       arc.release(%36)
       %37 = const.i64 0
       ret.i32 %37

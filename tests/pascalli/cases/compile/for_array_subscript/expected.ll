@@ -9,6 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@values = local_unnamed_addr global [4 x i64] zeroinitializer
+@indexvalue = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -50,14 +52,26 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 0)
+  store i64 0, ptr @values, align 16
+  store i64 10, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
+  store i64 20, ptr getelementptr inbounds nuw (i8, ptr @values, i64 16), align 16
+  store i64 30, ptr getelementptr inbounds nuw (i8, ptr @values, i64 24), align 8
+  store i64 0, ptr @indexvalue, align 8
+  br label %for.body5
+
+for.body5:                                        ; preds = %pascal_strings_init.exit, %for.body5
+  %storemerge24 = phi i64 [ 0, %pascal_strings_init.exit ], [ %10, %for.body5 ]
+  %6 = getelementptr inbounds i64, ptr @values, i64 %storemerge24
+  %7 = load i64, ptr %6, align 8
+  %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %7)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 10)
-  %putchar.i.1 = tail call i32 @putchar(i32 10)
-  %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 20)
-  %putchar.i.2 = tail call i32 @putchar(i32 10)
-  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 30)
-  %putchar.i.3 = tail call i32 @putchar(i32 10)
+  %9 = load i64, ptr @indexvalue, align 8
+  %10 = add i64 %9, 1
+  store i64 %10, ptr @indexvalue, align 8
+  %11 = icmp slt i64 %10, 4
+  br i1 %11, label %for.body5, label %for.exit7
+
+for.exit7:                                        ; preds = %for.body5
   ret i32 0
 }
 

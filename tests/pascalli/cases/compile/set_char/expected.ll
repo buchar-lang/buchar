@@ -9,6 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@s = local_unnamed_addr global [4 x i64] zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -68,19 +69,30 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   br i1 %exitcond, label %pascal_set_fill_range.exit, label %.preheader.i, !llvm.loop !18
 
 pascal_set_fill_range.exit:                       ; preds = %.preheader.i
-  %15 = getelementptr inbounds nuw i8, ptr %6, i64 8
-  %16 = load i64, ptr %15, align 8
-  %17 = lshr i64 %16, 33
-  %.lobit = and i64 %17, 1
-  %18 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
+  %15 = getelementptr inbounds nuw i8, ptr %6, i64 24
+  %16 = getelementptr inbounds nuw i8, ptr %6, i64 16
+  %17 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  %18 = load i64, ptr %6, align 8
+  store i64 %18, ptr @s, align 16
+  %19 = load i64, ptr %17, align 8
+  store i64 %19, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  %20 = load i64, ptr %16, align 8
+  store i64 %20, ptr getelementptr inbounds nuw (i8, ptr @s, i64 16), align 16
+  %21 = load i64, ptr %15, align 8
+  store i64 %21, ptr getelementptr inbounds nuw (i8, ptr @s, i64 24), align 8
+  %22 = lshr i64 %19, 33
+  %.lobit = and i64 %22, 1
+  %23 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %19 = lshr i64 %16, 58
-  %.lobit10 = and i64 %19, 1
-  %20 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
+  %24 = load i64, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  %25 = lshr i64 %24, 58
+  %.lobit10 = and i64 %25, 1
+  %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
   %putchar.i5 = tail call i32 @putchar(i32 10)
-  %21 = lshr i64 %16, 1
-  %.lobit11 = and i64 %21, 1
-  %22 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
+  %27 = load i64, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  %28 = lshr i64 %27, 1
+  %.lobit11 = and i64 %28, 1
+  %29 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
   %putchar.i7 = tail call i32 @putchar(i32 10)
   ret i32 0
 }

@@ -9,6 +9,13 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@t0 = local_unnamed_addr global double 0.000000e+00
+@t1 = local_unnamed_addr global double 0.000000e+00
+@acc = local_unnamed_addr global double 0.000000e+00
+@c0 = local_unnamed_addr global i64 0
+@c1 = local_unnamed_addr global i64 0
+@ms = local_unnamed_addr global i64 0
+@i = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -64,84 +71,98 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %11 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %3) #0
   %12 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %4) #0
   %13 = load i64, ptr %4, align 8, !tbaa !16
-  %14 = load i64, ptr %3, align 8
+  %14 = icmp eq i64 %13, 0
+  %15 = load i64, ptr %3, align 8
+  %16 = sitofp i64 %15 to double
+  %17 = sitofp i64 %13 to double
+  %18 = fdiv double %16, %17
+  %19 = select i1 %14, double 0.000000e+00, double %18
   call void @llvm.lifetime.end.p0(ptr nonnull %4) #0
   call void @llvm.lifetime.end.p0(ptr nonnull %3) #0
-  %15 = call i64 @llvm.readcyclecounter()
+  store double %19, ptr @t0, align 8
+  %20 = call i64 @llvm.readcyclecounter()
+  store i64 %20, ptr @c0, align 8
   br label %for.body1
 
 for.body1:                                        ; preds = %pascal_strings_init.exit, %for.body1
-  %.020 = phi i64 [ 1, %pascal_strings_init.exit ], [ %19, %for.body1 ]
-  %.01019 = phi double [ 0.000000e+00, %pascal_strings_init.exit ], [ %18, %for.body1 ]
-  %16 = uitofp nneg i64 %.020 to double
-  %17 = fmul double %16, 5.000000e-01
-  %18 = fadd double %.01019, %17
-  %19 = add nuw nsw i64 %.020, 1
-  %exitcond.not = icmp eq i64 %19, 200001
+  %storemerge7 = phi i64 [ 1, %pascal_strings_init.exit ], [ %25, %for.body1 ]
+  %21 = phi double [ 0.000000e+00, %pascal_strings_init.exit ], [ %24, %for.body1 ]
+  %22 = uitofp nneg i64 %storemerge7 to double
+  %23 = fmul double %22, 5.000000e-01
+  %24 = fadd double %23, %21
+  %25 = add nuw nsw i64 %storemerge7, 1
+  %exitcond.not = icmp eq i64 %25, 200001
   br i1 %exitcond.not, label %for.exit3, label %for.body1
 
 for.exit3:                                        ; preds = %for.body1
-  %20 = icmp eq i64 %13, 0
-  %21 = sitofp i64 %14 to double
-  %22 = sitofp i64 %13 to double
-  %23 = fdiv double %21, %22
-  %24 = select i1 %20, double 0.000000e+00, double %23
+  store i64 200001, ptr @i, align 8
+  store double %24, ptr @acc, align 8
   call void @llvm.lifetime.start.p0(ptr nonnull %1) #0
   store i64 0, ptr %1, align 8, !tbaa !16
   call void @llvm.lifetime.start.p0(ptr nonnull %2) #0
   store i64 0, ptr %2, align 8, !tbaa !16
-  %25 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #0
-  %26 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #0
-  %27 = load i64, ptr %2, align 8, !tbaa !16
-  %28 = icmp eq i64 %27, 0
-  %29 = load i64, ptr %1, align 8
-  %30 = sitofp i64 %29 to double
-  %31 = sitofp i64 %27 to double
-  %32 = fdiv double %30, %31
-  %33 = select i1 %28, double 0.000000e+00, double %32
+  %26 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #0
+  %27 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #0
+  %28 = load i64, ptr %2, align 8, !tbaa !16
+  %29 = icmp eq i64 %28, 0
+  %30 = load i64, ptr %1, align 8
+  %31 = sitofp i64 %30 to double
+  %32 = sitofp i64 %28 to double
+  %33 = fdiv double %31, %32
+  %34 = select i1 %29, double 0.000000e+00, double %33
   call void @llvm.lifetime.end.p0(ptr nonnull %2) #0
   call void @llvm.lifetime.end.p0(ptr nonnull %1) #0
-  %34 = call i64 @llvm.readcyclecounter()
-  %35 = fcmp oge double %33, %24
-  %36 = select i1 %35, ptr @.str.true, ptr @.str.false
-  %37 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %36)
-  %putchar.i = call i32 @putchar(i32 10)
-  %38 = icmp sgt i64 %34, %15
+  store double %34, ptr @t1, align 8
+  %35 = call i64 @llvm.readcyclecounter()
+  store i64 %35, ptr @c1, align 8
+  %36 = load double, ptr @t1, align 8
+  %37 = load double, ptr @t0, align 8
+  %38 = fcmp oge double %36, %37
   %39 = select i1 %38, ptr @.str.true, ptr @.str.false
   %40 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %39)
-  %putchar.i11 = call i32 @putchar(i32 10)
+  %putchar.i = call i32 @putchar(i32 10)
+  %41 = load i64, ptr @c1, align 8
+  %42 = load i64, ptr @c0, align 8
+  %43 = icmp sgt i64 %41, %42
+  %44 = select i1 %43, ptr @.str.true, ptr @.str.false
+  %45 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %44)
+  %putchar.i1 = call i32 @putchar(i32 10)
   call void @llvm.lifetime.start.p0(ptr nonnull %0) #0
   store i64 0, ptr %0, align 8, !tbaa !16
   call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %0) #0
-  %41 = load i64, ptr %0, align 8, !tbaa !16
-  %.fr18 = freeze i64 %41
-  %42 = icmp ult i64 %.fr18, 116444736000000000
-  br i1 %42, label %bucle_time_unix_ms.exit.thread, label %bucle_time_unix_ms.exit
+  %46 = load i64, ptr %0, align 8, !tbaa !16
+  %.fr6 = freeze i64 %46
+  %47 = icmp ult i64 %.fr6, 116444736000000000
+  br i1 %47, label %bucle_time_unix_ms.exit.thread, label %bucle_time_unix_ms.exit
 
 bucle_time_unix_ms.exit.thread:                   ; preds = %for.exit3
   call void @llvm.lifetime.end.p0(ptr nonnull %0) #0
-  br label %47
+  br label %51
 
 bucle_time_unix_ms.exit:                          ; preds = %for.exit3
-  %43 = add i64 %.fr18, -116444736000000000
+  %48 = add i64 %.fr6, -116444736000000000
+  %49 = udiv i64 %48, 10000
   call void @llvm.lifetime.end.p0(ptr nonnull %0) #0
-  %44 = icmp ugt i64 %43, 17000000000009999
-  %spec.select = select i1 %44, ptr @.str.true, ptr @.str.false
-  %45 = icmp ult i64 %43, 25246080000000000
-  %46 = select i1 %45, ptr @.str.true, ptr @.str.false
-  br label %47
+  %50 = icmp ugt i64 %48, 17000000000009999
+  %spec.select = select i1 %50, ptr @.str.true, ptr @.str.false
+  br label %51
 
-47:                                               ; preds = %bucle_time_unix_ms.exit, %bucle_time_unix_ms.exit.thread
-  %spec.select17 = phi ptr [ @.str.true, %bucle_time_unix_ms.exit.thread ], [ %46, %bucle_time_unix_ms.exit ]
-  %48 = phi ptr [ @.str.false, %bucle_time_unix_ms.exit.thread ], [ %spec.select, %bucle_time_unix_ms.exit ]
-  %49 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %48)
-  %putchar.i12 = call i32 @putchar(i32 10)
-  %50 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %spec.select17)
-  %putchar.i13 = call i32 @putchar(i32 10)
-  %51 = fcmp ogt double %18, 0.000000e+00
-  %52 = select i1 %51, ptr @.str.true, ptr @.str.false
+51:                                               ; preds = %bucle_time_unix_ms.exit, %bucle_time_unix_ms.exit.thread
+  %.sink = phi i64 [ 0, %bucle_time_unix_ms.exit.thread ], [ %49, %bucle_time_unix_ms.exit ]
+  %52 = phi ptr [ @.str.false, %bucle_time_unix_ms.exit.thread ], [ %spec.select, %bucle_time_unix_ms.exit ]
+  store i64 %.sink, ptr @ms, align 8
   %53 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %52)
-  %putchar.i14 = call i32 @putchar(i32 10)
+  %putchar.i2 = call i32 @putchar(i32 10)
+  %54 = load i64, ptr @ms, align 8
+  %55 = icmp slt i64 %54, 2524608000000
+  %56 = select i1 %55, ptr @.str.true, ptr @.str.false
+  %57 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %56)
+  %putchar.i3 = call i32 @putchar(i32 10)
+  %58 = load double, ptr @acc, align 8
+  %59 = fcmp ogt double %58, 0.000000e+00
+  %60 = select i1 %59, ptr @.str.true, ptr @.str.false
+  %61 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %60)
+  %putchar.i4 = call i32 @putchar(i32 10)
   ret i32 0
 }
 

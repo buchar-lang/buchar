@@ -2,33 +2,32 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %3 = const.cstr "Hello, dear World!"
-      %4 = const.i64 18
-      %5 = call ptr @pascal_string_from_literal(%3, %4)
-      %6 = arc.retain.ptr(%5)
+      %1 = op.ptr()
+      %2 = const.cstr "Hello, dear World!"
+      %3 = const.i64 18
+      %4 = call ptr @pascal_string_from_literal(%2, %3)
+      %5 = arc.retain.ptr(%4)
+      %6 = load.ptr(%1)
+      arc.release(%6)
+      store.ptr(%1, %5)
+      arc.release(%4)
       %7 = load.ptr(%1)
-      arc.release(%7)
-      store.ptr(%1, %6)
-      arc.release(%5)
-      %8 = load.ptr(%1)
-      %9 = const.i64 7
-      %10 = const.i64 6
-      call void @pascal_string_delete(%8, %9, %10)
+      %8 = const.i64 7
+      %9 = const.i64 6
+      call void @pascal_string_delete(%7, %8, %9)
+      %10 = load.ptr(%1)
+      call void @write_cstr(%10)
+      call void @write_newline()
       %11 = load.ptr(%1)
-      call void @write_cstr(%11)
-      call void @write_newline()
       %12 = load.ptr(%1)
-      %13 = load.ptr(%1)
-      %14 = call i64 @pascal_string_length(%13)
-      %15 = const.i64 1
-      call void @pascal_string_delete(%12, %14, %15)
-      %16 = load.ptr(%1)
-      call void @write_cstr(%16)
+      %13 = call i64 @pascal_string_length(%12)
+      %14 = const.i64 1
+      call void @pascal_string_delete(%11, %13, %14)
+      %15 = load.ptr(%1)
+      call void @write_cstr(%15)
       call void @write_newline()
-      %17 = load.ptr(%1)
+      %16 = op.ptr()
+      %17 = load.ptr(%16)
       arc.release(%17)
       %18 = const.i64 0
       ret.i32 %18

@@ -9,6 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@shortname = local_unnamed_addr global { i32, [4 x i8] } zeroinitializer
+@longname = local_unnamed_addr global { i32, [6 x i8] } zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -32,7 +34,7 @@ define noundef i32 @main() local_unnamed_addr #0 {
 entry:
   %0 = load i32, ptr @kPascalStringTypeId, align 4, !tbaa !7
   %1 = icmp eq i32 %0, 0
-  br i1 %1, label %2, label %inspect.exit
+  br i1 %1, label %2, label %pascal_strings_init.exit
 
 2:                                                ; preds = %entry
   %count.i.i = load i32, ptr @bucle_arc_count, align 4
@@ -51,9 +53,22 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   %5 = add nuw nsw i32 %count.i.i, 1
   store i32 %5, ptr @bucle_arc_count, align 4
   store i32 %count.i.i, ptr @kPascalStringTypeId, align 4, !tbaa !7
-  br label %inspect.exit
+  br label %pascal_strings_init.exit
 
-inspect.exit:                                     ; preds = %entry, %bucle_arc_register_type.exit.i
+pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
+  %6 = load i32, ptr @longname, align 8, !tbaa !7
+  %7 = zext i32 %6 to i64
+  %8 = icmp ugt i32 %6, 3
+  br i1 %8, label %9, label %bucle_fixed_string_copy.exit
+
+9:                                                ; preds = %pascal_strings_init.exit
+  tail call fastcc void @bucle_fixed_string_capacity_error(i64 noundef %7, i64 noundef 3)
+  unreachable
+
+bucle_fixed_string_copy.exit:                     ; preds = %pascal_strings_init.exit
+  %10 = add nuw nsw i64 %7, 1
+  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 4 dereferenceable(1) getelementptr inbounds nuw (i8, ptr @shortname, i64 4), ptr noundef nonnull readonly align 4 dereferenceable(1) getelementptr inbounds nuw (i8, ptr @longname, i64 4), i64 %10, i1 false)
+  store i32 %6, ptr @shortname, align 8, !tbaa !7
   ret i32 0
 }
 

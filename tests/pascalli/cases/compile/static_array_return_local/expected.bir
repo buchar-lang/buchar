@@ -2,50 +2,53 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %15 = const.i64 3
-      %16 = alloca.ptr(%15)
-      %17 = call i64 @pick()
-      store.i64(%16, %17)
+      %14 = op.ptr()
+      %15 = alloca.ptr()
+      call void @pick(%15)
+      %16 = sizeof.array()
+      memcpy %14, %15, %16
+      %17 = const.i64 0
       %18 = const.i64 0
-      %19 = const.i64 0
-      %20 = gep.ptr(%16, %19)
-      %21 = load.i64(%20)
-      call void @write_i64(%21)
+      %19 = gep.ptr(%14, %18)
+      %20 = load.i64(%19)
+      call void @write_i64(%20)
       call void @write_newline()
+      %21 = const.i64 1
       %22 = const.i64 1
-      %23 = const.i64 1
-      %24 = gep.ptr(%16, %23)
-      %25 = load.i64(%24)
-      call void @write_i64(%25)
+      %23 = gep.ptr(%14, %22)
+      %24 = load.i64(%23)
+      call void @write_i64(%24)
       call void @write_newline()
+      %25 = const.i64 2
       %26 = const.i64 2
-      %27 = const.i64 2
-      %28 = gep.ptr(%16, %27)
-      %29 = load.i64(%28)
-      call void @write_i64(%29)
+      %27 = gep.ptr(%14, %26)
+      %28 = load.i64(%27)
+      call void @write_i64(%28)
       call void @write_newline()
-      %30 = const.i64 0
-      ret.i32 %30
+      %29 = const.i64 0
+      ret.i32 %29
   }
   func pascal_strings_init(): void {
   }
-  func pick(): i64 {
+  func pick(): void {
     entry:
-      %1 = alloca.ptr()
+      %1 = arg 0
       %2 = const.i64 10
-      %3 = load.i64(%1)
+      %3 = const.i64 0
       %4 = const.i64 0
-      %5 = const.i64 0
+      %5 = gep.ptr(%1, %4)
+      store.i64(%5, %2)
       %6 = const.i64 20
-      %7 = load.i64(%1)
+      %7 = const.i64 1
       %8 = const.i64 1
-      %9 = const.i64 0
+      %9 = gep.ptr(%1, %8)
+      store.i64(%9, %6)
       %10 = const.i64 30
-      %11 = load.i64(%1)
+      %11 = const.i64 2
       %12 = const.i64 2
-      %13 = const.i64 0
-      %14 = load.i64(%1)
-      ret.i64 %14
+      %13 = gep.ptr(%1, %12)
+      store.i64(%13, %10)
+      ret.void
   }
   func write_i64(): void {
   }

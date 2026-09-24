@@ -9,6 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@n = local_unnamed_addr global i64 0
+@x = local_unnamed_addr global double 0.000000e+00
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -58,13 +60,17 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %6 = call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.i64, ptr nonnull %val.i)
   %7 = load i64, ptr %val.i, align 8
   call void @llvm.lifetime.end.p0(ptr nonnull %val.i)
+  store i64 %7, ptr @n, align 8
   call void @llvm.lifetime.start.p0(ptr nonnull %val.i1)
   %8 = call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.f64, ptr nonnull %val.i1)
   %9 = load double, ptr %val.i1, align 8
   call void @llvm.lifetime.end.p0(ptr nonnull %val.i1)
-  %10 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %7)
+  store double %9, ptr @x, align 8
+  %10 = load i64, ptr @n, align 8
+  %11 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %10)
   %putchar.i = call i32 @putchar(i32 10)
-  %11 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.f64, double %9)
+  %12 = load double, ptr @x, align 8
+  %13 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.f64, double %12)
   %putchar.i2 = call i32 @putchar(i32 10)
   ret i32 0
 }

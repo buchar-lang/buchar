@@ -9,6 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@a = local_unnamed_addr global [1 x i64] zeroinitializer
+@b = local_unnamed_addr global [1 x i64] zeroinitializer
+@c = local_unnamed_addr global [1 x i64] zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -28,7 +31,7 @@ define noundef i32 @main() local_unnamed_addr #0 {
 entry:
   %0 = load i32, ptr @kPascalStringTypeId, align 4, !tbaa !5
   %1 = icmp eq i32 %0, 0
-  br i1 %1, label %2, label %if.else17
+  br i1 %1, label %2, label %if.merge1
 
 2:                                                ; preds = %entry
   %count.i.i = load i32, ptr @bucle_arc_count, align 4
@@ -47,21 +50,46 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   %5 = add nuw nsw i32 %count.i.i, 1
   store i32 %5, ptr @bucle_arc_count, align 4
   store i32 %count.i.i, ptr @kPascalStringTypeId, align 4, !tbaa !5
-  br label %if.else17
+  br label %if.merge1
 
-if.else17:                                        ; preds = %bucle_arc_register_type.exit.i, %entry
+if.merge1:                                        ; preds = %entry, %bucle_arc_register_type.exit.i
+  store i64 30, ptr @a, align 8
+  store i64 120, ptr @b, align 8
+  store i64 126, ptr @c, align 8
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
+  %7 = load i64, ptr @c, align 8
+  %8 = lshr i64 %7, 5
+  %.lobit = and i64 %8, 1
+  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
+  %putchar.i8 = tail call i32 @putchar(i32 10)
+  %10 = load i64, ptr @a, align 8
+  %11 = load i64, ptr @b, align 8
+  %12 = and i64 %11, %10
+  store i64 %12, ptr @c, align 8
+  %13 = lshr i64 %12, 3
+  %.lobit21 = and i64 %13, 1
+  %14 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit21)
+  %putchar.i10 = tail call i32 @putchar(i32 10)
+  %15 = load i64, ptr @c, align 8
+  %16 = lshr i64 %15, 1
+  %.lobit22 = and i64 %16, 1
+  %17 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit22)
+  %putchar.i12 = tail call i32 @putchar(i32 10)
+  %18 = load i64, ptr @a, align 8
+  %19 = load i64, ptr @b, align 8
+  %20 = xor i64 %19, -1
+  %21 = and i64 %18, %20
+  store i64 %21, ptr @c, align 8
+  %22 = lshr i64 %21, 1
+  %.lobit23 = and i64 %22, 1
+  %23 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit23)
   %putchar.i14 = tail call i32 @putchar(i32 10)
-  %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
-  %putchar.i15 = tail call i32 @putchar(i32 10)
-  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 0)
-  %putchar.i17 = tail call i32 @putchar(i32 10)
-  %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
-  %putchar.i18 = tail call i32 @putchar(i32 10)
-  %11 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 0)
-  %putchar.i20 = tail call i32 @putchar(i32 10)
+  %24 = load i64, ptr @c, align 8
+  %25 = lshr i64 %24, 3
+  %.lobit24 = and i64 %25, 1
+  %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit24)
+  %putchar.i16 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 

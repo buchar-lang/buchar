@@ -2,187 +2,185 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %21 = alloca.ptr()
-      %22 = const.i64 3
-      %23 = alloca.ptr(%22)
-      %24 = const.i64 4
-      %25 = alloca.ptr(%24)
-      %26 = const.i64 81
+      %21 = op.ptr()
+      %22 = op.ptr()
+      %23 = op.ptr()
+      %24 = const.i64 81
+      %25 = gep.struct.struct record(%21)
+      store.i64(%25, %24)
+      %26 = const.i64 7
       %27 = gep.struct.struct record(%21)
       store.i64(%27, %26)
-      %28 = const.i64 7
-      %29 = gep.struct.struct record(%21)
-      store.i64(%29, %28)
+      %28 = gep.struct.struct record(%21)
+      %29 = load.i64(%28)
+      call void @write_char_i64(%29)
       %30 = gep.struct.struct record(%21)
       %31 = load.i64(%30)
-      call void @write_char_i64(%31)
-      %32 = gep.struct.struct record(%21)
-      %33 = load.i64(%32)
-      call void @write_i64(%33)
+      call void @write_i64(%31)
       call void @write_newline()
-      %34 = const.i64 97
-      %35 = const.i64 0
-      %36 = const.i64 0
-      %37 = gep.ptr(%23, %36)
-      store.i64(%37, %34)
-      %38 = const.i64 98
-      %39 = const.i64 1
-      %40 = const.i64 1
-      %41 = gep.ptr(%23, %40)
-      store.i64(%41, %38)
-      %42 = const.i64 99
-      %43 = const.i64 2
-      %44 = const.i64 2
-      %45 = gep.ptr(%23, %44)
-      store.i64(%45, %42)
-      %46 = const.i64 0
-      %47 = const.i64 0
-      %48 = gep.ptr(%23, %47)
-      %49 = load.i64(%48)
-      call void @write_char_i64(%49)
+      %32 = const.i64 97
+      %33 = const.i64 0
+      %34 = const.i64 0
+      %35 = gep.ptr(%22, %34)
+      store.i64(%35, %32)
+      %36 = const.i64 98
+      %37 = const.i64 1
+      %38 = const.i64 1
+      %39 = gep.ptr(%22, %38)
+      store.i64(%39, %36)
+      %40 = const.i64 99
+      %41 = const.i64 2
+      %42 = const.i64 2
+      %43 = gep.ptr(%22, %42)
+      store.i64(%43, %40)
+      %44 = const.i64 0
+      %45 = const.i64 0
+      %46 = gep.ptr(%22, %45)
+      %47 = load.i64(%46)
+      call void @write_char_i64(%47)
       call void @write_newline()
-      %50 = const.i64 1
-      %51 = const.i64 1
-      %52 = gep.ptr(%23, %51)
-      %53 = load.i64(%52)
-      call void @write_char_i64(%53)
+      %48 = const.i64 1
+      %49 = const.i64 1
+      %50 = gep.ptr(%22, %49)
+      %51 = load.i64(%50)
+      call void @write_char_i64(%51)
       call void @write_newline()
-      %54 = const.i64 2
-      %55 = const.i64 2
-      %56 = gep.ptr(%23, %55)
-      %57 = load.i64(%56)
-      call void @write_char_i64(%57)
+      %52 = const.i64 2
+      %53 = const.i64 2
+      %54 = gep.ptr(%22, %53)
+      %55 = load.i64(%54)
+      call void @write_char_i64(%55)
       call void @write_newline()
-      %58 = const.i64 97
-      %59 = const.i64 98
-      %60 = const.i64 4
-      %61 = alloca.ptr(%60)
+      %56 = const.i64 97
+      %57 = const.i64 98
+      %58 = const.i64 4
+      %59 = alloca.ptr(%58)
+      %60 = const.i64 0
+      %61 = gep.ptr(%59, %60)
       %62 = const.i64 0
-      %63 = gep.ptr(%61, %62)
-      %64 = const.i64 0
-      store.i64(%63, %64)
-      %65 = const.i64 1
-      %66 = gep.ptr(%61, %65)
-      %67 = const.i64 0
-      store.i64(%66, %67)
-      %68 = const.i64 2
-      %69 = gep.ptr(%61, %68)
-      %70 = const.i64 0
-      store.i64(%69, %70)
-      %71 = const.i64 3
-      %72 = gep.ptr(%61, %71)
-      %73 = const.i64 0
-      store.i64(%72, %73)
-      %74 = const.i64 6
-      %75 = lshr.i64 %58, %74
-      %76 = const.i64 63
-      %77 = and.i64 %58, %76
-      %78 = const.i64 1
-      %79 = shl.i64 %78, %77
-      %80 = gep.ptr(%61, %75)
-      %81 = load.i64(%80)
-      %82 = or.i64 %81, %79
-      store.i64(%80, %82)
-      %83 = const.i64 6
-      %84 = lshr.i64 %59, %83
-      %85 = const.i64 63
-      %86 = and.i64 %59, %85
-      %87 = const.i64 1
-      %88 = shl.i64 %87, %86
-      %89 = gep.ptr(%61, %84)
-      %90 = load.i64(%89)
-      %91 = or.i64 %90, %88
-      store.i64(%89, %91)
+      store.i64(%61, %62)
+      %63 = const.i64 1
+      %64 = gep.ptr(%59, %63)
+      %65 = const.i64 0
+      store.i64(%64, %65)
+      %66 = const.i64 2
+      %67 = gep.ptr(%59, %66)
+      %68 = const.i64 0
+      store.i64(%67, %68)
+      %69 = const.i64 3
+      %70 = gep.ptr(%59, %69)
+      %71 = const.i64 0
+      store.i64(%70, %71)
+      %72 = const.i64 6
+      %73 = lshr.i64 %56, %72
+      %74 = const.i64 63
+      %75 = and.i64 %56, %74
+      %76 = const.i64 1
+      %77 = shl.i64 %76, %75
+      %78 = gep.ptr(%59, %73)
+      %79 = load.i64(%78)
+      %80 = or.i64 %79, %77
+      store.i64(%78, %80)
+      %81 = const.i64 6
+      %82 = lshr.i64 %57, %81
+      %83 = const.i64 63
+      %84 = and.i64 %57, %83
+      %85 = const.i64 1
+      %86 = shl.i64 %85, %84
+      %87 = gep.ptr(%59, %82)
+      %88 = load.i64(%87)
+      %89 = or.i64 %88, %86
+      store.i64(%87, %89)
+      %90 = const.i64 0
+      %91 = gep.ptr(%59, %90)
       %92 = const.i64 0
-      %93 = gep.ptr(%61, %92)
-      %94 = const.i64 0
-      %95 = gep.ptr(%25, %94)
-      %96 = load.i64(%93)
-      store.i64(%95, %96)
+      %93 = gep.ptr(%23, %92)
+      %94 = load.i64(%91)
+      store.i64(%93, %94)
+      %95 = const.i64 1
+      %96 = gep.ptr(%59, %95)
       %97 = const.i64 1
-      %98 = gep.ptr(%61, %97)
-      %99 = const.i64 1
-      %100 = gep.ptr(%25, %99)
-      %101 = load.i64(%98)
-      store.i64(%100, %101)
+      %98 = gep.ptr(%23, %97)
+      %99 = load.i64(%96)
+      store.i64(%98, %99)
+      %100 = const.i64 2
+      %101 = gep.ptr(%59, %100)
       %102 = const.i64 2
-      %103 = gep.ptr(%61, %102)
-      %104 = const.i64 2
-      %105 = gep.ptr(%25, %104)
-      %106 = load.i64(%103)
-      store.i64(%105, %106)
+      %103 = gep.ptr(%23, %102)
+      %104 = load.i64(%101)
+      store.i64(%103, %104)
+      %105 = const.i64 3
+      %106 = gep.ptr(%59, %105)
       %107 = const.i64 3
-      %108 = gep.ptr(%61, %107)
-      %109 = const.i64 3
-      %110 = gep.ptr(%25, %109)
-      %111 = load.i64(%108)
-      store.i64(%110, %111)
-      %112 = const.i64 97
-      %113 = const.i64 6
-      %114 = lshr.i64 %112, %113
-      %115 = const.i64 63
-      %116 = and.i64 %112, %115
-      %117 = gep.ptr(%25, %114)
-      %118 = load.i64(%117)
-      %119 = lshr.i64 %118, %116
-      %120 = const.i64 1
-      %121 = and.i64 %119, %120
-      %122 = const.i64 0
-      %123 = icmp.ne.i1 %121, %122
-      call void @write_bool(%123)
+      %108 = gep.ptr(%23, %107)
+      %109 = load.i64(%106)
+      store.i64(%108, %109)
+      %110 = const.i64 97
+      %111 = const.i64 6
+      %112 = lshr.i64 %110, %111
+      %113 = const.i64 63
+      %114 = and.i64 %110, %113
+      %115 = gep.ptr(%23, %112)
+      %116 = load.i64(%115)
+      %117 = lshr.i64 %116, %114
+      %118 = const.i64 1
+      %119 = and.i64 %117, %118
+      %120 = const.i64 0
+      %121 = icmp.ne.i1 %119, %120
+      call void @write_bool(%121)
       call void @write_newline()
-      %124 = const.i64 99
-      %125 = const.i64 6
-      %126 = lshr.i64 %124, %125
-      %127 = const.i64 63
-      %128 = and.i64 %124, %127
-      %129 = gep.ptr(%25, %126)
-      %130 = load.i64(%129)
-      %131 = lshr.i64 %130, %128
-      %132 = const.i64 1
-      %133 = and.i64 %131, %132
-      %134 = const.i64 0
-      %135 = icmp.ne.i1 %133, %134
-      call void @write_bool(%135)
+      %122 = const.i64 99
+      %123 = const.i64 6
+      %124 = lshr.i64 %122, %123
+      %125 = const.i64 63
+      %126 = and.i64 %122, %125
+      %127 = gep.ptr(%23, %124)
+      %128 = load.i64(%127)
+      %129 = lshr.i64 %128, %126
+      %130 = const.i64 1
+      %131 = and.i64 %129, %130
+      %132 = const.i64 0
+      %133 = icmp.ne.i1 %131, %132
+      call void @write_bool(%133)
       call void @write_newline()
-      %136 = const.i64 97
-      %137 = call i64 @nextof(%136)
-      call void @write_char_i64(%137)
+      %134 = const.i64 97
+      %135 = call i64 @nextof(%134)
+      call void @write_char_i64(%135)
       call void @write_newline()
-      %138 = const.i64 52
+      %136 = const.i64 52
+      %137 = call i1 @isdigit(%136)
+      call void @write_bool(%137)
+      call void @write_newline()
+      %138 = const.i64 120
       %139 = call i1 @isdigit(%138)
       call void @write_bool(%139)
       call void @write_newline()
-      %140 = const.i64 120
-      %141 = call i1 @isdigit(%140)
-      call void @write_bool(%141)
-      call void @write_newline()
-      %142 = gep.struct.struct record(%21)
-      %143 = load.i64(%142)
+      %140 = gep.struct.struct record(%21)
+      %141 = load.i64(%140)
       br case.check3
     case.merge0:
-      %152 = const.i64 0
-      ret.i32 %152
+      %150 = const.i64 0
+      ret.i32 %150
     case.otherwise1:
-      %149 = const.cstr "other"
-      %150 = const.i64 5
-      %151 = call ptr @pascal_string_from_literal(%149, %150)
-      call void @write_cstr(%151)
+      %147 = const.cstr "other"
+      %148 = const.i64 5
+      %149 = call ptr @pascal_string_from_literal(%147, %148)
+      call void @write_cstr(%149)
       call void @write_newline()
-      arc.release(%151)
+      arc.release(%149)
       br case.merge0
     case.body2:
-      %146 = const.cstr "queen"
-      %147 = const.i64 5
-      %148 = call ptr @pascal_string_from_literal(%146, %147)
-      call void @write_cstr(%148)
+      %144 = const.cstr "queen"
+      %145 = const.i64 5
+      %146 = call ptr @pascal_string_from_literal(%144, %145)
+      call void @write_cstr(%146)
       call void @write_newline()
-      arc.release(%148)
+      arc.release(%146)
       br case.merge0
     case.check3:
-      %144 = const.i64 81
-      %145 = icmp.eq.i1 %143, %144
-      condbr %145, case.body2, case.otherwise1
+      %142 = const.i64 81
+      %143 = icmp.eq.i1 %141, %142
+      condbr %143, case.body2, case.otherwise1
   }
   func pascal_strings_init(): void {
   }

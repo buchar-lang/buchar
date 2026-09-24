@@ -2,7 +2,7 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
+      %1 = op.ptr()
       %2 = const.i64 3
       %3 = gep.struct.struct TPoint(%1)
       store.i64(%3, %2)
