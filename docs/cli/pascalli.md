@@ -19,6 +19,8 @@ pascalli <command> --help
 * `run` — compile one `.pas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.pas` files using the built-in Pascalli formatter
 * `licence` — state what this compiler and the programs it builds contain
+* `version` — state the version, commit and LLVM this build was made from
+  (`pascalli --version` is the same command)
 
 ---
 

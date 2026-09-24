@@ -48,6 +48,10 @@ which is generated from those cases rather than written beside them.
   found without options.
 - Optimisation levels, link-time optimisation, and a heap-leak diagnostic that
   reports each unfreed allocation with a backtrace.
+- A compiler that can name itself and does not name its builder. `--version`
+  states the version, the commit it was built from and the LLVM behind it; the
+  binary carries no path from the machine that produced it, so two builds of
+  one commit from two directories agree byte for byte.
 
 ### BUCHAR, the language
 

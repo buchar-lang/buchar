@@ -1,0 +1,89 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# `bucle version` — State which build is running
+
+Print the version, the commit and the LLVM this executable was built from.
+It is the answer to the first question any support or audit conversation
+asks: *which compiler produced this?*
+
+Every binary this repository builds carries the command, on the same terms as
+[`licence`](./licence.md): one implementation
+(`src/cli/cmd/version_command.cpp`), registered by the fused CLI and by every
+cut CLI, so two binaries from one build cannot state different versions. Only
+the product name differs, and it is a compile-time fact of each binary rather
+than something read from the running file's name — a copy someone renamed is
+still the same build and still says so.
+
+---
+
+## Usage
+
+```bash
+bucle --version
+bucle version
+buchar --version
+```
+
+`--version` and `-V` are accepted in place of the subcommand name and run the
+same code, so the flag and the command cannot drift apart. The command takes
+no options besides `--help`; any other argument is an error.
+
+---
+
+## What it prints
+
+```text
+buchar 0.1.0
+    commit  36370720af
+    LLVM    22.1.8
+```
+
+The first line is product and version, space separated, and is the line to
+quote or to parse. The two lines under it are context.
+
+* **version** — `project(... VERSION)` in `CMakeLists.txt`. It is hand-set:
+  this repository carries no tags, so nothing derives it.
+* **commit** — the abbreviated commit the source tree sat on **when the build
+  tree was last configured**, with `-dirty` appended when tracked files had
+  uncommitted changes. It reads `unknown` when the tree was not a Git
+  worktree, which is what a source archive looks like.
+* **LLVM** — the version of LLVM this compiler is linked against.
+
+The two banner lines above the block are printed by every command and are not
+part of the version statement.
+
+### The commit is a configure-time fact, and that matters
+
+It is read by CMake at configure time, not stamped at build time. A build-time
+stamp would relink every CLI on every build to re-read one string, and it
+would still be wrong for the case that matters: a commit is normally made
+*after* the build that produced it, so a binary names its parent commit either
+way.
+
+The practical rule is therefore: **re-run `cmake --preset ...` before a
+release build**, and the recorded commit is the one being released. A binary
+built from an already-committed tree, without an intervening configure, will
+name whatever commit that tree was configured on.
+
+`-dirty` counts tracked files only. `out/` alone is full of untracked
+generated products, so counting untracked files would mark every build dirty
+and the marker would stop meaning anything.
+
+---
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | printed |
+| `2` | an argument was given |
+
+---
+
+## See also
+
+* [`licence.md`](./licence.md) — what this compiler and the programs it builds
+  contain
+* `tests/runtime/check_reproducible_paths.py` — the other half of
+  `BUCLE/REPRO-1`: it refuses a binary that states *where* it was built

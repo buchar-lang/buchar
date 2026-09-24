@@ -1626,3 +1626,70 @@ adopted, because it answers the relicensing question for a proprietary
 repository that does not exist yet while leaving the open tree unsublicensable,
 which is the half the commercial plan needs. Nothing about this decision
 prevents it later for a separate product repository.
+
+---
+
+## A compiler binary can name itself and does not name its builder
+
+Two properties a release is the first thing to test. A binary that carries the
+directory it was built in is not reproducible — two worktrees produce different
+bytes from one commit — and it publishes the maintainer's layout to everyone
+who receives it, which a signature turns from an inconvenience into a
+disclosure. A binary that carries no version and no commit cannot answer the
+first question any support or audit conversation asks. `BUCLE/REPRO-1` closed
+both; the gates below own the rationale and its phase log carries the
+measurements.
+
+### DG-REPRO-A - what an absolute-path scan refuses
+
+Resolved: **the repository root and the build tree root, not every absolute
+path.**
+
+The wider rule is the one the phase was specified with, and measurement showed
+it cannot pass and never could. Every binary this repository links also carries
+the path where llvm-mingw itself was built, out of the prebuilt mingw-w64 CRT
+and libc++abi archives — 87 occurrences in `buchar.exe`, and 69 in
+`example_lexer_text.exe`, which embeds no runtime fragment at all. That second
+number is the proof: those strings are the toolchain's, they arrive in anything
+linked against it, and nothing short of rebuilding the toolchain removes them.
+A scan of drive-rooted strings also matches compressed and relocation bytes, so
+the wider rule would need a noise filter before it could state anything.
+
+`tests/runtime/check_reproducible_paths.py` therefore answers exactly the
+question this build controls: did *we* put a path in. It knows the repository
+root and the build tree root, searches for both in every spelling and in both
+UTF-8 and UTF-16LE, and fails on a hit.
+
+Rejected: **any absolute path, against a recorded vendor baseline**, in the
+style of `program_instruction_baseline.json`. It catches more — a hardcoded
+install prefix, say — at the cost of a baseline that churns on every toolchain
+upgrade and has to be read rather than re-recorded, to guard against a leak
+nobody has yet produced. Rejected: **both rules at two severities**, which buys
+the same coverage and hands the release gate two outcomes to interpret instead
+of one. Either remains available the day a leak of the second kind appears;
+neither is worth its upkeep before then.
+
+### DG-REPRO-B - where the version comes from
+
+Resolved: **`project(... VERSION)` stays the single hand-set source, and only
+the commit is derived.**
+
+`PROJECT_VERSION` already exists, and it is already the name
+`BUCHAR/INSTALL-2` will consume for `out/install/<version>/` and the VSIX
+filename. A second place to write the number would be a second place to forget
+it. CMake derives the commit beside it at configure time and writes both into
+one generated translation unit, which `version`/`--version` states.
+
+Rejected: **a root `VERSION` file**, readable by a packaging script without
+invoking CMake. That convenience is real but small, and it buys two files that
+must agree. Rejected: **`git describe --tags`**. This repository carries no
+tags, so it would decide a tagging policy as a side effect of wanting a version
+string, and would still need a fallback for a tagless or `.git`-less tree.
+
+**Configure time rather than build time** is the part of this worth
+remembering. A build-time stamp would relink every CLI on every build to re-read
+one string, and it would still be wrong for the case that matters: a commit is
+normally made *after* the build that produced it, so a binary names its parent
+commit either way. The rule that follows is a release-procedure rule, not a
+code one — re-run `cmake --preset ...` before a release build, and the recorded
+commit is the one being released.

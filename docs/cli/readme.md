@@ -21,6 +21,7 @@ bucle <command> [options]
 * `fmt` — format source files with a compiled-in language formatter
 * `run` — compile one program and execute it in memory through LLVM ORC/LLJIT
 * `licence` — state what this compiler and the programs it builds contain, and which notices ship with each
+* `version` — state the version, commit and LLVM this build was made from
 
 ### Preferred workflow
 
@@ -36,6 +37,7 @@ bucle compile --help
 bucle fmt --help
 bucle run --help
 bucle licence
+bucle --version
 ```
 
 ### Command references
@@ -48,6 +50,7 @@ bucle licence
 * [`fmt.md`](./fmt.md)
 * [`run.md`](./run.md)
 * [`licence.md`](./licence.md)
+* [`version.md`](./version.md)
 
 ---
 
@@ -58,7 +61,7 @@ buchar <command> [options]
 ```
 
 The language-specific BUCHAR binary uses the hardcoded frontend. It exposes
-`lex`, `parse`, `compile`, `fmt`, `run`, and `licence`; `buchar fmt` fixes the
+`lex`, `parse`, `compile`, `fmt`, `run`, `licence`, and `version`; `buchar fmt` fixes the
 language to BUCHAR and accepts `.bu` source files without `--language` or
 `--mode`.
 
@@ -78,6 +81,7 @@ operate in hardcoded mode only; no grammar file is required.
 * `compile` — compile `.pas` files through the full BUCLE pipeline
 * `run` — compile one `.pas` program and execute it in memory
 * `licence` — the same licensing statement every BUCLE binary carries
+* `version` — the same build statement every BUCLE binary carries
 
 See [`pascalli.md`](./pascalli.md) for the full reference.
 
