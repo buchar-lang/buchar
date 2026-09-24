@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-1B - globals, array copy, array results
 
-**Commit:** pending (2026-09-24)
+**Commit:** `f86b5a84` (2026-09-24)
 
 Three PASCALLI compile cases failed after an unrelated merge. They did not
 regress: their goldens pinned `printf("%lld", undef)`, and the number a program
