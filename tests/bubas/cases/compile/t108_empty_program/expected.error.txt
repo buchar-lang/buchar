@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+:0:0: error: Unexpected token. Expected <program>, got <end of file>. While matching rule: start.
+  got token: id=1
+Failed to parse: <repo>\tests\bubas\cases\compile\t108_empty_program\main.bas

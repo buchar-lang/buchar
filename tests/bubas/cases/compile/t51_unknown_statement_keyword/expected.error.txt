@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t51_unknown_statement_keyword\main.bas:9:4: error: Unexpected token. Expected <program>, got 'RUN'. While matching rule: start.
+10 RUN
+---^~~
+  got token: id=10, lexeme='RUN'
+Failed to parse: <repo>\tests\bubas\cases\compile\t51_unknown_statement_keyword\main.bas

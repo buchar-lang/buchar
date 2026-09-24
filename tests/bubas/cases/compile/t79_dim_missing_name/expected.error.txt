@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t79_dim_missing_name\main.bas:9:8: error: Unexpected token. Expected <identifier>, got '('. While matching rule: dim_statement.
+10 DIM (10)
+-------^
+  got token: id=2021, lexeme='('
+Failed to parse: <repo>\tests\bubas\cases\compile\t79_dim_missing_name\main.bas

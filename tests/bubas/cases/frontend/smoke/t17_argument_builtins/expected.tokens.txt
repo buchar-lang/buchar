@@ -1,0 +1,40 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+   1:   8:  1  NewLine     id=<id> (TK_NEWLINE)
+   1:   9:  1  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   9:  4  Keyword     id=<id> (TOK_PRINT)  lexeme="PRINT"
+   1:   9: 10  Keyword     id=<id> (TOK_COMMANDCOUNT)  lexeme="COMMANDCOUNT"
+   1:   9: 22  NewLine     id=<id> (TK_NEWLINE)
+   1:  10:  1  Number      id=<id> (TK_NUMBER)  lexeme="20"
+   1:  10:  4  Keyword     id=<id> (TOK_PRINT)  lexeme="PRINT"
+   1:  10: 10  Keyword     id=<id> (TOK_COMMAND)  lexeme="COMMAND"
+   1:  10: 17  Terminal    id=<id> (TOK_DOLLAR)  lexeme="$"
+   1:  10: 18  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  10: 19  Number      id=<id> (TK_NUMBER)  lexeme="1"
+   1:  10: 20  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  10: 21  NewLine     id=<id> (TK_NEWLINE)
+   1:  11:  1  Number      id=<id> (TK_NUMBER)  lexeme="30"
+   1:  11:  4  Keyword     id=<id> (TOK_FOR)  lexeme="FOR"
+   1:  11:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="I"
+   1:  11: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:  11: 12  Number      id=<id> (TK_NUMBER)  lexeme="1"
+   1:  11: 14  Keyword     id=<id> (TOK_TO)  lexeme="TO"
+   1:  11: 17  Keyword     id=<id> (TOK_COMMANDCOUNT)  lexeme="COMMANDCOUNT"
+   1:  11: 29  NewLine     id=<id> (TK_NEWLINE)
+   1:  12:  1  Number      id=<id> (TK_NUMBER)  lexeme="40"
+   1:  12:  4  Keyword     id=<id> (TOK_PRINT)  lexeme="PRINT"
+   1:  12: 10  Keyword     id=<id> (TOK_COMMAND)  lexeme="COMMAND"
+   1:  12: 17  Terminal    id=<id> (TOK_DOLLAR)  lexeme="$"
+   1:  12: 18  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  12: 19  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="I"
+   1:  12: 20  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  12: 21  NewLine     id=<id> (TK_NEWLINE)
+   1:  13:  1  Number      id=<id> (TK_NUMBER)  lexeme="50"
+   1:  13:  4  Keyword     id=<id> (TOK_NEXT)  lexeme="NEXT"
+   1:  13:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="I"
+   1:  13: 10  NewLine     id=<id> (TK_NEWLINE)
+   1:  14:  1  Number      id=<id> (TK_NUMBER)  lexeme="60"
+   1:  14:  4  Keyword     id=<id> (TOK_STOP)  lexeme="STOP"
+   1:  14:  8  NewLine     id=<id> (TK_NEWLINE)
+   1:  14:  8  EOF         id=<id> (TK_EOF)

@@ -1,0 +1,267 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %38 = const.i64 6
+      %39 = alloca.ptr(%38)
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_check40
+    sm_check40:
+      %16 = load.i64(%1)
+      %17 = const.i64 40
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, sm_line40, sm_check50
+    sm_check50:
+      %19 = load.i64(%1)
+      %20 = const.i64 50
+      %21 = icmp.eq.i1 %19, %20
+      condbr %21, sm_line50, sm_check60
+    sm_check60:
+      %22 = load.i64(%1)
+      %23 = const.i64 60
+      %24 = icmp.eq.i1 %22, %23
+      condbr %24, sm_line60, sm_check70
+    sm_check70:
+      %25 = load.i64(%1)
+      %26 = const.i64 70
+      %27 = icmp.eq.i1 %25, %26
+      condbr %27, sm_line70, sm_check80
+    sm_check80:
+      %28 = load.i64(%1)
+      %29 = const.i64 80
+      %30 = icmp.eq.i1 %28, %29
+      condbr %30, sm_line80, sm_check90
+    sm_check90:
+      %31 = load.i64(%1)
+      %32 = const.i64 90
+      %33 = icmp.eq.i1 %31, %32
+      condbr %33, sm_line90, sm_check100
+    sm_check100:
+      %34 = load.i64(%1)
+      %35 = const.i64 100
+      %36 = icmp.eq.i1 %34, %35
+      condbr %36, sm_line100, sm_done
+    sm_done:
+      %37 = const.i64 0
+      ret.i32 %37
+    sm_line10:
+      %40 = const.i64 20
+      store.i64(%1, %40)
+      br sm_dispatch
+    sm_line20:
+      %41 = const.f64 1
+      %42 = const.f64 1
+      %43 = const.f64 1
+      %44 = const.f64 1
+      %45 = const.f64 1
+      %46 = const.i64 0
+      %47 = cast.i64(%44)
+      %48 = const.i64 1
+      %49 = sub.i64 %47, %48
+      %50 = const.i64 3
+      %51 = mul.i64 %49, %50
+      %52 = add.i64 %46, %51
+      %53 = cast.i64(%45)
+      %54 = const.i64 1
+      %55 = sub.i64 %53, %54
+      %56 = add.i64 %52, %55
+      %57 = gep.ptr(%39, %56)
+      store.f64(%57, %41)
+      %58 = const.i64 30
+      store.i64(%1, %58)
+      br sm_dispatch
+    sm_line30:
+      %59 = const.f64 3
+      %60 = const.f64 1
+      %61 = const.f64 3
+      %62 = const.f64 1
+      %63 = const.f64 3
+      %64 = const.i64 0
+      %65 = cast.i64(%62)
+      %66 = const.i64 1
+      %67 = sub.i64 %65, %66
+      %68 = const.i64 3
+      %69 = mul.i64 %67, %68
+      %70 = add.i64 %64, %69
+      %71 = cast.i64(%63)
+      %72 = const.i64 1
+      %73 = sub.i64 %71, %72
+      %74 = add.i64 %70, %73
+      %75 = gep.ptr(%39, %74)
+      store.f64(%75, %59)
+      %76 = const.i64 40
+      store.i64(%1, %76)
+      br sm_dispatch
+    sm_line40:
+      %77 = const.f64 4
+      %78 = const.f64 2
+      %79 = const.f64 1
+      %80 = const.f64 2
+      %81 = const.f64 1
+      %82 = const.i64 0
+      %83 = cast.i64(%80)
+      %84 = const.i64 1
+      %85 = sub.i64 %83, %84
+      %86 = const.i64 3
+      %87 = mul.i64 %85, %86
+      %88 = add.i64 %82, %87
+      %89 = cast.i64(%81)
+      %90 = const.i64 1
+      %91 = sub.i64 %89, %90
+      %92 = add.i64 %88, %91
+      %93 = gep.ptr(%39, %92)
+      store.f64(%93, %77)
+      %94 = const.i64 50
+      store.i64(%1, %94)
+      br sm_dispatch
+    sm_line50:
+      %95 = const.f64 6
+      %96 = const.f64 2
+      %97 = const.f64 3
+      %98 = const.f64 2
+      %99 = const.f64 3
+      %100 = const.i64 0
+      %101 = cast.i64(%98)
+      %102 = const.i64 1
+      %103 = sub.i64 %101, %102
+      %104 = const.i64 3
+      %105 = mul.i64 %103, %104
+      %106 = add.i64 %100, %105
+      %107 = cast.i64(%99)
+      %108 = const.i64 1
+      %109 = sub.i64 %107, %108
+      %110 = add.i64 %106, %109
+      %111 = gep.ptr(%39, %110)
+      store.f64(%111, %95)
+      %112 = const.i64 60
+      store.i64(%1, %112)
+      br sm_dispatch
+    sm_line60:
+      %113 = const.f64 1
+      %114 = const.f64 1
+      %115 = const.f64 1
+      %116 = const.f64 1
+      %117 = const.i64 0
+      %118 = cast.i64(%115)
+      %119 = const.i64 1
+      %120 = sub.i64 %118, %119
+      %121 = const.i64 3
+      %122 = mul.i64 %120, %121
+      %123 = add.i64 %117, %122
+      %124 = cast.i64(%116)
+      %125 = const.i64 1
+      %126 = sub.i64 %124, %125
+      %127 = add.i64 %123, %126
+      %128 = gep.ptr(%39, %127)
+      %129 = load.f64(%128)
+      call void @bubas_print_number(%129)
+      call void @bubas_print_newline()
+      %130 = const.i64 70
+      store.i64(%1, %130)
+      br sm_dispatch
+    sm_line70:
+      %131 = const.f64 1
+      %132 = const.f64 3
+      %133 = const.f64 1
+      %134 = const.f64 3
+      %135 = const.i64 0
+      %136 = cast.i64(%133)
+      %137 = const.i64 1
+      %138 = sub.i64 %136, %137
+      %139 = const.i64 3
+      %140 = mul.i64 %138, %139
+      %141 = add.i64 %135, %140
+      %142 = cast.i64(%134)
+      %143 = const.i64 1
+      %144 = sub.i64 %142, %143
+      %145 = add.i64 %141, %144
+      %146 = gep.ptr(%39, %145)
+      %147 = load.f64(%146)
+      call void @bubas_print_number(%147)
+      call void @bubas_print_newline()
+      %148 = const.i64 80
+      store.i64(%1, %148)
+      br sm_dispatch
+    sm_line80:
+      %149 = const.f64 2
+      %150 = const.f64 1
+      %151 = const.f64 2
+      %152 = const.f64 1
+      %153 = const.i64 0
+      %154 = cast.i64(%151)
+      %155 = const.i64 1
+      %156 = sub.i64 %154, %155
+      %157 = const.i64 3
+      %158 = mul.i64 %156, %157
+      %159 = add.i64 %153, %158
+      %160 = cast.i64(%152)
+      %161 = const.i64 1
+      %162 = sub.i64 %160, %161
+      %163 = add.i64 %159, %162
+      %164 = gep.ptr(%39, %163)
+      %165 = load.f64(%164)
+      call void @bubas_print_number(%165)
+      call void @bubas_print_newline()
+      %166 = const.i64 90
+      store.i64(%1, %166)
+      br sm_dispatch
+    sm_line90:
+      %167 = const.f64 2
+      %168 = const.f64 3
+      %169 = const.f64 2
+      %170 = const.f64 3
+      %171 = const.i64 0
+      %172 = cast.i64(%169)
+      %173 = const.i64 1
+      %174 = sub.i64 %172, %173
+      %175 = const.i64 3
+      %176 = mul.i64 %174, %175
+      %177 = add.i64 %171, %176
+      %178 = cast.i64(%170)
+      %179 = const.i64 1
+      %180 = sub.i64 %178, %179
+      %181 = add.i64 %177, %180
+      %182 = gep.ptr(%39, %181)
+      %183 = load.f64(%182)
+      call void @bubas_print_number(%183)
+      call void @bubas_print_newline()
+      %184 = const.i64 100
+      store.i64(%1, %184)
+      br sm_dispatch
+    sm_line100:
+      %185 = const.i64 0
+      ret.i32 %185
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+}

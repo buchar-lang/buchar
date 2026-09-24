@@ -1,0 +1,55 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_done
+    sm_done:
+      %13 = const.i64 0
+      ret.i32 %13
+    sm_line10:
+      %14 = const.i64 1
+      call void @bubas_error(%14)
+      %15 = const.i64 1
+      ret.i32 %15
+    sm_line20:
+      %16 = const.cstr "unreachable"
+      %17 = const.i64 11
+      %18 = call ptr @bubas_string_from_cstr(%16, %17)
+      call void @bubas_print_string(%18)
+      call void @bubas_print_newline()
+      %19 = const.i64 0
+      ret.i32 %19
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_error(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+  func bubas_string_from_cstr(): ptr {
+  }
+}

@@ -1,0 +1,5 @@
+<repo>/tests/bubas/cases/frontend/errors/t24_missing_then/main.bas:10:13: error: Unexpected token. Expected 'then', got 'LET'. While matching rule: if_statement.
+20 IF A > 0 LET A = 2
+------------^~~
+  got token: id=<id>, lexeme='LET'
+Failed to parse: <repo>/tests/bubas/cases/frontend/errors/t24_missing_then/main.bas

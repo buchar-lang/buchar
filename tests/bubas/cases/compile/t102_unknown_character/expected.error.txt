@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t102_unknown_character\main.bas:9:14: error: Unexpected token. Expected <program>, got 'Unexpected character '&''. While matching rule: start.
+10 LET A = 1 & 2
+-------------^~~~~~~~~~~~~~~~~~~~~~~~
+  got token: id=3, lexeme='Unexpected character '&''
+Failed to parse: <repo>\tests\bubas\cases\compile\t102_unknown_character\main.bas
