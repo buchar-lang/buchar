@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-26 - Updated and refactored the phases descriptions
 
-**Commit:** pending (2026-09-25)
+**Commit:** `caff8bb5` (2026-09-25)
 
 ## Summary
 
