@@ -1,0 +1,9 @@
+written  : true true
+spans all: true true
+curves   : true true
+one axis : true true
+frames   : true true true
+points   : true true true
+says so  : true true true
+empty    : true true
+no player: true true true

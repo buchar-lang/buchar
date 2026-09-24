@@ -67,6 +67,7 @@ output.
 - `07_fdm_nonlinear_wave` - a nonlinear wave: Newton inside the time loop.
 - `08_fdm_absorbing_layers` - a driven pulse crossing a layer and leaving through open ends.
 - `09_fdm_globalization` - the checkerboard detector, the continuation loop and a steepest-descent step.
+- `10_fdm_evolution_film` - every time level of a run in one page you can step through.
 
 The first four are steady problems, the next four step through time, and the
 last one is about how a Newton iteration behaves rather than about a new

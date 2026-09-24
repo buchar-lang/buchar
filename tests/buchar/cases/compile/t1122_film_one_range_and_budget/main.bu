@@ -1,0 +1,162 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1122_film_one_range_and_budget\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-15: one range for the whole film, and a budget that holds.
+#
+# A film draws its axes ONCE, so the range they show has to be taken over every
+# frame at once. If it were taken from the first frame instead, a solve whose
+# amplitude grows would draw its later frames off the top of a panel scaled for
+# its beginning - and every count in t1121 would still pass, because the
+# document would be structurally perfect and numerically wrong. This case is
+# the differential that catches it: the same frames, filmed together and filmed
+# alone, must not produce the same axis.
+#
+# The budget is the other half. A film is a page a browser has to open, so
+# `film_options` caps both how many frames and how many points it may hold, and
+# a solve that runs past either keeps what it had rather than producing
+# something nobody can load. What must never happen is silence: the refusal is
+# counted, reported by `film_dropped`, and stated on the page itself.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from.
+import io.plot.listplot;
+import io.plot.film;
+import io.plot.canvas;
+
+def count_of(needle: string, hay: string) -> int:
+    var found: int = 0;
+    var rest: string = hay;
+    var hit: int = pos(needle, rest);
+    while hit > 0:
+        found = found + 1;
+        rest = string[hit - 1 + needle.len..](rest);
+        hit = pos(needle, rest);
+    ::
+    return found;
+::
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+var xs: vector[float, 10];
+var ys: vector[float, 10];
+for i in range(10):
+    xs[i] = float(i);
+::
+
+# ------------------------------------------------- one range, taken over all
+
+# Five frames whose amplitude grows fivefold: the last reaches 45, the first
+# stops at 9. Nothing names a range, so the film must autoscale over all five.
+var grown: film = film_new(plot_options(width=420., height=320.,
+                                        title="grown", xlabel="i",
+                                        legend=false),
+                           film_options());
+for k in range(5):
+    for i in range(10):
+        ys[i] = float(i) * float(k + 1);
+    ::
+    var q: plot = film_plot(grown);
+    plot_add(ref q, xs, ys, curve_style(), "u");
+    let kept: bool = film_frame(ref grown, q);
+::
+
+# The same first frame, filmed alone. Its axis can only reach 9.
+var alone: film = film_new(plot_options(width=420., height=320.,
+                                        title="alone", legend=false),
+                           film_options());
+for i in range(10):
+    ys[i] = float(i);
+::
+var solo: plot = film_plot(alone);
+plot_add(ref solo, xs, ys, curve_style(), "u");
+let one: bool = film_frame(ref alone, solo);
+
+let wg: canvas_status = film_write(grown, "out/test/t1122_grown.html");
+let wa: canvas_status = film_write(alone, "out/test/t1122_alone.html");
+print("written  :", film_ok(wg), film_ok(wa));
+
+let pg: string = read_text("out/test/t1122_grown.html");
+let pa: string = read_text("out/test/t1122_alone.html");
+
+# A tick at 40 exists only on an axis that was scaled for the whole run. The
+# film of the first frame alone must not carry one, and that asymmetry is the
+# assertion - a single page proves nothing, because a tick set is whatever the
+# nice-step rule chose.
+print("spans all:", count_of(">40<", pg) == 1, count_of(">40<", pa) == 0);
+
+# Both films carry every frame they were given, and the geometry is per frame:
+# five curves against one.
+print("curves   :", count_of("<polyline", pg) == 5,
+      count_of("<polyline", pa) == 1);
+
+# The furniture is still drawn once in the five-frame film, so a growing range
+# costs no more furniture than a fixed one. The axis label is the witness: the
+# title would not be, because a page carries it twice - once as the document's
+# own `<title>` and once as the label over the panel.
+print("one axis :", count_of("<clipPath", pg) == 5,
+      count_of(">i<", pg) == 1);
+
+# ------------------------------------------------------------- the budget
+
+# Ten frames offered, three allowed.
+var capped: film = film_new(plot_options(legend=false),
+                            film_options(max_frames = 3));
+var refused: int = 0;
+for k in range(10):
+    var c: plot = film_plot(capped);
+    plot_add(ref c, xs, ys, curve_style(), "u");
+    if not film_frame(ref capped, c):
+        refused = refused + 1;
+    ::
+::
+print("frames   :", film_count(capped) == 3, film_dropped(capped) == 7,
+      refused == 7);
+
+# Ten points a frame, room for twenty-five: two frames fit and the third does
+# not, so the cap is on the TOTAL rather than on each frame.
+var pts: film = film_new(plot_options(legend=false),
+                         film_options(max_points = 25));
+for k in range(10):
+    var c: plot = film_plot(pts);
+    plot_add(ref c, xs, ys, curve_style(), "u");
+    let kept: bool = film_frame(ref pts, c);
+::
+print("points   :", film_count(pts) == 2, film_points(pts) == 20,
+      film_dropped(pts) == 8);
+
+# A truncated film says so on its own page, because the reader of a film is
+# not always the author of the solve that made it.
+let wc: canvas_status = film_write(capped, "out/test/t1122_capped.html");
+let pc: string = read_text("out/test/t1122_capped.html");
+print("says so  :", film_ok(wc), count_of("budget", pc) == 1,
+      count_of("7 further frame", pc) == 1);
+
+# ---------------------------------------------------------------- nothing
+
+# A film nobody put a frame in is still a document. It carries no controls,
+# because there is nothing to step through, and no script to step with.
+var none: film = film_new(plot_options(title="none"), film_options());
+let wn: canvas_status = film_write(none, "out/test/t1122_none.html");
+let pn: string = read_text("out/test/t1122_none.html");
+print("empty    :", film_ok(wn), film_count(none) == 0);
+print("no player:", count_of("bucharslider", pn) == 0,
+      count_of("<script>", pn) == 0, count_of("id=" + chr(34) + "bucharf", pn) == 0);

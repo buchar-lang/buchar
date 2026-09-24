@@ -107,7 +107,7 @@ type plot = record:
 # The drawing frame, in both coordinate systems at once: px0..px1 and py0..py1
 # are the panel in pixels, and xmin..ymax is the data window, already in log
 # space when the corresponding axis is logarithmic.
-type _frame = record:
+type plot_frame = record:
     px0: float = 0.;
     py0: float = 0.;
     px1: float = 0.;
@@ -211,7 +211,7 @@ def _axis_value(value: float, is_log: bool) -> float:
     return value;
 ::
 
-def _mapx(f: _frame, x: float) -> float:
+def _mapx(f: plot_frame, x: float) -> float:
     let v: float = _axis_value(x, f.logx);
     let span: float = f.xmax - f.xmin;
     if span <= 0.:
@@ -221,7 +221,7 @@ def _mapx(f: _frame, x: float) -> float:
 ::
 
 # y grows downward in SVG, so the panel's bottom edge carries the data minimum.
-def _mapy(f: _frame, y: float) -> float:
+def _mapy(f: plot_frame, y: float) -> float:
     let v: float = _axis_value(y, f.logy);
     let span: float = f.ymax - f.ymin;
     if span <= 0.:
@@ -354,8 +354,8 @@ def _tick_text(value: float, step: float, is_log: bool) -> string:
 
 # ------------------------------------------------------------------ frame
 
-def _make_frame(p: plot) -> _frame:
-    var f: _frame = _frame();
+def plot_make_frame(p: plot) -> plot_frame:
+    var f: plot_frame = plot_frame();
     let o: plot_options = p.options;
     f.px0 = o.margin_left;
     f.px1 = o.width - o.margin_right;
@@ -404,7 +404,7 @@ def _make_frame(p: plot) -> _frame:
 # here: the display list is the deliverable, and `io.plot.svg` and
 # `io.plot.pdf` each render the same one.
 
-def _draw_axes(ref d: list[graphic], p: plot, f: _frame) -> void:
+def _draw_axes(ref d: list[graphic], p: plot, f: plot_frame) -> void:
     let o: plot_options = p.options;
     let xt: list[float] = _ticks(f.xmin, f.xmax, o.xticks, o.logx);
     let yt: list[float] = _ticks(f.ymin, f.ymax, o.yticks, o.logy);
@@ -473,7 +473,7 @@ def _point_drawable(p: plot, x: float, y: float) -> bool:
     return true;
 ::
 
-def _draw_series(ref d: list[graphic], p: plot, f: _frame) -> void:
+def _draw_series(ref d: list[graphic], p: plot, f: plot_frame) -> void:
     for item in p.items:
         let n: int = _series_len(item);
         var drawing: bool = false;
@@ -510,7 +510,7 @@ def _draw_series(ref d: list[graphic], p: plot, f: _frame) -> void:
     ::
 ::
 
-def _draw_epilog(ref d: list[graphic], p: plot, f: _frame) -> void:
+def _draw_epilog(ref d: list[graphic], p: plot, f: plot_frame) -> void:
     for g in p.epilog:
         var drawn: graphic = g;
         drawn.x0 = _mapx(f, g.x0);
@@ -530,7 +530,7 @@ def _draw_epilog(ref d: list[graphic], p: plot, f: _frame) -> void:
 # whatever the renderer has. Before that table existed this was the longest
 # label times a per-character constant, and a long label in a narrow plot
 # overhung its box.
-def _draw_legend(ref d: list[graphic], p: plot, f: _frame) -> void:
+def _draw_legend(ref d: list[graphic], p: plot, f: plot_frame) -> void:
     let o: plot_options = p.options;
     var rows: int = 0;
     var widest: float = 0.;
@@ -571,25 +571,69 @@ def _draw_legend(ref d: list[graphic], p: plot, f: _frame) -> void:
     ::
 ::
 
+# The drawing in three layers, split where a FILM needs it split.
+#
+# A film draws every frame through one mapping and shows one frame at a time,
+# so what does not change between frames is drawn once and what does is drawn
+# per frame. The split point is not invented for that: `plot_display_list`
+# already bracketed data and epilog between a clip push and its pop, with
+# background and axes before and the legend after, so these three functions
+# are that structure named rather than a new one imposed on it.
+#
+# The order is background, grid, DATA, annotation, legend - so the underlay is
+# below the data and the overlay above it, which is why the legend is an
+# overlay and not furniture drawn first: it must cover a curve that runs under
+# it rather than be covered by one.
+
+# Everything below the data: the page background, the panel, the axes, the
+# grid and every label on them.
+def plot_underlay(p: plot, f: plot_frame) -> list[graphic]:
+    let o: plot_options = p.options;
+    var d: list[graphic];
+    d.append(graphic_panel(0., 0., o.width, o.height, o.background, "", 0.));
+    d.append(graphic_panel(f.px0, f.py0, f.px1, f.py1, o.panel, "", 0.));
+    _draw_axes(ref d, p, f);
+    return d;
+::
+
+# The data itself, clipped to the panel so a fixed range crops rather than
+# overflows. This is the ONE layer a film's frames differ in.
+def plot_layer(p: plot, f: plot_frame) -> list[graphic]:
+    var d: list[graphic];
+    d.append(graphic_clip_push(f.px0, f.py0, f.px1, f.py1));
+    _draw_series(ref d, p, f);
+    _draw_epilog(ref d, p, f);
+    d.append(graphic_clip_pop());
+    return d;
+::
+
+# Everything above the data. The legend is the whole of it today.
+def plot_overlay(p: plot, f: plot_frame) -> list[graphic]:
+    var d: list[graphic];
+    if p.options.legend:
+        _draw_legend(ref d, p, f);
+    ::
+    return d;
+::
+
 # The whole drawing, in the order a reader expects to find it: background,
 # grid, data, annotation, legend, frame furniture. Data and epilog are clipped
 # to the panel so a fixed range crops rather than overflows.
 #
 # This is the ONE geometry pass. Both writers consume what it returns, so
-# neither can place anything the other does not.
+# neither can place anything the other does not - and a film assembles the
+# same three layers in the same order, so a frame of a film and a plot written
+# on its own are the same drawing.
 def plot_display_list(p: plot) -> list[graphic]:
-    let o: plot_options = p.options;
-    let f: _frame = _make_frame(p);
-    var d: list[graphic];
-    d.append(graphic_panel(0., 0., o.width, o.height, o.background, "", 0.));
-    d.append(graphic_panel(f.px0, f.py0, f.px1, f.py1, o.panel, "", 0.));
-    _draw_axes(ref d, p, f);
-    d.append(graphic_clip_push(f.px0, f.py0, f.px1, f.py1));
-    _draw_series(ref d, p, f);
-    _draw_epilog(ref d, p, f);
-    d.append(graphic_clip_pop());
-    if o.legend:
-        _draw_legend(ref d, p, f);
+    let f: plot_frame = plot_make_frame(p);
+    var d: list[graphic] = plot_underlay(p, f);
+    let body: list[graphic] = plot_layer(p, f);
+    for g in body:
+        d.append(g);
+    ::
+    let top: list[graphic] = plot_overlay(p, f);
+    for g in top:
+        d.append(g);
     ::
     return d;
 ::

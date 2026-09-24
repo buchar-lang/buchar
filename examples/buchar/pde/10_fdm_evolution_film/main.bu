@@ -1,0 +1,203 @@
+# =============================================
+# File: examples\buchar\pde\10_fdm_evolution_film\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Watching a solve, and sending what you watched.
+#
+# Demonstrates: `io.plot.film`, `film_plot`, `film_frame`, the frame budget,
+# and one page carrying a whole run.
+#
+# THE PROBLEM IS EXAMPLE 05's, UNCHANGED - the heat equation by Rothe's method,
+# with a manufactured solution to check against. What is different is what the
+# program does with each level once it has it: example 05 prints the last one,
+# and this one keeps every one of them and writes a page you can step through.
+#
+# WHY A FILM RATHER THAN A PLOT PER STEP. Fifty steps is fifty files, and the
+# reader of a run wants to scrub through it rather than open fifty windows. A
+# film is ONE file: it holds every frame's geometry, it needs no server and no
+# network, and it opens by double-click - which is what makes it the thing you
+# can actually send to someone.
+#
+# WHY THE AXES ARE DRAWN ONCE. A frame costs its own data and nothing else,
+# because the axes, the grid, the ticks and the legend are drawn once for the
+# whole film and every frame is mapped through that one frame of reference.
+# That is why a film of fifty levels is a few hundred kilobytes rather than
+# fifty whole documents - and it is also what makes the motion readable, since
+# axes that rescaled every step would slide about under the curve and hide the
+# very decay this run exists to show.
+#
+# THE BUDGET IS NOT OPTIONAL. A page a browser cannot open is not a result, so
+# `film_options` caps both the frame count and the total point count. A solve
+# that runs past either keeps what it had, counts the rest, and says so on the
+# page. This run sits well inside both, and `film_dropped` proves it rather
+# than assuming it.
+#
+# WHAT THE PAGE DOES NOT DO. Every line, tick and curve in it was drawn by
+# `io.plot.listplot` in BUCHAR. The script in the page sets `display` on one
+# group and nothing else - it has no scales, no ticks and no path builder - so
+# what you open is the geometry this program computed, not a recipe a browser
+# has to run to produce one.
+
+import pde.fdm;
+import math.sparse;
+import io.plot.listplot;
+import io.plot.film;
+import config;
+
+# The row: the theta-scheme residual and its three partial derivatives.
+expr row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a) =
+    fdm_theta_terms(mass, uu, uold, dtv,
+                    space(uu, du, d2u, x, t, a), sold, th);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe.
+expr space_terms(uu, du, d2u, x, t, a) = fdm_model(space(uu, du, d2u, x, t, a));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, sold: float,
+           dtv: float, th: float, x: float, t: float,
+           a: float) -> vector[float, 1]:
+    var r: vector[float, 4] =
+        row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, x: float, t: float,
+             a: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, x, t, a);
+    return r;
+::
+
+let n: int = 61;
+let diffusivity: float = 1.0;
+let dt: float = 0.004;
+let nsteps: int = 50;
+let theta: float = 0.5;
+let order: int = scheme_order;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-10,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres);
+
+print("a filmed heat equation");
+print("  grid points  ", n);
+print("  time step    ", dt);
+print("  steps        ", nsteps);
+print("  theta        ", theta);
+print("");
+
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var truth: vector[float, n];
+var terms: matrix[float, n, 4];
+
+for i in range(n):
+    u[i] = sin(pi*grid[i]);
+::
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    var s0: vector[float, 4] =
+        space_at(u[i], slope[i], curv[i], grid[i], 0., diffusivity);
+    snew[i] = s0[0];
+::
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, u, snew);
+
+# THE FILM. Its options are the whole film's: every frame is drawn through
+# them, so the axes cannot move between frames. The range is fixed here rather
+# than autoscaled because this solution DECAYS - an autoscaled film would
+# renormalise the peak at every step and show a pulse that never shrinks,
+# which is the opposite of what the run does.
+var reel: film = film_new(plot_options(
+    width = 760.,
+    height = 460.,
+    title = "u_t = u_xx, decaying to zero",
+    xlabel = "x",
+    ylabel = "u(x, t)",
+    xmin = 0., xmax = 1.,
+    ymin = -0.05, ymax = 1.05), film_options(interval_ms = 60));
+
+# The initial level is a frame too: a film that started at step 1 would not
+# show the condition the run started from.
+var first: plot = film_plot(reel);
+for i in range(n):
+    truth[i] = sin(pi*grid[i]);
+::
+plot_add(ref first, grid, u, curve_style(width = 2.), "computed");
+plot_add(ref first, grid, truth, curve_style(dash = "6,4"), "exact");
+let began: bool = film_frame(ref reel, first);
+
+var failed: bool = false;
+for s in range(nsteps):
+    let tnew: float = hist.t + hist.dt;
+    let d1: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var t4: vector[float, 4];
+        if (i == 0) or (i == n - 1):
+            t4 = fdm_dirichlet(u[i], 0.);
+        else:
+            t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                        hist.sold[i], hist.dt, theta, grid[i], tnew,
+                        diffusivity);
+        ::
+        terms[i, 0] = t4[0];
+        terms[i, 1] = t4[1];
+        terms[i, 2] = t4[2];
+        terms[i, 3] = t4[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    if report.status != ns_success:
+        print("  the linear solve failed at step", s + 1);
+        failed = true;
+        break;
+    ::
+    let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var sn: vector[float, 4] =
+            space_at(u[i], slope[i], curv[i], grid[i], tnew, diffusivity);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+
+    # ONE FRAME PER STEP. `film_plot` hands out a plot already carrying the
+    # film's options, so a frame never has to restate them - and cannot
+    # disagree with the furniture that was drawn from them.
+    var frame: plot = film_plot(reel);
+    for i in range(n):
+        truth[i] = exp(-hist.t) * sin(pi*grid[i]);
+    ::
+    plot_add(ref frame, grid, u, curve_style(width = 2.), "computed");
+    plot_add(ref frame, grid, truth, curve_style(dash = "6,4"), "exact");
+    let kept: bool = film_frame(ref reel, frame);
+::
+
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - exp(-hist.t) * sin(pi*grid[i])));
+::
+
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+else:
+    print("  reached t =", hist.t, "in", hist.step, "steps");
+::
+print("  worst error  ", worst);
+print("");
+
+# The film, and what it holds. `film_dropped` is zero here, and printing it is
+# how this example shows that the page carries the WHOLE run rather than as
+# much of it as fitted.
+print("  frames       ", film_count(reel));
+print("  points       ", film_points(reel));
+print("  dropped      ", film_dropped(reel));
+
+let written: canvas_status = film_write(reel, "heat.html");
+print("  film written ", film_ok(written));
+print("");
+print("Open heat.html and press play, or drag the slider to a step.");

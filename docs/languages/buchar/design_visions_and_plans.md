@@ -578,6 +578,93 @@ disappears once the program can serve. Building it now would mean building it
 twice. A self-contained frame player survives either way, because a server
 cannot be emailed and a result that cannot be sent is not finished.
 
+### DG-7-15-A — a frame is a data layer, and the furniture is drawn once
+
+Resolved (2026-09-25) for `BUCHAR/7-15`: a film is one SVG root holding N + 2
+groups — the furniture below the data, one group per frame, the legend above —
+and the page displays one frame group at a time. The frames are pre-drawn by
+`io.plot.listplot`, so the page's script sets `display` and computes nothing.
+
+The measurement that decides it: a 200-point two-curve frame is 11.5 KB, of
+which 6.1 KB is furniture that does not change between frames and 13.5 bytes
+per point is data that does. Repeating the furniture N times is therefore most
+of what a naive film costs at the sizes a solve actually produces, and hoisting
+it once recovers that without moving any drawing into the page. `DG-7-16-B`
+had already split the layout into a display list bracketed by a clip push and
+its pop, so the seam this needs was structural rather than invented: the three
+layers concatenate to exactly the list the one-pass function still returns, and
+`t1121` asserts that entry for entry.
+
+Rejected: **frames as coordinate arrays rendered by the page**, which is
+smaller again and buys smooth interpolation, but is the option `DG-7-14-A`
+refused — it moves scales, ticks and path building into a second language the
+harness cannot reach, and a film would then be a plot only while a browser ran
+it. The gate expected this answer might legitimately differ here; it does not,
+because a *visibility toggle* is not a renderer and gets the size benefit
+anyway. Rejected: **a whole rendered document per frame**, which keeps frames
+independent and costs about three times as much at typical sizes.
+
+The price of drawing furniture once is that a film has ONE range, taken over
+every frame at once rather than per frame. That is a restriction and also the
+reason the result is readable: axes that rescale per frame slide about under
+the curve and hide the very evolution the film exists to show. Where the
+quantity decays, an explicit range is required, since autoscaling renormalises
+the peak at every step.
+
+The budget the gate asked for lives in `film_options` as `max_frames` and
+`max_points`, defaulting to 600 and 300000 — about four megabytes. A film at
+either limit keeps what it has, answers `false`, counts the refusal, and states
+the count on the page, because a truncated run that says nothing is worse than
+one that stops.
+
+### DG-7-15-B — recording and serving are two objects
+
+Resolved (2026-09-25): `io.plot.film` accumulates frames and writes a page;
+serving, when it exists, is a separate module used beside it. The player
+therefore has no socket dependency, works on a machine with no networking, and
+ships without waiting for the other half — which is what the phase asked of
+this gate.
+
+Rejected: **one surface covering both**, which couples the player to the socket
+surface and would have blocked the deliverable behind the harder half.
+Rejected: **a server reading the film**, which is elegant — one `film_frame`
+per step, the film as the single accumulation point — but the two have
+different lifetimes: a film is bounded by its budget and a server runs
+unbounded, so a film-backed server is bounded by nothing.
+
+### DG-7-15-C — the fallback is asked for, not automatic
+
+Resolved (2026-09-25): a program that cannot serve branches to
+`plot_write_html_refresh` itself, and the guide and the reference page state
+what that regime costs. Rejected: **an automatic silent fallback**, on its own
+terms rather than on taste — the two regimes need *different* caller loops, one
+polling and one rewriting a file, so a silent fallback leaves the loop wrong in
+whichever case it did not get. Rejected: **a `watch` object owning both**,
+which fixes the loop shape but hides the thing serving exists for; a caller who
+does not ask which regime it got has silently lost scroll position and zoom.
+
+The defects the gate asked to have stated are real and were confirmed against
+the builtin table rather than assumed: there is no `rename` and no `flush`
+anywhere in it, so a replacement cannot be made atomic and the whole document
+goes out in one `writebytes` call — a torn-read window one write wide rather
+than zero. A reloading page also loses scroll position and zoom on every
+update and rewrites the whole document however little changed.
+
+**The serving half is deferred, and not for scheduling reasons.** A BUCHAR
+library module cannot hold or receive a socket handle today. A bare `listener`
+as a module parameter or return is correctly refused; a *record containing*
+one passes the signature check and then miscompiles, because the guard inspects
+the signature's type spec and nothing walks record fields. Measured: a
+`BIR->LLVM: missing SSA value` diagnostic with a garbage value, a leaked
+handle, and — with `file` in place of `listener` — a field whose type is lost
+entirely. It is general to `TypeKind::Resource` rather than specific to
+sockets, so it reaches any module exposing a record with an open file in it.
+`BUCHAR/1-39` recorded that `1-18A` added `Resource` to `isArcOwning` and the
+release side while "every list of kinds that TAKES ownership was left as it
+was", and fixed two such omissions; this is a third, in a file that phase never
+touched. The fix is `module_resolution_pass.cpp`'s, which is a different write
+set from this phase's, so it belongs to a successor rather than to `7-15`.
+
 ### DG-7-16-A — the second backend is PDF, and only PDF
 
 Resolved (2026-09-24) for `BUCHAR/7-16`: the phase ships `io/plot/pdf.bu` and
