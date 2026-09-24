@@ -137,6 +137,32 @@ static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sy
 // size and field offsets consistent with how its inline array field is stored.
 static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty);
 
+// PASCALLI/SEM-FIX-1B: the return types the callee hands back through a hidden
+// caller-provided destination pointer instead of a register. `FixedString` has
+// taken this route since FS-7. `Array` joins it for the sharper of the two
+// reasons the call site already records for a static array: `bir_type` decays an
+// inline array to a pointer, so returning one by value returned the address of
+// the callee's own frame. Before this phase the callee side listed only
+// `FixedString`, so a Pascal function with an array result was declared
+// returning `i64`, its result slot held one element, and every write to
+// `F[i]` inside it was dropped.
+static bool returns_through_hidden_dest(const ::bucle::sem::Type* retTy) {
+  return retTy && (retTy->kind == ::bucle::sem::TypeKind::FixedString ||
+                   retTy->kind == ::bucle::sem::TypeKind::Array);
+}
+
+// PASCALLI/SEM-FIX-1B: the parameter types the ABI passes by address in EVERY
+// parameter mode, the value-mode copy being made in the callee prologue rather
+// than at the call site (FS-7's Model B - one copy-in mechanism serves both
+// modes). FixedString has done so since FS-7. `Array` joins it for the same
+// reason it returns through a hidden destination: `bir_type` decays an inline
+// array to a scalar, so passing one "by value" passed element zero, and the
+// callee then subscripted a single i64 slot and read whatever followed it.
+static bool param_passed_by_address(const ::bucle::sem::Type* ty) {
+  return ty && (ty->kind == ::bucle::sem::TypeKind::FixedString ||
+                ty->kind == ::bucle::sem::TypeKind::Array);
+}
+
 static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (!ty) return C.B.typeI64();
   switch (ty->kind) {
@@ -210,8 +236,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Function: {
       // sem: params[0] = return type, params[1..n-1] = parameter types;
       // paramModes[i] corresponds to params[i+1]
-      const bool fixedRet = !ty->params.empty() && ty->params[0] &&
-          ty->params[0]->kind == ::bucle::sem::TypeKind::FixedString;
+      const bool fixedRet =
+          !ty->params.empty() && returns_through_hidden_dest(ty->params[0]);
       Type* semanticRetTy = ty->params.empty() ? C.B.typeVoid()
                                                 : bir_type(C, ty->params[0]);
       Type* retTy = fixedRet ? C.B.typeVoid() : semanticRetTy;
@@ -222,9 +248,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       for (std::size_t i = 1; i < ty->params.size(); ++i) {
         Type* pt = bir_type(C, ty->params[i]);
         const std::size_t modeIdx = i - 1;
-        if (ty->params[i] &&
-            ty->params[i]->kind == ::bucle::sem::TypeKind::FixedString) {
-          pt = C.B.typePtr(pt);
+        if (param_passed_by_address(ty->params[i])) {
+          pt = C.B.typePtr(bir_type_inline(C, ty->params[i]));
         } else if (modeIdx < ty->paramModes.size()) {
           const auto m = ty->paramModes[modeIdx];
           if (m == ::bucle::sem::ParamMode::Reference || m == ::bucle::sem::ParamMode::Out)
@@ -330,16 +355,23 @@ static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
   return bir_storage_type(C, ty);
 }
 
-// 5-11c G4d/L9c: the BIR *storage* type for a module/unit-level global backing a
-// `var` of type `ty`. A global must reserve the full aggregate footprint, exactly
-// like the local alloca in `ensure_slot` — but plain `bir_type` decays a value
-// array/set to a scalar (Array/Set → `default → i64`), which under-allocates the
-// global and lets an index write overflow into the next global. This mirrors
-// `ensure_slot`'s per-kind sizing so a cross-unit array/set global is laid out
-// identically to a local one (opaque pointers make the pointee annotation
-// irrelevant; only the reserved size matters). Scalars, enums, subranges, records,
-// tuples, and static arrays already size correctly via `bir_type_inline`.
-static Type* global_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
+// 5-11c G4d/L9c: the BIR storage type reserving the FULL inline footprint of
+// `ty`. Plain `bir_type` decays a value array/set to a scalar (Array/Set →
+// `default → i64`), which under-allocates the storage and lets an index write
+// overflow into whatever follows it. This mirrors `ensure_slot`'s per-kind sizing
+// so the same type is laid out identically wherever it is stored (opaque pointers
+// make the pointee annotation irrelevant; only the reserved size matters).
+// Scalars, enums, subranges, records, tuples, and static arrays already size
+// correctly via `bir_type_inline`.
+//
+// PASCALLI/SEM-FIX-1B renamed this from `global_storage_type`. It had already
+// outgrown the name at the ARC zero-init in `ensure_slot`, which is a local
+// alloca, and this phase asks it the same question at two more non-global sites:
+// the length of a whole-aggregate assignment copy, and the footprint of a
+// hidden-destination return. The question is about the type, not about where it
+// lives, and answering it in one place is what keeps a local, a global and an
+// sret destination of one type the same size.
+static Type* inline_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (ty && ty->kind == ::bucle::sem::TypeKind::Array && ty->elementType) {
     long long totalCount = 1;
     const ::bucle::sem::Type* cursor = ty;
@@ -379,6 +411,57 @@ static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
       return true;
     default:
       return false;
+  }
+}
+
+// PASCALLI/SEM-FIX-1B: materialize the `var` declarations of one declaration
+// list as zero-initialised BIR globals and register them in C.symToGlobal, so
+// ensure_slot resolves every read and write to the global's address instead of
+// allocating a phantom local. Extracted from the unit path and now shared with
+// the program path, which had no equivalent: a program-level `var` became a
+// fresh alloca in main AND another in every routine that named it, so a routine
+// could neither read nor write the program's variable and said nothing about it.
+// One definition, so a program-level and a unit-level `var` cannot be laid out
+// or sized differently.
+//
+// `exported` is the unit INTERFACE case; a program exports nothing. A global
+// that owns ARC is appended to `arcGlobals` because what it owns has to be
+// released exactly once at teardown — `<unit>_final` for a unit, the end of main
+// for a program. Two shapes qualify and `emit_arc_global_release` tells them
+// apart by the sem type carried here: one that IS an ARC reference, and an
+// aggregate that CONTAINS them. Only the first was collected before
+// PASCALLI/SEM-FIX-1B, so a `record` with a string field or an `array of string`
+// at unit level leaked every leaf; making program-level vars globals would have
+// extended that leak to the program, because main's scope release skips a
+// symToGlobal-backed symbol by design.
+static void materialize_level_var_globals(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* declHead,
+    bool exported,
+    std::vector<std::pair<Global*, const ::bucle::sem::Type*>>& arcGlobals) {
+  for (const auto* block : collect_sequence_items(declHead)) {
+    if (!block || !node_type_is(*block, "VarDeclarationBlockASTNode")) continue;
+    const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
+    block->getField("VARIABLES", itemsHead);
+    for (const auto* item : collect_sequence_items(itemsHead)) {
+      if (!item || !node_type_is(*item, "VarDeclarationItemASTNode")) continue;
+      const ::bucle::ast::BaseASTNode* identsHead = nullptr;
+      item->getField("IDENTIFIERS", identsHead);
+      for (const auto* ident : collect_sequence_items(identsHead)) {
+        const auto* sym = resolved_symbol(C, ident);
+        if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
+        if (C.symToGlobal.count(sym)) continue;
+        const std::string gName = ::bucle::sem::canonicalize_name(
+            sym->name, C.identifiersCaseSensitive());
+        Global& g = C.B.createGlobal(
+            gName, inline_storage_type(C, sym->declaredType), /*isConst=*/false);
+        C.symToGlobal[sym] = &g;
+        if (exported) C.M.exportedGlobals.insert(gName);
+        if (is_arc_pointer_global(sym->declaredType) ||
+            ::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType))
+          arcGlobals.push_back({&g, sym->declaredType});
+      }
+    }
   }
 }
 
@@ -461,7 +544,7 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
       !::bucle::sem::helpers::isArcOwning(ty) &&
       ::bucle::sem::helpers::transitivelyOwnsArc(ty)) {
     C.B.memset(C.slots[sym], C.B.const_i64(0),
-               C.B.size_of_ty(global_storage_type(C, ty)));
+               C.B.size_of_ty(inline_storage_type(C, ty)));
   }
 }
 
@@ -767,6 +850,23 @@ static std::vector<ValueId> collect_call_args(
       // alias) for BOTH the default borrow and the `own` (Copy) mode: under
       // Model B the ownership copy for an `own` parameter is performed in the
       // callee prologue, not here, so one copy-in mechanism serves every type.
+      // PASCALLI/SEM-FIX-1B: the caller half of param_passed_by_address for an
+      // inline array. The `var` case never reaches here (is_ref_param claims it
+      // above); this is the value case, which passes the caller's storage and
+      // lets the callee prologue make the copy.
+      {
+        const auto* paramTy = callee_param_type(calleeSym, i);
+        if (paramTy && paramTy->kind == ::bucle::sem::TypeKind::Array) {
+          ValueId addrV = kNoValue;
+          auto ait = C.addr.find(arg);
+          if (ait != C.addr.end()) addrV = ait->second;
+          if (addrV == kNoValue) {
+            const auto* argSym = resolved_symbol(C, arg);
+            if (argSym) { ensure_slot(C, argSym); addrV = slot_for(C, argSym); }
+          }
+          if (addrV != kNoValue) { callArgs.push_back(addrV); continue; }
+        }
+      }
       {
         const auto* paramTy = callee_param_type(calleeSym, i);
         const auto* argTy   = resolved_type(C, arg);
@@ -1116,6 +1216,28 @@ static void call_aggregate_witness(LoweringContext& C, Function* witness,
 // The three witness op codes (mirror AggArcOp / the emitted witness's branches).
 enum : long long { kWitnessCopyin = 0, kWitnessRetain = 1, kWitnessDestroy = 2 };
 
+// PASCALLI/SEM-FIX-1B: release what one ARC-owning global owns, once, at
+// teardown. arc_release is null-safe and a BIR global is zero-initialised, so an
+// aggregate whose leaves were never assigned walks nulls and no-ops — which is
+// why the witness guard `release_scope_slots` needs for a local static array is
+// not needed here: a global has no uninitialised state to misread.
+static void emit_arc_global_release(LoweringContext& C, Global* g,
+                                    const ::bucle::sem::Type* semTy) {
+  if (!g || !semTy) return;
+  if (is_arc_pointer_global(semTy)) {
+    Type* birTy = bir_type_inline(C, semTy);
+    ValueId ptr = C.B.global_addr(g->name, C.B.typePtr(birTy));
+    C.B.arc_release(C.B.load_ty(birTy, ptr));
+    return;
+  }
+  ValueId addr = C.B.global_addr(g->name,
+                                 C.B.typePtr(inline_storage_type(C, semTy)));
+  if (Function* w = aggregate_witness_if_defined(C, semTy))
+    call_aggregate_witness(C, w, kWitnessDestroy, addr);
+  else
+    emit_aggregate_arc_walk(C, semTy, addr, AggArcOp::Destroy);
+}
+
 // emit_scope_releases (the ARC scope-exit release walk) is now a public op in
 // the enclosing named namespace, defined just below this anonymous block so it
 // can still reach the witness helpers above. See its definition after
@@ -1152,8 +1274,7 @@ static void lower_subroutine_body(
   C.B.positionAtEnd(&entry);
   C.currentFn = &fn;
 
-  const bool fixedRet = retType &&
-      retType->kind == ::bucle::sem::TypeKind::FixedString;
+  const bool fixedRet = returns_through_hidden_dest(retType);
   int paramIdx = fixedRet ? 1 : 0;
   const ::bucle::ast::BaseASTNode* paramsSeqHead = nullptr;
   if (paramsNode) paramsNode->getField("PARAMETERS", paramsSeqHead);
@@ -1167,7 +1288,25 @@ static void lower_subroutine_body(
                             sym->paramMode == ::bucle::sem::ParamMode::Out);
       const bool isFixed = sym->declaredType &&
           sym->declaredType->kind == ::bucle::sem::TypeKind::FixedString;
-      if (isFixed) {
+      // PASCALLI/SEM-FIX-1B: an inline array parameter arrives as an address in
+      // every mode. `var` keeps the caller's storage; a value parameter copies
+      // the whole buffer into a local of its own, which is what makes writing
+      // through it invisible to the caller. Before this the parameter was bound
+      // as one i64 and every element past the first was read out of bounds.
+      const bool isInlineArray = !isFixed && sym->declaredType &&
+          sym->declaredType->kind == ::bucle::sem::TypeKind::Array;
+      if (isInlineArray) {
+        Type* aggTy = inline_storage_type(C, sym->declaredType);
+        ValueId argAddress = C.B.arg(paramIdx++, C.B.typePtr(aggTy));
+        if (sym->paramMode == ::bucle::sem::ParamMode::Value ||
+            sym->paramMode == ::bucle::sem::ParamMode::Copy) {
+          ValueId local = C.B.alloca_ty(aggTy);
+          C.B.memcpy(local, argAddress, C.B.size_of_ty(aggTy));
+          C.slots[sym] = local;
+        } else {
+          C.slots[sym] = argAddress;
+        }
+      } else if (isFixed) {
         Type* fixedTy = bir_type(C, sym->declaredType);
         ValueId argAddress = C.B.arg(paramIdx++, C.B.typePtr(fixedTy));
         if (sym->paramMode == ::bucle::sem::ParamMode::Value ||
@@ -1216,7 +1355,7 @@ static void lower_subroutine_body(
   }
 
   if (fixedRet) {
-    C.resultSlot = C.B.arg(0, C.B.typePtr(bir_type(C, retType)));
+    C.resultSlot = C.B.arg(0, C.B.typePtr(inline_storage_type(C, retType)));
   } else if (retType && retType->kind != ::bucle::sem::TypeKind::Void) {
     Type* rty = bir_type(C, retType);
     C.resultSlot = C.B.alloca_ty(rty);
@@ -1778,7 +1917,32 @@ void impl_load_symbol_value(LoweringContext& C,
             const auto* retSemTy = resolved_type(C, &node);
             Type* retBirTy = bir_type(C, retSemTy);
             Function* fn = ensure_fn(C, fnName, retBirTy, {});
-            C.val[&node] = C.B.call_v(*fn, {}, retBirTy);
+            ValueId raw = C.B.call_v(*fn, {}, retBirTy);
+            // PASCALLI/SEM-FIX-1B: a line-reading helper hands back a borrowed
+            // pointer into its own static buffer, which is not an ARC object.
+            // Published unchanged into a `string`-typed expression it was then
+            // retained and released as one, reading and writing the sixteen
+            // bytes before a private global and eventually calling free() on
+            // it. The READ STATEMENT path has always converted here (strlen +
+            // the RUNTIME-4 ARC adapter); the builtin-expression path did not,
+            // so `s := inputln` produced an object whose payload pointer was
+            // whatever preceded the buffer - it printed `(null)` and corrupted
+            // the heap, and only the second half was invisible.
+            //
+            // The conversion is the same one, so the two spellings of "read a
+            // line" now build the same object. The result is an owned +1, hence
+            // the temp registration: the assignment that consumes it retains,
+            // and the statement drain releases this reference.
+            if (retSemTy && retSemTy->kind == ::bucle::sem::TypeKind::String) {
+              Type* ptrTy = C.B.typePtr(C.B.typeI8());
+              Function* strlenFn = ensure_fn(C, "strlen", C.B.typeI64(), {ptrTy});
+              ValueId length = C.B.call(*strlenFn, {raw}, C.B.typeI64());
+              Function* convert = ensure_fn(C, rt::kArcFromBytes, ptrTy,
+                                            {ptrTy, C.B.typeI64()});
+              raw = C.B.call(*convert, {raw, length}, ptrTy);
+              C.noteArcTemp(raw);
+            }
+            C.val[&node] = raw;
           }
           return;
         }
@@ -1797,10 +1961,14 @@ void impl_load_symbol_value(LoweringContext& C,
       node.getFieldStr(roleField, role);
       if (role == addrRole)
         C.addr[&node] = C.resultSlot;
-      else if (C.resultType &&
-               C.resultType->kind == ::bucle::sem::TypeKind::FixedString)
+      else if (returns_through_hidden_dest(C.resultType)) {
+        // The result is an inline aggregate, so its value IS the address of its
+        // storage. PASCALLI/SEM-FIX-1B publishes the address as well: a
+        // subscript of the result variable reads `C.addr`, and loading a scalar
+        // out of an array's base was both wrong and dead code.
         C.val[&node] = C.resultSlot;
-      else
+        C.addr[&node] = C.resultSlot;
+      } else
         C.val[&node] = C.B.load_ty(bir_type(C, C.resultType), C.resultSlot);
     } else if (!isCurrentFn && fnIt != C.symToFn.end()) {
       std::string role;
@@ -1812,11 +1980,11 @@ void impl_load_symbol_value(LoweringContext& C,
         const auto* retSemTy =
             (fty && fty->kind == ::bucle::sem::TypeKind::Function &&
              !fty->params.empty()) ? fty->params.front() : nullptr;
-        if (retSemTy &&
-            retSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
-          ValueId dest = C.B.alloca_ty(bir_type_inline(C, retSemTy));
+        if (returns_through_hidden_dest(retSemTy)) {
+          ValueId dest = C.B.alloca_ty(inline_storage_type(C, retSemTy));
           (void)C.B.call_v(*fnIt->second, {dest}, C.B.typeVoid());
           C.val[&node] = dest;
+          C.addr[&node] = dest;
         } else {
           C.val[&node] = C.B.call_v(
               *fnIt->second, {}, retSemTy ? bir_type(C, retSemTy) : C.B.typeVoid());
@@ -1918,16 +2086,16 @@ void impl_load_symbol_value(LoweringContext& C,
       // arguments — auto-calling it with an empty arg list generates invalid IR.
       const auto* retSemTy = !sym->declaredType->params.empty()
           ? sym->declaredType->params[0] : nullptr;
-      const bool fixedRet = retSemTy &&
-          retSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+      const bool fixedRet = returns_through_hidden_dest(retSemTy);
       const std::size_t semanticParamCount =
           sym->declaredType->params.empty() ? 0
                                             : sym->declaredType->params.size() - 1;
       if (semanticParamCount != 0) return;
       if (fixedRet) {
-        ValueId dest = C.B.alloca_ty(bir_type_inline(C, retSemTy));
+        ValueId dest = C.B.alloca_ty(inline_storage_type(C, retSemTy));
         (void)C.B.call_indirect_v(fnTy, fnPtr, {dest});
         C.val[&node] = dest;
+        C.addr[&node] = dest;
       } else {
         C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, {});
       }
@@ -3406,10 +3574,10 @@ void impl_emit_resolved_call(
                                       addressInlineAggregateArgs);
     const auto* retSemTy = !sym->declaredType->params.empty()
         ? sym->declaredType->params[0] : nullptr;
-    if (retSemTy && (retSemTy->kind == ::bucle::sem::TypeKind::FixedString
+    if (retSemTy && (returns_through_hidden_dest(retSemTy)
                      || retSemTy->kind == ::bucle::sem::TypeKind::StaticArray
                      || retSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
-      ValueId dest = C.B.alloca_ty(bir_type_inline(C, retSemTy));
+      ValueId dest = C.B.alloca_ty(inline_storage_type(C, retSemTy));
       callArgs.insert(callArgs.begin(), dest);
       (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       C.val[&node] = dest;
@@ -3450,13 +3618,13 @@ void impl_emit_resolved_call(
   // returned the address of the callee's own alloca. That is dangling the
   // moment the callee returns, and only appeared to work while no optimisation
   // pass ran — it produced garbage as soon as one did.
-  if (retSemTy && (retSemTy->kind == ::bucle::sem::TypeKind::FixedString ||
+  if (retSemTy && (returns_through_hidden_dest(retSemTy) ||
                    retSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
                    retSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
-    // bir_type_inline reserves the whole aggregate footprint. Plain bir_type
+    // inline_storage_type reserves the whole aggregate footprint. Plain bir_type
     // would decay a static array to a single pointer and under-allocate the
     // destination to one element's width.
-    Type* aggTy = bir_type_inline(C, retSemTy);
+    Type* aggTy = inline_storage_type(C, retSemTy);
     ValueId dest = C.B.alloca_ty(aggTy);
     callArgs.insert(callArgs.begin(), dest);
     (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
@@ -3477,9 +3645,25 @@ void impl_lower_array_access(LoweringContext& C,
                              const std::string& roleField) {
   const auto* varNode = child_field(node, varField);
   const auto* sym = varNode ? resolved_symbol(C, varNode) : nullptr;
+
+  // PASCALLI/SEM-FIX-1B: `F[i] := v` inside F's own body subscripts the function
+  // result, exactly as `F := v` assigns it whole. impl_lower_assign already knows
+  // that a Function symbol on the left means C.resultSlot; the subscript position
+  // had no such arm, so `arrTy` was the Function type, the guard below rejected
+  // it, and every element write was dropped with nothing reported. Semantics does
+  // not type the name here either - it leaves the base at `error` - which is why
+  // the result type is taken from the frame rather than from the symbol.
+  const auto fnIt = sym ? C.symToFn.find(sym) : C.symToFn.end();
+  const bool resultVar =
+      sym && sym->kind == ::bucle::sem::SymbolKind::Function &&
+      C.resultSlot != kNoValue && fnIt != C.symToFn.end() &&
+      fnIt->second == C.currentFn;
+
   // For nested access, varNode is an inner ArrayAccessASTNode with no symbol.
   // Fall back to its semantic type.
-  const auto* arrTy = sym ? sym->declaredType : resolved_type(C, varNode);
+  const auto* arrTy = resultVar ? C.resultType
+                    : sym       ? sym->declaredType
+                                : resolved_type(C, varNode);
 
   if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array || !arrTy->elementType) {
     C.val[&node] = C.B.const_i64(0);
@@ -3489,7 +3673,9 @@ void impl_lower_array_access(LoweringContext& C,
   // Base pointer: symbol slot for a plain variable, or the address computed
   // by the inner subscript for a nested ArrayAccessASTNode.
   ValueId basePtr = kNoValue;
-  if (sym) {
+  if (resultVar) {
+    basePtr = C.resultSlot;
+  } else if (sym) {
     ensure_slot(C, sym);
     basePtr = slot_for(C, sym);
   } else if (varNode) {
@@ -5799,7 +5985,18 @@ void impl_lower_assign(LoweringContext& C,
   // a` then reached impl_copy_aggregate, which memcpied the aggregate onto itself
   // and copied its ARC leaves IN, retaining every one of them with nothing left to
   // release. The aliasing test has to end the assignment, not one arm of it.
+  //
+  // PASCALLI/SEM-FIX-1B: `Array` belongs in this set as much as `StaticArray`
+  // does. They are two kinds for one idea — a compile-time-shaped inline buffer
+  // — and only BUCHAR's was listed, so a Pascal `b := a` missed the bulk copy,
+  // fell through to the scalar store below, and moved the first element alone.
+  // The rest of the destination kept whatever it held, which for a fresh
+  // variable is uninitialised memory. Its size question is the one
+  // `inline_storage_type` already answers: `bir_type_inline` decays an `Array`
+  // to a scalar, so asking it for the copy length would have under-copied even
+  // from inside this branch.
   if (storeSemTy && (storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
+                     storeSemTy->kind == ::bucle::sem::TypeKind::Array ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Record ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Tuple ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
@@ -5835,7 +6032,8 @@ void impl_lower_assign(LoweringContext& C,
         else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
           emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
       }
-      C.B.memcpy(addrV, srcAddr, C.B.size_of_ty(bir_type_inline(C, storeSemTy)));
+      C.B.memcpy(addrV, srcAddr,
+                 C.B.size_of_ty(inline_storage_type(C, storeSemTy)));
       // BUCHAR/5-26: only a BORROWED source is copied in. `r = R();` hands over a
       // constructor temp whose ARC leaves have no other owner, so cloning them
       // allocated a second set and stranded the originals in an alloca no release
@@ -6896,13 +7094,21 @@ void impl_lower_program(LoweringContext& C,
           C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
         } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
           if (C.symToGlobal.count(sym)) continue;
-          C.symToGlobal[sym] = ensure_external_global(C, extName, global_storage_type(C, sym->declaredType));
+          C.symToGlobal[sym] = ensure_external_global(C, extName, inline_storage_type(C, sym->declaredType));
         }
       }
     }
   }
 
   const auto* decls = child_field(node, declarationsField);
+  // PASCALLI/SEM-FIX-1B: a program-level `var` is program-wide storage, exactly
+  // as a unit-level one is unit-wide storage, so it is materialized the same
+  // way and before anything that could name it. Run ahead of the routine bodies
+  // and of main: whoever reaches ensure_slot first decides whether the symbol
+  // is a global or a local, and every later reference follows that decision.
+  // Not exported — a program is nobody's dependency.
+  std::vector<std::pair<Global*, const ::bucle::sem::Type*>> programArcGlobals;
+  materialize_level_var_globals(C, decls, /*exported=*/false, programArcGlobals);
   // BUCLE/CALLBIND-1: declare every subprogram of the program before lowering
   // any body, so a call to one declared further down resolves. Run here rather
   // than before `main` is created so the order of functions in the module is
@@ -6925,6 +7131,12 @@ void impl_lower_program(LoweringContext& C,
       }
     }
     emit_scope_releases(C);
+    // PASCALLI/SEM-FIX-1B: main's scope release skips a symToGlobal-backed
+    // symbol, so the program-level ARC vars it just stopped covering are
+    // released here instead — the program's counterpart of `<unit>_final`.
+    // arc_release is null-safe, so a var never assigned is a no-op.
+    for (const auto& ag : programArcGlobals)
+      emit_arc_global_release(C, ag.first, ag.second);
     C.B.ret_i32(C.B.const_i64(0));
   }
 }
@@ -6960,7 +7172,7 @@ void impl_lower_unit(LoweringContext& C,
           C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
         } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
           if (C.symToGlobal.count(sym)) continue;
-          C.symToGlobal[sym] = ensure_external_global(C, extName, global_storage_type(C, sym->declaredType));
+          C.symToGlobal[sym] = ensure_external_global(C, extName, inline_storage_type(C, sym->declaredType));
         }
       }
     }
@@ -6980,33 +7192,12 @@ void impl_lower_unit(LoweringContext& C,
   // below — the cross-unit ARC lifecycle (5-11c String unit vars). Its BIR type is
   // the i8* pointer type, so `arc_release(load i8*)` verifies (mirrors the string
   // scope-release path; POD value globals never enter this list).
-  std::vector<std::pair<Global*, Type*>> arcGlobals;
+  std::vector<std::pair<Global*, const ::bucle::sem::Type*>> arcGlobals;
   auto lower_unit_level_vars = [&](const ::bucle::ast::BaseASTNode* sectionNode, bool exported) {
     if (!sectionNode) return;
     const ::bucle::ast::BaseASTNode* declHead = nullptr;
     sectionNode->getField("DECLARATIONS", declHead);
-    for (const auto* block : collect_sequence_items(declHead)) {
-      if (!block || !node_type_is(*block, "VarDeclarationBlockASTNode")) continue;
-      const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
-      block->getField("VARIABLES", itemsHead);
-      for (const auto* item : collect_sequence_items(itemsHead)) {
-        if (!item || !node_type_is(*item, "VarDeclarationItemASTNode")) continue;
-        const ::bucle::ast::BaseASTNode* identsHead = nullptr;
-        item->getField("IDENTIFIERS", identsHead);
-        for (const auto* ident : collect_sequence_items(identsHead)) {
-          const auto* sym = resolved_symbol(C, ident);
-          if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
-          if (C.symToGlobal.count(sym)) continue;
-          const std::string gName = ::bucle::sem::canonicalize_name(
-              sym->name, C.identifiersCaseSensitive());
-          Global& g = C.B.createGlobal(gName, global_storage_type(C, sym->declaredType), /*isConst=*/false);
-          C.symToGlobal[sym] = &g;
-          if (exported) C.M.exportedGlobals.insert(gName);
-          if (is_arc_pointer_global(sym->declaredType))
-            arcGlobals.push_back({&g, bir_type_inline(C, sym->declaredType)});
-        }
-      }
-    }
+    materialize_level_var_globals(C, declHead, exported, arcGlobals);
   };
   lower_unit_level_vars(child_field(node, "INTERFACE"), /*exported=*/true);
   lower_unit_level_vars(child_field(node, implField), /*exported=*/false);
@@ -7087,10 +7278,8 @@ void impl_lower_unit(LoweringContext& C,
   // Release each ARC-owning unit-var global once — the finalization epilogue.
   // arc_release is null-safe, so a var never assigned (still null) is a no-op.
   auto emit_arc_global_releases = [&]() {
-    for (const auto& ag : arcGlobals) {
-      ValueId ptr = C.B.global_addr(ag.first->name, C.B.typePtr(ag.second));
-      C.B.arc_release(C.B.load_ty(ag.second, ptr));
-    }
+    for (const auto& ag : arcGlobals)
+      emit_arc_global_release(C, ag.first, ag.second);
   };
 
   const auto* initNode  = child_field(node, initField);
@@ -7132,14 +7321,14 @@ void impl_lower_routine_decl(LoweringContext& C,
     const auto* retNode = child_field(node, returnTypeField);
     retSemTy = resolved_type(C, retNode);
   }
-  const bool fixedRet = retSemTy &&
-      retSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+  const bool fixedRet = returns_through_hidden_dest(retSemTy);
   Type* semanticRetBirTy = isFunction ? bir_type(C, retSemTy) : C.B.typeVoid();
   Type* retBirTy = fixedRet ? C.B.typeVoid() : semanticRetBirTy;
 
   const auto* paramsNode = child_field(node, parametersField);
   std::vector<Type*> paramTypes;
-  if (fixedRet) paramTypes.push_back(C.B.typePtr(semanticRetBirTy));
+  if (fixedRet)
+    paramTypes.push_back(C.B.typePtr(inline_storage_type(C, retSemTy)));
   if (paramsNode) {
     const ::bucle::ast::BaseASTNode* paramsSeqHead = nullptr;
     paramsNode->getField("PARAMETERS", paramsSeqHead);
@@ -7150,10 +7339,12 @@ void impl_lower_routine_decl(LoweringContext& C,
         const auto* s = resolved_symbol(C, ident);
         const bool byRef = s && (s->paramMode == ::bucle::sem::ParamMode::Reference ||
                                   s->paramMode == ::bucle::sem::ParamMode::Out);
-        Type* elemTy = bir_type(C, s ? s->declaredType : nullptr);
-        const bool fixedParam = s && s->declaredType &&
-            s->declaredType->kind == ::bucle::sem::TypeKind::FixedString;
-        paramTypes.push_back((byRef || fixedParam) ? C.B.typePtr(elemTy) : elemTy);
+        const bool byAddress =
+            param_passed_by_address(s ? s->declaredType : nullptr);
+        Type* elemTy = byAddress
+            ? inline_storage_type(C, s->declaredType)
+            : bir_type(C, s ? s->declaredType : nullptr);
+        paramTypes.push_back((byRef || byAddress) ? C.B.typePtr(elemTy) : elemTy);
       }
     }
   }

@@ -9,6 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@tablevalue = local_unnamed_addr global [6 x i64] zeroinitializer
+@rowindex = local_unnamed_addr global i64 0
+@columnindex = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -50,19 +53,43 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 0)
-  %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
-  %putchar.i.1 = tail call i32 @putchar(i32 10)
-  %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 2)
-  %putchar.i.124 = tail call i32 @putchar(i32 10)
-  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 3)
-  %putchar.i.1.1 = tail call i32 @putchar(i32 10)
-  %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 4)
-  %putchar.i.2 = tail call i32 @putchar(i32 10)
-  %11 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 5)
-  %putchar.i.1.2 = tail call i32 @putchar(i32 10)
+  store i64 0, ptr @tablevalue, align 16
+  store i64 1, ptr getelementptr inbounds nuw (i8, ptr @tablevalue, i64 8), align 8
+  store i64 2, ptr getelementptr inbounds nuw (i8, ptr @tablevalue, i64 16), align 16
+  store i64 3, ptr getelementptr inbounds nuw (i8, ptr @tablevalue, i64 24), align 8
+  store i64 4, ptr getelementptr inbounds nuw (i8, ptr @tablevalue, i64 32), align 16
+  store i64 5, ptr getelementptr inbounds nuw (i8, ptr @tablevalue, i64 40), align 8
+  store i64 0, ptr @rowindex, align 8
+  br label %for.header12.preheader
+
+for.header12.preheader:                           ; preds = %pascal_strings_init.exit, %for.exit15
+  store i64 0, ptr @columnindex, align 8
+  br label %for.body13
+
+for.exit11:                                       ; preds = %for.exit15
   ret i32 0
+
+for.body13:                                       ; preds = %for.header12.preheader, %for.body13
+  %storemerge38 = phi i64 [ 0, %for.header12.preheader ], [ %12, %for.body13 ]
+  %6 = load i64, ptr @rowindex, align 8
+  %.idx = shl i64 %6, 4
+  %7 = getelementptr inbounds i8, ptr @tablevalue, i64 %.idx
+  %8 = getelementptr inbounds i64, ptr %7, i64 %storemerge38
+  %9 = load i64, ptr %8, align 8
+  %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %9)
+  %putchar.i = tail call i32 @putchar(i32 10)
+  %11 = load i64, ptr @columnindex, align 8
+  %12 = add i64 %11, 1
+  store i64 %12, ptr @columnindex, align 8
+  %13 = icmp slt i64 %12, 2
+  br i1 %13, label %for.body13, label %for.exit15
+
+for.exit15:                                       ; preds = %for.body13
+  %14 = load i64, ptr @rowindex, align 8
+  %15 = add i64 %14, 1
+  store i64 %15, ptr @rowindex, align 8
+  %16 = icmp slt i64 %15, 3
+  br i1 %16, label %for.header12.preheader, label %for.exit11
 }
 
 ; Function Attrs: nofree nounwind

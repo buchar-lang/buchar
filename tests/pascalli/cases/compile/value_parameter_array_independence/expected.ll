@@ -9,6 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@original = local_unnamed_addr global [3 x i64] zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -50,17 +51,27 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 undef)
+  store i64 10, ptr @original, align 16
+  store i64 20, ptr getelementptr inbounds nuw (i8, ptr @original, i64 8), align 8
+  store i64 30, ptr getelementptr inbounds nuw (i8, ptr @original, i64 16), align 16
+  %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 30)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 60)
+  %7 = load i64, ptr @original, align 16
+  %8 = load i64, ptr getelementptr inbounds nuw (i8, ptr @original, i64 8), align 8
+  %9 = add i64 %8, %7
+  %10 = load i64, ptr getelementptr inbounds nuw (i8, ptr @original, i64 16), align 16
+  %11 = add i64 %9, %10
+  %12 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %11)
   %putchar.i1 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 
-; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define i64 @wipe(i64 %0) local_unnamed_addr #1 {
+; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read)
+define i64 @wipe(ptr readonly captures(none) %0) local_unnamed_addr #1 {
 entry:
-  ret i64 poison
+  %.sroa.5.0..sroa_idx = getelementptr inbounds nuw i8, ptr %0, i64 16
+  %.sroa.5.0.copyload = load i64, ptr %.sroa.5.0..sroa_idx, align 1
+  ret i64 %.sroa.5.0.copyload
 }
 
 ; Function Attrs: nofree nounwind
@@ -274,7 +285,7 @@ declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #0
 declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #0
 
 attributes #0 = { nofree nounwind }
-attributes #1 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) }
+attributes #1 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) }
 attributes #2 = { mustprogress nounwind willreturn memory(readwrite, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #3 = { mustprogress nounwind willreturn allockind("free") memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #4 = { nofree nounwind uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }

@@ -9,6 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@first = local_unnamed_addr global i64 0
+@second = local_unnamed_addr global i64 0
+@mutablevalue = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -52,28 +55,38 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
+  store i64 65, ptr @first, align 8
   %putchar.i = tail call i32 @putchar(i32 65)
+  %putchar.i1 = tail call i32 @putchar(i32 10)
+  %6 = load i64, ptr @first, align 8
+  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %6)
+  %putchar.i2 = tail call i32 @putchar(i32 10)
+  %putchar.i3 = tail call i32 @putchar(i32 66)
+  %putchar.i4 = tail call i32 @putchar(i32 10)
+  store i64 98, ptr @second, align 8
+  %putchar.i5 = tail call i32 @putchar(i32 98)
   %putchar.i6 = tail call i32 @putchar(i32 10)
-  %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 65)
+  %8 = load i64, ptr @first, align 8
+  %9 = icmp eq i64 %8, 65
+  %10 = select i1 %9, ptr @.str.true, ptr @.str.false
+  %11 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %10)
   %putchar.i7 = tail call i32 @putchar(i32 10)
-  %putchar.i8 = tail call i32 @putchar(i32 66)
+  %12 = load i64, ptr @first, align 8
+  %.not = icmp eq i64 %12, 66
+  %13 = select i1 %.not, ptr @.str.false, ptr @.str.true
+  %14 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %13)
+  %putchar.i8 = tail call i32 @putchar(i32 10)
+  %15 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
   %putchar.i9 = tail call i32 @putchar(i32 10)
-  %putchar.i10 = tail call i32 @putchar(i32 98)
-  %putchar.i11 = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
+  %16 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
+  %putchar.i10 = tail call i32 @putchar(i32 10)
+  %putchar.i11 = tail call i32 @putchar(i32 98)
   %putchar.i12 = tail call i32 @putchar(i32 10)
-  %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
-  %putchar.i13 = tail call i32 @putchar(i32 10)
-  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
+  %putchar.i13 = tail call i32 @putchar(i32 97)
   %putchar.i14 = tail call i32 @putchar(i32 10)
-  %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
-  %putchar.i15 = tail call i32 @putchar(i32 10)
-  %putchar.i16 = tail call i32 @putchar(i32 98)
-  %putchar.i17 = tail call i32 @putchar(i32 10)
-  %putchar.i18 = tail call i32 @putchar(i32 97)
-  %putchar.i19 = tail call i32 @putchar(i32 10)
-  %putchar.i20 = tail call i32 @putchar(i32 110)
-  %putchar.i21 = tail call i32 @putchar(i32 10)
+  store i64 110, ptr @mutablevalue, align 8
+  %putchar.i15 = tail call i32 @putchar(i32 110)
+  %putchar.i16 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 

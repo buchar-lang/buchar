@@ -2,39 +2,38 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = const.i64 12
-      %2 = alloca.ptr(%1)
-      %3 = const.i64 42
+      %1 = op.ptr()
+      %2 = const.i64 42
+      %3 = const.i64 2
       %4 = const.i64 2
-      %5 = const.i64 2
-      %6 = const.i64 1
-      %7 = sub.i64 %5, %6
-      %8 = const.i64 4
-      %9 = mul.i64 %7, %8
-      %10 = gep.ptr(%2, %9)
+      %5 = const.i64 1
+      %6 = sub.i64 %4, %5
+      %7 = const.i64 4
+      %8 = mul.i64 %6, %7
+      %9 = gep.ptr(%1, %8)
+      %10 = const.i64 3
       %11 = const.i64 3
-      %12 = const.i64 3
-      %13 = const.i64 1
-      %14 = sub.i64 %12, %13
-      %15 = gep.ptr(%10, %14)
-      store.i64(%15, %3)
+      %12 = const.i64 1
+      %13 = sub.i64 %11, %12
+      %14 = gep.ptr(%9, %13)
+      store.i64(%14, %2)
+      %15 = const.i64 2
       %16 = const.i64 2
-      %17 = const.i64 2
-      %18 = const.i64 1
-      %19 = sub.i64 %17, %18
-      %20 = const.i64 4
-      %21 = mul.i64 %19, %20
-      %22 = gep.ptr(%2, %21)
+      %17 = const.i64 1
+      %18 = sub.i64 %16, %17
+      %19 = const.i64 4
+      %20 = mul.i64 %18, %19
+      %21 = gep.ptr(%1, %20)
+      %22 = const.i64 3
       %23 = const.i64 3
-      %24 = const.i64 3
-      %25 = const.i64 1
-      %26 = sub.i64 %24, %25
-      %27 = gep.ptr(%22, %26)
-      %28 = load.i64(%27)
-      call void @write_i64(%28)
+      %24 = const.i64 1
+      %25 = sub.i64 %23, %24
+      %26 = gep.ptr(%21, %25)
+      %27 = load.i64(%26)
+      call void @write_i64(%27)
       call void @write_newline()
-      %29 = const.i64 0
-      ret.i32 %29
+      %28 = const.i64 0
+      ret.i32 %28
   }
   func pascal_strings_init(): void {
   }

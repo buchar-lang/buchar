@@ -2,21 +2,20 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %3 = const.cstr "hello"
-      %4 = const.i64 5
-      %5 = call ptr @pascal_string_from_literal(%3, %4)
-      %6 = arc.retain.ptr(%5)
+      %1 = op.ptr()
+      %2 = const.cstr "hello"
+      %3 = const.i64 5
+      %4 = call ptr @pascal_string_from_literal(%2, %3)
+      %5 = arc.retain.ptr(%4)
+      %6 = load.ptr(%1)
+      arc.release(%6)
+      store.ptr(%1, %5)
+      arc.release(%4)
       %7 = load.ptr(%1)
-      arc.release(%7)
-      store.ptr(%1, %6)
-      arc.release(%5)
-      %8 = load.ptr(%1)
-      call void @write_cstr(%8)
+      call void @write_cstr(%7)
       call void @write_newline()
-      %9 = load.ptr(%1)
+      %8 = op.ptr()
+      %9 = load.ptr(%8)
       arc.release(%9)
       %10 = const.i64 0
       ret.i32 %10

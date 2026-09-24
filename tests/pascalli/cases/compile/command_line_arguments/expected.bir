@@ -2,105 +2,104 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = alloca.ptr()
-      %3 = alloca.ptr()
-      %4 = ptr.null.ptr()
-      store.ptr(%3, %4)
-      %5 = call i64 @bucle_args_count()
-      call void @write_i64(%5)
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = call i64 @bucle_args_count()
+      call void @write_i64(%4)
       call void @write_newline()
-      %6 = const.i64 1
-      %7 = call ptr @bucle_args_get(%6)
-      call void @write_cstr(%7)
+      %5 = const.i64 1
+      %6 = call ptr @bucle_args_get(%5)
+      call void @write_cstr(%6)
       call void @write_newline()
-      arc.release(%7)
-      %8 = const.i64 2
-      %9 = call ptr @bucle_args_get(%8)
-      call void @write_cstr(%9)
+      arc.release(%6)
+      %7 = const.i64 2
+      %8 = call ptr @bucle_args_get(%7)
+      call void @write_cstr(%8)
       call void @write_newline()
-      arc.release(%9)
-      %10 = const.i64 3
-      %11 = call ptr @bucle_args_get(%10)
-      %12 = call i64 @pascal_string_length(%11)
-      call void @write_i64(%12)
+      arc.release(%8)
+      %9 = const.i64 3
+      %10 = call ptr @bucle_args_get(%9)
+      %11 = call i64 @pascal_string_length(%10)
+      call void @write_i64(%11)
       call void @write_newline()
-      arc.release(%11)
-      %13 = const.i64 4
-      %14 = call ptr @bucle_args_get(%13)
-      call void @write_cstr(%14)
+      arc.release(%10)
+      %12 = const.i64 4
+      %13 = call ptr @bucle_args_get(%12)
+      call void @write_cstr(%13)
       call void @write_newline()
-      arc.release(%14)
-      %15 = const.i64 5
-      %16 = call ptr @bucle_args_get(%15)
-      call void @write_cstr(%16)
+      arc.release(%13)
+      %14 = const.i64 5
+      %15 = call ptr @bucle_args_get(%14)
+      call void @write_cstr(%15)
       call void @write_newline()
-      arc.release(%16)
-      %17 = const.i64 6
-      %18 = call ptr @bucle_args_get(%17)
-      %19 = call i64 @pascal_string_length(%18)
-      call void @write_i64(%19)
+      arc.release(%15)
+      %16 = const.i64 6
+      %17 = call ptr @bucle_args_get(%16)
+      %18 = call i64 @pascal_string_length(%17)
+      call void @write_i64(%18)
       call void @write_newline()
-      arc.release(%18)
-      %20 = const.i64 7
-      %21 = call ptr @bucle_args_get(%20)
-      call void @write_cstr(%21)
+      arc.release(%17)
+      %19 = const.i64 7
+      %20 = call ptr @bucle_args_get(%19)
+      call void @write_cstr(%20)
       call void @write_newline()
-      arc.release(%21)
-      %22 = const.i64 0
-      %23 = call ptr @bucle_args_get(%22)
-      %24 = call i64 @pascal_string_length(%23)
-      %25 = const.i64 0
-      %26 = icmp.sgt.i1 %24, %25
-      call void @write_bool(%26)
+      arc.release(%20)
+      %21 = const.i64 0
+      %22 = call ptr @bucle_args_get(%21)
+      %23 = call i64 @pascal_string_length(%22)
+      %24 = const.i64 0
+      %25 = icmp.sgt.i1 %23, %24
+      call void @write_bool(%25)
       call void @write_newline()
-      arc.release(%23)
-      %27 = const.i64 8
-      %28 = call ptr @bucle_args_get(%27)
-      %29 = call i64 @pascal_string_length(%28)
-      call void @write_i64(%29)
+      arc.release(%22)
+      %26 = const.i64 8
+      %27 = call ptr @bucle_args_get(%26)
+      %28 = call i64 @pascal_string_length(%27)
+      call void @write_i64(%28)
       call void @write_newline()
-      arc.release(%28)
-      %30 = const.i64 1
-      %31 = call ptr @bucle_args_get(%30)
-      %32 = arc.retain.ptr(%31)
+      arc.release(%27)
+      %29 = const.i64 1
+      %30 = call ptr @bucle_args_get(%29)
+      %31 = arc.retain.ptr(%30)
+      %32 = load.ptr(%3)
+      arc.release(%32)
+      store.ptr(%3, %31)
+      arc.release(%30)
       %33 = load.ptr(%3)
-      arc.release(%33)
-      store.ptr(%3, %32)
-      arc.release(%31)
-      %34 = load.ptr(%3)
-      call void @write_cstr(%34)
+      call void @write_cstr(%33)
       call void @write_newline()
-      %35 = const.i64 0
-      store.i64(%2, %35)
-      %36 = const.i64 1
-      store.i64(%1, %36)
+      %34 = const.i64 0
+      store.i64(%2, %34)
+      %35 = const.i64 1
+      store.i64(%1, %35)
       br for.header0
     for.header0:
-      %37 = call i64 @bucle_args_count()
-      %38 = load.i64(%1)
-      %39 = icmp.sle.i1 %38, %37
-      condbr %39, for.body1, for.exit3
+      %36 = call i64 @bucle_args_count()
+      %37 = load.i64(%1)
+      %38 = icmp.sle.i1 %37, %36
+      condbr %38, for.body1, for.exit3
     for.body1:
-      %40 = load.i64(%2)
-      %41 = load.i64(%1)
-      %42 = call ptr @bucle_args_get(%41)
-      %43 = call i64 @pascal_string_length(%42)
-      %44 = add.i64 %40, %43
-      store.i64(%2, %44)
-      arc.release(%42)
+      %39 = load.i64(%2)
+      %40 = load.i64(%1)
+      %41 = call ptr @bucle_args_get(%40)
+      %42 = call i64 @pascal_string_length(%41)
+      %43 = add.i64 %39, %42
+      store.i64(%2, %43)
+      arc.release(%41)
       br for.step2
     for.step2:
-      %45 = load.i64(%1)
-      %46 = const.i64 1
-      %47 = add.i64 %45, %46
-      store.i64(%1, %47)
+      %44 = load.i64(%1)
+      %45 = const.i64 1
+      %46 = add.i64 %44, %45
+      store.i64(%1, %46)
       br for.header0
     for.exit3:
-      %48 = load.i64(%2)
-      call void @write_i64(%48)
+      %47 = load.i64(%2)
+      call void @write_i64(%47)
       call void @write_newline()
-      %49 = load.ptr(%3)
+      %48 = op.ptr()
+      %49 = load.ptr(%48)
       arc.release(%49)
       %50 = const.i64 0
       ret.i32 %50

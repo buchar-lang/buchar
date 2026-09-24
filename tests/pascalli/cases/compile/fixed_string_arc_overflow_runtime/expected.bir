@@ -2,33 +2,24 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %3 = alloca.ptr()
-      %4 = gep.struct.struct fixed_string[3](%3)
-      %5 = const.i64 0
-      store.i32(%4, %5)
-      %6 = gep.struct.struct fixed_string[3](%3)
-      %7 = const.i64 0
-      %8 = gep.array.array %6, %7
-      %9 = const.i64 0
-      store.i8(%8, %9)
-      %10 = const.cstr "overflow"
-      %11 = const.i64 8
-      %12 = call ptr @pascal_string_from_literal(%10, %11)
-      %13 = arc.retain.ptr(%12)
-      %14 = load.ptr(%1)
-      arc.release(%14)
-      store.ptr(%1, %13)
-      arc.release(%12)
-      %15 = load.ptr(%1)
-      %16 = const.i64 3
-      call void @bucle_fixed_string_from_arc(%3, %16, %15)
-      %17 = load.ptr(%1)
-      arc.release(%17)
-      %18 = const.i64 0
-      ret.i32 %18
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.cstr "overflow"
+      %4 = const.i64 8
+      %5 = call ptr @pascal_string_from_literal(%3, %4)
+      %6 = arc.retain.ptr(%5)
+      %7 = load.ptr(%1)
+      arc.release(%7)
+      store.ptr(%1, %6)
+      arc.release(%5)
+      %8 = load.ptr(%1)
+      %9 = const.i64 3
+      call void @bucle_fixed_string_from_arc(%2, %9, %8)
+      %10 = op.ptr()
+      %11 = load.ptr(%10)
+      arc.release(%11)
+      %12 = const.i64 0
+      ret.i32 %12
   }
   func pascal_strings_init(): void {
   }

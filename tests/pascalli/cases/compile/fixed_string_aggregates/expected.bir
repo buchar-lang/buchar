@@ -2,61 +2,60 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = const.i64 2
-      %2 = alloca.ptr(%1)
-      %3 = alloca.ptr()
-      %4 = const.cstr "first"
-      %5 = const.i64 5
-      %6 = call ptr @pascal_string_from_literal(%4, %5)
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.cstr "first"
+      %4 = const.i64 5
+      %5 = call ptr @pascal_string_from_literal(%3, %4)
+      %6 = const.i64 1
       %7 = const.i64 1
       %8 = const.i64 1
-      %9 = const.i64 1
-      %10 = sub.i64 %8, %9
-      %11 = gep.ptr(%2, %10)
-      %12 = const.i64 10
-      %13 = const.cstr "first"
-      %14 = const.i64 5
-      call void @bucle_fixed_string_init_literal(%11, %12, %13, %14)
-      arc.release(%6)
+      %9 = sub.i64 %7, %8
+      %10 = gep.ptr(%1, %9)
+      %11 = const.i64 10
+      %12 = const.cstr "first"
+      %13 = const.i64 5
+      call void @bucle_fixed_string_init_literal(%10, %11, %12, %13)
+      arc.release(%5)
+      %14 = const.i64 1
       %15 = const.i64 1
       %16 = const.i64 1
-      %17 = const.i64 1
-      %18 = sub.i64 %16, %17
-      %19 = gep.ptr(%2, %18)
+      %17 = sub.i64 %15, %16
+      %18 = gep.ptr(%1, %17)
+      %19 = const.i64 2
       %20 = const.i64 2
-      %21 = const.i64 2
-      %22 = const.i64 1
-      %23 = sub.i64 %21, %22
-      %24 = gep.ptr(%2, %23)
-      %25 = const.i64 10
-      call void @bucle_fixed_string_copy(%24, %25, %19)
+      %21 = const.i64 1
+      %22 = sub.i64 %20, %21
+      %23 = gep.ptr(%1, %22)
+      %24 = const.i64 10
+      call void @bucle_fixed_string_copy(%23, %24, %18)
+      %25 = const.i64 2
       %26 = const.i64 2
-      %27 = const.i64 2
-      %28 = const.i64 1
-      %29 = sub.i64 %27, %28
-      %30 = gep.ptr(%2, %29)
-      %31 = gep.struct.struct record(%3)
-      %32 = const.i64 10
-      call void @bucle_fixed_string_copy(%31, %32, %30)
+      %27 = const.i64 1
+      %28 = sub.i64 %26, %27
+      %29 = gep.ptr(%1, %28)
+      %30 = gep.struct.struct record(%2)
+      %31 = const.i64 10
+      call void @bucle_fixed_string_copy(%30, %31, %29)
+      %32 = const.i64 1
       %33 = const.i64 1
       %34 = const.i64 1
-      %35 = const.i64 1
-      %36 = sub.i64 %34, %35
-      %37 = gep.ptr(%2, %36)
-      call void @bucle_fixed_string_print(%37)
+      %35 = sub.i64 %33, %34
+      %36 = gep.ptr(%1, %35)
+      call void @bucle_fixed_string_print(%36)
       call void @write_newline()
+      %37 = const.i64 2
       %38 = const.i64 2
-      %39 = const.i64 2
-      %40 = const.i64 1
-      %41 = sub.i64 %39, %40
-      %42 = gep.ptr(%2, %41)
+      %39 = const.i64 1
+      %40 = sub.i64 %38, %39
+      %41 = gep.ptr(%1, %40)
+      call void @bucle_fixed_string_print(%41)
+      call void @write_newline()
+      %42 = gep.struct.struct record(%2)
       call void @bucle_fixed_string_print(%42)
       call void @write_newline()
-      %43 = gep.struct.struct record(%3)
-      call void @bucle_fixed_string_print(%43)
-      call void @write_newline()
-      %44 = const.i64 0
-      ret.i32 %44
+      %43 = const.i64 0
+      ret.i32 %43
   }
   func pascal_strings_init(): void {
   }

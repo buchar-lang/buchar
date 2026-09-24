@@ -9,6 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@truevalue = local_unnamed_addr global i1 false
+@falsevalue = local_unnamed_addr global i1 false
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -52,10 +54,14 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
+  store i1 true, ptr @truevalue, align 1
+  store i1 false, ptr @falsevalue, align 1
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.false)
-  %putchar.i2 = tail call i32 @putchar(i32 10)
+  %7 = load i1, ptr @falsevalue, align 1
+  %8 = select i1 %7, ptr @.str.true, ptr @.str.false
+  %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %8)
+  %putchar.i1 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 

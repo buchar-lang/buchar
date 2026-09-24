@@ -9,6 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
+@value = global { i32, [13 x i8] } zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -57,26 +58,23 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  %6 = alloca { i32, [13 x i8] }, align 8
-  %7 = getelementptr inbounds nuw i8, ptr %6, i64 4
-  store i8 0, ptr %7, align 4
-  %8 = tail call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.str, ptr nonnull @_read_line_buf)
-  %9 = tail call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.skip.nl)
-  %10 = tail call i64 @strlen(ptr noundef nonnull dereferenceable(1) @_read_line_buf)
-  %11 = icmp sgt i64 %10, 12
-  br i1 %11, label %12, label %bucle_fixed_string_init_literal.exit
+  %6 = tail call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.str, ptr nonnull @_read_line_buf)
+  %7 = tail call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.skip.nl)
+  %8 = tail call i64 @strlen(ptr noundef nonnull dereferenceable(1) @_read_line_buf)
+  %9 = icmp sgt i64 %8, 12
+  br i1 %9, label %10, label %bucle_fixed_string_init_literal.exit
 
-12:                                               ; preds = %pascal_strings_init.exit
-  tail call fastcc void @bucle_fixed_string_capacity_error(i64 noundef %10, i64 noundef 12)
+10:                                               ; preds = %pascal_strings_init.exit
+  tail call fastcc void @bucle_fixed_string_capacity_error(i64 noundef %8, i64 noundef 12)
   unreachable
 
 bucle_fixed_string_init_literal.exit:             ; preds = %pascal_strings_init.exit
-  %13 = add nsw i64 %10, 1
-  call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 4 %7, ptr nonnull align 1 @_read_line_buf, i64 %13, i1 false)
-  %14 = trunc i64 %10 to i32
-  store i32 %14, ptr %6, align 8, !tbaa !7
-  %15 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.16, ptr noundef nonnull %7) #16
-  %putchar.i = call i32 @putchar(i32 10)
+  %11 = add nsw i64 %8, 1
+  tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 4 getelementptr inbounds nuw (i8, ptr @value, i64 4), ptr nonnull align 1 @_read_line_buf, i64 %11, i1 false)
+  %12 = trunc i64 %8 to i32
+  store i32 %12, ptr @value, align 16, !tbaa !7
+  %13 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.16, ptr noundef nonnull getelementptr inbounds nuw (i8, ptr @value, i64 4)) #16
+  %putchar.i = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 

@@ -2,18 +2,17 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %1 = alloca.ptr()
-      %2 = ptr.null.ptr()
-      store.ptr(%1, %2)
-      %17 = call ptr @outer()
-      %18 = arc.retain.ptr(%17)
+      %1 = op.ptr()
+      %16 = call ptr @outer()
+      %17 = arc.retain.ptr(%16)
+      %18 = load.ptr(%1)
+      arc.release(%18)
+      store.ptr(%1, %17)
       %19 = load.ptr(%1)
-      arc.release(%19)
-      store.ptr(%1, %18)
-      %20 = load.ptr(%1)
-      call void @write_cstr(%20)
+      call void @write_cstr(%19)
       call void @write_newline()
-      %21 = load.ptr(%1)
+      %20 = op.ptr()
+      %21 = load.ptr(%20)
       arc.release(%21)
       %22 = const.i64 0
       ret.i32 %22
@@ -22,32 +21,32 @@ module bucle-module {
   }
   func inner(): ptr {
     entry:
-      %3 = alloca.ptr()
-      %4 = ptr.null.ptr()
-      store.ptr(%3, %4)
-      %5 = const.cstr "inner result"
-      %6 = const.i64 12
-      %7 = call ptr @pascal_string_from_literal(%5, %6)
-      %8 = arc.retain.ptr(%7)
-      %9 = load.ptr(%3)
-      arc.release(%9)
-      store.ptr(%3, %8)
-      arc.release(%7)
-      %10 = load.ptr(%3)
-      ret.ptr %10
+      %2 = alloca.ptr()
+      %3 = ptr.null.ptr()
+      store.ptr(%2, %3)
+      %4 = const.cstr "inner result"
+      %5 = const.i64 12
+      %6 = call ptr @pascal_string_from_literal(%4, %5)
+      %7 = arc.retain.ptr(%6)
+      %8 = load.ptr(%2)
+      arc.release(%8)
+      store.ptr(%2, %7)
+      arc.release(%6)
+      %9 = load.ptr(%2)
+      ret.ptr %9
   }
   func outer(): ptr {
     entry:
-      %11 = alloca.ptr()
-      %12 = ptr.null.ptr()
-      store.ptr(%11, %12)
-      %13 = call ptr @inner()
-      %14 = arc.retain.ptr(%13)
-      %15 = load.ptr(%11)
-      arc.release(%15)
-      store.ptr(%11, %14)
-      %16 = load.ptr(%11)
-      ret.ptr %16
+      %10 = alloca.ptr()
+      %11 = ptr.null.ptr()
+      store.ptr(%10, %11)
+      %12 = call ptr @inner()
+      %13 = arc.retain.ptr(%12)
+      %14 = load.ptr(%10)
+      arc.release(%14)
+      store.ptr(%10, %13)
+      %15 = load.ptr(%10)
+      ret.ptr %15
   }
   func pascal_string_from_literal(): ptr {
   }
