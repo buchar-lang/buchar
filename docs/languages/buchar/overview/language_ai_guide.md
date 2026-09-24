@@ -3473,6 +3473,103 @@ let c := plain.close();
 - A `string[N]` reads back only if the field fits in `N` bytes; a longer field
   is `io_format` and is never cut short.
 
+## Listening on a socket
+
+A program can accept connections on the loopback interface, `127.0.0.1`. It
+cannot make one: there is no dialling out, no name lookup, no encryption and no
+other interface.
+
+### Opening a listener
+
+```buchar
+var l: listener = listen(0, 8);         # 0 asks for a free port
+print(l.status == net_ok);              # true
+print(l.port > 0);                      # true - the port it was given
+let done := l.close();                  # net_ok
+```
+
+- `listen(port, backlog)` answers a `listener`. A `port` of 0 asks for a free
+  one and `l.port` reports which; a `backlog` of 0 or less asks for the
+  platform's default.
+- A failed listen answers a listener whose `status` says why, so nothing stops.
+- `l.open` is `true` while it holds a socket. `l.close()` answers a
+  `net_status`; closing twice answers `net_closed` and is not a failure.
+
+### Nothing waits
+
+```buchar
+var l: listener = listen(0, 8);
+var c: connection = l.accept();         # answers at once, waiting for nobody
+
+while c.status == net_would_block:      # nothing there yet - ask again later
+    c = l.accept();
+::
+
+var buf: dynarray[uint8, 4096];
+var n: int = c.receive(ref buf);        # how many bytes arrived, 0 for none
+while c.status == net_would_block:      # still open, still nothing
+    n = c.receive(ref buf);
+::
+print(c.status == net_closed);          # true once the peer has finished
+```
+
+- `l.accept()` answers a `connection` immediately, whether or not one arrived.
+  `net_would_block` means none had, and is the ordinary answer - a program
+  calls `accept` again next time round its own loop and computes in between.
+- `c.receive(ref buffer)` fills a `dynarray[uint8, n]` up to its declared size
+  and answers how many bytes arrived.
+- Zero bytes means one of two things and `c.status` is what tells them apart:
+  `net_would_block` is *nothing yet, ask again*, and `net_closed` is *the peer
+  has finished, there will be no more*. Treating them alike either spins
+  forever or hangs up on a live connection.
+
+### Sending, and sending again
+
+```buchar
+var l: listener = listen(0, 8);
+var c: connection = l.accept();
+
+var reply: string = "HTTP/1.1 200 OK";
+var sent: int = 0;
+while sent < reply.len:                 # a transfer moves what it can
+    sent += c.sendtext(reply, sent);    # so the offset is the caller's
+::
+
+let half := c.shutdown();               # says "that is all", keeps reading
+let gone := c.close();                  # net_ok
+```
+
+- `c.send(buffer, offset, length)` and `c.sendtext(text, offset)` answer how
+  many bytes left, which may be fewer than asked for. That is success: the
+  caller adds the answer to its offset and calls again until nothing is left.
+- `c.receivetext(capacity)` answers a `string` of what arrived, empty when
+  nothing did.
+- `c.shutdown()` says *that is the whole answer* without hanging up, so a peer
+  knows the reply is complete and the program can still read what it is sent.
+- `c.close()` ends it. A handle left to go out of scope closes itself.
+
+### A listener and a connection are different types
+
+```buchar
+let n := l.receive(ref buf);            # error: 'receive' is a connection's
+```
+```buchar
+let a := c.accept();                    # error: 'accept' is a listener's
+```
+```buchar
+c.close();                              # error: the net_status must be used
+```
+
+- Only a `listener` accepts; only a `connection` transfers. Both carry
+  `status`, `open`, `oserror`, `statustext`, `close()`, `clearstatus()` and
+  `setblocking(flag)`.
+- `net_ok`, `net_invalid`, `net_would_block`, `net_closed`, `net_in_use`,
+  `net_refused`, `net_unavailable`, `net_platform`. `c.statustext` words the
+  current one and `c.oserror` carries the operating system's own number.
+- A `net_status` a statement throws away is an error, as an `io_status` is.
+  The byte counts are not: `receive` and `send` answer a number, and the
+  failure they might hide is on `status`, which the loop reads anyway.
+
 ## Plotting computed data
 
 `import io.plot.listplot;` draws data a program already holds and writes it as

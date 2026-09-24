@@ -185,6 +185,7 @@
       "loadtxt": "LoadTxt",
       "textwriter": "TextWriter",
       "textreader": "TextReader",
+      "listen": "NetListen",
       "now": "MonotonicSeconds",
       "cycles": "CycleCount",
       "unix_ms": "UnixMilliseconds",
@@ -1092,6 +1093,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_declare_io_names"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_net_names"
               }
             },
             {
@@ -3525,6 +3532,12 @@
               "args": {
                 "fn": "hook_buchar_io_call_type"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_net_call_type"
+              }
             }
           ]
         },
@@ -3678,6 +3691,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_io_member_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_net_member_type"
               }
             },
             {

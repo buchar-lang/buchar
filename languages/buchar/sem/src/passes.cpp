@@ -213,6 +213,7 @@ static bool buchar_collect_decls_process(
   // rule: declare_io_names
   if (nmatch(node, "ProgramASTNode")) {
       hook_buchar_declare_io_names(_s);
+      hook_buchar_declare_net_names(_s);
       hook_buchar_declare_direct_names(_s);
   }
   // rule: declare_let_value
@@ -723,6 +724,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_validate_argument_builtin(_s);
       hook_buchar_validate_complex_builtin(_s);
       hook_buchar_io_call_type(_s);
+      hook_buchar_net_call_type(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {
@@ -751,6 +753,7 @@ static bool buchar_resolve_types_process(
   // rule: member_expr_type
   if (nmatch(node, "MemberExprASTNode")) {
       hook_buchar_io_member_type(_s);
+      hook_buchar_net_member_type(_s);
       hook_buchar_resolve_member_expr_type(_s);
   }
   // rule: subscript_type

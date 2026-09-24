@@ -1,0 +1,11 @@
+true
+true
+true
+0
+true
+nothing is ready yet
+false
+true
+false
+true
+true

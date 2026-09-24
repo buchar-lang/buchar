@@ -1,0 +1,49 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1113_socket_transfers_on_dead_handle\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: every transfer on a handle that holds no socket, which is the
+# state an empty `accept` poll hands back.
+#
+# All four report `net_closed` and move nothing. That is DG-1-18-C8's rule for
+# this surface - an operation on a dead handle is a program error and records
+# itself as one - and it is the half of the would_block/closed pair that a
+# program can reach with no peer at all. The other half needs one, and lives in
+# tests/runtime/check_buchar_socket.py.
+#
+# The counts are what the program reads, and the category is why: zero bytes is
+# the answer to both `nothing yet` and `the peer is done`, so a surface that
+# offered only the count would make a live connection and a dead one
+# indistinguishable.
+
+var l: listener = listen(0, 4);
+var c: connection = l.accept();
+print(c.open);
+
+var buf: dynarray[uint8, 64];
+print(c.receive(ref buf));
+print(c.status == net_closed);
+
+# The status has latched. A later operation neither clears it nor replaces it,
+# which is what makes a check-once loop honest.
+print(c.send(buf, 0, 8));
+print(c.status == net_closed);
+
+var text: string = c.receivetext(32);
+print(text.len);
+print(c.sendtext("anything", 0));
+
+# Clearing is the program saying it has read the failure and wants the next one.
+c.clearstatus();
+print(c.status == net_ok);
+print(c.oserror);
+
+let shut := c.shutdown();
+print(shut == net_closed);
+
+let lc := l.close();
+print(lc == net_ok);

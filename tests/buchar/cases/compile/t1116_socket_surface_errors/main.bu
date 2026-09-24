@@ -1,0 +1,43 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: the refusals the semantic pass owns (SG1).
+#
+# Every one is located at the offending argument or call rather than at the
+# statement, and every one is produced before LLVM emission - a socket surface
+# that let a wrong argument type reach lowering would present as an IR
+# verification failure on unrelated code.
+#
+# The property/method distinction is DG-1-18-H2's rule, carried unchanged: an
+# argument-less read of a stored quantity is a property, anything that acts is a
+# method. Getting it wrong is a diagnostic rather than a silent reinterpretation,
+# because `l.close` without the parentheses would otherwise read as a value and
+# do nothing at all.
+
+var l: listener = listen(0);
+var m: listener = listen("http", 4);
+var n: listener = listen(0, true);
+
+var good: listener = listen(0, 4);
+var c: connection = good.accept();
+var buf: dynarray[uint8, 16];
+var wide: dynarray[int, 16];
+
+print(good.close);
+print(good.port());
+let a := good.accept;
+
+let r1 := c.receive(buf);
+let r2 := c.receive(ref wide);
+let r3 := c.send(ref buf, 0, 4);
+let r4 := c.send(wide, 0, 4);
+let r5 := c.send(buf, "x", 4);
+let r6 := c.sendtext(4, 0);
+let r7 := c.receivetext("all");
+let r8 := good.setblocking(1);
+let r9 := c.nosuchmember();

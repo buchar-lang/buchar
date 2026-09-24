@@ -5370,6 +5370,120 @@ void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
     }
 }
 
+// BUCHAR/1-39 - the two socket handle types and the `net_status` vocabulary.
+//
+// DG-1-39-A settled two handle types rather than one. The runtime keeps both as
+// one payload and does not distinguish them; the distinction is entirely a
+// language one, and it is worth its one extra array row because it is the
+// distinction every socket program actually has. `accept` is meaningful only on
+// a listener and the transfers only on a connection, so with two types a
+// wrong-receiver call is a located compile error rather than a run-time
+// net_invalid the program has to be running to discover. 1-18C measured the
+// cost of a second handle type and recorded it: the whole of it is this array.
+static const char* const kBucharNetTypeNames[] = {"listener", "connection"};
+static const std::size_t kBucharNetTypeCount =
+    sizeof(kBucharNetTypeNames) / sizeof(kBucharNetTypeNames[0]);
+
+// The `net_status` enumerators, in the ordinal order of the BUCLE_NET_*
+// vocabulary in src/compiler/backend/runtime/fragments/bucle_rt_platform.h.
+//
+// A SECOND VOCABULARY RATHER THAN NINE MORE io_status MEMBERS (DG-1-39-C), and
+// `net_would_block` is the whole argument. Under the non-blocking model
+// DG-NET-B chose, it is the ORDINARY answer to "is a connection waiting" and
+// "has anything arrived" - read many times a second by a polling program.
+// io_status has no member for it, and adding one would widen a vocabulary five
+// other surfaces share with a word that is a failure in none of them. The
+// closed eight stay closed and stay their own.
+//
+// HAND-SYNC OBLIGATION, in both directions, exactly as kBucharIoStatusNames
+// carries. Nothing generates this list from that one; appending is safe and
+// reordering silently remaps every status a program can observe. Agreement 8 of
+// tests/runtime/check_vocabulary_agreement.py is what makes a drift a failure
+// rather than a surprise.
+static const char* const kBucharNetStatusNames[] = {
+    "net_ok",           // BUCLE_NET_OK
+    "net_invalid",      // BUCLE_NET_INVALID
+    "net_would_block",  // BUCLE_NET_WOULD_BLOCK
+    "net_closed",       // BUCLE_NET_CLOSED
+    "net_in_use",       // BUCLE_NET_IN_USE
+    "net_refused",      // BUCLE_NET_REFUSED
+    "net_unavailable",  // BUCLE_NET_UNAVAILABLE
+    "net_platform"      // BUCLE_NET_PLATFORM
+};
+static const std::size_t kBucharNetStatusCount =
+    sizeof(kBucharNetStatusNames) / sizeof(kBucharNetStatusNames[0]);
+
+static const ::bucle::sem::Type* buchar_ensure_net_status_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum
+        && ty->name == "net_status")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kBucharNetStatusCount);
+  for (std::size_t i = 0; i < kBucharNetStatusCount; ++i)
+    names.emplace_back(kBucharNetStatusNames[i]);
+  return ::bucle::sem::helpers::createEnumType(sem, "net_status", names);
+}
+
+// True for the interned net_status enumeration. A predicate for the reason
+// buchar_is_io_status is one: the unused-result rule keys on exactly this
+// identity, and anything looser acquires a false positive.
+static bool buchar_is_net_status(const ::bucle::sem::Type* ty) {
+  return ty && ty->kind == ::bucle::sem::TypeKind::Enum
+         && ty->name == "net_status";
+}
+
+void hook_buchar_declare_net_names(::bucle::sem::SemOpState& s) {
+  if (!s.currentNode) return;
+
+  // The program root's OWNING scope, for hook_buchar_declare_io_names' reason:
+  // reading enclosingScope here yields null and the hook silently declares
+  // nothing, which presents as "unknown identifier 'net_ok'" a whole pass later.
+  const ::bucle::sem::Scope* scope = s.enclosingScope;
+  auto owning = s.sem.owningScope.find(s.currentNode);
+  if (owning != s.sem.owningScope.end() && owning->second) scope = owning->second;
+  if (!scope) return;
+
+  const ::bucle::sem::Type* statusTy = buchar_ensure_net_status_type(s.sem);
+
+  // The two handle types, as ordinary TypeName symbols. Neither is also a
+  // constructor - a listener comes from `listen(port, backlog)` and a connection
+  // from `accept()` - so neither needs hook_buchar_io_call_type's binding
+  // workaround, and `var c: connection;` resolves through the same scope lookup
+  // a user's `type Count = int;` does.
+  for (std::size_t i = 0; i < kBucharNetTypeCount; ++i) {
+    const ::bucle::sem::Type* handleTy =
+        buchar_ensure_resource_type(s.sem, kBucharNetTypeNames[i]);
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::TypeName,
+        kBucharNetTypeNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+        s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = handleTy;
+  }
+
+  const auto* statusSym = ::bucle::sem::helpers::declareSymbol(
+      s.sem, scope, ::bucle::sem::SymbolKind::TypeName, "net_status",
+      /*declNode=*/nullptr, /*isMutable=*/false, s.package);
+  if (statusSym)
+    const_cast<::bucle::sem::Symbol*>(statusSym)->declaredType = statusTy;
+
+  // The enumerators, as Constant symbols with a null declNode - the arrangement
+  // hook_buchar_declare_io_names documents, and for its reasons: a predeclared
+  // enumerator has no declaring node to hang an ordinal on, every reader of
+  // constValue either guards on declNode or simply misses, and BUCHAR's lowering
+  // folds these to their ordinal by NAME because the vocabulary is closed and
+  // language-owned.
+  for (std::size_t i = 0; i < kBucharNetStatusCount; ++i) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+        kBucharNetStatusNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+        s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = statusTy;
+  }
+}
+
 static const ::bucle::sem::Type* buchar_ensure_direct_factor_class_type(
     ::bucle::sem::Context& sem) {
   for (const auto& ty : sem.types) {
@@ -13139,6 +13253,80 @@ const BucharIoMember* buchar_io_member_table(const std::string& handleType,
   return nullptr;
 }
 
+// ── BUCHAR/1-39, the two socket families ────────────────────────────────────
+//
+// Two more families over the same Resource kind and the same BucharIoMember
+// table, which is the arithmetic DG-1-18-A's method-first API promised and this
+// phase collects: twenty-one operations across two handle types cost core ONE
+// enumerator, because only `listen` is a free function and everything else
+// resolves inside BUCHAR.
+//
+// The split is DG-1-39-A. Only a listener accepts and only a connection
+// transfers, so `c.accept()` and `l.receive(ref b)` are "no such member" with a
+// location rather than a run-time net_invalid the program has to be running to
+// find. `status`, `open`, `oserror`, `statustext`, `close`, `clearstatus` and
+// `setblocking` appear in both because both are sockets.
+//
+// `open` is a property and `close` a method, by DG-1-18-H2's rule: an
+// argument-less read of a stored quantity is a property, and anything that acts
+// is a method.
+const BucharIoMember kBucharListenerMembers[] = {
+  {"status",      false, 0, "net_status", -1},
+  {"port",        false, 0, "int",        -1},
+  {"open",        false, 0, "bool",       -1},
+  {"oserror",     false, 0, "int",        -1},
+  {"statustext",  false, 0, "string",     -1},
+  {"accept",      true,  0, "connection", -1},
+  {"close",       true,  0, "net_status", -1},
+  {"clearstatus", true,  0, "void",       -1},
+  {"setblocking", true,  1, "net_status", -1},
+};
+
+// `receive` and `send` COUNT, and `receivetext` returns what arrived, so none
+// of the four reports its category - `status` does. That is forced rather than
+// preferred: zero bytes is the answer to both "nothing yet" and "the peer is
+// done", and a transfer that returned a status would have to return the count
+// through a `ref`, which puts the commonest call in the surface at three
+// arguments to say one thing.
+//
+// `send` takes an offset and a length instead of a slice because a BUCHAR view
+// carries a COMPILE-TIME extent - `view[uint8, 2]` - so "the rest of this
+// buffer" has no spelling in the language and a partial-send loop cannot be
+// written with one.
+//
+// `shutdown` is the sending side alone. Closing the socket says everything a
+// both-directions shutdown would, and a peer that is still sending is not
+// something this surface has a reason to refuse to hear.
+const BucharIoMember kBucharConnectionMembers[] = {
+  {"status",      false, 0, "net_status", -1},
+  {"open",        false, 0, "bool",       -1},
+  {"oserror",     false, 0, "int",        -1},
+  {"statustext",  false, 0, "string",     -1},
+  {"receive",     true,  1, "int",         0},
+  {"receivetext", true,  1, "string",     -1},
+  {"send",        true,  3, "int",        -1},
+  {"sendtext",    true,  2, "int",        -1},
+  {"shutdown",    true,  0, "net_status", -1},
+  {"close",       true,  0, "net_status", -1},
+  {"clearstatus", true,  0, "void",       -1},
+  {"setblocking", true,  1, "net_status", -1},
+};
+
+const BucharIoMember* buchar_net_member_table(const std::string& handleType,
+                                              std::size_t* count) {
+  if (handleType == "listener") {
+    *count = sizeof(kBucharListenerMembers) / sizeof(kBucharListenerMembers[0]);
+    return kBucharListenerMembers;
+  }
+  if (handleType == "connection") {
+    *count =
+        sizeof(kBucharConnectionMembers) / sizeof(kBucharConnectionMembers[0]);
+    return kBucharConnectionMembers;
+  }
+  *count = 0;
+  return nullptr;
+}
+
 const BucharIoMember* buchar_find_io_member(const BucharIoMember* table,
                                             std::size_t count,
                                             const std::string& name) {
@@ -13761,6 +13949,276 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
           "'" + mname + "' cannot transfer this value: " + why);
 }
 
+// ── BUCHAR/1-39, the socket surface's typing and diagnostics ────────────────
+
+namespace {
+
+// A member's declared result, which is three different kinds of name. Spelled
+// once here because `accept` returns a RESOURCE - the only member in either
+// family whose result is another handle - and resolving that at each use site
+// would be three chances to return a builtin type called "connection" that does
+// not exist.
+const ::bucle::sem::Type* buchar_net_result_type(::bucle::sem::SemOpState& s,
+                                                 const std::string& result) {
+  if (result == "net_status") return buchar_ensure_net_status_type(s.sem);
+  if (result == "connection" || result == "listener")
+    return buchar_ensure_resource_type(s.sem, result);
+  return ::bucle::sem::helpers::ensureBuiltinType(s.sem, result);
+}
+
+bool buchar_net_is_byte_buffer(const ::bucle::sem::Type* ty) {
+  return ty
+      && ty->kind == ::bucle::sem::TypeKind::DynArray
+      && !ty->params.empty()
+      && ty->params[0]
+      && ty->params[0]->kind == ::bucle::sem::TypeKind::Longword
+      && ty->params[0]->intWidth == 8;
+}
+
+bool buchar_net_is_integer(const ::bucle::sem::Type* ty) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) return false;
+  switch (ty->kind) {
+    case K::Integer: case K::Byte: case K::Shortint:
+    case K::Word: case K::Longword:
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool buchar_net_is_stringy(const ::bucle::sem::Type* ty) {
+  return ty && (ty->kind == ::bucle::sem::TypeKind::String
+                || ty->kind == ::bucle::sem::TypeKind::FixedString);
+}
+
+} // namespace
+
+// `listen(port, backlog)`, the surface's one free function.
+//
+// It returns a definite `listener` even on a bad call, for the reason every
+// arm of hook_buchar_io_call_type does: a later pass then sees a usable type
+// rather than cascading, and the diagnostic is produced HERE, at the call, with
+// a location (SG1).
+//
+// Neither argument is checked for RANGE. A port is an ordinary runtime value
+// and a literal is not the common case, so the narrowing to the platform's
+// 16 bits is the runtime's - buchar_net_listen refuses an out-of-range port
+// with net_invalid rather than truncating it into a port the program did not
+// ask for.
+void hook_buchar_net_call_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::NetListen) return;
+
+    s.sem.resolvedType[s.currentNode] =
+        buchar_ensure_resource_type(s.sem, "listener");
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    if (args.size() != 2) {
+      buchar_io_error(s, s.currentNode,
+          "'listen' expects 2 argument(s), got " + std::to_string(args.size())
+          + " - listen(port, backlog), with a port of 0 asking for an "
+            "ephemeral one");
+      return;
+    }
+
+    const auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+        -> const ::bucle::sem::Type* {
+      if (!n) return nullptr;
+      auto it = s.sem.resolvedType.find(n);
+      return it == s.sem.resolvedType.end() ? nullptr : it->second;
+    };
+
+    if (!buchar_net_is_integer(typeOf(args[0])))
+      buchar_io_error(s, args[0], "'listen' expects an integer port");
+    if (!buchar_net_is_integer(typeOf(args[1])))
+      buchar_io_error(s, args[1],
+          "'listen' expects an integer backlog - 0 or less asks for the "
+          "platform's default");
+}
+
+// The member families of `listener` and `connection`.
+//
+// It mirrors hook_buchar_io_member_type and declines every receiver that hook
+// claims, which is what keeps two tables that share a struct from claiming each
+// other's members: the RECEIVER'S TYPE decides and is tested before the member
+// name is read, so `l.close()` and `f.close()` are two operations rather than a
+// collision.
+void hook_buchar_net_member_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    if (!s.currentNode->getField("OBJECT", objNode) || !objNode) return;
+
+    auto objIt = s.sem.resolvedType.find(objNode);
+    if (objIt == s.sem.resolvedType.end()) return;
+
+    const ::bucle::sem::Type* handleTy = objIt->second;
+    if (!handleTy || handleTy->kind != ::bucle::sem::TypeKind::Resource) return;
+    const std::string handleName = handleTy->name;
+    std::size_t memberCount = 0;
+    const BucharIoMember* table =
+        buchar_net_member_table(handleName, &memberCount);
+    if (!table) return;   // a Resource of another family - not this hook's
+
+    std::string mname, bracket;
+    s.currentNode->getField("member_name", mname);
+    if (mname.empty()) return;
+    s.currentNode->getField("bracket_kind", bracket);
+    const bool spelledAsCall = (bracket == "()");
+
+    const BucharIoMember* m = buchar_find_io_member(table, memberCount, mname);
+    if (!m) {
+      // The cross-family miss is worth naming, because it is the mistake the
+      // two-type decision exists to catch and a bare "no member" would leave
+      // the program guessing which handle it was holding.
+      std::size_t otherCount = 0;
+      const std::string other =
+          (handleName == "listener") ? "connection" : "listener";
+      const BucharIoMember* otherTable =
+          buchar_net_member_table(other, &otherCount);
+      if (otherTable && buchar_find_io_member(otherTable, otherCount, mname)) {
+        buchar_io_error(s, s.currentNode,
+            "'" + mname + "' is a member of '" + other + "', not of '"
+            + handleName + "'");
+      } else {
+        buchar_io_error(s, s.currentNode,
+            "'" + handleName + "' has no member '" + mname + "'");
+      }
+      s.sem.resolvedType[s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+      return;
+    }
+
+    if (m->isMethod && !spelledAsCall) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' is a method - write '" + mname + "(...)'");
+    } else if (!m->isMethod && spelledAsCall) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' is a property - write it without parentheses");
+    }
+
+    s.sem.resolvedType[s.currentNode] = buchar_net_result_type(s, m->result);
+    if (!m->isMethod) return;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    if (static_cast<int>(args.size()) != m->arity) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' expects " + std::to_string(m->arity)
+          + " argument(s), got " + std::to_string(args.size()));
+      return;
+    }
+    if (args.empty()) return;
+
+    for (std::size_t i = 0; i < args.size(); ++i) {
+      const bool wantsRef = (static_cast<int>(i) == m->refArg);
+      const bool isRefArg = args[i] && fwd_nmatch(*args[i], "RefExprASTNode");
+      if (wantsRef && !isRefArg) {
+        buchar_io_error(s, args[i],
+            "'" + mname + "' writes argument " + std::to_string(i + 1)
+            + " and requires 'ref'");
+        return;
+      }
+      if (!wantsRef && isRefArg) {
+        buchar_io_error(s, args[i],
+            "'" + mname + "' does not write argument " + std::to_string(i + 1)
+            + "; drop the 'ref'");
+        return;
+      }
+    }
+
+    // Type-check the REFERENT, not the `ref` wrapper - the trap the file member
+    // path records at length: a RefExprASTNode carries its own type, so asking
+    // it about element widths reports every correct buffer as the wrong one.
+    const auto referent = [&](std::size_t i)
+        -> std::pair<const ::bucle::ast::BaseASTNode*, const ::bucle::sem::Type*> {
+      const ::bucle::ast::BaseASTNode* node = args[i];
+      if (node && fwd_nmatch(*node, "RefExprASTNode")) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        node->getField("OPERAND", inner);
+        if (inner) node = inner;
+      }
+      const ::bucle::sem::Type* ty = nullptr;
+      auto it = s.sem.resolvedType.find(node);
+      if (it != s.sem.resolvedType.end()) ty = it->second;
+      if (!ty) {
+        auto sit = s.sem.resolvedSymbol.find(node);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+          ty = sit->second->declaredType;
+      }
+      return {node, ty};
+    };
+
+    if (mname == "setblocking") {
+      const auto a0 = referent(0);
+      if (a0.second && a0.second->kind != ::bucle::sem::TypeKind::Boolean)
+        buchar_io_error(s, a0.first,
+            "'setblocking' expects a bool - true asks for a blocking socket");
+      return;
+    }
+
+    if (mname == "receive") {
+      const auto a0 = referent(0);
+      if (!buchar_net_is_byte_buffer(a0.second))
+        buchar_io_error(s, a0.first,
+            "'receive' expects a 'dynarray[uint8, n]' byte buffer");
+      return;
+    }
+
+    if (mname == "receivetext") {
+      const auto a0 = referent(0);
+      if (!buchar_net_is_integer(a0.second))
+        buchar_io_error(s, a0.first,
+            "'receivetext' expects an integer capacity in bytes");
+      return;
+    }
+
+    if (mname == "send") {
+      const auto a0 = referent(0);
+      if (!buchar_net_is_byte_buffer(a0.second)) {
+        buchar_io_error(s, a0.first,
+            "'send' expects a 'dynarray[uint8, n]' byte buffer");
+        return;
+      }
+      for (std::size_t i = 1; i < 3; ++i) {
+        const auto ai = referent(i);
+        if (!buchar_net_is_integer(ai.second)) {
+          buchar_io_error(s, ai.first,
+              std::string("'send' expects an integer ")
+              + (i == 1 ? "offset" : "length")
+              + " - a partial send is success, so the loop advances the offset "
+                "by what the call returned");
+          return;
+        }
+      }
+      return;
+    }
+
+    if (mname == "sendtext") {
+      const auto a0 = referent(0);
+      if (!buchar_net_is_stringy(a0.second)) {
+        buchar_io_error(s, a0.first, "'sendtext' expects a string");
+        return;
+      }
+      const auto a1 = referent(1);
+      if (!buchar_net_is_integer(a1.second))
+        buchar_io_error(s, a1.first,
+            "'sendtext' expects an integer offset in bytes - a partial send is "
+            "success, so the loop advances the offset by what the call "
+            "returned");
+      return;
+    }
+}
+
 // DG-1-18-C6. The rule applies EVERYWHERE, with a per-call opt out spelled as a
 // binding - the maintainer chose that over scoping it to handle-less builtins
 // and over a flow-sensitive exemption BUCHAR's single post-order sem pass cannot
@@ -13799,7 +14257,21 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
 
     auto it = s.sem.resolvedType.find(expr);
     if (it == s.sem.resolvedType.end()) return;
-    if (!buchar_is_io_status(it->second)) return;
+
+    // BUCHAR/1-39 widens the rule to the second status vocabulary and to
+    // nothing else. It is the same rule for the same reason - an ignored
+    // failure is how a socket loop silently drops connections - and keeping it
+    // keyed on TWO interned identities rather than on "an enum whose name ends
+    // in _status" is what stops it firing on a user's own enumeration.
+    //
+    // The transfers are deliberately outside it. `receive` and `send` return a
+    // COUNT, so a program that ignores one has ignored a number rather than a
+    // failure, and the failure it might have missed is on `status`, which it
+    // will read in the loop condition anyway. Widening the rule to counts would
+    // have made the commonest correct line in the surface a diagnostic.
+    const bool isIo = buchar_is_io_status(it->second);
+    const bool isNet = buchar_is_net_status(it->second);
+    if (!isIo && !isNet) return;
 
     // Name the idiom, not just the rule. This is the first diagnostic a reader
     // of the I/O surface will meet and the one most likely to be judged noisy,
@@ -13812,8 +14284,9 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
     }
 
     buchar_io_error(s, expr,
-        "the io_status result of " + what + " must be used - check it, or "
-        "write 'let ignored := ...;' to discard it deliberately");
+        std::string("the ") + (isNet ? "net_status" : "io_status")
+        + " result of " + what + " must be used - check it, or "
+          "write 'let ignored := ...;' to discard it deliberately");
 }
 
 void registerBucharSemExtensions() {
@@ -14112,6 +14585,16 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_io_member_type",
         &hook_buchar_io_member_type);
+    // BUCHAR/1-39 - the loopback socket surface
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_net_names",
+        &hook_buchar_declare_net_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_net_call_type",
+        &hook_buchar_net_call_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_net_member_type",
+        &hook_buchar_net_member_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_unused_status",
         &hook_buchar_check_unused_status);

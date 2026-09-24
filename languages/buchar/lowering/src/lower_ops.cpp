@@ -639,13 +639,25 @@ static ValueId copyin_arc_decl_value(Context& C,
   const bool ownedTemp = C.consumeArcTemp(storeVal);
   if (storeVal == kNoValue || !semType) return storeVal;
   using K = ::bucle::sem::TypeKind;
+  // BUCHAR/1-39: Resource joins the list, and it was missing here for the same
+  // reason it was missing from the assignment path - the kind was added to
+  // isArcOwning and to the release side, and every list of kinds that TAKES
+  // ownership was left as it was. `var alias: file = f;` therefore stored the
+  // pointer without retaining it, and the two names released one block at scope
+  // exit: an over-release --heaptrc reports and a double close underneath it.
   if ((semType->kind != K::String && semType->kind != K::List
        && semType->kind != K::HashSet && semType->kind != K::HashMap
        && semType->kind != K::SparseArray
-       && semType->kind != K::SparseMatrix)
+       && semType->kind != K::SparseMatrix
+       && semType->kind != K::Resource)
       || ownedTemp || !arc_init_is_borrowed(C, valNode))
     return storeVal;
-  if (semType->kind == K::String) return C.B.arc_retain(storeVal);
+  // A resource is retained rather than cloned, for the assignment path's
+  // reason: there is no meaningful copy of an open socket or an open file, so
+  // two names mean one handle. A string takes the same branch because it is
+  // immutable, which makes a retain an independent value in practice.
+  if (semType->kind == K::String || semType->kind == K::Resource)
+    return C.B.arc_retain(storeVal);
   auto* p = C.B.typePtr(C.B.typeI8());
   // S-5: a borrowed set/list source deep-clones so the new binding owns its copy.
   // 1-11/R2b: both sparse kinds join the same test. They previously cloned
@@ -5132,6 +5144,148 @@ void impl_buchar_lower_member_expr(
       return;
     }
 
+    // BUCHAR/1-39 - the two socket families, dispatched on the RECEIVER's type
+    // for the reason every family above it is: `l.close()`, `f.close()` and
+    // `w.close()` are three unrelated operations sharing one spelling.
+    //
+    // Unlike the four families above, both of these name the SAME runtime
+    // symbols. The listener/connection distinction is a language one that
+    // semantics has already enforced, and the runtime boxes both in one payload
+    // - so the two arms differ in which members semantics let through, not in
+    // what they emit.
+    const bool isListener   = (arrTy->name == "listener");
+    const bool isConnection = (arrTy->name == "connection");
+    if (isListener || isConnection) {
+      // Semantics has settled arity, the property/method spelling, the `ref`
+      // position and every argument type (SG1), so this arm emits calls and
+      // checks nothing. The guards are here because the alternative failure is
+      // silent - an unrecognised name would emit nothing at all and the member
+      // table and this switch would have drifted with nothing to say so.
+      if (memberName == "status")
+        { C.val[&node] = dynarray_rt_call(C, "buchar_net_status", i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "port" && isListener)
+        { C.val[&node] = dynarray_rt_call(C, "buchar_net_port", i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "oserror")
+        { C.val[&node] = dynarray_rt_call(C, "buchar_net_os_error", i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "open") {
+        ValueId r = dynarray_rt_call(C, "buchar_net_is_open", i64Ty, {ptrTy}, {h});
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r, C.B.const_i64(0));
+        return;
+      }
+      if (memberName == "statustext") {
+        // Composed rather than stored: the runtime holds a category and BUCLE
+        // owns the words, so the text is one call over the other and no second
+        // copy of the vocabulary exists to drift.
+        ValueId st = dynarray_rt_call(C, "buchar_net_status", i64Ty, {ptrTy}, {h});
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_status_text", ptrTy,
+                                        {i64Ty}, {st});
+        C.noteArcTemp(C.val[&node]);
+        return;
+      }
+      if (memberName == "close")
+        { C.val[&node] = dynarray_rt_call(C, "buchar_net_close", i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "shutdown" && isConnection)
+        { C.val[&node] = dynarray_rt_call(C, "buchar_net_shutdown", i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "clearstatus")
+        { dynarray_rt_call(C, "buchar_net_clear_status", voidTy, {ptrTy}, {h}); return; }
+
+      // A connection arrives at +1 and no symbol names it yet, so it is a
+      // statement temporary until a declaration or an assignment takes it -
+      // exactly as `open`'s file handle is. Without this the +1 leaks when the
+      // result is bound, and the frame drain has nothing to release when it is
+      // not; a poll loop makes that the difference between a steady program and
+      // one leaking a box per iteration.
+      if (memberName == "accept" && isListener) {
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_accept", ptrTy, {ptrTy}, {h});
+        C.noteArcTemp(C.val[&node]);
+        return;
+      }
+
+      if (memberName == "setblocking" && args.size() == 1) {
+        lower_operand_once(C, args[0]);
+        auto vit = C.val.find(args[0]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        // BUCHAR's bool is an i1 and the runtime takes an i64 flag.
+        ValueId flag = C.B.widen_int(vit->second, /*isUnsigned=*/true);
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_set_blocking", i64Ty,
+                                        {ptrTy, i64Ty}, {h, flag});
+        return;
+      }
+
+      if (!isConnection) return;
+
+      // receive(ref buf). The buffer is `dynarray[uint8, n]`, whose payload is
+      // a heap buffer behind an ARC handle, so the base address comes from the
+      // runtime and the capacity is the live element count - one byte per
+      // element, which is what makes a byte API one a program can reason about.
+      if (memberName == "receive" && args.size() == 1) {
+        const ::bucle::ast::BaseASTNode* operand = args[0];
+        if (operand && node_type_is(*operand, "RefExprASTNode")) {
+          const ::bucle::ast::BaseASTNode* inner = nullptr;
+          operand->getField("OPERAND", inner);
+          if (inner) operand = inner;
+        }
+        if (!operand) return;
+        ValueId buf = load_dynarray_ptr(C, operand);
+        if (buf == kNoValue) return;
+        ValueId base = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                        {ptrTy, i64Ty}, {buf, C.B.const_i64(0)});
+        ValueId cap = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {buf});
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_receive", i64Ty,
+                                        {ptrTy, ptrTy, i64Ty}, {h, base, cap});
+        return;
+      }
+
+      // send(buf, offset, length). The offset reaches the runtime rather than
+      // being folded into the base address here, so one boundary owns the whole
+      // of the bounds question and a negative offset is a net_invalid rather
+      // than a pointer behind the buffer.
+      if (memberName == "send" && args.size() == 3) {
+        ValueId buf = load_dynarray_ptr(C, args[0]);
+        if (buf == kNoValue) return;
+        ValueId base = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                        {ptrTy, i64Ty}, {buf, C.B.const_i64(0)});
+        ValueId operands[2];
+        for (std::size_t i = 1; i < 3; ++i) {
+          lower_operand_once(C, args[i]);
+          auto vit = C.val.find(args[i]);
+          if (vit == C.val.end() || vit->second == kNoValue) return;
+          operands[i - 1] = vit->second;
+        }
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_send", i64Ty,
+                                        {ptrTy, ptrTy, i64Ty, i64Ty},
+                                        {h, base, operands[0], operands[1]});
+        return;
+      }
+
+      // The text pair. Both hand the string HANDLE to the runtime rather than
+      // its data pointer, because both need the length too and the runtime
+      // reads them from one place - the arrangement that keeps a resumed send
+      // from being able to disagree with the string it is resuming.
+      if (memberName == "receivetext" && args.size() == 1) {
+        lower_operand_once(C, args[0]);
+        auto vit = C.val.find(args[0]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_receive_text", ptrTy,
+                                        {ptrTy, i64Ty}, {h, vit->second});
+        C.noteArcTemp(C.val[&node]);
+        return;
+      }
+
+      if (memberName == "sendtext" && args.size() == 2) {
+        ValueId text = load_dynarray_ptr(C, args[0]);
+        if (text == kNoValue) return;
+        lower_operand_once(C, args[1]);
+        auto vit = C.val.find(args[1]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        C.val[&node] = dynarray_rt_call(C, "buchar_net_send_text", i64Ty,
+                                        {ptrTy, ptrTy, i64Ty},
+                                        {h, text, vit->second});
+        return;
+      }
+      return;
+    }
+
     // The properties. Three return an integer directly; `eof` is spelled `bool`
     // at the surface and BUCHAR's bool is an i1, so the runtime's 0/1 i64 is
     // normalised exactly as set.contains already does.
@@ -6912,6 +7066,43 @@ static bool buchar_lower_io_call(Context& C,
     return true;
 }
 
+// BUCHAR/1-39 - `listen(port, backlog)`, the socket surface's one free
+// function.
+//
+// A special case rather than a `builtinFns` table entry for the reason the I/O
+// constructors are one: the generic emitter has no way to say that the result
+// arrives at +1 and must be noted as an ARC temporary. Everything else about
+// this call is ordinary - two integers in, a handle out - which is exactly why
+// it is four lines and `buchar_lower_io_call` is a hundred.
+//
+// Returns true when it claimed the call.
+static bool buchar_lower_net_call(Context& C,
+                                  const ::bucle::ast::BaseASTNode& node,
+                                  const std::string& argumentsField) {
+    if (!C.S) return false;
+    auto cit = C.S->resolvedCall.find(&node);
+    if (cit == C.S->resolvedCall.end()) return false;
+    if (cit->second.builtin != ::bucle::sem::BuiltinKind::NetListen) return false;
+
+    const auto args = collect_sequence_items(child_field(node, argumentsField));
+    if (args.size() != 2) return true;   // semantics already reported the arity
+
+    ValueId operands[2];
+    for (std::size_t i = 0; i < 2; ++i) {
+        lower_operand_once(C, args[i]);
+        auto vit = C.val.find(args[i]);
+        if (vit == C.val.end() || vit->second == kNoValue) return true;
+        operands[i] = vit->second;
+    }
+
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    C.val[&node] = dynarray_rt_call(C, "buchar_net_listen", ptrTy,
+                                    {i64Ty, i64Ty}, {operands[0], operands[1]});
+    C.noteArcTemp(C.val[&node]);
+    return true;
+}
+
 void impl_buchar_lower_call(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -6928,6 +7119,7 @@ void impl_buchar_lower_call(
     }
     if (buchar_lower_swap_call(C, node, argumentsField)) return;
     if (buchar_lower_io_call(C, node, argumentsField)) return;
+    if (buchar_lower_net_call(C, node, argumentsField)) return;
     if (buchar_lower_make_complex(C, node, argumentsField)) return;
 
     if (C.S) {

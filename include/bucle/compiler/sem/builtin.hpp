@@ -289,7 +289,29 @@ enum class BuiltinKind {
   // allocates a fresh +1 on every call, and one rule for the pair is cheaper
   // than remembering which of the two is safe to merge.
   ArgumentCount,     // () -> int; user arguments, excluding the program name
-  ArgumentString     // (int) -> string; 0 is the program name, out of range ""
+  ArgumentString,    // (int) -> string; 0 is the program name, out of range ""
+  // BUCHAR/1-39. The loopback socket surface's ONE free function, and the whole
+  // of what it costs core in this file.
+  //
+  // A handle has to come from somewhere and a constructor cannot be a method,
+  // which is the same arithmetic DG-1-18-A recorded for the I/O campaign: there
+  // `open`, the two snapshot pairs and the four stream constructors were nine
+  // enumerators, while roughly forty operations on five handle types were
+  // methods and cost nothing at all. Here `accept` is a method on a listener
+  // and every transfer is a method on a connection, so twenty-one members
+  // across two handle types cost this one line.
+  //
+  // Named for what it does rather than for BUCHAR's spelling of it, as the
+  // clocks and the argument readers are: a language maps its own word onto this
+  // through its builtins table, and core learns no socket vocabulary. Neither
+  // handle type NAME reaches here - `listener` and `connection` are interned by
+  // BUCHAR beside `file` and `io_status`, so builtin_type_kind still knows no
+  // I/O and no network name (W3, LA1).
+  //
+  // It must never be marked pure. Two listens with equal arguments are two
+  // different sockets, and a middle end that merged them would hand one
+  // descriptor to a program holding two handles.
+  NetListen          // (port, backlog) -> a listener handle
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

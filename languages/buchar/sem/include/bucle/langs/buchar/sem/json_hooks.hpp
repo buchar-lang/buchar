@@ -424,6 +424,17 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s);
 // them.
 void hook_buchar_io_member_type(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-39 - the loopback socket surface. Three hooks beside the I/O ones
+// and for their reasons: one declares the two handle types and the `net_status`
+// vocabulary at the program root, one types `listen(port, backlog)`, and one
+// types every member of a `listener` or a `connection`. They are separate from
+// the I/O hooks rather than folded into them because the two surfaces share a
+// mechanism and nothing else - a socket has no path, no mode and no format -
+// and because a reader looking for either should find one file's worth of it.
+void hook_buchar_declare_net_names(::bucle::sem::SemOpState& s);
+void hook_buchar_net_call_type(::bucle::sem::SemOpState& s);
+void hook_buchar_net_member_type(::bucle::sem::SemOpState& s);
+
 // The interned `file` and `io_status` types, created on first use in the given
 // context and found by name thereafter. Exposed because both the member hook
 // and the call hook need them, and because BUCHAR lowering asks for the

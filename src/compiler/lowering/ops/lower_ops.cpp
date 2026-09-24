@@ -6245,6 +6245,50 @@ void impl_lower_assign(LoweringContext& C,
     }
   }
 
+  // BUCHAR/1-39: the resource handle, and the last ARC-pointer kind with no
+  // assignment arm. It had the identical defect BUCHAR/1-22 found in the hash
+  // set and the two sparse kinds, from the identical cause and with the
+  // identical symptom: TypeKind::Resource was added to isArcOwning and to the
+  // RELEASE side by BUCHAR/1-18A, and every list of kinds that TAKES ownership
+  // was left as it was - so the store took no ownership while the value was
+  // still a statement temporary, and the statement-boundary drain released
+  // exactly what the variable now named. The language-side declaration path had
+  // the same hole and is repaired beside this one.
+  //
+  //     var f: file = open(a, "write");
+  //     f = open(b, "write");        // f now names a freed handle
+  //
+  // read back as a handle whose status is whatever the freed payload still
+  // happened to hold, and every later operation on it failed. It surfaced here
+  // because a socket poll loop is `c = l.accept();` and cannot be written any
+  // other way.
+  //
+  // A RESOURCE IS RETAINED, NEVER CLONED, and that is the one thing this arm
+  // does differently from the four above it. There is no meaningful copy of an
+  // open socket or an open file: duplicating the descriptor would give two
+  // handles that each close it, and a deep copy of the payload would give two
+  // handles naming one descriptor with two sticky statuses. Sharing is the only
+  // coherent reading of `a = b` here, and it is what ARC already means - so this
+  // arm is the String arm's retain with the 1-22 arm's move, and no clone fn
+  // exists for it to be keyed on.
+  if (storeSemTy && rhsV != kNoValue
+      && storeSemTy->kind == ::bucle::sem::TypeKind::Resource) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    ValueId owned = rhsV;
+    if (impl_source_is_borrowed_lvalue(C, rhsNode)) {
+      // Retain BEFORE the old value is released, so `f = f` is safe.
+      owned = C.B.arc_retain(rhsV);
+    } else {
+      // An owned rvalue is MOVED: this store takes over the producer's +1 and
+      // the value stops being a statement temporary.
+      C.consumeArcTemp(owned);
+    }
+    ValueId oldV = C.B.load_ty(ptrTy, addrV);
+    C.B.arc_release(oldV);
+    C.B.store_ty(ptrTy, addrV, owned);
+    return;
+  }
+
   // Store type: use return type for the function result-variable pattern
   // (FuncName := value inside the function body), since lhsSym->declaredType
   // is TypeKind::Function (the function's own type) rather than the return type.

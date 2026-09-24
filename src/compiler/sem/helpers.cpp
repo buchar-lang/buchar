@@ -769,6 +769,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   // BUCLE/CMDLN-ARGS-1, on the clocks' rule: the language's spelling is the key.
   if (value == "ArgumentCount")  return BuiltinKind::ArgumentCount;
   if (value == "ArgumentString") return BuiltinKind::ArgumentString;
+  if (value == "NetListen")  return BuiltinKind::NetListen;
   return BuiltinKind::None;
 }
 

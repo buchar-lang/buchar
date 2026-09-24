@@ -184,6 +184,34 @@ VOCABULARIES = [
             ("tsv", "TEXT_TSV"),
         ],
     },
+    # BUCHAR/1-39. The fourth vocabulary, and the first that is a STATUS rather
+    # than a mode: the three above choose what a call does, this one reports
+    # what happened. That makes a drift worse rather than better - a misnumbered
+    # mode opens the wrong file and is noticed, while a misnumbered status
+    # reports a healthy connection as broken, or a dead one as fine, in a branch
+    # the program takes thousands of times a second.
+    #
+    # `net_would_block` is the member that makes the vocabulary its own rather
+    # than nine more io_status entries, and it is at position 2 in both lists
+    # here because BUCHAR folds an enumerator to its ordinal by declaration
+    # order. Appending to either side is safe; reordering silently remaps every
+    # status a program can observe.
+    {
+        "agreement": "net statuses",
+        "table": "kBucharNetStatusNames",
+        "fragment": PLATFORM_H,
+        "consumer": "every bucle_net_* entry point, through buchar_net_rt.c",
+        "pairs": [
+            ("net_ok", "BUCLE_NET_OK"),
+            ("net_invalid", "BUCLE_NET_INVALID"),
+            ("net_would_block", "BUCLE_NET_WOULD_BLOCK"),
+            ("net_closed", "BUCLE_NET_CLOSED"),
+            ("net_in_use", "BUCLE_NET_IN_USE"),
+            ("net_refused", "BUCLE_NET_REFUSED"),
+            ("net_unavailable", "BUCLE_NET_UNAVAILABLE"),
+            ("net_platform", "BUCLE_NET_PLATFORM"),
+        ],
+    },
 ]
 
 # The nine scalar codes bucle_text_rt.c restates from bucle_bud_rt.c, by the
@@ -435,11 +463,29 @@ DEFINE_VALUE = re.compile(
     re.M)
 
 
+ENUM_VALUE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(0[xX][0-9A-Fa-f]+|\d+)\s*[,}]")
+
+
 def defined_constants(relative):
-    """Every object-like `#define` whose replacement is an integer literal."""
+    """Every named integer constant a fragment states, by either spelling.
+
+    BUCHAR/1-39 added the second spelling. The three vocabularies this audit
+    started with are `#define`s; the BUCLE_NET_* one is an EXPLICITLY numbered
+    enum, which is the better form for a closed vocabulary and is the form
+    BUCLE/NETWORKING chose. Reading both here keeps the choice of spelling a
+    fragment author's rather than a condition of being audited - a check that
+    silently saw nothing would report an agreement it had not looked at.
+
+    Only enumerators with an explicit initializer are read, because only those
+    state an ordinal. An implicitly numbered one depends on its position, which
+    is the thing this audit exists to stop anybody relying on across a boundary.
+    """
     stripped = without_comments(read(relative))
-    return {m.group(1): int(m.group(2), 0)
-            for m in DEFINE_VALUE.finditer(stripped)}
+    constants = {m.group(1): int(m.group(2), 0)
+                 for m in DEFINE_VALUE.finditer(stripped)}
+    for match in ENUM_VALUE.finditer(stripped):
+        constants.setdefault(match.group(1), int(match.group(2), 0))
+    return constants
 
 
 STRING_TABLE = (r"static\s+const\s+char\*\s+const\s+{name}"

@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1112_socket_destructor_closes\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: the reason a socket handle is a `TypeKind::Resource` at all.
+#
+# `serve` never closes anything. Both handles are released at scope exit, their
+# refcounts reach zero, and the ARC destructor closes the socket and drops this
+# box's one platform initialisation. That pairing is what makes the loop below
+# safe to run at all: every constructor takes exactly one WSAStartup and every
+# destructor drops exactly one, so the platform's count equals the number of
+# live boxes and can only reach zero after the last socket has been closed on
+# the line above the cleanup call.
+#
+# Twenty rounds rather than one, because a leak of either the box or the
+# descriptor is invisible in a single pass. `expect_heap_balance` is what turns
+# the ARC half into an assertion.
+
+def serve() -> int:
+    var l: listener = listen(0, 4);
+    var c: connection = l.accept();
+    return l.port;
+::
+
+var first: int = serve();
+print(first > 0);
+
+var rounds: int = 0;
+while rounds < 20:
+    var l: listener = listen(0, 2);
+    var c: connection = l.accept();
+    rounds += 1;
+::
+print(rounds);
