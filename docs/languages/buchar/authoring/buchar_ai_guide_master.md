@@ -1680,7 +1680,7 @@ SVG or PDF, alone or inside an HTML page.
   a running solve that rewrites the file is watched while it proceeds.
 - `plot_write_pdf` writes the same plot as a PDF.
 
-<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai_201/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai260_the_same_plot_as_pdf/main.bu","outcome":"frontend-pass"} -->
 
 - Each answers a `canvas_status`; `plot_ok` says whether it arrived. Telling
   the three failures apart needs `import io.plot.canvas;` for the enumerators,
@@ -1689,4 +1689,4 @@ SVG or PDF, alone or inside an HTML page.
 
 ## Complete executable program
 
-<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai260_complete_executable_program/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai261_complete_executable_program/main.bu","outcome":"frontend-pass"} -->
