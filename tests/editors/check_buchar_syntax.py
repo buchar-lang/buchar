@@ -6,8 +6,9 @@
 
 The adapters are intentionally hand-authored. This checker is their drift
 control: it proves that both extensions are registered, source formats parse,
-the shared fixtures remain valid BUCHAR, and every adapter carries the lexical
-families promised by OTHER/EDITORS-2.
+the shared fixtures remain valid BUCHAR, every adapter carries the lexical
+families promised by OTHER/EDITORS-2, and the compiler diagnostic still
+matches the editor contract introduced by MSVSC/TASKS-1.
 
 Usage:
     python tests/editors/check_buchar_syntax.py --build dev
@@ -16,6 +17,7 @@ Usage:
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -29,6 +31,8 @@ import bucle_locator  # noqa: E402
 FIXTURES = ROOT / "editors" / "buchar" / "fixtures"
 TEXTMATE = (ROOT / "editors" / "vscode" / "buchar-language-bu" /
             "extension" / "syntaxes" / "buchar.tmLanguage.json")
+VSCODE_EXTENSION = TEXTMATE.parent.parent
+VSCODE_MANIFEST = VSCODE_EXTENSION / "package.json"
 PACKAGE_AUTHOR = "Pavel Mokry"
 VSCODE_PUBLISHER = "pavel-mokry"
 
@@ -102,11 +106,14 @@ def validate_json_and_xml() -> None:
     if literal_scopes.get("'") != "constant.character.buchar":
         fail("TextMate grammar must classify single quotes as characters")
 
-    vscode_manifest = ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension" / "package.json"
-    manifest = json.loads(read(vscode_manifest))
+    manifest = json.loads(read(VSCODE_MANIFEST))
     extensions = manifest["contributes"]["languages"][0]["extensions"]
     if set(extensions) != {".bu", ".buex"}:
         fail("VS Code/VSCodium manifest must register .bu and .buex")
+    if manifest.get("main") != "./extension.js":
+        fail("BUCHAR VS Code package must load its plain extension.js adapter")
+    if not (VSCODE_EXTENSION / "extension.js").is_file():
+        fail("BUCHAR VS Code extension entry point is missing")
 
     package_icons = {
         "buchar": ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension",
@@ -204,6 +211,75 @@ def validate_fixtures(bucle: str) -> None:
                  f"{result.stdout}{result.stderr}")
 
 
+def validate_diagnostic_matcher(build: str) -> None:
+    manifest = json.loads(read(VSCODE_MANIFEST))
+    matchers = manifest.get("contributes", {}).get("problemMatchers", [])
+    matcher = next((item for item in matchers
+                    if item.get("name") == "buchar"), None)
+    if matcher is None:
+        fail("VS Code manifest does not contribute the $buchar problem matcher")
+    pattern = matcher.get("pattern", {})
+    captures = {
+        "file": 1,
+        "line": 2,
+        "column": 3,
+        "severity": 4,
+        "message": 5,
+    }
+    for field, group in captures.items():
+        if pattern.get(field) != group:
+            fail(f"$buchar matcher must capture {field} in group {group}")
+    try:
+        diagnostic_re = re.compile(pattern["regexp"])
+    except (KeyError, re.error) as exc:
+        fail(f"$buchar matcher regexp is invalid: {exc}")
+
+    executable_name = "buchar.exe" if sys.platform.startswith("win") else "buchar"
+    compiler = bucle_locator.resolve_dir(build, ROOT) / executable_name
+    if not compiler.is_file():
+        fail(f"BUCHAR cut CLI is missing beside the selected bucle: {compiler}")
+
+    case = ROOT / "tests" / "buchar" / "cases" / "compile" / "guide_diag_extent_bad"
+    source = (case / "main.bu").resolve()
+    output_dir = ROOT / "out" / "tests" / "editors" / "diagnostic"
+    result = subprocess.run(
+        [str(compiler), "compile", "--emit", "ll", "-o", str(output_dir),
+         str(source)],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode == 0:
+        fail("diagnostic fixture unexpectedly compiled successfully")
+
+    matches = [diagnostic_re.fullmatch(line)
+               for line in (result.stdout + "\n" + result.stderr).splitlines()]
+    matches = [match for match in matches if match]
+    if len(matches) != 1:
+        fail("$buchar matcher must capture exactly one compiler diagnostic; "
+             f"captured {len(matches)}\n{result.stdout}{result.stderr}")
+    actual = matches[0]
+
+    golden_text = read(case / "expected.error.txt").replace("<repo>", str(ROOT))
+    golden = next((diagnostic_re.fullmatch(line)
+                   for line in golden_text.splitlines()
+                   if diagnostic_re.fullmatch(line)), None)
+    if golden is None:
+        fail("$buchar matcher no longer captures the diagnostic golden")
+
+    if pathlib.Path(actual.group(1)).resolve() != source:
+        fail(f"$buchar captured the wrong file: {actual.group(1)!r}")
+    for field in ("line", "column", "severity", "message"):
+        group = captures[field]
+        if actual.group(group) != golden.group(group):
+            fail(f"$buchar {field} capture differs from the golden: "
+                 f"{actual.group(group)!r} != {golden.group(group)!r}")
+    message = actual.group(captures["message"])
+    if ":" not in message or not any(character.isdigit() for character in message):
+        fail("diagnostic fixture must protect a message containing a colon and numbers")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", choices=bucle_locator.PRESETS, required=True)
@@ -213,7 +289,8 @@ def main() -> int:
     validate_json_and_xml()
     validate_adapter_families()
     validate_fixtures(bucle)
-    print("OK: BUCHAR editor adapters and shared fixtures")
+    validate_diagnostic_matcher(args.build)
+    print("OK: BUCHAR editor adapters, fixtures, and diagnostic matcher")
     return 0
 
 

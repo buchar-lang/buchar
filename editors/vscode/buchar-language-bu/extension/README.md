@@ -3,8 +3,9 @@
 
 # BUCHAR Language
 
-Grammar-aware syntax highlighting for BUCHAR **`.bu`** source files and
-Symbolic VM **`.buex`** expression modules.
+Editing support for BUCHAR **`.bu`** source files and Symbolic VM **`.buex`**
+expression modules: syntax highlighting, snippets, compiler tasks,
+source-located diagnostics, run and formatting commands.
 
 ## Runtime and compile-time colour model
 
@@ -85,12 +86,81 @@ add this optional palette to user settings:
   associative containers, and binary or text record streams
 - Parenthesis, bracket, and listing-brace pairing plus BUCHAR block indentation
 
+## Compiler integration
+
+Open a BUCHAR file and use **Tasks: Run Task** to choose:
+
+- **BUCHAR: Compile active file (LLVM IR)**
+- **BUCHAR: Build active file executable**
+- **BUCHAR: Run active file**
+
+Compile artifacts go under `out/buchar` in the workspace. Compiler diagnostics
+appear in the Problems panel at their source line and column. The editor-title
+play button and **Ctrl+F5** (**Cmd+F5** on macOS) run the active file and stream
+its output to the **BUCHAR** output channel.
+
+**Format Document** invokes `buchar fmt` on a temporary copy of the current
+buffer, asks `buchar parse` to validate the result, and only then applies the
+edit. The extension never implements BUCHAR syntax or semantics itself; every
+compile, run, diagnostic and format decision comes from the compiler.
+
+The extension finds the compiler in this order:
+
+1. the `buchar.path` setting;
+2. `buchar.exe` (`buchar` outside Windows) on `PATH`;
+3. `%LOCALAPPDATA%\Programs\Buchar\buchar.exe`, the default Windows install.
+
+If none exists, the error names the locations searched. Set an explicit path
+in workspace or user settings when the compiler is elsewhere:
+
+```json
+"buchar.path": "C:\\tools\\Buchar\\buchar.exe"
+```
+
+The task provider removes the need for a workspace file. For a portable,
+declarative `.vscode/tasks.json` instead, use the following template. It expects
+`buchar` on `PATH`; replace each `command` with an absolute path otherwise.
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BUCHAR: Compile current file",
+      "type": "process",
+      "command": "buchar",
+      "args": ["compile", "--emit", "ll", "-o", "${workspaceFolder}/out/buchar", "${file}"],
+      "problemMatcher": "$buchar",
+      "group": "build"
+    },
+    {
+      "label": "BUCHAR: Build current executable",
+      "type": "process",
+      "command": "buchar",
+      "args": ["compile", "--emit", "exe", "-o", "${workspaceFolder}/out/buchar", "${file}"],
+      "problemMatcher": "$buchar",
+      "group": "build"
+    },
+    {
+      "label": "BUCHAR: Run current file",
+      "type": "process",
+      "command": "buchar",
+      "args": ["run", "${file}"],
+      "problemMatcher": "$buchar"
+    }
+  ]
+}
+```
+
+Diagnostics are produced when a task or command invokes the compiler. This
+version does not run a language server or diagnose while typing.
+
 ## Install
 
 Install the prepared package from this directory:
 
 ```powershell
-codium --install-extension buchar-language-bu-0.8.0.vsix --force
+codium --install-extension buchar-language-bu-0.9.0.vsix --force
 ```
 
 The repository-level
@@ -102,11 +172,12 @@ extension directories.
 
 1. Open this folder in VS Code.
 2. Press **F5** to launch the Extension Development Host.
-3. Open `examples/example.bu` and use **Developer: Inspect Editor Tokens and
-   Scopes** to inspect the runtime/symbolic distinction.
+3. Open `examples/example.bu`. Use **Developer: Inspect Editor Tokens and
+   Scopes** for highlighting, and configure `buchar.path` to exercise the
+   tasks, run command and formatter.
 
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.8.0.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.9.0.vsix
 ```

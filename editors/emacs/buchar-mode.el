@@ -35,6 +35,8 @@
 
 ;;; Code:
 
+(require 'compile)
+
 (defgroup buchar nil
   "Editing BUCHAR source files."
   :group 'languages)
@@ -44,6 +46,25 @@
   :type 'integer
   :safe #'integerp
   :group 'buchar)
+
+(defcustom buchar-compiler "buchar"
+  "BUCHAR compiler executable used by `buchar-compile'."
+  :type 'file
+  :group 'buchar)
+
+(defcustom buchar-compile-output-directory "out/buchar"
+  "Artifact directory passed to `buchar compile'.
+Relative paths are resolved from `default-directory'."
+  :type 'string
+  :group 'buchar)
+
+(defconst buchar--compilation-error-regexp
+  "^\\(.+\\):\\([0-9]+\\):\\([0-9]+\\): \\(?:error\\|\\(warning\\)\\|\\(note\\)\\): \\(.*\\)$"
+  "Regexp for BUCHAR's file:line:column diagnostic contract.")
+
+(add-to-list 'compilation-error-regexp-alist-alist
+             `(buchar ,buchar--compilation-error-regexp 1 2 3 (4 . 5)))
+(add-to-list 'compilation-error-regexp-alist 'buchar)
 
 (defconst buchar--declarations
   '("let" "var" "def" "type" "record" "enum" "module" "import"
@@ -158,6 +179,22 @@ Return non-nil when one exists."
     (indent-line-to amount)
     (when (> column 0)
       (move-to-column (+ amount column)))))
+
+(defun buchar-compile ()
+  "Save and compile the current BUCHAR file into the configured output directory."
+  (interactive)
+  (unless buffer-file-name
+    (user-error "Save the BUCHAR buffer before compiling it"))
+  (save-buffer)
+  (let ((command
+         (mapconcat #'identity
+                    (list (shell-quote-argument buchar-compiler)
+                          "compile" "--emit" "ll" "-o"
+                          (shell-quote-argument buchar-compile-output-directory)
+                          (shell-quote-argument buffer-file-name))
+                    " ")))
+    (compilation-start command 'compilation-mode
+                       (lambda (_) "*BUCHAR compilation*"))))
 
 ;;;###autoload
 (define-derived-mode buchar-mode prog-mode "BUCHAR"

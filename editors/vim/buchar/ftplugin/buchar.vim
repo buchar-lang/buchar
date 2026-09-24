@@ -13,5 +13,8 @@ setlocal expandtab
 setlocal shiftwidth=4
 setlocal softtabstop=4
 
+command! -buffer BucharCompile update <bar> compiler buchar <bar> make
+
 let b:undo_ftplugin = 'setlocal commentstring< comments< suffixesadd<'
       \ . ' expandtab< shiftwidth< softtabstop<'
+      \ . ' | silent! delcommand BucharCompile'

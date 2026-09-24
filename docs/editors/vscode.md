@@ -3,13 +3,14 @@
 
 # VS Code and VSCodium editor extensions
 
-Two compatible VS Code/VSCodium extensions live in this repository. Both are declarative - a
-TextMate grammar, a language configuration, and snippets - with no compiled
-code and no runtime dependency.
+Two compatible VS Code/VSCodium extensions live in this repository. The BUCHAR
+package adds a small dependency-free JavaScript adapter around `buchar`; the
+BUCLE grammar package remains declarative. Neither carries compiled code or an
+npm runtime dependency.
 
 | Extension | Source | Highlights | Who needs it |
 | --- | --- | --- | --- |
-| `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` source and `.buex` symbolic modules | anyone writing BUCHAR |
+| `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` / `.buex` editing, compiler tasks, diagnostics, run and formatting | anyone writing BUCHAR |
 | `bucle-grammar-bgsyn` | `editors/vscode/bucle-grammar-bgsyn/extension/` | `.bgsyn` grammar description files | anyone editing a language grammar |
 
 Two scripts operate on them, both under
@@ -69,7 +70,7 @@ Each file is named from the extension's own `package.json`, so a version bump
 in the manifest is the only thing that renames a package:
 
 ```text
-out/vsix/buchar-language-bu-0.8.0.vsix
+out/vsix/buchar-language-bu-0.9.0.vsix
 out/vsix/bucle-grammar-bgsyn-0.3.0.vsix
 ```
 
@@ -94,7 +95,7 @@ The script reports what it built:
 ```text
 Extension           Version File                           Bytes
 ---------           ------- ----                           -----
-buchar-language-bu  0.8.0   buchar-language-bu-0.8.0.vsix  18410
+buchar-language-bu  0.9.0   buchar-language-bu-0.9.0.vsix  <reported size>
 bucle-grammar-bgsyn 0.3.0   bucle-grammar-bgsyn-0.3.0.vsix 14544
 ```
 
@@ -116,8 +117,7 @@ Options:
 | --- | --- |
 | `-Extension all\|buchar\|bgsyn` | which extension to install; `all` is the default |
 | `-VsixDir <path>` | where to look for packages; `out/vsix` by default |
-| `-Build` | package a missing `.vsix` instead of falling back |
-| `-NoSourceCopy` | never copy the source tree into VS Code's extensions folder; fail instead |
+| `-Build` | package a missing `.vsix` instead of failing |
 | `-Editor vscode\|vscodium` | choose `code`/`.vscode` or `codium`/`.vscode-oss` |
 | `-ExtensionsDir <path>` | install into an isolated extension directory |
 | `-UserDataDir <path>` | use an isolated editor state directory during installation |
@@ -126,7 +126,7 @@ For VSCodium, use the same VSIX with its own command and registry:
 
 ```powershell
 powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 `
-  -Extension buchar -Editor vscodium -Build -NoSourceCopy
+  -Extension buchar -Editor vscodium -Build
 ```
 
 VSCodium's default gallery is Open VSX rather than Microsoft's marketplace,
@@ -135,15 +135,11 @@ for the other editor packages and clean-profile checks.
 
 The script looks for a package in `out/vsix/`, then in the extension's own
 directory, and installs what it finds with `code --install-extension --force`.
+With no package, pass `-Build` or run the build script first. Source-tree copies
+are deliberately unsupported because they bypass the editor's extension
+registry, so the editor cannot inspect, update or remove what was copied.
 Restart VS Code, or run *Developer: Reload Window*, for a newly installed
 extension to take effect.
-
-**The source-copy fallback.** With no package and no `-Build`, the script
-copies the extension folder into `%USERPROFILE%\.vscode\extensions\`, which is
-what the removed `install_to_vsc.bat` files did. It works, but it bypasses VS
-Code's extension registry: the editor may ignore the folder, a marketplace copy
-of the same extension collides with it, and only you can remove it. The script
-warns each time. Prefer `-Build`.
 
 To remove an extension installed properly:
 
@@ -172,6 +168,15 @@ succeeds; only installing needs `code`.
 
 **Highlighting did not change** - reload the window, and check the language
 shown in the status bar for an open `.bu` file. It should read *BUCHAR*.
+
+**The compiler was not found** - set `buchar.path` to the full executable path,
+or put `buchar` on `PATH`. On Windows the extension also checks the default
+per-user installation at `%LOCALAPPDATA%\Programs\Buchar\buchar.exe` and names
+every search source in its error.
+
+**No Problems entry appears while typing** - diagnostics are compiler output,
+collected by the `$buchar` problem matcher when a compile, build or run task is
+executed. This extension does not contain a language server.
 
 ## Where this is going
 

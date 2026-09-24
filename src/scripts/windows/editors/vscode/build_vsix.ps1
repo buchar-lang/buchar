@@ -19,7 +19,7 @@
 #
 # WHAT IT PUTS WHERE, all of it outside Git:
 #
-#   out/vsix/buchar-language-bu-<version>.vsix      BUCHAR .bu/.buex highlighting
+#   out/vsix/buchar-language-bu-<version>.vsix      BUCHAR editing and CLI integration
 #   out/vsix/bucle-grammar-bgsyn-<version>.vsix     BGSYN grammar highlighting
 #
 # The version in each file name is read from that extension's package.json, so
@@ -130,9 +130,9 @@ foreach ($key in $selected) {
     try {
         # --allow-missing-repository: these extensions ship with the compiler
         #   and carry no public repository URL of their own.
-        # --no-dependencies: the extensions are declarative - a grammar, a
-        #   language configuration and snippets - with no runtime dependency to
-        #   detect, so dependency detection is work with no possible result.
+        # --no-dependencies: neither extension has an npm runtime dependency;
+        #   the BUCHAR adapter is one authored JavaScript file and the grammar
+        #   extension is declarative, so dependency detection has no result.
         # --no-rewrite-relative-links: vsce rewrites relative README links to
         #   point into the publishing repository, and BUCHAR operator syntax
         #   such as `@d[x](f)` reads to a Markdown parser as exactly such a
