@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai_199\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var l: listener = listen(0, 8);
+var c: connection = l.accept();         # answers at once, waiting for nobody
+
+while c.status == net_would_block:      # nothing there yet - ask again later
+    c = l.accept();
+::
+
+var buf: dynarray[uint8, 4096];
+var n: int = c.receive(ref buf);        # how many bytes arrived, 0 for none
+while c.status == net_would_block:      # still open, still nothing
+    n = c.receive(ref buf);
+::
+print(c.status == net_closed);          # true once the peer has finished

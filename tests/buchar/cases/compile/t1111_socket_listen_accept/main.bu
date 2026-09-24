@@ -1,0 +1,49 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1111_socket_listen_accept\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: the accept that must not block, which is the contract the whole
+# surface is built on (BUCLE/NETWORKING, DG-NET-B option B1).
+#
+# `listen(0, ...)` asks the platform for an ephemeral port, which is the
+# supported way to use it: a fixed port is hostile to parallel test execution
+# and liable to fail on a machine already using it. The port it chose is
+# readable, and nothing else about it is - which is why this checks that it is
+# nonzero rather than what it is.
+#
+# With no peer, `accept` answers `net_would_block` IMMEDIATELY. That is the
+# ordinary answer rather than a failure, and the box it hands back carries it,
+# so a poll loop reads the same field on the same shape of value whether a
+# connection arrived or not. A blocking accept would hang this case rather than
+# fail it, which is what the harness timeout is for.
+
+var l: listener = listen(0, 8);
+print(l.status == net_ok);
+print(l.port > 0);
+print(l.open);
+print(l.oserror);
+
+var c: connection = l.accept();
+print(c.status == net_would_block);
+print(c.statustext);
+
+# An empty poll holds no socket, and that is how it differs from a connection
+# whose peer has gone: this has neither a socket nor a failure, that one has a
+# latched category and a socket still to close.
+print(c.open);
+
+let closed := l.close();
+print(closed == net_ok);
+print(l.open);
+
+# Closing twice is idempotence working, and reports `net_closed` WITHOUT
+# latching it - the asymmetry `file.close` carries, for its reason: latching
+# would fabricate a fault where none occurred and tell a program that closed
+# carefully that something had gone wrong.
+let again := l.close();
+print(again == net_closed);
+print(l.status == net_ok);

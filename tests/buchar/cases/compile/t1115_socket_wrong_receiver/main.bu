@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39, DG-1-39-A: why the surface has two handle types rather than one.
+#
+# The runtime keeps a listener and a connection in one payload and cannot tell
+# them apart. The language can, and this is the whole of what that buys: a call
+# on the wrong receiver is a located compile error naming the type that does
+# have the member, rather than a run-time `net_invalid` the program has to be
+# running to discover.
+#
+# The alternative - one `socket` type - would have compiled every line below.
+
+var l: listener = listen(0, 4);
+var c: connection = l.accept();
+
+var buf: dynarray[uint8, 16];
+
+let a := c.accept();
+let n := l.receive(ref buf);
+let s := l.send(buf, 0, 4);
+let t := l.sendtext("x", 0);
+let r := l.receivetext(16);
+let d := l.shutdown();
+print(c.port);

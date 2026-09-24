@@ -1074,6 +1074,22 @@ bucle_add_runtime_fragment(buchar_sparse_rt
   SYMBOL    "kBucharSparseRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+# BUCHAR/1-39 - the loopback socket surface's ARC boxes.
+#
+# A fragment of its own on DG-RT-B's whole-cluster rule, and the argument is
+# BUCLE/NETWORKING's own one level out: practically no program opens a socket,
+# and this cluster is the only thing in the BUCHAR runtime that reaches
+# bucle_net_rt - which since DG-NET-C carries a -lws2_32 link-line entry with
+# it. Folded into buchar_rt, every BUCHAR program that printed a number would
+# acquire a Winsock import it never uses.
+#
+# No TARGET: it boxes a descriptor and latches a category, and there is not a
+# loop in it to widen.
+bucle_add_runtime_fragment(buchar_net_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_net_rt.c"
+  SYMBOL    "kBucharNetRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/RUNTIME-2 declared the first of these to prove the mechanism on a
 # language runtime; BUCLE/RUNTIME-3B completed the conversion and split BUBAS
 # along its one ABI boundary (DG-RT-B). bubas_string_rt.c is every symbol that
@@ -1539,7 +1555,8 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     bucle_fragment_buchar_string_rt
     bucle_fragment_buchar_variant_rt
     bucle_fragment_buchar_collections_rt
-    bucle_fragment_buchar_sparse_rt)
+    bucle_fragment_buchar_sparse_rt
+    bucle_fragment_buchar_net_rt)
 endif()
 
 # ---- BUCHAR formatter (OBJECT library so static init always links) ----

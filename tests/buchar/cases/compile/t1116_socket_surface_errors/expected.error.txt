@@ -1,0 +1,47 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:22:25: error: 'listen' expects 2 argument(s), got 1 - listen(port, backlog), with a port of 0 asking for an ephemeral one
+var l: listener = listen(0);
+------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:23:26: error: 'listen' expects an integer port
+var m: listener = listen("http", 4);
+-------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:24:29: error: 'listen' expects an integer backlog - 0 or less asks for the platform's default
+var n: listener = listen(0, true);
+----------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:31:12: error: 'close' is a method - write 'close(...)'
+print(good.close);
+-----------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:32:12: error: 'port' is a property - write it without parentheses
+print(good.port());
+-----------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:33:15: error: 'accept' is a method - write 'accept(...)'
+let a := good.accept;
+--------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:35:21: error: 'receive' writes argument 1 and requires 'ref'
+let r1 := c.receive(buf);
+--------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:36:25: error: 'receive' expects a 'dynarray[uint8, n]' byte buffer
+let r2 := c.receive(ref wide);
+------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:37:18: error: 'send' does not write argument 1; drop the 'ref'
+let r3 := c.send(ref buf, 0, 4);
+-----------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:38:18: error: 'send' expects a 'dynarray[uint8, n]' byte buffer
+let r4 := c.send(wide, 0, 4);
+-----------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:39:23: error: 'send' expects an integer offset - a partial send is success, so the loop advances the offset by what the call returned
+let r5 := c.send(buf, "x", 4);
+----------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:40:22: error: 'sendtext' expects a string
+let r6 := c.sendtext(4, 0);
+---------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:41:25: error: 'receivetext' expects an integer capacity in bytes
+let r7 := c.receivetext("all");
+------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:42:28: error: 'setblocking' expects a bool - true asks for a blocking socket
+let r8 := good.setblocking(1);
+---------------------------^
+<repo>\tests\buchar\cases\compile\t1116_socket_surface_errors\main.bu:43:13: error: 'connection' has no member 'nosuchmember'
+let r9 := c.nosuchmember();
+------------^

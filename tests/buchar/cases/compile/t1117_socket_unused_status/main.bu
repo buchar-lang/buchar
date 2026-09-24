@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1117_socket_unused_status\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: the unused-result rule, widened to the second status vocabulary.
+#
+# It is DG-1-18-C6's rule unchanged and for its reason: an ignored failure is
+# how a socket loop silently drops connections. It keys on the interned
+# `net_status` identity and on nothing looser, so a user's own enumeration whose
+# name happens to end in `_status` is untouched.
+#
+# The TRANSFERS are deliberately outside it. `receive` and `send` return a
+# count, so a program that ignores one has ignored a number rather than a
+# failure - and the failure it might have missed is on `status`, which the loop
+# condition reads anyway. Widening the rule to counts would have made the
+# commonest correct line in the surface a diagnostic.
+
+var l: listener = listen(0, 4);
+var c: connection = l.accept();
+var buf: dynarray[uint8, 16];
+
+c.receive(ref buf);
+c.send(buf, 0, 4);
+
+l.clearstatus();
+
+c.close();
+l.close();

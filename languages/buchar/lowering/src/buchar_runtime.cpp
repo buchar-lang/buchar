@@ -41,6 +41,9 @@
 #include "embedded_buchar_collections_rt.hpp"
 #include "embedded_buchar_sparse_rt.hpp"
 
+// BUCHAR/1-39: the socket boxes over BUCLE/NETWORKING's eleven entry points.
+#include "embedded_buchar_net_rt.hpp"
+
 namespace bucle::runtime {
 namespace {
 
@@ -458,6 +461,31 @@ void registerBucharRuntime() {
        "buchar_bud_sparsematrix_values",
        "buchar_bud_reshape_sparsearray",
        "buchar_bud_reshape_sparsematrix"}});
+
+  // BUCHAR/1-39 - the socket boxes.
+  //
+  // A cluster of its own for DG-RT-B's reason and one more BUCLE/NETWORKING
+  // made specific: since DG-NET-C a fragment may carry a host library onto the
+  // program's link line, and this is the only BUCHAR cluster that reaches one.
+  // Folded into any other fragment, a program that acquired that fragment on an
+  // unrelated cluster's back would acquire a ws2_32 import with it.
+  //
+  // Its closure is exactly these seventeen: every socket operation goes through
+  // a bucle_net_* entry point, every allocation through a checked door, and the
+  // only other fragment it names is the string one, for the two text transfers.
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_net_rt",
+      fragments::kBucharNetRuntimeBitcode,
+      fragments::kBucharNetRuntimeBitcode_size,
+      {"buchar_net_init",          "buchar_net_socket_arc_destructor",
+       "buchar_net_listen",        "buchar_net_accept",
+       "buchar_net_status",        "buchar_net_port",
+       "buchar_net_is_open",       "buchar_net_os_error",
+       "buchar_net_clear_status",  "buchar_net_close",
+       "buchar_net_shutdown",      "buchar_net_set_blocking",
+       "buchar_net_receive",       "buchar_net_send",
+       "buchar_net_receive_text",  "buchar_net_send_text",
+       "buchar_net_status_text"}});
 
   // BUCHAR/5-8b's kernels, as a BUCLE/RUNTIME-2 fragment - the list this one set
   // the precedent for.

@@ -33,7 +33,8 @@
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
     "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout.",
     "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The three ABI entry points are dispatchers over an internal vtable, so a backend is C behind this description rather than a compiler change: 7-2C added the native sparse LU, 7-2C2 the sparse Cholesky beside it and split one fragment per backend, and 7-2D appends loaded external providers. The four internal symbols below are that split - one vtable accessor per backend fragment, plus the structural analysis both native backends share. Optional provider discovery and vendor handles remain outside this ABI slice.",
-    "variant": "BUCHAR/1-16's closed inline tagged scalar. Copy/drop, equality, printing, typename, and mismatch reporting share its fixed three-word layout."
+    "variant": "BUCHAR/1-16's closed inline tagged scalar. Copy/drop, equality, printing, typename, and mismatch reporting share its fixed three-word layout.",
+    "net": "BUCHAR/1-39's loopback socket surface, 17 symbols, in languages/buchar/runtime/buchar_net_rt.c. BUCHAR's rather than BUCLE's because every decision in it is a language's: that a socket is an ARC-owning handle closed at scope exit, that a listener and a connection are two types, that a status latches, and that a program may send a string. BUCLE/NETWORKING owns the mechanism underneath and this domain adds no platform call, no interface name and no ninth category - it boxes eleven bucle_net_* entry points and nothing else, which is why it is the caller that phase deliberately shipped without."
   },
   "functions": [
     {
@@ -6671,6 +6672,215 @@
       "state": "crt",
       "provenance": "source",
       "doc": "Report a checked-projection mismatch and terminate."
+    },
+    {
+      "name": "net_init",
+      "legacyName": "buchar_net_init",
+      "domain": "net",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Register the two ARC type descriptors. Two descriptors over ONE payload layout, differing in name alone and sharing one destructor: `listener` and `connection` are a BUCHAR distinction the semantic pass enforces and the runtime has no opinion about, so duplicating the accessors to match would state one layout twice with nothing keeping the two equal."
+    },
+    {
+      "name": "net_socket_arc_destructor",
+      "legacyName": "buchar_net_socket_arc_destructor",
+      "domain": "net",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [{"name": "payload", "type": "ptr"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Close the socket if one is open, then drop this box's one platform initialisation. THE PAIRING IS STRUCTURAL: every constructor in this domain calls bucle_net_init exactly once and every box reaches here exactly once, so the platform's refcount equals the number of live boxes and reaches zero only when the last one is gone - by which time its socket is already closed, on the line above. That is what makes DG-1-18-D's refusal of a process-wide flag affordable here: there is nothing to remember, because the count that matters is the one the platform already keeps and the ARC graph already mirrors."
+    },
+    {
+      "name": "net_listen",
+      "legacyName": "buchar_net_listen",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "handle:BucharNetSocket",
+      "params": [
+        {"name": "port", "type": "i64"},
+        {"name": "backlog", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Open a loopback listener and box it. A failed listen is a VALUE rather than a termination, exactly as bucle_file_open's failed open is: the box comes back carrying the category and the platform's own code, with no socket in it, so the surface language hands the program something it can ask a question of. A port of 0 asks for an ephemeral one and buchar_net_port reports what the platform chose."
+    },
+    {
+      "name": "net_accept",
+      "legacyName": "buchar_net_accept",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "handle:BucharNetSocket",
+      "params": [{"name": "listener", "type": "handle:BucharNetSocket"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Take one waiting connection and box it, or box the absence of one. BUCLE_NET_WOULD_BLOCK is the ordinary answer and arrives as a box whose status says so and which holds no socket - so a poll loop reads the same field on the same shape of value whether a connection arrived or not. The listener's own status is NOT latched then, because nothing failed; a real failure latches on the listener and is carried on the returned box as well."
+    },
+    {
+      "name": "net_status",
+      "legacyName": "buchar_net_status",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The sticky category. It follows bucle_file_status' latch rule with one exception, which is the whole reason this domain has a vocabulary of its own: BUCLE_NET_WOULD_BLOCK never latches, because it is not a failure, and a box that latched it would report would_block forever after its first empty poll."
+    },
+    {
+      "name": "net_port",
+      "legacyName": "buchar_net_port",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The port a listener bound, or 0 on a connection or a failed listen. This is the only way a program can learn an ephemeral port, and asking for one is the supported use: a fixed port is hostile to parallel test execution and liable to fail on a machine already using it."
+    },
+    {
+      "name": "net_is_open",
+      "legacyName": "buchar_net_is_open",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "1 when this box holds a socket that has not been closed. It answers a different question from the status: a connection that read BUCLE_NET_CLOSED has a latched category AND a socket still to close, while an empty poll's box has neither."
+    },
+    {
+      "name": "net_os_error",
+      "legacyName": "buchar_net_os_error",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The platform's own code for the latched category, or 0. Kept beside the category rather than folded into it because the category is a closed eight-member vocabulary and the platform's number is not: BUCLE_NET_PLATFORM means precisely read this."
+    },
+    {
+      "name": "net_clear_status",
+      "legacyName": "buchar_net_clear_status",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Unlatch, so a long-lived connection can be checked in rounds. Clears the platform code with the category, there being no reading in which one survives the other."
+    },
+    {
+      "name": "net_close",
+      "legacyName": "buchar_net_close",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Close, idempotently, reporting BUCLE_NET_CLOSED on a box that had nothing to close. That is bucle_file_close's asymmetry for bucle_file_close's reason: closing something already closed is idempotence working, and latching it would fabricate a fault where none occurred. The platform initialisation is NOT dropped here - it belongs to the box and is dropped when the box dies, so a program that closes explicitly and one that leaves it to scope exit reach the same refcount by the same route."
+    },
+    {
+      "name": "net_shutdown",
+      "legacyName": "buchar_net_shutdown",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharNetSocket"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Close the sending side and leave the receiving side open, which is what tells a peer a response is complete without tearing the connection down under it. The receiving side stays open on purpose: the caller may still have to drain what the peer sent before it noticed."
+    },
+    {
+      "name": "net_set_blocking",
+      "legacyName": "buchar_net_set_blocking",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharNetSocket"},
+        {"name": "blocking", "type": "i64"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Ask for a blocking socket with a non-zero argument. Every socket this domain hands out is already non-blocking, so this is not the normal route to that state; it exists because a caller may have a reason to block on one specific socket, and because a mode nothing can change is a mode nothing can test."
+    },
+    {
+      "name": "net_receive",
+      "legacyName": "buchar_net_receive",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharNetSocket"},
+        {"name": "buffer", "type": "buf:u8"},
+        {"name": "capacity", "type": "i64"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Read up to capacity bytes and return how many arrived. Zero is returned for BOTH nothing yet and the peer is done, which is exactly why the count is not the answer: the caller reads the category to tell BUCLE_NET_WOULD_BLOCK from BUCLE_NET_CLOSED, and a surface offering only the count would make a live connection and a dead one indistinguishable."
+    },
+    {
+      "name": "net_send",
+      "legacyName": "buchar_net_send",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharNetSocket"},
+        {"name": "buffer", "type": "buf:const u8"},
+        {"name": "offset", "type": "i64"},
+        {"name": "length", "type": "i64"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Write up to length bytes starting at offset and return how many left. A PARTIAL SEND IS SUCCESS: a return below length with a status of net_ok means the platform's send buffer filled, and the caller advances by the return and calls again. The offset is a parameter rather than the caller's to slice because a BUCHAR view carries a compile-time extent, so the natural spelling of the rest of this buffer does not exist in the language and a loop without an offset would have to copy."
+    },
+    {
+      "name": "net_receive_text",
+      "legacyName": "buchar_net_receive_text",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {"name": "self", "type": "handle:BucharNetSocket"},
+        {"name": "capacity", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Read up to capacity bytes and return them as a fresh BUCHAR string, empty when nothing arrived. A returned string rather than a filled ref because a BUCHAR string is a value: the caller writes var line: string = c.receivetext(4096) and the ARC temporary rule governing every other string-producing call governs this one. How much arrived is length(result); WHY nothing did is the status, and the two questions stay separate for net_receive's reason."
+    },
+    {
+      "name": "net_send_text",
+      "legacyName": "buchar_net_send_text",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharNetSocket"},
+        {"name": "text", "type": "handle:BucharString"},
+        {"name": "offset", "type": "i64"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Write a string's bytes from offset and return how many left. It exists because BUCHAR has no conversion from a string to a byte buffer at all, so without it the one caller this surface was built for - an HTTP response - would have to be assembled a character at a time. Partial sends apply unchanged, and a BUCHAR string is a byte run rather than a character sequence, so a resumed send never splits anything the language believes is indivisible."
+    },
+    {
+      "name": "net_status_text",
+      "legacyName": "buchar_net_status_text",
+      "domain": "net",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [{"name": "category", "type": "i64"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "The category's neutral English name as a BUCHAR string, for a program composing a diagnostic. BUCLE states the words through bucle_net_category_text and this only carries them into a BUCHAR value; the platform's number is deliberately not in the text, because the program has it from buchar_net_os_error and only the program knows whether its reader is a developer."
     }
   ],
   "globals": [
@@ -6730,6 +6940,44 @@
       "state": "none",
       "provenance": "source",
       "doc": "ARC descriptor for direct_factor and its owned numeric buffers."
+    },
+    {
+      "name": "BucharNetListenerTypeId",
+      "legacyName": "kBucharNetListenerTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for a boxed listener."
+    },
+    {
+      "name": "BucharNetConnectionTypeId",
+      "legacyName": "kBucharNetConnectionTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for a boxed connection. A second id over the SAME payload layout: the two ids are what make a listener and a connection different things to ARC diagnostics, and the identical layout is what lets one set of accessors serve both."
+    },
+    {
+      "name": "BucharNetListenerDesc",
+      "legacyName": "kBucharNetListenerDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC descriptor for a listener. Names buchar_net_socket_arc_destructor, which the connection descriptor names too - there is one thing to do when either dies, and writing it twice would be two chances to get the init/cleanup pairing wrong."
+    },
+    {
+      "name": "BucharNetConnectionDesc",
+      "legacyName": "kBucharNetConnectionDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC descriptor for a connection, differing from the listener's in its name alone."
     },
     {
       "name": "BucharStringTypeId",

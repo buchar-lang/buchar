@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1117_socket_unused_status\main.bu:32:3: error: the net_status result of 'close' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+l.close();
+--^
+<repo>\tests\buchar\cases\compile\t1117_socket_unused_status\main.bu:31:3: error: the net_status result of 'close' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+c.close();
+--^

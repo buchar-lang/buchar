@@ -1,0 +1,58 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1114_socket_handle_reassignment\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-39: rebinding a resource handle, which is how every poll loop over
+# this surface is written - `c = l.accept();` and no other way.
+#
+# It had no assignment arm in lowering before this phase and fell through to a
+# plain pointer store: the old value leaked and the new one was stored without
+# taking ownership while still registered as a statement temporary, so the
+# statement-boundary drain released exactly what the variable now named. The
+# handle then read back as whatever the freed payload still happened to hold,
+# and every later operation on it failed. The same defect was reachable through
+# `file`, and had been since BUCHAR/1-18A.
+#
+# A resource is RETAINED on assignment, never cloned: there is no meaningful
+# copy of an open socket, so `a = b` means both names refer to one.
+
+var l: listener = listen(0, 4);
+var c: connection = l.accept();
+print(c.status == net_would_block);
+
+var rounds: int = 0;
+while rounds < 5:
+    c = l.accept();
+    rounds += 1;
+::
+print(c.status == net_would_block);
+print(c.open);
+
+# The listener survives the loop intact, which it would not if the rebinding
+# above had released something it should not have.
+print(l.status == net_ok);
+print(l.port > 0);
+
+# Two names for one listener. Closing through one closes the other, because
+# there is one socket and both name it.
+var alias: listener = l;
+let closed := alias.close();
+print(closed == net_ok);
+print(l.open);
+
+# And the same for a file handle, the surface that carried this defect first.
+var f: file = open("out/test/t1114_a.bin", "write");
+let w1 := f.writeraw(1);
+f = open("out/test/t1114_b.bin", "write");
+print(f.status == io_success);
+let w2 := f.writeraw(2);
+print(f.status == io_success);
+let fc := f.close();
+print(fc == io_success);
+let r1 := remove("out/test/t1114_a.bin");
+let r2 := remove("out/test/t1114_b.bin");
+print(r2 == io_success);

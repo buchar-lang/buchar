@@ -414,10 +414,15 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
         shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
-        lto_args = [f"--lto={lto}", "--verbosity", "1"] if lto else []
+        # `--verbosity 1` on every case rather than only under --lto since
+        # BUCHAR/1-39. It costs a printed recipe and it is what lets check 1 ask
+        # whether a program's own link line ASKED for a library it imports,
+        # instead of comparing against one list for every program in the corpus.
+        lto_args = [f"--lto={lto}"] if lto else []
         built = subprocess.run(
             [str(compiler), "compile", "--language", language,
              "--mode", "hardcoded", "--emit", "exe", *lto_args,
+             "--verbosity", "1",
              "--output-dir", str(out_dir), str(source)],
             capture_output=True, text=True, cwd=ROOT)
         exe = out_dir / (source.stem + ".exe")
@@ -427,17 +432,18 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
                     "stderr": (built.stderr or built.stdout)[-400:]}
 
         dlls = imported_dlls(readobj, exe)
+        recipe = link_recipe(built.stdout + built.stderr)
         mnemonics = collections.Counter()
         evex = []
-        scanned = (lto_machine_code(tools, link_recipe(built.stdout + built.stderr),
-                                    out_dir)
+        scanned = (lto_machine_code(tools, recipe, out_dir)
                    if lto else sorted(out_dir.glob("*.obj")))
         for obj in scanned:
             found, wide = scan_object(objdump, obj)
             mnemonics.update(found)
             evex += [f"{obj.name}:{m}" for m in wide]
         return {"language": language, "case": case, "built": True,
-                "dlls": dlls, "mnemonics": mnemonics, "evex": evex}
+                "dlls": dlls, "mnemonics": mnemonics, "evex": evex,
+                "libraries": set(_recipe_libraries(recipe))}
     finally:
         if not keep:
             shutil.rmtree(out_dir, ignore_errors=True)
@@ -575,17 +581,34 @@ def check_link_recipe(compiler: pathlib.Path, keep: bool) -> list:
 
 
 def check_imports(results: list) -> list:
-    """Check 1: every imported DLL is a UCRT API set or an allowed system DLL."""
+    """Check 1: every imported DLL is a UCRT API set, an allowed system DLL, or
+    one the program's own link recipe asked for.
+
+    The third clause arrived with BUCHAR/1-39, the first phase to produce a
+    program that requires a host library, and it is deliberately not a fourth
+    entry in ALLOWED_SYSTEM_DLLS. That list is unconditional - every program in
+    the corpus may import kernel32 - and putting ws2_32 beside it would say that
+    any program may import Winsock, which is exactly the widening DG-NET-C
+    refused when it declined to add ws2_32 to the sysroot's defaultLibs.
+
+    Asking the recipe instead keeps the per-program answer per-program: a
+    program imports ws2_32 only if fragment selection put -lws2_32 on its link
+    line, and an import that arrives WITHOUT a recipe entry - from a stray
+    default, a pragma, or a widened sysroot manifest - still fails here, which
+    is the case this check exists for.
+    """
     failures = []
     distinct = collections.Counter()
     for row in results:
         if not row["built"]:
             continue
         distinct[frozenset(row["dlls"])] += 1
+        requested = row.get("libraries") or set()
         unexpected = sorted(
             dll for dll in row["dlls"]
             if not ALLOWED_DLL_PATTERN.match(dll)
-            and dll not in ALLOWED_SYSTEM_DLLS)
+            and dll not in ALLOWED_SYSTEM_DLLS
+            and dll[:-4] not in requested)
         if unexpected:
             described = []
             for dll in unexpected:
@@ -596,7 +619,9 @@ def check_imports(results: list) -> list:
             failures.append(
                 f"{row['language']}/{row['case']}: imports "
                 f"{', '.join(described)} - a program may import the UCRT API "
-                f"sets and {', '.join(sorted(ALLOWED_SYSTEM_DLLS))} only")
+                f"sets, {', '.join(sorted(ALLOWED_SYSTEM_DLLS))}, and a library "
+                f"its own link recipe asked for; this one's asked for "
+                f"{sorted(requested) or '[]'}")
     if not failures:
         print(f"[ok] import tables: {len(distinct)} distinct import sets, "
               f"all UCRT API sets plus "
