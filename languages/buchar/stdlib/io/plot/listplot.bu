@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
-# listplot.bu — a customised 1-D plot of computed data, written as SVG
+# listplot.bu — a customised 1-D plot of computed data, in SVG or PDF
 # Part of the BUCHAR standard library.
 # Import with: import io.plot.listplot;
 #
@@ -14,7 +14,13 @@
 # - a plot of data a program already holds, with a plot range, per-curve style,
 # axis labels, a legend and an epilog - and contributed no code. The axis
 # tick selection is the textbook 1-2-5 rule over a decade, and the rendering is
-# this library's own over `io.plot.svg`.
+# this library's own over `io.plot.canvas`.
+#
+# GEOMETRY IS COMPUTED ONCE. Scales, ticks, layout and every anchor are
+# resolved into a device-space display list, and a backend turns that one list
+# into a document. So `io.plot.svg` and `io.plot.pdf` cannot disagree about
+# where anything sits: there is one layout pass and two spellings of it, not
+# two layouts.
 #
 # WHAT THIS MODULE CANNOT BE. A library module cannot take a callback and own a
 # loop, so there is no `plot(f, xmin, xmax)` here: a function type does not
@@ -27,7 +33,7 @@
 #
 #     var p: plot = plot_new(plot_options(xlabel="t", ylabel="u"));
 #     plot_add(ref p, ts, us, curve_style(colour="crimson"), "numerical");
-#     let w: svg_status = plot_write_html(p, "run.html");
+#     let w: canvas_status = plot_write_html(p, "run.html");
 #     print(plot_ok(w));
 #
 # CONSTRUCT THE OPTION RECORDS, never declare them. `plot_options()` applies the
@@ -38,7 +44,9 @@
 
 module io.plot.listplot;
 
+import io.plot.canvas;
 import io.plot.svg;
+import io.plot.pdf;
 
 # ------------------------------------------------------------------- types
 
@@ -341,7 +349,7 @@ def _tick_text(value: float, step: float, is_log: bool) -> string:
     if digits > 6:
         digits = 6;
     ::
-    return svg_num(value, digits);
+    return canvas_num(value, digits);
 ::
 
 # ------------------------------------------------------------------ frame
@@ -392,7 +400,11 @@ def _make_frame(p: plot) -> _frame:
 
 # ----------------------------------------------------------------- drawing
 
-def _draw_axes(ref s: sink, p: plot, f: _frame) -> void:
+# Everything below computes PIXELS and appends primitives. No backend appears
+# here: the display list is the deliverable, and `io.plot.svg` and
+# `io.plot.pdf` each render the same one.
+
+def _draw_axes(ref d: list[graphic], p: plot, f: _frame) -> void:
     let o: plot_options = p.options;
     let xt: list[float] = _ticks(f.xmin, f.xmax, o.xticks, o.logx);
     let yt: list[float] = _ticks(f.ymin, f.ymax, o.yticks, o.logy);
@@ -403,46 +415,48 @@ def _draw_axes(ref s: sink, p: plot, f: _frame) -> void:
         for t in xt:
             let px: float = f.px0 + (t - f.xmin) / (f.xmax - f.xmin)
                             * (f.px1 - f.px0);
-            svg_line(ref s, px, f.py0, px, f.py1, o.grid_colour, 1., "");
+            d.append(graphic_line(px, f.py0, px, f.py1, o.grid_colour, 1.));
         ::
         for t in yt:
             let py: float = f.py1 - (t - f.ymin) / (f.ymax - f.ymin)
                             * (f.py1 - f.py0);
-            svg_line(ref s, f.px0, py, f.px1, py, o.grid_colour, 1., "");
+            d.append(graphic_line(f.px0, py, f.px1, py, o.grid_colour, 1.));
         ::
     ::
 
-    svg_rect(ref s, f.px0, f.py0, f.px1 - f.px0, f.py1 - f.py0,
-             "none", o.axis_colour, 1.);
+    d.append(graphic_rect(f.px0, f.py0, f.px1, f.py1, o.axis_colour, 1.));
 
     for t in xt:
         let px: float = f.px0 + (t - f.xmin) / (f.xmax - f.xmin)
                         * (f.px1 - f.px0);
-        svg_line(ref s, px, f.py1, px, f.py1 + 5., o.axis_colour, 1., "");
-        svg_text(ref s, px, f.py1 + 6. + o.font_size,
-                 _tick_text(t, xstep, o.logx), o.text_colour, o.font_size,
-                 "middle", 0.);
+        d.append(graphic_line(px, f.py1, px, f.py1 + 5., o.axis_colour, 1.));
+        d.append(graphic_label(px, f.py1 + 6. + o.font_size,
+                               _tick_text(t, xstep, o.logx), o.text_colour,
+                               o.font_size, "middle", 0.));
     ::
     for t in yt:
         let py: float = f.py1 - (t - f.ymin) / (f.ymax - f.ymin)
                         * (f.py1 - f.py0);
-        svg_line(ref s, f.px0 - 5., py, f.px0, py, o.axis_colour, 1., "");
-        svg_text(ref s, f.px0 - 9., py + o.font_size * 0.35,
-                 _tick_text(t, ystep, o.logy), o.text_colour, o.font_size,
-                 "end", 0.);
+        d.append(graphic_line(f.px0 - 5., py, f.px0, py, o.axis_colour, 1.));
+        d.append(graphic_label(f.px0 - 9., py + o.font_size * 0.35,
+                               _tick_text(t, ystep, o.logy), o.text_colour,
+                               o.font_size, "end", 0.));
     ::
 
     if o.title.len > 0:
-        svg_text(ref s, (f.px0 + f.px1) * 0.5, f.py0 - 14., o.title,
-                 o.text_colour, o.font_size * 1.3, "middle", 0.);
+        d.append(graphic_label((f.px0 + f.px1) * 0.5, f.py0 - 14., o.title,
+                               o.text_colour, o.font_size * 1.3, "middle",
+                               0.));
     ::
     if o.xlabel.len > 0:
-        svg_text(ref s, (f.px0 + f.px1) * 0.5, o.height - 12., o.xlabel,
-                 o.text_colour, o.font_size * 1.1, "middle", 0.);
+        d.append(graphic_label((f.px0 + f.px1) * 0.5, o.height - 12.,
+                               o.xlabel, o.text_colour, o.font_size * 1.1,
+                               "middle", 0.));
     ::
     if o.ylabel.len > 0:
-        svg_text(ref s, 16., (f.py0 + f.py1) * 0.5, o.ylabel, o.text_colour,
-                 o.font_size * 1.1, "middle", -90.);
+        d.append(graphic_label(16., (f.py0 + f.py1) * 0.5, o.ylabel,
+                               o.text_colour, o.font_size * 1.1, "middle",
+                               -90.));
     ::
 ::
 
@@ -459,164 +473,192 @@ def _point_drawable(p: plot, x: float, y: float) -> bool:
     return true;
 ::
 
-def _draw_series(ref s: sink, p: plot, f: _frame) -> void:
+def _draw_series(ref d: list[graphic], p: plot, f: _frame) -> void:
     for item in p.items:
         let n: int = _series_len(item);
         var drawing: bool = false;
         for i in range(n):
             if _point_drawable(p, item.x[i], item.y[i]):
                 if not drawing:
-                    svg_poly_begin(ref s, item.style.colour, item.style.width,
-                                   item.style.dash);
+                    d.append(graphic_poly_begin(item.style.colour,
+                                                item.style.width,
+                                                item.style.dash));
                     drawing = true;
                 ::
-                svg_poly_point(ref s, _mapx(f, item.x[i]),
-                               _mapy(f, item.y[i]));
+                d.append(graphic_poly_point(_mapx(f, item.x[i]),
+                                            _mapy(f, item.y[i])));
             else:
                 if drawing:
-                    svg_poly_end(ref s);
+                    d.append(graphic_poly_end());
                     drawing = false;
                 ::
             ::
         ::
         if drawing:
-            svg_poly_end(ref s);
+            d.append(graphic_poly_end());
         ::
         if item.style.marker > 0.:
             for i in range(n):
                 if _point_drawable(p, item.x[i], item.y[i]):
-                    svg_circle(ref s, _mapx(f, item.x[i]),
-                               _mapy(f, item.y[i]), item.style.marker,
-                               item.style.colour, "", 0.);
+                    d.append(graphic_point(_mapx(f, item.x[i]),
+                                           _mapy(f, item.y[i]),
+                                           item.style.marker,
+                                           item.style.colour));
                 ::
             ::
         ::
     ::
 ::
 
-def _draw_epilog(ref s: sink, p: plot, f: _frame) -> void:
+def _draw_epilog(ref d: list[graphic], p: plot, f: _frame) -> void:
     for g in p.epilog:
         var drawn: graphic = g;
         drawn.x0 = _mapx(f, g.x0);
         drawn.y0 = _mapy(f, g.y0);
         drawn.x1 = _mapx(f, g.x1);
         drawn.y1 = _mapy(f, g.y1);
-        svg_graphic(ref s, drawn);
+        d.append(drawn);
     ::
 ::
 
 # The legend sits inside the panel at the top right, over a panel-coloured box
-# so it stays readable where it overlaps a curve. Its width is estimated from
-# the label lengths, since there is no text metric to ask.
-def _draw_legend(ref s: sink, p: plot, f: _frame) -> void:
+# so it stays readable where it overlaps a curve.
+#
+# Its width is MEASURED, not estimated. `canvas_text_width` sums the published
+# Helvetica advances, which is exact for the PDF - that document names
+# Helvetica - and a close approximation for the SVG, whose `sans-serif` is
+# whatever the renderer has. Before that table existed this was the longest
+# label times a per-character constant, and a long label in a narrow plot
+# overhung its box.
+def _draw_legend(ref d: list[graphic], p: plot, f: _frame) -> void:
     let o: plot_options = p.options;
     var rows: int = 0;
-    var longest: int = 0;
+    var widest: float = 0.;
     for item in p.items:
         if item.label.len > 0:
             rows = rows + 1;
-            longest = max(longest, item.label.len);
+            widest = max(widest,
+                         canvas_text_width(item.label, o.font_size));
         ::
     ::
     if rows == 0:
         return;
     ::
     let line_h: float = o.font_size * 1.5;
-    let box_w: float = 34. + float(longest) * o.font_size * 0.58;
+    let box_w: float = 38. + widest;
     let box_h: float = float(rows) * line_h + 10.;
     let bx: float = f.px1 - box_w - 10.;
     let by: float = f.py0 + 10.;
-    svg_rect(ref s, bx, by, box_w, box_h, o.panel, o.grid_colour, 1.);
+    d.append(graphic_panel(bx, by, bx + box_w, by + box_h, o.panel,
+                           o.grid_colour, 1.));
 
     var row: int = 0;
     for item in p.items:
         if item.label.len > 0:
             let cy: float = by + 5. + float(row) * line_h + line_h * 0.5;
-            svg_line(ref s, bx + 8., cy, bx + 26., cy, item.style.colour,
-                     item.style.width, item.style.dash);
+            d.append(graphic_dashed(bx + 8., cy, bx + 26., cy,
+                                    item.style.colour, item.style.width,
+                                    item.style.dash));
             if item.style.marker > 0.:
-                svg_circle(ref s, bx + 17., cy, item.style.marker,
-                           item.style.colour, "", 0.);
+                d.append(graphic_point(bx + 17., cy, item.style.marker,
+                                       item.style.colour));
             ::
-            svg_text(ref s, bx + 30., cy + o.font_size * 0.35, item.label,
-                     o.text_colour, o.font_size, "start", 0.);
+            d.append(graphic_label(bx + 30., cy + o.font_size * 0.35,
+                                   item.label, o.text_colour, o.font_size,
+                                   "start", 0.));
             row = row + 1;
         ::
     ::
 ::
 
-# The whole document, in the order a reader expects to find it: background,
+# The whole drawing, in the order a reader expects to find it: background,
 # grid, data, annotation, legend, frame furniture. Data and epilog are clipped
 # to the panel so a fixed range crops rather than overflows.
-def _render(ref s: sink, p: plot) -> void:
+#
+# This is the ONE geometry pass. Both writers consume what it returns, so
+# neither can place anything the other does not.
+def plot_display_list(p: plot) -> list[graphic]:
     let o: plot_options = p.options;
     let f: _frame = _make_frame(p);
-    svg_begin(ref s, o.width, o.height);
-    svg_clip_define(ref s, "panel", f.px0, f.py0, f.px1 - f.px0,
-                    f.py1 - f.py0);
-    svg_rect(ref s, 0., 0., o.width, o.height, o.background, "", 0.);
-    svg_rect(ref s, f.px0, f.py0, f.px1 - f.px0, f.py1 - f.py0, o.panel,
-             "", 0.);
-    _draw_axes(ref s, p, f);
-    svg_clip_begin(ref s, "panel");
-    _draw_series(ref s, p, f);
-    _draw_epilog(ref s, p, f);
-    svg_group_end(ref s);
+    var d: list[graphic];
+    d.append(graphic_panel(0., 0., o.width, o.height, o.background, "", 0.));
+    d.append(graphic_panel(f.px0, f.py0, f.px1, f.py1, o.panel, "", 0.));
+    _draw_axes(ref d, p, f);
+    d.append(graphic_clip_push(f.px0, f.py0, f.px1, f.py1));
+    _draw_series(ref d, p, f);
+    _draw_epilog(ref d, p, f);
+    d.append(graphic_clip_pop());
     if o.legend:
-        _draw_legend(ref s, p, f);
+        _draw_legend(ref d, p, f);
     ::
-    svg_end(ref s);
+    return d;
 ::
 
 # ------------------------------------------------------------------ output
 
 # A standalone vector document. This is the artefact that goes into a paper.
-def plot_write_svg(p: plot, path: string) -> svg_status:
-    var s: sink = svg_sink();
-    _render(ref s, p);
-    return svg_write(ref s, path);
+def plot_write_svg(p: plot, path: string) -> canvas_status:
+    var s: sink = canvas_sink();
+    svg_document(ref s, p.options.width, p.options.height,
+                 plot_display_list(p));
+    return canvas_write(ref s, path);
+::
+
+# The same plot as a PDF. It embeds no font and compresses nothing, so it is
+# larger than a converter would produce and needs no converter to exist. One
+# pixel becomes one PDF point, so the default 800 x 500 plot is a 11.1 x 6.9
+# inch figure.
+def plot_write_pdf(p: plot, path: string) -> canvas_status:
+    var s: sink = canvas_sink();
+    pdf_document(ref s, p.options.width, p.options.height,
+                 plot_display_list(p));
+    return canvas_write(ref s, path);
 ::
 
 # The same drawing inside a page, which is what a browser opens by
 # double-click. `refresh` is a whole-second reload interval; 0 writes no
 # refresh at all, and a running solve that rewrites this file is then watched
 # by a page that reloads itself.
-def plot_write_html_refresh(p: plot, path: string, refresh: int) -> svg_status:
-    var s: sink = svg_sink();
+def plot_write_html_refresh(p: plot, path: string,
+                            refresh: int) -> canvas_status:
+    var s: sink = canvas_sink();
     let o: plot_options = p.options;
-    svg_put_line(ref s, "<!DOCTYPE html>");
-    svg_put_line(ref s, "<html lang=" + chr(34) + "en" + chr(34) + ">");
-    svg_put_line(ref s, "<head>");
-    svg_put_line(ref s, "<meta charset=" + chr(34) + "utf-8" + chr(34) + ">");
+    canvas_put_line(ref s, "<!DOCTYPE html>");
+    canvas_put_line(ref s, "<html lang=" + canvas_dq + "en" + canvas_dq
+                    + ">");
+    canvas_put_line(ref s, "<head>");
+    canvas_put_line(ref s, "<meta charset=" + canvas_dq + "utf-8"
+                    + canvas_dq + ">");
     if refresh > 0:
-        svg_put(ref s, "<meta http-equiv=" + chr(34) + "refresh" + chr(34));
-        svg_put_line(ref s, " content=" + chr(34) + str(refresh) + chr(34)
-                     + ">");
+        canvas_put(ref s, "<meta http-equiv=" + canvas_dq + "refresh"
+                   + canvas_dq);
+        canvas_put_line(ref s, " content=" + canvas_dq + str(refresh)
+                        + canvas_dq + ">");
     ::
     var heading: string = o.title;
     if heading.len == 0:
         heading = "BUCHAR plot";
     ::
-    svg_put_line(ref s, "<title>" + svg_escape(heading) + "</title>");
-    svg_put_line(ref s, "</head>");
-    svg_put_line(ref s, "<body style=" + chr(34)
-                 + "margin:0;padding:16px;background:#f4f4f4;"
-                 + "font-family:sans-serif" + chr(34) + ">");
-    _render(ref s, p);
-    svg_put_line(ref s, "</body>");
-    svg_put_line(ref s, "</html>");
-    return svg_write(ref s, path);
+    canvas_put_line(ref s, "<title>" + svg_escape(heading) + "</title>");
+    canvas_put_line(ref s, "</head>");
+    canvas_put_line(ref s, "<body style=" + canvas_dq
+                    + "margin:0;padding:16px;background:#f4f4f4;"
+                    + "font-family:sans-serif" + canvas_dq + ">");
+    svg_document(ref s, o.width, o.height, plot_display_list(p));
+    canvas_put_line(ref s, "</body>");
+    canvas_put_line(ref s, "</html>");
+    return canvas_write(ref s, path);
 ::
 
-def plot_write_html(p: plot, path: string) -> svg_status:
+def plot_write_html(p: plot, path: string) -> canvas_status:
     return plot_write_html_refresh(p, path, 0);
 ::
 
-# Did it arrive? The `svg_status` enumerators belong to `io.plot.svg`, and an
-# import is not transitive, so a caller importing this module alone can hold
-# the value a writer returned without being able to name any of its cases.
-# This is the question they have; telling the three failures apart needs
-# `import io.plot.svg;` as well.
-def plot_ok(status: svg_status) -> bool:
-    return svg_succeeded(status);
+# Did it arrive? The `canvas_status` enumerators belong to `io.plot.canvas`,
+# and an import is not transitive, so a caller importing this module alone can
+# hold the value a writer returned without being able to name any of its
+# cases. This is the question they have; telling the three failures apart
+# needs `import io.plot.canvas;` as well.
+def plot_ok(status: canvas_status) -> bool:
+    return canvas_succeeded(status);
 ::

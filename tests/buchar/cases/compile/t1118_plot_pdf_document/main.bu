@@ -1,0 +1,160 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1118_plot_pdf_document\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-16: the PDF `io.plot.listplot` writes, checked by reading it back.
+# The harness compares stdout, and a plot's deliverable is a file, so the case
+# prints what identifies that file rather than its contents.
+#
+# A PDF differs from an SVG in that it can be STRUCTURALLY wrong in ways no
+# rendering shows until a reader refuses the whole document, so three of the
+# assertions below are about the file's skeleton rather than its drawing:
+#
+#   - `/Length` must equal the exact byte count of the content stream. The
+#     end-of-line before `endstream` is not part of the stream, and counting it
+#     makes every document one byte too long - which a lenient reader forgives
+#     and a strict one rejects. This case measures the stream and compares.
+#   - `startxref` must be the byte offset of the cross-reference table, and
+#     every entry in that table must be the byte offset of the object it
+#     addresses. An offset that is wrong by one byte loses the object.
+#   - The font must be one a reader is required to have, because nothing is
+#     embedded.
+#
+# The range is fixed rather than autoscaled so the numbers do not depend on the
+# padding rule, which `t1109` pins separately.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from.
+import io.plot.listplot;
+import io.plot.canvas;
+
+# How many times `needle` occurs. `pos` answers a 1-based index and 0 for
+# absent, so the next search starts one past the match in 0-based slicing.
+def count_of(needle: string, hay: string) -> int:
+    var found: int = 0;
+    var rest: string = hay;
+    var hit: int = pos(needle, rest);
+    while hit > 0:
+        found = found + 1;
+        rest = string[hit - 1 + needle.len..](rest);
+        hit = pos(needle, rest);
+    ::
+    return found;
+::
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+# The decimal integer starting at a 0-based index, for reading `/Length` and
+# `startxref` back out of the document the library just wrote.
+def int_at(text: string, from_index: int) -> int:
+    var value: int = 0;
+    var seen: bool = false;
+    for ch at i in text:
+        if i >= from_index:
+            let c: int = ord(ch);
+            if (c >= 48) and (c <= 57):
+                value = value * 10 + (c - 48);
+                seen = true;
+            else:
+                if seen:
+                    return value;
+                ::
+            ::
+        ::
+    ::
+    return value;
+::
+
+var xs: vector[float, 5] = [0., 1., 2., 3., 4.];
+var squares: vector[float, 5] = [0., 1., 4., 9., 16.];
+var doubles: vector[float, 5] = [0., 2., 4., 6., 8.];
+
+# The legend label carries `(` and `)`, which are the two bytes a PDF string
+# literal cannot hold raw. Nothing in the drawing shows the difference; an
+# unescaped one ends the string early and corrupts every operator after it.
+var p: plot = plot_new(plot_options(width=400., height=300., xmin=0., xmax=4.,
+                                    ymin=0., ymax=16., title="a & b",
+                                    xlabel="x", ylabel="y"));
+plot_add(ref p, xs, squares, curve_style(), "f(x) = x^2");
+plot_add(ref p, xs, doubles, curve_style(dash="4,2", marker=2.), "double");
+plot_epilog_text(ref p, 2., 8., "mid", "#000000", 10.);
+
+let wrote: canvas_status = plot_write_pdf(p, "out/test/t1118.pdf");
+print("status   :", ord(wrote), plot_ok(wrote));
+
+let doc: string = read_text("out/test/t1118.pdf");
+print("bytes    :", doc.len);
+print("header   :", string[0..7](doc));
+print("objects  :", count_of(" 0 obj", doc));
+print("font     :", pos("/BaseFont /Helvetica", doc) > 0);
+print("mediabox :", pos("/MediaBox [0 0 400 300]", doc) > 0);
+
+# `/Length` against the stream it measures. `pos` answers the FIRST match, and
+# `<< /Length N >>` precedes `stream`, which in turn precedes `endstream`, so
+# each of these three finds the one it means.
+let nl: char = chr(10);
+let len_at: int = pos("/Length ", doc);
+let declared: int = int_at(doc, len_at - 1 + 8);
+let body_at: int = pos("stream" + nl, doc) - 1 + 7;
+let end_at: int = pos("" + nl + "endstream", doc) - 1;
+print("length   :", declared, end_at - body_at, declared == end_at - body_at);
+
+# `startxref` must land exactly on the table it points at.
+let sx_at: int = pos("startxref", doc);
+let xref_at: int = int_at(doc, sx_at - 1 + 9);
+print("startxref:", string[xref_at..xref_at + 3](doc) == "xref");
+
+# Every cross-reference entry must land exactly on the object it addresses.
+# Entry n sits twenty bytes into the table per object, after the four-byte
+# `xref`, the newline, the `0 6` subsection header and its newline.
+var table_at: int = xref_at + 5 + 4;
+var addressed: int = 0;
+for n in range(5):
+    let entry: int = table_at + 20 * (n + 1);
+    let off: int = int_at(doc, entry);
+    if string[off..off + 6](doc) == str(n + 1) + " 0 obj":
+        addressed = addressed + 1;
+    ::
+::
+print("xref     :", addressed);
+
+# The content stream. Every operator the writer can emit appears here, so a
+# kind silently dropped from the display list shows up as a zero.
+print("moveto   :", count_of(" m" + nl, doc) > 0);
+print("stroked  :", count_of(" l S" + nl, doc) > 0);
+print("filled   :", count_of(nl + "f" + nl, doc) > 0);
+print("rects    :", count_of(" re" + nl, doc));
+print("clip     :", count_of(nl + "W n" + nl, doc), count_of(nl + "q" + nl, doc),
+      count_of(nl + "Q" + nl, doc));
+print("curves   :", count_of(" c" + nl, doc));
+print("texts    :", count_of(") Tj" + nl, doc));
+print("dashed   :", pos("[4 2] 0 d", doc) > 0);
+
+# The two bytes that must not travel raw, and the label that carries them.
+let bs: char = chr(92);
+print("escaped  :", pos("(f" + bs + "(x" + bs + ") = x^2) Tj", doc) > 0);
+print("raw paren:", pos("(f(x) = x^2)", doc));
+
+# A rotated label is placed by its own text matrix rather than by an anchor,
+# because a PDF has none. The y-axis title turns by -90 degrees, which in page
+# space is the matrix below.
+print("rotated  :", pos("0 1 -1 0 ", doc) > 0);
+print("upright  :", pos("1 0 0 1 ", doc) > 0);

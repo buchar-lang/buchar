@@ -67,13 +67,20 @@ languages/buchar/stdlib/
     heap.bu                   # WettechTools/BinaryHeap
   io/
     plot/
-      svg.bu                  # SHIPPED (BUCHAR/7-14): SVG drawing primitives
-                              #   and the byte door a document is written
-                              #   through
-      listplot.bu             # SHIPPED (BUCHAR/7-14): Wolfram/ListPlot - plot
-                              #   range, per-curve style, axis labels, legend,
-                              #   epilog graphics in data coordinates, linear
-                              #   and decade axes, SVG and HTML output
+      canvas.bu               # SHIPPED (BUCHAR/7-16): the byte door a document
+                              #   is written through, the device-space display
+                              #   list both writers consume, and the Helvetica
+                              #   text metric
+      svg.bu                  # SHIPPED (BUCHAR/7-14, 7-16): SVG drawing
+                              #   primitives over the display list
+      pdf.bu                  # SHIPPED (BUCHAR/7-16): PDF drawing primitives
+                              #   over the same list - uncompressed stream,
+                              #   base-14 Helvetica, nothing embedded
+      listplot.bu             # SHIPPED (BUCHAR/7-14, 7-16): Wolfram/ListPlot -
+                              #   plot range, per-curve style, axis labels,
+                              #   legend, epilog graphics in data coordinates,
+                              #   linear and decade axes, SVG, PDF and HTML
+                              #   output
     matlab.bu                 # WettechTools/ToMatlab
     comsol.bu                 # WettechTools/ComsolPostprocessing
     freefem.bu                # FreeFemLink
@@ -81,11 +88,19 @@ languages/buchar/stdlib/
 ```
 
 `io/plot/` is the tree's third place at depth three, after `physics/units/conv/`
-and `physics/materials/`. It is one subject that needs two modules rather than
-two subjects: the primitives exist to be shared between the plotter and a
-caller's epilog, and a plot layer named for its folder would make every import
-line read `io.plot.plot`, which DG-7-4-D's reason for naming folders by subject
-argues against.
+and `physics/materials/`. It is one subject that needs several modules rather
+than several subjects: the primitives exist to be shared between the plotter
+and a caller's epilog, and a plot layer named for its folder would make every
+import line read `io.plot.plot`, which DG-7-4-D's reason for naming folders by
+subject argues against.
+
+The folder holds FOUR modules and the shape is a T, not a chain. `canvas.bu` is
+what the writers have in common and neither owns - the byte sink, the display
+list, the text metric - so `svg.bu` and `pdf.bu` are peers that do not import
+each other, and `listplot.bu` computes geometry once and hands the one list to
+either. A backend put in `svg.bu` instead would have made the PDF writer depend
+on the SVG writer for a byte buffer, and the module name would have stopped
+describing its contents (DG-7-16-D).
 
 Two properties of this shape are deliberate. Filenames are unchanged for every
 relocated file, so no `module X;` declaration and no `import X;` in any test or
@@ -122,13 +137,13 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   caller passes data and drives.
 - A *builtin* enum cannot cross that boundary either, though one the module
   declares can: an exported function returning `io_status` is refused, which is
-  why `io.plot.svg` declares `svg_status` and `math.sparse` its
+  why `io.plot.canvas` declares `canvas_status` and `math.sparse` its
   `numerical_status` (BUCHAR/7-14).
 - **An import is not transitive, and that reaches enumerators.** A caller handed
   an enum from a module it did not import holds a value whose cases it cannot
   name. A module passing one outward therefore owes its caller a predicate over
-  it - `plot_ok` is that, over `svg_status` - or the caller must import the
-  declaring module too (BUCHAR/7-14).
+  it - `plot_ok` is that, over `canvas_status` - or the caller must import
+  the declaring module too (BUCHAR/7-14).
 - **No escape is decoded in a string literal.** `"\""` reaches a file as a
   backslash followed by a quote. A module emitting a quoted format builds its
   quote with `chr(34)` and its newline with `chr(10)`, and quotes in ONE
@@ -136,6 +151,11 @@ closed, at which point a queue entry was the wrong place for a standing rule.
 - `str` on a float gives six significant digits, not the seventeen `savetxt`
   writes, and takes no digit count. A module wanting a fixed number of decimals
   rounds before formatting.
+- **That form is `%g`, so it is EXPONENTIAL at or above `1e6` and below
+  `1e-4`**: `str(1000000.)` is `1e+06`. A format that does not accept exponent
+  notation - a PDF content stream is one - must not be fed `str` on a float at
+  all. `canvas_num` formats from `str` on INTEGERS, which is exact, and is the
+  spelling to reuse (BUCHAR/7-16).
 - `at` and `e` are reserved - the loop-index keyword and Euler's number - and
   both are plausible names for an ordinary local.
 - An `expr` formal reserves its name for the rest of its file (BUCHAR/3-14), so

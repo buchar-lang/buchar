@@ -1,0 +1,36 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai_201\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import io.plot.listplot;
+import io.plot.canvas;
+
+var x: vector[float, 40];
+var y: vector[float, 40];
+for i in range(40):
+    x[i] = float(i) * 0.25;
+    y[i] = x[i] * x[i];
+::
+
+var p: plot = plot_new(plot_options(title="y = x^2", xlabel="x", ylabel="y"));
+plot_add(ref p, x, y, curve_style(width=2.), "quadratic");
+
+# The same plot in either format. The geometry is computed once, so the two
+# documents place everything identically.
+let vector_file: canvas_status = plot_write_pdf(p, "figure.pdf");
+let web_file: canvas_status = plot_write_svg(p, "figure.svg");
+print(plot_ok(vector_file), plot_ok(web_file));   # true true
+
+# The PDF embeds no font and compresses nothing, so it needs no converter and
+# no external tool to exist. One pixel is one PDF point.
+let status: canvas_status = plot_write_pdf(p, "/nowhere/figure.pdf");
+print(plot_ok(status));                           # false
+print(status == canvas_open_failed);              # true
+
+# How wide a label is, in the font the PDF names. This is what centres a tick
+# label and sizes the legend box.
+print(canvas_text_width("Hello", 12.));           # 27.336

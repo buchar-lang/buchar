@@ -91,7 +91,7 @@ var ring: plot = plot_new(plot_options(width=400., height=300.,
                                        xmin=-1., xmax=1., ymin=-1., ymax=1.,
                                        legend=false, grid=false));
 plot_add(ref ring, cx, cy, curve_style(), "circle");
-let wc: svg_status = plot_write_svg(ring, "out/test/t1110_circle.svg");
+let wc: canvas_status = plot_write_svg(ring, "out/test/t1110_circle.svg");
 let circle: string = read_text("out/test/t1110_circle.svg");
 print("circle   :", nth_points(circle, 1));
 
@@ -110,7 +110,7 @@ var pairs: plot = plot_new(plot_options(width=400., height=300.,
 plot_add(ref pairs, xa, ys, curve_style(), "spread");
 plot_add(ref pairs, xb, ys, curve_style(), "shifted");
 plot_add(ref pairs, xd, ys, curve_style(), "reversed");
-let wp: svg_status = plot_write_svg(pairs, "out/test/t1110_pairs.svg");
+let wp: canvas_status = plot_write_svg(pairs, "out/test/t1110_pairs.svg");
 let paired: string = read_text("out/test/t1110_pairs.svg");
 print("spread   :", nth_points(paired, 1));
 print("shifted  :", nth_points(paired, 2));
@@ -124,7 +124,7 @@ var ym: vector[float, 3] = [1., 2., 3.];
 var scaled: plot = plot_new(plot_options(width=400., height=300.,
                                          legend=false, grid=false));
 plot_add(ref scaled, xm, ym, curve_style(), "auto");
-let wa: svg_status = plot_write_svg(scaled, "out/test/t1110_auto.svg");
+let wa: canvas_status = plot_write_svg(scaled, "out/test/t1110_auto.svg");
 let autodoc: string = read_text("out/test/t1110_auto.svg");
 print("auto     :", nth_points(autodoc, 1));
 print("labelled :", pos(">100</text>", autodoc) > 0, pos(">400</text>", autodoc) > 0);

@@ -1,0 +1,354 @@
+# =============================================
+# File: languages\buchar\stdlib\io\plot\pdf.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# pdf.bu — the PDF writer over the shared display list
+# Part of the BUCHAR standard library.
+# Import with: import io.plot.pdf;
+#
+# Derivation: original. The output grammar is the PDF 1.4 document structure
+# and content-stream operator set published as ISO 32000-1, and the font is
+# one of the fourteen standard faces that specification requires every reader
+# to provide; both are specifications rather than implementations, and no
+# implementation was a source.
+#
+# Why this backend exists: a journal asks for PDF, and a machine with no
+# browser and no Inkscape has nothing to convert an SVG with. A program that
+# writes its own PDF needs no converter at all.
+#
+# Why it is cheap: the content stream is UNCOMPRESSED, so no deflate is
+# needed, and the only font is base-14 `Helvetica`, so nothing is embedded.
+# What that costs is the text metric - a PDF has no `text-anchor`, and a
+# centred tick label is centred by this writer or not at all - and
+# `io.plot.canvas` carries the Helvetica widths for exactly that reason.
+#
+# Two conversions happen here and nowhere else. PDF's y grows UPWARD while the
+# display list's grows downward, so every y becomes `height - y` on its way
+# out. And PDF paints in numeric r/g/b rather than by name, so a colour that
+# `canvas_colour_rgb` cannot read is left unpainted rather than guessed.
+#
+# One PIXEL of the display list becomes one PDF POINT, so an 800 x 500 plot is
+# a 11.1 x 6.9 inch figure.
+
+module io.plot.pdf;
+
+import io.plot.canvas;
+
+# ------------------------------------------------------------------ values
+
+# A PDF string literal. Three bytes carry meaning inside `(...)` and must be
+# escaped; everything else travels raw. The backslash is built with `chr`
+# because BUCHAR decodes no escape in a string literal, so a literal backslash
+# would arrive doubled.
+def _pdf_escape(text: string) -> string:
+    var out: string = "";
+    for ch in text:
+        match ord(ch):
+            case 40:
+                out = out + canvas_bs + "(";
+            case 41:
+                out = out + canvas_bs + ")";
+            case 92:
+                out = out + canvas_bs + canvas_bs;
+            else:
+                out = out + ch;
+        ::
+    ::
+    return out;
+::
+
+# An SVG dash pattern such as `6,3` as a PDF dash array. The separator is the
+# only difference; an empty pattern is the solid line PDF spells `[] 0 d`.
+def _pdf_dash(dash: string) -> string:
+    if dash.len == 0:
+        return "[] 0 d";
+    ::
+    var out: string = "";
+    for ch in dash:
+        if ord(ch) == 44:
+            out = out + " ";
+        else:
+            out = out + ch;
+        ::
+    ::
+    return "[" + out + "] 0 d";
+::
+
+# Set the stroke colour, and say whether there is one. A caller that gets
+# false must not paint: the colour was `none`, empty, or a name this writer
+# cannot resolve to components.
+def _pdf_stroke(ref c: sink, colour: string) -> bool:
+    if not canvas_paints(colour):
+        return false;
+    ::
+    var r: float = 0.;
+    var g: float = 0.;
+    var b: float = 0.;
+    if not canvas_colour_rgb(colour, ref r, ref g, ref b):
+        return false;
+    ::
+    canvas_put_line(ref c, canvas_num(r, 4) + " " + canvas_num(g, 4) + " "
+                    + canvas_num(b, 4) + " RG");
+    return true;
+::
+
+def _pdf_fill(ref c: sink, colour: string) -> bool:
+    if not canvas_paints(colour):
+        return false;
+    ::
+    var r: float = 0.;
+    var g: float = 0.;
+    var b: float = 0.;
+    if not canvas_colour_rgb(colour, ref r, ref g, ref b):
+        return false;
+    ::
+    canvas_put_line(ref c, canvas_num(r, 4) + " " + canvas_num(g, 4) + " "
+                    + canvas_num(b, 4) + " rg");
+    return true;
+::
+
+def _n(value: float) -> string:
+    return canvas_num(value, 2);
+::
+
+# ---------------------------------------------------------------- geometry
+
+# PDF has no circle operator. Four cubic Beziers with the classical control
+# offset draw one to well under half a pixel at any marker size this library
+# produces. `cy` has already been flipped by the caller.
+def _pdf_circle(ref c: sink, cx: float, cy: float, r: float) -> void:
+    let k: float = r * 0.5523;
+    canvas_put_line(ref c, _n(cx + r) + " " + _n(cy) + " m");
+    canvas_put_line(ref c, _n(cx + r) + " " + _n(cy + k) + " "
+                    + _n(cx + k) + " " + _n(cy + r) + " "
+                    + _n(cx) + " " + _n(cy + r) + " c");
+    canvas_put_line(ref c, _n(cx - k) + " " + _n(cy + r) + " "
+                    + _n(cx - r) + " " + _n(cy + k) + " "
+                    + _n(cx - r) + " " + _n(cy) + " c");
+    canvas_put_line(ref c, _n(cx - r) + " " + _n(cy - k) + " "
+                    + _n(cx - k) + " " + _n(cy - r) + " "
+                    + _n(cx) + " " + _n(cy - r) + " c");
+    canvas_put_line(ref c, _n(cx + k) + " " + _n(cy - r) + " "
+                    + _n(cx + r) + " " + _n(cy - k) + " "
+                    + _n(cx + r) + " " + _n(cy) + " c");
+::
+
+# A rectangle given by two corners in the display list's y-down frame, as the
+# `re` operator's bottom-left origin and extent.
+def _pdf_rect_path(ref c: sink, height: float, x0: float, y0: float,
+                   x1: float, y1: float) -> void:
+    let px: float = min(x0, x1);
+    let top: float = min(y0, y1);
+    let w: float = abs(x1 - x0);
+    let h: float = abs(y1 - y0);
+    canvas_put_line(ref c, _n(px) + " " + _n(height - top - h) + " "
+                    + _n(w) + " " + _n(h) + " re");
+::
+
+# ----------------------------------------------------------------- content
+
+# The display list as a content stream. Every painting operator is preceded by
+# its own colour, width and dash rather than tracking the graphics state,
+# because `q`/`Q` around a clip restores all three and a cached value would
+# then be wrong. The stream is uncompressed, so the cost is bytes, not time.
+def _pdf_content(ref c: sink, height: float, d: list[graphic]) -> void:
+    canvas_put_line(ref c, "1 J 1 j");
+    var in_poly: bool = false;
+    var started: bool = false;
+    for g in d:
+        match ord(g.kind):
+            case 0:
+                canvas_put_line(ref c, _pdf_dash(g.dash));
+                canvas_put_line(ref c, _n(g.width) + " w");
+                if _pdf_stroke(ref c, g.colour):
+                    canvas_put_line(ref c, _n(g.x0) + " "
+                                    + _n(height - g.y0) + " m");
+                    canvas_put_line(ref c, _n(g.x1) + " "
+                                    + _n(height - g.y1) + " l S");
+                ::
+            case 1:
+                if _pdf_fill(ref c, g.colour):
+                    _pdf_circle(ref c, g.x0, height - g.y0, g.size);
+                    canvas_put_line(ref c, "f");
+                ::
+            case 2:
+                _pdf_text(ref c, height, g);
+            case 3:
+                _pdf_shape(ref c, height, g);
+            case 4:
+                canvas_put_line(ref c, _pdf_dash(g.dash));
+                canvas_put_line(ref c, _n(g.width) + " w");
+                in_poly = _pdf_stroke(ref c, g.colour);
+                started = false;
+            case 5:
+                if in_poly:
+                    if started:
+                        canvas_put_line(ref c, _n(g.x0) + " "
+                                        + _n(height - g.y0) + " l");
+                    else:
+                        canvas_put_line(ref c, _n(g.x0) + " "
+                                        + _n(height - g.y0) + " m");
+                        started = true;
+                    ::
+                ::
+            case 6:
+                if in_poly and started:
+                    canvas_put_line(ref c, "S");
+                ::
+                in_poly = false;
+                started = false;
+            case 7:
+                canvas_put_line(ref c, "q");
+                _pdf_rect_path(ref c, height, g.x0, g.y0, g.x1, g.y1);
+                canvas_put_line(ref c, "W n");
+            case 8:
+                canvas_put_line(ref c, "Q");
+            else:
+        ::
+    ::
+::
+
+# A rectangle: filled, outlined, both, or - if neither colour resolves -
+# neither, in which case no path is emitted at all rather than an unpainted
+# one left dangling in front of the next operator.
+def _pdf_shape(ref c: sink, height: float, g: graphic) -> void:
+    var filled: bool = false;
+    var stroked: bool = false;
+    if canvas_paints(g.fill):
+        filled = _pdf_fill(ref c, g.fill);
+    ::
+    if canvas_paints(g.colour):
+        canvas_put_line(ref c, _n(g.width) + " w");
+        canvas_put_line(ref c, _pdf_dash(g.dash));
+        stroked = _pdf_stroke(ref c, g.colour);
+    ::
+    if not (filled or stroked):
+        return;
+    ::
+    _pdf_rect_path(ref c, height, g.x0, g.y0, g.x1, g.y1);
+    if filled and stroked:
+        canvas_put_line(ref c, "B");
+    else:
+        if filled:
+            canvas_put_line(ref c, "f");
+        else:
+            canvas_put_line(ref c, "S");
+        ::
+    ::
+::
+
+# A label, placed and turned by an explicit text matrix.
+#
+# PDF has no anchor, so the offset comes from the Helvetica metric - which is
+# the font this document actually names, so the placement is exact rather than
+# estimated. The shift runs along the text's own advance direction, which is
+# the matrix's first column, so a rotated label centres along its own baseline
+# rather than along the page's x.
+#
+# The display list's `rotate` is degrees CLOCKWISE in a y-down frame, matching
+# SVG. Page space is y-up, so the same visual turn is by the negated angle.
+def _pdf_text(ref c: sink, height: float, g: graphic) -> void:
+    if g.text.len == 0:
+        return;
+    ::
+    if not _pdf_fill(ref c, g.colour):
+        return;
+    ::
+    let w: float = canvas_text_width(g.text, g.size);
+    let shift: float = canvas_anchor_shift(g.anchor, w);
+    let phi: float = -g.rotate * pi / 180.;
+    let ca: float = cos(phi);
+    let sa: float = sin(phi);
+    let tx: float = g.x0 + shift * ca;
+    let ty: float = (height - g.y0) + shift * sa;
+    canvas_put_line(ref c, "BT");
+    canvas_put_line(ref c, "/F1 " + _n(g.size) + " Tf");
+    canvas_put_line(ref c, canvas_num(ca, 5) + " " + canvas_num(sa, 5) + " "
+                    + canvas_num(-sa, 5) + " " + canvas_num(ca, 5) + " "
+                    + _n(tx) + " " + _n(ty) + " Tm");
+    canvas_put_line(ref c, "(" + _pdf_escape(g.text) + ") Tj");
+    canvas_put_line(ref c, "ET");
+::
+
+# ---------------------------------------------------------------- document
+
+# A cross-reference offset is exactly ten digits wide, and the entry it sits
+# in is exactly twenty bytes.
+def _pdf_pad(value: int, digits: int) -> string:
+    var out: string = str(value);
+    while out.len < digits:
+        out = "0" + out;
+    ::
+    return out;
+::
+
+# The whole document: five objects, a cross-reference table addressing each by
+# byte offset, and a trailer pointing at the table.
+#
+# The content stream is built into a SECOND sink first, because `/Length` must
+# be written before the stream it measures and a stream is not a string.
+def pdf_document(ref s: sink, width: float, height: float,
+                 d: list[graphic]) -> void:
+    var c: sink = canvas_sink();
+    _pdf_content(ref c, height, d);
+    let content_len: int = canvas_offset(c);
+
+    var offsets: list[int];
+    canvas_put_line(ref s, "%PDF-1.4");
+
+    offsets.append(canvas_offset(s));
+    canvas_put_line(ref s, "1 0 obj");
+    canvas_put_line(ref s, "<< /Type /Catalog /Pages 2 0 R >>");
+    canvas_put_line(ref s, "endobj");
+
+    offsets.append(canvas_offset(s));
+    canvas_put_line(ref s, "2 0 obj");
+    canvas_put_line(ref s, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+    canvas_put_line(ref s, "endobj");
+
+    offsets.append(canvas_offset(s));
+    canvas_put_line(ref s, "3 0 obj");
+    canvas_put_line(ref s, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "
+                    + _n(width) + " " + _n(height) + "]");
+    canvas_put_line(ref s, "   /Resources << /Font << /F1 5 0 R >> >>");
+    canvas_put_line(ref s, "   /Contents 4 0 R >>");
+    canvas_put_line(ref s, "endobj");
+
+    offsets.append(canvas_offset(s));
+    canvas_put_line(ref s, "4 0 obj");
+    canvas_put_line(ref s, "<< /Length " + str(content_len) + " >>");
+    canvas_put_line(ref s, "stream");
+    canvas_append(ref s, c);
+    # The end-of-line before `endstream` is NOT part of the stream and is not
+    # counted by `/Length`. The content already ends with its own newline, so
+    # without this second one that newline would be the separator and every
+    # document would declare itself one byte too long - which a lenient reader
+    # forgives and a strict one rejects.
+    canvas_put(ref s, "" + canvas_nl);
+    canvas_put_line(ref s, "endstream");
+    canvas_put_line(ref s, "endobj");
+
+    offsets.append(canvas_offset(s));
+    canvas_put_line(ref s, "5 0 obj");
+    canvas_put_line(ref s, "<< /Type /Font /Subtype /Type1"
+                    + " /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    canvas_put_line(ref s, "endobj");
+
+    let xref_at: int = canvas_offset(s);
+    canvas_put_line(ref s, "xref");
+    canvas_put_line(ref s, "0 " + str(offsets.len + 1));
+    canvas_put(ref s, "0000000000 65535 f " + canvas_nl);
+    for off in offsets:
+        canvas_put(ref s, _pdf_pad(off, 10) + " 00000 n " + canvas_nl);
+    ::
+    canvas_put_line(ref s, "trailer");
+    canvas_put_line(ref s, "<< /Size " + str(offsets.len + 1)
+                    + " /Root 1 0 R >>");
+    canvas_put_line(ref s, "startxref");
+    canvas_put_line(ref s, str(xref_at));
+    canvas_put_line(ref s, "%%EOF");
+::

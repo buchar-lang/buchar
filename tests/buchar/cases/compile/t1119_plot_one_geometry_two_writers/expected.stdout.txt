@@ -1,0 +1,25 @@
+entries  : 82
+lines    : 32
+points   : 6
+texts    : 20
+rects    : 5
+polyline : 3 11 3
+balanced : true true
+runs     : true
+written  : true true
+svg line : true
+svg circ : true
+svg text : true
+svg poly : true
+svg rect : true
+svg clip : true
+pdf text : true
+pdf circ : true
+pdf rect : true
+pdf clip : true
+pdf q/Q  : true true
+pdf lines: true
+pdf close: true
+pdf fill : true
+pdf both : true
+dashes   : true true

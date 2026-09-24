@@ -578,6 +578,120 @@ disappears once the program can serve. Building it now would mean building it
 twice. A self-contained frame player survives either way, because a server
 cannot be emailed and a result that cannot be sent is not finished.
 
+### DG-7-16-A — the second backend is PDF, and only PDF
+
+Resolved (2026-09-24) for `BUCHAR/7-16`: the phase ships `io/plot/pdf.bu` and
+no raster writer. PDF is what a journal asks for, and a program that writes its
+own needs no converter on a machine that has none — which is the only situation
+where a self-contained writer earns anything, since a browser or Inkscape
+already converts the SVG for everyone else.
+
+Rejected: **PNG beside it**, on two measurements rather than on scope. BUCHAR
+has no bitwise operator and no bit builtin — the grammar, the guide's operator
+list and `BuiltinKind` all agree — and PNG's CRC-32 is XOR-defined per byte, so
+every byte of an 800x500 image would cost a 32-bit exclusive-or synthesised from
+`% 2` and `// 2`. That is ugly rather than fatal. What is fatal is that a raster
+must rasterise GLYPHS: the base-14 argument that makes PDF cheap — name
+Helvetica, embed nothing — has no raster analogue, so a PNG backend either
+ships a bitmap font inside the standard library or writes a plot with no title,
+no tick labels and no legend. Rejected: **PNG without text**, which is not a
+plot. Rejected: **PNG with an embedded glyph table**, which roughly doubles the
+phase and puts a font asset in a tree that has never held one.
+
+PNG therefore returns to the unowned plotting follow-ups carrying the glyph
+finding, so whoever reopens it starts from the real cost rather than deriving it
+again.
+
+### DG-7-16-B — one geometry pass, two writers
+
+Resolved (2026-09-24): the drawing functions stop writing markup and build a
+device-space display list, which `io.plot.svg` and `io.plot.pdf` each render.
+`DG-7-14-A` promised that a later backend would reuse the geometry layer rather
+than restate it, and this is the shape that keeps the promise: with one layout
+pass the two documents cannot place anything differently, and a harness case can
+say so by counting the list and both documents.
+
+What `BUCHAR/7-14` actually left backend-neutral was narrower than that sentence
+implies. `_make_frame`, `_data_bounds`, `_pad_range`, `_ticks`, `_nice_step`,
+`_axis_value`, `_mapx` and `_mapy` are pure and were reusable as written. All
+five of `_draw_axes`, `_draw_series`, `_draw_epilog`, `_draw_legend` and
+`_render` took a sink and called `svg_*` directly, so the SCALE layer was
+shared and the LAYOUT layer was not.
+
+Rejected: **a second `_draw_*` set** over the shared frame, which duplicates
+roughly 175 lines of layout arithmetic. The objection is not the duplication but
+that nothing would catch a drift between the copies: the SVG is the document
+that gets looked at, so a divergence in the PDF would be found by a reader
+rather than by a test. Rejected: **parameterising the drawing functions over a
+backend**, which BUCHAR cannot express at library level — there is no interface
+or vtable, and `variant` carries only scalars.
+
+A polyline is the one primitive that does not fit a flat record, since a curve
+holds as many points as the solve produced. It is a RUN in the list —
+`g_poly_begin`, one `g_poly_point` per vertex, `g_poly_end` — rather than a
+single entry carrying a vector pair, because every non-polyline entry would then
+carry two empty vectors and a series drawn with markers produces one entry per
+point.
+
+### DG-7-16-C — text is measured, not estimated
+
+Resolved (2026-09-24): `io.plot.canvas` carries the published Adobe Helvetica
+advance widths for ASCII 32..126, and `canvas_text_width` sums them.
+
+This gate was not in the phase's queue entry and the phase could not avoid it.
+SVG takes `text-anchor="middle"` and lets the renderer measure; **a PDF has no
+anchor**, so every centred tick label and every right-anchored y label is placed
+by a width the writer computes or it is not placed correctly at all. A metric
+was therefore owed whatever was decided.
+
+Given that, the published table costs a 95-entry list and one sum, and it is
+EXACT for the PDF, because that document names Helvetica and embeds nothing. It
+is also a far better approximation for the SVG than what preceded it. So it
+closes the standing plotting follow-up *the legend box is sized by estimate* for
+both backends at once: the box was the longest label times `0.58` per character,
+which charges ten `i`s and ten `W`s the same 69.6 points against true widths of
+26.6 and 113.3 — the second overhanging its box, which is exactly what that
+follow-up reported.
+
+Rejected: **reusing the `0.58` constant**, which would have reproduced the
+overhang in the PDF as well and left the follow-up open. Rejected: **the full
+base-14 metric set**, thirteen tables for fonts nothing names.
+
+The SVG writer keeps `text-anchor` rather than pre-shifting by the measured
+width, although sharing one placement would make the documents agree to the
+point. The reason is that `font-family="sans-serif"` is whatever the reading
+machine has, so the renderer's own measurement is better information than this
+table; the PDF names Helvetica, so there the table is better. Each backend
+places text with the best information available to it, and the residual
+disagreement is bounded by how far a machine's default sans-serif sits from
+Helvetica.
+
+### DG-7-16-D — the shared layer is a fourth module, `io/plot/canvas.bu`
+
+Resolved (2026-09-24): the byte sink, the file door, the status enum, the
+display list and the text metric move out of `io.plot.svg` into
+`io.plot.canvas`. `io.plot.svg` and `io.plot.pdf` import it as peers and neither
+imports the other; `io.plot.listplot` imports all three.
+
+The forcing question is that the PDF writer needs the growable byte buffer and
+the one door to a file, and both lived in the SVG module. Rejected: **leaving
+them there and having `pdf.bu` import `svg.bu`**, which costs nothing to write
+and makes the PDF backend depend on the SVG backend for no reason beyond
+history, while `io.plot.svg` quietly becomes *SVG, plus the shared byte door* —
+a name that has stopped describing its contents. Rejected: **a private sink in
+`pdf.bu`**, two copies of the buffer and the door, which is the duplication
+`DG-7-14-B` refused when it declined to give the epilog a private vocabulary.
+
+The cost is one rename, `svg_status` to `canvas_status`, at eighteen annotation
+sites. It was affordable because nothing outside the library imported
+`io.plot.svg` at all — every caller reaches the status through
+`io.plot.listplot` and answers it with `plot_ok` — and because the enumerator
+ORDER is preserved, so no golden that prints `ord(status)` moved.
+
+`DG-7-14-B` argued about folder depth and about naming a module for its folder;
+it did not argue for exactly two modules, and four at this depth changes neither
+of the things it decided.
+
 ## The example corpus
 
 ### DG-EX-A — the corpus is `examples/`, not `demos/`

@@ -23,8 +23,8 @@ plot_add(ref p, t, u, curve_style(width=2.), "u(t)");
 plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
 plot_epilog_text(ref p, 1.4, 0.8, "u(0) = 1", "#c0392b", 12.);
 
-let written: svg_status = plot_write_svg(p, "damped.svg");
+let written: canvas_status = plot_write_svg(p, "damped.svg");
 print(plot_ok(written));                     # true
 
-let page: svg_status = plot_write_html_refresh(p, "live.html", 2);
+let page: canvas_status = plot_write_html_refresh(p, "live.html", 2);
 print(plot_ok(page));                        # true
