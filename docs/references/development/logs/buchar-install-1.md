@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-1 - the installer campaign's decisions, and a gate whose premise was false
 
-**Commit:** pending (2026-09-24)
+**Commit:** `ef1a2e70` (2026-09-24)
 
 Stage S0 of the `BUCHAR/INSTALL` campaign, and the phase that turns one gated
 specification into a campaign with a schedule. It resolves all ten
