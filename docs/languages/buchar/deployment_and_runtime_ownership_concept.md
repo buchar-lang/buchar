@@ -87,18 +87,27 @@ runtime ABI.
 
 ### 3.1 Compiler host
 
-Initially, `buchar.exe` remains a Windows x64 MSVC-ABI application built with
-Clang-CL and `/MD`. The installer runs the supported x64 Visual C++
-Redistributable as a prerequisite. The compiler continues to import
-`MSVCP140.dll` and the VCRuntime DLLs.
+`buchar.exe` is a Windows x64 application built for the `x86_64-w64-mingw32`
+target with LLVM-MinGW, and **every executable links `-static`**
+(`CMAKE_EXE_LINKER_FLAGS` in `CMakeLists.txt`). The LLVM-MinGW C++ runtime is
+inside the binary, so there is no redistributable prerequisite of any kind and
+the installer runs none.
+
+`llvm-objdump -p` over a built `bucle.exe` reports imports from
+`api-ms-win-crt-*`, KERNEL32, ADVAPI32, SHELL32, ole32 and ntdll and from
+nothing else, which is what makes "everything else is in the file" a
+measurement rather than an inference (`OTHER/LICENCE-5`).
 
 This is a deployment property of the compiler itself. It does not require
-BUCHAR-generated programs to use the MSVC startup libraries.
+BUCHAR-generated programs to use any particular startup library.
 
-A later portable build may rebuild BUCHAR, LLVM, LLD, and every linked C++
-library consistently with `/MT`. That would remove the compiler's dependency
-on the VC Redistributable. It is an optional second step and is not required
-for the first public deployment.
+**What this section used to say.** It required the supported x64 Visual C++
+Redistributable as an installer prerequisite and described an MSVC-ABI
+compiler built with Clang-CL and `/MD` that imports `MSVCP140.dll`, with a
+static build named as an optional later step. `BUCLE/TOOLCHAIN` T4 took that
+step: the move to LLVM-MinGW removed the MSVC-ABI presets entirely, and
+`CMakePresets.json` now defines `llvm-mingw-release-dev` and
+`llvm-mingw-release-stable` and nothing else. Corrected by `BUCHAR/INSTALL-1`.
 
 ### 3.2 Generated-program target
 
@@ -162,12 +171,14 @@ standard library.
 
 ### 4.2 Package layout
 
-An installed distribution may use:
+An installed distribution is **flat**: every private directory sits in the same
+directory as the executables, because every lookup resolves relative to the
+running executable and none of them looks anywhere else.
 
 ```text
 Buchar/
-    bin/
-        buchar.exe
+    buchar.exe
+    bu_help.exe
     lib/
         targets/
             x86_64-windows-ucrt/
@@ -175,19 +186,46 @@ Buchar/
                 crt/
                 lib/
                 builtins/
-    licenses/
-        BUCHAR.txt
-        LLVM.txt
-        LLVM-MinGW.txt
-        MinGW-w64.txt
-        third-party-notices.txt
+                LICENSE.TXT
+                COPYING.MinGW-w64-runtime.txt
+    languages/
+        buchar/
+            stdlib/
     docs/
+    examples/
+    editors/
+    licenses/
+        NOTICE
+        NOTICE-COMPILED-PROGRAM.txt
+        LICENSE
+        COPYRIGHT
+        TRADEMARKS.md
+        Apache-2.0.txt
+        LLVM-exception.txt
+        MIT.txt
+        LicenseRef-BUCHAR-marks.txt
+        nlohmann-json.licence.mit
+        cxxopts.licence.mit
 ```
 
-The private files are located relative to `buchar.exe`. The installer does not
-set `BUCLE_LIBPATHS` as a machine-wide configuration mechanism. An environment
+The private files are located relative to the executable, through
+`GetModuleFileNameW`: the sysroot by `pipeline.cpp`, the standard library by
+`module_search_roots` (`BUCLE/MODPATH-1`), and the licence set by
+`licence_command.cpp` (`OTHER/LICENCE-5`). The installer does not set
+`BUCLE_LIBPATHS` as a machine-wide configuration mechanism. An environment
 override may remain available for developers, but it is not the normal
 deployment path.
+
+**What this section used to say.** It placed `buchar.exe` in `bin/` with
+`lib/`, `licenses/` and `docs/` beside `bin/` rather than beside the
+executable. As written that breaks `--emit exe`, because the sysroot lookup
+would find nothing: the split requires every exe-relative lookup to learn a
+second place to look. It also named five licence files that do not exist, from
+before `OTHER/LICENCE-4` and `-5` established the licence map, and it predates
+both the installed standard library and the documentation viewer.
+`DG-INSTALL-1-B` resolved the layout in favour of the code; corrected by
+`BUCHAR/INSTALL-1`, which staged this layout as a working image and compiled
+and ran a standard-library importer from it.
 
 The sysroot may later be embedded in `buchar.exe` and extracted to a versioned
 cache. That packaging refinement does not alter the architecture.
@@ -570,12 +608,15 @@ alignment.
 
 The first public Windows x64 installer contains:
 
-- `buchar.exe`;
-- the private `x86_64-windows-ucrt` sysroot;
-- the supported x64 Visual C++ Redistributable prerequisite for `buchar.exe`;
-- BUCHAR and all third-party license notices;
-- optional documentation and editor support;
-- optional `PATH` registration.
+- `buchar.exe`, the hardcoded cut CLI, and nothing else that compiles;
+- `bu_help.exe`, the documentation viewer;
+- the private `x86_64-windows-ucrt` sysroot, including the two licence texts
+  that are mandatory members of it;
+- the BUCHAR standard library, at `languages/buchar/stdlib/`;
+- BUCHAR and all third-party licence notices, in `licenses/`;
+- the reader's documentation set and the six BUCHAR example bundles;
+- the BUCHAR VS Code extension as a `.vsix`, as an optional component;
+- optional per-user `PATH` registration.
 
 It does not contain:
 
@@ -586,12 +627,20 @@ It does not contain:
 - Visual Studio Build Tools;
 - Windows SDK;
 - CMake, Ninja, or Python;
+- **any redistributable prerequisite**; see section 3.1;
+- `bucle.exe`, `pascalli.exe` or `bubas.exe` (`DG-INSTALL-1-A`);
+- the HEAPTRC trace runtime: `buchar.exe` exposes no HEAPTRC option, so
+  `bucle_heaptrc_rt.lib` is not part of the suite;
+- prebuilt external direct-solver provider packs (`DG-INSTALL-1-E`);
 - source-tree language manifests for the hardcoded compiler path;
 - separately deployed PASCALLI or BUCHAR runtime libraries.
 
-The optional HEAPTRC trace runtime is an exception until it is converted into
-a target runtime fragment. It should be installed only when the distributed
-CLI exposes that diagnostic mode.
+**What this section used to say.** It listed the x64 Visual C++
+Redistributable as a prerequisite, which section 3.1 now corrects; it made
+documentation and editor support optional, where `DG-INSTALL-1-H` and `-J` make
+the documentation a shipped component and the extension the optional one; and
+it carried the HEAPTRC runtime as a conditional exception, which the cut CLI's
+command set settles outright. Corrected by `BUCHAR/INSTALL-1`.
 
 ## 15. Migration plan
 

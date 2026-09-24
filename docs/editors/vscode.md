@@ -177,6 +177,8 @@ shown in the status bar for an open `.bu` file. It should read *BUCHAR*.
 
 `BUCHAR/INSTALL-1` plans the first BUCHAR installer, which carries
 `buchar-language-bu` for the programmer-physicist it serves;
-`bucle-grammar-bgsyn` is for grammar authors and does not ship. Which delivery
-mechanism the installer uses is decision gate DG-INSTALL-1-J in
-[`references/phases/buchar-install-1.md`](../references/phases/buchar-install-1.md).
+`bucle-grammar-bgsyn` is for grammar authors and does not ship. The delivery
+mechanism is decision gate DG-INSTALL-1-J, resolved in
+[`references/phases/buchar-install.md`](../references/phases/buchar-install.md):
+the VSIX is packaged at release and installed by an optional installer
+component through `code --install-extension`.

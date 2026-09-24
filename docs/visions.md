@@ -757,8 +757,8 @@ argument that contains a space.
 `BUCHAR/INSTALL-1` plans the first install suite. Its audience decides its
 contents: a programmer-physicist writes, compiles, and runs BUCHAR programs,
 and never generates language products, writes grammars, or selects a
-compilation pipeline. The phase's open gates are in its specification,
-`docs/references/phases/buchar-install-1.md`.
+compilation pipeline. Every gate below is resolved; the campaign and its
+stages are in `docs/references/phases/buchar-install.md`.
 
 ### DG-INSTALL-1-A - which executables ship
 
@@ -778,6 +778,227 @@ Rejected: **every CLI over one shared LLVM DLL**, which recovers the size by
 reversing T4's static self-containment and reintroducing DLL search as a
 failure mode. Rejected: **one installer per language**, which answers a
 multi-language audience this release does not have.
+
+**Amended (2026-09-24): `bu_help.exe` joins it.** DG-INSTALL-1-I below chose to
+render the documentation at read time, which needs a viewer in the image. The
+amendment does not reopen the gate's reasoning, because none of it applies: the
+viewer carries no language surface, links no LLVM, and is a few megabytes
+rather than a second 89 MB compiler. What the gate rejected was shipping a
+*second CLI* whose commands the audience cannot use. `BUCLE/HELP-1` specifies
+the viewer and carries its own gates.
+
+### DG-INSTALL-1-B - installed layout
+
+Resolved (2026-09-24): **flat - everything in the executable's own directory.**
+`buchar.exe`, `bu_help.exe`, `lib/targets/`, `languages/buchar/stdlib/`,
+`docs/`, `examples/`, `editors/` and `licenses/` sit side by side.
+
+Rejected: **the concept document's `bin/` split**, which is the conventional
+shape and the one section 4.2 has described since before the toolchain moved.
+It is rejected because every lookup in the compiler resolves relative to the
+executable - the sysroot through `pipeline.cpp`, the standard library through
+`module_search_roots`, the licence table through `licence_command.cpp`, all of
+them from `GetModuleFileNameW` - so the split would require each to learn a
+second place to look, "the executable's directory, then its parent". A
+convention is not worth a core change that adds a fallback to three lookups and
+a second answer to the question *where does this live*.
+
+The decision was taken against a working image rather than against the code: a
+prototype staged in the flat layout compiled and ran a standard-library
+importer on the first attempt. That also settled a fact the specification had
+inferred - installing `languages/buchar/stdlib/` beside the executable
+activates the install lookup with no code change - which had never been
+demonstrated, because no build tree has ever contained a `languages/`
+directory.
+
+### DG-INSTALL-1-C - install scope and upgrade model
+
+Resolved (2026-09-24): **per-user, no elevation**, at
+`%LOCALAPPDATA%\Programs\Buchar`, upgraded in place, with optional per-user
+`PATH` registration.
+
+An institution's machine is often one its user cannot elevate on, and the
+audience is in institutions. Per-user also removes the UAC dialog, which
+matters more here than it usually would: a first run can show two dialogs, one
+from SmartScreen and one from elevation, and this is the one entirely within
+the project's control.
+
+Rejected: **per-machine under `Program Files`**. It was rejected on the merits
+rather than on an unknown, and that distinction is worth recording, because the
+unknown was removed first. The option rested on the compiler never writing
+beside itself, which the specification carried as an assumption; S0 measured
+it, finding 47 files byte-identical after a compile and a run from the image,
+so the option was real when it was declined. It serves a shared lab machine,
+the first
+release does not have one, and it costs elevation on every install and upgrade.
+Rejected: **versioned side-by-side**, which lets a project pin the compiler
+that produced its results - a genuine academic need - but buys it with upgrade
+and uninstall logic that has to decide which version a user meant, for a
+project that has published one version.
+
+### DG-INSTALL-1-D - installer technology
+
+Resolved (2026-09-24): **CPack's Inno Setup generator.** It consumes the
+install components directly, produces one executable, installs per-user
+cleanly, compresses well, and signs the uninstaller it generates through its
+`SignTool` directive - which matters because an unsigned uninstaller is an
+unsigned executable the user runs later, on a machine where the publisher was
+already trusted.
+
+The prerequisite was verified rather than assumed, and that is what let the
+gate close here: the installed CMake is 3.31.0-rc1 and lists `INNOSETUP` among
+its CPack generators, and Inno Setup 6 is installed. Nothing has to be
+obtained.
+
+Rejected: **an archive plus a package-manager manifest**, the cheapest option,
+which registers no `PATH` and installs no editor support. Rejected: **WiX
+MSI**, whose Group Policy and Intune deployment answers an enterprise audience
+this release does not have and whose per-user form is awkward. Rejected:
+**NSIS**, whose usual `PATH` plugins truncate a long `PATH` - a real data-loss
+risk in a user's own environment, not worth accepting for familiarity.
+Rejected: **MSIX**, which mandates signing before a signing identity exists,
+exposes CLI aliases only, and integrates poorly with an editor.
+
+### DG-INSTALL-1-E - provider packs
+
+Resolved (2026-09-24): **not shipped.** An external direct solver is built by
+the user from `docs/howto/enable_external_direct_solvers.md`, which therefore
+joins the shipped documentation set: a how-to nobody can read is not a route.
+
+Rejected: **prebuilt redistributable templates.** `OTHER/LICENCE-5` had already
+delivered the licence input, and it turned out to be asymmetric.
+`providers/superlu/licenses/NOTICE-buchar-superlu-pack.txt` states what a built
+SuperLU pack contains and why MC64 is deliberately absent, verified against the
+DLL's symbol table - so that half was closer to ready than the gate assumed.
+Intel's oneMKL terms are unreviewed and nothing in this repository reviews
+them. Shipping packs would put a third-party licence review on the release
+path, for a convenience the audience can obtain itself from a page it already
+has.
+
+### DG-INSTALL-1-F - non-ASCII install paths
+
+Resolved (2026-09-24): **supported; no special handling, and a release gate
+that keeps it so.** The gate's premise was false.
+
+It asked how an installer should cope with a defect, and the defect does not
+exist. `BUCLE/TOOLCHAIN` T4 made UTF-8 the process active code page through a
+manifest applied to every shipped CLI, which closed the question at the process
+level - the comment in `CMakeLists.txt` says exactly that, and why it is a
+manifest rather than a conversion in `main()`. The only document asserting
+otherwise was `tests/runtime/check_clean_machine.py`'s own prose, written
+before T4 and never revisited; two phases read it and carried the claim
+forward.
+
+Measured: the checker reports both of its non-ASCII checks passing, and a
+prototype image staged on a path carrying Czech diacritics compiled a
+standard-library importer, emitted an executable into a non-ASCII output
+directory, ran it, and printed its own path with the diacritics intact.
+
+Rejected: **refusing a non-ASCII target path in the installer**, which was the
+recommendation and would have blocked every user whose Windows account name
+carries diacritics - ordinary rather than exotic in the first users'
+population, and unavoidable under a per-user install, because the account name
+is in `%LOCALAPPDATA%`. Rejected: **fixing the exe-path lookups**, a core
+change to code that is already correct.
+
+The lesson is the part worth keeping. A claim about a defect lived in a test
+script's docstring, where nothing checks prose, and outlived the defect by two
+phases and two specifications. What replaces the gate is an assertion rather
+than a belief: the image audit gains a non-ASCII *install directory* case,
+because the existing checks cover non-ASCII source and output paths and never
+covered the directory the compiler is installed in - which is exactly why a
+false claim about it could survive.
+
+### DG-INSTALL-1-G - signing and distribution channel
+
+Resolved (2026-09-24): **Authenticode over every shipped PE, with an RFC 3161
+timestamp countersignature, a published SHA-256, and a winget manifest.**
+
+The objective is that a physicist who downloads the installer on Windows 11 can
+run it without being told the file is dangerous and its publisher unknown. That
+is a statement about Microsoft Defender SmartScreen, which filters on
+*reputation* rather than on the presence of a signature, and reputation
+attaches to an identity. An unsigned file has none: it accrues reputation
+against its own hash, so every rebuilt release starts from zero and warns every
+early user. A signed file accrues reputation against the certificate, so it
+carries across releases and across the installer, the compiler and the viewer
+alike.
+
+Rejected: **unsigned with a published hash**, the cheap option, which cannot
+meet the objective for the reason above - a checksum proves the file was not
+altered in transit and says nothing to SmartScreen. Rejected: **signing plus an
+in-product update check**, which puts network behaviour inside a compiler and
+an update service in the maintainer's hands, for a convenience a download page
+already provides.
+
+What this gate deliberately does not decide is the certificate class, and that
+is where the cost is. Extended validation carries immediate SmartScreen
+reputation and is issued to organisations; `DG-LICENCE-A` resolved the
+copyright holder to Pavel Mokry, the natural person, keeping the path to a
+company open rather than taking it. So the choice is between a standard
+individual certificate with a reputation-building first release, and forming an
+entity before the release. That is a business decision with a lead time of
+weeks, it is taken at `OTHER/SIGN-1`'s DG-SIGN-1-A, and it is the item on this
+campaign's critical path that no engineering can shorten.
+
+A signature also cannot be promised to silence the warning. Microsoft publishes
+no service level for SmartScreen, so the release note says what the signature
+does - identifies the publisher, and lets reputation accumulate - and not what
+Windows will do with it.
+
+### DG-INSTALL-1-I - documentation format
+
+Resolved (2026-09-24): **the image ships the canonical Markdown, and
+`bu_help.exe` renders it to HTML on demand and serves it on loopback.**
+
+The gate as originally written offered three options and the maintainer
+rejected all three, for one reason each. Markdown read in VS Code's preview
+serves only a reader who has VS Code and knows where the preview is, and
+Markdown is not a format physicists exchange. HTML rendered at packaging time
+puts a second copy of every page in the image, with rewritten links, drifting
+from the canonical text - which is the specific thing the campaign's own
+constraint forbids, because a defect then has two homes and the packaged one is
+the one the reader sees. A PDF handbook needs pandoc and a TeX engine on the
+packaging machine and paginates a 3,543-line guide with code blocks badly.
+
+Rendering at *read* time is a fourth option none of the three anticipated, and
+it is worth stating why it is not merely a variation on the second. The
+objection to packaging-time HTML is about *copies*, not about HTML. Moving the
+render from the packaging machine to the reader's machine removes the copy
+entirely: the image carries the same bytes the repository authors, nothing
+rewrites a link, and the rendered page exists only for as long as it is being
+read. The constraint is satisfied rather than traded against.
+
+Its cost is a renderer this project owns and a second binary to ship, audit and
+sign. Both are real and both are stated where they are paid: `BUCLE/HELP-1`'s
+DG-HELP-1-A decides whether the renderer is written here or vendored, and
+`OTHER/SIGN-1`'s DG-SIGN-1-C covers the second artefact.
+
+### DG-INSTALL-1-J - how VS Code support reaches the user
+
+Resolved (2026-09-24): **package `buchar-language-bu-<version>.vsix` at release
+from the same commit as `buchar.exe`, ship it in `editors/`, and have the
+installer's optional component run `code --install-extension`.**
+
+VS Code's own registry then owns the install, so update and removal behave, and
+Node is needed on the packaging machine only. The uninstaller deliberately
+leaves the extension in place: it is VS Code state the user may want to keep,
+and removing it is one documented command.
+
+Rejected: **copying the extension source into
+`%USERPROFILE%\.vscode\extensions`**, which bypasses the registry, collides
+with a marketplace copy, and leaves a folder the uninstaller must guess about.
+That was already the weaker option and `MSVSC/TASKS-1` settles it: once the
+package contains executable code rather than a grammar, bypassing the registry
+is a step further from a mechanism the user can inspect, update or remove.
+Rejected for now: **publishing to the Marketplace and Open VSX**, which would
+reach users without a compiler release but needs publisher accounts and lets
+extension and compiler versions drift apart - a natural later phase on top of
+this one, not an alternative to it.
+
+This gate decides only how the package reaches a user. What it *does* once it
+is there - tasks, a run command, the problem matcher that puts a compiler
+diagnostic on its own line - is `MSVSC/TASKS-1`'s subject and is gated there.
 
 ## Editor syntax adapters share tests, not another language authority
 

@@ -31,12 +31,27 @@ Why the checks do not share one path
 ------------------------------------
 Concept 16.1 asks for spaces and non-ASCII characters in paths, and the first
 version of this file put both in one directory that every check then used.
-That was a mistake worth recording: the non-ASCII half fails today, so a
-single unwritable output directory made all nine checks fail and reported one
-defect nine times while hiding whether anything else worked. Each property now
-gets its own check and its own path - spaces in the working path, which is
-supported, and non-ASCII in a check of its own - so one defect costs one
-failure.
+That was a mistake worth recording: the non-ASCII half failed at the time, so
+a single unwritable output directory made all nine checks fail and reported
+one defect nine times while hiding whether anything else worked. Each property
+now gets its own check and its own path, so one defect costs one failure.
+
+That separation is still right, and the defect it isolated is gone.
+BUCLE/TOOLCHAIN T4 made UTF-8 the process active code page through a manifest
+applied to every shipped CLI (see the comment on `bucle_add_win_manifest` in
+CMakeLists.txt), which closed the output-path half. Both non-ASCII checks pass.
+
+BUCHAR/INSTALL-1 found this text still asserting the failure two phases later,
+and two specifications had carried the claim forward from here - DG-INSTALL-1-F
+was written to decide how an installer should cope with a defect that no longer
+existed. Prose in a test script is not checked by anything, so it outlives what
+it describes. Keep this paragraph honest, or delete it; do not leave it stale.
+
+What is NOT checked here is the directory the compiler is installed in. Both
+checks below use a non-ASCII *working* path against a compiler on an ASCII one,
+and that is exactly the gap the stale claim hid. BUCHAR/INSTALL-1 measured the
+install-directory case by hand and it works; asserting it belongs to the image
+audit, which is where a relocated install is already being built.
 
 What only a clean machine can answer
 ------------------------------------
@@ -89,7 +104,9 @@ OUT_ROOT = ROOT / "local" / "tmp" / "clean_machine"
 
 # The install directory name carries a space: concept 16.1 asks for one, and a
 # space is supported, so it belongs in the path every check uses. Non-ASCII is
-# NOT here - it has a check of its own, because it fails today.
+# NOT here - it has a check of its own, kept separate for the reason the module
+# docstring gives. It no longer fails; the separation stays because a property
+# with its own check reports its own failure.
 RELOCATED_DIR = "installed program"
 WORK_DIR = "clean machine work"
 NON_ASCII_DIR = "výstup ěščř"
@@ -299,9 +316,12 @@ def check_non_ascii_path(exe: pathlib.Path, env: dict, work: pathlib.Path,
                          source: pathlib.Path) -> list:
     """Concept 16.1: a path with non-ASCII characters in it.
 
-    Its own check because it is the one property here that fails, and because
-    input and output are not the same question: reading a source through a
-    non-ASCII path works, writing an artifact to one does not.
+    Its own check because input and output were not the same question: reading
+    a source through a non-ASCII path always worked, writing an artifact to one
+    did not, until T4's UTF-8 active-code-page manifest closed the second half.
+    Both pass now, and both stay: this is the regression gate for a property a
+    release depends on, and the failure it once reported is the reason the
+    output side is asserted at all.
     """
     failures = []
     out_dir = work / NON_ASCII_DIR / "emit"
@@ -312,8 +332,10 @@ def check_non_ascii_path(exe: pathlib.Path, env: dict, work: pathlib.Path,
         failures.append(
             f"emitting into a path with non-ASCII characters "
             f"({NON_ASCII_DIR!r}) failed (exit {code}): "
-            f"{(err or out).strip()[:200]} - the path reaches LLVM's file API, "
-            f"which requires UTF-8, as the narrow ANSI argv the CLI received")
+            f"{(err or out).strip()[:200]} - this passes today; look first at "
+            f"whether the UTF-8 active-code-page manifest still reaches this "
+            f"binary (bucle_add_win_manifest in CMakeLists.txt), because "
+            f"without it argv arrives ANSI and LLVM's file API requires UTF-8")
     else:
         print(f"[ok] non-ASCII output path: --emit ll into {NON_ASCII_DIR!r}")
 
