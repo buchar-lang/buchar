@@ -24,6 +24,7 @@
 #include "embedded_bucle_time_rt.hpp"
 #include "embedded_bucle_args_rt.hpp"
 #include "embedded_bucle_net_rt.hpp"
+#include "embedded_bucle_proc_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -533,6 +534,44 @@ void registerCoreRuntimeFragments() {
          "bucle_net_close",          "bucle_net_set_non_blocking",
          "bucle_net_category_text"},
         {"ws2_32"}});
+
+    // BUCLE/SYSTEM. Child processes, and the tenth fragment BUCLE owns
+    // outright. It registers here for the other nine's reason - no language
+    // adapter owns it - and LA4 makes that structural rather than conventional:
+    // the target platform's own entry points belong in bucle_rt_platform.h
+    // "always", and an exit code is not a BUCHAR idea. No language reaches these
+    // seven symbols when this phase lands, which is correct and is how
+    // BUCLE/DYNLOAD-1 and BUCLE/NETWORKING both shipped; the language surface -
+    // a BUCHAR `run` and `run_process` over a `process_results` record - is its
+    // own phase.
+    //
+    // Order is not load-bearing, as it is not for the loader, the clocks or the
+    // sockets: every platform call goes through an always_inline door in the
+    // `child processes` block, so this fragment calls no symbol of any
+    // neighbour - not even the two allocation reports, because it allocates on
+    // paths that have a status channel and reports a refusal through it rather
+    // than trapping (BUCLE/RUNTIME-8, DG-RT-L's own exception).
+    //
+    // NO HOST LIBRARY, WHICH IS THE ONE WAY THIS IS CHEAPER THAN THE SOCKETS.
+    // DG-NET-C gave bucle_net_rt a `requiresLibraries` entry because Winsock is
+    // neither in the target sysroot's defaultLibs nor mapped into a Windows
+    // process by default. Every platform entry point this fragment reaches is a
+    // kernel32 export, which is in both positions, so the vector below is empty
+    // and this phase adds no link-recipe line and no jit.cpp generator. The
+    // mechanism is inherited and deliberately not used.
+    //
+    // The `provides` list is stated here rather than derived from the bitcode,
+    // for the reason every other one is: the mechanism selects on these names,
+    // so an omission leaves the symbol undefined and fails at the LINK rather
+    // than here. check_vocabulary_agreement.py audits the list against the
+    // fragment's own definitions and against bucle_abi.json in both directions.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_proc_rt",
+        fragments::kBucleProcRuntimeBitcode,
+        fragments::kBucleProcRuntimeBitcode_size,
+        {"bucle_proc_run", "bucle_proc_capture", "bucle_proc_capture_length",
+         "bucle_proc_capture_bytes", "bucle_proc_capture_release",
+         "bucle_proc_quote", "bucle_proc_category_text"}});
   });
 }
 

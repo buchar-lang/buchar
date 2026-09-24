@@ -400,6 +400,35 @@ ALLOWED_PLATFORM = {
     "socket", "bind", "listen", "accept", "recv", "send", "shutdown",
     "closesocket", "ioctlsocket", "getsockname",
     "WSAStartup", "WSACleanup", "WSAGetLastError",
+    # BUCLE/SYSTEM, from the `child processes` block. Eleven names, and all
+    # eleven are kernel32 exports - so this phase is back in the position the
+    # loader, the clocks and the command line were in, and out of the one the
+    # sockets are in: no link-recipe line, no jit.cpp generator, no staging
+    # entry. PLATFORM_LIBRARY_OF below gains nothing for that reason, and the
+    # default attribution to kernel32.dll is what these are checked against.
+    #
+    # The omissions are decisions here as they are for every block above.
+    # There is no CreatePipe, PeekNamedPipe or overlapped I/O: DG-SYS-B captures
+    # through temporary files, because two pipes deadlock unless something
+    # drains both and this runtime has no threads to spend on that. There is no
+    # TerminateProcess and no job object: a mechanism that could kill a child
+    # would need a policy for when, which belongs to a caller with its own
+    # control flow. There is no CreateProcessA and no environment block - the
+    # child inherits the parent's environment, and manipulating it is excluded
+    # by the phase specification by name. There is no SetCurrentDirectory and no
+    # working-directory parameter, for the same reason. And there is no
+    # SearchPathW, which is the whole of DG-SYS-D: the spawn passes the path as
+    # lpApplicationName, which is the parameter whose presence switches Windows'
+    # own search off, so no door here can be talked into discovery.
+    #
+    # GetTempPathW and GetTempFileNameW are the pair B1 needs and are worth
+    # naming: the platform chooses the name AND creates the file atomically, so
+    # two captures running at the same moment - or one harness under --jobs
+    # auto - cannot be handed the same name, which a name composed from a clock
+    # or a counter could not promise.
+    "CreateProcessW", "WaitForSingleObject", "GetExitCodeProcess",
+    "CloseHandle", "GetStdHandle", "GetTempPathW", "GetTempFileNameW",
+    "CreateFileW", "ReadFile", "GetFileSizeEx", "DeleteFileW",
 }
 
 
