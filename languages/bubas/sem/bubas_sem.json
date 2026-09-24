@@ -6,14 +6,22 @@
 
   "extensions": {
     "hookHeader": "bucle/langs/bubas/sem/json_hooks.hpp",
-    "hookRegistrar": "registerBubasSemExtensions"
+    "hookRegistrar": "registerBubasSemExtensions",
+    "bridgePasses": [
+      {
+        "name": "bubas_semantic_filter",
+        "phase": "pre-package",
+        "preserveContextFields": ["types", "resolvedType"]
+      }
+    ]
   },
 
   "namePolicy": {
     "caseSensitive": false,
     "canonicalization": "ascii",
-    "literalIntTypeName": "integer",
-    "literalRealTypeName": "real"
+    "literalIntTypeName": "number",
+    "literalRealTypeName": "number"
   },
+  "builtinTypes": ["error", "void", "string"],
   "passes": []
 }

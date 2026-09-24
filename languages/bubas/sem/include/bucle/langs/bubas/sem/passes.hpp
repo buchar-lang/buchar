@@ -4,10 +4,10 @@
 // This file is part of the Buchar and Bucle Project.
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// BUBAS's Ultrasimple BUCLE Applied Syntax
+// BUBAS’s Ultrasimple BUCLE Applied Syntax
 
-#ifndef BUCLE_LANGS_BUBAS_SEM_PASSES_HPP
-#define BUCLE_LANGS_BUBAS_SEM_PASSES_HPP
+#ifndef LANGUAGES_BUBAS_SEM_INCLUDE_BUCLE_LANGS_BUBAS_SEM_PASSES_HPP
+#define LANGUAGES_BUBAS_SEM_INCLUDE_BUCLE_LANGS_BUBAS_SEM_PASSES_HPP
 
 namespace bucle::langs::bubas::sem {
 
@@ -15,4 +15,4 @@ void register_bubas_semantic_passes();
 
 } // namespace bucle::langs::bubas::sem
 
-#endif // BUCLE_LANGS_BUBAS_SEM_PASSES_HPP
+#endif // LANGUAGES_BUBAS_SEM_INCLUDE_BUCLE_LANGS_BUBAS_SEM_PASSES_HPP

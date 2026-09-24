@@ -10,7 +10,7 @@ if(TARGET bucle_lang_bubas)
   # Handwritten sources (never generated, never overwritten by bucle gen/submit)
   set(_BUBAS_HW_SRCS
     ${BUCLE_LANG_DIR}/bubas/sem/src/json_hooks.cpp
-    ${BUCLE_LANG_DIR}/bubas/sem/src/passes.cpp
+    ${BUCLE_LANG_DIR}/bubas/sem/src/semantic_filter_pass.cpp
     ${BUCLE_LANG_DIR}/bubas/lowering/src/lower_hooks.cpp
     ${BUCLE_LANG_DIR}/bubas/lowering/src/context.cpp
     ${BUCLE_LANG_DIR}/bubas/lowering/src/bubas_runtime.cpp
@@ -23,6 +23,8 @@ if(TARGET bucle_lang_bubas)
 
   # Generated sources use independently selected semantic and lowering roots.
   set(_BUBAS_GEN_SRCS
+    "${BUCLE_LANG_BUBAS_SEM_ROOT}/sem/src/package.cpp"
+    "${BUCLE_LANG_BUBAS_SEM_ROOT}/sem/src/passes.cpp"
     "${BUCLE_LANG_BUBAS_SEM_ROOT}/sem/src/semantic_registry.generated.cpp"
     "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/src/lowering_registry.generated.cpp"
     "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/src/lowering_engine.cpp"

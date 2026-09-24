@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t116_val_numeric_llvm_leak\main.bas:8:16: error: builtin 'VAL' requires string, got number
+10 LET A = VAL(1)
+---------------^

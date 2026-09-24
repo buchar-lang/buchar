@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t91_fn_missing_name_ast_leak\main.bas:8:15: error: Unexpected token. Expected <identifier>, got '('. While matching rule: fn_call.
+10 LET A = fn (1)
+--------------^
+  got token: id=2021, lexeme='('
+Failed to parse: <repo>\tests\bubas\cases\compile\t91_fn_missing_name_ast_leak\main.bas

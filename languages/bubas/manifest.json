@@ -96,7 +96,7 @@
   },
 
   "sem": {
-    "enabled": false,
+    "enabled": true,
     "main": "sem/bubas_sem.json",
     "outRoot": "out/generated/languages/bubas/sem"
   },
@@ -163,7 +163,7 @@
     "handwritten": {
       "sources": [
         "sem/src/json_hooks.cpp",
-        "sem/src/passes.cpp",
+        "sem/src/semantic_filter_pass.cpp",
         "lowering/src/lower_hooks.cpp",
         "lowering/src/context.cpp",
         "lowering/src/bubas_runtime.cpp",
@@ -176,7 +176,7 @@
       ],
       "headers": [
         "sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
-        "sem/include/bucle/langs/bubas/sem/passes.hpp",
+        "sem/include/bucle/langs/bubas/sem/semantic_filter_pass.hpp",
         "lowering/include/bucle/langs/bubas/lowering/dynamic_lowerer.hpp",
         "lowering/include/bucle/langs/bubas/lowering/runtime.hpp",
         "lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
@@ -212,7 +212,7 @@
     },
     "handwrittenBuildFiles": [
       "sem/src/json_hooks.cpp",
-      "sem/src/passes.cpp",
+      "sem/src/semantic_filter_pass.cpp",
       "lowering/src/lower_hooks.cpp",
       "lowering/src/context.cpp",
       "lowering/src/bubas_runtime.cpp",
@@ -224,7 +224,11 @@
     ],
     "generatedBuildFiles": [
       "cmake/bubas_init.cmake",
+      "sem/src/package.cpp",
+      "sem/src/passes.cpp",
       "sem/src/semantic_registry.generated.cpp",
+      "sem/include/bucle/langs/bubas/sem/package.hpp",
+      "sem/include/bucle/langs/bubas/sem/passes.hpp",
       "sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp",
       "lowering/src/lowering_registry.generated.cpp",
       "lowering/src/lowering_engine.cpp",

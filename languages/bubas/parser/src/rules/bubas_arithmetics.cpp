@@ -3121,8 +3121,9 @@ static const _Node_primary g_nodes_primary[] = {
   { 1, 2019, -1, 14, g_code_primary_13, (int)(sizeof(g_code_primary_13)/sizeof(g_code_primary_13[0])), -1, "'MSEC'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2020, -1, 15, g_code_primary_14, (int)(sizeof(g_code_primary_14)/sizeof(g_code_primary_14[0])), -1, "'COMMANDCOUNT'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2021, 16, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 17, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2022, 18, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 17, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 18, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2022, 19, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -3713,7 +3714,7 @@ int BubasParser::parse_string_arg_numeric_function_call() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_fn_call_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_fn_call_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3755,7 +3756,7 @@ static const ::bucle::ast::assembler::Instr g_code_fn_call_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_fn_call_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_fn_call_5[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3808,10 +3809,11 @@ struct _Node_fn_call {
 };
 static const _Node_fn_call g_nodes_fn_call[] = {
   { 1, 2039, 1, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_fn_call_1, (int)(sizeof(g_code_fn_call_1)/sizeof(g_code_fn_call_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2021, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2022, -1, -1, g_code_fn_call_4, (int)(sizeof(g_code_fn_call_4)/sizeof(g_code_fn_call_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_fn_call_2, (int)(sizeof(g_code_fn_call_2)/sizeof(g_code_fn_call_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2021, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2022, -1, -1, g_code_fn_call_5, (int)(sizeof(g_code_fn_call_5)/sizeof(g_code_fn_call_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_fn_call() {

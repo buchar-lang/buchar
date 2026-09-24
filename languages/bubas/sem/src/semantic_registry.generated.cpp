@@ -19,8 +19,8 @@ void register_bubas_semantic_extensions() {
   ::bucle::sem::registerLanguageNamePolicy("bubas", {
     /*caseSensitive*/      false,
     /*canonicalization*/   "ascii",
-    /*literalIntTypeName*/ "integer",
-    /*literalRealTypeName*/"real"
+    /*literalIntTypeName*/ "number",
+    /*literalRealTypeName*/"number"
   });
   registerBubasSemExtensions();
 }

@@ -433,24 +433,28 @@ Handwritten lowering/runtime files:
 
 ## BUBAS Map
 
-BUBAS has a minimal semantic package and language-owned Tier C lowering.
+BUBAS has one handwritten semantic safety filter, a generated semantic package,
+and language-owned Tier C lowering.
 
 ### BUBAS JSON Sources
 
 | File | Purpose |
 |---|---|
 | `languages/bubas/manifest.json` | Schema-v2 ownership, generator inputs, artifact policies, build inputs, composition entry points, and submit mappings. |
-| `languages/bubas/sem/bubas_sem.json` | Minimal semantic package with no passes. |
+| `languages/bubas/sem/bubas_sem.json` | Name/type policy and the dynamic pre-package bridge; no declarative passes. |
 | `languages/bubas/lowering/bubas_lower.json` | AST-node to Tier C/shared lowering op mapping. |
 
 ### BUBAS Semantic Wiring
 
-`languages/bubas/sem/src/passes.cpp` registers no semantic AST passes.
-`bubas_sem.json` contains no passes. Most current language meaning is enforced
-by grammar, AST shape, Tier C lowering, runtime behavior, and compile tests.
+`languages/bubas/sem/src/semantic_filter_pass.cpp` implements and registers
+`bubas_semantic_filter`. It collects line, array, and `DEF FN` contracts before
+postorder type/use validation and populates `types` plus `resolvedType`.
 
-The protected handwritten control panel intentionally registers no pass
-aliases or default plan until BUBAS has real semantic pass factories.
+The protected handwritten control panel registers that factory name as the
+complete hardcoded default plan. `bubas_sem.json` registers the same name as a
+dynamic pre-package bridge and preserves its type facts across interpreter
+reset. The JSON `passes` array remains empty because the two modes share the
+same handwritten policy implementation.
 
 ### BUBAS Lowering Wiring
 
@@ -501,8 +505,8 @@ Generated lowering files are the four files emitted by `bucle gen lower`.
 
 `languages/bubas/cmake/bubas_init.cmake`:
 
-* selects stable semantic stubs because generated BUBAS sem output is normally
-  disabled;
+* selects generated or stable semantic package/pass products and always
+  compiles the handwritten semantic filter;
 * selects generated or stable lowering `package.cpp` and
   `lowering_engine.cpp`;
 * always compiles the handwritten context, Tier C ops, dynamic adapter, lower

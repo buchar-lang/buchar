@@ -14,7 +14,7 @@
 
 namespace bucle { namespace langs { namespace bubas { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_string_function_call_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_string_function_call_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -56,7 +56,7 @@ static const ::bucle::ast::assembler::Instr g_code_string_function_call_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_string_function_call_5[] = {
+static const ::bucle::ast::assembler::Instr g_code_string_function_call_7[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -98,7 +98,7 @@ static const ::bucle::ast::assembler::Instr g_code_string_function_call_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_string_function_call_8[] = {
+static const ::bucle::ast::assembler::Instr g_code_string_function_call_11[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -158,15 +158,18 @@ struct _Node_string_function_call {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_function_call g_nodes_string_function_call[] = {
-  { 1, 2041, 1, 3, nullptr, 0, -1, "'CHR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_string_function_call_2, (int)(sizeof(g_code_string_function_call_2)/sizeof(g_code_string_function_call_2[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2042, 4, 6, nullptr, 0, -1, "'STR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 5, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_string_function_call_5, (int)(sizeof(g_code_string_function_call_5)/sizeof(g_code_string_function_call_5[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2043, 7, -1, nullptr, 0, -1, "'COMMAND'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 8, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_string_function_call_8, (int)(sizeof(g_code_string_function_call_8)/sizeof(g_code_string_function_call_8[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 1, 4, nullptr, 0, -1, "'CHR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 3, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_string_function_call_3, (int)(sizeof(g_code_string_function_call_3)/sizeof(g_code_string_function_call_3[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 5, 8, nullptr, 0, -1, "'STR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 7, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_string_function_call_7, (int)(sizeof(g_code_string_function_call_7)/sizeof(g_code_string_function_call_7[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2043, 9, -1, nullptr, 0, -1, "'COMMAND'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 10, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 11, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_string_function_call_11, (int)(sizeof(g_code_string_function_call_11)/sizeof(g_code_string_function_call_11[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_string_function_call() {

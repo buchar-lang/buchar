@@ -1,12 +1,93 @@
 -- SEM --
 language: bubas
 types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=String name=string
+  t3: kind=Real name=number
 scopes:
 symbols:
 facts:
   owningScope:
   resolvedSymbol:
   resolvedType:
+    n3 bubas::LineNumberASTNode -> t3
+    n5 bubas::AssignmentASTNode -> t1
+    n6 bubas::IdentifierASTNode -> t3
+    n7 bubas::NumericTypeASTNode -> t3
+    n8 bubas::NumberASTNode -> t3
+    n11 bubas::LineNumberASTNode -> t3
+    n13 bubas::AssignmentASTNode -> t1
+    n14 bubas::IdentifierASTNode -> t3
+    n15 bubas::NumericTypeASTNode -> t3
+    n16 bubas::NumberASTNode -> t3
+    n19 bubas::LineNumberASTNode -> t3
+    n21 bubas::AssignmentASTNode -> t1
+    n22 bubas::IdentifierASTNode -> t3
+    n23 bubas::NumericTypeASTNode -> t3
+    n24 bubas::NumberASTNode -> t3
+    n27 bubas::LineNumberASTNode -> t3
+    n31 bubas::PrintExpressionItemASTNode -> t1
+    n32 bubas::BinaryOperatorASTNode -> t3
+    n33 bubas::IdentifierASTNode -> t3
+    n34 bubas::NumericTypeASTNode -> t3
+    n35 bubas::IdentifierASTNode -> t3
+    n36 bubas::NumericTypeASTNode -> t3
+    n39 bubas::LineNumberASTNode -> t3
+    n43 bubas::PrintExpressionItemASTNode -> t1
+    n44 bubas::BinaryOperatorASTNode -> t3
+    n45 bubas::IdentifierASTNode -> t3
+    n46 bubas::NumericTypeASTNode -> t3
+    n47 bubas::IdentifierASTNode -> t3
+    n48 bubas::NumericTypeASTNode -> t3
+    n51 bubas::LineNumberASTNode -> t3
+    n55 bubas::PrintExpressionItemASTNode -> t1
+    n56 bubas::BinaryOperatorASTNode -> t3
+    n57 bubas::IdentifierASTNode -> t3
+    n58 bubas::NumericTypeASTNode -> t3
+    n59 bubas::IdentifierASTNode -> t3
+    n60 bubas::NumericTypeASTNode -> t3
+    n63 bubas::LineNumberASTNode -> t3
+    n67 bubas::PrintExpressionItemASTNode -> t1
+    n68 bubas::BinaryOperatorASTNode -> t3
+    n69 bubas::IdentifierASTNode -> t3
+    n70 bubas::NumericTypeASTNode -> t3
+    n71 bubas::IdentifierASTNode -> t3
+    n72 bubas::NumericTypeASTNode -> t3
+    n75 bubas::LineNumberASTNode -> t3
+    n79 bubas::PrintExpressionItemASTNode -> t1
+    n80 bubas::BinaryOperatorASTNode -> t3
+    n81 bubas::BinaryOperatorASTNode -> t3
+    n82 bubas::IdentifierASTNode -> t3
+    n83 bubas::NumericTypeASTNode -> t3
+    n84 bubas::IdentifierASTNode -> t3
+    n85 bubas::NumericTypeASTNode -> t3
+    n86 bubas::IdentifierASTNode -> t3
+    n87 bubas::NumericTypeASTNode -> t3
+    n90 bubas::LineNumberASTNode -> t3
+    n94 bubas::PrintExpressionItemASTNode -> t1
+    n95 bubas::BinaryOperatorASTNode -> t3
+    n96 bubas::BinaryOperatorASTNode -> t3
+    n97 bubas::IdentifierASTNode -> t3
+    n98 bubas::NumericTypeASTNode -> t3
+    n99 bubas::IdentifierASTNode -> t3
+    n100 bubas::NumericTypeASTNode -> t3
+    n101 bubas::IdentifierASTNode -> t3
+    n102 bubas::NumericTypeASTNode -> t3
+    n105 bubas::LineNumberASTNode -> t3
+    n109 bubas::PrintExpressionItemASTNode -> t1
+    n110 bubas::BinaryOperatorASTNode -> t3
+    n111 bubas::BinaryOperatorASTNode -> t3
+    n112 bubas::IdentifierASTNode -> t3
+    n113 bubas::NumericTypeASTNode -> t3
+    n114 bubas::IdentifierASTNode -> t3
+    n115 bubas::NumericTypeASTNode -> t3
+    n116 bubas::BinaryOperatorASTNode -> t3
+    n117 bubas::IdentifierASTNode -> t3
+    n118 bubas::NumericTypeASTNode -> t3
+    n119 bubas::IdentifierASTNode -> t3
+    n120 bubas::NumericTypeASTNode -> t3
+    n123 bubas::LineNumberASTNode -> t3
   valueCategory:
   constValue:
   resolvedCall:

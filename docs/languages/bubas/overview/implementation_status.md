@@ -3,10 +3,10 @@
 
 # BUBAS Implementation Status
 
-BUBAS is implemented through parser, AST, provider, semantic stub/minimal
-contract, state-machine lowering with all core statement types, runtime helper
-usage, source formatting, parse harness, and compile parity harness. The
-active harness and `docs/todo.md` determine remaining work.
+BUBAS is implemented through parser, AST, provider, a two-stage semantic safety
+filter, state-machine lowering with all core statement types, runtime helper
+usage, source formatting, parse harness, and compile parity harness. The active
+harness and `docs/todo.md` determine remaining work.
 
 ## Status Sources
 
@@ -26,6 +26,7 @@ active harness and `docs/todo.md` determine remaining work.
 | grammar and AST | implemented | BUBAS-1/2/3 in the phase logs, `languages/bubas/grammar/`, `languages/bubas/ast/bubas_ast.json` |
 | generated frontend and tool wiring | implemented | BUBAS-4 in the phase logs, `languages/bubas/tools/bubas/` |
 | parser harness | implemented | BUBAS-5 in the phase logs, unified BUBAS frontend suite |
+| semantic safety filter | implemented | BUBAS/SEM-1 in the phase logs, `languages/bubas/sem/src/semantic_filter_pass.cpp` |
 | dynamic lowering bootstrap | implemented | BUBAS-6 BIR-infra in the phase logs |
 | simple statements | implemented | BUBAS-6 BIR-1 in the phase logs |
 | `IF THEN` | implemented | BUBAS-6 BIR-2 in the phase logs |

@@ -18,8 +18,8 @@ This page is the first source-of-truth index for BUBAS-specific work.
 | grammar | `languages/bubas/grammar/` | grammar root and included grammar modules |
 | AST schema | `languages/bubas/ast/bubas_ast.json` | generated AST node contract |
 | AST stable output | `languages/bubas/ast/include/`, `languages/bubas/ast/src/` | submitted AST headers and sources |
-| semantic package | `languages/bubas/sem/bubas_sem.json` | minimal semantic package; manifest currently has `sem.enabled=false` |
-| semantic C++ | `languages/bubas/sem/include/`, `languages/bubas/sem/src/` | stable semantic stubs/hooks/passes |
+| semantic package | `languages/bubas/sem/bubas_sem.json` | generated package inputs, type names, and dynamic bridge |
+| semantic C++ | `languages/bubas/sem/include/`, `languages/bubas/sem/src/` | handwritten filter/hooks plus submitted generated package/pass products |
 | lowering C++ | `languages/bubas/lowering/include/`, `languages/bubas/lowering/src/` | hardcoded lowerer, dynamic adapter, context, package |
 | runtime | `languages/bubas/runtime/` | BUBAS runtime source files |
 | formatter | `languages/bubas/fmt/` | `bubas_fmt.json` (canonical), generated formatter C++, defaults, fmt init |

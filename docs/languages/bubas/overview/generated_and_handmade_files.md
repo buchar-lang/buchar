@@ -72,7 +72,7 @@ ast/src/bubas_<batch>.cpp
 
 The AST batches are `arithmetics`, `statements`, `strings`, and `values`.
 
-`bucle gen sem --language bubas` can explicitly emit:
+`bucle gen sem --language bubas` emits:
 
 ```text
 sem/include/bucle/langs/bubas/sem/package.hpp
@@ -81,8 +81,8 @@ sem/src/package.cpp
 sem/src/passes.cpp
 ```
 
-The manifest disables this by default because the current stable BUBAS semantic
-layer is handwritten and intentionally minimal.
+The manifest enables this generator. These package and pass-scaffold files are
+submitted Stable products; BUBAS's policy pass remains handwritten.
 
 `bucle gen lower --language bubas`:
 
@@ -115,10 +115,10 @@ and three formatter sources under `fmt/`.
 
 | File | Role |
 | --- | --- |
-| `languages/bubas/sem/bubas_sem.json` | minimal semantic contract |
-| `languages/bubas/sem/src/passes.cpp` | stable semantic pass source |
-| `languages/bubas/sem/src/json_hooks.cpp` | BUBAS semantic hook surface |
-| `languages/bubas/sem/include/bucle/langs/bubas/sem/passes.hpp` | semantic pass declarations |
+| `languages/bubas/sem/bubas_sem.json` | semantic package and bridge contract |
+| `languages/bubas/sem/src/semantic_filter_pass.cpp` | two-stage semantic filter and factory |
+| `languages/bubas/sem/src/json_hooks.cpp` | BUBAS name-policy registration |
+| `languages/bubas/sem/include/bucle/langs/bubas/sem/semantic_filter_pass.hpp` | handwritten filter declaration |
 | `languages/bubas/sem/include/bucle/langs/bubas/sem/json_hooks.hpp` | hook declarations |
 | `languages/bubas/interface/src/bubas_control_panel.cpp` | language init, pass/lowerer registration |
 

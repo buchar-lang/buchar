@@ -1,12 +1,56 @@
 -- SEM --
 language: bubas
 types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=String name=string
+  t3: kind=Real name=number
 scopes:
 symbols:
 facts:
   owningScope:
   resolvedSymbol:
   resolvedType:
+    n3 bubas::LineNumberASTNode -> t3
+    n7 bubas::PrintExpressionItemASTNode -> t1
+    n8 bubas::CommandCountASTNode -> t3
+    n11 bubas::LineNumberASTNode -> t3
+    n15 bubas::PrintExpressionItemASTNode -> t1
+    n16 bubas::StringUnaryFunctionASTNode -> t2
+    n17 bubas::NumberASTNode -> t3
+    n20 bubas::LineNumberASTNode -> t3
+    n24 bubas::PrintExpressionItemASTNode -> t1
+    n25 bubas::StringUnaryFunctionASTNode -> t2
+    n26 bubas::NumberASTNode -> t3
+    n29 bubas::LineNumberASTNode -> t3
+    n31 bubas::AssignmentASTNode -> t1
+    n32 bubas::IdentifierASTNode -> t2
+    n33 bubas::StringTypeASTNode -> t2
+    n34 bubas::StringUnaryFunctionASTNode -> t2
+    n35 bubas::NumberASTNode -> t3
+    n38 bubas::LineNumberASTNode -> t3
+    n42 bubas::PrintExpressionItemASTNode -> t1
+    n43 bubas::IdentifierASTNode -> t2
+    n44 bubas::StringTypeASTNode -> t2
+    n47 bubas::LineNumberASTNode -> t3
+    n51 bubas::PrintExpressionItemASTNode -> t1
+    n52 bubas::StringUnaryFunctionASTNode -> t2
+    n53 bubas::NumberASTNode -> t3
+    n56 bubas::LineNumberASTNode -> t3
+    n60 bubas::PrintExpressionItemASTNode -> t1
+    n61 bubas::StringUnaryFunctionASTNode -> t2
+    n62 bubas::NumberASTNode -> t3
+    n65 bubas::LineNumberASTNode -> t3
+    n69 bubas::PrintExpressionItemASTNode -> t1
+    n70 bubas::BinaryOperatorASTNode -> t3
+    n71 bubas::StringUnaryFunctionASTNode -> t2
+    n72 bubas::NumberASTNode -> t3
+    n73 bubas::StringASTNode -> t2
+    n76 bubas::LineNumberASTNode -> t3
+    n80 bubas::PrintExpressionItemASTNode -> t1
+    n81 bubas::StringUnaryFunctionASTNode -> t2
+    n82 bubas::NumberASTNode -> t3
+    n85 bubas::LineNumberASTNode -> t3
   valueCategory:
   constValue:
   resolvedCall:

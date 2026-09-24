@@ -16,13 +16,14 @@ BUBAS disagrees where it matters and still reaches native code through the same
 frontend, semantic and lowering infrastructure, which is the evidence that the
 infrastructure is general.
 
-It has grammar, AST, provider, semantic stub, lowering, runtime, parser harness,
-and compile parity harness infrastructure. The current implementation is
-substantial but still has remaining work tracked in `docs/todo.md`.
+It has grammar, AST, provider, semantic filtering, lowering, runtime, parser
+harness, and compile parity harness infrastructure. The current implementation
+is substantial but still has remaining work tracked in `docs/todo.md`.
 
 ## Navigation
 
 * [AI Guide](overview/language_ai_guide.md)
+* [Design Rationale](design_visions_and_plans.md)
 * [Language Overview](overview/language_overview.md)
 * [Implementation Status](overview/implementation_status.md)
 * [Pipeline Overview](overview/pipeline_overview.md)
