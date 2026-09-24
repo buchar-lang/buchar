@@ -30,7 +30,7 @@ contributors.
 ## Use the language
 
 - [Getting started](user/getting_started.md)
-- [Language guide](overview/language_ai_guide.md)
+- [Language guide](overview/buchar_ai_guide.md)
 - [Diagnostics and pitfalls](user/diagnostics_and_pitfalls.md)
 - [Current limits](user/current_limits.md)
 - [Examples](../../../examples/buchar/README.md)

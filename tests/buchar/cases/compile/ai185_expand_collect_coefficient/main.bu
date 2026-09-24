@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+@expand((x + y) * (a + b));       # a * x + a * y + b * x + b * y
+@expand((2. * x)^0.5);            # (2 * x)^0.5
+
+@collect[x](a*x + b*x + c);       # (a + b) * x + c
+@collect[x](a*x^2. + b*x + c);    # b * x + a * x^2
+@collect[x, y](a*x*y + b*x*y + a*x + c);   # a * x + (a + b) * x * y + c
+
+@coefficient[x:2](a*x^2. + b*x + c);   # a
+@coefficient[x](a*x^2. + b*x + c);     # b
+@coefficient[x:0](a*x^2. + b*x + c);   # c
+@coefficient[x:3](a*x^2. + b*x + c);   # 0
+
+# snippet-doc:begin rejected_1
+@collect[x, x](a*x + c);          # error: duplicate name
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+@collect[sin](sin(x) + 1.);       # error: `sin` occurs only as a callee
+# snippet-doc:end rejected_2

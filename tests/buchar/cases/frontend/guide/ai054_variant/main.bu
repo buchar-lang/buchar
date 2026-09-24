@@ -1,0 +1,12 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai054_variant\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+type Whole = int;
+var value: variant = 7;
+print(value is Whole);                          # true
+print((value as Whole) + 1);                    # 8

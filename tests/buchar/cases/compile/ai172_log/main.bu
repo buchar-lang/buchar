@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai172_log\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# snippet-doc:begin rejected_1
+@log[when=replay]("never");           # error: replay is only for a derive body
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+let s: string = @log("x");            # error: @log has no result
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+@log[type="trace"]("m");              # error: use tag="trace"
+# snippet-doc:end rejected_3
+# snippet-doc:begin rejected_4
+@log(counter);                        # error: counter is not readable while compiling
+# snippet-doc:end rejected_4

@@ -7,13 +7,16 @@
 Masters live below ``docs/languages/<language>/authoring`` and use one header
 plus any number of JSON snippet directives::
 
-    <!-- snippet-doc {"output":"../overview/language_ai_guide.md"} -->
-    <!-- snippet {"source":"tests/.../main.bu","outcome":"frontend-pass"} -->
+    <!-- snippet-doc {"output":"../overview/buchar_ai_guide.md"} -->
+    <!-- snippet {"source":"tests/.../main.pas","outcome":"frontend-pass"} -->
 
 The optional ``region`` field selects text between matching source comments::
 
-    # snippet-doc:begin region-name
-    # snippet-doc:end region-name
+    // snippet-doc:begin region-name
+    // snippet-doc:end region-name
+
+The optional ``regions`` field names whitespace-separated regions to concatenate
+when a displayed fragment spans distinct declaration and statement positions.
 
 The renderer is deliberately independent of a compiler build.  It proves that
 the source belongs to an active harness case and that the case markers agree
@@ -40,8 +43,11 @@ OUTCOMES = {
     "compile-error",
     "runtime-error",
 }
-BEGIN_TEMPLATE = "# snippet-doc:begin {}"
-END_TEMPLATE = "# snippet-doc:end {}"
+LANGUAGE_BY_SUFFIX = {
+    ".bas": ("bubas", "basic", "REM"),
+    ".bu": ("buchar", "buchar", "#"),
+    ".pas": ("pascalli", "pascal", "//"),
+}
 GENERATED_NOTICE = (
     "<!-- Generated file. Do not edit directly. -->\n"
 )
@@ -103,7 +109,22 @@ def _case_outcome(source: pathlib.Path) -> str:
     return "compile-pass"
 
 
-def _strip_banner(lines: list[str]) -> list[str]:
+def _source_language(source: pathlib.Path) -> tuple[str, str, str]:
+    config = LANGUAGE_BY_SUFFIX.get(source.suffix)
+    if config is None:
+        relative = source.relative_to(ROOT).as_posix()
+        raise RenderError(f"{relative}: unsupported snippet source suffix")
+    language, fence, comment = config
+    expected = ROOT / "tests" / language
+    if not _inside(source, expected):
+        relative = source.relative_to(ROOT).as_posix()
+        raise RenderError(
+            f"{relative}: {source.suffix} is not below tests/{language}/"
+        )
+    return language, fence, comment
+
+
+def _strip_banner(lines: list[str], comment: str) -> list[str]:
     """Drop the repository file banner from the top of a case source.
 
     A guide serves a reader with no access to this repository (LA7), and the
@@ -117,14 +138,14 @@ def _strip_banner(lines: list[str]) -> list[str]:
     """
     if len(lines) < 7:
         return lines
-    rule = "# " + "=" * 45
+    rule = comment + " " + "=" * 45
     if not (lines[0] == rule
-            and lines[1].startswith("# File: ")
+            and lines[1].startswith(comment + " File: ")
             and lines[2] == rule
-            and lines[3] == "# This file is part of the Buchar and Bucle Project."
-            and lines[4].startswith("# SPDX-FileCopyrightText:")
-            and lines[5].startswith("# SPDX-License-Identifier:")
-            and lines[6].startswith("# ")):
+            and lines[3] == comment + " This file is part of the Buchar and Bucle Project."
+            and lines[4].startswith(comment + " SPDX-FileCopyrightText:")
+            and lines[5].startswith(comment + " SPDX-License-Identifier:")
+            and lines[6].startswith(comment + " ")):
         return lines
     rest = lines[7:]
     while rest and not rest[0].strip():
@@ -132,13 +153,10 @@ def _strip_banner(lines: list[str]) -> list[str]:
     return rest
 
 
-def _source_text(source: pathlib.Path, region: str | None) -> str:
-    text = source.read_text(encoding="utf-8")
-    if region is None:
-        return "\n".join(_strip_banner(text.splitlines())).rstrip("\n")
-    begin = BEGIN_TEMPLATE.format(region)
-    end = END_TEMPLATE.format(region)
-    lines = text.splitlines()
+def _region_text(source: pathlib.Path, lines: list[str], comment: str,
+                 region: str) -> str:
+    begin = f"{comment} snippet-doc:begin {region}"
+    end = f"{comment} snippet-doc:end {region}"
     starts = [index for index, line in enumerate(lines) if line == begin]
     ends = [index for index, line in enumerate(lines) if line == end]
     if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
@@ -149,17 +167,31 @@ def _source_text(source: pathlib.Path, region: str | None) -> str:
     return "\n".join(lines[starts[0] + 1:ends[0]]).rstrip("\n")
 
 
+def _source_text(source: pathlib.Path, regions: list[str] | None) -> str:
+    text = source.read_text(encoding="utf-8")
+    _, _, comment = _source_language(source)
+    lines = text.splitlines()
+    if regions is None:
+        return "\n".join(_strip_banner(text.splitlines(), comment)).rstrip("\n")
+    return "\n".join(
+        _region_text(source, lines, comment, region) for region in regions
+    )
+
+
 def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
     lines = source.read_text(encoding="utf-8").splitlines()
-    begin = BEGIN_TEMPLATE.format(region)
-    end = END_TEMPLATE.format(region)
+    _, _, comment = _source_language(source)
+    begin = f"{comment} snippet-doc:begin {region}"
+    end = f"{comment} snippet-doc:end {region}"
     start = lines.index(begin) + 2
     finish = lines.index(end)
     golden = source.parent / "expected.error.txt"
     diagnostic_lines = {
         int(match.group(1))
         for line in golden.read_text(encoding="utf-8").splitlines()
-        if (match := re.search(r"main\.bu:(\d+):\d+: error:", line))
+        if (match := re.search(
+            rf"{re.escape(source.name)}:(\d+):\d+: error:", line
+        ))
     }
     if not any(start <= line <= finish for line in diagnostic_lines):
         relative = source.relative_to(ROOT).as_posix()
@@ -170,12 +202,16 @@ def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
 
 def _render_snippet(data: dict[str, str], master: pathlib.Path,
                     line: int) -> str:
-    allowed = {"source", "outcome", "region"}
+    allowed = {"source", "outcome", "region", "regions"}
     unexpected = set(data) - allowed
     if unexpected or "source" not in data or "outcome" not in data:
         raise RenderError(
             f"{master}:{line}: snippet needs source/outcome and only supports "
-            f"region; unexpected={sorted(unexpected)}"
+            f"region/regions; unexpected={sorted(unexpected)}"
+        )
+    if "region" in data and "regions" in data:
+        raise RenderError(
+            f"{master}:{line}: snippet cannot use both region and regions"
         )
     outcome = data["outcome"]
     if outcome not in OUTCOMES:
@@ -186,20 +222,37 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
         raise RenderError(
             f"{master}:{line}: source must be an existing file below tests/"
         )
-    if source.name != "main.bu":
-        raise RenderError(f"{master}:{line}: source must name an active main.bu")
+    language, fence, _ = _source_language(source)
+    if source.name != f"main{source.suffix}":
+        raise RenderError(
+            f"{master}:{line}: source must name tests/{language}/.../"
+            f"main{source.suffix}"
+        )
     actual = _case_outcome(source)
     if outcome != actual:
         relative = source.relative_to(ROOT).as_posix()
         raise RenderError(
             f"{master}:{line}: {relative} is {actual}, not {outcome}"
         )
-    code = _source_text(source, data.get("region"))
-    if outcome == "compile-error" and data.get("region"):
-        _validate_region_diagnostic(source, data["region"])
+    regions = None
+    if "region" in data:
+        regions = [data["region"]]
+    elif "regions" in data:
+        regions = data["regions"].split()
+        if len(regions) < 2:
+            raise RenderError(
+                f"{master}:{line}: regions needs at least two names"
+            )
+    code = _source_text(source, regions)
+    if outcome == "compile-error" and regions:
+        if len(regions) != 1:
+            raise RenderError(
+                f"{master}:{line}: compile-error supports one named region"
+            )
+        _validate_region_diagnostic(source, regions[0])
     if not code:
         raise RenderError(f"{master}:{line}: snippet is empty")
-    return f"```buchar\n{code}\n```"
+    return f"```{fence}\n{code}\n```"
 
 
 def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:

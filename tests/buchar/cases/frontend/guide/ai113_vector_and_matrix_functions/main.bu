@@ -1,0 +1,12 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai113_vector_and_matrix_functions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var q: vector[int, 3] = [7, 8, 9];
+var r: vector[int, 3];
+divide_into(q, 2, ref r);                    # 3 4 4 — truncating, like 7 / 2
+print(r[0]);                                 # 3

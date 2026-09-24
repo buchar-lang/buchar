@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai170_log\main.bu:10:2: error: 'when = replay' is meaningful only for an '@log' inside a 'derive' body; an ordinary '@log' runs at declaration time
+@log[when=replay]("never");           # error: replay is only for a derive body
+-^

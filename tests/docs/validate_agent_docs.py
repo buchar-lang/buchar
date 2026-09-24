@@ -327,10 +327,24 @@ guide_sections = (
     "Keywords",
     "Built-ins",
 )
-for language in ("pascalli", "bubas", "buchar"):
-    guide = ROOT / "docs" / "languages" / language / "overview" / "language_ai_guide.md"
+guide_names = {
+    "pascalli": "language_ai_guide.md",
+    "bubas": "language_ai_guide.md",
+    "buchar": "buchar_ai_guide.md",
+}
+guide_master_names = {
+    "pascalli": "pascalli_ai_guide_master.md",
+    "bubas": "bubas_ai_guide_master.md",
+    "buchar": "buchar_ai_guide_master.md",
+}
+for language, guide_name in guide_names.items():
+    guide = ROOT / "docs" / "languages" / language / "overview" / guide_name
     if not guide.is_file():
         fail(f"missing {guide.relative_to(ROOT)}")
+    master = (ROOT / "docs" / "languages" / language / "authoring"
+              / guide_master_names[language])
+    if not master.is_file():
+        fail(f"missing {master.relative_to(ROOT)}")
     text = guide.read_text(encoding="utf-8")
     for heading in guide_sections:
         if f"## {heading}" not in text:

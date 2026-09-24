@@ -19,7 +19,7 @@ count = "three"
 
 After, inference saves spelling but does not make the type dynamic:
 
-<!-- snippet {"source":"tests/buchar/cases/compile/guide_compare_types/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/in001_compare_types/main.bu","outcome":"compile-pass"} -->
 
 ## Mutation is visible
 
@@ -33,7 +33,7 @@ sample *= 2.0
 After, `let` is fixed and `var` is mutable. A function that mutates caller
 storage also uses `ref` in both its parameter and its call:
 
-<!-- snippet {"source":"tests/buchar/cases/compile/guide_compare_mutability/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/in002_compare_mutability/main.bu","outcome":"compile-pass"} -->
 
 ## Dimensions are checked with types
 
@@ -47,7 +47,7 @@ speed = distance_m / duration_s
 
 After, the compiler carries the dimension through the arithmetic:
 
-<!-- snippet {"source":"tests/buchar/cases/compile/guide_compare_dimensions/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/in003_compare_dimensions/main.bu","outcome":"compile-pass"} -->
 
 ## Collection extents participate in operations
 
@@ -59,7 +59,7 @@ total = left + right
 
 After, the declared extents make the valid operation explicit:
 
-<!-- snippet {"source":"tests/buchar/cases/compile/guide_compare_shapes/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/in004_compare_shapes/main.bu","outcome":"compile-pass"} -->
 
 ## Symbolic work finishes while compiling
 
@@ -72,9 +72,9 @@ slope = diff(x * x, x)
 After, `expr` and `@d` generate ordinary numerical code; the executable does
 not contain a symbolic engine:
 
-<!-- snippet {"source":"tests/buchar/cases/compile/guide_compare_symbolic/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/in005_compare_symbolic/main.bu","outcome":"compile-pass"} -->
 
 Continue with [getting started](getting_started.md), then use the
 [diagnostics guide](diagnostics_and_pitfalls.md) when the compiler refuses a
-program and the [language guide](../overview/language_ai_guide.md) for exact
+program and the [language guide](../overview/buchar_ai_guide.md) for exact
 syntax.

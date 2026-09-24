@@ -1,3 +1,4 @@
+<!-- Generated file. Do not edit directly. -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
@@ -69,7 +70,7 @@ end
 ```pascal
 case x of
   1: writeln(1);
-  2: writeln(2)
+  2: writeln(2);
 otherwise
   writeln(0)
 end
@@ -180,10 +181,10 @@ begin
   writeln(text);
   writeln(short)
 end.
-{ Output:
+(* Output:
 hello
 hilo
-}
+*)
 ```
 
 ### Constants and aliases
@@ -195,9 +196,9 @@ begin
   n := Answer;
   writeln(n)
 end.
-{ Output:
+(* Output:
 42
-}
+*)
 ```
 
 Constant expressions accept earlier constants, unary `+` and `-`, and numeric
@@ -226,9 +227,9 @@ d := 5
 ```pascal
 var
   a: array[1..3] of integer;
-  matrix: array[1..2, 0..2] of integer;
+  matrix: array[1..2] of array[0..2] of integer;
 a[1] := 10;
-matrix[2, 1] := 7
+matrix[2][1] := 7
 ```
 
 ### Array alias and nested array
@@ -281,8 +282,10 @@ divisor the compiler can prove is zero — a literal, or a `const` — is reject
 the rest is a runtime error.
 
 ```pascal
-i := 17 div 0;                  { error: division by zero: the divisor of 'div' is zero }
-i := value div divisor;         { runtime error: 'div' divisor is zero }
+i := 17 div 0;                  (* error: division by zero: the divisor of 'div' is zero *)
+```
+```pascal
+i := value div divisor;         (* runtime error: 'div' divisor is zero *)
 ```
 
 ### Unary

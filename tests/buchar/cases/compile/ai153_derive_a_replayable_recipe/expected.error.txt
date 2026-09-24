@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai153_derive_a_replayable_recipe\main.bu:27:18: error: 'Loop' is defined in terms of itself; the Symbolic VM cannot expand it at compile time
+    expr a = Loop(U, x);        # error: defined in terms of itself
+-----------------^

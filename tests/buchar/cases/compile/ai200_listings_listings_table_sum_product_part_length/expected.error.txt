@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai200_listings_listings_table_sum_product_part_length\main.bu:17:25: error: '@part' has more indices than the listing has levels: 'r' is a single expression, not a listing
+expr broken(r) = 10. * @part(r, 2);   # error: @part runs while `r` is still free
+------------------------^

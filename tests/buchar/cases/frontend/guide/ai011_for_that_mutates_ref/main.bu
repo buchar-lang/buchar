@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai011_for_that_mutates_ref\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var xs: array[int, 4] = [10, 20, 30, 40];
+for ref x in xs:
+    x = x * 2;
+::
+print(xs[0], xs[1]);        # 20 40
+
+var texts: array[string, 3] = ["and", "array", "cat"];
+for ref t in texts where pos("a", t) > 0:
+    insert("!", t, 1);
+::

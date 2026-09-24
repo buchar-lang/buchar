@@ -23,9 +23,10 @@ At task start and after context compaction, read only:
 Select one route and run its discovery commands. Do not preload documentation
 bundles, the phase logs, or language `implementation_status.md` pages. Current
 language support is established from active harnesses, canonical grammar/JSON,
-and handwritten source. For language syntax or an ad-hoc program, start at:
-
-`docs/languages/<language>/overview/language_ai_guide.md`
+and handwritten source. For language syntax or an ad-hoc program, start at the
+generated guide: `docs/languages/buchar/overview/buchar_ai_guide.md`,
+`docs/languages/pascalli/overview/language_ai_guide.md`, or
+`docs/languages/bubas/overview/language_ai_guide.md`.
 
 If evidence exposes an architectural choice rather than a mechanical change,
 use the decision gate below.
@@ -368,16 +369,20 @@ the language JSON and regenerate.
 same BIR and executable behavior as the generated hardcoded engine. Correctly
 implemented ops receive no permanent harness skip.
 
-**LA7 — Keep language AI guides offline and snippet-first.** A
-`language_ai_guide.md` serves a reader with no access to this repository. Never
+**LA7 — Keep language AI guides offline and snippet-first.** A language AI
+guide serves a reader with no access to this repository. Never
 add a phase code, decision-gate code, roadmap sentence, design rationale, or
 compiler internal to one, and never mention a construct the grammar does not
 accept. Describe behavior in the present tense, carry it in a snippet, and put
 expected output in a trailing comment. Rationale belongs in
 `design_visions_and_plans.md`, status in `implementation_status.md`.
 
-When an `authoring/language_ai_guide_master.md` exists, edit that master and
-its referenced active harness cases, never the generated guide. Positive,
+Every language guide is generated from an authoring master and active harness
+cases. The masters are `authoring/buchar_ai_guide_master.md`,
+`authoring/pascalli_ai_guide_master.md`, and
+`authoring/bubas_ai_guide_master.md` in their respective language directories.
+Edit the applicable master and its referenced cases, never the generated
+guide. Positive,
 compile-error, and runtime-error snippets live in separate cases. Regenerate
 with `python tests/docs/render_snippet_docs.py`; the documentation validator
 rejects stale output or a directive whose declared outcome disagrees with its

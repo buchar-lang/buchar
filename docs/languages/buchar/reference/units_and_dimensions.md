@@ -5,7 +5,7 @@
 
 BUCHAR checks physical dimensions while compiling. A quantity stores a numeric
 magnitude and a dimension; a unit supplies a scale and a spelling for input or
-display. See the [language guide](../overview/language_ai_guide.md#dimensions-and-units)
+display. See the [language guide](../overview/buchar_ai_guide.md#dimensions-and-units)
 for the exact forms of `basedim`, `dim`, `unit`, `prefix`, `using`, `rules`,
 `rebase`, and `show`.
 

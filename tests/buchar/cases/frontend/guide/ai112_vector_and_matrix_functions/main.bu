@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai112_vector_and_matrix_functions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var z: vector[float, 5] = [3., 1., 4., 1., 5.];
+print(sum(z));                               # 14
+print(minimum(z));                           # 1
+print(maximum(z));                           # 5
+
+var counts: vector[int, 3] = [7, -2, 5];
+print(sum(counts));                          # 10 - an int, and it wraps as + does

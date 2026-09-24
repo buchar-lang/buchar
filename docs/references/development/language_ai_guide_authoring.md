@@ -3,9 +3,11 @@
 
 # Language AI Guide Authoring
 
-This page governs `docs/languages/<language>/overview/language_ai_guide.md` for
-every BUCLE language. It is a contract, not a style preference: parts of it are
-enforced by `tests/docs/validate_agent_docs.py`.
+This page governs every BUCLE language AI guide: BUCHAR's is
+`docs/languages/buchar/overview/buchar_ai_guide.md`, while PASCALLI and BUBAS
+retain `docs/languages/<language>/overview/language_ai_guide.md`. It is a
+contract, not a style preference: parts of it are enforced by
+`tests/docs/validate_agent_docs.py`.
 
 Related references:
 
@@ -24,8 +26,9 @@ of self-explanatory snippets, plus a terse repository of keywords, built-ins,
 operators, and types. It is not a tutorial, not a design record, not a status
 page, and not a changelog.
 
-For a generated guide, `docs/languages/<language>/authoring/` holds the
-handwritten `language_ai_guide_master.md`. The master owns prose, headings, and
+Every guide is generated. `docs/languages/<language>/authoring/` holds its
+handwritten master: BUCHAR uses `buchar_ai_guide_master.md`, and PASCALLI and
+BUBAS use `<language>_ai_guide_master.md`. The master owns prose, headings, and
 snippet placement. Active frontend and compile harness cases own source text
 and expected outcomes. `tests/docs/render_snippet_docs.py` combines the two;
 the generated guide is never edited directly.
@@ -119,7 +122,9 @@ snippet with a JSON directive naming an active `main.bu` and one of
 declared outcome must agree with the harness directory and marker files. A
 positive example and its likely mistake therefore occupy separate cases and
 separate generated fences; setup that should not be rendered stays outside an
-optional named source region.
+optional named source region. When one displayed PASCALLI fragment spans
+declaration and statement positions, `regions` names its ordered source regions
+as a whitespace-separated string and the renderer concatenates them.
 
 The renderer validates ownership and case markers without requiring a build.
 For a named compile-error region it also requires an expected source-located
@@ -167,11 +172,14 @@ python tests/docs/render_snippet_docs.py
 python tests/docs/render_snippet_docs.py --check
 ```
 
-The renderer supports a `region` field. Mark its boundaries in `main.bu` with
-`# snippet-doc:begin <name>` and `# snippet-doc:end <name>`; those marker lines
-and any setup outside them remain in the test case and are absent from the
-guide. Do not use line numbers, which silently select different text after an
-unrelated edit.
+The renderer supports `region` and `regions` fields. Mark boundaries with the
+language's line comment: `# snippet-doc:begin <name>` in `main.bu`,
+`// snippet-doc:begin <name>` in `main.pas`, or
+`REM snippet-doc:begin <name>` in `main.bas`, with a matching `end` marker.
+Those marker lines and any setup outside them remain in the case and are absent
+from the guide. `regions` contains two or more whitespace-separated names and
+concatenates them in that order. Do not use line numbers, which silently select
+different text after an unrelated edit.
 
 Run the validator after any edit:
 

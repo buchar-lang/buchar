@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\ai045_command_line_arguments\main.pas:12:15: error: ParamStr requires an integer argument
+s := ParamStr(1.5)   (* error: ParamStr requires an integer argument *)
+--------------^

@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:25:14: error: argument to 'exp' must be dimensionless; quantity [quantity[second]] is not allowed
+    print(exp(t));                 # error: argument to 'exp' must be dimensionless
+-------------^
+<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:33:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
+    print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
+---------------^

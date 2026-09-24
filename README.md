@@ -172,7 +172,7 @@ python tests/harness/test.py run buchar compile --strategy parity --build stable
 ## Where to start reading
 
 - The BUCHAR syntax reference:
-  [`docs/languages/buchar/overview/language_ai_guide.md`](docs/languages/buchar/overview/language_ai_guide.md).
+  [`docs/languages/buchar/overview/buchar_ai_guide.md`](docs/languages/buchar/overview/buchar_ai_guide.md).
   It is self-contained and snippet-first, and every snippet in it is a live
   test case.
 - [`examples/`](examples/) holds complete programs, each stating in its header

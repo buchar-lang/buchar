@@ -26,7 +26,7 @@ keeps the corpus trustworthy (DG-EX-C, option C2):
   * every example then runs to a zero exit status.
 
 Expected output belongs IN the example, as a trailing comment, matching the
-convention `language_ai_guide.md` uses for its snippets: a reader sees what a
+convention `buchar_ai_guide.md` uses for its snippets: a reader sees what a
 program should print without running it, and no second file has to be kept in
 step with the first.
 

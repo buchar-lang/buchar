@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai181_replace\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+expr pair(x, y) = sin(x) + cos(y);
+
+@text(@replace[A](pair(x, y), sin(A) == A));       # x + cos(y)
+@text(@replace(pair(x, y), sin(x) == 0.));         # 0 + cos(y)
+@text(@replace[A](pair(x, y), sin(A) == 1., sin(A) == 2.));  # 1 + cos(y)
+@text(@replace[A](sin(x) + sin(x), A + A == A));   # sin(x)
+@text(@replace[A](sin(x) + cos(y), A + A == A));   # sin(x) + cos(y)
+@text(@replace[A](x + sin(y) + z, sin(A) + z == A));  # x + sin(y) + z
+
+# snippet-doc:begin rejected_1
+@replace[sin(A) = A](pair(x, y));                  # error: a key is one identifier
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+@replace[A](pair(x, y), A == 1.);                  # error: bare pattern variable
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+@replace[A](pair(x, y), sin(A) == B);              # error: B is never bound
+# snippet-doc:end rejected_3

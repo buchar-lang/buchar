@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai135_dimensions_in_mathematical_functions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+basedim SI = meter kilogram second;
+dim length = meter;
+dim time   = second;
+
+using SI:
+    let tau: time   = 2.;
+    let t:   time   = 1.;
+    let dy:  length = 3.;
+    let dx:  length = -4.;
+    let area: meter^2 = 16.;
+
+    # sin cos tan asin acos atan exp ln log2 log10 expm1 log1p: the argument
+    # must be dimensionless. A ratio of like quantities already is - it stays a
+    # quantity, carrying an empty dimension - so it needs no cast.
+    print(exp(t / tau));           # 1.64872
+
+    # atan2 instead requires its two arguments to AGREE, because only y / x has
+    # to cancel; the angle it returns carries no dimension either way. min and
+    # max agree the same way, but hand back the dimension they were given.
+    print(atan2(dy, dx));          # 2.49809
+    print(min(dy, dx));            # -4 [meter]
+
+    # sqrt takes a dimensioned argument and halves its exponents.
+    print(sqrt(area));             # 4 [meter]
+::

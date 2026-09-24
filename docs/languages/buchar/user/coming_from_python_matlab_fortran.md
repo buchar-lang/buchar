@@ -107,5 +107,5 @@ print(slope(3.)); # 6
 
 Continue with [getting started](getting_started.md), then use the
 [diagnostics guide](diagnostics_and_pitfalls.md) when the compiler refuses a
-program and the [language guide](../overview/language_ai_guide.md) for exact
+program and the [language guide](../overview/buchar_ai_guide.md) for exact
 syntax.

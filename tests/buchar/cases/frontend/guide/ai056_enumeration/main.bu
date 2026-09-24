@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai056_enumeration\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+type Direction = enum[North, East, South, West];
+type Heading = Direction;
+
+var heading: Heading = East;
+print(ord(heading));                 # 1
+print(pred(heading) == North);       # true
+print(succ(heading) == South);       # true
+print(North < West);                 # true

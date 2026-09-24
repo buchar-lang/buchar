@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\guide_ai_145_callee\main.bu:10:8: error: '@substitute' cannot bind 'sin': it occurs in this expression only as the function 'sin(...)', and substitution replaces symbols, not calls
-@text(@substitute[sin = cos](sin(x)));       # error: a callee is not a symbol
--------^

@@ -5,7 +5,7 @@
 
 This page lists the global builtin names accepted by BUCHAR. Member operations
 such as `list.append`, `assoc.put`, and stream `.read` are documented with their
-types in the [language guide](../overview/language_ai_guide.md#built-ins).
+types in the [language guide](../overview/buchar_ai_guide.md#built-ins).
 
 `T` means the operand's type, `N` a numeric type, `V[T,n]` a dense vector or
 rank-one view, and `M[T,r,c]` a dense or sparse matrix where stated. Dimension

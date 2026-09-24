@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai260_complete_executable_program\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+def sum_to(limit: int) -> int:
+    var total: int = 0;
+    for i in range(limit + 1):
+        total += i;
+    ::
+    return total;
+::
+print(sum_to(4));

@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai123_string_operations\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let n := len(text);
+let joined: string = concat(text, "-x");
+let part: string = copy(text, 2, 3);
+let at_index := pos("ph", text);
+insert("!", mutable_text, 3);
+delete(mutable_text, 2, 2);

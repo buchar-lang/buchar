@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai230_what_round_trips\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var ages: assoc[string, int];
+ages.insert("ada", 36);
+ages.insert("grace", 45);
+print(ord(savebin("ages.bud", ages)));        # 0
+
+var back: assoc[string, int];
+print(ord(loadbin("ages.bud", ref back)));    # 0
+print(back.len, back["ada"], back["grace"]);  # 2 36 45

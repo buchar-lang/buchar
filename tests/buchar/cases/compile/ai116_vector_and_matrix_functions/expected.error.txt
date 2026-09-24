@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai116_vector_and_matrix_functions\main.bu:12:10: error: 'fill_into' broadcasts one scalar value over every element of the destination; to copy a vector into another vector use 'copy_into'
+fill_into(source, ref target);   # error: 'fill_into' broadcasts one scalar value
+---------^
+<repo>\tests\buchar\cases\compile\ai116_vector_and_matrix_functions\main.bu:15:10: error: 'copy_into' copies a vector into another vector; to set every element to one scalar value use 'fill_into'
+copy_into(2.5, ref target);      # error: 'copy_into' copies a vector
+---------^
