@@ -3,7 +3,7 @@
 
 # BUCLE/REPRO-1 - a reproducible compiler binary that can name itself
 
-**Commit:** pending (2026-09-24)
+**Commit:** `e049241a` (2026-09-24)
 
 Two defects a release is the first thing to expose. A binary that carries the
 directory it was built in is not reproducible and publishes the maintainer's
