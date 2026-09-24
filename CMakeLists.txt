@@ -53,6 +53,67 @@ llvm_map_components_to_libnames(llvm_libs_bucle_jit
 )
 
 # =============================
+# Build identity (BUCLE/REPRO-1)
+# =============================
+# Two facts a support or audit question asks of a binary that already exists:
+# which version it claims to be, and which commit produced it. The version is
+# hand-set in project() above - this project carries no tags, so nothing
+# derives it - and the commit is derived here, from the worktree being
+# configured.
+#
+# Configure time rather than build time, and that is a trade rather than a
+# convenience. A build-time stamp would relink every CLI on every build to
+# re-read one string, and it would still be wrong for the case that matters:
+# the maintainer commits after building, so a binary names its parent commit
+# either way. Re-running `cmake --preset ...` before a release build records
+# the commit being released, which is the moment the answer has to be right.
+#
+# `-dirty` is measured over tracked files only. An untracked file is the normal
+# state of this tree - out/ alone holds generated products - so counting it
+# would mark every build dirty and the marker would stop meaning anything.
+set(BUCLE_BUILD_COMMIT "unknown")
+find_package(Git QUIET)
+# `.git` is a directory in a clone and a file in a worktree; EXISTS accepts both.
+if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" rev-parse --short=10 HEAD
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    OUTPUT_VARIABLE _bucle_head
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+    RESULT_VARIABLE _bucle_head_rc)
+  if(_bucle_head_rc EQUAL 0 AND _bucle_head)
+    set(BUCLE_BUILD_COMMIT "${_bucle_head}")
+    execute_process(
+      COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
+      WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+      OUTPUT_VARIABLE _bucle_worktree_state
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      ERROR_QUIET)
+    if(_bucle_worktree_state)
+      set(BUCLE_BUILD_COMMIT "${BUCLE_BUILD_COMMIT}-dirty")
+    endif()
+  endif()
+endif()
+
+# Named separately so the template has one placeholder per fact rather than
+# reaching into a package variable it does not own.
+set(BUCLE_BUILD_LLVM_VERSION "${LLVM_PACKAGE_VERSION}")
+
+message(STATUS
+  "Build identity: ${PROJECT_NAME} ${PROJECT_VERSION} "
+  "(commit ${BUCLE_BUILD_COMMIT}, LLVM ${BUCLE_BUILD_LLVM_VERSION})")
+
+# Its own translation unit, so a changed commit recompiles one small file
+# rather than the compile engine registered beside it.
+set(_BUCLE_BUILD_INFO_DIR "${CMAKE_BINARY_DIR}/gen/build_info")
+set(_BUCLE_BUILD_INFO_SRC "${_BUCLE_BUILD_INFO_DIR}/build_info.cpp")
+configure_file(
+  "${CMAKE_SOURCE_DIR}/src/cli/cmd/build_info.cpp.in"
+  "${_BUCLE_BUILD_INFO_SRC}"
+  @ONLY)
+
+# =============================
 # Options
 # =============================
 option(BUCLE_BUILD_EXAMPLES           "Build example executables" ON)
@@ -410,6 +471,10 @@ add_library(bucle_cli_cmd_engines
   # the fused CLI and every cut CLI register this same factory so the
   # licensing statement cannot differ between them (OTHER/LICENCE-5).
   src/cli/cmd/licence_command.cpp
+  # The second of those, on the same terms (BUCLE/REPRO-1), plus the
+  # configure-time facts it states.
+  src/cli/cmd/version_command.cpp
+  "${_BUCLE_BUILD_INFO_SRC}"
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_cli_cmd_engines
@@ -699,6 +764,38 @@ function(bucle_add_runtime_fragment NAME)
     file(GLOB _provider_depends "${_FRAG_PROVIDER_HEADERS}/*.h")
   endif()
 
+  # BUCLE/REPRO-1. A fragment's bitcode is embedded in the compiler, so every
+  # absolute path clang records in it is shipped inside buchar.exe. Measured
+  # before the remedy: 52 occurrences of this worktree's location in
+  # buchar.exe, 62 in bucle.exe, two per fragment and nothing else - so two
+  # builds from two worktrees differed, and a distributed binary stated the
+  # maintainer's directory layout.
+  #
+  # The two are recorded by different mechanisms and neither flag closes both.
+  #
+  #   the module's `source_filename` is the input path exactly as it was
+  #   spelled on the command line, and no flag rewrites it - so the source is
+  #   passed relative and the command runs at the repository root.
+  #
+  #   a `!DIFile(filename:, directory:)`, which clang emits even here at
+  #   `emissionKind: NoDebug`, carries the source path and the compilation
+  #   working directory - and those -ffile-prefix-map rewrites, the working
+  #   directory included, so the map is what makes the relative spelling above
+  #   survive into the metadata rather than being re-absolutised.
+  #
+  # Mapping to `.` rather than to a synthetic root keeps the remaining string a
+  # path a reader can follow from a checkout. -ffile-prefix-map implies
+  # -fmacro-prefix-map, which is harmless and correct here: no fragment uses
+  # __FILE__, and one that starts to should report its repository-relative name
+  # for the same reason.
+  file(RELATIVE_PATH _frag_rel_source "${CMAKE_SOURCE_DIR}" "${_FRAG_SOURCE}")
+  if(_frag_rel_source MATCHES "^\\.\\." OR IS_ABSOLUTE "${_frag_rel_source}")
+    message(FATAL_ERROR
+            "bucle_add_runtime_fragment(${NAME}): SOURCE must live inside the "
+            "repository, or its path cannot be made relative and would reach "
+            "the compiler binary verbatim: ${_FRAG_SOURCE}")
+  endif()
+
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
   set(_hpp "${_BUCLE_FRAGMENT_DIR}/embedded_${NAME}.hpp")
 
@@ -715,12 +812,16 @@ function(bucle_add_runtime_fragment NAME)
             -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
             -fno-builtin-floor -fno-builtin-ceil
             -fno-builtin-fmin -fno-builtin-fmax
+            -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
             ${_march}
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
             ${_private_include}
             ${_provider_include}
-            -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
+            -emit-llvm -c "${_frag_rel_source}" -o "${_bc}"
+    # The repository root, so the relative source above resolves and so the
+    # compilation directory -ffile-prefix-map rewrites is one the map covers.
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     DEPENDS "${_FRAG_SOURCE}"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_arc.h"

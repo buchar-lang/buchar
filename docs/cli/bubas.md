@@ -19,6 +19,8 @@ bubas <command> --help
 * `run` — compile one `.bas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.bas` files using the built-in BUBAS formatter
 * `licence` — state what this compiler and the programs it builds contain
+* `version` — state the version, commit and LLVM this build was made from
+  (`bubas --version` is the same command)
 
 ---
 

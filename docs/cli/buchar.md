@@ -20,6 +20,8 @@ buchar <command> --help
 - `fmt` formats source or checks formatting.
 - `run` compiles one program and executes it in memory.
 - `licence` states what this compiler and the programs it builds contain.
+- `version` states the version, commit and LLVM this build was made from;
+  `buchar --version` is the same command.
 
 ## `buchar lex`
 

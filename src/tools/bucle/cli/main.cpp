@@ -21,6 +21,9 @@
 
 // Language-independent and shared with every cut CLI (OTHER/LICENCE-5).
 #include <bucle/cli/cmd/licence_command.hpp>
+// The second such subcommand, registered on the same terms: one build cannot
+// state a version its sibling binaries would disagree with (BUCLE/REPRO-1).
+#include <bucle/cli/cmd/version_command.hpp>
 
 #include <iostream>
 #include <cstdio>
@@ -39,6 +42,7 @@ static void register_all(Registry& reg) {
   reg.add("run",     &make_run_command);
   reg.add("fmt",     &make_fmt_command);
   reg.add("licence", &make_licence_command);
+  reg.add("version", [] { return make_version_command("bucle"); });
 }
 
 static void print_usage(const Registry& reg) {
@@ -57,6 +61,9 @@ int main(int argc, char** argv) {
   if (argc < 2) { print_usage(reg); return 0; }
 
   std::string cmd = argv[1];
+  // One implementation behind two spellings: `--version` is the flag a
+  // caller expects, `version` is what the usage list can show (BUCLE/REPRO-1).
+  if (cmd == "--version" || cmd == "-V") cmd = "version";
   auto sub = reg.make(cmd);
   if (!sub) { std::cerr << "Unknown command: " << cmd << "\n"; print_usage(reg); return 2; }
 
