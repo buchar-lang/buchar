@@ -524,15 +524,33 @@ longer exists.
 The gate identifiers retain their original names as stable references; the
 phase that carried both decisions is `DOCS/UPDATE-16`.
 
+## The shipped BUCHAR guide names its language
+
+### DG-UPDATE-25-A — rename scope
+
+Resolved: **rename BUCHAR's guide and authoring master only.** BUCHAR is the
+generated guide included in the install image and the subject of the requested
+public filename. PASCALLI and BUBAS keep their handwritten
+`language_ai_guide.md` files. Validation therefore uses an explicit
+per-language filename map rather than implying that a mixed convention is a
+universal path rule.
+
+### DG-UPDATE-25-C — public filename
+
+Resolved: **`buchar_ai_guide.md`.** It preserves the established AI-guide
+identity while making the language visible in links, installed documentation,
+and search results. The generated authoring source follows it as
+`buchar_ai_guide_master.md`; the shared authoring-contract document keeps its
+generic name because it governs all languages.
+
 ## The program target is decoupled from the host toolchain
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,
 linker — must never be inferred from whatever toolchain built the compiler
 itself. The compiler is built by a self-hosted LLVM-MinGW toolchain today and
 was built by MSVC clang-cl before it; either way, `--emit exe` must produce the
-same program. See `docs/languages/buchar/deployment_and_runtime_ownership_concept.md`
-for the full deployment rationale; the phase has landed in full and
-the phase logs carry its staging, T1 through T5.
+same program. The resolved gates below own the deployment rationale; the phase
+logs carry its staging, T1 through T5.
 
 ### DG-TC-A — what a BUCHAR program targets
 
@@ -1099,11 +1117,12 @@ above the 100 MiB per-file limit a public host enforces. A full-history push is
 refused before any policy question arises, so a rewrite is mandatory under every
 option. The second is that L1's premise was too broad. `docs/visions.md` carries
 no commercial content and `docs/todo.md` carries one sentence of it; the
-monetization strategy lives in `docs/languages/buchar/licencing_concept.md`
-alone. The withhold list is therefore small.
+licensing and publication strategy is owned by the campaign specification
+`docs/references/phases/other-licence.md`. The withhold list is therefore
+small.
 
-Withheld to the private repository: the licensing concept; the campaign
-specification `docs/references/phases/other-licence.md`, which states an
+Withheld to the private repository: the campaign specification
+`docs/references/phases/other-licence.md`, which states an
 unresolved provenance risk in the maintainer's own words and must not precede
 its own closure; and the working queue `docs/todo.md`, whose open gates and
 deferred sections read to a prospective user as instability rather than as

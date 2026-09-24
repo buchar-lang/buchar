@@ -48,7 +48,7 @@ command and option.
 BUCHAR modules use dotted import names. For example, the installed
 `physics.units.si_units` module is found below the BUCHAR standard-library
 root. Exact import and declaration syntax is in the
-[language guide](../overview/language_ai_guide.md#modules-and-imports).
+[language guide](../overview/buchar_ai_guide.md#modules-and-imports).
 
 The compiler searches the importing file's directory and the installed
 standard library automatically. For your own module root, set
@@ -67,7 +67,7 @@ bucle compile --language buchar -I C:\models\lib --emit exe -o build model.bu
 
 ## Choose the next page
 
-- [Language guide](../overview/language_ai_guide.md) - syntax and compact
+- [Language guide](../overview/buchar_ai_guide.md) - syntax and compact
   examples.
 - [Units and dimensions](../reference/units_and_dimensions.md) - systems,
   prefixes, bridges, and dimension rules.

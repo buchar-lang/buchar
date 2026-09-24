@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai231_extents_and_which_ones_the_file_may_change\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var a: array[float, 3];
+let fixed := loadbin("four.bud", ref a);  # io_format: 3 is part of a's type
+
+var v: vector[float, 1];
+let r := loadbin("four.bud", ref v);    # io_success
+print(v.dimensions(0));                 # 4

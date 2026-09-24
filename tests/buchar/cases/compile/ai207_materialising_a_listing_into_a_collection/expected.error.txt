@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai207_materialising_a_listing_into_a_collection\main.bu:21:33: error: the listing '{{0}, {0 + 1, 0 + 2}, {0 + 3, 0 + 4, 0 + 5}}' has rows of different lengths; an 'array' or 'dynarray' is rectangular, so declare a 'list' type here (and convert afterwards with 'array[T, n, ...](...)' if a fixed shape is wanted)
+var flat: array[int, 3] = ragged(0);  # error: ragged into a fixed extent
+--------------------------------^

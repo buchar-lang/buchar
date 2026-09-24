@@ -34,7 +34,7 @@ named here has active cases with recorded expected output, and every program in
 [`examples/`](examples/) is required to compile and run by a checker of its own.
 The
 authoritative syntax reference is
-[`docs/languages/buchar/overview/language_ai_guide.md`](docs/languages/buchar/overview/language_ai_guide.md),
+[`docs/languages/buchar/overview/buchar_ai_guide.md`](docs/languages/buchar/overview/buchar_ai_guide.md),
 which is generated from those cases rather than written beside them.
 
 ### The compiler

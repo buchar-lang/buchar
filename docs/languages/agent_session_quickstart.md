@@ -11,7 +11,7 @@ For ad-hoc source or unfamiliar syntax, open exactly one guide:
 
 - [PASCALLI AI guide](pascalli/overview/language_ai_guide.md)
 - [BUBAS AI guide](bubas/overview/language_ai_guide.md)
-- [BUCHAR AI guide](buchar/overview/language_ai_guide.md)
+- [BUCHAR AI guide](buchar/overview/buchar_ai_guide.md)
 
 Then inspect the matching active harness case and canonical grammar/JSON/source.
 `overview/implementation_status.md` is a prose snapshot, not current-state

@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai161_simplify_and_canonical\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+@simplify(xx + xx);              # 2 * xx
+@simplify(xx * xx);              # xx^2
+@simplify(xx + xx - xx);         # xx
+@simplify((x + y) - (x + y));    # 0
+@simplify(x * (y + 1.) - x * y); # x
+@simplify((x + y)^2);            # (x + y) * (x + y)
+@simplify(3. * (x + y));         # 3 * (x + y)
+
+@simplify(sin(x)^2. + cos(x)^2.);          # 1
+@simplify(a*sin(x)^2. + a*cos(x)^2. + b);  # a + b
+@simplify(sin(2.*x)^2. + cos(x + x)^2.);   # 1
+@simplify(sin(x)^2. + 2.*cos(x)^2.);       # sin(x)^2 + 2 * cos(x)^2
+
+@simplify(1./0.);                # 1 / 0
+@simplify(1.0e308 * 1.0e308);    # 1e308 * 1e308
+@simplify(0. * (1./0.));         # 0 / 0
+
+@text(@canonical((x + y)^2));            # 2 * x * y + x^2 + y^2
+@text(@canonical(x^2 + 2.*x*y + y^2));   # 2 * x * y + x^2 + y^2

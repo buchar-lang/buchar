@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai148_symbolic_syntax\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+expr dl(l)   = l - L0;          # formals are bare untyped names
+expr sq(x)   = x*x;             # meter^2 for a meter, second^2 for a second
+expr f(x)    = x + 1.;          # dimensions are not required
+expr k       = 3.;              # formal list optional: a symbolic constant
+
+let L0: meter  = 5.;
+let L: meter   = 5.2;
+var dln: meter = dl(L);         # 0.2 [meter]
+print(f(0.5));                  # 1.5
+
+# snippet-doc:begin rejected_2
+expr bad(l: meter) = l - L0;    # error: no formal annotation
+# snippet-doc:end rejected_2

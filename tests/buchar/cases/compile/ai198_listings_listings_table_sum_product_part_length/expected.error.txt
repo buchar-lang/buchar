@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai198_listings_listings_table_sum_product_part_length\main.bu:28:2: error: '@d' takes either named variables ('@d[x, y]') or 'wrt = ...', not both
+@d[x, wrt = v](f);                   # error: @d[x] and @d[wrt] are alternatives
+-^

@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai205_compile_time_strings_length_part_slice\main.bu:13:8: error: unknown symbolic operator '@symbol'
+@text(@symbol("x"));               # error: there is no @symbol
+-------^
+<repo>\tests\buchar\cases\compile\ai205_compile_time_strings_length_part_slice\main.bu:16:8: error: unknown symbolic operator '@name'
+@text(@name("x"));                 # error: there is no @name
+-------^
+<repo>\tests\buchar\cases\compile\ai205_compile_time_strings_length_part_slice\main.bu:19:8: error: unknown symbolic operator '@eval'
+@text(@eval("x + 1"));             # error: there is no @eval
+-------^

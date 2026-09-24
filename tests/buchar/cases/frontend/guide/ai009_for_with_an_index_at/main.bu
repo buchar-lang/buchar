@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai009_for_with_an_index_at\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var names: assoc[int, string] = [(1, "one"), (2, "two")];
+for name at id in names:
+    print(id, name);
+::
+# Visits every association once; order is unspecified.
+# The key and value are immutable borrows.
+# `for ref`, an omitted key binding, and structural mutation are rejected.

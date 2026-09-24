@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai036_complex_numbers\main.bu:9:7: error: unknown identifier 'z'
+print(z == complex(1., 2.));   # true
+------^
+<repo>\tests\buchar\cases\compile\ai036_complex_numbers\main.bu:10:7: error: unknown identifier 'z'
+print(z != w);                 # true
+------^
+<repo>\tests\buchar\cases\compile\ai036_complex_numbers\main.bu:10:12: error: unknown identifier 'w'
+print(z != w);                 # true
+-----------^
+<repo>\tests\buchar\cases\compile\ai036_complex_numbers\main.bu:12:12: error: unknown identifier 'z'
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+-----------^
+<repo>\tests\buchar\cases\compile\ai036_complex_numbers\main.bu:12:16: error: unknown identifier 'w'
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+---------------^

@@ -45,8 +45,9 @@ EXE_ONLY_MARKER = "exe_only"
 # COMPILER's working directory - the diagnostic says so - and the harness
 # compiles every case from ROOT, so a case naming a bare `force.buex` writes it
 # into the worktree root. `local/tmp/buchar_save_sink` already contains that for
-# every case that can name it, but `guide_ai_143` cannot: its `@load` line is
-# rendered into `language_ai_guide.md`, and LA7 gives that reader no repository
+# every case that can name it, but `ai175_snapshot_save_load` cannot: its
+# `@load` line is rendered into `buchar_ai_guide.md`, and LA7 gives that reader
+# no repository
 # to resolve a `local/tmp/...` path against. So the containment moves from the
 # path to the directory the path is resolved from, and the case keeps the bare
 # name the guide needs.

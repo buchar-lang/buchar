@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai085_persistent_direct_factors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# dfp_native — the compiled-in solver, never an external provider.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_native, ref probe)).status));      # 0
+direct_release(ref probe);
+
+# dfp_dense_reference — the dense reference, and the only policy serving dfc_qr.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_qr, dfp_dense_reference, ref probe)).status));
+                                                                          # 0
+direct_release(ref probe);
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_qr, dfp_native, ref probe)).status));      # 8
+
+# dfp_auto — an installed external provider, the compiled-in solver otherwise.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_auto, ref probe)).status));        # 0
+direct_release(ref probe);
+
+# dfp_external_required — an external provider or its status; never falls back.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_external_required, ref probe)).status));
+                                              # 6 when none is installed

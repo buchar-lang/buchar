@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai027_comparing_reals_and_detecting_a_nan\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var zero: float = 0.;
+let nan: float = zero / zero;
+
+print(nan != nan);              # true  — this is the `nan` test
+print(nan == nan);              # false
+print(nan < 1.);                # false
+print(nan >= 1.);               # false

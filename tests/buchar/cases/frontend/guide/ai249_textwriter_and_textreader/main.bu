@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai249_textwriter_and_textreader\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var w: textwriter = textwriter("run.csv", "csv");
+let a1 := w.append(1, 2);                # io_success
+let a2 := w.append(1, 2, 3);             # io_invalid - the file has two columns
+print(w.status == io_invalid);           # true
+w.clearstatus();
+let a3 := w.append(3, 4);                # io_success
+let c := w.close();

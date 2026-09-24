@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai060_fixed_capacity_string\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+type Name = string[32];
+var name: Name = "alpha";
+var buf: string[256 * 2];             # constant integer arithmetic
+# snippet-doc:begin rejected_1
+var short: string[3] = "123456789";   # error: exceeds capacity 3
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+var bad: string[0];                   # error: capacity must be positive
+# snippet-doc:end rejected_2

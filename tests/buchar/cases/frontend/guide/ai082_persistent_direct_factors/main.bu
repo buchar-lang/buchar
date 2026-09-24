@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai082_persistent_direct_factors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import math.sparse;
+
+var build: sparsearray[float, 2, 2];
+build.add(0, 0, 4.); build.add(0, 1, 1.);
+build.add(1, 0, 1.); build.add(1, 1, 3.);
+var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](build);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+# A factor class and a provider policy, in that order.
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_llt, dfp_native, ref analysis));
+let factored := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+var b: vector[float, 2] = [6., 7.];
+var x: vector[float, 2] = [0., 0.];
+let solved := sparse_status_from_native(
+    direct_solve_into(factor, b, ref x));
+print(ord(solved.status));  # 0
+print(x[0]);                # 1
+print(x[1]);                # 2
+
+direct_release(ref factor);
+direct_release(ref analysis);

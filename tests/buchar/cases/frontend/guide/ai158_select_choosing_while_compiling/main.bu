@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai158_select_choosing_while_compiling\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+derive Legendre(U, x, y, convention) -> (potential):
+    expr F_of_y    = U;
+    expr potential = @select(convention == dual_minus_source,
+                             y * x - F_of_y,
+                             F_of_y - y * x);
+::
+
+expr mech(m, v, p)   = Legendre(0.5 * m * v^2., v, p, dual_minus_source);
+expr thermo(m, v, p) = Legendre(0.5 * m * v^2., v, p, source_minus_dual);
+print(mech(2., 3., 5.));        # 6
+print(thermo(2., 3., 5.));      # -6

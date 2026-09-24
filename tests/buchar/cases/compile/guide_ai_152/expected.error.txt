@@ -1,7 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\guide_ai_152\main.bu:29:7: error: Unexpected token. Expected <postfix_expr>, got '1'. While matching rule: postfix_stmt.
-@part[1](F);                       # error: the index is an operand, @part(F, 1)
-------^
-  got token: id=11, lexeme='1'
-Failed to parse: <repo>\tests\buchar\cases\compile\guide_ai_152\main.bu

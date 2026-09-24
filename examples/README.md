@@ -134,4 +134,4 @@ Create the directory, write the file, and run the checker - discovery is by
 `main.<ext>`, so there is no list to register in, and a `configs/` directory is
 picked up the same way. House style for BUCHAR source
 is `docs/languages/buchar/buchar_style_contract.md`, and the syntax reference a
-reader needs is `docs/languages/buchar/overview/language_ai_guide.md`.
+reader needs is `docs/languages/buchar/overview/buchar_ai_guide.md`.

@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai259_plotting_computed_data\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import io.plot.listplot;
+
+var t: vector[float, 100];
+var u: vector[float, 100];
+for i in range(100):
+    t[i] = float(i) * 0.1;
+    u[i] = exp(-0.3 * t[i]) * cos(2. * t[i]);
+::
+
+var p: plot = plot_new(plot_options(
+    title="damped oscillator", xlabel="t", ylabel="u(t)",
+    xmin=0., xmax=10., ymin=-1.1, ymax=1.1));
+
+plot_add(ref p, t, u, curve_style(width=2.), "u(t)");
+plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
+plot_epilog_text(ref p, 1.4, 0.8, "u(0) = 1", "#c0392b", 12.);
+
+let written: svg_status = plot_write_svg(p, "damped.svg");
+print(plot_ok(written));                     # true
+
+let page: svg_status = plot_write_html_refresh(p, "live.html", 2);
+print(plot_ok(page));                        # true

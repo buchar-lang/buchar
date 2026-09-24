@@ -1,7 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\guide_ai_146\main.bu:19:20: error: Unexpected token. Expected <stmt>, got ']'. While matching rule: top_decl.
-@replace[sin(A) = A](pair(x, y));                  # error: a key is one identifier
--------------------^
-  got token: id=2009, lexeme=']'
-Failed to parse: <repo>\tests\buchar\cases\compile\guide_ai_146\main.bu

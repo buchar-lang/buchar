@@ -2380,5 +2380,5 @@ rejected. Apart from those corrections, the guide changes only by the generated
 notice and the approved fence separation.
 
 The AI-guide master is authoring material rather than shipped documentation.
-The generated guide retains its established `overview/language_ai_guide.md`
-address so the stronger ownership model does not manufacture a link migration.
+The generated guide is `overview/buchar_ai_guide.md`; the master remains
+authoring material rather than shipped documentation.

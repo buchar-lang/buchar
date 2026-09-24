@@ -14,7 +14,6 @@ Related references:
   what is built on top, as the four resolved DG-TC gates;
   `docs/references/development/logs/bucle-toolchain.md` carries the
   `BUCLE/TOOLCHAIN` record itself
-* [Deployment and runtime ownership concept](../../languages/buchar/deployment_and_runtime_ownership_concept.md) — why
 
 ## What this toolchain is for, and what it is not
 

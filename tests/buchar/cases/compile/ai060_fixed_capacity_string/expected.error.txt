@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai060_fixed_capacity_string\main.bu:13:24: error: fixed-string capacity overflow: literal requires 9 bytes but destination capacity is 3 bytes
+var short: string[3] = "123456789";   # error: exceeds capacity 3
+-----------------------^
+<repo>\tests\buchar\cases\compile\ai060_fixed_capacity_string\main.bu:16:17: error: fixed-string capacity must be at least 1 byte
+var bad: string[0];                   # error: capacity must be positive
+----------------^

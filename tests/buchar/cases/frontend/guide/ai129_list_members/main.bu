@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai129_list_members\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var items: list[int] = list[int](10, 20, 30);
+var other: list[int] = list[int](40, 50);
+
+items.append(value);
+items.insert(index, value);
+items.remove(value);
+let last := items.pop();
+let picked := items.pop(index);
+items.extend(other);
+items.reverse();
+items.clear();
+print(items.len);
+print(items.capacity);

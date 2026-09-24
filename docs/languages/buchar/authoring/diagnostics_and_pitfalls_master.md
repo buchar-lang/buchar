@@ -73,6 +73,6 @@ The parameter and the call site both state that the callee may write storage:
 
 Read the first source-located error first; later errors may be consequences.
 Then reduce the expression while preserving its type, shape, and dimension.
-The [language guide](../overview/language_ai_guide.md) is the syntax authority,
+The [language guide](../overview/buchar_ai_guide.md) is the syntax authority,
 and [current limits](current_limits.md) separates a refused spelling from an
 unsupported capability.

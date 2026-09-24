@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+slope = m * v
+slope = 0
+<repo>\tests\buchar\cases\compile\ai151_derive_a_replayable_recipe\main.bu:19:20: error: 'Grad' expects 2 argument(s), got 1
+expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
+-------------------^

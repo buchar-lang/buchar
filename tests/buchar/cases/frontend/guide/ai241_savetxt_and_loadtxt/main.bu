@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai241_savetxt_and_loadtxt\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var a: array[float, 3] = [1.5, -2.5, 3.75];
+let w := savetxt("a.txt", a);
+var back: array[float, 3];
+let r := loadtxt("a.txt", ref back);
+print(back[1] == -2.5);                  # true

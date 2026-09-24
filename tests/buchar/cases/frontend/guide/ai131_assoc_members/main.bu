@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai131_assoc_members\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var values: assoc[int, string];
+
+values.insert(key, value);
+let inserted: bool = values.put(key, value);
+values[key] = value;
+values.remove(key);
+print(values[key]);
+print(values.contains(key));
+print(values.len);
+values.clear();
