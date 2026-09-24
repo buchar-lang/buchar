@@ -1687,6 +1687,32 @@ SVG or PDF, alone or inside an HTML page.
   which also exports `canvas_text_width` and the drawing primitives an epilog
   is made of.
 
+## A run you can step through
+
+`import io.plot.film;` keeps every frame of an evolving solve and writes them
+as one page with play, pause and a slider.
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai262_a_run_you_can_step_through/main.bu","outcome":"frontend-pass"} -->
+
+- `film_new(plot_options(...), film_options(...))` takes both records: the
+  first is how every frame is drawn, the second is what the page may hold.
+- `film_plot(fl)` answers a `plot` already carrying the film's options, and
+  `film_frame(ref fl, p)` records one. A frame contributes its series and its
+  epilog; the film's options govern everything else.
+- The axes, grid, ticks and legend are drawn ONCE and every frame is mapped
+  through them, so a frame costs its own data alone. The range covers every
+  frame, so a curve that grows does not move the axes under itself.
+- The legend names the first frame's series, because it is drawn once.
+- `film_options` carries `max_frames`, `max_points`, `interval_ms` and
+  `replay`. A film at either limit keeps what it has, answers `false` from
+  `film_frame`, counts the refusal in `film_dropped`, and says so on the page.
+- `film_count`, `film_points` and `film_dropped` report what was recorded.
+- `film_write(fl, path)` answers a `canvas_status` and `film_ok` says whether
+  it arrived. The page needs no server and no second file.
+- The page's script sets `display` on one frame at a time and computes no
+  geometry, so what it shows is what the program drew.
+- A film with no frames is still a document, and carries no controls.
+
 ## Complete executable program
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai261_complete_executable_program/main.bu","outcome":"frontend-pass"} -->

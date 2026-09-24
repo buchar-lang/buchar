@@ -1,0 +1,348 @@
+# =============================================
+# File: languages\buchar\stdlib\io\plot\film.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# film.bu - a run of frames as one self-contained page
+# Part of the BUCHAR standard library.
+# Import with: import io.plot.film;
+#
+# Derivation: original. The page is the HTML and SVG element vocabulary, which
+# is a published specification rather than an implementation; no other
+# implementation was a source.
+#
+# A solve that evolves produces a plot per step, and the question this module
+# answers is how to send someone all of them. A server cannot be emailed, so a
+# film is ONE file: every frame's geometry, the controls to step through them,
+# and nothing that has to be fetched.
+#
+# WHAT IS IN THE PAGE, AND WHAT IS NOT. Every line, label, tick and curve is
+# drawn by `io.plot.listplot`, exactly as it is for a plot written on its own.
+# The page's script sets `display` on a group and nothing else - it has no
+# scale, no tick rule and no path builder, so it cannot place anything this
+# library would not have placed. That is what keeps a film testable: the
+# document holds the geometry a harness can read, rather than the data a
+# renderer would have to be run to see.
+#
+# ONE RANGE FOR THE WHOLE FILM. The axes, the grid and the legend are drawn
+# ONCE and every frame is mapped through that one frame of reference. So the
+# range is taken over every frame's data at once: a curve that grows does not
+# drag the axes about under it, which is what makes motion readable, and the
+# furniture is not repeated N times, which is most of what a film would
+# otherwise cost. A frame contributes its SERIES and its EPILOG; the film's
+# `plot_options` govern everything else, and `film_plot` hands out a frame
+# already carrying them so a caller never has to restate them.
+
+module io.plot.film;
+
+import io.plot.canvas;
+import io.plot.svg;
+import io.plot.listplot;
+
+# ------------------------------------------------------------------- limits
+
+# What a page may hold, and how fast it plays.
+#
+# The budget is not a guess about taste, it is about what a browser can open.
+# A frame costs its own data - about 13 bytes per point as SVG coordinate text
+# - and the shared furniture is paid once, so the total is roughly
+# `max_points * 13` bytes. The defaults come to about four megabytes, which
+# opens promptly and sends as an attachment. A solve that exceeds either limit
+# keeps the frames it had and reports the rest as dropped rather than
+# producing a page nobody can open.
+#
+# CONSTRUCT THIS RECORD - `film_options()` - and never declare one. A declared
+# `var l: film_options;` zeroes it, and a film whose `max_frames` is zero
+# records nothing at all.
+type film_options = record:
+    max_frames: int = 600;
+    max_points: int = 300000;
+    interval_ms: int = 80;
+    replay: bool = true;
+::
+
+# A run, accumulated. `points` and `dropped` are what the budget did, and both
+# are reported on the page itself so a reader of the film knows whether they
+# are looking at the whole run.
+type film = record:
+    options: plot_options;
+    limits: film_options;
+    shots: list[plot];
+    points: int = 0;
+    dropped: int = 0;
+::
+
+def film_new(options: plot_options, limits: film_options) -> film:
+    var fl: film = film();
+    fl.options = options;
+    fl.limits = limits;
+    return fl;
+::
+
+# A frame under construction, already carrying the film's options. Building a
+# frame any other way works, but its own options are then ignored - the
+# furniture is drawn once, from the film - and that is a quiet surprise this
+# spares the caller entirely.
+def film_plot(fl: film) -> plot:
+    return plot_new(fl.options);
+::
+
+# ------------------------------------------------------------- accumulation
+
+# How many points one frame contributes. A series is as long as its shorter
+# vector, which is `listplot`'s own rule for how much of it is drawn.
+def _points_in(p: plot) -> int:
+    var total: int = 0;
+    for s in p.items:
+        total = total + min(s.x.dimensions(0), s.y.dimensions(0));
+    ::
+    return total;
+::
+
+# Record one frame. Answers whether it was kept: a film at either limit keeps
+# what it has, counts the refusal, and goes on - so a solve that runs longer
+# than expected still produces a page of its beginning rather than failing at
+# the end, and the page says how much is missing.
+#
+# The answer may be ignored. It is a `bool` rather than a status precisely so
+# that it can be: a caller who set the budget deliberately does not want three
+# lines of ceremony per step, and `film_dropped` answers the same question
+# once at the end.
+def film_frame(ref fl: film, p: plot) -> bool:
+    if fl.shots.len >= fl.limits.max_frames:
+        fl.dropped = fl.dropped + 1;
+        return false;
+    ::
+    let n: int = _points_in(p);
+    if (fl.points + n) > fl.limits.max_points:
+        fl.dropped = fl.dropped + 1;
+        return false;
+    ::
+    fl.shots.append(p);
+    fl.points = fl.points + n;
+    return true;
+::
+
+def film_count(fl: film) -> int:
+    return fl.shots.len;
+::
+
+def film_points(fl: film) -> int:
+    return fl.points;
+::
+
+def film_dropped(fl: film) -> int:
+    return fl.dropped;
+::
+
+# ------------------------------------------------------------- the mapping
+
+# Every frame's data in one plot, used for its RANGE alone. This is what makes
+# the film's axes fit the whole run rather than whichever frame happened to be
+# first.
+def _union(fl: film) -> plot:
+    var u: plot = plot_new(fl.options);
+    for shot in fl.shots:
+        for s in shot.items:
+            u.items.append(s);
+        ::
+    ::
+    return u;
+::
+
+# The plot the furniture is drawn from: the film's options, and the FIRST
+# frame's series so the legend names the curves the film animates. It is drawn
+# once, so it cannot be every frame's; and the series a run animates are the
+# same series throughout, so the first frame's names them.
+def _representative(fl: film) -> plot:
+    var r: plot = plot_new(fl.options);
+    if fl.shots.len > 0:
+        for s in fl.shots[0].items:
+            r.items.append(s);
+        ::
+    ::
+    return r;
+::
+
+# --------------------------------------------------------------- the page
+
+# One attribute. The quote is built rather than written, because BUCHAR decodes
+# no escape and a backslash in a literal would reach the file as a backslash.
+def _attr(name: string, value: string) -> string:
+    return " " + name + "=" + canvas_dq + value + canvas_dq;
+::
+
+# The controls: a play button, a scrub slider and a counter. The slider is the
+# reason a film beats a video for a solve - a reader stops on the step that
+# went wrong and stays there.
+def _controls(ref s: sink, n: int, dropped: int) -> void:
+    canvas_put_line(ref s, "<div" + _attr("style",
+        "display:flex;gap:12px;align-items:center;margin:0 0 12px 0;"
+        + "font:13px sans-serif") + ">");
+    canvas_put_line(ref s, "<button" + _attr("id", "bucharplay")
+        + _attr("style", "font:13px sans-serif;padding:4px 14px;cursor:pointer")
+        + ">play</button>");
+    canvas_put_line(ref s, "<input" + _attr("id", "bucharslider")
+        + _attr("type", "range") + _attr("min", "0")
+        + _attr("max", str(n - 1)) + _attr("value", "0")
+        + _attr("style", "flex:1;cursor:pointer") + ">");
+    canvas_put_line(ref s, "<span" + _attr("id", "bucharlabel")
+        + _attr("style", "min-width:96px;text-align:right") + ">1 / "
+        + str(n) + "</span>");
+    canvas_put_line(ref s, "</div>");
+    if dropped > 0:
+        canvas_put_line(ref s, "<div" + _attr("style",
+            "margin:0 0 12px 0;font:13px sans-serif;color:#a04000")
+            + ">" + str(dropped)
+            + " further frame(s) were not recorded: the film reached its"
+            + " budget.</div>");
+    ::
+::
+
+# The whole document. The structure is one SVG root holding N + 2 groups: the
+# furniture below the data, one group per frame, and the furniture above it.
+# Only one frame group is displayed, so the page shows a plot and not a heap
+# of them.
+def _film_page(ref s: sink, fl: film) -> void:
+    let o: plot_options = fl.options;
+    let n: int = fl.shots.len;
+    let union: plot = _union(fl);
+    let f: plot_frame = plot_make_frame(union);
+    let rep: plot = _representative(fl);
+
+    var heading: string = o.title;
+    if heading.len == 0:
+        heading = "BUCHAR film";
+    ::
+
+    canvas_put_line(ref s, "<!DOCTYPE html>");
+    canvas_put_line(ref s, "<html" + _attr("lang", "en") + ">");
+    canvas_put_line(ref s, "<head>");
+    canvas_put_line(ref s, "<meta" + _attr("charset", "utf-8") + ">");
+    canvas_put_line(ref s, "<title>" + svg_escape(heading) + "</title>");
+    canvas_put_line(ref s, "</head>");
+    canvas_put_line(ref s, "<body" + _attr("style",
+        "margin:0;padding:16px;background:#f4f4f4;font-family:sans-serif")
+        + ">");
+
+    if n > 0:
+        _controls(ref s, n, fl.dropped);
+    ::
+
+    svg_begin(ref s, o.width, o.height);
+
+    svg_group_begin(ref s, "bucharunder");
+    let under: list[graphic] = plot_underlay(rep, f);
+    var clips: int = svg_list(ref s, under, 0);
+    svg_group_end(ref s);
+
+    for shot at k in fl.shots:
+        var style: string = "";
+        if k > 0:
+            style = "display:none";
+        ::
+        svg_group_begin_styled(ref s, "bucharf" + str(k), style);
+        let body: list[graphic] = plot_layer(shot, f);
+        clips = svg_list(ref s, body, clips);
+        svg_group_end(ref s);
+    ::
+
+    svg_group_begin(ref s, "bucharover");
+    let top: list[graphic] = plot_overlay(rep, f);
+    clips = svg_list(ref s, top, clips);
+    svg_group_end(ref s);
+
+    svg_end(ref s);
+
+    if n > 0:
+        _script(ref s, n, fl.limits);
+    ::
+
+    canvas_put_line(ref s, "</body>");
+    canvas_put_line(ref s, "</html>");
+::
+
+# The player. It does ONE thing to the document - set `display` on a frame
+# group - and everything else it does is to the controls. There is no geometry
+# here on purpose: a page that computed its own coordinates would be a second
+# implementation of this library that no harness could reach, and a film would
+# then be a plot only while a browser ran it.
+#
+# The text is assembled rather than stored because BUCHAR decodes no escape,
+# so a script is ordinary lines through the same sink as the rest of the page.
+# It uses apostrophes throughout: a quotation mark would have to be built with
+# `canvas_dq` on every line, and nothing here needs one.
+def _script(ref s: sink, n: int, limits: film_options) -> void:
+    var replay: string = "false";
+    if limits.replay:
+        replay = "true";
+    ::
+    canvas_put_line(ref s, "<script>");
+    canvas_put_line(ref s, "(function(){");
+    canvas_put_line(ref s, "var n = " + str(n) + ";");
+    canvas_put_line(ref s, "var ms = " + str(limits.interval_ms) + ";");
+    canvas_put_line(ref s, "var replay = " + replay + ";");
+    canvas_put_line(ref s, "var i = 0, timer = null, g = [];");
+    canvas_put_line(ref s, "for (var k = 0; k < n; k++) {");
+    canvas_put_line(ref s, "  g.push(document.getElementById('bucharf' + k));");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "var slider = document.getElementById('bucharslider');");
+    canvas_put_line(ref s, "var label = document.getElementById('bucharlabel');");
+    canvas_put_line(ref s, "var button = document.getElementById('bucharplay');");
+    canvas_put_line(ref s, "function show(k) {");
+    canvas_put_line(ref s, "  if (g[i]) { g[i].style.display = 'none'; }");
+    canvas_put_line(ref s, "  i = k;");
+    canvas_put_line(ref s, "  if (g[i]) { g[i].style.display = ''; }");
+    canvas_put_line(ref s, "  slider.value = i;");
+    canvas_put_line(ref s, "  label.textContent = (i + 1) + ' / ' + n;");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "function stop() {");
+    canvas_put_line(ref s, "  if (timer !== null) { clearInterval(timer); timer = null; }");
+    canvas_put_line(ref s, "  button.textContent = 'play';");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "function step() {");
+    canvas_put_line(ref s, "  if (i + 1 >= n) {");
+    canvas_put_line(ref s, "    if (replay) { show(0); } else { stop(); }");
+    canvas_put_line(ref s, "  } else { show(i + 1); }");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "function start() {");
+    canvas_put_line(ref s, "  if (timer !== null) { return; }");
+    canvas_put_line(ref s, "  if (i + 1 >= n) { show(0); }");
+    canvas_put_line(ref s, "  button.textContent = 'pause';");
+    canvas_put_line(ref s, "  timer = setInterval(step, ms);");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "button.onclick = function() {");
+    canvas_put_line(ref s, "  if (timer === null) { start(); } else { stop(); }");
+    canvas_put_line(ref s, "};");
+    canvas_put_line(ref s, "slider.oninput = function() {");
+    canvas_put_line(ref s, "  stop(); show(parseInt(slider.value, 10));");
+    canvas_put_line(ref s, "};");
+    canvas_put_line(ref s, "document.onkeydown = function(e) {");
+    canvas_put_line(ref s, "  if (e.key === ' ') { e.preventDefault(); button.onclick(); }");
+    canvas_put_line(ref s, "  if (e.key === 'ArrowRight') { stop(); show(Math.min(i + 1, n - 1)); }");
+    canvas_put_line(ref s, "  if (e.key === 'ArrowLeft') { stop(); show(Math.max(i - 1, 0)); }");
+    canvas_put_line(ref s, "};");
+    canvas_put_line(ref s, "show(0);");
+    canvas_put_line(ref s, "})();");
+    canvas_put_line(ref s, "</script>");
+::
+
+# ------------------------------------------------------------------ output
+
+# The film as one page. This is the artefact that gets sent: it needs no
+# server, no network and no second file, and it opens by double-click.
+def film_write(fl: film, path: string) -> canvas_status:
+    var s: sink = canvas_sink();
+    _film_page(ref s, fl);
+    return canvas_write(ref s, path);
+::
+
+# Did it arrive? `canvas_status` belongs to `io.plot.canvas` and an import is
+# not transitive, so a caller importing this module alone can hold the value
+# without being able to name any of its cases.
+def film_ok(status: canvas_status) -> bool:
+    return canvas_succeeded(status);
+::

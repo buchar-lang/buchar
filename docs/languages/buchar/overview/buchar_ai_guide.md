@@ -3660,6 +3660,78 @@ print(canvas_text_width("Hello", 12.));           # 27.336
   which also exports `canvas_text_width` and the drawing primitives an epilog
   is made of.
 
+## A run you can step through
+
+`import io.plot.film;` keeps every frame of an evolving solve and writes them
+as one page with play, pause and a slider.
+
+```buchar
+import io.plot.listplot;
+import io.plot.film;
+
+var x: vector[float, 50];
+var u: vector[float, 50];
+for i in range(50):
+    x[i] = float(i) / 49.;
+::
+
+# The options are the WHOLE film's: the axes are drawn once, so every frame is
+# mapped through them and none of them can move the axes.
+var reel: film = film_new(plot_options(
+    title="a travelling pulse", xlabel="x", ylabel="u",
+    xmin=0., xmax=1., ymin=-0.2, ymax=1.2),
+    film_options(interval_ms=60));
+
+for k in range(40):
+    let centre: float = 0.1 + 0.02 * float(k);
+    for i in range(50):
+        let d: float = (x[i] - centre) / 0.08;
+        u[i] = exp(-d * d);
+    ::
+    # `film_plot` hands back a plot already carrying the film's options, so a
+    # frame never restates them.
+    var frame: plot = film_plot(reel);
+    plot_add(ref frame, x, u, curve_style(width=2.), "u(x,t)");
+    let kept: bool = film_frame(ref reel, frame);
+::
+
+print(film_count(reel));                     # 40
+print(film_dropped(reel));                   # 0
+
+let page: canvas_status = film_write(reel, "pulse.html");
+print(film_ok(page));                        # true
+
+# A budget a solve runs past keeps what it had and counts the rest, so a long
+# run still produces a page that opens.
+var short: film = film_new(plot_options(), film_options(max_frames=10));
+for k in range(25):
+    var f: plot = film_plot(short);
+    plot_add(ref f, x, u, curve_style(), "u");
+    let kept: bool = film_frame(ref short, f);
+::
+print(film_count(short));                    # 10
+print(film_dropped(short));                  # 15
+```
+
+- `film_new(plot_options(...), film_options(...))` takes both records: the
+  first is how every frame is drawn, the second is what the page may hold.
+- `film_plot(fl)` answers a `plot` already carrying the film's options, and
+  `film_frame(ref fl, p)` records one. A frame contributes its series and its
+  epilog; the film's options govern everything else.
+- The axes, grid, ticks and legend are drawn ONCE and every frame is mapped
+  through them, so a frame costs its own data alone. The range covers every
+  frame, so a curve that grows does not move the axes under itself.
+- The legend names the first frame's series, because it is drawn once.
+- `film_options` carries `max_frames`, `max_points`, `interval_ms` and
+  `replay`. A film at either limit keeps what it has, answers `false` from
+  `film_frame`, counts the refusal in `film_dropped`, and says so on the page.
+- `film_count`, `film_points` and `film_dropped` report what was recorded.
+- `film_write(fl, path)` answers a `canvas_status` and `film_ok` says whether
+  it arrived. The page needs no server and no second file.
+- The page's script sets `display` on one frame at a time and computes no
+  geometry, so what it shows is what the program drew.
+- A film with no frames is still a document, and carries no controls.
+
 ## Complete executable program
 
 ```buchar

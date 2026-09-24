@@ -1,0 +1,29 @@
+# =============================================
+# File: examples\buchar\pde\10_fdm_evolution_film\config.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The model, written once. This is example 05's heat problem unchanged - the
+# point of this example is what happens to the ANSWER, not to the equation, so
+# the physics is deliberately one a reader has already met.
+
+module config;
+
+# 2 is the three-point window. The stencil derived from it is compile-time
+# work, so this value is too.
+expr scheme_order = 2;
+
+# The manufactured exact solution and the source it implies. Having an exact
+# answer is what lets the film be checked rather than merely admired.
+expr exact(x, t)      = exp(-t) * sin(pi*x);
+expr source(x, t, a)  = exp(-t) * sin(pi*x) * (-1. + a*pi*pi);
+
+# S, the space side. `uu`, `du` and `d2u` are the placeholder names `pde.fdm`
+# recognises; the rest are ordinary parameters.
+expr space(uu, du, d2u, x, t, a) = a*d2u + source(x, t, a);
+
+# The mass in front of u_t.
+expr mass = 1.;

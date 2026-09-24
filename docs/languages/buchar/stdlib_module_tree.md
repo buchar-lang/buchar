@@ -139,6 +139,24 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   declares can: an exported function returning `io_status` is refused, which is
   why `io.plot.canvas` declares `canvas_status` and `math.sparse` its
   `numerical_status` (BUCHAR/7-14).
+- **A film's page may not draw.** `DG-7-15-A` bought a film's size by hoisting
+  the furniture out of every frame, not by moving geometry into the page, and
+  `t1121` asserts that the page's script builds no element. A follow-up wanting
+  interpolation between frames is reopening that gate, not extending it
+  (BUCHAR/7-15).
+- **A plot's display list is three layers, and all three must stay whole.**
+  `plot_underlay`, `plot_layer` and `plot_overlay` concatenate to exactly
+  `plot_display_list`, and `t1121` compares them entry for entry. Moving a
+  primitive between layers - the legend into the underlay, where a curve would
+  then cover it - leaves every other count intact (BUCHAR/7-15).
+- **A resource cannot live in a record a module exports.** `file`, `listener`,
+  `connection` and the readers and writers are all one kind, and a module
+  function taking or returning one directly is refused with a clear diagnostic.
+  A RECORD carrying one is not refused and is not supported either: it crosses,
+  then miscompiles - a lost field type, a `BIR->LLVM: missing SSA value`, a
+  garbage value and a leaked handle. Until that is fixed, a library module owns
+  what is common and the CALLER owns the handle and drives the loop, exactly as
+  it must for a callback (BUCHAR/7-15).
 - **An import is not transitive, and that reaches enumerators.** A caller handed
   an enum from a module it did not import holds a value whose cases it cannot
   name. A module passing one outward therefore owes its caller a predicate over

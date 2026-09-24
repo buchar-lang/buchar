@@ -1,0 +1,168 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1121_film_layers_and_player\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-15: the layer split is faithful, and the player page is built from
+# it.
+#
+# `io.plot.film` exists because a film draws the furniture ONCE and the data
+# per frame, which needed `plot_display_list` split into three layers. The
+# first half of this case is the assertion that the split changed nothing: the
+# three layers concatenated are entry-for-entry the list the one-pass function
+# still returns. If a later change moved a primitive from one layer to another
+# - the legend into the underlay, say, where a curve would then cover it - the
+# whole list would still be right and only this comparison would notice.
+#
+# The second half counts the page. What makes a film affordable is that the
+# axes, grid, ticks and legend appear once however many frames there are, and
+# what makes it a player rather than a heap of plots is that exactly one frame
+# is displayed. Both are counted here rather than described.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from.
+import io.plot.listplot;
+import io.plot.film;
+import io.plot.canvas;
+
+def count_of(needle: string, hay: string) -> int:
+    var found: int = 0;
+    var rest: string = hay;
+    var hit: int = pos(needle, rest);
+    while hit > 0:
+        found = found + 1;
+        rest = string[hit - 1 + needle.len..](rest);
+        hit = pos(needle, rest);
+    ::
+    return found;
+::
+
+def read_text(path: string) -> string:
+    var f: file = open(path, "read");
+    if f.status != io_success:
+        return "";
+    ::
+    var buf: dynarray[uint8, 1];
+    buf.resize(f.size);
+    let got: int = f.readbytes(ref buf);
+    let closed := f.close();
+    var text: string = "";
+    for b in buf:
+        text = text + chr(int(b));
+    ::
+    return text;
+::
+
+# ------------------------------------------------- the split changed nothing
+
+var xs: vector[float, 5] = [1., 2., 3., 4., 5.];
+var ys: vector[float, 5] = [2., 4., 3., 5., 1.];
+
+var p: plot = plot_new(plot_options(width=420., height=320., title="split",
+                                    xlabel="i", ylabel="v"));
+plot_add(ref p, xs, ys, curve_style(marker=2.), "a");
+plot_epilog_point(ref p, 3., 3., 3., "#c0392b");
+
+let f: plot_frame = plot_make_frame(p);
+let under: list[graphic] = plot_underlay(p, f);
+let body: list[graphic] = plot_layer(p, f);
+let top: list[graphic] = plot_overlay(p, f);
+let whole: list[graphic] = plot_display_list(p);
+
+print("layers   :", under.len, body.len, top.len);
+print("sums     :", under.len + body.len + top.len == whole.len);
+
+# Entry for entry, in order, by kind and by position. The three layers are the
+# one list cut in two places and nothing else.
+var same: bool = true;
+var idx: int = 0;
+for g in under:
+    if (ord(g.kind) != ord(whole[idx].kind)) or (g.x0 != whole[idx].x0):
+        same = false;
+    ::
+    idx = idx + 1;
+::
+for g in body:
+    if (ord(g.kind) != ord(whole[idx].kind)) or (g.x0 != whole[idx].x0):
+        same = false;
+    ::
+    idx = idx + 1;
+::
+for g in top:
+    if (ord(g.kind) != ord(whole[idx].kind)) or (g.x0 != whole[idx].x0):
+        same = false;
+    ::
+    idx = idx + 1;
+::
+print("identical:", same, idx == whole.len);
+
+# The data layer is the clipped one, and it is the ONLY layer that is clipped:
+# furniture drawn outside the panel - a y-axis title, a tick label - must not
+# be cropped by the window the curves are cropped by.
+def kind_count(d: list[graphic], want: int) -> int:
+    var n: int = 0;
+    for g in d:
+        if ord(g.kind) == want:
+            n = n + 1;
+        ::
+    ::
+    return n;
+::
+print("clips    :", kind_count(under, 7), kind_count(body, 7),
+      kind_count(top, 7));
+print("balanced :", kind_count(body, 7) == kind_count(body, 8));
+
+# ---------------------------------------------------------------- the page
+
+var fl: film = film_new(plot_options(width=420., height=320., title="player",
+                                     xlabel="i", ylabel="v",
+                                     xmin=1., xmax=5., ymin=0., ymax=6.),
+                        film_options());
+for k in range(4):
+    var q: plot = film_plot(fl);
+    for i in range(5):
+        ys[i] = float(i + k);
+    ::
+    plot_add(ref q, xs, ys, curve_style(), "a");
+    let kept: bool = film_frame(ref fl, q);
+::
+print("frames   :", film_count(fl), film_dropped(fl));
+
+let w: canvas_status = film_write(fl, "out/test/t1121.html");
+print("written  :", film_ok(w));
+
+let page: string = read_text("out/test/t1121.html");
+let dq: char = chr(34);
+
+# One group per frame, and exactly one of them displayed: the other three
+# carry `display:none` and the first carries no style at all.
+print("groups   :", count_of("id=" + dq + "bucharf", page) == 4);
+print("hidden   :", count_of("display:none", page) == 3);
+
+# The furniture is drawn ONCE. The y-axis title is one label, whatever the
+# frame count, and so is the legend entry - this is the whole reason a film
+# costs what it costs.
+print("furniture:", count_of(">v<", page) == 1, count_of(">i<", page) == 1);
+print("legend   :", count_of(">a<", page) == 1);
+
+# One polyline per frame, and one clip per frame - each with its OWN identity,
+# because four elements sharing an id would leave every frame after the first
+# clipped by the first frame's rectangle.
+print("curves   :", count_of("<polyline", page) == 4);
+print("clips id :", count_of("<clipPath", page) == 4,
+      count_of("clip1" + dq, page) == 1, count_of("clip4" + dq, page) == 1);
+
+# The controls, and the player behind them.
+print("controls :", count_of("bucharslider", page) > 0,
+      count_of("bucharplay", page) > 0);
+print("script   :", count_of("<script>", page) == 1);
+
+# The page draws NOTHING. A script that computed a coordinate would be a
+# second implementation of this library, so the words that would build one
+# must not appear in it.
+print("no render:", count_of("polyline", page) == 4,
+      count_of("createElement", page) == 0,
+      count_of("setAttribute", page) == 0);

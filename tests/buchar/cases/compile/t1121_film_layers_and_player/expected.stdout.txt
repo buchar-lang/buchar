@@ -1,0 +1,16 @@
+layers   : 48 15 4
+sums     : true
+identical: true true
+clips    : 0 1 0
+balanced : true
+frames   : 4 0
+written  : true
+groups   : true
+hidden   : true
+furniture: true true
+legend   : true
+curves   : true
+clips id : true true true
+controls : true true
+script   : true
+no render: true true true

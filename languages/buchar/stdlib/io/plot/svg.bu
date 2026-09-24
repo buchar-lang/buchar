@@ -84,9 +84,21 @@ def svg_end(ref s: sink) -> void:
 ::
 
 def svg_group_begin(ref s: sink, label: string) -> void:
+    svg_group_begin_styled(ref s, label, "");
+::
+
+# A group carrying a presentation style as well as an identity. A film writes
+# every frame into one document and shows one of them, which is a `display`
+# on a group and nothing else - the drawing inside each group is exactly what
+# this library would have written for that frame on its own.
+def svg_group_begin_styled(ref s: sink, label: string,
+                           style: string) -> void:
     canvas_put(ref s, "<g");
     if label.len > 0:
         svg_attr(ref s, "id", label);
+    ::
+    if style.len > 0:
+        svg_attr(ref s, "style", style);
     ::
     canvas_put_line(ref s, ">");
 ::
@@ -226,7 +238,22 @@ def svg_poly_end(ref s: sink) -> void:
 def svg_document(ref s: sink, width: float, height: float,
                  d: list[graphic]) -> void:
     svg_begin(ref s, width, height);
-    var clips: int = 0;
+    let used: int = svg_list(ref s, d, 0);
+    svg_end(ref s);
+::
+
+# One display list, with NO root element around it. A document that places
+# several lists inside one root - a film, whose frames are one group each -
+# writes the root itself and calls this once per list.
+#
+# `clip_base` is where this list's clip-path identities start and the answer is
+# where they ended, so a caller sequencing several lists threads the answer
+# into the next call; a caller with one list passes 0 and ignores it. An id
+# must be unique across the DOCUMENT rather than across one list: restarting at
+# 1 in every frame would put N elements with id `clip1` in one page, and every
+# frame after the first would then be clipped by the first frame's rectangle.
+def svg_list(ref s: sink, d: list[graphic], clip_base: int) -> int:
+    var clips: int = clip_base;
     for g in d:
         match ord(g.kind):
             case 0:
@@ -257,5 +284,5 @@ def svg_document(ref s: sink, width: float, height: float,
             else:
         ::
     ::
-    svg_end(ref s);
+    return clips;
 ::
