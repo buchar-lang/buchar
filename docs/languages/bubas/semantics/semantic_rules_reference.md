@@ -6,47 +6,45 @@
 ## Sources of Truth
 
 * `languages/bubas/sem/bubas_sem.json`
-* `languages/bubas/sem/src/passes.cpp`
-* `languages/bubas/sem/src/json_hooks.cpp`
-* `languages/bubas/lowering/`
+* `languages/bubas/sem/src/semantic_filter_pass.cpp`
 
 ## Current Rule Set
 
-BUBAS currently has no declarative semantic pass rules:
+BUBAS has no declarative semantic pass rules:
 
 ```json
 "passes": []
 ```
 
-The semantic package does not define builtin types, operator typing tables,
-declaration roles, builtin return tables, scope rules, declaration rules, name
-binding rules, or type rules.
+The package defines the shared builtin spellings `error`, `void`, and `string`,
+plus the literal type policy `number`. The filter owns the `number` type and all
+language rules because the generic builtin spelling map has no BUBAS-specific
+alias.
 
-## Where Rules Currently Live
+## Filter Rules
 
-Current BUBAS behavior is distributed across:
+The filter's collection stage rejects duplicate program lines, duplicate or
+conflicting arrays/functions, and duplicate parameters. It records forward
+contracts for jumps, arrays, and `DEF FN` calls.
 
-* grammar rules and generated parser behavior;
-* AST node definitions and fields;
-* handwritten AST to BIR lowering;
-* dynamic lowering op contracts;
-* BIR interpreter and LLVM lowering behavior;
-* regression tests and harness goldens.
+Its validation stage enforces:
 
-For example, BASIC-like statements and expressions are currently understood by
-the lowering layer rather than by a semantic pass that first records
-`resolvedType` or `resolvedSymbol`.
+* suffix-derived scalar, array, parameter, and function types;
+* exact function arity and argument types;
+* declared array existence, rank, numeric indices, and element type;
+* numeric and string builtin signatures;
+* unary, binary, comparison, and boolean operand contracts;
+* assignment, `IF`, `FOR`, `NEXT`, `INPUT`, `PRINT`, `DIM`, and string-slice
+  contracts;
+* existence of `GOTO` and `GOSUB` target lines.
 
-## Future Rule Categories
+Every rejected construct receives a source-located diagnostic and an `error`
+resolved type, suppressing derivative cascades while allowing independent
+errors to be collected.
 
-If BUBAS receives a full semantic layer, expected rule groups should include:
+## Boundary
 
-* line label and target validation;
-* variable and array declaration/use facts;
-* expression type inference for numeric, string, and boolean-like values;
-* procedure/function or `DEF FN` semantics if implemented above lowering;
-* builtin statement/function binding;
-* input/print/data/read/restore semantic checks;
-* dynamic and hardcoded parity rules for all produced semantic facts.
-
-Until those rules exist in source, do not document them as implemented behavior.
+Grammar remains responsible for malformed syntax, including committed grouped
+expressions, `fn` calls, and `CHR$`/`STR$`/`COMMAND$` spellings. Semantics owns
+well-formed type, kind, dimension, arity, and binding failures. Lowering assumes
+those checks have passed.

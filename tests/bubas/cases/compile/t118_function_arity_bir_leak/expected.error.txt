@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t118_function_arity_bir_leak\main.bas:9:15: error: function 'F' expects 1 argument(s), got 2
+20 LET A = fn F(1, 2)
+--------------^

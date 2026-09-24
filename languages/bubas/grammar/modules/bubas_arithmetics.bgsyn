@@ -336,7 +336,7 @@
             PUSH RA
         }
     ,
-    '(' <expression> ')' <subscript_or_slice_opt>
+    '(' cut <expression> ')' <subscript_or_slice_opt>
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -446,7 +446,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <fn_call> =
-    'fn' <identifier> : {
+    'fn' cut <identifier> : {
             POP RA;                                // RA = IdentifierASTNode
             SETA role 'function_callee';
             CREATE RB FunctionCallASTNode;

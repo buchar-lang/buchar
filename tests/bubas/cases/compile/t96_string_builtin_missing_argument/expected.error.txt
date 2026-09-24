@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\bubas\cases\compile\t96_string_builtin_missing_argument\main.bas:9:17: error: Unexpected token. Expected <expression>, got token#2. While matching rule: let_statement.
+<repo>\tests\bubas\cases\compile\t96_string_builtin_missing_argument\main.bas:9:17: error: Unexpected token. Expected <primary>, got token#2. While matching rule: string_function_call.
 10 LET S$ = CHR$
 ----------------^
   got token: id=2

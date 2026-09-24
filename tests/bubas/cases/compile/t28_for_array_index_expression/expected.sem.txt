@@ -1,12 +1,89 @@
 -- SEM --
 language: bubas
 types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=String name=string
+  t3: kind=Real name=number
 scopes:
 symbols:
 facts:
   owningScope:
   resolvedSymbol:
   resolvedType:
+    n3 bubas::LineNumberASTNode -> t3
+    n6 bubas::IdentifierASTNode -> t3
+    n7 bubas::NumericTypeASTNode -> t3
+    n9 bubas::NumberASTNode -> t3
+    n12 bubas::LineNumberASTNode -> t3
+    n14 bubas::AssignmentASTNode -> t1
+    n15 bubas::ArrayAccessASTNode -> t3
+    n16 bubas::IdentifierASTNode -> t3
+    n17 bubas::NumericTypeASTNode -> t3
+    n19 bubas::NumberASTNode -> t3
+    n20 bubas::NumberASTNode -> t3
+    n23 bubas::LineNumberASTNode -> t3
+    n25 bubas::AssignmentASTNode -> t1
+    n26 bubas::ArrayAccessASTNode -> t3
+    n27 bubas::IdentifierASTNode -> t3
+    n28 bubas::NumericTypeASTNode -> t3
+    n30 bubas::NumberASTNode -> t3
+    n31 bubas::NumberASTNode -> t3
+    n34 bubas::LineNumberASTNode -> t3
+    n36 bubas::AssignmentASTNode -> t1
+    n37 bubas::ArrayAccessASTNode -> t3
+    n38 bubas::IdentifierASTNode -> t3
+    n39 bubas::NumericTypeASTNode -> t3
+    n41 bubas::NumberASTNode -> t3
+    n42 bubas::NumberASTNode -> t3
+    n45 bubas::LineNumberASTNode -> t3
+    n47 bubas::AssignmentASTNode -> t1
+    n48 bubas::ArrayAccessASTNode -> t3
+    n49 bubas::IdentifierASTNode -> t3
+    n50 bubas::NumericTypeASTNode -> t3
+    n52 bubas::NumberASTNode -> t3
+    n53 bubas::NumberASTNode -> t3
+    n56 bubas::LineNumberASTNode -> t3
+    n58 bubas::AssignmentASTNode -> t1
+    n59 bubas::ArrayAccessASTNode -> t3
+    n60 bubas::IdentifierASTNode -> t3
+    n61 bubas::NumericTypeASTNode -> t3
+    n63 bubas::NumberASTNode -> t3
+    n64 bubas::NumberASTNode -> t3
+    n67 bubas::LineNumberASTNode -> t3
+    n69 bubas::AssignmentASTNode -> t1
+    n70 bubas::IdentifierASTNode -> t3
+    n71 bubas::NumericTypeASTNode -> t3
+    n72 bubas::NumberASTNode -> t3
+    n75 bubas::LineNumberASTNode -> t3
+    n77 bubas::ForStatementASTNode -> t1
+    n78 bubas::IdentifierASTNode -> t3
+    n79 bubas::NumericTypeASTNode -> t3
+    n80 bubas::NumberASTNode -> t3
+    n81 bubas::NumberASTNode -> t3
+    n84 bubas::LineNumberASTNode -> t3
+    n86 bubas::AssignmentASTNode -> t1
+    n87 bubas::IdentifierASTNode -> t3
+    n88 bubas::NumericTypeASTNode -> t3
+    n89 bubas::BinaryOperatorASTNode -> t3
+    n90 bubas::IdentifierASTNode -> t3
+    n91 bubas::NumericTypeASTNode -> t3
+    n92 bubas::ArrayAccessASTNode -> t3
+    n93 bubas::IdentifierASTNode -> t3
+    n94 bubas::NumericTypeASTNode -> t3
+    n96 bubas::BinaryOperatorASTNode -> t3
+    n97 bubas::IdentifierASTNode -> t3
+    n98 bubas::NumericTypeASTNode -> t3
+    n99 bubas::NumberASTNode -> t3
+    n102 bubas::LineNumberASTNode -> t3
+    n104 bubas::NextStatementASTNode -> t1
+    n105 bubas::IdentifierASTNode -> t3
+    n106 bubas::NumericTypeASTNode -> t3
+    n109 bubas::LineNumberASTNode -> t3
+    n113 bubas::PrintExpressionItemASTNode -> t1
+    n114 bubas::IdentifierASTNode -> t3
+    n115 bubas::NumericTypeASTNode -> t3
+    n118 bubas::LineNumberASTNode -> t3
   valueCategory:
   constValue:
   resolvedCall:

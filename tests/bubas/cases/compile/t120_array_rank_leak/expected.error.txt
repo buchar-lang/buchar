@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\bubas\cases\compile\t120_array_rank_leak\main.bas:9:9: error: array 'A' expects 2 index(es), got 1
+20 LET A(1) = 5
+--------^
+<repo>\tests\bubas\cases\compile\t120_array_rank_leak\main.bas:10:13: error: array 'A' expects 2 index(es), got 1
+30 PRINT A(1)
+------------^

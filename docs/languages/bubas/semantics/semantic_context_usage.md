@@ -7,42 +7,40 @@
 
 * `include/bucle/compiler/sem/context.hpp`
 * `languages/bubas/sem/bubas_sem.json`
-* `languages/bubas/sem/src/passes.cpp`
-* `languages/bubas/lowering/`
+* `languages/bubas/sem/src/semantic_filter_pass.cpp`
 
-BUBAS currently has no implemented semantic passes, so it does not populate a
-rich `sem::Context` for normal compilation.
+## Populated Fields
 
-## Available Contract
+The semantic filter populates:
 
-The semantic contract defines the language key and identifier policy:
+* `languageKey` with `bubas`;
+* `types` with `error`, `void`, `string`, and BUBAS-owned `number`;
+* `resolvedType` for typed expressions, identifiers, statement nodes, program
+  lines, and relevant type nodes;
+* `errors` with source locations and diagnostic widths.
 
-* language key: `bubas`;
-* identifiers are case-insensitive;
-* canonicalization is ASCII.
+The name policy is case-insensitive ASCII. Literal integers and reals both use
+the `number` type.
 
-No BUBAS-specific pass currently populates `owningScope`, `resolvedSymbol`,
-`resolvedType`, `resolvedCall`, `constValue`, or `valueCategory`.
+## Intentionally Sparse Fields
+
+BUBAS does not populate `scopes`, `symbols`, `owningScope`, `resolvedSymbol`,
+`resolvedCall`, `valueCategory`, or `constValue`. Program lines, arrays, and
+functions are temporary contracts owned by the two-stage filter; implicit
+scalar variables do not enter a declaration table.
 
 ## Lowering Expectations
 
-Current BUBAS lowering must be written to work without relying on populated
-semantic context facts. The practical sources of information are AST node
-classes, AST field values, grammar-implied structure, lowering context state, and
-BIR construction helpers.
+Lowering remains source-shaped and does not require semantic symbol tables.
+If a future feature needs additional reusable facts:
 
-If a future BUBAS feature needs semantic context facts, introduce them
-deliberately:
-
-* define the facts in `bubas_sem.json` or a justified handwritten pass;
-* register hardcoded pass factories;
-* bridge the same behavior into the dynamic semantic pipeline;
+* add them to the handwritten filter or justify a new pass;
 * preserve context fields across dynamic interpreter resets where required;
 * add parity tests that prove dynamic and hardcoded outputs match.
 
 ## Risk Area
 
-Do not silently depend on Pascalli semantic behavior when implementing BUBAS.
-BUBAS control-panel aliases resemble Pascalli's pass names, but the pass
-implementation is currently absent. Treat any non-empty semantic fact in BUBAS as
-feature work that must be designed and tested explicitly.
+Do not infer that PASCALLI or BUCHAR scope and declaration facts exist merely
+because all three languages share `sem::Context`. BUBAS deliberately shares the
+pipeline contracts and naming mechanics, not a declaration model that conflicts
+with BASIC's implicit variables.

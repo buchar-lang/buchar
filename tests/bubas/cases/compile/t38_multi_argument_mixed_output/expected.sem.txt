@@ -1,12 +1,35 @@
 -- SEM --
 language: bubas
 types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=String name=string
+  t3: kind=Real name=number
 scopes:
 symbols:
 facts:
   owningScope:
   resolvedSymbol:
   resolvedType:
+    n3 bubas::LineNumberASTNode -> t3
+    n7 bubas::PrintExpressionItemASTNode -> t1
+    n8 bubas::NumberASTNode -> t3
+    n12 bubas::PrintExpressionItemASTNode -> t1
+    n13 bubas::StringASTNode -> t2
+    n17 bubas::PrintExpressionItemASTNode -> t1
+    n18 bubas::BinaryOperatorASTNode -> t3
+    n19 bubas::NumberASTNode -> t3
+    n20 bubas::NumberASTNode -> t3
+    n24 bubas::PrintExpressionItemASTNode -> t1
+    n25 bubas::NumberASTNode -> t3
+    n28 bubas::LineNumberASTNode -> t3
+    n32 bubas::PrintExpressionItemASTNode -> t1
+    n33 bubas::NumberASTNode -> t3
+    n37 bubas::PrintExpressionItemASTNode -> t1
+    n38 bubas::NumberASTNode -> t3
+    n42 bubas::PrintExpressionItemASTNode -> t1
+    n43 bubas::NumberASTNode -> t3
+    n46 bubas::LineNumberASTNode -> t3
   valueCategory:
   constValue:
   resolvedCall:

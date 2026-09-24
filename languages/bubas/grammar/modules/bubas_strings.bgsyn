@@ -14,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <string_function_call> =
-    'CHR' '$' <primary> : {
+    'CHR' cut '$' <primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
             SETB name 'CHR';
@@ -22,7 +22,7 @@
             PUSH RB
         }
     ,
-    'STR' '$' <primary> : {
+    'STR' cut '$' <primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
             SETB name 'STR';
@@ -31,7 +31,7 @@
         }
     ,
     // COMMAND '$' — command-line argument N; 0 is the program name.
-    'COMMAND' '$' <primary> : {
+    'COMMAND' cut '$' <primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
             SETB name 'COMMAND';

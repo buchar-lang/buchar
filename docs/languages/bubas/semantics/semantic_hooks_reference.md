@@ -10,26 +10,28 @@
 
 ## Current Hooks
 
-BUBAS currently registers no semantic hooks.
+BUBAS registers no `SemStateHook` callbacks because its policy is contained in
+`BubasSemanticFilterPass`.
 
-`register_bubas_semantic_hooks()` exists as an integration point, but its body
-contains only placeholder guidance. There are no active calls to
-`registerSemStateHook` for language key `bubas`.
+`registerBubasSemExtensions()` registers the generated package's name policy for
+language key `bubas`. The function name and signature come from
+`bubas_sem.json`, matching the generated semantic registry contract.
 
 ## Practical Meaning
 
-No BUBAS semantic behavior currently depends on `SemStateHook` callbacks. If a
-semantic behavior appears hook-like, check the lowering implementation instead;
-that is where most current BUBAS language-specific behavior lives.
+No BUBAS semantic behavior depends on `SemStateHook` callbacks. The dynamic
+pipeline reaches language policy through the named pre-package bridge factory,
+not through declarative `hook_call` steps.
 
 ## Adding a Hook
 
-A future BUBAS hook should be added only when declarative semantic ops are not
-sufficient. A complete change needs:
+A future BUBAS hook should be added only when a declarative semantic rule needs
+language-owned behavior that does not belong in the filter. A complete change
+needs:
 
 * a declared function in `json_hooks.hpp`;
 * an implementation in `json_hooks.cpp`;
 * a `registerSemStateHook("bubas", ...)` registrar entry;
-* a pass call site from the generated or handwritten semantic pass;
+* a declarative pass `hook_call` site;
 * matching dynamic and hardcoded behavior;
 * parity tests covering the feature that depends on the hook.

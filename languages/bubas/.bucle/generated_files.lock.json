@@ -167,8 +167,28 @@
     },
     {
       "artifact": "sem",
+      "dst": "languages/bubas/sem/include/bucle/langs/bubas/sem/package.hpp",
+      "src": "out/generated/languages/bubas/sem/include/bucle/langs/bubas/sem/package.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/bubas/sem/include/bucle/langs/bubas/sem/passes.hpp",
+      "src": "out/generated/languages/bubas/sem/include/bucle/langs/bubas/sem/passes.hpp"
+    },
+    {
+      "artifact": "sem",
       "dst": "languages/bubas/sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp",
       "src": "out/generated/languages/bubas/sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/bubas/sem/src/package.cpp",
+      "src": "out/generated/languages/bubas/sem/src/package.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/bubas/sem/src/passes.cpp",
+      "src": "out/generated/languages/bubas/sem/src/passes.cpp"
     },
     {
       "artifact": "sem",

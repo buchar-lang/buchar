@@ -7,47 +7,43 @@
 
 * `languages/bubas/interface/src/bubas_control_panel.cpp`
 * `languages/bubas/sem/bubas_sem.json`
-* `languages/bubas/sem/src/passes.cpp`
+* `languages/bubas/sem/src/semantic_filter_pass.cpp`
 
-## Control Panel Aliases
+## Pass
 
-The BUBAS control panel currently registers these aliases:
-
-| Public name | Factory name |
+| Public and factory name | C++ implementation |
 | --- | --- |
-| `build-scopes` | `BubasBuildScopesAST` |
-| `collect-decls` | `BubasCollectDeclsAST` |
-| `resolve-builtins` | `BubasResolveBuiltinsAST` |
-| `resolve-names` | `BubasResolveNamesAST` |
-| `resolve-types` | `BubasResolveTypesAST` |
-| `resolve-uses` | `BubasModuleResolutionAST` |
-| `wire-uses` | `BubasResolveNamesAST` |
+| `bubas_semantic_filter` | `BubasSemanticFilterPass` |
 
-The default plan mirrors the generic semantic sequence:
+The snake-style name is identical in the factory registry, hardcoded default
+plan, and dynamic bridge declaration.
 
-`resolve-uses -> build-scopes -> collect-decls -> resolve-names -> resolve-builtins -> resolve-types`
+## Execution
 
-## Implemented Registrar
+The pass runs two stages from one `run` method:
 
-`languages/bubas/sem/src/passes.cpp` currently registers no pass factories:
+1. preorder collection of program lines, arrays, and function contracts;
+2. postorder expression inference and use validation.
 
-* `register_bubas_semantic_passes()` is present;
-* the body is intentionally empty;
-* the source comment states that semantic pass stubs are to be filled during the
-  BUBAS semantic analysis phase.
+It reports all independent errors found in that traversal and returns failure
+when the semantic context contains errors, preventing lowering.
 
-This means the aliases in the control panel are forward-looking wiring. They do
-not currently correspond to registered BUBAS semantic AST pass implementations.
+## Registration
+
+`BubasSemanticFilterPass::registerFactory()` registers the AST pass factory.
+The BUBAS control panel installs `bubas_semantic_filter` as the complete
+hardcoded default plan. The semantic JSON lists the same name as a dynamic
+pre-package bridge.
 
 ## JSON Package
 
-`bubas_sem.json` has `"passes": []`. There are no declarative semantic pass
-rules to interpret or materialize at this time.
+`bubas_sem.json` retains `"passes": []`: BUBAS does not imitate the generic
+multi-pass declaration pipeline because its scalar variables are implicit.
+Generated `passes.hpp` and `passes.cpp` are therefore an empty package scaffold,
+not the owner of the handwritten filter.
 
 ## Practical Rule for Development
 
-When investigating BUBAS behavior, start with grammar, AST, lowering, runtime,
-and tests. Use semantic pass files only to confirm that no semantic analysis has
-been added yet. If a task introduces real semantic passes, update this reference
-and ensure the control-panel aliases, generated package, hardcoded pass
-registration, and dynamic interpreter path all agree.
+Keep the single name synchronized across the class, factory, control panel, and
+JSON bridge. If the filter is ever split, that is an architecture change: both
+plans and their parity coverage must change together.

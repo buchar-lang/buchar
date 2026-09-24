@@ -6,7 +6,7 @@
 ## Sources of Truth
 
 * `languages/bubas/sem/bubas_sem.json`
-* `languages/bubas/sem/src/passes.cpp`
+* `languages/bubas/sem/src/semantic_filter_pass.cpp`
 * `languages/bubas/sem/src/json_hooks.cpp`
 * `languages/bubas/interface/src/bubas_control_panel.cpp`
 * `tests/harness/test.py`
@@ -14,31 +14,28 @@
 
 ## Current State
 
-BUBAS has a minimal semantic contract and no implemented semantic passes. The
-dynamic and hardcoded semantic paths are therefore expected to be equivalent by
-doing no BUBAS-specific semantic work beyond shared pipeline setup and language
-policy.
+BUBAS has one handwritten pass, `bubas_semantic_filter`, in both paths.
 
-The control panel exposes the same pass-name shape as richer languages, but
-`register_bubas_semantic_passes()` currently registers no factories and
-`bubas_sem.json` has no pass definitions.
+* Hardcoded compilation obtains it from the registered factory through the
+  language's default AST pass plan.
+* Dynamic compilation runs the same factory as a pre-package bridge before
+  interpreting the generated semantic package.
+* The bridge preserves `types` and `resolvedType` across the interpreter reset.
+
+The package has no declarative passes, so both paths execute the same BUBAS
+policy implementation rather than parallel rewrites of it.
 
 ## Parity Requirement
 
-Any future BUBAS semantic feature must be added to both paths from the beginning:
+Any future BUBAS semantic feature must preserve this equivalence:
 
-* declarative package rules must be interpretable dynamically and materializable
-  for hardcoded execution;
-* handwritten AST passes must be bridged into the dynamic pipeline;
-* hooks must be registered and callable in both modes;
-* any new `sem::Context` field populated before dynamic interpretation must be
-  preserved across the interpreter reset;
-* tests must verify dynamic and hardcoded outputs match.
+* keep the bridge and default plan names identical;
+* preserve every new pre-package `sem::Context` field across interpreter reset;
+* register hooks and factories before either pipeline runs;
+* compare diagnostics and deep semantic output under parity.
 
 ## Current Validation Focus
 
-Because semantic analysis is currently sparse, BUBAS parity work is mostly
-validated through compile-level harnesses. For feature work, semantic parity is
-still required, but compile parity is the decisive check for current BUBAS
-behavior because the meaningful outputs are BIR, LLVM IR, object/executable
-artifacts, stdout, and runtime behavior.
+The compile parity harness compares diagnostics and, for deep cases, semantic
+tables, BIR, LLVM IR, and executable behavior. A type or binding error must stop
+in semantics; verifier and linker failures are not acceptable substitutes.
