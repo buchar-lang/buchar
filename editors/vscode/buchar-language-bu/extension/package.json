@@ -1,8 +1,8 @@
 {
   "name": "buchar-language-bu",
   "displayName": "BUCHAR Language",
-  "description": "Grammar-aware syntax highlighting for BUCHAR source and symbolic-expression files.",
-  "version": "0.8.0",
+  "description": "BUCHAR editing, formatting, compiler tasks, diagnostics, and syntax highlighting.",
+  "version": "0.9.0",
   "author": "Pavel Mokry",
   "publisher": "pavel-mokry",
   "engines": {
@@ -13,6 +13,10 @@
   ],
   "license": "MIT",
   "icon": "icon.png",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:buchar"
+  ],
   "contributes": {
     "languages": [
       {
@@ -40,6 +44,86 @@
       {
         "language": "buchar",
         "path": "./snippets/buchar.json"
+      }
+    ],
+    "configuration": {
+      "title": "BUCHAR",
+      "properties": {
+        "buchar.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Absolute path to buchar.exe. When empty, the extension searches PATH and the default per-user installation directory."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "buchar.runFile",
+        "title": "Run BUCHAR File",
+        "category": "BUCHAR",
+        "icon": "$(play)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "buchar.runFile",
+          "when": "editorLangId == buchar",
+          "group": "navigation@10"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "buchar.runFile",
+        "key": "ctrl+f5",
+        "mac": "cmd+f5",
+        "when": "editorLangId == buchar"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "buchar",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "compile",
+              "build",
+              "run"
+            ],
+            "description": "BUCHAR operation to perform."
+          },
+          "file": {
+            "type": "string",
+            "description": "Source file; defaults to the active BUCHAR editor."
+          },
+          "outputDir": {
+            "type": "string",
+            "description": "Artifact directory for compile and build tasks."
+          }
+        }
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "buchar",
+        "label": "BUCHAR compiler diagnostics",
+        "owner": "buchar",
+        "source": "BUCHAR",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+):\\s+(error|warning|note):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
       }
     ]
   }

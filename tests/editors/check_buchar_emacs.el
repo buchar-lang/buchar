@@ -77,6 +77,21 @@
     (forward-line 1)
     (should (= (current-indentation) 0))))
 
+(ert-deftest buchar-mode-compilation-diagnostic ()
+  (let ((diagnostic
+         "C:/work/physics/main.bu:11:17: error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right"))
+    (should (string-match buchar--compilation-error-regexp diagnostic))
+    (should (equal (match-string 1 diagnostic) "C:/work/physics/main.bu"))
+    (should (equal (match-string 2 diagnostic) "11"))
+    (should (equal (match-string 3 diagnostic) "17"))
+    (should-not (match-string 4 diagnostic))
+    (should-not (match-string 5 diagnostic))
+    (should (equal (match-string 6 diagnostic)
+                   "cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right")))
+  (should (assq 'buchar compilation-error-regexp-alist-alist))
+  (should (memq 'buchar compilation-error-regexp-alist))
+  (should (commandp 'buchar-compile)))
+
 (ert-run-tests-batch-and-exit)
 
 ;;; check_buchar_emacs.el ends here

@@ -1018,6 +1018,39 @@ This gate decides only how the package reaches a user. What it *does* once it
 is there - tasks, a run command, the problem matcher that puts a compiler
 diagnostic on its own line - is `MSVSC/TASKS-1`'s subject and is gated there.
 
+### DG-TASKS-1-A through DG-TASKS-1-D - editor task scope and implementation
+
+Resolved (2026-09-24): **a small dependency-free VS Code extension calls the
+existing CLI; one tested prose-diagnostic matcher serves VS Code, Vim and
+Emacs; and the other editor adapters remain highlighting-only.** Concretely,
+this selects A2, B1, C1 and D1.
+
+The VS Code package therefore provides compile, executable-build and run tasks,
+a run command, compiler discovery and a document formatter. Its one authored
+`extension.js` invokes `buchar.exe`; it contains no BUCHAR grammar or semantic
+rule and needs neither a dependency tree nor a bundler. The executable is
+resolved from `buchar.path`, then `PATH`, then the per-user installation at
+`%LOCALAPPDATA%\Programs\Buchar\buchar.exe`, and a failed search reports those
+locations.
+
+The diagnostic stays in the compiler's existing GCC-shaped prose form. A
+fixture with a long message containing both a colon and numbers is compiled by
+the editor conformance check, which applies the matcher declared in the VS Code
+manifest and verifies its file, line, column, severity and message captures.
+Vim and Emacs restate that same contract in their native error formats. This is
+deliberate checked duplication until a separately designed structured
+diagnostic interface can replace it.
+
+Rejected for this phase: **declarative support alone**, because it still asks a
+new user to discover and author `tasks.json`; **a language server**, because
+live diagnostics depend on the unresolved meaning of syntax checking;
+**structured diagnostic output**, because that is a cross-language CLI schema
+and belongs to a BUCLE phase; **all-editor execution support**, because Pulsar
+would need a second executable extension while Notepad++ and
+KSyntaxHighlighting provide no comparable native hook; and **TypeScript with a
+bundler**, because this thin process adapter gains no proportionate benefit
+from generated code and a dependency supply chain.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

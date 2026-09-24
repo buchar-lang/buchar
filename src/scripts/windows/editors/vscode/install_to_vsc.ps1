@@ -26,11 +26,9 @@
 #      used to be committed and no longer is.
 #   2. -Build packages a missing .vsix instead of failing, so a fresh clone
 #      reaches a working editor in one command.
-#   3. The source-tree copy is the last resort and says so. It writes straight
-#      into %USERPROFILE%\.vscode\extensions, which bypasses VS Code's own
-#      extension registry: the editor may ignore the folder, a marketplace copy
-#      of the same extension collides with it, and nothing removes it but hand.
-#      -NoSourceCopy refuses that path outright.
+#   3. Installation always goes through the editor's extension registry. A
+#      source-tree copy is not an install: the editor cannot inspect, update or
+#      remove it, which is unacceptable once the BUCHAR package runs code.
 
 [CmdletBinding()]
 param(
@@ -42,8 +40,7 @@ param(
     # unless absolute. This is build_vsix.ps1's output directory.
     [string] $VsixDir = 'out/vsix',
 
-    # VSCodium uses the same package format but its own command and source-copy
-    # directory.
+    # VSCodium uses the same package format but its own command.
     [ValidateSet('vscode', 'vscodium')]
     [string] $Editor = 'vscode',
 
@@ -54,12 +51,8 @@ param(
     # keep validation out of the normal VS Code or VSCodium profile.
     [string] $UserDataDir,
 
-    # Package a missing .vsix with build_vsix.ps1 instead of falling back.
-    [switch] $Build,
-
-    # Never copy the source tree into the VS Code extensions directory; fail
-    # instead, naming the build command.
-    [switch] $NoSourceCopy
+    # Package a missing .vsix with build_vsix.ps1 instead of failing.
+    [switch] $Build
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,11 +76,13 @@ if ([System.IO.Path]::IsPathRooted($VsixDir)) {
     $vsixRoot = Join-Path $repoRoot $VsixDir
 }
 
-# `code` is how an extension is installed properly. Its absence is only fatal
-# when there is no fallback left, so it is looked up once and judged per
-# extension below.
+# `code`/`codium` is the only supported installation door because it records
+# the package in the editor's extension registry.
 $editorCommand = if ($Editor -eq 'vscodium') { 'codium' } else { 'code' }
 $code = Get-Command $editorCommand -ErrorAction SilentlyContinue
+if (-not $code) {
+    throw "$editorCommand was not found on PATH. Install $Editor or select the other editor with -Editor."
+}
 
 Write-Host "Repository : $repoRoot"
 Write-Host "Packages   : $vsixRoot"
@@ -133,7 +128,7 @@ foreach ($key in $selected) {
         }
     }
 
-    if ($vsixPath -and $code) {
+    if ($vsixPath) {
         $installArgs = @('--install-extension', $vsixPath, '--force')
         if ($ExtensionsDir) {
             $installArgs += @('--extensions-dir', $ExtensionsDir)
@@ -155,35 +150,7 @@ foreach ($key in $selected) {
         continue
     }
 
-    # Nothing to install properly. Everything below is the last resort.
-    if ($NoSourceCopy) {
-        throw "No $vsixName in $vsixRoot and -NoSourceCopy was given. Build it first: powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension $key"
-    }
-    if (-not $code) {
-        Write-Warning "$editorCommand was not found on PATH, so $Editor cannot install a package itself."
-    } else {
-        Write-Warning "No $vsixName in $vsixRoot. Run build_vsix.ps1 (or pass -Build) for a proper install."
-    }
-
-    $extensionHome = if ($Editor -eq 'vscodium') { '.vscode-oss' } else { '.vscode' }
-    if ($ExtensionsDir) {
-        $target = Join-Path $ExtensionsDir "$($manifest.name)-$($manifest.version)"
-    } else {
-        $target = Join-Path $env:USERPROFILE "$extensionHome\extensions\$($manifest.name)-$($manifest.version)"
-    }
-    Write-Warning "Falling back to a source copy: $target"
-    Write-Warning "VS Code's extension registry does not know about a folder copied this way; remove it by hand when you no longer want it."
-
-    New-Item -ItemType Directory -Force -Path $target | Out-Null
-    Copy-Item -Path (Join-Path $sourceDir '*') -Destination $target -Recurse -Force
-
-    $results += [pscustomobject]@{
-        Extension = $manifest.name
-        Version   = $manifest.version
-        Method    = 'source copy'
-        Where     = $target
-    }
-    Write-Host ""
+    throw "No $vsixName in $vsixRoot. Build it first or pass -Build: powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension $key"
 }
 
 Write-Host "Installed:"

@@ -23,6 +23,7 @@ call assert_equal('buchar', &filetype)
 call assert_equal('buchar', b:current_syntax)
 call assert_equal('# %s', &l:commentstring)
 call assert_equal('GetBucharIndent()', &l:indentexpr)
+call assert_equal(2, exists(':BucharCompile'))
 call assert_equal('bucharBlockComment', s:syntax_at('Nested block comment', 0))
 call assert_equal('bucharDeclaration', s:syntax_at('\<import\>', 0))
 call assert_equal('bucharDeclaration', s:syntax_at('\<let escaped\>', 0))
@@ -48,6 +49,22 @@ normal! gg=G
 call assert_equal(0, indent(1))
 call assert_equal(4, indent(2))
 call assert_equal(0, indent(3))
+
+compiler buchar
+call assert_match('buchar.*compile.*--emit.*ll.*out/buchar', &l:makeprg)
+let s:diagnostic = s:root
+      \ . '/tests/buchar/cases/compile/guide_diag_extent_bad/main.bu'
+      \ . ':11:17: error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right'
+call setqflist([], ' ', {'lines': [s:diagnostic], 'efm': &l:errorformat})
+let s:quickfix = getqflist()
+call assert_equal(1, len(s:quickfix))
+if len(s:quickfix) == 1
+  call assert_equal(11, s:quickfix[0].lnum)
+  call assert_equal(17, s:quickfix[0].col)
+  call assert_equal('E', s:quickfix[0].type)
+  call assert_equal('cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right',
+        \ s:quickfix[0].text)
+endif
 
 if !empty(v:errors)
   for error in v:errors

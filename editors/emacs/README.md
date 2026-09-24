@@ -4,8 +4,12 @@
 # BUCHAR mode for GNU Emacs
 
 `buchar-mode.el` provides `.bu` / `.buex` detection, Font Lock highlighting,
-nested block and line comments, and indentation for `:` / `::` blocks. It is a
-single source package with no dependencies beyond GNU Emacs 27.1 or newer.
+nested block and line comments, indentation for `:` / `::` blocks, and BUCHAR
+compiler diagnostics in Compilation mode. `M-x buchar-compile` saves and
+compiles the current file into `out/buchar`; `M-g n` and `M-g p` visit the next
+and previous diagnostic. Customize `buchar-compiler` when the executable is not
+on `PATH`. The mode is a single source package with no dependencies beyond GNU
+Emacs 27.1 or newer.
 
 For a source installation, copy the file into a directory on `load-path` and
 add `(require 'buchar-mode)` to the Emacs initialization file. Byte compilation

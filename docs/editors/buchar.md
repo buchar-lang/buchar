@@ -56,11 +56,11 @@ Close the target editor before copying a package, then restart it afterward.
 
 Supported baseline: VSCodium with VS Code extension API 1.85 or newer.
 
-Build the existing declarative VSIX and install it with VSCodium's own command:
+Build the dependency-free VSIX and install it with VSCodium's own command:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
-powershell -ExecutionPolicy Bypass -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 -Extension buchar -Editor vscodium -NoSourceCopy
+powershell -ExecutionPolicy Bypass -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 -Extension buchar -Editor vscodium
 ```
 
 For an isolated validation profile, add
@@ -74,8 +74,8 @@ codium --uninstall-extension pavel-mokry.buchar-language-bu
 
 VSCodium uses Open VSX rather than Microsoft's marketplace. This package needs
 neither: it installs from the locally built VSIX. Editing behaviour, snippets,
-scope customization, and limitations are the same as the VS Code package in
-[`vscode.md`](vscode.md).
+compiler tasks, formatting, scope customization, and limitations are the same
+as the VS Code package in [`vscode.md`](vscode.md).
 
 ## Pulsar
 
@@ -234,7 +234,10 @@ BUCHAR support. Delete the package directory to uninstall it.
 
 Change colours with ordinary Vim highlight links such as
 `highlight link bucharSymbolicOperator PreProc`. The package sets comment
-formatting and a small indentation function; it is not a formatter.
+formatting and a small indentation function; it is not a formatter. With
+`buchar` on `PATH`, `:compiler buchar` installs the diagnostic format and
+`:BucharCompile` saves and compiles the current file into `out/buchar`.
+Navigate its quickfix entries with `:cnext` and `:cprevious`.
 
 For a clean one-off launch from the repository, add the runtime and enable
 filetype detection with `--cmd`, before Vim opens the fixture:
@@ -317,7 +320,10 @@ Add both forms to the Emacs initialization file:
 
 Restart Emacs or evaluate that form. Both extensions enter `buchar-mode`
 automatically. Customize indentation with `M-x customize-variable RET
-buchar-indent-offset`; theme faces control all colours.
+buchar-indent-offset`; theme faces control all colours. With `buchar` on
+`PATH`, `M-x buchar-compile` saves and compiles the current file into
+`out/buchar`; customize `buchar-compiler` for an explicit executable and use
+`M-g n` / `M-g p` to visit diagnostics.
 
 Source loading needs no build. To validate and produce optional byte-code under
 `out/`, run:
@@ -335,8 +341,8 @@ emacs --batch -Q -l tests/editors/check_buchar_emacs.el
 ```
 
 Delete the installed `.el`/`.elc` and remove the `require` form to uninstall.
-The mode provides lexical Font Lock and indentation, not semantic parsing,
-formatting, completion, or compiler integration.
+The mode provides lexical Font Lock, indentation and compile-result navigation,
+not semantic parsing, formatting, completion, or live diagnostics.
 
 ## Validation checklist
 
@@ -351,8 +357,11 @@ profile and verify:
   `expr` / `derive`, symbolic listings, and generic `@name` are distinguishable
   to the degree documented for that editor;
 - `:` opens one indentation/folding level and `::` closes it;
+- VS Code, Vim and Emacs place the diagnostic fixture at line 11, column 17;
 - loading the package reports no diagnostic.
 
-The check script validates source structure and parses the fixtures with the
-BUCHAR compiler. Visual theme inspection remains a consumer test because an
-adapter assigns token classes, while the selected editor theme assigns colours.
+The check script validates source structure, parses the fixtures, compiles the
+diagnostic fixture and verifies the VS Code matcher against its golden. The
+native Vim and Emacs batch suites check their equivalent error formats. Visual
+theme inspection remains a consumer test because an adapter assigns token
+classes, while the selected editor theme assigns colours.
