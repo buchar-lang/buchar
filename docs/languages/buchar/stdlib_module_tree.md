@@ -81,6 +81,13 @@ languages/buchar/stdlib/
                               #   legend, epilog graphics in data coordinates,
                               #   linear and decade axes, SVG, PDF and HTML
                               #   output
+      film.bu                 # SHIPPED (BUCHAR/7-15): a run of frames as one
+                              #   self-contained page, with play, pause and a
+                              #   scrub slider
+      serve.bu                # SHIPPED (BUCHAR/7-17): a loopback HTTP server
+                              #   answering a browser while the solve runs, so
+                              #   an update replaces the drawing rather than
+                              #   the page
     matlab.bu                 # WettechTools/ToMatlab
     comsol.bu                 # WettechTools/ComsolPostprocessing
     freefem.bu                # FreeFemLink
@@ -139,6 +146,20 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   declares can: an exported function returning `io_status` is refused, which is
   why `io.plot.canvas` declares `canvas_status` and `math.sparse` its
   `numerical_status` (BUCHAR/7-14).
+- **A served page may not draw either, and for the same reason.** `io.plot.serve`
+  sends the SVG `plot_display_list` produced and the page assigns it to an
+  element; there is no scale, tick rule or path builder in its script.
+  `check_buchar_serve.py` asserts the shell carries none of `createElement`,
+  `setAttribute`, `appendChild` or `Math.`, and that the polyline it fetches
+  carries exactly as many coordinate pairs as the program plotted
+  (BUCHAR/7-17).
+- **A wait on a peer is measured in SECONDS, never in polls.** A poll budget
+  over a non-blocking socket is a wall-clock bound that shrinks as the machine
+  gets faster, and a solve that busy-waits between polls holds the core the
+  peer needs in order to send. Measured: about one request in three hundred was
+  dropped unanswered under a four-thousand-poll budget, in single-digit
+  milliseconds, purely because the client thread had not been scheduled yet
+  (BUCHAR/7-17).
 - **A film's page may not draw.** `DG-7-15-A` bought a film's size by hoisting
   the furniture out of every frame, not by moving geometry into the page, and
   `t1121` asserts that the page's script builds no element. A follow-up wanting
@@ -149,14 +170,25 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   `plot_display_list`, and `t1121` compares them entry for entry. Moving a
   primitive between layers - the legend into the underlay, where a curve would
   then cover it - leaves every other count intact (BUCHAR/7-15).
-- **A resource cannot live in a record a module exports.** `file`, `listener`,
-  `connection` and the readers and writers are all one kind, and a module
-  function taking or returning one directly is refused with a clear diagnostic.
-  A RECORD carrying one is not refused and is not supported either: it crosses,
-  then miscompiles - a lost field type, a `BIR->LLVM: missing SSA value`, a
-  garbage value and a leaked handle. Until that is fixed, a library module owns
-  what is common and the CALLER owns the handle and drives the loop, exactly as
-  it must for a callback (BUCHAR/7-15).
+- **A resource crosses a module boundary, bare or in a record, but may not be a
+  module GLOBAL.** `file`, `listener`, `connection` and the readers and writers
+  are one kind. A parameter, a return, and a record field carrying one all work
+  since BUCHAR/5-31, which is what lets `io.plot.serve` hand back a `server`
+  holding a listener. A bare `var shared: file;` at module level is still
+  refused with a located "cross-module storage is not yet supported"; the
+  CALLER owns the handle and the module owns the logic.
+- **Never write to a `ref string` PARAMETER; build in a local and assign once.**
+  A `ref string` parameter the callee writes hands the caller a string whose
+  LENGTH is right and whose BYTES are someone else's, in roughly one call in
+  four; appending to one is correct the first time and corrupts it from the
+  second append onward. Measured at 579/5000 for two appends and 0/5000 for the
+  same work done in a local and assigned once, identically on the submitted and
+  generated trees. It is silent: the string parses, compares and prints, so a
+  request read this way becomes a method that is not `GET` intermittently.
+  `io.plot.serve` returns a record from its request reader for this reason
+  alone. A `ref` record's string field, a `ref list`, a `ref dynarray` and a
+  plain local are all unaffected - the defect is the bare `ref string`
+  parameter alone (BUCHAR/7-17).
 - **An import is not transitive, and that reaches enumerators.** A caller handed
   an enum from a module it did not import holds a value whose cases it cannot
   name. A module passing one outward therefore owes its caller a predicate over

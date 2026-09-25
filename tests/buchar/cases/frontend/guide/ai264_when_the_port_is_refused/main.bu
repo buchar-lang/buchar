@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai264_when_the_port_is_refused\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import io.plot.listplot;
+import io.plot.serve;
+
+var x: vector[float, 20];
+var u: vector[float, 20];
+for i in range(20):
+    x[i] = float(i);
+    u[i] = float(i) * float(i);
+::
+let style: plot_options = plot_options(title="a solve", xlabel="i");
+
+# A named port is asked for here rather than an ephemeral one, and a named port
+# can already be in use. The fallback is ASKED FOR rather than silent, because
+# the two regimes need different loops - one polls, one rewrites a file - so a
+# substitution made behind the caller's back leaves the loop wrong in whichever
+# case it did not get.
+var watch: server = serve_start(serve_options(port=8422, title="a solve"));
+let watching: bool = serve_ok(watch);
+if not watching:
+    print(serve_why(watch));                 # the platform's own words
+::
+
+for k in range(5):
+    var frame: plot = plot_new(style);
+    plot_add(ref frame, x, u, curve_style(), "u");
+    if watching:
+        let answered: int = serve_poll(ref watch, frame);
+    else:
+        # A page that reloads itself every two seconds. It costs scroll
+        # position and zoom on every update and rewrites the whole document
+        # however little changed, which is what serving exists to avoid.
+        let written: canvas_status = plot_write_html_refresh(
+            frame, "solve.html", 2);
+        print(plot_ok(written));             # true
+    ::
+::
+
+if watching:
+    let closed: bool = serve_stop(ref watch);
+::
