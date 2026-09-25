@@ -52,16 +52,16 @@ buchar compile --emit exe -O 2 -o build model.bu
 
 | Option | Meaning |
 | --- | --- |
-| `--emit ll|bc|obj|exe` | Emit LLVM IR, bitcode, an object, or a linked executable; default `ll` |
-| `-O 0|1|2|3` | Select optimization; default `2` |
-| `--lto[=thin|full]` | Optimize a linked executable across its program modules; bare `--lto` means ThinLTO |
+| `--emit ll\|bc\|obj\|exe` | Emit LLVM IR, bitcode, an object, or a linked executable; default `ll` |
+| `-O 0\|1\|2\|3` | Select optimization; default `2` |
+| `--lto[=thin\|full]` | Optimize a linked executable across its program modules; bare `--lto` means ThinLTO |
 | `-o`, `--output-dir DIR` | Put every emitted artifact under `DIR` |
 | `--ast-pass NAME` | Append an AST pass; repeatable |
 | `--bir-pass NAME` | Append a BIR pass; repeatable |
 | `--print-sem` | Print checked semantic tables |
 | `--verify-bir BOOL` | Enable BIR verification; default true |
 | `--verify-llvm BOOL` | Enable LLVM verification; default true |
-| `--verbosity 0|1|2` | Select diagnostic detail |
+| `--verbosity 0\|1\|2` | Select diagnostic detail |
 
 The cut CLI does not currently expose `-I`/`--module-path` or `--cpu native`.
 For an extra module root, set `BUCLE_MODULE_PATH`; on Windows, separate roots
@@ -86,6 +86,24 @@ buchar run args.bu -- alpha "two words"
 `--ast-pass` and `--bir-pass`, both verification switches, and `--verbosity`.
 It emits no persistent executable.
 
+## `buchar version`
+
+```powershell
+buchar version
+buchar --version
+```
+
+Print the version, the commit and the LLVM this compiler was built from, then
+exit. `--version` and `-V` run the same code as the subcommand, so the flag and
+the command cannot come to disagree.
+
+It is the answer to the first question any support conversation asks - *which
+compiler produced this?* - and the product name it prints is a compile-time
+fact of the binary rather than something read from the file's name, so a copy
+someone renamed still reports what it actually is.
+
+The command takes no options besides `--help`; any other argument is an error.
+
 ## `buchar fmt`
 
 ```powershell
@@ -103,5 +121,3 @@ Without `--in-place`, formatted source is written to standard output.
 
 - [Getting started](../languages/buchar/user/getting_started.md)
 - [Performance](../languages/buchar/user/performance.md)
-- [Shared compile details](compile.md)
-- [Shared run details](run.md)

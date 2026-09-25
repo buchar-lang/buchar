@@ -1,0 +1,818 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Render the shipped documentation set to HTML (BUCLE/HELP-1 H2-H5).
+
+DG-INSTALL-1-I resolved that the image ships HTML rendered once per release
+rather than Markdown rendered on the reader's machine. This is that render. Its
+output goes to `out/docs/html/`, which BUCHAR/INSTALL-2 S2's `docs` component
+installs and DOCS/WEB-1 publishes - the same bytes to both, because *one
+generator, two destinations* is what keeps the two from drifting.
+
+**The output is derived and is never edited.** A defect in a page is fixed in
+the Markdown under `docs/` and re-rendered. Nothing here is committed: `out/`
+is untracked, and a committed HTML tree would restore exactly the second
+authored copy DG-INSTALL-1-I refused.
+
+What the resolved gates fixed:
+
+* **-A1** markdown-it-py, pinned, on the packaging machine only.
+* **-D1** one `all.html` carrying every page, so the browser's own find
+  searches the corpus with no index and no script.
+* **-F1** a reference that does not resolve fails the render.
+* **-G1** the image carries HTML only.
+* **-I1** BUCHAR fences are highlighted by a lexer derived from the compiler's
+  own keyword table.
+* **-K1** complete standalone documents, with `bucle:shell-*` injection points
+  DOCS/WEB-1 wraps them in at publish rather than at render.
+
+Anchors come from `check_doc_closure.heading_slug`, the same function the
+closure check validates `#anchor` links against. Two definitions of one slug
+would be a link that passes the check and dangles in the image.
+
+Run:
+
+    out\\venv-docs\\Scripts\\python.exe tests/docs/render_html_docs.py
+    ... --check        render to memory, write nothing, fail on any problem
+    ... --out <dir>    render somewhere else
+"""
+
+from pathlib import Path
+import argparse
+import html
+import re
+import shutil
+import sys
+
+from markdown_it import MarkdownIt
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
+
+import shipped_docs
+import check_doc_closure
+from check_doc_closure import heading_slug
+from buchar_lexer import BucharLexer
+
+
+ROOT = shipped_docs.repo_root()
+# The authored sources of the shipped documentation product: the page
+# template, the stylesheet, and the agent drop-ins. They live under `docs/`
+# rather than beside this script because they are hand-written material that
+# ships, not test material - `docs/languages/buchar/authoring/` holds the
+# guide masters on exactly the same principle.
+ASSETS = ROOT / "docs" / "authoring"
+DEFAULT_OUT = ROOT / "out" / "docs" / "html"
+
+# Assets copied beside the pages, under `assets/` at the output root. The mark
+# variants are the dark-mode contract graphics/logos/buchar/readme.md states:
+# a mark's variant must match its ground, and the stylesheet keeps the grounds
+# these two were drawn for.
+STATIC_ASSETS = {
+    "assets/docs.css": ASSETS / "docs.css",
+    "assets/favicon.ico": ROOT / "graphics" / "web" / "favicon.ico",
+    "assets/mark_on_light.png":
+        ROOT / "graphics" / "web" / "buchar_mark_on_light_400.png",
+    "assets/mark_on_dark.png":
+        ROOT / "graphics" / "web" / "buchar_mark_on_dark_400.png",
+}
+
+# How the sidebar groups the set. A page not named here still renders; it is
+# listed under "More" so a forgotten entry is visible rather than absent.
+NAV_GROUPS = (
+    ("Start", ("getting_started", "coming_from_python_matlab_fortran",
+               "current_limits")),
+    ("Guide", ("buchar_ai_guide", "symbolic_workflows", "performance",
+               "diagnostics_and_pitfalls", "buchar_style_contract")),
+    ("Reference", ("units_and_dimensions", "builtins", "linear_algebra",
+                   "finite_differences")),
+    ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
+    ("Going further", ("enable_external_direct_solvers", "compiler-output")),
+)
+
+# A page whose own H1 is written for a repository reader, or whose file name
+# reads better than its title in a navigation list.
+# DG-HELP-1-G3: the order buchar-for-ai.md concatenates its pages in. The
+# Python comparison leads deliberately - an agent already knows Python, and the
+# delta is what transfers that knowledge - and current_limits.md follows the
+# guide rather than trailing the file, because an agent fluent in Python will
+# otherwise invent features confidently and the limits page is what stops it.
+BUNDLE_ORDER = (
+    "coming_from_python_matlab_fortran",
+    "buchar_ai_guide",
+    "current_limits",
+    "diagnostics_and_pitfalls",
+    "buchar_style_contract",
+    "units_and_dimensions",
+    "builtins",
+    "linear_algebra",
+    "finite_differences",
+    "symbolic_workflows",
+    "performance",
+    "getting_started",
+    "buchar",
+)
+
+TITLE_OVERRIDE = {
+    "buchar": "buchar",
+    "compile": "buchar compile",
+    "run": "buchar run",
+    "lex": "buchar lex",
+    "parse": "buchar parse",
+    "licence": "buchar licence",
+    "compiler-output": "What your compiled program carries",
+}
+
+
+class RenderError(Exception):
+    """A defect that must stop the render (DG-HELP-1-F1)."""
+
+
+# --- Paths ------------------------------------------------------------------
+
+BASE = "docs/"   # repository prefix stripped from a page's output path;
+                 # main() swaps it when rendering the fixture corpus.
+
+
+def out_path(key: str, base: str | None = None) -> str:
+    """Output path for a page, as a POSIX path under the output root.
+
+    Every shipped page lives under `docs/`, so dropping that one segment keeps
+    every relative link between pages resolving exactly as it did in the
+    repository - only the extension changes. `base` is what a fixture corpus
+    substitutes for it.
+    """
+    base = BASE if base is None else base
+    assert key.startswith(base), (key, base)
+    return key[len(base):].removesuffix(".md") + ".html"
+
+
+def prefix_to_root(rel: str) -> str:
+    """The relative prefix from an output page back to the output root."""
+    depth = rel.count("/")
+    return "../" * depth
+
+
+# --- Markdown ---------------------------------------------------------------
+
+def make_parser() -> MarkdownIt:
+    """CommonMark, plus the two things the corpus measurably needs.
+
+    H1c counted the shipped set: pipe tables (315 rows) and raw HTML blocks
+    (the `<picture>` mark contract) are both in it and neither is in the
+    CommonMark preset, so both are enabled deliberately rather than by taking a
+    looser preset that would also turn on constructs the corpus does not use.
+    """
+    return MarkdownIt("commonmark", {"html": True, "typographer": False}) \
+        .enable("table")
+
+
+def highlight_code(code: str, language: str) -> str:
+    if language == "buchar":
+        lexer = BucharLexer()
+    elif language:
+        try:
+            lexer = get_lexer_by_name(language)
+        except ClassNotFound:
+            raise RenderError(
+                f"fenced block marked '{language}', which no lexer handles. "
+                f"Add one or use a language Pygments knows.")
+    else:
+        return f'<pre><code>{html.escape(code)}</code></pre>\n'
+    body = highlight(code, lexer, HtmlFormatter(nowrap=True))
+    return (f'<pre><code class="language-{html.escape(language)}">'
+            f'{body}</code></pre>\n')
+
+
+def render_body(md: MarkdownIt, source: str, key: str,
+                link_map: dict[str, str]) -> tuple[str, list[tuple[int, str, str]]]:
+    """Render one page, returning its HTML and its heading outline."""
+    tokens = md.parse(source)
+    outline: list[tuple[int, str, str]] = []
+    seen: dict[str, int] = {}
+
+    for index, token in enumerate(tokens):
+        if token.type == "fence":
+            token.meta = token.meta or {}
+            token.meta["rendered"] = highlight_code(
+                token.content, (token.info or "").strip().split()[0]
+                if (token.info or "").strip() else "")
+        elif token.type == "heading_open":
+            text = tokens[index + 1].content
+            slug = heading_slug(text)
+            count = seen.get(slug, 0)
+            seen[slug] = count + 1
+            anchor = slug if count == 0 else f"{slug}-{count}"
+            token.attrSet("id", anchor)
+            outline.append((int(token.tag[1]), anchor, text))
+        elif token.type in ("link_open", "image"):
+            attr = "href" if token.type == "link_open" else "src"
+            target = token.attrGet(attr)
+            if target:
+                token.attrSet(attr, rewrite(target, key, link_map))
+
+    renderer = md.renderer
+
+    def fence_rule(toks, idx, _options, _env):
+        return toks[idx].meta["rendered"]
+
+    def table_open(_toks, _idx, _options, _env):
+        return '<div class="table-wrap"><table>\n'
+
+    def table_close(_toks, _idx, _options, _env):
+        return '</table></div>\n'
+
+    def heading_open(toks, idx, options, env):
+        token = toks[idx]
+        anchor = token.attrGet("id")
+        opened = renderer.renderToken(toks, idx, options, env)
+        if token.tag in ("h2", "h3", "h4") and anchor:
+            return opened
+        return opened
+
+    rules = dict(renderer.rules)
+    rules["fence"] = fence_rule
+    rules["table_open"] = table_open
+    rules["table_close"] = table_close
+    rules["heading_open"] = heading_open
+    renderer.rules = rules
+
+    body = renderer.render(tokens, md.options, {})
+    body = rewrite_raw_html(body, key, link_map)
+    body = add_heading_anchors(body)
+    return body, outline
+
+
+ANCHORLESS = re.compile(r'<h([2-4]) id="([^"]+)">')
+
+
+def add_heading_anchors(body: str) -> str:
+    """A self-link beside each section heading, so a reader can cite one."""
+    return ANCHORLESS.sub(
+        lambda m: f'<h{m.group(1)} id="{m.group(2)}">'
+                  f'<a class="anchor" href="#{m.group(2)}" '
+                  f'aria-label="Link to this section">#</a>',
+        body)
+
+
+RAW_ATTR = re.compile(r'\b(src|srcset|href)\s*=\s*"([^"]+)"')
+
+
+def rewrite_raw_html(body: str, key: str, link_map: dict[str, str]) -> str:
+    """Rewrite targets inside raw HTML blocks the parser passed through.
+
+    The `<picture>` mark blocks are raw HTML, so their `srcset` and `src` never
+    reach a link token. Leaving them alone would ship a page whose mark points
+    three directories above the output root.
+    """
+    return RAW_ATTR.sub(
+        lambda m: f'{m.group(1)}="{rewrite(m.group(2), key, link_map)}"', body)
+
+
+def rewrite(target: str, key: str, link_map: dict[str, str]) -> str:
+    """Map one reference from repository space into output space."""
+    target = target.strip()
+    if not target or check_doc_closure.EXTERNAL.match(target) \
+            or target.startswith("#"):
+        return target
+
+    path_part, hashmark, anchor = target.partition("#")
+    source_dir = (ROOT / key).parent
+    resolved = (source_dir / path_part).resolve()
+    try:
+        rel = resolved.relative_to(ROOT).as_posix()
+    except ValueError:
+        raise RenderError(f"{key}: '{target}' resolves outside the repository")
+
+    if rel in link_map:                        # another shipped page
+        destination = link_map[rel]
+    elif rel in ASSET_MAP:                     # an image we copy
+        destination = ASSET_MAP[rel]
+    elif rel in shipped_example_keys():
+        # A shipped example source, left exactly as written. DG-INSTALL-1-B's
+        # flat layout puts `docs/` and `examples/` side by side at the image
+        # root, which is their relationship in the repository too, and the
+        # render strips only the `docs/` segment - so the number of `../`
+        # steps that reached an example from a Markdown page reaches it from
+        # the rendered page as well. Rewriting it would break it.
+        return target
+    else:
+        raise RenderError(
+            f"{key}: '{target}' is not in the shipped set and is not an "
+            f"asset, so it cannot be linked from a rendered page")
+
+    return prefix_to_root(out_path(key)) + destination + hashmark + anchor
+
+
+def shipped_example_keys() -> frozenset[str]:
+    """Example sources the image carries, cached for the whole render."""
+    global _EXAMPLE_KEYS
+    if _EXAMPLE_KEYS is None:
+        _EXAMPLE_KEYS = frozenset(
+            p.relative_to(ROOT).as_posix()
+            for p in shipped_docs.example_sources())
+    return _EXAMPLE_KEYS
+
+
+_EXAMPLE_KEYS: frozenset[str] | None = None
+
+
+ASSET_MAP: dict[str, str] = {
+    "graphics/web/buchar_mark_on_light_400.png": "assets/mark_on_light.png",
+    "graphics/web/buchar_mark_on_dark_400.png": "assets/mark_on_dark.png",
+}
+
+
+# --- Page assembly ----------------------------------------------------------
+
+def page_title(key: str, outline: list[tuple[int, str, str]]) -> str:
+    stem = Path(key).stem
+    if stem in TITLE_OVERRIDE:
+        return TITLE_OVERRIDE[stem]
+    for level, _anchor, text in outline:
+        if level == 1:
+            return re.sub(r"`([^`]*)`", r"\1", text)
+    return stem.replace("_", " ").capitalize()
+
+
+def render_toc(outline: list[tuple[int, str, str]]) -> str:
+    sections = [(lvl, a, t) for lvl, a, t in outline if lvl == 2]
+    if len(sections) < 3:
+        return ""
+    items = "\n".join(
+        f'<li><a href="#{a}">{html.escape(strip_inline(t))}</a></li>'
+        for _lvl, a, t in sections)
+    return (f'<nav class="toc" aria-label="On this page">\n'
+            f'<p>On this page</p>\n<ul>\n{items}\n</ul>\n</nav>\n')
+
+
+def strip_inline(text: str) -> str:
+    text = re.sub(r"`([^`]*)`", r"\1", text)
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    return re.sub(r"[*_]{1,3}([^*_]+)[*_]{1,3}", r"\1", text).strip()
+
+
+def render_nav(titles: dict[str, str], current: str) -> str:
+    keys = list(titles)
+    listed = set()
+    blocks = []
+    for label, stems in NAV_GROUPS:
+        items = []
+        for stem in stems:
+            for key in keys:
+                if Path(key).stem == stem:
+                    listed.add(key)
+                    items.append(nav_item(key, titles, current))
+        if items:
+            blocks.append(f"<h2>{label}</h2>\n<ul>\n"
+                          + "\n".join(items) + "\n</ul>")
+    rest = [k for k in keys if k not in listed]
+    if rest:
+        blocks.append("<h2>More</h2>\n<ul>\n"
+                      + "\n".join(nav_item(k, titles, current) for k in rest)
+                      + "\n</ul>")
+    return "\n".join(blocks)
+
+
+def nav_item(key: str, titles: dict[str, str], current: str) -> str:
+    # `index.html` and `all.html` sit at the output root and have no source
+    # page, so they pass an empty `current` and need no upward prefix.
+    prefix = prefix_to_root(out_path(current)) if current else ""
+    mark = ' aria-current="page"' if key == current else ""
+    return (f'<li><a href="{prefix}{out_path(key)}"{mark}>'
+            f'{html.escape(titles[key])}</a></li>')
+
+
+def first_paragraph(source: str) -> str:
+    lines = check_doc_closure.strip_code(source.splitlines())
+    for line in lines:
+        text = line.strip()
+        if text and not text.startswith(("#", "<", "|", "-", "*", ">")):
+            return strip_inline(text)[:180]
+    return "BUCHAR documentation."
+
+
+def fill(template: str, **values: str) -> str:
+    out = template
+    for name, value in values.items():
+        out = out.replace("{{" + name + "}}", value)
+    left = re.findall(r"\{\{([A-Z_]+)\}\}", out)
+    if left:
+        raise RenderError(f"template placeholder(s) never filled: {set(left)}")
+    return out
+
+
+# --- Driver -----------------------------------------------------------------
+
+FIXTURES = "tests/docs/fixtures/"
+
+
+def fixture_keys() -> list[str]:
+    """The feature-fixture corpus the phase's validation requires.
+
+    It exists so H2 is verifiable against a corpus this phase controls. The
+    shipped set cannot serve that purpose on its own: its 49 out-of-set links
+    are BUCHAR/INSTALL-2 S1's to repair, and until they are, no full render of
+    it can succeed - so a renderer defect and an unrepaired corpus would be
+    indistinguishable.
+    """
+    root = ROOT / FIXTURES
+    return sorted((p.relative_to(ROOT).as_posix()
+                   for p in root.glob("*.md")),
+                  key=lambda k: (Path(k).stem != "constructs", k))
+
+
+def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
+    """Render every page. Returns output path -> file contents."""
+    keys = keys if keys is not None else shipped_docs.rendered_page_keys()
+    link_map = {key: out_path(key) for key in keys}
+    md = make_parser()
+    template = (ASSETS / "page.html").read_text(encoding="utf-8")
+
+    sources = {key: (ROOT / key).read_text(encoding="utf-8") for key in keys}
+    bodies: dict[str, tuple[str, list]] = {}
+    for key in keys:
+        bodies[key] = render_body(make_parser(), sources[key], key, link_map)
+
+    titles = {key: page_title(key, bodies[key][1]) for key in keys}
+    files: dict[str, str] = {}
+
+    for key in keys:
+        body, outline = bodies[key]
+        rel = out_path(key)
+        files[rel] = fill(
+            template,
+            SOURCE=key,
+            PAGE_ID=Path(key).stem,
+            TITLE=html.escape(titles[key]),
+            DESCRIPTION=html.escape(first_paragraph(sources[key])),
+            ROOT=prefix_to_root(rel),
+            NAV=render_nav(titles, key),
+            TOC=render_toc(outline),
+            CONTENT=body,
+            VERSION=html.escape(version),
+        )
+
+    files["index.html"] = build_index(template, titles, sources, version)
+    files["all.html"] = build_all(template, titles, bodies, version)
+    if BASE == "docs/":
+        files.update(markdown_payload(version))
+    return files
+
+
+def build_index(template: str, titles: dict[str, str],
+                sources: dict[str, str], version: str) -> str:
+    cards = []
+    for label, _stems in NAV_GROUPS:
+        cards.append(f"<h2>{label}</h2>")
+        group = [k for k in titles if Path(k).stem in dict(NAV_GROUPS)[label]]
+        cards.append('<ul class="card-grid">')
+        for key in group:
+            cards.append(
+                f'<li class="card"><a href="{out_path(key)}">'
+                f'{html.escape(titles[key])}</a>'
+                f'<p>{html.escape(shipped_docs.REASON.get(key, ""))}</p></li>')
+        cards.append("</ul>")
+    content = ("<h1>BUCHAR documentation</h1>\n"
+               "<p>Everything in this release, rendered from the same pages "
+               "the repository authors.</p>\n" + "\n".join(cards))
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="index", TITLE="BUCHAR documentation",
+                DESCRIPTION="Documentation for the BUCHAR scientific "
+                            "computing language.",
+                ROOT="", NAV=render_nav(titles, ""), TOC="",
+                CONTENT=content, VERSION=html.escape(version))
+
+
+def build_all(template: str, titles: dict[str, str],
+              bodies: dict[str, tuple[str, list]], version: str) -> str:
+    """One page carrying the whole corpus, for the browser's own find (D1)."""
+    parts = ["<h1>BUCHAR documentation, complete</h1>",
+             "<p>Every page in one document, so your browser's find command "
+             "searches all of it. Each section links to its own page.</p>"]
+    for key in titles:
+        body, _outline = bodies[key]
+        # Depth changes: `all.html` is at the root, its sources are not.
+        body = body.replace(f'href="{prefix_to_root(out_path(key))}',
+                            'href="')
+        body = body.replace(f'src="{prefix_to_root(out_path(key))}', 'src="')
+
+        # Ids are namespaced rather than stripped. Twenty-two pages share one
+        # document here, so `#usage` would be ambiguous four times over - but
+        # deleting the ids instead leaves every same-page link on the page
+        # pointing at nothing, which is what an earlier version of this did
+        # and what the image check caught. Prefixing keeps both the uniqueness
+        # and the links, and a reader searching one document stays in it.
+        prefix = Path(key).stem
+        body = re.sub(r'(\s)id="([^"]*)"',
+                      lambda m: f'{m.group(1)}id="{prefix}--{m.group(2)}"',
+                      body)
+        body = re.sub(r'href="#([^"]*)"',
+                      lambda m: f'href="#{prefix}--{m.group(1)}"', body)
+
+        parts.append(f'<hr><h2 id="{prefix}"><a href="{out_path(key)}">'
+                     f'{html.escape(titles[key])}</a></h2>')
+        parts.append(body)
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="all", TITLE="BUCHAR documentation, complete",
+                DESCRIPTION="The whole BUCHAR documentation corpus on one "
+                            "page.",
+                ROOT="", NAV=render_nav(titles, ""), TOC="",
+                CONTENT="\n".join(parts), VERSION=html.escape(version))
+
+
+def markdown_payload(version: str) -> dict[str, str]:
+    """The canonical Markdown the image carries, and the bundle built from it.
+
+    DG-HELP-1-G3. The pages are copied **verbatim** - this is the canonical
+    text, not a rendering of it, which is what makes shipping it different from
+    the second authored copy DG-INSTALL-1-I refused. `check_rendered_image.py`
+    asserts byte-identity with the repository source, so the property is proven
+    rather than asserted.
+
+    They ship because an agent reads Markdown far better than HTML, and because
+    the reader is expected to copy them into their own project and point their
+    agent at them.
+    """
+    files: dict[str, str] = {}
+    for key in shipped_docs.rendered_page_keys():
+        files["markdown/" + key[len(BASE):]] =             (ROOT / key).read_text(encoding="utf-8")
+
+    files["for-ai/buchar-for-ai.md"] = build_bundle(version)
+    for name in ("AGENTS.md", "README.md", "index.md"):
+        files["for-ai/" + name] = (ASSETS / "for-ai" / name)             .read_text(encoding="utf-8").replace("{{VERSION}}", version)
+
+    # CLAUDE.md is generated from AGENTS.md rather than authored beside it.
+    # Two hand-kept copies of one text drift, and this pair did within the
+    # hour: the sentence naming the *other* file was edited in one and not the
+    # other, which is the whole failure mode in miniature. One author, one
+    # derivation, and the image check proves they still agree.
+    files["for-ai/CLAUDE.md"] = MIRROR_NOTE + files["for-ai/AGENTS.md"]
+    return files
+
+
+MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
+               "     under the name Claude Code looks for. Edit AGENTS.md. -->\n")
+
+
+def build_bundle(version: str) -> str:
+    """The whole corpus as one Markdown file, for dropping into a project."""
+    by_stem = {Path(k).stem: k for k in shipped_docs.rendered_page_keys()}
+    ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
+    ordered += [k for k in shipped_docs.rendered_page_keys()
+                if k not in ordered]
+
+    parts = [(ASSETS / "for-ai" / "bundle_header.md")
+             .read_text(encoding="utf-8").replace("{{VERSION}}", version)]
+    for key in ordered:
+        text = (ROOT / key).read_text(encoding="utf-8")
+        # Drop the SPDX/generated comment block: it says nothing to a reader
+        # and the bundle states its licence once, in the header.
+        text = re.sub(r"\A(?:<!--[^>]*-->\s*)+", "", text)
+        # Every page becomes a section of one document, so its headings drop
+        # one level and its relative links - which point at files the bundle
+        # does not carry - become plain text.
+        # The page's own H1 titles its section, so the bundle reads as a book
+        # rather than as a directory listing. Taken before the demotion, and
+        # then removed, so the title is not repeated immediately beneath
+        # itself.
+        first = re.search(r"^# (.+)$", text, flags=re.MULTILINE)
+        heading = strip_inline(first.group(1)) if first \
+            else Path(key).stem.replace("_", " ")
+        if first:
+            text = text[:first.start()] + text[first.end():]
+
+        text = re.sub(r"^(#+)( )", r"#\1\2", text, flags=re.MULTILINE)
+        text = re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]+\)", r"\1", text)
+        parts.append(f"\n\n---\n\n# {heading}\n\n{text.strip()}\n")
+    return "".join(parts)
+
+
+def version_string() -> str:
+    for line in (ROOT / "CMakeLists.txt").read_text(encoding="utf-8").splitlines():
+        match = re.search(r"project\s*\([^)]*VERSION\s+([0-9.]+)", line)
+        if match:
+            return match.group(1)
+    return "development"
+
+
+def show(path: Path) -> str:
+    """A path for a message: repository-relative when it is inside the tree."""
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def write(files: dict[str, str], out: Path) -> int:
+    """Write the corpus and prune what is no longer part of it.
+
+    Deliberately not a delete-then-write. Removing the whole tree first fails
+    on Windows whenever anything holds a handle inside it - an open editor, an
+    indexer, a browser with a page loaded - and a render that cannot run
+    because someone is *reading* its previous output is a poor tool. Writing
+    over the files and then removing the ones that are no longer produced
+    reaches the same state and only touches what it must.
+    """
+    written: set[Path] = set()
+
+    for rel, text in files.items():
+        target = out / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+        written.add(target.resolve())
+
+    for rel, src in STATIC_ASSETS.items():
+        if not src.is_file():
+            raise RenderError(f"asset missing: {src.relative_to(ROOT)}")
+        target = out / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, target)
+        written.add(target.resolve())
+
+    stale = [p for p in out.rglob("*")
+             if p.is_file() and p.resolve() not in written]
+    for path in stale:
+        try:
+            path.unlink()
+        except OSError as error:
+            raise RenderError(
+                f"{path.relative_to(out).as_posix()} is no longer part of the "
+                f"corpus but could not be removed ({error.strerror}). Close "
+                f"whatever holds it and render again.")
+    for directory in sorted((p for p in out.rglob("*") if p.is_dir()),
+                            key=lambda p: -len(p.parts)):
+        if not any(directory.iterdir()):
+            directory.rmdir()
+
+    return len(written)
+
+
+def self_test() -> int:
+    """Assert what the fixture corpus must produce (BUCLE/HELP-1 H2).
+
+    These are properties rather than byte goldens. A golden would pin the exact
+    span sequence Pygments emits, so a highlighter upgrade would fail the check
+    for a reason that has nothing to do with the render being right; each
+    assertion below names a construct the inventory found and states what must
+    survive it.
+    """
+    global BASE
+    BASE = FIXTURES
+    try:
+        files = build(version_string(), fixture_keys())
+    except RenderError as error:
+        print(f"SELF-TEST FAIL: render raised: {error}")
+        return 1
+
+    page = files["constructs.html"]
+    second = files["second.html"]
+    checks = [
+        ("raw <picture> kept and its srcset rewritten",
+         'srcset="assets/mark_on_dark.png"' in page),
+        ("raw <img> src rewritten to the copied asset",
+         'src="assets/mark_on_light.png"' in page),
+        # The SPDX header survives as an HTML comment rather than being
+        # dropped or escaped: invisible to a reader, and the licence marker
+        # stays attached to the derived artefact as it is to the source.
+        ("SPDX header preserved as a comment",
+         "<!-- SPDX-FileCopyrightText" in page),
+        ("SPDX header not escaped into visible text",
+         "&lt;!-- SPDX" not in page),
+        ("BUCHAR keyword highlighted",
+         '<span class="k">let</span>' in page),
+        ("BUCHAR type highlighted distinctly from keywords",
+         '<span class="kt">quantity</span>' in page),
+        ("BUCHAR symbolic operator highlighted",
+         '<span class="nd">d</span>' in page),
+        ("trailing-dot float lexed as a float",
+         '<span class="mf">2.</span>' in page),
+        ("unlabelled fence left unhighlighted",
+         "<pre><code>" in page),
+        ("indented code block preserved verbatim",
+         "dR/du_j" in page and "<pre><code>" in page),
+        ("pipe table rendered and wrapped for narrow screens",
+         '<div class="table-wrap"><table>' in page),
+        ("inline code inside a table cell stayed code",
+         "<td><code>inline code</code>" in page),
+        ("nested list rendered",
+         page.count("<ul>") >= 2),
+        ("ordered list rendered", "<ol>" in page),
+        ("block quote rendered", "<blockquote>" in page),
+        ("thematic break rendered", "<hr>" in page or "<hr />" in page),
+        ("duplicate heading titles get numbered anchors",
+         'id="a-section-whose-title-repeats"' in page
+         and 'id="a-section-whose-title-repeats-1"' in page),
+        ("heading carries a self-link anchor",
+         'class="anchor" href="#tables"' in page),
+        ("same-page anchor link preserved",
+         'href="#tables"' in page),
+        ("cross-page link rewritten to .html",
+         'href="second.html"' in page),
+        ("cross-page anchor link rewritten and kept",
+         'href="second.html#a-section-in-the-second-fixture"' in page),
+        ("the second fixture links back",
+         'href="constructs.html"' in second),
+        ("per-page contents emitted for a long page",
+         'class="toc"' in page),
+        ("shell injection points present for DOCS/WEB-1",
+         "bucle:shell-head" in page and "bucle:shell-header" in page
+         and "bucle:shell-footer" in page),
+        ("every template placeholder filled",
+         "{{" not in page),
+        ("all.html carries every page", "constructs.html" in files["all.html"]
+         and "second.html" in files["all.html"]),
+        ("all.html namespaces ids per page so none collides",
+         files["all.html"].count('id="tables"') == 0
+         and 'id="constructs--tables"' in files["all.html"]),
+        ("all.html rewrites same-page links to the namespaced ids",
+         'href="#constructs--tables"' in files["all.html"]),
+    ]
+
+    failures = [name for name, ok in checks if not ok]
+    for name in failures:
+        print(f"SELF-TEST FAIL: {name}")
+    print(f"self-test: {len(checks)} assertions over "
+          f"{len(files)} rendered pages, "
+          f"{'all pass' if not failures else f'{len(failures)} FAILED'}")
+    return 1 if failures else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
+                        help="output directory (default: out/docs/html)")
+    parser.add_argument("--check", action="store_true",
+                        help="render to memory and write nothing")
+    parser.add_argument("--self-test", action="store_true",
+                        help="assert what the fixture corpus must produce")
+    parser.add_argument("--fixtures", action="store_true",
+                        help="render the feature-fixture corpus instead of "
+                             "the shipped set")
+    args = parser.parse_args()
+
+    if args.self_test:
+        return self_test()
+
+    if args.fixtures:
+        global BASE
+        BASE = FIXTURES
+        keys = fixture_keys()
+        try:
+            files = build(version_string(), keys)
+        except RenderError as error:
+            print(f"ERROR: {error}")
+            return 1
+        if args.check:
+            print(f"OK: {len(files)} fixture pages render, nothing written")
+            return 0
+        written = write(files, args.out)
+        print(f"OK: wrote {written} fixture files to "
+              f"{show(args.out)}")
+        return 0
+
+    absent = shipped_docs.missing()
+    if absent:
+        for path in absent:
+            print(f"ERROR: shipped set names '{path}', not in the tree")
+        return 1
+
+    # DG-HELP-1-F1: a reference that does not resolve fails the render, and
+    # the closure check is the one implementation of that question. Every kind
+    # blocks: an out-of-set link has no target in the image, so there is
+    # nothing for the renderer to rewrite it to.
+    findings = check_doc_closure.check()
+    if findings:
+        kinds: dict[str, int] = {}
+        for finding in findings:
+            kinds[finding.kind] = kinds.get(finding.kind, 0) + 1
+        print("ERROR: the shipped set has references that do not resolve, so "
+              "the render cannot rewrite them:")
+        for kind in sorted(kinds):
+            print(f"  {kind}: {kinds[kind]}")
+        print("\nRun tests/docs/check_doc_closure.py for the list. Repairing "
+              "them is BUCHAR/INSTALL-2 S1's: a link leaving the shipped set "
+              "is repaired in the canonical page, or its target joins the set.")
+        return 1
+
+    try:
+        files = build(version_string())
+    except RenderError as error:
+        print(f"ERROR: {error}")
+        return 1
+
+    if args.check:
+        total = sum(len(t) for t in files.values())
+        print(f"OK: {len(files)} pages render, {total:,} bytes, nothing written")
+        return 0
+
+    written = write(files, args.out)
+    print(f"OK: wrote {written} files to "
+          f"{show(args.out)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

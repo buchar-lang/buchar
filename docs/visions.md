@@ -797,19 +797,32 @@ reversing T4's static self-containment and reintroducing DLL search as a
 failure mode. Rejected: **one installer per language**, which answers a
 multi-language audience this release does not have.
 
-**Amended (2026-09-24): `bu_help.exe` joins it.** DG-INSTALL-1-I below chose to
-render the documentation at read time, which needs a viewer in the image. The
-amendment does not reopen the gate's reasoning, because none of it applies: the
-viewer carries no language surface, links no LLVM, and is a few megabytes
-rather than a second 89 MB compiler. What the gate rejected was shipping a
-*second CLI* whose commands the audience cannot use. `BUCLE/HELP-1` specifies
-the viewer and carries its own gates.
+**Amended (2026-09-24), withdrawn (2026-09-25): the resolution is
+`buchar.exe` alone, as first decided.** The amendment admitted `bu_help.exe`
+because DG-INSTALL-1-I had chosen to render the documentation at read time,
+which needed a viewer in the image. That gate is reversed below and the viewer
+does not exist, so the executable it added is withdrawn with it and the
+original one-executable resolution stands unqualified.
+
+The withdrawal is recorded rather than deleted because it is evidence about
+this gate, not only about the other one. The amendment argued that the viewer
+did not reopen the gate's reasoning - no language surface, no LLVM, a few
+megabytes - and that argument was sound as far as it went. What it did not
+weigh is that a second shipped executable is a second signed artefact, a second
+entry on every release checklist, and, because this one would have opened a
+listening socket, a second thing to explain to a reader's IT department. Those
+costs sit in `OTHER/SIGN-1` and in the viewer's own phase rather than here, so
+this gate saw only the half of the price that was cheap. A future amendment
+admitting a second executable should be read with that in mind.
 
 ### DG-INSTALL-1-B - installed layout
 
 Resolved (2026-09-24): **flat - everything in the executable's own directory.**
-`buchar.exe`, `bu_help.exe`, `lib/targets/`, `languages/buchar/stdlib/`,
-`docs/`, `examples/`, `editors/` and `licenses/` sit side by side.
+`buchar.exe`, `lib/targets/`, `languages/buchar/stdlib/`, `docs/`,
+`examples/`, `editors/` and `licenses/` sit side by side. The list named
+`bu_help.exe` until DG-INSTALL-1-I's reversal on 2026-09-25 withdrew it; the
+layout itself is unaffected, since `docs/` now holds rendered HTML rather than
+Markdown and resolves from the executable exactly as before.
 
 Rejected: **the concept document's `bin/` split**, which is the conventional
 shape and the one section 4.2 has described since before the toolchain moved.
@@ -966,31 +979,72 @@ Windows will do with it.
 
 ### DG-INSTALL-1-I - documentation format
 
-Resolved (2026-09-24): **the image ships the canonical Markdown, and
-`bu_help.exe` renders it to HTML on demand and serves it on loopback.**
+Resolved (2026-09-25, reversing the resolution of 2026-09-24): **the
+documentation is rendered to HTML at release and the image ships the rendered
+corpus.** The same render is what the published documentation site is built
+from. There is no viewer executable and nothing renders on the reader's
+machine.
 
-The gate as originally written offered three options and the maintainer
-rejected all three, for one reason each. Markdown read in VS Code's preview
-serves only a reader who has VS Code and knows where the preview is, and
-Markdown is not a format physicists exchange. HTML rendered at packaging time
-puts a second copy of every page in the image, with rewritten links, drifting
-from the canonical text - which is the specific thing the campaign's own
-constraint forbids, because a defect then has two homes and the packaged one is
-the one the reader sees. A PDF handbook needs pandoc and a TeX engine on the
-packaging machine and paginates a 3,543-line guide with code blocks badly.
+**What the gate first decided, and why it is reversed.** On 2026-09-24 this
+gate chose to render at *read* time, in a `bu_help.exe` that would serve the
+installed Markdown to a browser over loopback. That resolution rested on one
+claim: that HTML rendered at packaging time "puts a second copy of every page
+in the image, with rewritten links, drifting from the canonical text", so that
+a defect would have two homes and the packaged one would be the one the reader
+sees. Three things retire the claim.
 
-Rendering at *read* time is a fourth option none of the three anticipated, and
-it is worth stating why it is not merely a variation on the second. The
-objection to packaging-time HTML is about *copies*, not about HTML. Moving the
-render from the packaging machine to the reader's machine removes the copy
-entirely: the image carries the same bytes the repository authors, nothing
-rewrites a link, and the rendered page exists only for as long as it is being
-read. The constraint is satisfied rather than traded against.
+**The corpus is already derived, so the drift objection was answered before it
+was raised.** `docs/languages/buchar/overview/buchar_ai_guide.md` opens with
+`<!-- Generated file. Do not edit directly. -->`. It is generated by
+`tests/docs/render_snippet_docs.py` from an authoring master and live harness
+cases, `validate_agent_docs.py` fails on stale output, and it is roughly half
+the shipped set by line count. "The image ships the canonical Markdown" was
+therefore not true of the largest page in it. Canonical input, derived output
+and a staleness gate is this repository's central pattern - `bucle gen`,
+`bucle submit`, `generated_files.json`, the idempotence checks - and HTML is
+one more derived stage of it, governed by the discipline that already exists:
+never edit the derived copy, and fail when it is stale. A render performed at
+release, from Markdown that is already final, cannot be stale at all.
 
-Its cost is a renderer this project owns and a second binary to ship, audit and
-sign. Both are real and both are stated where they are paid: `BUCLE/HELP-1`'s
-DG-HELP-1-A decides whether the renderer is written here or vendored, and
-`OTHER/SIGN-1`'s DG-SIGN-1-C covers the second artefact.
+**A published documentation site was not on the table and changes the
+economics.** The original gate weighed a renderer as a cost of the installer
+decision. A site needs Markdown-to-HTML regardless, so that cost is paid
+whatever the installer does, and shipping the same output in the image is then
+close to free. The site also supplies the one thing no local viewer could: a
+physicist who has not installed anything can find the documentation at all.
+Discovery outranks every convenience the viewer was going to provide, because
+search inside documentation only serves readers already converted.
+
+**The read-time design carried costs this gate could not see from here.** They
+are a second executable to build, audit, sign and place on every release
+checklist; a listening socket in a scientific toolchain, which is a question a
+reader's IT department may ask and which works against the SmartScreen
+reputation `DG-INSTALL-1-G` needs a first release to accumulate; and a Markdown
+parser owned by this project, whose own phase recorded that "a renderer is a
+parser, and parsers are where subtle defects live". Each was written down where
+it was paid rather than here, so the gate compared a whole cost against a
+distributed one.
+
+**What survives the reversal is the rule, not the mechanism.** Rendering at
+release is legitimate because the output is *derived and regenerated*, not
+because HTML is acceptable after all. Three conditions carry the original
+objection's whole force and are constraints on `BUCLE/HELP-1`: the HTML is
+generated into `out/` and never committed; a defect in a shipped page is fixed
+in the Markdown and never in the HTML; and the installed corpus and the
+published site are one output of one run, because two build paths over one
+source restore the drift by another route.
+
+Rejected: **the read-time viewer**, for the three costs above. Rejected:
+**Markdown read in VS Code's preview**, which serves only a reader who has VS
+Code and knows where the preview is, and Markdown is not a format physicists
+exchange. Rejected: **a PDF handbook**, which needs a document toolchain on the
+packaging machine and paginates a guide of this length, with code blocks,
+badly.
+
+What this gate does not decide is where the renderer comes from, what the image
+carries beside the HTML, or how the corpus is searched. `BUCLE/HELP-1` carries
+those as DG-HELP-1-A, -D, -F, -G and -I; its -B, -C and -E are withdrawn with
+the viewer. Publishing is a phase of its own, `DOCS/WEB-1`.
 
 ### DG-INSTALL-1-J - how VS Code support reaches the user
 
@@ -1017,6 +1071,140 @@ this one, not an alternative to it.
 This gate decides only how the package reaches a user. What it *does* once it
 is there - tasks, a run command, the problem matcher that puts a compiler
 diagnostic on its own line - is `MSVSC/TASKS-1`'s subject and is gated there.
+
+### DG-HELP-1-F - what a broken documentation link does
+
+Resolved (2026-09-25): **the render fails, naming the page and the missing
+target**, and the same check runs over the staged image in
+`BUCHAR/INSTALL-2` S3.
+
+This is resolved by consequence rather than by preference, and it is recorded
+because the consequence is easy to miss. The gate was written for a viewer that
+served pages on demand, where the choice was what a *reader* sees when a link
+does not resolve - a diagnostic page naming the target, or a plain 404.
+DG-INSTALL-1-I's reversal removed the reader-facing moment entirely: nothing
+resolves a link at read time any more, because the links were resolved once, at
+release, by the renderer. Before publication is therefore not the best place to
+catch a dangling link, it is the only place.
+
+Rejected: **rewriting a dangling link to plain text with a warning**, the one
+alternative that survives the reversal. It ships the defect with a cosmetic
+repair and publishes it to the site as well, and a warning in a release log is
+a warning nobody reads twice.
+
+The check is owed to the install campaign independently - `BUCHAR/INSTALL-2` S3
+has always carried a documentation link-closure obligation - so this resolution
+costs nothing that was not already promised. It is implemented once, in
+`BUCLE/HELP-1` H1b, and S3 runs it against the staged image rather than writing
+a second one.
+
+### DG-HELP-1-A, -D, -G, -I, -J, -K - the documentation renderer
+
+Resolved (2026-09-25), all six on the maintainer's selection of the
+recommended option. They are recorded together because one fact decides four of
+them: **nothing this phase produces is shipped.** The renderer runs once, on
+the packaging machine, and the image receives its output. So the costs that
+normally decide a vendoring question - a `NOTICE` entry, a licence-group
+membership, a header classification, a signed artefact, a size budget - are not
+on either side of any of these scales.
+
+**-A: one pinned CommonMark package on the packaging machine.** Correct
+CommonMark from the first day, including the constructs nobody anticipated -
+and H1c then demonstrated that the anticipation problem was real, not
+hypothetical. Rejected: **a stdlib-only renderer for the enumerated subset**,
+which is several hundred lines of parser written to avoid a dependency that
+reaches no user, and which carries the defect class the phase's own risk
+section names. Rejected: **an unshipped C++ renderer**, which adds no
+packaging-machine dependency but inverts the documentation workflow -
+`render_snippet_docs.py` runs standalone today, and a C++ tool would make
+generating a page require building the compiler tree first.
+
+The cost is stated where it is paid: `tests/docs/` was stdlib-only across every
+import before this, so the release recipe now has a prerequisite it did not
+have, and it must pin rather than float.
+
+**-D: one all-in-one page, so the browser's own find searches the corpus.**
+Free from a pass that already holds every page in memory, offline, no index to
+keep current, no script. Rejected: **a generated index with client-side
+search**, which is what a site reader expects but puts JavaScript in the image;
+it costs less on the site than in the image, so `DOCS/WEB-1` DG-WEB-1-E may
+still take it for the site alone. Rejected: **none**, against a guide of 3,746
+lines.
+
+**-G: amended (2026-09-25) to G3 - the image carries HTML, the canonical
+Markdown, and a generated single-file bundle for an AI agent.** G1, HTML only,
+was resolved earlier the same day and was wrong, for a reason the gate did not
+have in front of it.
+
+**The audience for the Markdown is not a human reader.** BUCHAR resembles
+Python deliberately, and the value of that resemblance is that a coding agent
+already holds an enormous corpus of working Python: the delta between the two
+languages is small enough that the knowledge transfers. Realising it needs the
+documentation in the form an agent reads best, placed where the agent looks -
+copied into the user's own project and referenced from their `AGENTS.md`. HTML
+in an installation directory cannot do that job at all.
+
+**G1's reasoning survives the amendment, because what ships is the source.**
+The objection to two copies was always about a *derived* copy competing with
+canonical, where the reader sees the derived one. The Markdown in the image is
+the canonical text, copied verbatim; the HTML and the bundle are derived from
+it in the same run. There is one authority and two products of it, which is the
+arrangement DG-INSTALL-1-I chose rather than a retreat from it - and
+`check_rendered_image.py` asserts byte-identity with the repository source, so
+the property is proven rather than promised.
+
+**The bundle is a single file because the use is a drop-in**, not a reading
+tree: one file copied into a project, referenced once. It leads with the
+Python comparison, because that is what carries an agent's existing knowledge
+across, and puts `current_limits.md` immediately after the guide, because a
+model fluent in Python will otherwise invent constructs confidently and that
+page is the list of what does not exist. `AGENTS.md` ships as the canonical
+drop-in with `CLAUDE.md` as its mirror - the pattern this repository already
+uses for its own policy, and the one that does not hand a user of another
+agent a Claude-specific filename.
+
+Rejected: **an AI-curated Markdown subset**, which reopens the which-pages
+argument at every addition and leaves an agent asked about sparse solvers with
+nothing to read. Rejected: **Markdown with no bundle**, which leaves the user
+to assemble the drop-in themselves, and most will not. The whole corpus is
+331 KB against 2.1 MB of HTML, so the cost of shipping all of it is 16%.
+
+**-I: a BUCHAR lexer for the highlighter that accompanies -A's package.**
+Plain styled HTML with no script in the image, and the keyword set has a
+canonical home in the grammar to be derived from rather than a list maintained
+by hand. Rejected: **no highlighting**, which costs nothing and reads
+noticeably flatter on a corpus where 367 of 404 fenced blocks are BUCHAR.
+Rejected: **a client-side highlighter**, which puts a script in the image and
+guesses at a language it has no grammar for.
+
+**-J: the shipped set becomes a Python module.** `tests/docs/shipped_docs.py`
+holds DG-INSTALL-1-H's decision as data with the reason each entry is in it.
+The three Python consumers import it directly, as `sync_log_metadata.py`
+already imports from `generate_phase_index.py`; `BUCHAR/INSTALL-2` S2 invokes
+it rather than keeping a fifth copy. Rejected: **a tracked JSON file**, which
+CMake could also parse - genuinely one copy rather than nearly one - but gives
+the reason an entry exists nowhere natural to live. Rejected: **leaving it
+prose**, which is four hand-maintained copies whose disagreement is silent.
+
+**-K: complete standalone documents, plus a documented injection point.** One
+renderer and one output; the installed corpus is directly usable, and
+`DOCS/WEB-1` applies the site's shell at publish rather than at render, so *one
+generator, two destinations* holds without either destination being
+second-class. Rejected: **content fragments plus a template assembled per
+destination**, which is the cleanest separation and gives the two destinations
+two assembly steps - the drift the reversal removed, one level further in.
+Rejected: **standalone documents only**, which gives up the shell, navigation
+and identity that are three of `DOCS/WEB-1`'s five jobs.
+
+**What H1c then established, and why it matters to -A.** The construct
+inventory found the shipped set using two constructs the phase specification's
+own list did not mention: fifteen four-space indented code blocks, used for
+displayed formulae, and nine thematic breaks. Neither is exotic and a
+CommonMark parser handles both without configuration - which is the point. The
+specification's list was written by reading the corpus attentively, and it was
+still incomplete. That is the argument for -A stated as a measurement rather
+than as a prediction, and it is why the inventory was made a prerequisite of
+the gate rather than a consequence of it.
 
 ### DG-TASKS-1-A through DG-TASKS-1-D - editor task scope and implementation
 

@@ -821,8 +821,7 @@ file a run reads.
 
 The four PDE examples ship a `configs/` directory of such files and a tracked
 `results/` beside it, so what each parameter choice actually does is there to
-read without building anything. `tests/examples/check_examples.py` runs the
-built executable once per config as
+read without building anything. Each example is run once per config, as
 `main.exe configs/<name>.txt results/<name>.solution.txt`, from the example's own
 directory. The second argument is a file the program fills with one row per grid
 point; since a BUCHAR text file carries numbers only, the columns are named on

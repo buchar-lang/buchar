@@ -136,5 +136,3 @@ allocation-fault sweep. Without the file a case runs with no arguments.
 ## Related commands
 
 - [`compile.md`](compile.md) - emit BIR, LLVM, object, or executable artifacts.
-- [`pascalli.md`](pascalli.md) - PASCALLI cut CLI.
-- [`bubas.md`](bubas.md) - BUBAS cut CLI.

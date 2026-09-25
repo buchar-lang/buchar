@@ -206,5 +206,3 @@ bucle compile --language pascalli --mode dynamic \
   emitting a compile artifact
 * [`lex.md`](./lex.md) - inspect tokenization
 * [`parse.md`](./parse.md) - inspect AST construction without full code generation
-* [`gen.md`](./gen.md) - generate AST, semantic, lexer, and parser artifacts
-* [`submit.md`](./submit.md) - promote generated frontend outputs into stable language trees

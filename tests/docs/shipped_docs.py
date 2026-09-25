@@ -1,0 +1,216 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""The shipped documentation set, as data (BUCLE/HELP-1 H1a, DG-HELP-1-J).
+
+DG-INSTALL-1-H fixes which documentation a release carries. That decision lived
+only as a prose table in `docs/references/phases/buchar-install.md`, and four
+things need to read it: the link-closure check, the construct scanner, the HTML
+renderer, and BUCHAR/INSTALL-2 S2's `docs` install rules. Four consumers
+reading a prose table means four hand-maintained copies, and their disagreement
+is silent - a page added to the table and not to an install rule ships as a
+broken link rather than as an error.
+
+J1 resolved that to this module. The three Python consumers import it; S2
+invokes `--list` rather than keeping a fifth copy.
+
+**This module is not the authority on what ships - DG-INSTALL-1-H is.** It is
+the machine-readable statement of that gate's decision, and `REASON` records
+why each entry is in the set so that a future edit has to disagree with a
+stated reason rather than with a bare path. Changing the set means changing the
+gate first.
+
+Run:
+
+    python tests/docs/shipped_docs.py --list           # rendered pages
+    python tests/docs/shipped_docs.py --list --what all
+"""
+
+from pathlib import Path
+import argparse
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+# --- The rendered documentation set -----------------------------------------
+#
+# Every page here is Markdown in the repository and HTML in the image
+# (DG-HELP-1-G1: the image carries the rendered form only). Order is the order
+# a reader meets them, which is also the order the generated index uses.
+
+RENDERED_PAGES = (
+    "docs/languages/buchar/user/getting_started.md",
+    "docs/languages/buchar/user/coming_from_python_matlab_fortran.md",
+    "docs/languages/buchar/user/symbolic_workflows.md",
+    "docs/languages/buchar/user/performance.md",
+    "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
+    "docs/languages/buchar/user/current_limits.md",
+    "docs/languages/buchar/overview/buchar_ai_guide.md",
+    "docs/languages/buchar/reference/units_and_dimensions.md",
+    "docs/languages/buchar/reference/builtins.md",
+    "docs/languages/buchar/reference/linear_algebra.md",
+    "docs/languages/buchar/reference/finite_differences.md",
+    "docs/languages/buchar/buchar_style_contract.md",
+    "docs/cli/buchar.md",
+    "docs/cli/licence.md",
+    "docs/legal/compiler-output.md",
+    "docs/howto/enable_external_direct_solvers.md",
+)
+
+REASON = {
+    "docs/languages/buchar/user/getting_started.md":
+        "the first page a physicist opens, and a Start-menu target",
+    "docs/languages/buchar/user/coming_from_python_matlab_fortran.md":
+        "the audience arrives from one of those three",
+    "docs/languages/buchar/user/symbolic_workflows.md":
+        "the symbolic surface is the language's distinguishing feature",
+    "docs/languages/buchar/user/performance.md":
+        "a physicist's first question after correctness",
+    "docs/languages/buchar/user/diagnostics_and_pitfalls.md":
+        "what to do when the compiler refuses a program",
+    "docs/languages/buchar/user/current_limits.md":
+        "what the release does not do; every site claim is checked against it",
+    "docs/languages/buchar/overview/buchar_ai_guide.md":
+        "the language guide; generated, and half the corpus by line count",
+    "docs/languages/buchar/reference/units_and_dimensions.md":
+        "reference for the type system a physicist came for",
+    "docs/languages/buchar/reference/builtins.md":
+        "reference for the callable surface",
+    "docs/languages/buchar/reference/linear_algebra.md":
+        "reference for the solver surface",
+    "docs/languages/buchar/reference/finite_differences.md":
+        "reference for the PDE surface",
+    "docs/languages/buchar/buchar_style_contract.md":
+        "how to write BUCHAR that reads like BUCHAR",
+    "docs/cli/buchar.md":
+        "the shipped CLI's own reference; it documents all six commands, "
+        "which is why the bucle-flavoured deep pages do not ship",
+    "docs/cli/licence.md":
+        "the command that answers the licence position",
+    "docs/legal/compiler-output.md":
+        "DG-LICENCE-F's reasoning behind the compiled-program notice",
+    "docs/howto/enable_external_direct_solvers.md":
+        "DG-INSTALL-1-E's E1: a how-to nobody can read is not a route. Its "
+        "Part 3, the pack build, was split out - a physicist installing a "
+        "compiler does not build LLVM to get a sparse solver",
+}
+
+
+# --- The examples reading copy ----------------------------------------------
+#
+# Examples ship as BUCHAR source, not as rendered pages: they are copied into a
+# working directory and compiled. `examples/buchar/README.md` is deliberately
+# NOT in the set - DG-INSTALL-1-H excludes it because it describes the
+# PASCALLI, BUBAS and test trees the image does not carry - so a link to it
+# from a shipped page is an out-of-set link the closure check must report.
+
+EXAMPLE_ROOT = "examples/buchar"
+
+EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
+
+NOT_SHIPPED = (
+    "examples/buchar/README.md",
+)
+
+
+# --- Licences ---------------------------------------------------------------
+#
+# The eleven licence and notice files are staged by `bucle_licence_set` in
+# CMakeLists.txt and verified by tests/runtime/check_license_notices.py. That
+# list is deliberately NOT restated here: CMake is its authority, it is already
+# checked, and a second copy in this module would be the exact defect
+# DG-HELP-1-J exists to remove. They are plain text in the `licenses`
+# component and are never rendered.
+
+
+def repo_root() -> Path:
+    """The repository root, resolved from this file's location."""
+    return ROOT
+
+
+def rendered_pages() -> list[Path]:
+    """Absolute paths of the pages the renderer turns into HTML."""
+    return [ROOT / p for p in RENDERED_PAGES]
+
+
+def rendered_page_keys() -> list[str]:
+    """Repository-relative POSIX paths of the rendered pages."""
+    return list(RENDERED_PAGES)
+
+
+def is_shipped_page(path: Path) -> bool:
+    """True when `path` is one of the rendered pages."""
+    try:
+        key = path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return False
+    return key in set(RENDERED_PAGES)
+
+
+def example_sources() -> list[Path]:
+    """Absolute paths of the BUCHAR sources shipped as the reading copy."""
+    root = ROOT / EXAMPLE_ROOT
+    found: list[Path] = []
+    for bundle in EXAMPLE_BUNDLES:
+        found.extend(sorted((root / bundle).rglob("*.bu")))
+    return found
+
+
+def missing() -> list[str]:
+    """Set members that are not present in the tree.
+
+    A page named by the gate and absent from the tree is a defect in one of the
+    two, and every consumer wants to know before it starts work rather than
+    part-way through it.
+    """
+    absent = [p for p in RENDERED_PAGES if not (ROOT / p).is_file()]
+    for bundle in EXAMPLE_BUNDLES:
+        if not (ROOT / EXAMPLE_ROOT / bundle).is_dir():
+            absent.append(f"{EXAMPLE_ROOT}/{bundle}")
+    return absent
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--list", action="store_true",
+                        help="print the set, one path per line")
+    parser.add_argument("--what", choices=("pages", "examples", "all"),
+                        default="pages",
+                        help="which part of the set to print (default: pages)")
+    parser.add_argument("--reasons", action="store_true",
+                        help="print each page with why it is in the set")
+    args = parser.parse_args()
+
+    absent = missing()
+    if absent:
+        for path in absent:
+            print(f"ERROR: shipped set names '{path}', which is not in the tree")
+        return 1
+
+    if args.reasons:
+        for key in RENDERED_PAGES:
+            print(f"{key}\n    {REASON[key]}")
+        return 0
+
+    if args.list:
+        if args.what in ("pages", "all"):
+            for key in RENDERED_PAGES:
+                print(key)
+        if args.what in ("examples", "all"):
+            for path in example_sources():
+                print(path.relative_to(ROOT).as_posix())
+        return 0
+
+    pages = len(RENDERED_PAGES)
+    lines = sum(len((ROOT / p).read_text(encoding="utf-8").splitlines())
+                for p in RENDERED_PAGES)
+    print(f"{pages} rendered pages, {lines} lines")
+    print(f"{len(example_sources())} example sources "
+          f"in {len(EXAMPLE_BUNDLES)} bundles")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

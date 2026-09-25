@@ -34,10 +34,10 @@ when time is dominated by a large solver kernel or file I/O.
 ## CPU selection
 
 The normal executable baseline is portable across supported x86-64 machines.
-The shared CLI option `bucle compile --language buchar --cpu native` may use
-instructions available on the build machine. Such an executable can be faster
-there and fail to run on an older or different CPU. The `buchar` cut CLI does
-not expose this switch.
+A `--cpu native` option exists on the shared CLI this project is built with.
+It targets instructions available on the build machine, which can be faster
+there and fail to run on an older or different CPU. The `buchar` command does
+not expose that switch, so its executables keep the portable baseline.
 
 ## Allocation and data layout
 
