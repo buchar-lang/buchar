@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1124_module_record_socket_return\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-31: a socket handle crosses a module boundary inside a record and
+# bare, and the heap stays balanced across many rounds.
+#
+# Before this phase the record was accepted and then miscompiled: `h.sock.port`
+# emitted `BIR->LLVM: missing SSA value` and printed a garbage pointer, and the
+# handle leaked one box per crossing. Twenty rounds rather than one, for
+# t1112's reason - a leak of either the box or the descriptor is invisible in a
+# single pass, and `expect_heap_balance` is what turns it into an assertion.
+#
+# Port 0 asks the platform for an ephemeral port, so the number is not
+# repeatable and only `> 0` is asserted. That is the same contract t1111 and
+# t1112 hold, and it needs no peer: `listen` alone reaches the whole of what
+# this case is about.
+
+import srv;
+
+var h: Server = start(4);
+print(h.sock.port > 0);
+print(h.sock.status == net_ok);
+print(h.rounds);
+
+# The record's handle read through the module's own function, which takes it
+# BARE - the parameter shape that was refused before this phase.
+print(port_of(h.sock) > 0);
+
+# A bare handle RETURNED across the boundary.
+var d: listener = dial();
+print(d.port > 0);
+print(d.status == net_ok);
+
+# Built by the importer from the module's type, so both sides construct it.
+var mine: Server = Server(sock = listen(0, 2), rounds = 1);
+print(mine.sock.port > 0);
+print(mine.rounds);
+
+var n: int = 0;
+while n < 20:
+    var each: Server = start(2);
+    var bare: listener = dial();
+    n = n + 1;
+::
+print(n);

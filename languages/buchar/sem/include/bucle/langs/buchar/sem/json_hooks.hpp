@@ -444,6 +444,16 @@ const ::bucle::sem::Type* buchar_ensure_resource_type(
 const ::bucle::sem::Type* buchar_ensure_io_status_type(
     ::bucle::sem::Context& sem);
 
+// BUCHAR/5-31: the interned type for `name` when `name` is one of the types
+// BUCHAR predeclares - the nine resource handles and the four closed
+// vocabularies - and nullptr otherwise. The nullptr answer is the point: it
+// lets a caller resolving an arbitrary type annotation ask "does BUCHAR
+// predeclare this?" without first knowing the thirteen names.
+// ModuleResolutionPass asks, because the importing Context owns its own Type
+// instances and has no scope in which any of these names is declared.
+const ::bucle::sem::Type* buchar_lookup_predeclared_type(
+    ::bucle::sem::Context& sem, const std::string& name);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

@@ -5514,6 +5514,57 @@ static const ::bucle::sem::Type* buchar_ensure_direct_provider_policy_type(
       sem, "direct_provider_policy", names);
 }
 
+// BUCHAR/5-31 - the one list of type names BUCHAR PREDECLARES, and the only
+// place the union of them is written down.
+//
+// Each surface above declares its own names as TypeName symbols in the program
+// root scope and interns their types by name, because DG-1-18-A put the names
+// in the language rather than in core's builtin table. That works in file, and
+// it is precisely what fails across an `import`: ModuleResolutionPass
+// materialises an imported module's annotations in the IMPORTING Context, which
+// has no root scope of its own to look a name up in and has interned none of
+// these types yet. A name it cannot place does not fail - it becomes an
+// `error`-typed record field, and the record then crosses with its field's type
+// gone.
+//
+// These names are the silent class, and nothing else is. A field naming
+// anything else this pass cannot materialise (`quantity`, a static array with a
+// named extent, a forward reference) is caught downstream, because the name is
+// undeclared in the importing program too and the dimension registry says so.
+// These nine handles and four vocabularies ARE declared there, so every
+// downstream check passes and only the descriptor is missing.
+//
+// HAND-SYNC OBLIGATION. A new predeclared type must be added here as well as to
+// its own surface. Omitting it compiles, links, and passes every in-file test:
+// it fails only when a record carrying such a field crosses a module boundary.
+// The tables are referenced rather than copied so that no half of the list can
+// drift; the loose names have no table of their own because their surfaces
+// declare them as literals.
+const ::bucle::sem::Type* buchar_lookup_predeclared_type(
+    ::bucle::sem::Context& sem, const std::string& name) {
+  for (std::size_t i = 0; i < kBucharStreamTypeCount; ++i)      // BUCHAR/1-18C
+    if (name == kBucharStreamTypeNames[i])
+      return buchar_ensure_resource_type(sem, name);
+  for (std::size_t i = 0; i < kBucharTextTypeCount; ++i)        // BUCHAR/1-18D
+    if (name == kBucharTextTypeNames[i])
+      return buchar_ensure_resource_type(sem, name);
+  for (std::size_t i = 0; i < kBucharNetTypeCount; ++i)         // BUCHAR/1-39
+    if (name == kBucharNetTypeNames[i])
+      return buchar_ensure_resource_type(sem, name);
+  if (name == "file")                                           // BUCHAR/1-18A
+    return buchar_ensure_resource_type(sem, name);
+  if (name == "direct_analysis" || name == "direct_factor")     // BUCHAR/7-2C
+    return buchar_ensure_resource_type(sem, name);
+
+  if (name == "io_status") return buchar_ensure_io_status_type(sem);
+  if (name == "net_status") return buchar_ensure_net_status_type(sem);
+  if (name == "direct_factor_class")
+    return buchar_ensure_direct_factor_class_type(sem);
+  if (name == "direct_provider_policy")
+    return buchar_ensure_direct_provider_policy_type(sem);
+  return nullptr;
+}
+
 void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s) {
   if (!s.currentNode) return;
 

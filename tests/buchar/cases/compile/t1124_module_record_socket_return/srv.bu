@@ -1,0 +1,35 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1124_module_record_socket_return\srv.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module srv;
+
+# BUCHAR/5-31: the shape BUCHAR/7-17 is blocked on - a library module that
+# holds a socket handle in a record and hands it back. `listener` is a
+# `TypeKind::Resource` exactly as `file` is, so nothing here is a second
+# mechanism; it is the same descriptor materialisation seen through the type
+# that actually blocked a phase.
+
+type Server = record:
+    sock: listener;
+    rounds: int = 0;
+::
+
+def start(backlog: int) -> Server:
+    return Server(sock = listen(0, backlog), rounds = 0);
+::
+
+# A BARE handle as a parameter and as a return. Both were refused before this
+# phase - correctly, since nothing could materialise the descriptor - and both
+# are the other half of what a served plot needs.
+def port_of(l: listener) -> int:
+    return l.port;
+::
+
+def dial() -> listener:
+    return listen(0, 1);
+::

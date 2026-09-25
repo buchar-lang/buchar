@@ -1,0 +1,35 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1123_module_record_resource_field\sink.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module sink;
+
+# BUCHAR/5-31: a record with an open handle in it, and a second one with a
+# status. Both field types are names BUCHAR PREDECLARES rather than names core
+# knows, which is the whole of what made this shape miscompile: the importing
+# context had interned neither, so each field materialised as `error`.
+
+type Sink = record:
+    handle: file;
+    written: int = 0;
+::
+
+type Outcome = record:
+    st: io_status;
+    tag: int = 0;
+::
+
+def make(path: string) -> Sink:
+    return Sink(handle = open(path, "write"), written = 0);
+::
+
+# The status crosses as a FIELD, which is the arm that used to compare as
+# 'error' against 'io_status' at the importer's use site.
+def probe(path: string) -> Outcome:
+    var f: file = open(path, "read");
+    return Outcome(st = f.status, tag = 3);
+::
