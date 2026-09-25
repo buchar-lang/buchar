@@ -1,0 +1,36 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1135_ref_rebind_and_let_write\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: the two decisions that stayed in BUCHAR when the store moved into
+# the core assignment engine, pinned so a later simplification cannot quietly
+# hand either of them to core.
+#
+# Which meaning an assignment to a `ref[T]` has is read off the RHS: `h = 10`
+# writes THROUGH the binding and `h = ref b` rebinds it. If a repair routed both
+# through the engine, the rebind would write 2 into `a` instead of repointing
+# `h`, and the second `print(a)` would report it.
+#
+# And a `let`-bound reference is still writable-through: its immutability
+# governs rebinding, not the referent. Core's own immutable-binding rejection
+# would refuse `r = r + "y"` as an assignment to an immutable binding, so this
+# line fails to COMPILE if that guard is ever reached.
+
+var a: int = 1;
+var b: int = 2;
+var h: ref[int] = ref a;
+h = 10;
+print(a);
+h = ref b;
+h = 20;
+print(a);
+print(b);
+
+var s: string = "x";
+let r: ref[string] = ref s;
+r = r + "y";
+print(s);

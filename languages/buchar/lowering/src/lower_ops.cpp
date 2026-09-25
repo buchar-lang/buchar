@@ -10122,15 +10122,28 @@ void impl_buchar_lower_identifier(
         const auto* sym = rit->second;
         ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
         if (slot == kNoValue) return;
-        ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
-        ValueId refAddr = C.B.load_ty(ptrTy, slot);   // the T* the ref holds
+        // 5-12B binds a `ref a: array[T, n]` parameter's slot directly to the
+        // caller's element-zero pointer, so for that one referent kind the slot
+        // already IS the address and the unwrap load must not happen — it read
+        // element zero as a pointer instead. buchar_record_slot_address states
+        // that exemption once; this is the second site that needs it, and the
+        // one BUCHAR/5-33 found: a whole-array write-through segfaulted here
+        // before it ever reached the store.
+        const ::bucle::sem::Type* referentTy = sym->declaredType->params[0];
+        const bool inlineArrayRef =
+            referentTy
+            && referentTy->kind == ::bucle::sem::TypeKind::StaticArray;
+        ValueId refAddr = buchar_record_slot_address(C, sym, slot);
         C.addr[&node] = refAddr;
         std::string role;
         node.getFieldStr(roleField, role);
         if (role != addrRole) {
-          ::bucle::bir::Type* referentBir =
-              sem_to_bir(C, sym->declaredType->params[0]);
-          C.val[&node] = C.B.load_ty(referentBir, refAddr);
+          // A static array's VALUE is its decayed base pointer — the same thing
+          // every non-reference static-array read publishes — so there is
+          // nothing to load through.
+          C.val[&node] = inlineArrayRef
+              ? refAddr
+              : C.B.load_ty(sem_to_bir(C, referentTy), refAddr);
         }
         return;
       }
@@ -13530,17 +13543,38 @@ void impl_buchar_lower_assign(
     }
 
     if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
-    ValueId rhsV = C.val.count(rhsNode) ? C.val.at(rhsNode) : kNoValue;
-    if (rhsV == kNoValue) return;
 
     if (rebind) {
+      ValueId rhsV = C.val.count(rhsNode) ? C.val.at(rhsNode) : kNoValue;
+      if (rhsV == kNoValue) return;
       C.B.store_ty(ptrTy, slot, rhsV);           // overwrite the held address
-    } else {
-      ValueId refAddr = C.B.load_ty(ptrTy, slot);
-      ::bucle::bir::Type* referentBir =
-          sem_to_bir(C, lhsSym->declaredType->params[0]);
-      C.B.store_ty(referentBir, refAddr, rhsV);  // write through to referent
+      return;
     }
+
+    // BUCHAR/5-33: a write-through (§1-1.5) is an ordinary assignment into the
+    // referent's storage, so it goes through the core assignment engine at the
+    // referent's address and the referent's type. It used to be a bare
+    // `store_ty` here, which took none of the ownership that engine applies:
+    // the overwritten value was never released and the new one was still a
+    // statement temporary, so the statement-boundary drain freed exactly what
+    // the caller now named. `t = t + "ab";` through a `ref string` handed the
+    // caller a string of the right LENGTH and someone else's BYTES.
+    //
+    // The bare store also skipped everything else an assignment means, so the
+    // defect was never confined to `string`: `z = 1.` through a `ref complex`
+    // wrote the real part and left the old imaginary one, a `ref string[15]`
+    // stored an ARC pointer into inline bytes, a record leaked its old ARC
+    // leaves, and a `ref array[T, n]` stored a pointer into element 0. One
+    // store, every kind, and the engine already had a correct arm for each.
+    //
+    // Which of the two meanings an assignment to a `ref[T]` has — rebind the
+    // binding or write through it — stays here, because it is BUCHAR's (§1-1.5)
+    // and is read off the RHS. So does the rule that a `let`-bound reference is
+    // still writable-through: its immutability governs rebinding, and core's
+    // own immutable-binding rejection would refuse it.
+    ValueId refAddr = buchar_record_slot_address(C, lhsSym, slot);
+    ::bucle::lower::ops::impl_assign_value_at(
+        C, rhsNode, refAddr, referentType, setFillRangeFn, collectionCloneFns);
     return;
   }
 

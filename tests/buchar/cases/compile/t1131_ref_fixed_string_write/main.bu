@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1131_ref_fixed_string_write\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: a fixed string is inline bytes, and assigning one runs through
+# the fixed-string initializer rather than through any store. The bare store
+# reached neither: it wrote an ARC string pointer into the first bytes of the
+# caller's buffer, which then printed as whatever those bytes decoded to. The
+# heap stays balanced in both directions here, so the printed text is the whole
+# of the assertion.
+
+def relabel(ref t: string[15]) -> void:
+    t = "clobbered";
+::
+
+var f: string[15] = "alice";
+relabel(ref f);
+print(f);

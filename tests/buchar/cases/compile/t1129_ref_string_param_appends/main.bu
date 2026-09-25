@@ -1,0 +1,28 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1129_ref_string_param_appends\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: the reproduction the phase was opened on. A write-through to a
+# `ref string` used to emit a bare store, which neither released the value it
+# overwrote nor took ownership of the new one - so the statement-boundary drain
+# freed exactly what the caller now named. The first append survived it and the
+# second read freed storage, which is why this appends twice.
+#
+# `expect_heap_balance` carries half the claim and the printed bytes carry the
+# other half: the LENGTH stayed right throughout the defect, so only the bytes
+# report the corruption. Measured before the fix at 726/5000 corrupt over this
+# exact shape, and 0/5000 after.
+
+def read_head(ref t: string) -> void:
+    t = t + "GET / HTTP/1.1";
+    t = t + " Host: x";
+::
+
+var s: string = "";
+read_head(ref s);
+print(s);
+print(s.len);

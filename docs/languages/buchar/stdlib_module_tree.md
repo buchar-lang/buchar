@@ -177,18 +177,20 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   holding a listener. A bare `var shared: file;` at module level is still
   refused with a located "cross-module storage is not yet supported"; the
   CALLER owns the handle and the module owns the logic.
-- **Never write to a `ref string` PARAMETER; build in a local and assign once.**
-  A `ref string` parameter the callee writes hands the caller a string whose
-  LENGTH is right and whose BYTES are someone else's, in roughly one call in
-  four; appending to one is correct the first time and corrupts it from the
-  second append onward. Measured at 579/5000 for two appends and 0/5000 for the
-  same work done in a local and assigned once, identically on the submitted and
-  generated trees. It is silent: the string parses, compares and prints, so a
-  request read this way becomes a method that is not `GET` intermittently.
-  `io.plot.serve` returns a record from its request reader for this reason
-  alone. A `ref` record's string field, a `ref list`, a `ref dynarray` and a
-  plain local are all unaffected - the defect is the bare `ref string`
-  parameter alone (BUCHAR/7-17).
+- **Writing through a `ref[T]` binding is now an ordinary assignment, and used
+  not to be.** Until BUCHAR/5-33 a write-through emitted a bare store, so it
+  took none of the ownership an assignment applies: the overwritten value was
+  never released and the new one was freed under the caller at the statement
+  boundary. `t = t + "ab";` through a `ref string` handed the caller a string
+  whose LENGTH was right and whose BYTES were someone else's, about one call in
+  four, silently - which is why `io.plot.serve` returns a record from its
+  request reader rather than filling a `ref string` out-parameter. That reader
+  is correct as written and needs no change, but the rule it was written around
+  is lifted: a `ref string` out-parameter is now a legitimate spelling. The
+  same store was every referent kind's, not only `string`, so a `ref complex`
+  kept its old imaginary part, a `ref string[15]` took an ARC pointer into
+  inline bytes, a `ref` record leaked its old ARC leaves, and a whole-array
+  assignment through a `ref array[T, n]` segfaulted (BUCHAR/5-33).
 - **An import is not transitive, and that reaches enumerators.** A caller handed
   an enum from a module it did not import holds a value whose cases it cannot
   name. A module passing one outward therefore owes its caller a predicate over

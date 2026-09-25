@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1130_ref_complex_widening\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: the bare store skipped complex widening as well as ownership, so
+# a real value assigned through a `ref complex` wrote the real component and
+# left the OLD imaginary one in place - `z = 1.` on `3+4i` answered `1+4i`.
+# There is no heap here at all - which is why this case carries no
+# `expect_heap_balance`, and why it exists: it is the one row of the survey
+# that reports as a wrong ANSWER rather than as a heap fault, and a
+# census-only corpus would not have caught it.
+
+def set_real(ref z: complex) -> void:
+    z = 1.;
+::
+
+var c: complex = complex(3., 4.);
+set_real(ref c);
+print(c);

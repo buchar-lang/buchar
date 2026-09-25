@@ -1300,6 +1300,42 @@ AST contract for a fact that only the VM uses.
 | DG-5-Q | Empty cleanup frames are no-ops, so shared block cleanup needs no language flag. A flag remains the fallback if another language later acquires different ARC block semantics. |
 | DG-5-AC | Uninitialised ARC strings are constructed as empty values at their declaration, matching other owning types. Null was rejected after measurement showed ordinary reads segfault. |
 
+### DG-5-33-A — where a reference write-through gets its assignment semantics
+
+**Resolved in BUCHAR/5-33, option B.**
+
+A write-through to a `ref[T]` binding used to emit a bare store into the
+referent. That took none of the ownership an assignment applies, so the
+overwritten value was never released and the new one was still a statement
+temporary the boundary drain then freed — the caller was left naming freed
+storage. It was the same single store for every referent kind, so it was never a
+`string` defect: a `ref complex` kept its old imaginary part, a `ref string[15]`
+took an ARC pointer into inline bytes, a `ref` record leaked its old ARC leaves,
+and a whole-array assignment through a `ref array[T, n]` segfaulted.
+
+Core's assignment engine already had a correct arm for each of those kinds. The
+question was how BUCHAR reaches it, and that is a layer-boundary choice rather
+than a repair.
+
+| Option | Decision |
+| --- | --- |
+| A — core unwraps a `Reference` LHS | Rejected. Six lines, but core would then encode two BUCHAR semantic choices: that an assignment to a `ref[T]` writes through rather than rebinds, and that a `let`-bound reference is writable-through. Another language could reasonably decide either the other way, and core's own immutable-binding rejection would have had to learn the second. |
+| **B — core exposes the store seam** | **Chosen.** `impl_lower_assign`'s tail is extracted into `impl_assign_value_at(C, rhsNode, addrV, storeSemTy, …)`; `impl_lower_assign` resolves its LHS and calls it, and BUCHAR calls the same helper with the referent's address and the referent's type. Core learns nothing about references. Both language decisions stay in `impl_buchar_lower_assign`, where the rebind test already lived. |
+| C — keep it entirely in BUCHAR | Rejected. The wrapper would restate the per-kind discipline, which is exactly the defect class BUCHAR/1-22 and BUCHAR/1-39 each found: a `TypeKind` added later silently misses the copy and the two sites then disagree. |
+
+**The seam is what the arms already were.** The extraction is a move rather than
+a rewrite because that tail already depended on nothing but the address, the
+store type, the RHS node and the two runtime-function-name parameters — the RHS
+value is read from `C.val[rhsNode]` and was never passed. A caller therefore
+lowers its RHS first and cannot hand the arms a value they disagree about.
+
+**What this does not settle.** A reference is still reached through
+`C.addr`/`C.slots` by the language, and 5-12B's static-array convention — the
+slot IS the caller's element-zero pointer for that one referent kind — is stated
+at each site that needs it rather than by a mechanism. 5-33 added the second
+such site. A `var h: ref[array[T, n]]` LOCAL does not follow that convention at
+all and is broken independently of this gate.
+
 ### Views — DG-5-R through DG-5-W
 
 A view descriptor contains data, shape, and stride. Generic addressing is Tier A;

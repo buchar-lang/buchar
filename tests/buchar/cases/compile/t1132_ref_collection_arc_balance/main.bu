@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1132_ref_collection_arc_balance\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: the ARC-pointer collections. Each of these has its own arm in the
+# core assignment engine - clone a borrowed source or move an owned rvalue,
+# release the old value, store - and the bare store took none of them, so the
+# overwritten collection leaked and the new one was freed under the caller.
+#
+# Two kinds in one case on purpose: the arms are keyed on a clone function the
+# language supplies per kind, so a repair that reached only the one the phase
+# was opened on would pass a `list` case and fail here. The reads after the
+# calls are what separate a premature free from a balanced census.
+
+def replace_list(ref t: list[int]) -> void:
+    t = list[int](7, 8);
+::
+
+def replace_set(ref t: set[int]) -> void:
+    t = set[int](7, 8);
+::
+
+var l: list[int] = list[int](1);
+var s: set[int] = set[int](1);
+replace_list(ref l);
+replace_set(ref s);
+print(l.len);
+print(l[0]);
+print(s.len);

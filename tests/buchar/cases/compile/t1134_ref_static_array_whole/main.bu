@@ -1,0 +1,39 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1134_ref_static_array_whole\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-33: this one SEGFAULTED before the fix, and for a second reason on
+# top of the bare store. 5-12B binds a `ref a: array[T, n]` parameter's slot
+# directly to the caller's element-zero pointer, so the slot already IS the
+# address - but the reference identifier path unwrapped every referent kind
+# alike and read element zero as a pointer. The whole-array assignment never
+# reached a store at all.
+#
+# `bump` is the other half: the element paths GEP from the slot and were always
+# correct, so the exemption had to be added without disturbing them. A repair
+# that unwrapped nothing at all would break this half instead.
+#
+# An `int` array allocates nothing, so there is no `expect_heap_balance` here;
+# the crash and the element values are the whole of the assertion.
+
+def fill(ref v: array[int, 3]) -> void:
+    var q: array[int, 3] = [7, 8, 9];
+    v = q;
+::
+
+def bump(ref v: array[int, 3]) -> void:
+    v[1] = 99;
+    print(v[0]);
+::
+
+var a: array[int, 3] = [1, 2, 3];
+fill(ref a);
+print(a[0]);
+print(a[1]);
+print(a[2]);
+bump(ref a);
+print(a[1]);

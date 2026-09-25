@@ -5743,122 +5743,39 @@ static void emit_collection_elem_mark(
   (void)C.B.call(*mwf, {coll, waddr}, voidTy);
 }
 
-void impl_lower_assign(LoweringContext& C,
-                       const ::bucle::ast::BaseASTNode& node,
-                       const std::string& lhsField,
-                       const std::string& rhsField,
-                       const std::string& setFillRangeFn,
-                       const std::vector<std::pair<std::string, std::string>>&
-                           collectionCloneFns) {
-  const auto* rhsNode = child_field(node, rhsField);
-  const auto* lhsNode = child_field(node, lhsField);
-  if (!lhsNode || !rhsNode) return;
-
-  // Reject assignment to immutable (let-bound) symbols before any BIR is emitted.
-  // Exception: Pascal-style function-return assignment (FuncName := expr) is legal
-  // from within the function body even though the Function symbol itself is immutable.
-  const auto* lhsSym = resolved_symbol(C, lhsNode);
-  if (lhsSym && !lhsSym->isMutable &&
-      lhsSym->kind != ::bucle::sem::SymbolKind::Function) {
-    const std::string msg = "error: assignment to immutable binding '" + lhsSym->name + "'";
-    if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
-      const auto& loc = lhsNode->getToken().loc;
-      C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
-                   + ":" + std::to_string(loc.column) + ": " + msg;
-    } else {
-      C.lowerError = msg;
-    }
-    return;
-  }
-
-  // Reject field-write to an immutable (let-bound) object: `let p.field = v` is illegal.
-  // When the direct LHS has no symbol (e.g. it is a member expression), walk up to the
-  // OBJECT child and check immutability there.
-  if (!lhsSym) {
-    const ::bucle::ast::BaseASTNode* objNode = nullptr;
-    (void)lhsNode->getField("OBJECT", objNode);
-    if (objNode) {
-      const auto* objSym = resolved_symbol(C, objNode);
-      if (objSym && !objSym->isMutable &&
-          objSym->kind != ::bucle::sem::SymbolKind::Function) {
-        const std::string msg = "error: assignment to field of immutable binding '"
-                              + objSym->name + "'";
-        if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
-          const auto& loc = lhsNode->getToken().loc;
-          C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
-                       + ":" + std::to_string(loc.column) + ": " + msg;
-        } else {
-          C.lowerError = msg;
-        }
-        return;
-      }
-    }
-  }
-
-  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
-  const bool isProcVarLhs =
-      (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&
-       lhsSym->declaredType &&
-       (lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
-        lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));
-
-  if (isProcVarLhs) {
-    // RHS is one of:
-    // (a) Named Function sym — zero-arg-call idiom would be wrong; emit FnAddr.
-    // (b) Named Procedure sym — evaluate normally; impl_load_symbol_value emits FnAddr.
-    // (c) Variable/Parameter with Function/Procedure type (proc-var copy: p := f) —
-    //     Change 2: load the pointer directly, bypassing lowerExprCallback so that
-    //     Change 1 in impl_load_symbol_value does not fire and call through f.
-    const auto* rhsSym = resolved_symbol(C, rhsNode);
-    if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
-      auto fnIt = C.symToFn.find(rhsSym);
-      if (fnIt != C.symToFn.end()) {
-        Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
-        C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
-      } else {
-        // BUCLE/CALLBIND-1: the proc-var would have kept whatever it held.
-        set_lower_error(C, rhsNode,
-            "internal: no BIR function was declared for subprogram '"
-            + rhsSym->name + "' before its address was assigned");
-        return;
-      }
-    } else if (rhsSym &&
-               (rhsSym->kind == ::bucle::sem::SymbolKind::Variable ||
-                rhsSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
-               rhsSym->declaredType &&
-               (rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
-                rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure)) {
-      ensure_slot(C, rhsSym);
-      ValueId slot = slot_for(C, rhsSym);
-      if (slot != kNoValue) {
-        Type* fnPtrTy = bir_type(C, rhsSym->declaredType);
-        C.val[rhsNode] = C.B.load_ty(fnPtrTy, slot);
-      }
-    } else {
-      if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
-    }
-  } else {
-    if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
-  }
-
-  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
-
-  ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
-  if (addrV == kNoValue) {
-    if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function) {
-      // Pascal function-return assignment: FuncName := expr writes to the
-      // function's result slot, allocated at function entry as C.resultSlot.
-      addrV = C.resultSlot;
-    } else {
-      ensure_slot(C, lhsSym);
-      addrV = slot_for(C, lhsSym);
-    }
-  }
-  if (addrV == kNoValue) return;
-
-  const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
-  if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
-    storeSemTy = C.resultType;
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_assign_value_at
+// Assign the value `rhsNode` lowered to, into existing storage at `addrV` whose
+// declared type is `storeSemTy`, with full assignment value semantics: the
+// fixed-string initializer, the literal-owned aggregate arms, the ARC
+// retain-new/release-old (or clone-or-move/release-old) discipline for every
+// ARC-pointer kind, the inline-aggregate bulk copy with the destination's old
+// leaves destroyed first, the bitset word copy, and complex widening.
+//
+// BUCHAR/5-33: split out of impl_lower_assign, which now supplies the address
+// and the type from its LHS and calls this. The split exists because a second
+// caller has to reach the same engine with an address and a type it computes
+// itself: BUCHAR lowers a write-through to a `ref[T]` binding at the referent's
+// address and the referent's type, and had been emitting a bare store there —
+// so it took none of the ownership above. That leaked the overwritten value and
+// freed the new one under the target at the statement boundary, and it also
+// skipped fixed-string initialization, complex widening and the aggregate copy.
+// Whether a `ref[T]` assignment writes through or rebinds is the language's
+// decision and stays there; what a store of type T at an address means is this.
+//
+// The parameters are exactly what the arms below consume, which is why the split
+// is a move rather than a rewrite: the RHS value is read from C.val[rhsNode] and
+// never passed, so a caller lowers the RHS before calling and cannot hand this a
+// value the arms disagree about.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_assign_value_at(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode* rhsNode,
+                          ValueId addrV,
+                          const ::bucle::sem::Type* storeSemTy,
+                          const std::string& setFillRangeFn,
+                          const std::vector<std::pair<std::string, std::string>>&
+                              collectionCloneFns) {
+  if (!rhsNode || addrV == kNoValue) return;
   if (impl_initialize_fixed_string(C, addrV, storeSemTy, rhsNode))
     return;
 
@@ -6063,12 +5980,12 @@ void impl_lower_assign(LoweringContext& C,
   // have failed for SetLiteralASTNode), detect the literal by field presence and
   // lower it inline using the LHS set type. In the hardcoded path rhsV is already
   // set; the outer `if (rhsV == kNoValue)` guard makes this a no-op there.
-  if (rhsV == kNoValue && lhsSym && lhsSym->declaredType &&
-      lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Set) {
+  if (rhsV == kNoValue && storeSemTy &&
+      storeSemTy->kind == ::bucle::sem::TypeKind::Set) {
     const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
     (void)rhsNode->getField("ELEMENTS", elemsHead);
     if (elemsHead) {
-      const auto* lhsSetTy = lhsSym->declaredType;
+      const auto* lhsSetTy = storeSemTy;
       const long long W2 = ::bucle::sem::helpers::setWordCount(lhsSetTy);
       ValueId litResult = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W2));
       for (long long wi = 0; wi < W2; ++wi)
@@ -6373,6 +6290,126 @@ void impl_lower_assign(LoweringContext& C,
   // cannot repair because its slot type is an aggregate.
   rhsV = impl_widen_to_complex(C, storeSemTy, resolved_type(C, rhsNode), rhsV);
   impl_store_scalar(C, storeSemTy, bir_type(C, storeSemTy), addrV, rhsV);
+}
+
+void impl_lower_assign(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& lhsField,
+                       const std::string& rhsField,
+                       const std::string& setFillRangeFn,
+                       const std::vector<std::pair<std::string, std::string>>&
+                           collectionCloneFns) {
+  const auto* rhsNode = child_field(node, rhsField);
+  const auto* lhsNode = child_field(node, lhsField);
+  if (!lhsNode || !rhsNode) return;
+
+  // Reject assignment to immutable (let-bound) symbols before any BIR is emitted.
+  // Exception: Pascal-style function-return assignment (FuncName := expr) is legal
+  // from within the function body even though the Function symbol itself is immutable.
+  const auto* lhsSym = resolved_symbol(C, lhsNode);
+  if (lhsSym && !lhsSym->isMutable &&
+      lhsSym->kind != ::bucle::sem::SymbolKind::Function) {
+    const std::string msg = "error: assignment to immutable binding '" + lhsSym->name + "'";
+    if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
+      const auto& loc = lhsNode->getToken().loc;
+      C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                   + ":" + std::to_string(loc.column) + ": " + msg;
+    } else {
+      C.lowerError = msg;
+    }
+    return;
+  }
+
+  // Reject field-write to an immutable (let-bound) object: `let p.field = v` is illegal.
+  // When the direct LHS has no symbol (e.g. it is a member expression), walk up to the
+  // OBJECT child and check immutability there.
+  if (!lhsSym) {
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    (void)lhsNode->getField("OBJECT", objNode);
+    if (objNode) {
+      const auto* objSym = resolved_symbol(C, objNode);
+      if (objSym && !objSym->isMutable &&
+          objSym->kind != ::bucle::sem::SymbolKind::Function) {
+        const std::string msg = "error: assignment to field of immutable binding '"
+                              + objSym->name + "'";
+        if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
+          const auto& loc = lhsNode->getToken().loc;
+          C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                       + ":" + std::to_string(loc.column) + ": " + msg;
+        } else {
+          C.lowerError = msg;
+        }
+        return;
+      }
+    }
+  }
+
+  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
+  const bool isProcVarLhs =
+      (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&
+       lhsSym->declaredType &&
+       (lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
+        lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));
+
+  if (isProcVarLhs) {
+    // RHS is one of:
+    // (a) Named Function sym — zero-arg-call idiom would be wrong; emit FnAddr.
+    // (b) Named Procedure sym — evaluate normally; impl_load_symbol_value emits FnAddr.
+    // (c) Variable/Parameter with Function/Procedure type (proc-var copy: p := f) —
+    //     Change 2: load the pointer directly, bypassing lowerExprCallback so that
+    //     Change 1 in impl_load_symbol_value does not fire and call through f.
+    const auto* rhsSym = resolved_symbol(C, rhsNode);
+    if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
+      auto fnIt = C.symToFn.find(rhsSym);
+      if (fnIt != C.symToFn.end()) {
+        Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
+        C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+      } else {
+        // BUCLE/CALLBIND-1: the proc-var would have kept whatever it held.
+        set_lower_error(C, rhsNode,
+            "internal: no BIR function was declared for subprogram '"
+            + rhsSym->name + "' before its address was assigned");
+        return;
+      }
+    } else if (rhsSym &&
+               (rhsSym->kind == ::bucle::sem::SymbolKind::Variable ||
+                rhsSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+               rhsSym->declaredType &&
+               (rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
+                rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure)) {
+      ensure_slot(C, rhsSym);
+      ValueId slot = slot_for(C, rhsSym);
+      if (slot != kNoValue) {
+        Type* fnPtrTy = bir_type(C, rhsSym->declaredType);
+        C.val[rhsNode] = C.B.load_ty(fnPtrTy, slot);
+      }
+    } else {
+      if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+    }
+  } else {
+    if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  }
+
+  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+
+  ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
+  if (addrV == kNoValue) {
+    if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function) {
+      // Pascal function-return assignment: FuncName := expr writes to the
+      // function's result slot, allocated at function entry as C.resultSlot.
+      addrV = C.resultSlot;
+    } else {
+      ensure_slot(C, lhsSym);
+      addrV = slot_for(C, lhsSym);
+    }
+  }
+  if (addrV == kNoValue) return;
+
+  const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
+  if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
+    storeSemTy = C.resultType;
+  impl_assign_value_at(C, rhsNode, addrV, storeSemTy, setFillRangeFn,
+                       collectionCloneFns);
 }
 
 void impl_lower_sequence_stmts(LoweringContext& C,
