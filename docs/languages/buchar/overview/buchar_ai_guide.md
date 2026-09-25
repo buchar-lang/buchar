@@ -3732,6 +3732,136 @@ print(film_dropped(short));                  # 15
   geometry, so what it shows is what the program drew.
 - A film with no frames is still a document, and carries no controls.
 
+## A run you can watch
+
+`import io.plot.serve;` lets a solve answer a browser on the same machine while
+it runs, so an update replaces the drawing without replacing the page — and
+scroll position and zoom survive it, which a reloading page cannot offer.
+
+```buchar
+import io.plot.listplot;
+import io.plot.serve;
+
+var x: vector[float, 50];
+var u: vector[float, 50];
+for i in range(50):
+    x[i] = float(i) / 49.;
+::
+
+let style: plot_options = plot_options(
+    title="a travelling pulse", xlabel="x", ylabel="u",
+    xmin=0., xmax=1., ymin=-0.2, ymax=1.2);
+
+# WHAT THE PORT IS, AND WHAT GUARDS IT. The socket is bound to 127.0.0.1 and
+# nothing else can be asked for, so nothing off the machine reaches it whatever
+# the firewall is set to, and a program has no way to dial out either. But
+# loopback is not an authentication boundary: every process on the machine
+# reaches the port, including every browser tab the user has open. So the port
+# is ephemeral by default - `port` of 0 asks for a free one - and every request
+# must carry the token this run minted. The server answers GET and nothing
+# else, and no request changes anything, so a browser cannot stop the solve or
+# alter a setting. A request whose `Host` does not name this address is
+# refused, which is what stops a remote site re-pointing its own name at
+# 127.0.0.1 and reading the answers; one carrying an `Origin` from anywhere
+# else is refused too. A fixed `port` or a constant `token` gives the first two
+# of those up, so ask for a fixed port only when a bookmark is worth it.
+var watch: server = serve_start(serve_options(title="a travelling pulse"));
+print(serve_ok(watch));                      # true - the port opened
+print(serve_port(watch) > 0);                # true - the one it was given
+print(serve_url(watch));                     # http://127.0.0.1:<port>/?t=<token>
+
+for k in range(40):
+    let centre: float = 0.1 + 0.02 * float(k);
+    for i in range(50):
+        let d: float = (x[i] - centre) / 0.08;
+        u[i] = exp(-d * d);
+    ::
+    var frame: plot = plot_new(style);
+    plot_add(ref frame, x, u, curve_style(width=2.), "u(x,t)");
+
+    # One poll per step. It answers whatever a browser has asked for and
+    # returns, and never waits for one: with nobody watching it costs a single
+    # call and renders nothing at all.
+    let answered: int = serve_poll(ref watch, frame);
+::
+
+print(serve_revision(watch));                 # 40 - one per poll
+print(serve_refused(watch));                  # 0 - nothing was turned away
+
+# The run is over. `serve_finish` tells the page, which says so and stops
+# asking, and `serve_linger` keeps answering without advancing the revision -
+# so a reader who opens the URL now still gets the final plot. `serve_stop`
+# closes the port; a handle left to go out of scope closes itself.
+serve_finish(ref watch);
+var last: plot = plot_new(style);
+plot_add(ref last, x, u, curve_style(width=2.), "u(x,t)");
+for k in range(200):
+    let extra: int = serve_linger(ref watch, last);
+::
+print(serve_stop(ref watch));                 # true
+```
+
+- `serve_url` is the address to open and the only spelling guaranteed to reach
+  the program: `localhost` resolves to `::1` first on a normal Windows stack
+  and this listener is IPv4.
+- The revision advances once per `serve_poll`, and the page fetches the drawing
+  only when it has moved — so the page updates no faster than the solve polls.
+- `serve_port`, `serve_token`, `serve_revision`, `serve_served` and
+  `serve_refused` report what happened; a `serve_refused` above zero means
+  something asked and was turned away.
+- The page draws nothing. It puts the SVG this library produced into an
+  element, so what a reader sees is what the program drew.
+- Recording and serving are two objects: `io.plot.film` writes a page that can
+  be emailed, this answers one that cannot.
+
+### When the port is refused
+
+```buchar
+import io.plot.listplot;
+import io.plot.serve;
+
+var x: vector[float, 20];
+var u: vector[float, 20];
+for i in range(20):
+    x[i] = float(i);
+    u[i] = float(i) * float(i);
+::
+let style: plot_options = plot_options(title="a solve", xlabel="i");
+
+# A named port is asked for here rather than an ephemeral one, and a named port
+# can already be in use. The fallback is ASKED FOR rather than silent, because
+# the two regimes need different loops - one polls, one rewrites a file - so a
+# substitution made behind the caller's back leaves the loop wrong in whichever
+# case it did not get.
+var watch: server = serve_start(serve_options(port=8422, title="a solve"));
+let watching: bool = serve_ok(watch);
+if not watching:
+    print(serve_why(watch));                 # the platform's own words
+::
+
+for k in range(5):
+    var frame: plot = plot_new(style);
+    plot_add(ref frame, x, u, curve_style(), "u");
+    if watching:
+        let answered: int = serve_poll(ref watch, frame);
+    else:
+        # A page that reloads itself every two seconds. It costs scroll
+        # position and zoom on every update and rewrites the whole document
+        # however little changed, which is what serving exists to avoid.
+        let written: canvas_status = plot_write_html_refresh(
+            frame, "solve.html", 2);
+        print(plot_ok(written));             # true
+    ::
+::
+
+if watching:
+    let closed: bool = serve_stop(ref watch);
+::
+```
+
+- There is no silent fallback, because the two regimes need different loops:
+  one polls and one rewrites a file.
+
 ## Complete executable program
 
 ```buchar

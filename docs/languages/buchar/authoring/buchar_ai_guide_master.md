@@ -1713,6 +1713,34 @@ as one page with play, pause and a slider.
   geometry, so what it shows is what the program drew.
 - A film with no frames is still a document, and carries no controls.
 
+## A run you can watch
+
+`import io.plot.serve;` lets a solve answer a browser on the same machine while
+it runs, so an update replaces the drawing without replacing the page — and
+scroll position and zoom survive it, which a reloading page cannot offer.
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai263_a_run_you_can_watch/main.bu","outcome":"frontend-pass"} -->
+
+- `serve_url` is the address to open and the only spelling guaranteed to reach
+  the program: `localhost` resolves to `::1` first on a normal Windows stack
+  and this listener is IPv4.
+- The revision advances once per `serve_poll`, and the page fetches the drawing
+  only when it has moved — so the page updates no faster than the solve polls.
+- `serve_port`, `serve_token`, `serve_revision`, `serve_served` and
+  `serve_refused` report what happened; a `serve_refused` above zero means
+  something asked and was turned away.
+- The page draws nothing. It puts the SVG this library produced into an
+  element, so what a reader sees is what the program drew.
+- Recording and serving are two objects: `io.plot.film` writes a page that can
+  be emailed, this answers one that cannot.
+
+### When the port is refused
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai264_when_the_port_is_refused/main.bu","outcome":"frontend-pass"} -->
+
+- There is no silent fallback, because the two regimes need different loops:
+  one polls and one rewrites a file.
+
 ## Complete executable program
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai261_complete_executable_program/main.bu","outcome":"frontend-pass"} -->

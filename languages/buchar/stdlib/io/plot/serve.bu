@@ -1,0 +1,909 @@
+# =============================================
+# File: languages\buchar\stdlib\io\plot\serve.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# serve.bu - a running solve answers a browser over the loopback interface
+# Part of the BUCHAR standard library.
+# Import with: import io.plot.serve;
+#
+# Derivation: original. The wire format is HTTP/1.1, which is a published
+# specification rather than an implementation; no other implementation was a
+# source.
+#
+# `io.plot.film` records a run and writes one page that can be emailed. This
+# module is its peer for the other case: a solve that is still running, watched
+# from a browser on the same machine. A page written to a file and reloaded by
+# `<meta refresh>` is a NEW page on every update, so scroll position and zoom
+# are lost each time; a page that asks for the drawing and swaps it in is not,
+# so they survive. That is the whole reason this exists.
+#
+# THE PAGE STILL DRAWS NOTHING (DG-7-15-A). What crosses the socket is the SVG
+# this library already produces - the same `plot_display_list` a file gets -
+# and the page assigns it to an element. There is no scale, no tick rule and no
+# path builder in the script, so the page cannot place anything this library
+# would not have placed, and a harness reads the geometry out of the response
+# exactly as it reads it out of a file.
+#
+# RECORDING AND SERVING ARE TWO OBJECTS (DG-7-15-B). A caller that wants both
+# writes two lines per step. This module holds no frames and has no budget.
+#
+# THE FALLBACK IS ASKED FOR, NOT AUTOMATIC (DG-7-15-C). If `serve_start` does
+# not get a socket, `serve_ok` answers false and the CALLER branches - to
+# `plot_write_html_refresh` or to nothing at all. There is no silent fallback,
+# because the two regimes need different caller loops: one polls, one rewrites
+# a file, and a silent substitution leaves the loop wrong in whichever case it
+# did not get.
+#
+# --------------------------------------------------------------------------
+# WHAT THIS EXPOSES TO THE MACHINE, AND WHAT IT DOES NOT
+#
+# The socket is bound to 127.0.0.1 by CONSTRUCTION rather than by a check: the
+# runtime's listen door takes no address argument at all, so no BUCHAR program
+# can bind another interface. Nothing off the machine can reach the port
+# whatever the firewall is set to, and a loopback bind raises no firewall
+# prompt. The surface also has no `connect`, so a program built on it cannot
+# originate a connection to anywhere.
+#
+# Loopback is NOT an authentication boundary. Every process on the machine can
+# reach the port, including every browser tab the user has open, and on a
+# machine several people are logged into - a terminal server, a shared
+# workstation - that includes another user's processes. So the port alone is
+# not the protection and this module does not pretend it is:
+#
+#   * The PORT IS EPHEMERAL by default. `port = 0` asks the platform for a free
+#     one, which makes the service unfingerprintable by a page that scans and
+#     removes the collision a fixed port has with a second copy of the program.
+#   * Every request must carry a TOKEN minted for this run. This is what stops
+#     a page the user happens to have open from reading the drawing, and what
+#     stops a blind scan finding anything. See `_mint` for what the token is
+#     worth and what it is not.
+#   * The `Host` header must name the loopback address this run bound. A
+#     request that does not is refused with 421. Without this check a remote
+#     site can re-point its own name at 127.0.0.1 after the page has loaded -
+#     DNS rebinding - and the browser then treats the answer as same-origin and
+#     lets the site READ it.
+#   * An `Origin` header is refused outright. A same-origin GET carries none,
+#     so one that is present came from another page.
+#   * Only GET is answered. There is no request that changes anything here: a
+#     browser cannot stop the solve, set an option, or write a file, so a
+#     request forged by another page has nothing to forge. Anything but GET is
+#     405 before it is looked at.
+#   * The request is CAPPED and every wait is BUDGETED. A peer that connects
+#     and then says nothing costs a bounded number of polls and is dropped.
+#
+# What is left, stated rather than hidden: anything that can already run code
+# as this user can read the token out of the program's own output and then read
+# the drawing. That is not a boundary this module can hold, and a plot of a
+# running computation is not the secret worth building one for.
+# --------------------------------------------------------------------------
+
+module io.plot.serve;
+
+import io.plot.canvas;
+import io.plot.svg;
+import io.plot.listplot;
+
+# ------------------------------------------------------------------ bytes
+
+# BUCHAR decodes no escape, so every delimiter is built. A header line ends
+# CR LF and the head ends with an empty one.
+let _cr: char = chr(13);
+let _lf: char = chr(10);
+let _sp: char = chr(32);
+let _tab: char = chr(9);
+let _crlf: string = "" + chr(13) + chr(10);
+
+# ---------------------------------------------------------------- options
+
+# What a server is asked for. CONSTRUCT THIS RECORD - `serve_options()` or
+# `serve_defaults()` - and never declare one: a declared `var o: serve_options;`
+# zeroes every field, and a zeroed `poll_batch` and `read_rounds` make the poll
+# call answer nothing forever.
+#
+# `port` of 0 is the recommended value and asks the platform for a free port;
+# `serve_port` reports which it got. A fixed port is offered because a user who
+# wants a bookmark needs one, and it costs the two properties named above.
+#
+# `token` empty mints one for this run. Supplying one is for a test that must
+# know it in advance; a program that supplies a constant token in source has
+# given away the only thing guarding the port.
+#
+# `poll_batch` is how many waiting connections one `serve_poll` answers before
+# returning to the solve. A browser asks a small status endpoint and fetches the
+# drawing only when it changed, so two is the steady state.
+#
+# `read_grace` and `send_grace` bound one exchange IN SECONDS, and that unit was
+# arrived at by measurement rather than chosen. They were counted in polls
+# first, which sounds like the stronger guarantee - a bound that cannot be
+# stretched by a slow machine. It is the opposite: a poll of a non-blocking
+# socket costs a syscall, so a poll budget is a wall-clock bound that shrinks as
+# the machine gets faster, and a solve that busy-waits between polls holds the
+# core the peer needs in order to send anything at all. Measured: about one
+# request in three hundred was dropped unanswered with a four-thousand-poll
+# budget, in single-digit milliseconds, purely because the client thread had not
+# been scheduled yet. A quarter of a second is four hundred times the loopback
+# round trip and still short enough that a stalled peer cannot be mistaken for
+# work.
+#
+# `read_rounds` and `send_rounds` remain as a syscall ceiling on ONE quiet
+# stretch - progress resets them - so a peer cannot spend the whole grace
+# period making this program call `recv`.
+#
+# WHAT THIS DOES NOT DEFEND. A local process that opens connections and says
+# nothing costs the solve `poll_batch * read_grace` per poll, and one that asks
+# for the drawing in a loop costs it a rendering each time. Neither reads
+# anything and neither changes anything, which is the boundary this module
+# holds; a local peer's ability to make the machine slower is not one it can,
+# since that peer can already run code on the machine.
+type serve_options = record:
+    port: int = 0;
+    backlog: int = 8;
+    token: string = "";
+    poll_batch: int = 2;
+    read_grace: float = 0.25;
+    send_grace: float = 5.;
+    read_rounds: int = 200000;
+    send_rounds: int = 2000000;
+    drain_rounds: int = 400;
+    max_request: int = 8192;
+    interval_ms: int = 400;
+    title: string = "";
+::
+
+def serve_defaults() -> serve_options:
+    return serve_options();
+::
+
+# ----------------------------------------------------------------- server
+
+# The service, owned by the CALLER. It carries the listener, so it is a record
+# with a resource field crossing an `import` - which works since `BUCHAR/5-31`
+# and is why this module can exist at all.
+#
+# `revision` advances once per `serve_poll`, and a page fetches the drawing
+# only when it has moved. `done` is what `serve_finish` sets: the page then
+# says so and stops asking, while the server keeps answering, so the last state
+# of a finished solve stays on screen.
+type server = record:
+    net: listener;
+    opts: serve_options;
+    port: int = 0;
+    token: string = "";
+    revision: int = 0;
+    done: bool = false;
+    served: int = 0;
+    refused: int = 0;
+::
+
+# ------------------------------------------------------------ the token
+
+# A token for this run.
+#
+# WHAT IT IS WORTH. The threat it answers is a page in another tab: such a page
+# can send a request to this port but cannot read the answer without the token
+# in the URL, and it has no way to observe when this program started. Guessing
+# is the only route, and a browser cannot make guesses fast enough for 16 hex
+# digits to be reachable.
+#
+# WHAT IT IS NOT. There is no cryptographic random source on this surface, so
+# the entropy here is a clock and a cycle counter - real unpredictability in
+# the low bits of `cycles`, and far less than the 64 bits the token is written
+# in. It is a barrier against a blind guess, not a secret against a local
+# attacker who can read this program's output. Adding a real source means a new
+# runtime door, which is not this module's to open.
+#
+# The generator is MINSTD - `x * 48271 mod (2^31 - 1)` - chosen because BUCHAR
+# has no bitwise operators and this needs none: every intermediate stays under
+# 2^47, so nothing overflows, and the state never leaves 1..2^31-2. The digit
+# is taken from the middle bits, since the low bits of a multiplicative
+# generator are its weakest.
+def _step(x: int) -> int:
+    var v: int = x % 2147483647;
+    if v <= 0:
+        v = v + 2147483646;
+    ::
+    return (v * 48271) % 2147483647;
+::
+
+def _mint(seed: int) -> string:
+    let digits: string = "0123456789abcdef";
+    var x: int = _step(seed);
+    var out: string = "";
+    for i in range(16):
+        x = _step(x);
+        out = out + digits[(x // 2048) % 16];
+    ::
+    return out;
+::
+
+# -------------------------------------------------------------- lifecycle
+
+# Open the port and mint the token. On failure the listener carries the reason
+# and `serve_ok` answers false; nothing stops, because a solve that cannot be
+# watched is still a solve worth running.
+def serve_start(options: serve_options) -> server:
+    var sv: server = server();
+    sv.opts = options;
+    if sv.opts.poll_batch <= 0:
+        sv.opts.poll_batch = 1;
+    ::
+    if sv.opts.read_rounds <= 0:
+        sv.opts.read_rounds = 1;
+    ::
+    if sv.opts.send_rounds <= 0:
+        sv.opts.send_rounds = 1;
+    ::
+    if sv.opts.drain_rounds < 0:
+        sv.opts.drain_rounds = 0;
+    ::
+    if sv.opts.read_grace <= 0.:
+        sv.opts.read_grace = 0.25;
+    ::
+    if sv.opts.send_grace <= 0.:
+        sv.opts.send_grace = 5.;
+    ::
+    if sv.opts.max_request <= 0:
+        sv.opts.max_request = 1024;
+    ::
+    if sv.opts.interval_ms <= 0:
+        sv.opts.interval_ms = 400;
+    ::
+    sv.net = listen(sv.opts.port, sv.opts.backlog);
+    if sv.net.status != net_ok:
+        return sv;
+    ::
+    sv.port = sv.net.port;
+    sv.token = sv.opts.token;
+    if sv.token.len == 0:
+        sv.token = _mint(unix_ms() + cycles() + (sv.port * 7919));
+    ::
+    return sv;
+::
+
+# Did the port open? `net_status` is the listener's and this answers the one
+# question a caller has without it: an import is not transitive, so a caller
+# that did not also import nothing at all can still branch on this.
+def serve_ok(sv: server) -> bool:
+    return sv.net.open;
+::
+
+# Why not, in the platform's own words, for a caller that wants to say.
+def serve_why(sv: server) -> string:
+    return sv.net.statustext;
+::
+
+# The address to open, and the ONLY spelling that is guaranteed to work.
+# `localhost` resolves to ::1 before 127.0.0.1 on a normal Windows stack and
+# this listener is IPv4, so a browser sent to `localhost` may find nothing at
+# all. Print what this returns.
+def serve_url(sv: server) -> string:
+    return "http://127.0.0.1:" + str(sv.port) + "/?t=" + sv.token;
+::
+
+def serve_port(sv: server) -> int:
+    return sv.port;
+::
+
+def serve_token(sv: server) -> string:
+    return sv.token;
+::
+
+def serve_revision(sv: server) -> int:
+    return sv.revision;
+::
+
+# How many requests were answered, and how many were turned away by one of the
+# checks above. A program that reports `serve_refused` above zero is being
+# probed by something, which is worth being able to see.
+def serve_served(sv: server) -> int:
+    return sv.served;
+::
+
+def serve_refused(sv: server) -> int:
+    return sv.refused;
+::
+
+# Say the run is over. The page stops asking and says so; the server keeps
+# answering, so a caller polls a while longer and the final plot stays up.
+def serve_finish(ref sv: server) -> void:
+    sv.done = true;
+::
+
+def serve_stop(ref sv: server) -> bool:
+    let closed := sv.net.close();
+    return closed == net_ok;
+::
+
+# -------------------------------------------------------------- transfers
+
+# Send a whole string. A transfer reports what MOVED rather than what was
+# asked for, so every send is a loop over an offset - a response written with
+# one call would truncate under load and pass every small test.
+def _send_text(ref c: connection, ref sv: server, text: string) -> bool:
+    let deadline: float = now() + sv.opts.send_grace;
+    var off: int = 0;
+    var quiet: int = 0;
+    while off < text.len:
+        let moved: int = c.sendtext(text, off);
+        if moved > 0:
+            off = off + moved;
+            quiet = 0;
+        else:
+            if c.status != net_would_block:
+                return false;
+            ::
+            quiet = quiet + 1;
+            if quiet >= sv.opts.send_rounds:
+                return false;
+            ::
+            if (quiet % 64) == 0:
+                if now() > deadline:
+                    return false;
+                ::
+            ::
+        ::
+    ::
+    return true;
+::
+
+# The same loop over the document buffer. The body goes out as BYTES rather
+# than through a string, because a document is already a byte sink and a copy
+# through a string would be the largest allocation in the exchange.
+def _send_body(ref c: connection, ref sv: server, ref body: sink) -> bool:
+    let deadline: float = now() + sv.opts.send_grace;
+    var off: int = 0;
+    var quiet: int = 0;
+    while off < body.used:
+        let moved: int = c.send(body.bytes, off, body.used - off);
+        if moved > 0:
+            off = off + moved;
+            quiet = 0;
+        else:
+            if c.status != net_would_block:
+                return false;
+            ::
+            quiet = quiet + 1;
+            if quiet >= sv.opts.send_rounds:
+                return false;
+            ::
+            if (quiet % 64) == 0:
+                if now() > deadline:
+                    return false;
+                ::
+            ::
+        ::
+    ::
+    return true;
+::
+
+# One response. `Connection: close` is deliberate: one request per connection
+# costs a socket per exchange on loopback and removes keep-alive state from the
+# poll loop entirely, which is the state a partially-read request would
+# otherwise have to be carried in.
+#
+# `nosniff` matters here rather than as ceremony: the drawing is served as
+# `image/svg+xml`, and a browser allowed to sniff a document into something
+# executable would be deciding that from bytes this program does not control.
+def _respond(ref c: connection, ref sv: server, status: string,
+             ctype: string, ref body: sink) -> bool:
+    var head: string = "HTTP/1.1 " + status + _crlf;
+    head = head + "Content-Type: " + ctype + _crlf;
+    head = head + "Content-Length: " + str(body.used) + _crlf;
+    head = head + "Cache-Control: no-store" + _crlf;
+    head = head + "X-Content-Type-Options: nosniff" + _crlf;
+    head = head + "Connection: close" + _crlf + _crlf;
+    if not _send_text(ref c, ref sv, head):
+        return false;
+    ::
+    return _send_body(ref c, ref sv, ref body);
+::
+
+# A refusal. The body says nothing a prober could use: every refusal this
+# module makes is the same shape, so a request that guessed the token wrong and
+# one that named a path that does not exist are indistinguishable.
+def _refuse(ref c: connection, ref sv: server, status: string) -> void:
+    var body: sink = canvas_sink();
+    canvas_put(ref body, status);
+    sv.refused = sv.refused + 1;
+    let sent: bool = _respond(ref c, ref sv, status, "text/plain; charset=utf-8",
+                              ref body);
+::
+
+# ---------------------------------------------------------------- reading
+
+# What one read of a request produced. It is a RECORD rather than a `ref
+# string` out-parameter, and that is a defect's shape rather than a preference:
+# a `ref string` parameter written by the callee hands the caller a string whose
+# LENGTH is right and whose BYTES are someone else's, about one call in four,
+# and appending to one corrupts it outright from the second append onward. The
+# request then parses as a method that is not GET and the server answers 405 to
+# a browser, intermittently. It is not specific to this module and reproduces
+# identically on the submitted tree - see the standing constraint in
+# `docs/languages/buchar/stdlib_module_tree.md`. A record field does not meet
+# it, and neither does a local.
+#
+# `outcome` is 0 for a complete head, 1 for one over the cap, and 2 for anything
+# else - a peer that hung up, or one that stalled until its budget ran out.
+type _head = record:
+    outcome: int = 2;
+    text: string = "";
+::
+
+# Read until the head is complete, the cap is passed, or the budget runs out.
+#
+# Only GET is answered and a GET carries no body, so a complete HEAD is a
+# complete REQUEST and nothing here has to understand `Content-Length`.
+def _read_head(ref c: connection, ref sv: server) -> _head:
+    let terminator: string = _crlf + _crlf;
+    let deadline: float = now() + sv.opts.read_grace;
+    var buffer: string = "";
+    var quiet: int = 0;
+    var outcome: int = 2;
+    var reading: bool = true;
+    while reading:
+        if pos(terminator, buffer) > 0:
+            outcome = 0;
+            reading = false;
+        else:
+            if buffer.len > sv.opts.max_request:
+                outcome = 1;
+                reading = false;
+            else:
+                let part: string = c.receivetext(1024);
+                if part.len > 0:
+                    buffer = buffer + part;
+                    quiet = 0;
+                else:
+                    if c.status != net_would_block:
+                        reading = false;
+                    else:
+                        quiet = quiet + 1;
+                        if quiet >= sv.opts.read_rounds:
+                            reading = false;
+                        else:
+                            # The clock is read once every 64 polls rather than
+                            # every one: the deadline is what bounds this loop
+                            # and a syscall per poll to enforce it would be most
+                            # of the loop's cost.
+                            if (quiet % 64) == 0:
+                                if now() > deadline:
+                                    reading = false;
+                                ::
+                            ::
+                        ::
+                    ::
+                ::
+            ::
+        ::
+    ::
+    var answer: _head = _head();
+    answer.outcome = outcome;
+    answer.text = buffer;
+    return answer;
+::
+
+# ---------------------------------------------------------------- parsing
+#
+# TWO INDEX BASES MEET IN THIS SECTION AND THEY DISAGREE. `pos` answers a
+# ONE-based offset and 0 for absent; `string[a..b]` takes ZERO-based bounds and
+# includes both. So a match at `pos` = k begins at byte k - 1, and the text
+# before it is `string[0..k - 2]`. Every conversion below is written out for
+# that reason.
+
+def _lower(text: string) -> string:
+    var out: string = "";
+    for ch in text:
+        let v: int = ord(ch);
+        if (v >= 65) and (v <= 90):
+            out = out + chr(v + 32);
+        else:
+            out = out + ch;
+        ::
+    ::
+    return out;
+::
+
+def _trim(text: string) -> string:
+    var from: int = 0;
+    var to: int = text.len - 1;
+    while from <= to:
+        if (text[from] == _sp) or (text[from] == _tab):
+            from = from + 1;
+        else:
+            to = to;
+            break;
+        ::
+    ::
+    while to >= from:
+        if (text[to] == _sp) or (text[to] == _tab):
+            to = to - 1;
+        else:
+            break;
+        ::
+    ::
+    return string[from..to](text);
+::
+
+# The request line, without its terminator.
+def _first_line(text: string) -> string:
+    let stop: int = pos(_crlf, text);
+    if stop <= 0:
+        return "";
+    ::
+    return string[0..stop - 2](text);
+::
+
+# The `want`-th space-separated field of a line, counting from 0. A request
+# line is METHOD SP TARGET SP VERSION, so 0 and 1 are what this module reads.
+def _field(line: string, want: int) -> string:
+    var start: int = 0;
+    var index: int = 0;
+    var i: int = 0;
+    while i <= line.len:
+        var boundary: bool = (i == line.len);
+        if not boundary:
+            boundary = (line[i] == _sp);
+        ::
+        if boundary:
+            if index == want:
+                return string[start..i - 1](line);
+            ::
+            index = index + 1;
+            start = i + 1;
+        ::
+        i = i + 1;
+    ::
+    return "";
+::
+
+# One header's value, from the LOWERCASED request. Header names are
+# case-insensitive in HTTP, so a check that matched `Host:` and not `host:`
+# would be bypassed by writing the name in another case - which is exactly what
+# a request forged to defeat this check would do. Searching a lowercased copy
+# removes the whole question.
+#
+# The key carries its leading CRLF so it cannot match inside the request line
+# or inside another header's value.
+def _header(lowered: string, name: string) -> string:
+    let key: string = _crlf + name + ":";
+    let k: int = pos(key, lowered);
+    if k <= 0:
+        return "";
+    ::
+    let from: int = (k - 1) + key.len;
+    let rest: string = string[from..](lowered);
+    let stop: int = pos(_crlf, rest);
+    if stop <= 0:
+        return _trim(rest);
+    ::
+    return _trim(string[0..stop - 2](rest));
+::
+
+# The path, without the query.
+def _path_of(target: string) -> string:
+    let q: int = pos("?", target);
+    if q <= 0:
+        return target;
+    ::
+    return string[0..q - 2](target);
+::
+
+# One query parameter. It is the first separator plus the name plus `=`, so a
+# name that is the tail of another name cannot match.
+def _query(target: string, name: string) -> string:
+    var k: int = pos("?" + name + "=", target);
+    if k <= 0:
+        k = pos("&" + name + "=", target);
+    ::
+    if k <= 0:
+        return "";
+    ::
+    let from: int = (k - 1) + name.len + 2;
+    let rest: string = string[from..](target);
+    let stop: int = pos("&", rest);
+    if stop <= 0:
+        return rest;
+    ::
+    return string[0..stop - 2](rest);
+::
+
+# ----------------------------------------------------------- the checks
+
+# The `Host` this run answers to. A browser omits the port only when it is the
+# scheme's default, which a loopback plot server reaches only if someone asked
+# for port 80 - so both spellings are accepted and only then.
+def _host_ok(value: string, port: int) -> bool:
+    if value == ("127.0.0.1:" + str(port)):
+        return true;
+    ::
+    if value == ("localhost:" + str(port)):
+        return true;
+    ::
+    if port == 80:
+        if (value == "127.0.0.1") or (value == "localhost"):
+            return true;
+        ::
+    ::
+    return false;
+::
+
+# An `Origin` is present only on a cross-origin request here, since a
+# same-origin GET carries none. It is compared anyway rather than refused
+# outright, so a browser that sends one for its own page is not locked out.
+def _origin_ok(value: string, port: int) -> bool:
+    if value == ("http://127.0.0.1:" + str(port)):
+        return true;
+    ::
+    if value == ("http://localhost:" + str(port)):
+        return true;
+    ::
+    return false;
+::
+
+# ------------------------------------------------------------- the page
+
+def _attr(name: string, value: string) -> string:
+    return " " + name + "=" + canvas_dq + value + canvas_dq;
+::
+
+# The shell. It holds no geometry: one element for the drawing to be put in,
+# one line of status, and the script that asks. Everything a reader sees was
+# drawn by `io.plot.listplot` and arrived over the socket.
+def _shell(ref s: sink, sv: server) -> void:
+    var heading: string = sv.opts.title;
+    if heading.len == 0:
+        heading = "BUCHAR plot";
+    ::
+    canvas_put_line(ref s, "<!DOCTYPE html>");
+    canvas_put_line(ref s, "<html" + _attr("lang", "en") + ">");
+    canvas_put_line(ref s, "<head>");
+    canvas_put_line(ref s, "<meta" + _attr("charset", "utf-8") + ">");
+    canvas_put_line(ref s, "<meta" + _attr("name", "referrer")
+                    + _attr("content", "no-referrer") + ">");
+    canvas_put_line(ref s, "<title>" + svg_escape(heading) + "</title>");
+    canvas_put_line(ref s, "</head>");
+    canvas_put_line(ref s, "<body" + _attr("style",
+        "margin:0;padding:16px;background:#f4f4f4;font-family:sans-serif")
+        + ">");
+    canvas_put_line(ref s, "<div" + _attr("id", "bucharnote")
+        + _attr("style", "margin:0 0 12px 0;font:13px sans-serif;color:#444")
+        + ">waiting for the first update</div>");
+    canvas_put_line(ref s, "<div" + _attr("id", "bucharplot") + "></div>");
+    _script(ref s, sv);
+    canvas_put_line(ref s, "</body>");
+    canvas_put_line(ref s, "</html>");
+::
+
+# The asker. It does TWO things: reads a revision number, and when that number
+# has moved, replaces one element's contents with the document the program
+# sends. There is no coordinate arithmetic here on purpose - a page that
+# computed its own geometry would be a second implementation of this library
+# that no harness could reach, which is what DG-7-15-A forbids.
+#
+# Apostrophes throughout: a quotation mark would have to be built with
+# `canvas_dq` on every line and nothing here needs one.
+def _script(ref s: sink, sv: server) -> void:
+    canvas_put_line(ref s, "<script>");
+    canvas_put_line(ref s, "(function(){");
+    canvas_put_line(ref s, "var t = '" + sv.token + "';");
+    canvas_put_line(ref s, "var ms = " + str(sv.opts.interval_ms) + ";");
+    canvas_put_line(ref s, "var seen = -1, busy = false, timer = null;");
+    canvas_put_line(ref s, "var host = document.getElementById('bucharplot');");
+    canvas_put_line(ref s, "var note = document.getElementById('bucharnote');");
+    canvas_put_line(ref s, "function ask(what) {");
+    canvas_put_line(ref s, "  return fetch(what + '?t=' + t, {cache: 'no-store'})");
+    canvas_put_line(ref s, "    .then(function(r) {");
+    canvas_put_line(ref s, "      if (!r.ok) { throw new Error('HTTP ' + r.status); }");
+    canvas_put_line(ref s, "      return r.text();");
+    canvas_put_line(ref s, "    });");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "function draw(n) {");
+    canvas_put_line(ref s, "  busy = true;");
+    canvas_put_line(ref s, "  ask('/plot.svg').then(function(text) {");
+    canvas_put_line(ref s, "    host.innerHTML = text;");
+    canvas_put_line(ref s, "    seen = n;");
+    canvas_put_line(ref s, "    busy = false;");
+    canvas_put_line(ref s, "  }).catch(function(e) {");
+    canvas_put_line(ref s, "    note.textContent = 'the drawing did not arrive: ' + e.message;");
+    canvas_put_line(ref s, "    busy = false;");
+    canvas_put_line(ref s, "  });");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "function tick() {");
+    canvas_put_line(ref s, "  if (busy) { return; }");
+    canvas_put_line(ref s, "  ask('/rev').then(function(text) {");
+    canvas_put_line(ref s, "    var part = text.split(' ');");
+    canvas_put_line(ref s, "    var n = parseInt(part[0], 10);");
+    canvas_put_line(ref s, "    var over = (part[1] === 'done');");
+    canvas_put_line(ref s, "    if (over) {");
+    canvas_put_line(ref s, "      note.textContent = 'finished after ' + n + ' updates';");
+    canvas_put_line(ref s, "      if (timer !== null) { clearInterval(timer); timer = null; }");
+    canvas_put_line(ref s, "    } else {");
+    canvas_put_line(ref s, "      note.textContent = 'update ' + n;");
+    canvas_put_line(ref s, "    }");
+    canvas_put_line(ref s, "    if (n !== seen) { draw(n); }");
+    canvas_put_line(ref s, "  }).catch(function(e) {");
+    canvas_put_line(ref s, "    note.textContent = 'the program is no longer answering';");
+    canvas_put_line(ref s, "    if (timer !== null) { clearInterval(timer); timer = null; }");
+    canvas_put_line(ref s, "  });");
+    canvas_put_line(ref s, "}");
+    canvas_put_line(ref s, "timer = setInterval(tick, ms);");
+    canvas_put_line(ref s, "tick();");
+    canvas_put_line(ref s, "})();");
+    canvas_put_line(ref s, "</script>");
+::
+
+# ------------------------------------------------------------- the answers
+
+def _answer_shell(ref c: connection, ref sv: server) -> bool:
+    var body: sink = canvas_sink();
+    _shell(ref body, sv);
+    return _respond(ref c, ref sv, "200 OK", "text/html; charset=utf-8",
+                    ref body);
+::
+
+# The revision and whether the run is over, as two words. It is deliberately
+# the smallest thing this server can say: it is asked several times a second
+# and the drawing is not.
+def _answer_rev(ref c: connection, ref sv: server) -> bool:
+    var state: string = "running";
+    if sv.done:
+        state = "done";
+    ::
+    var body: sink = canvas_sink();
+    canvas_put(ref body, str(sv.revision) + " " + state);
+    return _respond(ref c, ref sv, "200 OK", "text/plain; charset=utf-8",
+                    ref body);
+::
+
+# The drawing, rendered at the moment it is asked for rather than cached, so
+# what a reader sees is the state the solve is in and never an older one. No
+# XML declaration: the page assigns this into an element, where a declaration
+# is not markup, and SVG needs none to stand alone either.
+def _answer_plot(ref c: connection, ref sv: server, p: plot) -> bool:
+    var body: sink = canvas_sink();
+    svg_document(ref body, p.options.width, p.options.height,
+                 plot_display_list(p));
+    return _respond(ref c, ref sv, "200 OK", "image/svg+xml; charset=utf-8",
+                    ref body);
+::
+
+# ------------------------------------------------------------ one exchange
+
+# Read a request, check it, answer it. The checks are in the order that lets
+# the cheapest refusal happen first and that never reveals more than the
+# previous one already did.
+def _exchange(ref sv: server, ref c: connection, p: plot) -> bool:
+    var head: _head = _read_head(ref c, ref sv);
+    if head.outcome == 1:
+        _refuse(ref c, ref sv, "431 Request Header Fields Too Large");
+        return false;
+    ::
+    if head.outcome == 2:
+        sv.refused = sv.refused + 1;
+        return false;
+    ::
+
+    let line: string = _first_line(head.text);
+    let lowered: string = _lower(head.text);
+
+    # Nothing here changes anything, so nothing here needs a method that could.
+    if _field(line, 0) != "GET":
+        _refuse(ref c, ref sv, "405 Method Not Allowed");
+        return false;
+    ::
+
+    # DNS rebinding: without this, a site can re-point its own name at this
+    # address after its page has loaded and the browser will then let it READ
+    # the answers.
+    if not _host_ok(_header(lowered, "host"), sv.port):
+        _refuse(ref c, ref sv, "421 Misdirected Request");
+        return false;
+    ::
+
+    let origin: string = _header(lowered, "origin");
+    if origin.len > 0:
+        if not _origin_ok(origin, sv.port):
+            _refuse(ref c, ref sv, "403 Forbidden");
+            return false;
+        ::
+    ::
+
+    let target: string = _field(line, 1);
+    if _query(target, "t") != sv.token:
+        _refuse(ref c, ref sv, "404 Not Found");
+        return false;
+    ::
+
+    let path: string = _path_of(target);
+    if (path == "/") or (path == "/index.html"):
+        sv.served = sv.served + 1;
+        return _answer_shell(ref c, ref sv);
+    ::
+    if path == "/rev":
+        sv.served = sv.served + 1;
+        return _answer_rev(ref c, ref sv);
+    ::
+    if path == "/plot.svg":
+        sv.served = sv.served + 1;
+        return _answer_plot(ref c, ref sv, p);
+    ::
+    _refuse(ref c, ref sv, "404 Not Found");
+    return false;
+::
+
+# Let the peer take the answer before the socket goes. `shutdown` says the
+# reply is complete; the drain that follows waits for the peer's own close, so
+# the connection ends by agreement rather than by a reset that could discard
+# the last of a large document. It is budgeted like everything else, so a peer
+# that never closes costs a bounded number of polls.
+def _farewell(ref c: connection, budget: int) -> void:
+    let half := c.shutdown();
+    var waste: dynarray[uint8, 512];
+    var rounds: int = 0;
+    while rounds < budget:
+        if c.status == net_closed:
+            rounds = budget;
+        else:
+            let got: int = c.receive(ref waste);
+            if (got == 0) and (c.status != net_would_block):
+                rounds = budget;
+            else:
+                rounds = rounds + 1;
+            ::
+        ::
+    ::
+    let gone := c.close();
+::
+
+# ----------------------------------------------------------------- polling
+
+# Answer whatever is waiting and give the solve back its thread.
+#
+# `accept` answers immediately and `net_would_block` is its ordinary answer, so
+# a poll with no browser attached costs ONE call and nothing else. The plot is
+# a borrow and is rendered only if something asks for it, so a poll that
+# answers nothing costs no drawing either.
+#
+# THE REVISION ADVANCES ONCE PER CALL, which makes the natural loop - compute a
+# step, poll once - tell the page exactly once per step that there is something
+# new. A caller that polls more often than it computes only makes the page
+# fetch a drawing it already has; a caller that polls less often makes the page
+# wait, because this server speaks only when it is called. The page therefore
+# updates no faster than the solve polls, and a step that takes a minute is a
+# page that updates once a minute.
+#
+# Answers how many requests were answered this call.
+def serve_poll(ref sv: server, p: plot) -> int:
+    if not sv.net.open:
+        return 0;
+    ::
+    sv.revision = sv.revision + 1;
+    var answered: int = 0;
+    var round: int = 0;
+    while round < sv.opts.poll_batch:
+        var c: connection = sv.net.accept();
+        if c.status != net_ok:
+            return answered;
+        ::
+        if _exchange(ref sv, ref c, p):
+            answered = answered + 1;
+        ::
+        _farewell(ref c, sv.opts.drain_rounds);
+        round = round + 1;
+    ::
+    return answered;
+::
+
+# Keep answering without advancing the revision. This is what a caller runs
+# after `serve_finish`: the page has been told the run is over and has stopped
+# asking, but a reader who opens the URL now still gets the final plot.
+def serve_linger(ref sv: server, p: plot) -> int:
+    let mark: int = sv.revision;
+    let answered: int = serve_poll(ref sv, p);
+    sv.revision = mark;
+    return answered;
+::

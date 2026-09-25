@@ -8,8 +8,9 @@ that turn computed data into a document. It expands what the examples under
 `examples/buchar/data/` and `examples/buchar/pde/` demonstrate into the full
 surface, and says where the boundaries are.
 
-Import `io.plot.listplot;` for plots and `io.plot.film;` for a run of them.
-Both answer a `canvas_status`, and telling its failures apart needs
+Import `io.plot.listplot;` for plots, `io.plot.film;` for a run of them as one
+page, and `io.plot.serve;` to answer a browser while the run is still going.
+The writers answer a `canvas_status`, and telling its failures apart needs
 `import io.plot.canvas;` beside them for the enumerators.
 
 ## The idea in one page
@@ -44,6 +45,7 @@ only what it changes.
 | `io.plot.pdf` | A minimal PDF over the base-14 fonts. |
 | `io.plot.listplot` | Scales, ticks, axes, legend, the epilog, and the plot itself. |
 | `io.plot.film` | A run of frames as one page with play, pause and a slider. |
+| `io.plot.serve` | A loopback HTTP server that answers a browser while the solve runs. |
 
 `io.plot.svg` and `io.plot.pdf` are peers: neither imports the other, and both
 read the display list from `io.plot.canvas`. A third writer would cost the
@@ -224,6 +226,124 @@ frames is still a document, and carries no controls.
 
 Space plays and pauses; the arrow keys step one frame.
 
+## A run you can watch
+
+A film is a page that can be emailed; it is written when the run is over. The
+other case is a run still going, watched from a browser on the same machine -
+and there the page must not be *replaced*, because a replaced page has lost
+its scroll position and its zoom. `io.plot.serve` answers that browser.
+
+```buchar
+import io.plot.listplot;
+import io.plot.serve;
+
+var watch: server = serve_start(serve_options(title = "u_t = u_xx"));
+if serve_ok(watch):
+    print(serve_url(watch));      # http://127.0.0.1:<port>/?t=<token>
+else:
+    print(serve_why(watch));
+::
+
+for step in range(nsteps):
+    # ... advance the solve, leaving the level in `u` ...
+    var frame: plot = plot_new(style);
+    plot_add(ref frame, grid, u, curve_style(width = 2.), "computed");
+    let answered: int = serve_poll(ref watch, frame);
+::
+
+serve_finish(ref watch);          # the page says the run is over
+for k in range(2000):
+    let extra: int = serve_linger(ref watch, frame);
+::
+let closed: bool = serve_stop(ref watch);
+```
+
+**One poll per step, and it never waits.** `accept` answers immediately and
+"nothing there" is its ordinary answer, so a poll with no browser attached
+costs one call and renders nothing. The drawing is produced only when something
+asks for it, so a served solve that nobody is watching pays almost nothing.
+
+**The revision is what the page watches.** It advances once per `serve_poll`,
+and the page fetches the drawing only when it has moved. The consequence is
+worth stating plainly: **the page updates no faster than the solve polls.** A
+step that takes a minute is a page that updates once a minute, and there is no
+arrangement here that changes that - this server speaks only when it is called.
+
+**The page draws nothing**, exactly as a film's page does not. It fetches the
+SVG this library produced and puts it into one element. There is no scale, no
+tick rule and no path builder in its script, so it cannot place anything
+`io.plot.listplot` would not have placed, and a test reads the geometry out of
+the response as it reads it out of a file.
+
+**Recording and serving are two objects.** A caller that wants both writes two
+lines per step. A film has a budget and a server runs unbounded, so a
+film-backed server would be bounded by nothing.
+
+**The fallback is asked for, not automatic.** If the port does not open,
+`serve_ok` answers `false` and the caller branches - to
+`plot_write_html_refresh` or to nothing. There is no silent substitution,
+because the two regimes need different loops: one polls, one rewrites a file,
+and a substitution made behind the caller's back leaves the loop wrong in
+whichever case it did not get.
+
+### `serve_options`
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `port` | `0` | `0` asks the platform for a free port. A named port is answered or refused. |
+| `backlog` | `8` | Connections the platform may queue. |
+| `token` | `""` | Empty mints one for this run. |
+| `poll_batch` | `2` | Waiting connections one `serve_poll` answers before returning. |
+| `read_grace` | `0.25` | Seconds one exchange may wait for its request. |
+| `send_grace` | `5.` | Seconds one response may take to go out. |
+| `read_rounds` | `200000` | Syscall ceiling on one quiet stretch of a read. |
+| `send_rounds` | `2000000` | The same for a send. |
+| `drain_rounds` | `400` | Polls spent waiting for the peer to close. |
+| `max_request` | `8192` | Bytes of request head accepted before 431. |
+| `interval_ms` | `400` | How often the page asks whether anything changed. |
+| `title` | `""` | The page's heading. |
+
+`serve_port`, `serve_token`, `serve_revision`, `serve_served` and
+`serve_refused` report what happened. A `serve_refused` above zero means
+something asked and was turned away.
+
+### What the port is, and what guards it
+
+This is the only part of the standard library that opens a port, so the
+reasoning is set out rather than assumed.
+
+**Nothing off the machine can reach it.** The runtime's listen door takes no
+address argument at all, so `127.0.0.1` is the shape of the call rather than a
+check inside it and no BUCHAR program can bind another interface. A loopback
+bind raises no firewall prompt, and the socket surface has no `connect`, so a
+program built on it cannot originate a connection anywhere.
+
+**Loopback is not an authentication boundary.** Every process on the machine
+reaches the port, including every browser tab the user has open, and on a
+machine several people are logged into that includes another user's processes.
+Four things follow, and all four are defaults:
+
+- **The port is ephemeral.** A fixed port is findable by a page that scans, and
+  collides with a second copy of the program.
+- **Every request carries the run's token.** A page in another tab can send a
+  request to this port but cannot read the answer without it.
+- **The `Host` header must name this address.** Without that check a remote
+  site can re-point its own name at `127.0.0.1` after its page has loaded -
+  DNS rebinding - and the browser then treats the answer as same-origin and
+  lets the site read it. A request carrying an `Origin` from anywhere else is
+  refused too.
+- **Only `GET` is answered.** No request changes anything: a browser cannot
+  stop the solve, set an option or write a file, so a request forged by another
+  page has nothing to forge.
+
+**What it does not defend.** Anything that can already run code as this user can
+read the token out of the program's own output. A local process can also make
+the solve slower, by connecting and saying nothing or by asking for the drawing
+in a loop - neither reads anything and neither changes anything, and a peer
+that can already run code on the machine has cheaper ways to slow it down.
+Asking for a fixed `port` or a constant `token` gives up the first two defences
+above; do it only when a bookmark is worth it.
+
 ## The display list
 
 `plot_display_list(p)` answers the `list[graphic]` both writers consume. Three
@@ -264,6 +384,11 @@ content stream refuses.
 - **There is no contour, heatmap or surface.** Those need a
   scalar-to-colour map, a level-set search and a projection.
 - **A film is not a video.** An `.mp4` or `.gif` is `ffmpeg` over frame files.
+- **A served page has no hover readout and no zoom control.** It has the
+  transport those would need; the readout itself is not built.
+- **A server answers one request per connection** and closes it. There is no
+  keep-alive, no compression and no HTTPS, and none is reachable over loopback
+  from a page this library wrote.
 
 ## See also
 
