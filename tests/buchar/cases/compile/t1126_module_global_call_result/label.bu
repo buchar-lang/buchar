@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1126_module_global_call_result\label.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module label;
+
+# BUCHAR/5-32: the withdrawn value is a CALL RESULT rather than an operator
+# result, which is the arm that decides the bracketing is safe rather than only
+# sufficient.
+#
+# `tagged(...)` returns a fresh `+1` that the global takes ownership of, so it
+# must be withdrawn from the frame before the drain runs - `copyin_arc_decl_value`
+# does that from the REGISTRY, not from the expression's shape. The argument
+# `"a" + "b"` is a temporary that is not withdrawn and must be released. Both
+# facts are asserted by one heap census: withdraw neither and 6 blocks leak,
+# withdraw both and the global's own string is freed under it.
+
+def tagged(base: string) -> string:
+    return base + "!";
+::
+
+var first: string = tagged("a" + "b");

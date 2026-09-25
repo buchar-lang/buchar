@@ -1510,7 +1510,51 @@ struct GlobalValueLowerer {
     }
   }
 
-  void emit_all_inits() { for (const auto& d : deferred) emit_init(d); }
+  // BUCHAR/5-32: bracket each deferred initializer with an ARC temporary
+  // frame, which is what `lowerStatement` puts around every other statement
+  // in the language and what this site alone was missing. `noteArcTemp`
+  // opens a frame of its own when the stack is empty, so the temporaries a
+  // module-global initializer builds were always REGISTERED here - nothing
+  // ever drained them. That is why the defect presented as a leak rather
+  // than as a wrong answer, and why `var joined: string = "a" + "b";` was
+  // `allocs=7 frees=7` at a program top level (lowered inline in `main` by
+  // ordinary statement lowering) and `allocs=7 frees=3` in a module.
+  //
+  // Per declaration rather than once around the loop, again mirroring
+  // `lowerStatement`: each initializer's temporaries die at its own
+  // boundary instead of being held to the end of `<module>_init`.
+  //
+  // The STORED value must not be drained - a class-1 global owns the `+1`
+  // it holds until `<module>_final` releases it, so freeing it here would
+  // turn a leak into a use-after-free. It is excluded by being WITHDRAWN,
+  // never by a special case in the drain, and every arm of `emit_init`
+  // already withdraws through the same helper the local declaration path
+  // uses, which is what makes the bracketing sufficient on its own:
+  //
+  //   class 1 (ARC pointer)     - `copyin_arc_decl_value` calls
+  //                               `consumeArcTemp` on the value it stores
+  //                               and returns a fresh unregistered `+1` on
+  //                               the borrowed retain/clone path.
+  //   class 3 (value composite) - `impl_copy_aggregate` withdraws an owned
+  //                               aggregate rvalue with
+  //                               `consumeArcAggregateTemp` and copies in a
+  //                               borrowed one, so the answer differs
+  //                               within the arm and is taken from the
+  //                               registry rather than from the AST;
+  //                               `buchar_store_variant` and
+  //                               `store_static_array_literal` do the same
+  //                               per element.
+  //   class 2 (fixed string)    - `impl_initialize_fixed_string` copies
+  //                               bytes, so its source stays registered and
+  //                               is released here, correctly.
+  //   class 0 (scalar)          - owns nothing.
+  void emit_all_inits() {
+    for (const auto& d : deferred) {
+      C.pushArcTempFrame();
+      emit_init(d);
+      ::bucle::lower::ops::emit_arc_temp_frame_release(C);
+    }
+  }
 
   // Emit ARC releases for every ARC-owning global, symmetric with construction.
   // A single arc_release drops the owning reference; the ARC finaliser frees the

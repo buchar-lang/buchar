@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1128_module_global_record_file\sink.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module sink;
+
+# BUCHAR/5-32: the shape BUCHAR/5-31 measured at `allocs=5 frees=1 live=4` and
+# recorded as remaining risk. `BUCHAR/5-31` made the record cross the boundary;
+# what it could not do was open the handle in a module GLOBAL, because
+# `open(path, mode)` builds its two string arguments as temporaries and the
+# deferred initializer released neither.
+#
+# The handle itself is not among them - it is stored into the record and the
+# record is the global, so it is withdrawn and lives until `close()`. That is
+# the distinction the census here pins: two of the five blocks are arguments
+# that must die at the declaration's boundary, and the rest must not.
+
+type sink_record = record:
+    handle: file;
+    n: int = 0;
+::
+
+var out_sink: sink_record = sink_record(
+    handle = open("out/test/t1128_sink.txt", "write"), n = 1);
+
+def shut() -> bool:
+    return out_sink.handle.close() == io_success;
+::

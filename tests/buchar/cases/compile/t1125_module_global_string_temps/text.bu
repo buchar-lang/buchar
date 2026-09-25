@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1125_module_global_string_temps\text.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module text;
+
+# BUCHAR/5-32: the reduction the defect was found by. One statement, written
+# twice: at a PROGRAM top level it is `allocs=7 frees=7`, and in a module it was
+# `allocs=7 frees=3` - the two literal boxes the concatenation consumed were
+# built, registered as ARC temporaries, and never released, because
+# `GlobalValueLowerer::emit_init` reached the initializer without the frame
+# `lowerStatement` puts around every other statement.
+#
+# Nothing here is about handles or about records. It is a `string` built from
+# two `string`s, which is why this case leads: it proves the defect is the
+# missing bracket rather than anything the initializer's type contributes.
+
+var joined: string = "alpha" + "beta";
+
+# A SECOND global, so the frames are per declaration rather than one around the
+# whole of `<module>_init`. Its temporaries are independent of the first's and
+# die at its own boundary.
+var doubled: string = joined + joined;
