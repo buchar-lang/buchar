@@ -265,6 +265,9 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
       // from the importing module's.
       return ::bucle::langs::buchar::sem::ensureVariantType(sem);
     }
+    if (const auto* declared =
+            ::bucle::langs::buchar::sem::buchar_lookup_predeclared_type(sem, tname))
+      return declared;                      // BUCHAR/5-31; see the DimName arm
     return lookup_named_type(sem, us, tname);
   }
 
@@ -279,6 +282,22 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
   if (node_is(*typeNode, "DimNameASTNode")) {
     std::string tname;
     typeNode->getFieldStr("name", tname);
+    // BUCHAR/5-31: a type BUCHAR predeclares resolves before the injected
+    // TypeName symbols, for `variant`'s reason one level down. `file`, the eight
+    // handles beside it and the four status vocabularies are interned BY NAME
+    // rather than declared in any scope this pass can see (BUCHAR/1-18A, per
+    // DG-1-18-A: core learns one `TypeKind::Resource` and the language learns the
+    // names), and the importing Context has interned none of them yet. Without
+    // this arm the name resolves to nothing, a `handle: file` field materialises
+    // as `error`, and the record crosses with its field's type gone - accepted,
+    // then miscompiled.
+    //
+    // Before lookup_named_type rather than after, because these names are
+    // reserved: each surface declares its own as a TypeName in the program root
+    // scope, so a module cannot define a type called `file` for this to shadow.
+    if (const auto* declared =
+            ::bucle::langs::buchar::sem::buchar_lookup_predeclared_type(sem, tname))
+      return declared;
     return lookup_named_type(sem, us, tname);
   }
 
