@@ -3,7 +3,7 @@
 
 # BUCHAR/5-32 - a module-global initializer drains its ARC temporaries
 
-**Commit:** pending (2026-09-25)
+**Commit:** `6ce02f60` (2026-09-25)
 
 A module-level value declaration now releases the ARC temporaries its
 initializer produced, as every other statement in the language does. It was the
