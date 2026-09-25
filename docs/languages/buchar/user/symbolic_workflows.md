@@ -5,7 +5,7 @@
 
 BUCHAR symbolic work happens while the program is compiled. The executable
 contains the resulting arithmetic, tables, or constants, not a symbolic
-runtime. See the [language guide](../overview/buchar_ai_guide.md#symbolic-expressions)
+runtime. See the [language guide](../overview/buchar_ai_guide.md#symbolic-syntax)
 for exact syntax.
 
 ## Differentiate a model

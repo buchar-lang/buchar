@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# `bucle licence` — State what is inside the compiler and its output
+# `licence` — State what is inside the compiler and its output
 
 Print the licensing summary for the running compiler: what this executable
 contains, what a program it builds contains, which of those carries an
@@ -19,7 +19,6 @@ differ between the binaries that make it.
 ## Usage
 
 ```bash
-bucle licence
 buchar licence
 ```
 

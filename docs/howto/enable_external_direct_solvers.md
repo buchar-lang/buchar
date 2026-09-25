@@ -14,11 +14,13 @@ solver, written for the three people who need different halves of it:
 | --- | --- | --- |
 | running a BUCHAR application on a target machine | [Part 1](#part-1--the-target-machine) | a pack in the right place, or one environment variable |
 | writing BUCHAR simulations | [Part 2](#part-2--the-simulation-developer) | what to write in `.bu`, and how to test both backends |
-| developing BUCLE / BUCHAR itself | [Part 3](#part-3--the-buclebuchar-developer) | the opt-in CMake roots and the verification lanes |
+| developing BUCLE / BUCHAR itself | not here - see below | the opt-in CMake roots and the verification lanes |
 
-Reference pages, for the detail this recipe deliberately omits:
-[`SuperLU provider packaging`](../languages/buchar/runtime/superlu_provider_packaging.md)
-and [`Intel oneMKL PARDISO provider pack`](../languages/buchar/runtime/onemkl_provider_pack.md).
+**Building a pack is a separate job, and this page does not cover it.** It
+needs the full BUCLE toolchain and the vendor SDKs, and it is documented in the
+BUCHAR source repository under `docs/howto/build_direct_solver_providers.md`,
+with a reference page for each pack beside it. What follows assumes you have a
+pack, or can obtain one from whoever built it.
 
 ---
 
@@ -245,13 +247,13 @@ their keep.
 ### Compiling
 
 ```powershell
-bucle compile --language buchar --emit exe -O 2 -o <outdir> simulation.bu
+buchar compile --emit exe -O 2 -o <outdir> simulation.bu
 ```
 
 `import math.sparse;` resolves `math/sparse.bu` beside your source file first,
-then under each module search root: `-I`/`--module-path`, `BUCLE_MODULE_PATH`,
+then under each module search root: `BUCLE_MODULE_PATH`,
 `--languages-dir`, and finally `<working directory>/languages/buchar/stdlib/`
-(full order in [`bucle compile`](../cli/compile.md#module-search-roots)). From
+(the shipped `buchar` CLI searches them in that order). From
 the repository root nothing needs to be passed. From anywhere else, name the
 library root, for example `-I <repo>/languages/buchar/stdlib`; otherwise the
 import fails with `module not found: math.sparse (searched: ...)`, listing every
@@ -275,212 +277,25 @@ $env:BUCHAR_DIRECT_PROVIDER = "<...>/providers/onemkl/buchar_direct_onemkl_v1.dl
 Remove-Item Env:\BUCHAR_DIRECT_PROVIDER   # back to native / the pack
 ```
 
-The repository's own comparison already exists and needs no new program:
+**Compare on your own matrix, not on a benchmark.** Which backend wins depends
+on the sparsity pattern, the ordering and the right-hand side count of *your*
+problem, so the comparison worth making is the one above: run your simulation
+three times, once per setting of `BUCHAR_DIRECT_PROVIDER`, and time it.
 
-```powershell
-python benchmarks/buchar/linear_solve/run.py --build dev --mode accuracy
-python benchmarks/buchar/linear_solve/run.py --build dev --onemkl
-```
+Time it inside the program rather than with a stopwatch. `now()` returns a
+monotonic reading, so bracketing the factorisation and the solve separately
+tells you which of the two a provider actually changed - a pack that halves
+factorisation time and leaves the solve alone is a different result from one
+that speeds up both, and only the split shows it.
 
-It sweeps every solver BUCHAR can reach across each backend that is built, and
-reports degrees of freedom, stored nonzeros, time, and iterations to a required
-accuracy. A backend whose pack is not built is skipped visibly, printing the
-command that would enable it. See
-[`benchmarks/buchar/linear_solve/README.md`](../../benchmarks/buchar/linear_solve/README.md).
+Report `numerical_status` alongside the timings. A provider that is faster and
+returns a worse residual has not won, and the status is where that shows.
 
 ### Shipping your simulation
 
 Put the `providers/` directory beside your executable, exactly as in Part 1, and
 ship the two together. Your build does not need to know a provider exists: the
 pack is added to the deployment, not linked into the program.
-
----
-
-## Part 3 — the BUCLE/BUCHAR developer
-
-Both adapters are **opt-in and absent from every ordinary build**. Each is
-guarded by its own CMake cache variable, empty by default, and adds no target
-at all when unset. Both release presets must configure and build with every
-external-provider root absent — a provider that got built because an SDK
-happened to be installed somewhere is the same defect as a provider that got
-loaded because a DLL happened to be adjacent.
-
-That is why you see this at configure time, and why it is not a warning to fix:
-
-```text
--- BUCHAR/7-2E: SuperLU adapter not built (BUCHAR_SUPERLU_ROOT is unset)
--- BUCHAR oneMKL PARDISO provider: not built (BUCHAR_ONEMKL_ROOT is unset)
-```
-
-### Do not edit `CMakePresets.json`
-
-A machine-local SDK path in the tracked preset would make every configure on
-every machine try to build the adapters, and would commit one developer's
-directory layout. Pass the root as `-D` on the configure line instead. Both
-variables are `set(... CACHE PATH ...)` with an empty default, so **a value you
-pass once persists in the cache** across later `cmake --preset` runs — you do
-not repeat it on every reconfigure.
-
-Prerequisites: `cmake` and `ninja` on `PATH`, and network access for the
-SuperLU fetch. Everything is built by the private LLVM-MinGW toolchain named in
-the preset, never by whatever compiler is on `PATH`: an adapter must be compiled
-by exactly the toolchain the program that will load it was compiled by.
-
-### SuperLU — one command
-
-There is no separate download step. The script fetches the pinned release,
-verifies its SHA-256, builds it, links the shared library, reconfigures the
-preset with the resulting root, builds the adapter, and stages a pack:
-
-```powershell
-powershell -File src/scripts/windows/providers/build_superlu_provider.ps1 -Build stable
-```
-
-`-Build dev|stable` selects which release tree receives the adapter target.
-Useful parameters: `-SkipFetch -SkipSuperluBuild` rebuilds the adapter alone,
-`-Application <name>` names the directory under `out/package/`, and
-`-Version <v>` with `-SourceSha256 <hash>` builds a release other than the
-pinned one — a version with no pinned hash is refused rather than fetched
-unverified.
-
-The build configuration is fixed and each choice is a requirement: sequential
-(not SuperLU_MT or _DIST), internal CBLAS, 64-bit indices
-(`XSDK_INDEX_SIZE=64`, because BUCHAR indices are `i64`), and static archives as
-the input to the one shared library the pack ships. CMake refuses a root that
-does not match, naming the missing file.
-
-Where things land:
-
-```text
-local/providers/superlu/src/                    downloaded tarball, unpacked
-local/providers/superlu/<ver>/<target>/devel/   headers and archives (the CMake root)
-local/providers/superlu/<ver>/<target>/redist/  libsuperlu.dll
-out/build/<preset>/providers/superlu/           the built adapter
-out/package/<app>/providers/superlu/            the staged pack
-```
-
-### oneMKL — configure, build, stage
-
-Point `BUCHAR_ONEMKL_ROOT` at the oneMKL **version** directory, the one holding
-`include/`, `lib/` and `bin/`:
-
-```powershell
-cmake --preset llvm-mingw-release-stable `
-      -DBUCHAR_ONEMKL_ROOT="C:/Program Files (x86)/Intel/oneAPI/mkl/2026.1"
-cmake --build --preset build-llvm-mingw-release-stable
-```
-
-Prefer the versioned directory over the `latest` junction, so the runtime you
-stage is the one the adapter was compiled against. A root that is not an oneMKL
-installation is rejected at configure time with a message naming the missing
-file — `include/mkl_pardiso.h`, `lib/mkl_rt.lib`, or a header declaring no
-`pardiso_64` — rather than failing later as a compiler diagnostic.
-
-Staging is a separate step and has to be, because the adapter imports Intel's
-`mkl_rt` dispatcher and the loader resolves a provider's dependencies from the
-provider's own directory alone:
-
-```powershell
-python providers/onemkl/stage_pack.py `
-    --onemkl-root "C:/Program Files (x86)/Intel/oneAPI/mkl/2026.1" `
-    --adapter out/build/llvm-mingw-release-stable-win/providers/onemkl/buchar_direct_onemkl_v1.dll `
-    --out out/package/<application>
-```
-
-`--kernels redistributable` is the default and is what a shipped pack needs;
-`--kernels minimal` is correct only for a pack that will run on the machine that
-staged it. The script downloads nothing — it copies from the root you name.
-
-To go back to a build with no provider, reconfigure with the variable empty:
-
-```powershell
-cmake --preset llvm-mingw-release-stable -DBUCHAR_ONEMKL_ROOT=
-```
-
-### Stage SuperLU first, then oneMKL
-
-The two packagers treat `direct_v1.index` differently, and the difference is
-load-bearing: **`stage_pack.py` appends** its line, while the SuperLU script
-**rewrites** the index with its own. Staging SuperLU into an application
-directory that already carries a oneMKL entry therefore removes that entry —
-the oneMKL files stay on disk, and the library stops being a candidate, which
-is the failure mode the index exists to make deliberate.
-
-Stage SuperLU first and oneMKL second, or edit the index by hand afterwards.
-
-### Making it survive a cache delete
-
-`Delete Cache and Reconfigure` discards the cached roots. For a durable
-per-machine setting use `CMakeUserPresets.json` at the repository root — it is
-already in `.gitignore`:
-
-```json
-{
-  "version": 3,
-  "configurePresets": [
-    {
-      "name": "llvm-mingw-release-stable-providers",
-      "inherits": "llvm-mingw-release-stable",
-      "cacheVariables": {
-        "BUCHAR_ONEMKL_ROOT": "C:/Program Files (x86)/Intel/oneAPI/mkl/2026.1",
-        "BUCHAR_SUPERLU_ROOT": "E:/.../local/providers/superlu/7.0.1/x86_64-w64-mingw32/devel"
-      }
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "build-llvm-mingw-release-stable-providers",
-      "configurePreset": "llvm-mingw-release-stable-providers"
-    }
-  ]
-}
-```
-
-Two things to get right. A new configure preset needs its **own build preset** —
-`--build --preset build-llvm-mingw-release-stable` does not match it. And let it
-inherit `binaryDir` unchanged: the harness resolves `--build stable` by the
-fixed directory `out/build/llvm-mingw-release-stable-win`, not by preset name,
-so an overridden binary directory silently takes the tree out of the harness's
-view.
-
-### Where the adapters land, and why not beside `bucle.exe`
-
-```text
-out/build/<preset>/providers/superlu/buchar_direct_superlu_v1.dll
-out/build/<preset>/providers/onemkl/buchar_direct_onemkl_v1.dll
-```
-
-Never in `bin/Release/`. A provider the compiler could reach would let a test
-pass because a developer installation supplied a DLL — the same failure the
-runtime discovery policy exists to prevent.
-
-### Verification
-
-```powershell
-python tests/providers/check_direct_providers.py --build <dev|stable>
-python tests/providers/check_onemkl_provider.py --onemkl-root <root>
-```
-
-The first audits the registry, the loader and the pack layout against
-repository-owned fixture libraries, so it needs no vendor SDK at all; its
-SuperLU lanes add a differential comparison against the native solver on a
-10000-unknown system when an adapter has been built. The second compiles the
-oneMKL adapter, checks its exports and imports, stages a pack, and runs the
-conformance driver against the frozen ABI with Intel absent from `%PATH%`, then
-again after relocating the pack.
-
-Both **skip visibly** when the SDK they need is absent, printing the command
-that would enable them and exiting zero. An oracle whose absence looked like a
-failure stops being run; one whose absence is silent is worse than useless.
-
-### The rule that governs adapter code
-
-Vendor names stay inside the adapter. `SuperMatrix`, `superlu_options_t`,
-PARDISO's `mtype`, vendor `info` integers and vendor enums are translated at the
-adapter boundary into the neutral vocabulary of
-`languages/buchar/providers/buchar_direct_provider_v1.h` — the one file a
-third-party adapter includes from this repository. No vendor name appears in
-BUCHAR semantics, and a BUCHAR program cannot name a provider at all.
 
 ---
 

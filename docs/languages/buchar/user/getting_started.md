@@ -50,7 +50,7 @@ command and option.
 BUCHAR modules use dotted import names. For example, the installed
 `physics.units.si_units` module is found below the BUCHAR standard-library
 root. Exact import and declaration syntax is in the
-[language guide](../overview/buchar_ai_guide.md#modules-and-imports).
+[language guide](../overview/buchar_ai_guide.md#modules).
 
 The compiler searches the importing file's directory and the installed
 standard library automatically. For your own module root, set
@@ -59,12 +59,6 @@ standard library automatically. For your own module root, set
 ```powershell
 $env:BUCLE_MODULE_PATH = "C:\models\lib;C:\shared\buchar"
 buchar run model.bu
-```
-
-The shared compiler also accepts repeatable roots explicitly:
-
-```powershell
-bucle compile --language buchar -I C:\models\lib --emit exe -o build model.bu
 ```
 
 ## Choose the next page
@@ -76,8 +70,8 @@ bucle compile --language buchar -I C:\models\lib --emit exe -o build model.bu
 - [Builtin lookup](../reference/builtins.md) - signatures and failure rules.
 - [Diagnostics and pitfalls](diagnostics_and_pitfalls.md) - common refusals and
   their repairs.
-- [Examples](../../../../examples/buchar/README.md) - complete programs grouped
-  by the question they answer.
+- Examples - the `examples/` folder beside the compiler holds complete
+  programs grouped by the question they answer.
 - [Performance](performance.md) - choosing optimization and measuring a model.
 - [Coming from Python, MATLAB, or Fortran](coming_from_python_matlab_fortran.md)
   - the five differences that most often surprise experienced numerical users.
@@ -86,5 +80,5 @@ bucle compile --language buchar -I C:\models\lib --emit exe -o build model.bu
 
 The BUCHAR VS Code extension supplies `.bu` language registration, syntax
 highlighting, snippets, and language configuration. Follow the
-[VS Code setup](../../../editors/vscode.md) for the extension location and
-installation command.
+installer's optional VS Code component, which registers the extension
+through VS Code's own registry.

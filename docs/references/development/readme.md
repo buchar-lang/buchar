@@ -24,6 +24,12 @@ agent sessions.
   `python tests/docs/generate_phase_index.py`
 * [`git_pipeline.md`](./git_pipeline.md)
 * [`llvm_mingw_toolchain_setup.md`](./llvm_mingw_toolchain_setup.md)
+* [`shipped_documentation_pipeline.md`](./shipped_documentation_pipeline.md) —
+  what an installation carries as documentation, where each piece comes from,
+  and what to change when the shipped set should differ
+* [`documentation_toolchain_setup.md`](./documentation_toolchain_setup.md) —
+  the packaging machine's Python environment for the HTML render; needed only
+  to cut a release, and by nothing else in the tree
 * [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)
 
 ## Fast Start

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# Packages BUCLE/HELP-1's HTML render needs on the packaging machine.
+# Setup, verification and removal:
+#   docs/references/development/documentation_toolchain_setup.md
+#
+# Nothing here is shipped. These run on the maintainer's machine and the image
+# receives their output, so they enter no NOTICE, no licence group and no
+# signing set. Anything that starts being copied into the image stops being a
+# packaging-machine dependency and becomes a third_party/ component.
+#
+# NOT YET PINNED. Install once, then run
+#   out\venv-docs\Scripts\python.exe -m pip freeze
+# and replace each bare name below with the `name==version` it reports. A pin
+# has to come from a resolve that actually happened; a version written from
+# memory fails at install time for a version that never existed.
+#
+# Pin rather than float: DG-HELP-1-A's stated risk is a dependency changing
+# under you, and documentation that renders differently between releases for
+# reasons nobody chose is that risk arriving.
+
+# The CommonMark parser (DG-HELP-1-A1). MIT, pure Python.
+markdown-it-py==4.2.0
+
+# The highlighter DG-HELP-1-I1's BUCHAR lexer plugs into. BSD-2-Clause.
+Pygments==2.21.0
+
+# No anchor or slug plugin, deliberately: tests/docs/check_doc_closure.py owns
+# heading_slug() and the renderer uses that same function, because two
+# definitions of one slug is a link that passes the closure check and dangles
+# in the image.
+

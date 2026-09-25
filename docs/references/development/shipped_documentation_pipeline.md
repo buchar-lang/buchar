@@ -1,0 +1,161 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# How the Shipped Documentation Is Formed
+
+What a BUCHAR installation carries as documentation, where each piece comes
+from, and what to change when you want the shipped set to differ. This is the
+reader's map of a pipeline whose parts are otherwise described only inside the
+phase that built them.
+
+Related references:
+
+* [Documentation Toolchain Setup](documentation_toolchain_setup.md) — the
+  Python environment the render needs
+* [Work Tracking Contract](work_tracking_contract.md)
+* `docs/references/development/logs/bucle-help-1.md` — the phase record, and
+  `bucle-help-1.spec.md` beside it for why each decision went the way it did
+
+## The one-paragraph version
+
+Markdown under `docs/` is canonical. A release runs one Python script over the
+subset that ships; that script writes HTML for a human, copies the Markdown
+verbatim for an AI agent, and concatenates a single-file bundle. The image
+carries all three. Nothing is rendered on the reader's machine and nothing is
+committed — the output lives in `out/`, which is untracked, and is rebuilt from
+the pages at each release.
+
+## The parts, in order
+
+```
+docs/**.md                     canonical text, authored or generated
+   │
+   ├── tests/docs/shipped_docs.py     which pages ship, and why each one does
+   │
+   ├── docs/authoring/               the product's hand-written parts
+   │     page.html, docs.css, for-ai/AGENTS.md, for-ai/bundle_header.md
+   │
+   └── tests/docs/render_html_docs.py     one run, three destinations
+         │
+         └── out/docs/html/
+               *.html            the browsable corpus, index and all.html
+               markdown/**.md    the canonical text, verbatim
+               for-ai/           the bundle, AGENTS.md, CLAUDE.md, README.md
+```
+
+### What decides the set
+
+`tests/docs/shipped_docs.py` holds it as data, with a stated reason for every
+page. It is **not** the authority — `DG-INSTALL-1-H` in
+`docs/references/phases/buchar-install.md` is, and the module is that gate's
+executable form. Changing what ships means amending the gate and then the
+module, in that order.
+
+Four things read it: the closure check, the construct scanner, the renderer,
+and (through `--list`) the install rules that stage the `docs` component. That
+is the reason it exists at all: the set used to be a prose table, and four
+consumers reading a prose table is four hand-maintained copies whose
+disagreement is silent.
+
+### What the render produces
+
+One command, and it is the whole build step:
+
+```powershell
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
+```
+
+| Output | What it is | Who reads it |
+| --- | --- | --- |
+| `*.html` mirroring `docs/` | The corpus, styled, with a sidebar, per-page contents and highlighted BUCHAR | a person, in a browser |
+| `index.html` | A generated index, built from the shipped set | a person |
+| `all.html` | Every page in one document | a person using the browser's find |
+| `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
+| `for-ai/buchar-for-ai.md` | The corpus as one Markdown file, Python comparison first | an AI agent, dropped into a user's repository |
+| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the bundle | an AI agent |
+
+### Why both Markdown and HTML
+
+They serve different readers rather than duplicating one. HTML is for a person;
+Markdown is what a language model reads most reliably, and what a user copies
+into their own project so their agent learns BUCHAR from documentation rather
+than from guesses.
+
+This is not two copies of one page. The Markdown *is* the canonical text,
+copied unchanged, and the HTML and the bundle are derived from it in the same
+run. `tests/docs/check_rendered_image.py` asserts byte-identity with the
+repository source, so a packaging step that rewrote a shipped page would fail
+rather than ship.
+
+## The four checks, and what each one alone cannot see
+
+They overlap deliberately. Each was added because the previous set passed
+something a reader would have noticed.
+
+| Check | Question | Blind to |
+| --- | --- | --- |
+| `check_doc_closure.py` | Does every link, anchor and image in a shipped page have a target **in the shipped set**? | anything in prose; anything about how a page renders |
+| `check_shipped_commands.py` | Does every command in a fenced block name only what an installation **has** — the right binary, and no repository-only path? | prose, deliberately — a page may name `bucle` or `tests/` when stating a fact about the project |
+| `scan_doc_constructs.py` | Is every Markdown construct one the renderer handles, and is every table well-formed? | whether the content is right |
+| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, and is the shipped Markdown unchanged? | nothing above it; it is the end-to-end one |
+
+Two of those exist because of defects the others passed cleanly. A link into
+`examples/` satisfied the closure check and could not be rewritten by the
+renderer, because the defect was in the mapping between them rather than in
+either. And four pages joined the set carrying 29 `bucle` invocations for a
+binary that does not ship, because every other check either ignores prose or
+strips fenced blocks — so the one place a runnable command can appear was the
+one place nothing looked.
+
+That check grew a second rule for the same reason. A shipped page told the
+reader to run `python benchmarks/buchar/linear_solve/run.py --build dev`: the
+binary is `python`, which is fine, and the argument is a harness directory no
+installation carries. The rule now flags a fenced command naming `tests/`,
+`benchmarks/`, `src/`, `out/`, `third_party/`, `local/` or `graphics/`.
+`providers/` is deliberately not on that list — the image carries none, but a
+reader *creates* one beside their own program — and neither is `languages/`,
+whose `stdlib` subtree ships.
+
+**Run them in that order**; each is cheap, and the later ones assume the
+earlier ones pass:
+
+```powershell
+python tests/docs/check_doc_closure.py
+python tests/docs/check_shipped_commands.py
+python tests/docs/scan_doc_constructs.py
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
+python tests/docs/check_rendered_image.py --stage
+```
+
+The first three run on a bare Python. Only the render needs the environment,
+which is what keeps a documentation change checkable by anyone.
+
+## Changing something
+
+| You want to | Change |
+| --- | --- |
+| Fix a defect in a shipped page | the Markdown under `docs/` — never the HTML, which is regenerated |
+| Fix a page generated from a master | the master under `docs/languages/buchar/authoring/`, then run `render_snippet_docs.py` |
+| Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |
+| Change how a page looks | `docs/authoring/docs.css` or `docs/authoring/page.html` |
+| Change what an agent is told | `docs/authoring/for-ai/AGENTS.md`; `CLAUDE.md` is generated from it |
+| Change the bundle's contents or order | `BUNDLE_ORDER` in `render_html_docs.py`, and the header in `docs/authoring/for-ai/` |
+| Add a Markdown construct the corpus has never used | the allowlist in `scan_doc_constructs.py`, plus a fixture in `tests/docs/fixtures/` |
+
+**`docs/authoring/` holds the hand-written parts of the product** — the page
+template, the stylesheet and the agent drop-ins — on the same principle as
+`docs/languages/buchar/authoring/`, which holds the masters for generated
+pages. They are shipped material rather than test material, which is why they
+do not live beside the scripts that consume them.
+
+## Two rules that are not negotiable
+
+**A defect in a shipped page is fixed in the Markdown and never in the HTML.**
+The output is derived, exactly as `out/generated/` is derived from the language
+JSON, and an edit to it is lost at the next release.
+
+**The HTML is never committed.** It goes to `out/`, which is ignored, and is
+rebuilt from the then-current pages at each release. A committed HTML tree
+would be a second authored copy of every page, able to go stale between an edit
+and a regeneration — which is the thing the whole arrangement exists to
+prevent.
