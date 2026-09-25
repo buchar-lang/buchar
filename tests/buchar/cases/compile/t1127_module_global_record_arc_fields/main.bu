@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1127_module_global_record_arc_fields\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-32: every field is read across the boundary, because the class-3 arm
+# is the one where a wrong withdrawal would show as content rather than as a
+# count. Withdrawing the record's own leaves would leave `owned` and `tags`
+# pointing at freed storage; failing to withdraw the constructor temp would
+# destroy them at the initializer's boundary. `seed` is printed too - the
+# borrowed source is copied in, so the module's own global is untouched by what
+# the record did with it.
+
+import store;
+
+print(box.owned);
+print(box.borrowed);
+print(box.tags.len);
+print(box.n);
+print(seed);

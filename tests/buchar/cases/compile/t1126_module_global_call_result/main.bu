@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1126_module_global_call_result\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-32: reading the global is what separates the two failure directions.
+# The census alone cannot tell a correct release from a premature one, because
+# freeing the stored value early is also balanced - the global's own release in
+# `<module>_final` then double-frees or reads freed storage. Printing it proves
+# the module still owns what it stored.
+
+import label;
+
+print(first);
+print(first.len);
+print(tagged("z"));

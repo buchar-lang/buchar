@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1127_module_global_record_arc_fields\store.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module store;
+
+# BUCHAR/5-32: the class-3 arm, where borrowed and owned differ WITHIN one site.
+#
+# `impl_copy_aggregate` moves an owned aggregate rvalue and copies a borrowed
+# one, so a constructor temp is withdrawn with `consumeArcAggregateTemp` while
+# the record's own leaves are copied in. Both happen here in one declaration:
+# `owned` takes a concatenation's result, `borrowed` names a global the module
+# keeps, and `tags` is a collection the record deep-owns. The temporaries the
+# concatenation consumed belong to neither and are what leaked.
+
+type holder = record:
+    owned: string = "";
+    borrowed: string = "";
+    tags: list[int] = list[int]();
+    n: int = 0;
+::
+
+var seed: string = "seed";
+
+var box: holder = holder(owned = "x" + "y",
+                         borrowed = seed,
+                         tags = list[int](1, 2, 3),
+                         n = 2);

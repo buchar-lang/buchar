@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1125_module_global_string_temps\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-32: `expect_heap_balance` carries the whole of this case's claim -
+# the module's two globals build four temporaries between them and release all
+# four. Reading the globals is the other half: a drain that took the STORED
+# value rather than only the temporaries would turn the leak into a
+# use-after-free, and this reads exactly what was stored.
+
+import text;
+
+print(joined);
+print(doubled);
+print(joined.len);
+print(doubled.len);

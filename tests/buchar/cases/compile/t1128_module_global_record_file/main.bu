@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1128_module_global_record_file\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-32: the handle must still be OPEN when the importer reaches it. A
+# drain that took the stored record's leaves would have closed or freed the
+# file at the end of `<module>_init`, and `status` would answer for a handle
+# that is gone rather than for one that was opened successfully.
+
+import sink;
+
+print(out_sink.handle.status == io_success);
+print(out_sink.n);
+print(shut());
