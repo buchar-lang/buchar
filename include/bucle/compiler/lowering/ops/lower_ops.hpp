@@ -442,6 +442,21 @@ void impl_lower_assign(LoweringContext& C,
                        const std::vector<std::pair<std::string, std::string>>&
                            collectionCloneFns = {});
 
+// The assignment engine impl_lower_assign runs once it has resolved its LHS to
+// an address and a declared type: every value-semantics arm, from the
+// fixed-string initializer through the ARC ownership discipline to the scalar
+// store. Separated so a language whose LHS is not a plain symbol slot can reach
+// the same arms with an address and a type it computed itself, rather than
+// emitting a bare store that takes no ownership (BUCHAR/5-33). The RHS must
+// already be lowered: the value is read from C.val[rhsNode].
+void impl_assign_value_at(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode* rhsNode,
+                          ::bucle::bir::ValueId addrV,
+                          const ::bucle::sem::Type* storeSemTy,
+                          const std::string& setFillRangeFn,
+                          const std::vector<std::pair<std::string, std::string>>&
+                              collectionCloneFns = {});
+
 bool impl_initialize_fixed_string(
     LoweringContext& C,
     ::bucle::bir::ValueId destination,
