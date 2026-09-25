@@ -3,7 +3,7 @@
 
 # BUCHAR/5-33 - a write-through to a `ref[T]` is an ordinary assignment
 
-**Commit:** `9d0af06f` (2026-09-25)
+**Commit:** `14874ffc` (2026-09-25)
 
 Assigning through a `ref[T]` binding now runs the core assignment engine at the
 referent's address, as every other assignment in the language does. It used to
