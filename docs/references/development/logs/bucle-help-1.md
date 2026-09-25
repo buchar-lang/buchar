@@ -3,7 +3,7 @@
 
 # BUCLE/HELP-1 - the rendered documentation corpus
 
-**Commit:** pending (2026-09-25)
+**Commit:** `bb7021d1` (2026-09-25)
 
 Specification: `docs/references/development/logs/bucle-help-1.spec.md`.
 
