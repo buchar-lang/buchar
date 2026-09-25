@@ -3,7 +3,7 @@
 
 # BUCHAR/5-31 - a resource crosses a module boundary
 
-**Commit:** pending (2026-09-25)
+**Commit:** `b058d217` (2026-09-25)
 
 A record carrying an open handle now crosses an `import` and works. So does a
 bare handle as a parameter or a return, which was refused before. The phase
