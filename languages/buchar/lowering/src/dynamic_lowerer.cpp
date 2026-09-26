@@ -195,10 +195,22 @@ bool buchar_stmt_dispatcher(
   }
 
   if (opName == "buchar_lower_aug_assign") {
+    // BUCHAR/5-34: a string or linear-algebra target stores through the
+    // assignment engine, which needs the same clone table the plain
+    // assignment's dispatcher builds.
+    const auto& aug_clone_json = args.contains("collectionCloneFns")
+                                     ? args["collectionCloneFns"] : nlohmann::json{};
+    std::vector<std::pair<std::string, std::string>> augCloneFns;
+    if (aug_clone_json.is_object()) {
+      for (auto& [k, v] : aug_clone_json.items())
+        if (v.is_string()) augCloneFns.emplace_back(k, v.get<std::string>());
+    }
     ops::impl_buchar_lower_aug_assign(C, node,
-        args.value("opField",     "op"),
-        args.value("targetField", "TARGET"),
-        args.value("valueField",  "VALUE"));
+        args.value("opField",        "op"),
+        args.value("targetField",    "TARGET"),
+        args.value("valueField",     "VALUE"),
+        args.value("setFillRangeFn", ""),
+        augCloneFns);
     return true;
   }
 

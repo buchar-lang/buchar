@@ -768,6 +768,16 @@ static bool buchar_resolve_types_process(
   // rule: aug_assignment_target_validation
   if (nmatch(node, "AugAssignASTNode")) {
       hook_buchar_validate_assignment_target(_s);
+      hook_buchar_aug_assign_binary_typing(_s);
+      hook_buchar_quantity_binary_op(_s);
+      hook_buchar_linalg_binary_op(_s);
+      hook_buchar_string_binary_op(_s);
+      hook_buchar_record_binary_op(_s);
+      hook_buchar_variant_binary_op(_s);
+      hook_buchar_enum_binary_op(_s);
+      hook_buchar_complex_binary_op(_s);
+      hook_buchar_operand_type_error(_s);
+      hook_buchar_validate_aug_assignment_type(_s);
   }
   // rule: show_block_assign_check
   if (nmatch(node, "AssignmentASTNode")) {

@@ -594,10 +594,25 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
   }
 
   if (op == "buchar_lower_aug_assign") {
+    // BUCHAR/5-34: the augmented form routes a string or linear-algebra target
+    // through the assignment engine, so it carries the same clone table the
+    // plain assignment does.
+    const Json& augCloneFns = A.contains("collectionCloneFns")
+                                  ? A["collectionCloneFns"] : Json::object();
     os << I << BNS << "impl_buchar_lower_aug_assign(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("opField",     "op"))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE"))  << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("opField",        "op"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField",    "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",     "VALUE"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""));
+    os << ",\n" << I << "    {";
+    bool firstAug = true;
+    for (const auto& [k, fn] : augCloneFns.items()) {
+      if (!firstAug) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
+      firstAug = false;
+    }
+    os << "});\n";
     return true;
   }
 

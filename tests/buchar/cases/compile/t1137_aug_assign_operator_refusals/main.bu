@@ -1,0 +1,43 @@
+# =============================================
+# File: testsuchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-34 (S2): every one of these compiled before the fix, and not one of
+# them meant anything.
+#
+# The augmented form consulted no operator table at all - it was validated only
+# for a writable target - so each line below selected an integer or float
+# machine instruction from a flag and handed it operands the instruction has no
+# meaning for. Six of them failed IR verification with raw LLVM in the output,
+# which AGENTS.md names as the signature of a semantic-pass defect (SG1). The
+# seventh, `b += true`, did not fail at all: it added 1 to 1, truncated the 2
+# back to `i1`, and printed `false`.
+#
+# They are refused here by the same rule that has always refused their binary
+# spellings, because `a op= b` MEANS `a = a op b`. The diagnostics are that
+# rule's own, not a second copy of it.
+
+var s: string = "Q";
+s -= "ab";
+s *= "ab";
+s /= "ab";
+s %= "ab";
+
+var b: bool = true;
+b += true;
+
+var l: list[int] = list[int](1, 2);
+var m: list[int] = list[int](3);
+l += m;
+
+var st: set[int] = [1, 2];
+var su: set[int] = [3];
+st += su;
+
+var a: array[int, 3] = [1, 2, 3];
+var c: array[int, 3] = [4, 5, 6];
+a += c;

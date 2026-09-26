@@ -3776,6 +3776,66 @@
                 "fn": "hook_buchar_validate_assignment_target"
               },
               "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_aug_assign_binary_typing"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_quantity_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_linalg_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_string_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_record_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_variant_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_enum_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_complex_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_operand_type_error"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_validate_aug_assignment_type"
+              },
+              "op": "hook_call"
             }
           ]
         },

@@ -1336,6 +1336,13 @@ x = value;
 x += 5; x -= 3; x *= 2; x /= 4; x %= 3;
 ```
 
+`a op= b` means `a = a op b`, so an augmented assignment is accepted exactly
+where its binary spelling is. `s += t` concatenates two strings, and `s -= t` is
+refused because `s - t` is. Within the integer and real types the result
+converts back to the target, so `i += 2.5` on an `int` leaves 3; that conversion
+stops at the type's own domain, and a `complex` value does not fit a `float`
+target in either spelling.
+
 ### Calls, members, and subscripts
 
 ```buchar

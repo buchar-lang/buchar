@@ -1,0 +1,55 @@
+# =============================================
+# File: testsuchar\cases\compile\t1139_aug_assign_accepted_kinds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-34 (S2): the other half of the rule - what `a op= b` still means once
+# it is judged by `a op b`.
+#
+# The numeric narrowing is the one place the two spellings deliberately differ.
+# `i = i + 2.5` is refused (a `float` does not initialise an `int`), and
+# `i += 2.5` truncates to 3, because within the integer/real domain a compound
+# assignment converts its result back to the target's own type. BUCHAR had this
+# behaviour before the phase and it is kept on purpose; t1138 pins where it
+# stops.
+#
+# The collection kinds below are meaningful for the same reason their binary
+# spellings are: 5-8b's element-wise algebra claims them, and the augmented form
+# now hands it the node exactly as the binary operator does - one lowerer, so
+# `v += w` and `v = v + w` cannot drift apart.
+
+var i: int = 1;
+i += 2.5;
+print(i);                  # 3
+
+var n: int8 = 1;
+n += 2;
+print(n);                  # 3
+
+var z: complex = complex(1., 2.);
+z += 1.;
+print(z);                  # 2+2i
+
+var d: dynarray[int, 3] = [1, 2, 3];
+var e2: dynarray[int, 3] = [4, 5, 6];
+d += e2;
+print(d[0]);               # 5
+print(d[2]);               # 9
+
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    var f: quantity[newton] = 5.;
+    var g: quantity[newton] = 2.;
+    f += g;
+    print(f);              # 7 [newton]
+
+    var v: vector[quantity[meter], 3] = [1., 2., 3.];
+    var w: vector[quantity[meter], 3] = [4., 5., 6.];
+    v += w;
+    print(v[0]);           # 5 [meter]
+::

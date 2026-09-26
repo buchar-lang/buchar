@@ -621,6 +621,13 @@ domain is the joined domain.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai098_assignment_and_augmented_assignment/main.bu","outcome":"frontend-pass"} -->
 
+`a op= b` means `a = a op b`, so an augmented assignment is accepted exactly
+where its binary spelling is. `s += t` concatenates two strings, and `s -= t` is
+refused because `s - t` is. Within the integer and real types the result
+converts back to the target, so `i += 2.5` on an `int` leaves 3; that conversion
+stops at the type's own domain, and a `complex` value does not fit a `float`
+target in either spelling.
+
 ### Calls, members, and subscripts
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai099_calls_members_and_subscripts/main.bu","outcome":"frontend-pass"} -->

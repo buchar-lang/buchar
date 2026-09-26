@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:25:10: error: no operator '-' between 'string' and 'string'
+s -= "ab";
+---------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:26:10: error: no operator '*' between 'string' and 'string'
+s *= "ab";
+---------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:27:10: error: no operator '/' between 'string' and 'string'
+s /= "ab";
+---------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:28:10: error: no operator '%' between 'string' and 'string'
+s %= "ab";
+---------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:31:10: error: no operator '+' between 'bool' and 'bool'
+b += true;
+---------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:35:7: error: no operator '+' between 'list<int>' and 'list<int>'
+l += m;
+------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:39:9: error: no operator '+' between 'set<int>' and 'set<int>'
+st += su;
+--------^
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:43:7: error: no operator '+' between 'array<int>[3]' and 'array<int>[3]'
+a += c;
+------^
