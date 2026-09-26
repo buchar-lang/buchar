@@ -183,10 +183,11 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   never released and the new one was freed under the caller at the statement
   boundary. `t = t + "ab";` through a `ref string` handed the caller a string
   whose LENGTH was right and whose BYTES were someone else's, about one call in
-  four, silently - which is why `io.plot.serve` returns a record from its
-  request reader rather than filling a `ref string` out-parameter. That reader
-  is correct as written and needs no change, but the rule it was written around
-  is lifted: a `ref string` out-parameter is now a legitimate spelling. The
+  four, silently - which is why `io.plot.serve` returned a record from its
+  request reader rather than filling a `ref string` out-parameter. The rule is
+  lifted and the reader is back in its plain form (BUCHAR/7-17B): a `ref string`
+  out-parameter is an ordinary spelling, and `canvas_colour_rgb`'s `ref float`
+  triple is the house shape it now matches. The
   same store was every referent kind's, not only `string`, so a `ref complex`
   kept its old imaginary part, a `ref string[15]` took an ARC pointer into
   inline bytes, a `ref` record leaked its old ARC leaves, and a whole-array

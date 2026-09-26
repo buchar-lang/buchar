@@ -1,0 +1,330 @@
+# =============================================
+# File: examples\buchar\pde\11_fdm_evolution_served\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Watching a solve while it is still running.
+#
+# Demonstrates: `io.plot.serve`, `serve_poll`, `serve_linger`, `serve_finish`,
+# a caller loop that polls faster than it steps, and a program that adapts its
+# own pace to whether anyone is looking.
+#
+# THE PROBLEM IS EXAMPLE 10's, UNCHANGED - the same heat equation, the same
+# manufactured solution, the same `config.bu`. What differs is where the run
+# goes. Example 10 keeps every level and writes one page you can send to
+# somebody; this one keeps nothing at all and answers a browser on this machine
+# while the arithmetic is still going. A film is a record of a run; a served
+# run is a window into one.
+#
+# WHY NOT WRITE A PAGE PER STEP. A page reloaded by `<meta refresh>` is a NEW
+# page every time, so the scroll position and the zoom go with it - which is
+# exactly the thing a reader watching a boundary layer form cannot afford to
+# lose. Here the page stays put and only the DRAWING inside it is replaced, so
+# a reader who has zoomed into the left boundary keeps that view for the whole
+# run. That difference is the entire reason `io.plot.serve` exists.
+#
+# THE PAGE DRAWS NOTHING. What crosses the socket is the same SVG
+# `io.plot.listplot` writes to a file. The script in the page assigns it into
+# an element and has no scale, no tick rule and no path builder of its own, so
+# nothing appears on screen that this program did not compute.
+#
+# ONE REVISION PER STEP, MANY POLLS PER STEP. `serve_poll` advances the
+# revision and the page fetches a new drawing when it moves, so one step is one
+# thing the reader sees. But the browser has to be ANSWERED between steps as
+# well, or it sits waiting on a socket nobody is reading; `serve_linger`
+# answers without advancing anything, and that is what `pace` below is. The
+# movie therefore runs at a speed this program chooses rather than at whatever
+# speed the arithmetic happens to take - and a solve whose steps were slow
+# would simply poll inside its own step instead.
+#
+# EVERY WAIT IS BOUNDED, AND THE TWO LONG ONES HAPPEN ONLY IF SOMEBODY CAME.
+# `tests/examples/check_examples.py` runs this file unattended, with no browser
+# anywhere on the machine, so nothing here may wait on a human. It waits a few
+# seconds for a first request; if none arrives it runs the solve flat out and
+# exits, and if one does it paces the run and holds the last frame afterwards.
+# A reader who arrives late still gets a movie, because the pace is switched on
+# by the first request wherever in the run it turns up.
+#
+# WHAT GUARDS THE PORT. The socket is bound to 127.0.0.1 by construction, so
+# nothing off this machine can reach it whatever the firewall says - but every
+# process on the machine can, including every browser tab already open. So the
+# port is ephemeral, every request must carry the token this run minted, a
+# request whose `Host` does not name this address is refused, and only GET is
+# answered. Nothing a browser can send changes anything here.
+
+import pde.fdm;
+import math.sparse;
+import io.plot.listplot;
+import io.plot.canvas;
+import io.plot.serve;
+import config;
+
+# The row: the theta-scheme residual and its three partial derivatives.
+expr row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a) =
+    fdm_theta_terms(mass, uu, uold, dtv,
+                    space(uu, du, d2u, x, t, a), sold, th);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe.
+expr space_terms(uu, du, d2u, x, t, a) = fdm_model(space(uu, du, d2u, x, t, a));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, sold: float,
+           dtv: float, th: float, x: float, t: float,
+           a: float) -> vector[float, 1]:
+    var r: vector[float, 4] =
+        row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, x: float, t: float,
+             a: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, x, t, a);
+    return r;
+::
+
+# The options one frame is drawn through. They are rebuilt per frame for one
+# reason only - the title carries the clock, which is the one thing a still
+# picture of a running solve cannot say for itself. Everything else is fixed,
+# and the y range especially: this solution DECAYS, and an autoscaled frame
+# would renormalise the peak at every step and show a pulse that never shrinks.
+def style_at(t: float) -> plot_options:
+    return plot_options(
+        width = 860., height = 520.,
+        title = "u_t = u_xx, watched live   -   t = " + canvas_num(t, 3),
+        xlabel = "x", ylabel = "u(x, t)",
+        xmin = 0., xmax = 1., ymin = -0.05, ymax = 1.05);
+::
+
+# Wait for the first request, and give up on a deadline.
+#
+# It LINGERS rather than polls. The run has not begun, so the revision must not
+# move: a page that arrives during this wait would otherwise be told there was
+# something new before there was anything at all.
+def await_viewer(ref sv: server, p: plot, seconds: float) -> bool:
+    let deadline: float = now() + seconds;
+    while now() < deadline:
+        let answered: int = serve_linger(ref sv, p);
+        if serve_served(sv) > 0:
+            return true;
+        ::
+    ::
+    return false;
+::
+
+# Hold one frame on screen for a while, still answering.
+#
+# The pause IS the serving loop, and that is the whole trick. A plain busy wait
+# would pace the movie exactly as well and would leave the browser unanswered
+# for the whole of it, so the page would stutter at precisely the moments this
+# is trying to make smooth. BUCHAR has no `sleep`, so this spins - at a
+# browser's polling rate that is a few thousand `accept` calls per frame, all
+# of which answer `net_would_block` and cost one syscall each.
+def pace(ref sv: server, p: plot, seconds: float) -> void:
+    let deadline: float = now() + seconds;
+    while now() < deadline:
+        let answered: int = serve_linger(ref sv, p);
+    ::
+::
+
+let n: int = 61;
+let diffusivity: float = 1.0;
+let dt: float = 0.01;
+let nsteps: int = 200;
+let theta: float = 0.5;
+let order: int = scheme_order;
+
+# How long this program is prepared to spend on a human. The first is the only
+# cost an unattended run pays; the other two are paid only once somebody has
+# actually asked for the page.
+let watch_seconds: float = 10.;
+let frame_seconds: float = 0.06;
+let hold_seconds: float = 30.;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-10,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres);
+
+print("a served heat equation");
+print("  grid points  ", n);
+print("  time step    ", dt);
+print("  steps        ", nsteps);
+print("  theta        ", theta);
+print("");
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var truth: vector[float, n];
+var terms: matrix[float, n, 4];
+
+for i in range(n):
+    u[i] = sin(pi*grid[i]);
+::
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    var s0: vector[float, 4] =
+        space_at(u[i], slope[i], curv[i], grid[i], 0., diffusivity);
+    snew[i] = s0[0];
+::
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, u, snew);
+
+# The initial level, which is also what a reader sees while deciding whether to
+# watch: `await_viewer` serves this frame and nothing else.
+var opening: plot = plot_new(style_at(0.));
+for i in range(n):
+    truth[i] = sin(pi*grid[i]);
+::
+plot_add(ref opening, grid, u, curve_style(width = 2.), "computed");
+plot_add(ref opening, grid, truth, curve_style(dash = "6,4"), "exact");
+
+# DG-7-15-C: there is no silent fallback. If the port does not open, this
+# program says so and runs the solve anyway - it does not quietly start writing
+# files instead, because the loop that serves and the loop that rewrites a file
+# are not the same loop and a substitution made behind the caller's back leaves
+# whichever one it did not get.
+var watch: server = serve_start(serve_options(
+    title = "u_t = u_xx, watched live", interval_ms = 120));
+let serving: bool = serve_ok(watch);
+var watched: bool = false;
+
+if serving:
+    print("  open this in a browser:");
+    print("    ", serve_url(watch));
+    print("");
+    print("  waiting up to", watch_seconds, "s for the first request");
+    watched = await_viewer(ref watch, opening, watch_seconds);
+    if watched:
+        print("  a reader is watching - pacing the run for them");
+    else:
+        print("  nobody came - running flat out, and exiting when done");
+    ::
+else:
+    print("  the port could not be opened -", serve_why(watch));
+    print("  the solve runs anyway, with nothing watching it");
+::
+print("");
+
+var failed: bool = false;
+for s in range(nsteps):
+    let tnew: float = hist.t + hist.dt;
+    let d1: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var t4: vector[float, 4];
+        if (i == 0) or (i == n - 1):
+            t4 = fdm_dirichlet(u[i], 0.);
+        else:
+            t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                        hist.sold[i], hist.dt, theta, grid[i], tnew,
+                        diffusivity);
+        ::
+        terms[i, 0] = t4[0];
+        terms[i, 1] = t4[1];
+        terms[i, 2] = t4[2];
+        terms[i, 3] = t4[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    if report.status != ns_success:
+        print("  the linear solve failed at step", s + 1);
+        failed = true;
+        break;
+    ::
+    let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var sn: vector[float, 4] =
+            space_at(u[i], slope[i], curv[i], grid[i], tnew, diffusivity);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+
+    # ONE FRAME PER STEP, built whether or not anybody is looking - it costs a
+    # few hundred points and keeps this loop the same loop in both cases.
+    var frame: plot = plot_new(style_at(hist.t));
+    for i in range(n):
+        truth[i] = exp(-hist.t) * sin(pi*grid[i]);
+    ::
+    plot_add(ref frame, grid, u, curve_style(width = 2.), "computed");
+    plot_add(ref frame, grid, truth, curve_style(dash = "6,4"), "exact");
+
+    if serving:
+        let answered: int = serve_poll(ref watch, frame);
+        if not watched:
+            watched = serve_served(watch) > 0;
+        ::
+        if watched:
+            pace(ref watch, frame, frame_seconds);
+        ::
+    ::
+::
+
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - exp(-hist.t) * sin(pi*grid[i])));
+::
+
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+else:
+    print("  reached t =", hist.t, "in", hist.step, "steps");
+::
+print("  worst error  ", worst);
+
+# The run is over. `serve_finish` tells the page, which says so and stops
+# asking for new drawings; the server keeps answering, so the last state of a
+# finished solve stays on screen instead of the page going blank.
+if serving:
+    serve_finish(ref watch);
+::
+
+if watched:
+    print("");
+    print("  holding the last frame for", hold_seconds, "s - close the tab, or wait");
+    var last: plot = plot_new(style_at(hist.t));
+    plot_add(ref last, grid, u, curve_style(width = 2.), "computed");
+    plot_add(ref last, grid, truth, curve_style(dash = "6,4"), "exact");
+    pace(ref watch, last, hold_seconds);
+::
+
+if serving:
+    print("");
+    print("  requests answered", serve_served(watch));
+    print("  requests refused ", serve_refused(watch));
+    print("  revisions        ", serve_revision(watch));
+    let closed: bool = serve_stop(ref watch);
+    print("  port closed      ", closed);
+::
+
+# Output:
+#
+# From a run nobody watched - which is what you get if you start this and walk
+# away, and what the example checker sees. The port and the token are minted
+# afresh every time, so those two lines never repeat.
+#
+# a served heat equation
+#   grid points   61
+#   time step     0.01
+#   steps         200
+#   theta         0.5
+#
+#   open this in a browser:
+#      http://127.0.0.1:<port>/?t=<token>
+#
+#   waiting up to 10 s for the first request
+#   nobody came - running flat out, and exiting when done
+#
+#   reached t = 2 in 200 steps
+#   worst error   3.42835e-05
+#
+#   requests answered 0
+#   requests refused  0
+#   revisions         200
+#   port closed       true
+#
+# Open the printed URL while it is waiting and you get the other run: the same
+# 200 steps at about sixteen frames a second, the curve sinking towards zero
+# with the exact solution dashed underneath it, and the last frame held for
+# half a minute after the arithmetic has finished.
