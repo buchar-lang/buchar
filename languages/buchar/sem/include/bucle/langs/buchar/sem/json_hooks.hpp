@@ -254,6 +254,12 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 // rooted in immutable storage while preserving writable-through references.
 void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
+
+// BUCHAR/5-34: `a op= b` is typed and judged as `a op b`. The first hook runs
+// the binary operator table with the augmented operator's `=` stripped; the
+// second checks the result lands back in the target.
+void hook_buchar_aug_assign_binary_typing(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
 // BUCHAR/1-26: validate the fixed-signature scalar math builtins before
 // lowering. min/max additionally compute their symmetric numeric-domain join.

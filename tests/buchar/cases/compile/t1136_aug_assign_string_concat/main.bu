@@ -1,0 +1,41 @@
+# =============================================
+# File: testsuchar\cases\compile\t1136_aug_assign_string_concat\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-34 (S2): `s += t` MEANS `s = s + t`. Before the fix every line below
+# reached LLVM as `add ptr` and failed IR verification - an SG1 violation, since
+# a type error must be a source-located diagnostic and never raw LLVM.
+#
+# The augmented form takes the same view-concatenation kernel its binary
+# spelling takes, so the two cannot answer differently. The kernel is
+# representation-neutral: an ARC `string` and an inline `string[N]` both present
+# as (data, length), which is why the fixed-capacity target needs no arm of its
+# own. A numeric operand stringifies first, exactly as 5-16 does for `s + 3`.
+#
+# The store is the assignment engine's, not a bare store: the concatenation is
+# an owned +1 and the old value has to be released before it is overwritten.
+# `expect_heap_balance` is the whole point of that sentence being testable.
+
+var s: string = "Q";
+s += "ab";
+print(s);                  # Qab
+
+s += 3;
+print(s);                  # Qab3
+
+s += 1.5;
+print(s);                  # Qab31.5
+
+var acc: string = "";
+for i in range(1, 4):
+    acc += str(i);
+::
+print(acc);                # 123
+
+var fixed: string[16] = "Q";
+fixed += "ab";
+print(fixed);              # Qab

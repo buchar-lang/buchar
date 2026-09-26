@@ -192,12 +192,22 @@ void impl_buchar_lower_tuple_unpack(
 
 // Augmented assignment: TARGET OP= VALUE (+=, -=, *=, /=, %=).
 // Loads the current value of TARGET, applies the binary operator, stores back.
+//
+// BUCHAR/5-34 (S2): a target the scalar read-modify-write cannot express - a
+// string, a fixed string, a linear-algebra collection - takes the same route its
+// binary spelling takes, so the two cannot disagree. That route needs the
+// assignment engine's Tier-B runtime names, which is why this op carries the
+// same collection-clone table impl_buchar_lower_assign does. The concatenation
+// itself needs none: the view kernel it calls is core's, like every other
+// string kernel BUCHAR names.
 void impl_buchar_lower_aug_assign(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& opField,
     const std::string& targetField,
-    const std::string& valueField);
+    const std::string& valueField,
+    const std::string& setFillRangeFn,
+    const std::vector<std::pair<std::string, std::string>>& collectionCloneFns);
 
 // BUCHAR/1-1: `ref <lvalue>` — sets C.val[node] to the operand's storage
 // address (the reference value). `ref` of a reference yields the same held

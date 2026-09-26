@@ -1337,12 +1337,59 @@ static bool tryExtractRational(
 // whose operand is one of the collection types.
 static bool buchar_is_linalg_collection(const ::bucle::sem::Type* t);
 
+// BUCHAR/5-34 (S2): the operand pair and operator of a binary operation, in
+// either of the two spellings BUCHAR gives one.
+//
+// `a + b` is a BinaryOpASTNode carrying LHS/RHS and its own operator. `a += b`
+// is an AugAssignASTNode carrying TARGET/VALUE and spelling the operator with a
+// trailing `=`. The two mean the same operation - that is the decision this
+// phase records - so every rule that decides what `+` means between two types
+// has to see both, and there is exactly one such rule per question: the
+// `binaryOperatorTyping` table and the hooks below it.
+//
+// Before this existed the augmented form consulted none of them. It was typed
+// by nothing and validated only for a writable target, so `s += "ab"` reached
+// LLVM as `add ptr`, `b += true` answered `false`, and - the one that matters
+// most in a language built on dimensional analysis - `f += m` added a `meter` to
+// a `newton` and printed `7 [newton]`, while `f = f + m` had always refused it.
+// SG1 names raw LLVM in a type error's output as the signature of a
+// semantic-pass defect; this is the pass that was missing.
+//
+// A comparison operator is never stripped: `==`, `!=`, `<=` and `>=` end in `=`
+// and are not augmented assignments. Only an AugAssignASTNode reaches the
+// stripping branch at all, because only it lacks LHS.
+static bool buchar_binary_operands(const ::bucle::ast::BaseASTNode* node,
+                                   const ::bucle::ast::BaseASTNode*& lhsNode,
+                                   const ::bucle::ast::BaseASTNode*& rhsNode) {
+    lhsNode = nullptr;
+    rhsNode = nullptr;
+    if (!node) return false;
+    node->getField("LHS", lhsNode);
+    node->getField("RHS", rhsNode);
+    if (lhsNode || rhsNode) return lhsNode && rhsNode;
+    node->getField("TARGET", lhsNode);
+    node->getField("VALUE", rhsNode);
+    return lhsNode && rhsNode;
+}
+
+// The binary operator a node spells, with an augmented assignment's trailing
+// `=` removed. `+=` is `+`; `+` is `+`.
+static std::string buchar_binary_operator(const ::bucle::ast::BaseASTNode* node) {
+    std::string oper;
+    if (!node) return oper;
+    node->getFieldStr("op", oper);
+    const ::bucle::ast::BaseASTNode* probe = nullptr;
+    node->getField("LHS", probe);
+    if (probe) return oper;                       // a genuine binary operator
+    if (oper.size() >= 2 && oper.back() == '=') oper.pop_back();
+    return oper;
+}
+
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
 
     auto lhsTy = lhsNode ? s.sem.resolvedType.find(lhsNode) : s.sem.resolvedType.end();
     auto rhsTy = rhsNode ? s.sem.resolvedType.find(rhsNode) : s.sem.resolvedType.end();
@@ -1378,8 +1425,7 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
 
     if (!lhsIsQ && !rhsIsQ) return;  // no quantity operand — leave result as-is
 
-    std::string op;
-    s.currentNode->getField("op", op);
+    std::string op = buchar_binary_operator(s.currentNode);
 
     const DimVector emptyDv{};
     const DimVector& lv = lhsIsQ ? lhsTy->second->dimVec : emptyDv;
@@ -1473,8 +1519,7 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
     if (!lhsNode || !rhsNode) return;
     auto lhsIt = s.sem.resolvedType.find(lhsNode);
     auto rhsIt = s.sem.resolvedType.find(rhsNode);
@@ -1483,7 +1528,7 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
     const bool lhsStr = ::bucle::sem::helpers::isStringLike(lhsType);
     const bool rhsStr = ::bucle::sem::helpers::isStringLike(rhsType);
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
 
     // 5-16: mixed string↔numeric concatenation. `<string-like> + <numeric>` (and
     // the mirror) type as `string`; the numeric operand is auto-stringified at
@@ -1546,13 +1591,12 @@ static bool buchar_record_fields_comparable(const ::bucle::sem::Type* t) {
 void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
     if (oper != "==" && oper != "!=") return;
 
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
 
     auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode) : s.sem.resolvedType.end();
     auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode) : s.sem.resolvedType.end();
@@ -1587,8 +1631,7 @@ void hook_buchar_variant_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
     const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
                              : s.sem.resolvedType.end();
     const auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode)
@@ -1604,7 +1647,7 @@ void hook_buchar_variant_binary_op(::bucle::sem::SemOpState& s) {
     if (!lhsVariant && !rhsVariant) return;
 
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
     if (oper != "==" && oper != "!=") {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, s.currentNode,
@@ -1628,8 +1671,7 @@ void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s) {
 
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
 
     const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
                              : s.sem.resolvedType.end();
@@ -1644,7 +1686,7 @@ void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s) {
     if (!lhsEnum && !rhsEnum) return;
 
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
     const bool comparison = oper == "==" || oper == "!=" || oper == "<"
         || oper == "<=" || oper == ">" || oper == ">=";
 
@@ -1711,13 +1753,12 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
 void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
     if (oper != "^") return;
 
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
 
     const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
                              : s.sem.resolvedType.end();
@@ -1988,8 +2029,7 @@ void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("OPERAND", lhsNode);
     const bool unary = lhsNode != nullptr;
     if (!unary) {
-        s.currentNode->getField("LHS", lhsNode);
-        s.currentNode->getField("RHS", rhsNode);
+        buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
     }
     if (!lhsNode || (!unary && !rhsNode)) return;
 
@@ -1999,7 +2039,7 @@ void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
     if (buchar_operand_type_is_inconclusive(lTy)) return;
 
     std::string oper;
-    s.currentNode->getFieldStr("op", oper);
+    oper = buchar_binary_operator(s.currentNode);
 
     if (unary) {
         ::bucle::sem::helpers::addDiagnostic(
@@ -2017,6 +2057,96 @@ void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
         s.sem, s.currentNode,
         "no operator '" + oper + "' between '" + lTy->name + "' and '"
             + rTy->name + "'");
+}
+
+// BUCHAR/5-34 (S2): type `a op= b` as the binary operation `a op b`.
+//
+// This is the first of the two halves of the decision this phase records: an
+// augmented assignment MEANS its binary spelling, so it is legal exactly where
+// that spelling is, and it is typed by the same table. Running the table here
+// rather than reusing the declarative `apply_binary_operator_typing` step is
+// what lets the operator be the stripped one - the step reads the node's `op`
+// field verbatim, and this node spells `+=`.
+//
+// The result lands on the AugAssign node itself, which is what the hooks that
+// follow in the rule read and refine (dimensional algebra, string concatenation,
+// linear algebra), exactly as they do for a BinaryOpASTNode. Lowering then reads
+// it back as the type of the value it must produce.
+//
+// An invalid target has already been error-typed by
+// hook_buchar_validate_assignment_target, and a second complaint about its type
+// would only bury the first.
+void hook_buchar_aug_assign_binary_typing(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* targetNode = nullptr;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    if (!buchar_binary_operands(s.currentNode, targetNode, valueNode)) return;
+
+    const auto tit = s.sem.resolvedType.find(targetNode);
+    const ::bucle::sem::Type* tTy =
+        (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
+    if (tTy && tTy->kind == ::bucle::sem::TypeKind::Error) return;
+
+    const auto vit = s.sem.resolvedType.find(valueNode);
+    const ::bucle::sem::Type* vTy =
+        (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+
+    std::string err;
+    ::bucle::sem::helpers::applyBinaryOperatorTyping(
+        s.sem, s.currentNode, buchar_binary_operator(s.currentNode),
+        tTy, vTy, s.package, "binaryOperatorTyping", &err);
+}
+
+// BUCHAR/5-34 (S2): the second half - the result of `a op b` must land back in
+// `a`.
+//
+// An error result has already been reported by hook_buchar_operand_type_error,
+// which owns that diagnostic for both spellings; this hook only judges a result
+// the operator table and its hooks accepted.
+//
+// One conversion is allowed that an ordinary assignment does not allow, because
+// BUCHAR already had it and it is what a compound assignment means in a numeric
+// language: within the integer/real domain the result converts back to the
+// target's own type, so `i += 2.5` truncates to 3 and `i8 += 2` stays an `int8`.
+// `i = i + 2.5` refuses, and the two spellings differ here deliberately.
+//
+// The domain boundary is where that stops. `complex` does not convert to
+// `float` anywhere in BUCHAR - `let bad: float = z;` is an error - so
+// `f += complex(1., 2.)` is refused here rather than reaching LLVM as
+// `fadd double, { double, double }`.
+void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* targetNode = nullptr;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    if (!buchar_binary_operands(s.currentNode, targetNode, valueNode)) return;
+
+    const auto tit = s.sem.resolvedType.find(targetNode);
+    const ::bucle::sem::Type* targetType =
+        (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
+    if (!targetType) {
+        auto sit = s.sem.resolvedSymbol.find(targetNode);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+            targetType = sit->second->declaredType;
+    }
+    if (buchar_operand_type_is_inconclusive(targetType)) return;
+
+    const auto rit = s.sem.resolvedType.find(s.currentNode);
+    const ::bucle::sem::Type* resultType =
+        (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+    if (buchar_operand_type_is_inconclusive(resultType)) return;
+
+    if (::bucle::sem::helpers::areTypesStructurallyEquivalent(targetType, resultType))
+        return;
+    if (buchar_types_compatible(targetType, resultType)) return;
+
+    // The numeric-narrowing exception above.
+    const auto numericScalar = [](const ::bucle::sem::Type* t) {
+        return t && (::bucle::sem::helpers::isIntegerFamilyKind(t->kind)
+                  || t->kind == ::bucle::sem::TypeKind::Real);
+    };
+    if (numericScalar(targetType) && numericScalar(resultType)) return;
+
+    buchar_report_type_mismatch(s, valueNode, targetType, resultType);
 }
 
 void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
@@ -4867,8 +4997,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
-    s.currentNode->getField("LHS", lhsNode);
-    s.currentNode->getField("RHS", rhsNode);
+    buchar_binary_operands(s.currentNode, lhsNode, rhsNode);
     if (!lhsNode || !rhsNode) return;
 
     auto lit = s.sem.resolvedType.find(lhsNode);
@@ -4882,7 +5011,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     const bool rColl = buchar_is_linalg_collection(rTy);
 
     std::string op;
-    s.currentNode->getFieldStr("op", op);
+    op = buchar_binary_operator(s.currentNode);
 
     const ::bucle::sem::Type* errTy =
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
@@ -14617,6 +14746,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_assignment_type",
         &hook_buchar_validate_assignment_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_aug_assign_binary_typing",
+        &hook_buchar_aug_assign_binary_typing);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_aug_assignment_type",
+        &hook_buchar_validate_aug_assignment_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_function_returns",
         &hook_buchar_check_function_returns);

@@ -1,0 +1,66 @@
+# =============================================
+# File: testsuchar\cases\compile\t1140_ref_static_array_local\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-34 (S1, DG-5-34-A): a `ref[array[T, n]]` LOCAL aliases its referent,
+# and a `ref` array parameter can be rebound without corrupting the caller.
+#
+# 5-12B made a static-array `ref` the one referent kind whose slot IS the
+# element-zero pointer rather than holding it. t1134 pins the parameter forms
+# that convention was built for; everything below is what it cost elsewhere.
+#
+# The LOCAL declaration path never learned the exception - it allocated a slot
+# and stored the address, as it does for every other referent kind - so every
+# reader disagreed with it. `h[0]` printed the address itself, `h[1] = 9` wrote
+# into the pointer, and the whole-array write-through went nowhere.
+#
+# The parameter form had the opposite defect, and a worse one: with the slot
+# already being element zero there was nothing to rebind INTO, so `v = ref g`
+# stored g's address into the CALLER's `a[0]`. It printed a plausible number and
+# silently destroyed the array it was lent.
+#
+# DG-5-34-A resolved to normalise: every `ref[T]` slot holds an address, this
+# kind included. The calling convention is unchanged - the caller still passes
+# an element-zero pointer - and the element paths pay one load from an alloca
+# the optimiser promotes.
+
+var a: array[int, 3] = [1, 2, 3];
+var h: ref[array[int, 3]] = ref a;
+
+print(h[0]);               # 1  - was a raw address
+h[1] = 9;
+print(a[1]);               # 9  - was 2; the write had gone nowhere
+
+var q: array[int, 3] = [7, 8, 9];
+h = q;                     # whole-array write-through, not a rebind
+print(a[0]);               # 7
+print(a[2]);               # 9
+
+var b: array[int, 3] = [4, 5, 6];
+h = ref b;                 # rebind: `ref …` on the RHS (§1-1.5)
+print(h[0]);               # 4
+h[0] = 40;
+print(b[0]);               # 40 - the write follows the new referent
+print(a[0]);               # 7  - and not the old one
+
+# A reference local passed on as a `ref` argument reaches the same referent.
+def bump(ref v: array[int, 3]) -> void:
+    v[2] = 99;
+::
+bump(ref h);
+print(b[2]);               # 99
+
+# The rebind that used to corrupt the caller's array.
+var g: array[int, 3] = [11, 12, 13];
+def repoint(ref v: array[int, 3]) -> void:
+    v = ref g;
+    v[0] = 110;
+::
+var keep: array[int, 3] = [1, 2, 3];
+repoint(ref keep);
+print(g[0]);               # 110 - the rebound referent took the write
+print(keep[0]);            # 1   - was g's address, reinterpreted as an int

@@ -911,17 +911,25 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
 // object at every ordinary `r.field` in the language, so the unwrap is stated
 // here instead and the non-reference path emits exactly what it did before.
 //
-// A static-array `ref` parameter is deliberately NOT unwrapped: 5-12B binds its
-// slot directly to the caller's element-zero pointer, so the slot is already the
-// base address and a load here would dereference the array's first element.
+// BUCHAR/5-34 (S3, DG-5-34-A): there is no longer an exempt referent kind.
+//
+// A static-array `ref` USED to be one. 5-12B bound its slot straight to the
+// caller's element-zero pointer, so the slot already WAS the base address and a
+// load here would have read element zero as a pointer. That exemption was stated
+// in this comment and honoured by whichever consumer had read it - which is not
+// a mechanism, and S1 was the site that had not: a `ref[array]` LOCAL wrote the
+// slot the other way round and every reader disagreed with it.
+//
+// The prologue now stores the pointer into a slot like every other referent
+// kind, so this function answers the same question the same way for all of them
+// and a new kind needs no arm. One load, no exceptions to remember.
 static ValueId buchar_record_slot_address(Context& C,
                                           const ::bucle::sem::Symbol* sym,
                                           ValueId slot) {
   if (!sym || slot == kNoValue) return slot;
   const ::bucle::sem::Type* declTy = sym->declaredType;
   if (!declTy || declTy->kind != ::bucle::sem::TypeKind::Reference
-      || declTy->params.empty() || !declTy->params[0]
-      || declTy->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
+      || declTy->params.empty() || !declTy->params[0])
     return slot;
   return C.B.load_ty(sem_to_bir(C, declTy), slot);
 }
@@ -2861,10 +2869,35 @@ void impl_buchar_lower_def_fn(
         if (::bucle::sem::helpers::transitivelyOwnsArc(arrSemTy))
           aggregate_arc_op(C, buf, arrSemTy, /*copy-in=*/0);
         C.slots[psym] = buf;
+      } else if (psym && psym->declaredType
+                 && psym->declaredType->kind
+                        == ::bucle::sem::TypeKind::Reference) {
+        // BUCHAR/5-34 (S1, DG-5-34-A): a `ref a: array[T, n]` parameter's slot
+        // holds the caller's element-zero pointer, like every other `ref[T]`
+        // slot holds its referent's address - it is no longer that pointer.
+        //
+        // 5-12B bound the slot straight to `argV`, which made this one referent
+        // kind the exception every consumer had to know about. Three of them
+        // learned it and a fourth did not, which is the whole of S1: a
+        // `var h: ref[array[T, n]]` LOCAL allocated a slot and the readers
+        // unwrapped nothing, so `h[0]` printed a pointer. Worse, the exception
+        // had no storage to rebind INTO, so `v = ref g;` wrote g's address into
+        // the caller's element zero and corrupted the array it was handed.
+        //
+        // Normalising costs one load at the element paths and removes the
+        // exception instead of restating it. The calling convention is
+        // untouched: the caller still passes an element-zero pointer, and only
+        // this slot's own shape changes - to the shape every other referent kind
+        // already had.
+        ValueId refSlot = C.B.alloca_ty_hoisted(
+            sem_to_bir(C, psym->declaredType), &C.currentFn->blocks.front(),
+            C.allocaInsertIdx);
+        C.B.store_ty(sem_to_bir(C, psym->declaredType), refSlot, argV);
+        C.slots[psym] = refSlot;
       } else if (psym) {
-        // Default borrow / `ref`: alias the caller's element-zero pointer
-        // directly (the shared subscript path GEPs from slots[sym]). A default
-        // borrow is immutable by the sem gate; `ref` is a mutable write-through.
+        // A DEFAULT borrow is not a reference: its symbol type is the array
+        // itself, so the subscript path GEPs from slots[sym] with no unwrap and
+        // the sem gate keeps it immutable.
         C.slots[psym] = argV;
       }
       continue;
@@ -10122,13 +10155,12 @@ void impl_buchar_lower_identifier(
         const auto* sym = rit->second;
         ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
         if (slot == kNoValue) return;
-        // 5-12B binds a `ref a: array[T, n]` parameter's slot directly to the
-        // caller's element-zero pointer, so for that one referent kind the slot
-        // already IS the address and the unwrap load must not happen — it read
-        // element zero as a pointer instead. buchar_record_slot_address states
-        // that exemption once; this is the second site that needs it, and the
-        // one BUCHAR/5-33 found: a whole-array write-through segfaulted here
-        // before it ever reached the store.
+        // BUCHAR/5-34 (S3): one unwrap for every referent kind. Until this phase
+        // a static-array `ref` was exempt - 5-12B bound its slot straight to the
+        // caller's element-zero pointer - and this site had to know. It no
+        // longer does; the exemption is gone rather than restated, and the
+        // whole-array write-through BUCHAR/5-33 repaired here still reaches its
+        // store because the address it needs is what the load now yields.
         const ::bucle::sem::Type* referentTy = sym->declaredType->params[0];
         const bool inlineArrayRef =
             referentTy
@@ -10351,10 +10383,12 @@ static long long buchar_view_rank(const ::bucle::sem::Type* ty) {
 // other collection kind does not. The subscript path unwraps the Reference
 // *type* so this branch fires at all, but `slots[sym]` for a `ref` parameter is
 // the reference slot - an `alloca ptr` holding the caller's descriptor address -
-// rather than the descriptor. The comment beside that unwrap explains why the
-// omission looked right: for `ref a: array[T, n]` the prologue binds the slot
-// straight to the caller's element-zero pointer, so no load is wanted. A view's
-// prologue stores a pointer, so a load is.
+// rather than the descriptor. The comment beside that unwrap explained why the
+// omission looked right: for `ref a: array[T, n]` the prologue bound the slot
+// straight to the caller's element-zero pointer, so no load was wanted. A view's
+// prologue stores a pointer, so a load is. BUCHAR/5-34 (S3) removed that
+// asymmetry - every referent kind stores a pointer now - and this load is
+// simply the one every reference slot takes.
 //
 // Without it, field 0 read the descriptor's own address as if it were `data`
 // and field 2 read sixteen bytes past an eight-byte alloca, so the garbage
@@ -12813,9 +12847,10 @@ static void buchar_lower_subscript_impl(
         if (tit != C.S->resolvedType.end()) objSemTy = tit->second;
     }
     // 5-12B: a `ref a: array[T,n]` parameter's symbol type is ref[array]; unwrap
-    // to the referent so the static-array path applies. The prologue binds the
-    // ref slot directly to the caller's element-zero pointer, so the shared
-    // slots[sym] base-pointer path (below) is already correct — no extra load.
+    // to the referent so the static-array path applies. BUCHAR/5-34 (S1): the
+    // base pointer below then takes the load this unwrap used to make
+    // unnecessary - the slot holds the address now, for this referent kind as
+    // for every other.
     if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::Reference
         && !objSemTy->params.empty() && objSemTy->params[0])
       objSemTy = objSemTy->params[0];
@@ -12972,13 +13007,20 @@ static void buchar_lower_subscript_impl(
   const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
   ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
 
-  // Lower the object to obtain the base pointer from C.slots (do NOT load it).
+  // Lower the object to obtain the base pointer from C.slots (do NOT load it) -
+  // unless the symbol is a `ref[array[T, n]]`, whose slot HOLDS that pointer.
+  // BUCHAR/5-34 (S1): this is the fourth consumer the old per-site convention
+  // never reached, and the one that made `h[0]` on a reference local print an
+  // address. buchar_record_slot_address answers for every referent kind now, so
+  // the question is asked once here rather than restated.
   const ::bucle::sem::Symbol* arrSym = nullptr;
   {
     auto sit = C.S->resolvedSymbol.find(objNode);
     if (sit != C.S->resolvedSymbol.end()) arrSym = sit->second;
   }
-  ValueId basePtr = (arrSym && C.slots.count(arrSym)) ? C.slots.at(arrSym) : kNoValue;
+  ValueId basePtr = (arrSym && C.slots.count(arrSym))
+      ? buchar_record_slot_address(C, arrSym, C.slots.at(arrSym))
+      : kNoValue;
   if (basePtr == kNoValue) {
     // Check if the object was already lowered (e.g. MemberExprASTNode in
     // postorder before this SubscriptASTNode) — avoids double-lowering.
@@ -13356,12 +13398,112 @@ void impl_buchar_lower_show(
   }
 }
 
+// BUCHAR/5-34 (S2): the arm of an augmented assignment whose target the scalar
+// read-modify-write below cannot express.
+//
+// `s += t` MEANS `s = s + t` - the decision this phase records - so a target
+// whose `+` is a runtime call rather than a machine instruction takes that call
+// and then the ordinary assignment engine, which is the pair the binary
+// spelling has always emitted. Before this, every such target reached the
+// i64/f64 selector and emitted `add ptr`; semantics now refuses the kinds that
+// have no `+` at all, so only the kinds that DO arrive here.
+//
+// Two of them. A linear-algebra collection hands the node to the same 5-8b
+// lowerer the binary operator uses, which reads the result type this node now
+// carries. A string-like target concatenates through the shared view kernel,
+// which is representation-neutral: an ARC `string` and an inline `string[N]`
+// both present as (data, length), and a numeric operand is stringified first
+// exactly as 5-16 does for the binary form.
+//
+// The store is impl_assign_value_at, not a bare store_ty. The result is an owned
+// +1 and the target holds a value that must be released before it is
+// overwritten; BUCHAR/5-33 recorded, at a neighbouring site, precisely what a
+// bare store costs - the caller kept a string of the right length and someone
+// else's bytes.
+static bool buchar_lower_aug_assign_as_binary(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Type* targetSemTy,
+    ValueId storeAddr,
+    const std::string& targetField,
+    const std::string& valueField,
+    const std::string& binOp,
+    const std::string& setFillRangeFn,
+    const std::vector<std::pair<std::string, std::string>>& collectionCloneFns) {
+  if (!C.S || !targetSemTy || storeAddr == kNoValue) return false;
+  const auto* targetNode = child_field(node, targetField);
+  const auto* valueNode  = child_field(node, valueField);
+  if (!targetNode || !valueNode) return false;
+
+  // 5-8b claims the node before the scalar arms see it, as it does for `+`.
+  if (buchar_lower_linalg_binary(C, node, binOp, targetField, valueField)) {
+    buchar_note_linalg_result(C, node);   // 1-20
+    ::bucle::lower::ops::impl_assign_value_at(
+        C, &node, storeAddr, targetSemTy, setFillRangeFn, collectionCloneFns);
+    return true;
+  }
+
+  const bool fixedTarget =
+      targetSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+  if (!fixedTarget && targetSemTy->kind != ::bucle::sem::TypeKind::String)
+    return false;
+  // Semantics has already refused every other operator on a string, so `+` is
+  // the only one that reaches a string target.
+  if (binOp != "+") return false;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  ValueId lhsData = kNoValue, lhsLen = kNoValue;
+  if (!buchar_string_byte_view(C, targetNode, targetSemTy, lhsData, lhsLen))
+    return false;
+
+  const ::bucle::sem::Type* valueSemTy = resolved_type(C, valueNode);
+  ValueId rhsData = kNoValue, rhsLen = kNoValue;
+  if (!buchar_string_byte_view(C, valueNode, valueSemTy, rhsData, rhsLen)) {
+    // 5-16: `s += 3` concatenates the stringified number, as `s + 3` does. The
+    // cast helpers are the ones the print/str() path materialises.
+    if (!valueSemTy) return false;
+    const bool isInt =
+        ::bucle::sem::helpers::isIntegerFamilyKind(valueSemTy->kind);
+    const bool isReal = valueSemTy->kind == ::bucle::sem::TypeKind::Real;
+    if (!isInt && !isReal) return false;
+    lower_operand_once(C, valueNode);
+    auto vit = C.val.find(valueNode);
+    if (vit == C.val.end() || vit->second == kNoValue) return false;
+    ValueId numStr = dynarray_rt_call(
+        C, isReal ? "buchar_cast_f64_to_str" : "buchar_cast_i64_to_str",
+        ptrTy, {isReal ? C.B.typeF64() : i64Ty}, {vit->second});
+    C.noteArcTemp(numStr);            // 1-11/R1: a fresh +1 no symbol names
+    rhsData = dynarray_rt_call(C, "bucle_string_arc_data", ptrTy, {ptrTy},
+                               {numStr});
+    rhsLen  = dynarray_rt_call(C, "buchar_string_length", i64Ty, {ptrTy},
+                               {numStr});
+  }
+  if (lhsData == kNoValue || rhsData == kNoValue) return false;
+
+  ValueId joined = dynarray_rt_call(
+      C, "bucle_string_view_concat", ptrTy,
+      {ptrTy, i64Ty, ptrTy, i64Ty}, {lhsData, lhsLen, rhsData, rhsLen});
+  C.noteArcTemp(joined);              // 1-11/R1
+  C.val[&node] = joined;
+
+  // The result's own type is what the engine stores, and for a `string[N]`
+  // target that is the ARC string the kernel returned, copied into the inline
+  // bytes by the fixed-string arm.
+  ::bucle::lower::ops::impl_assign_value_at(
+      C, &node, storeAddr, targetSemTy, setFillRangeFn, collectionCloneFns);
+  return true;
+}
+
 void impl_buchar_lower_aug_assign(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& opField,
     const std::string& targetField,
-    const std::string& valueField) {
+    const std::string& valueField,
+    const std::string& setFillRangeFn,
+    const std::vector<std::pair<std::string, std::string>>& collectionCloneFns) {
 
   const auto* targetNode = child_field(node, targetField);
   const auto* valueNode  = child_field(node, valueField);
@@ -13403,6 +13545,17 @@ void impl_buchar_lower_aug_assign(
     ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
     storeAddr = C.B.load_ty(ptrTy, slot);   // the referent's address
   }
+
+  // BUCHAR/5-34 (S2): a target whose `+` is a runtime call, not an instruction,
+  // takes its binary spelling's route. Read the operator before the arms below,
+  // which need it too, and strip the `=` the augmented form carries.
+  std::string binOp;
+  node.getFieldStr(opField, binOp);
+  if (binOp.size() >= 2 && binOp.back() == '=') binOp.pop_back();
+  if (buchar_lower_aug_assign_as_binary(C, node, semType, storeAddr, targetField,
+                                        valueField, binOp, setFillRangeFn,
+                                        collectionCloneFns))
+    return;
 
   ValueId lhsV = C.B.load_ty(birType, storeAddr);
 

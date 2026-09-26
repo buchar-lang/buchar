@@ -1,0 +1,36 @@
+# =============================================
+# File: testsuchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-34 (S2): the worst of what the unvalidated augmented form allowed.
+#
+# `f += m` added a length to a force and printed `7 [newton]`. Dimensional
+# analysis is the feature BUCHAR is built around, `f = f + m` had always refused
+# this, and the augmented spelling walked straight past it - not through a hole
+# in the dimension algebra, but because nothing invoked that algebra at all.
+#
+# `g += complex(...)` is the same omission one domain further out. A `complex`
+# does not convert to a `float` anywhere in BUCHAR, so the binary spelling
+# refuses it; the augmented one reached LLVM as
+# `fadd double, { double, double }`.
+#
+# The numeric narrowing BUCHAR does have is deliberately NOT refused, and
+# t1139 pins it: within the integer/real domain a compound assignment converts
+# its result back to the target. That exception stops at the domain boundary,
+# which is exactly the line `g` crosses.
+
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    var f: quantity[newton] = 5.;
+    var m: quantity[meter] = 2.;
+    f += m;
+::
+
+var g: float = 1.;
+g += complex(1., 2.);
