@@ -397,3 +397,5 @@ content stream refuses.
 - `examples/buchar/data/05_plot_a_solution` - the three documents from one
   drawing.
 - `examples/buchar/pde/10_fdm_evolution_film` - a solve filmed step by step.
+- `examples/buchar/pde/11_fdm_evolution_served` - the same solve watched
+  live instead, paced for a reader and holding its last frame afterwards.

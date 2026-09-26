@@ -19,8 +19,8 @@ examples/
     physics/      dimensions and units, in eight programs
     math/         numerical work, in five programs
     symbolic/     the compile-time symbolic VM, in eight programs
-    data/         files in and out, in four programs
-    pde/          finite-difference boundary problems, in two programs
+    data/         files in and out, in five programs
+    pde/          finite-difference boundary problems, in eleven programs
   pascalli/       five programs
   bubas/          five programs
 ```
@@ -97,6 +97,23 @@ language and cannot be told apart, by reading it, from a language defect.
 **There are no negative examples.** An example that fails on purpose reads
 exactly like one that is simply broken. A diagnostic worth demonstrating is
 demonstrated by a test case, where a golden says what the compiler must print.
+
+## An example that waits for you
+
+`examples/buchar/pde/11_fdm_evolution_served` serves a running solve to a
+browser, so unlike every other example it has something to wait for. The
+contract above is what shapes it rather than something it asks to be excused
+from: every wait it makes is bounded, and the two long ones - pacing the run so
+it can be watched, and holding the last frame once the arithmetic is done -
+happen only after a first request has actually arrived. Run unattended it waits
+ten seconds for one, finds nobody, runs the solve at full speed and exits.
+
+**`print` reaches a console immediately and a pipe only at exit.** The URL an
+example prints therefore appears straight away in a terminal, which is where a
+reader wants it, and not at all until the program finishes if its output is
+redirected or piped. That costs the checker nothing, since it reads only the
+exit status - but a reader who pipes this one into a file will find the URL
+waiting for them after the run it was meant to open.
 
 ## Examples driven by a set of configurations
 

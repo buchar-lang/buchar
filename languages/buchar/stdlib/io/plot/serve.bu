@@ -415,75 +415,49 @@ def _refuse(ref c: connection, ref sv: server, status: string) -> void:
 
 # ---------------------------------------------------------------- reading
 
-# What one read of a request produced. It is a RECORD rather than a `ref
-# string` out-parameter, and that is a defect's shape rather than a preference:
-# a `ref string` parameter written by the callee hands the caller a string whose
-# LENGTH is right and whose BYTES are someone else's, about one call in four,
-# and appending to one corrupts it outright from the second append onward. The
-# request then parses as a method that is not GET and the server answers 405 to
-# a browser, intermittently. It is not specific to this module and reproduces
-# identically on the submitted tree - see the standing constraint in
-# `docs/languages/buchar/stdlib_module_tree.md`. A record field does not meet
-# it, and neither does a local.
-#
-# `outcome` is 0 for a complete head, 1 for one over the cap, and 2 for anything
-# else - a peer that hung up, or one that stalled until its budget ran out.
-type _head = record:
-    outcome: int = 2;
-    text: string = "";
-::
-
 # Read until the head is complete, the cap is passed, or the budget runs out.
+# The head accumulates into the caller's own string, and the answer says what
+# stopped the loop: 0 for a complete head, 1 for one over the cap, and 2 for
+# anything else - a peer that hung up, or one that stalled until its budget ran
+# out.
 #
 # Only GET is answered and a GET carries no body, so a complete HEAD is a
 # complete REQUEST and nothing here has to understand `Content-Length`.
-def _read_head(ref c: connection, ref sv: server) -> _head:
+def _read_head(ref c: connection, ref sv: server, ref text: string) -> int:
     let terminator: string = _crlf + _crlf;
     let deadline: float = now() + sv.opts.read_grace;
-    var buffer: string = "";
+    text = "";
     var quiet: int = 0;
-    var outcome: int = 2;
-    var reading: bool = true;
-    while reading:
-        if pos(terminator, buffer) > 0:
-            outcome = 0;
-            reading = false;
+    while true:
+        if pos(terminator, text) > 0:
+            return 0;
+        ::
+        if text.len > sv.opts.max_request:
+            return 1;
+        ::
+        let part: string = c.receivetext(1024);
+        if part.len > 0:
+            text = text + part;
+            quiet = 0;
         else:
-            if buffer.len > sv.opts.max_request:
-                outcome = 1;
-                reading = false;
-            else:
-                let part: string = c.receivetext(1024);
-                if part.len > 0:
-                    buffer = buffer + part;
-                    quiet = 0;
-                else:
-                    if c.status != net_would_block:
-                        reading = false;
-                    else:
-                        quiet = quiet + 1;
-                        if quiet >= sv.opts.read_rounds:
-                            reading = false;
-                        else:
-                            # The clock is read once every 64 polls rather than
-                            # every one: the deadline is what bounds this loop
-                            # and a syscall per poll to enforce it would be most
-                            # of the loop's cost.
-                            if (quiet % 64) == 0:
-                                if now() > deadline:
-                                    reading = false;
-                                ::
-                            ::
-                        ::
-                    ::
+            if c.status != net_would_block:
+                return 2;
+            ::
+            quiet = quiet + 1;
+            if quiet >= sv.opts.read_rounds:
+                return 2;
+            ::
+            # The clock is read once every 64 polls rather than every one: the
+            # deadline is what bounds this loop and a syscall per poll to
+            # enforce it would be most of the loop's cost.
+            if (quiet % 64) == 0:
+                if now() > deadline:
+                    return 2;
                 ::
             ::
         ::
     ::
-    var answer: _head = _head();
-    answer.outcome = outcome;
-    answer.text = buffer;
-    return answer;
+    return 2;
 ::
 
 # ---------------------------------------------------------------- parsing
@@ -777,18 +751,19 @@ def _answer_plot(ref c: connection, ref sv: server, p: plot) -> bool:
 # the cheapest refusal happen first and that never reveals more than the
 # previous one already did.
 def _exchange(ref sv: server, ref c: connection, p: plot) -> bool:
-    var head: _head = _read_head(ref c, ref sv);
-    if head.outcome == 1:
+    var request: string = "";
+    let outcome: int = _read_head(ref c, ref sv, ref request);
+    if outcome == 1:
         _refuse(ref c, ref sv, "431 Request Header Fields Too Large");
         return false;
     ::
-    if head.outcome == 2:
+    if outcome == 2:
         sv.refused = sv.refused + 1;
         return false;
     ::
 
-    let line: string = _first_line(head.text);
-    let lowered: string = _lower(head.text);
+    let line: string = _first_line(request);
+    let lowered: string = _lower(request);
 
     # Nothing here changes anything, so nothing here needs a method that could.
     if _field(line, 0) != "GET":
