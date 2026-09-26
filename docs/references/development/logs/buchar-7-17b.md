@@ -3,7 +3,7 @@
 
 # BUCHAR/7-17B - the reader 5-33 un-blocked, and a served run to watch
 
-**Commit:** pending (2026-09-26)
+**Commit:** `8d0c6cf1` (2026-09-26)
 
 `io.plot.serve`'s request reader fills a `ref string` out-parameter again, which
 is what it wanted to be before `BUCHAR/5-33` existed to be worked around; and
