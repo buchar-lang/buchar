@@ -3,7 +3,7 @@
 
 # BUCHAR/1-41 - element-wise `+=` across the collection kinds
 
-**Commit:** pending (2026-09-27)
+**Commit:** `f2c150da` (2026-09-27)
 
 DG-1-41-A is resolved as option (B): `+`, `-` and scaling by a scalar apply at
 any rank; `*` and `/` between two collections stay at rank 1 and rank 2. The
