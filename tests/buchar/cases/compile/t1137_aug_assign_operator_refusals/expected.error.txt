@@ -15,12 +15,12 @@ s %= "ab";
 <repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:31:10: error: no operator '+' between 'bool' and 'bool'
 b += true;
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:35:7: error: no operator '+' between 'list<int>' and 'list<int>'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:35:7: error: no operator '+' between 'list<int>' and 'list<int>': 'list' has no arithmetic - write 'a.extend(b)' to join two lists, or use 'dynarray[T, n]' for elementwise arithmetic
 l += m;
 ------^
 <repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:39:9: error: no operator '+' between 'set<int>' and 'set<int>'
 st += su;
 --------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:43:7: error: no operator '+' between 'array<int>[3]' and 'array<int>[3]'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:43:7: error: no operator '+' between 'array<int>[3]' and 'array<int>[3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 a += c;
 ------^

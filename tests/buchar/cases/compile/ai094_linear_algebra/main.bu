@@ -22,5 +22,5 @@ print(bigger[2, 2]);                      # 8
 var y: vector[float, 3] = s * u;
 print(y[1]);                              # 3
 # snippet-doc:begin rejected_1
-var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
+var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine sparse and dense storage directly
 # snippet-doc:end rejected_1

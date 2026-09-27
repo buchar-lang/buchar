@@ -576,8 +576,17 @@ dimension/`quantity[D]` type. Quantity arrays use `vector[D, n]`;
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai088_linear_algebra/main.bu","outcome":"frontend-pass"} -->
 
 `*` contracts the last axis of the left operand with the first axis of the
-right, so one rule covers every rank; a scalar operand scales instead. `+` and
-`-` are elementwise.
+right, which covers the inner product, both matrix-vector products, and the
+matrix product; a scalar operand scales instead. `+` and `-` are elementwise.
+
+`+`, `-` and scaling by a scalar work at any rank, so a `dynarray` with three or
+more axes takes them:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1145_aug_assign_higher_rank/main.bu","outcome":"compile-pass","region":"rank_any"} -->
+
+`*` and `/` between two collections are defined over rank 1 and rank 2 only:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1146_linalg_rank_bound/main.bu","outcome":"compile-error","region":"rank_bound"} -->
 
 Integer, real, and complex elements mix by widening to the broadest input
 domain. Complex vector contraction is Hermitian: it conjugates the left

@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:32: error: '><' is the outer product of two vectors - error and error are not vectors
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:32: error: '><' is the outer product of two vectors - 'error' and 'error' are not vectors
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
 -------------------------------^
 <repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:10:30: error: unknown identifier 'a'
@@ -10,7 +10,7 @@ var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is n
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 ---------------------------------^
 <repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:13:30: error: unknown identifier 'a'
-var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power 'matrix ^ n' is not implemented yet
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
 -----------------------------^
 <repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:30: error: unknown identifier 'v'
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors

@@ -5055,11 +5055,30 @@ void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
 // spellings of DynArray rank 1/2 rather than kinds of their own (DG-5-C), so
 // rank discriminates; a SparseMatrix is always rank 2. A SparseArray is the COO
 // assembly buffer and is deliberately absent — it is not a compute structure.
+//
+// BUCHAR/1-41 (DG-1-41-A) lifted the rank bound this predicate used to carry.
+// It admitted rank 1 and rank 2 only, which quietly excluded every higher-rank
+// `dynarray` from the algebra: `dynarray[int, 2, 2, 2] + dynarray[int, 2, 2, 2]`
+// reported *no operator '+'*, and so did scaling one by an `int`.
+//
+// That bound was not a decision anyone took. §6 of the language contract
+// promises `dynarray[T, ...]` at any rank and lists elementwise arithmetic among
+// the dense numerical operations without a rank qualifier, and the lowering had
+// no bound either: `buchar_linalg_alloc_result` takes an extent vector of any
+// length, the elementwise arm multiplies every axis into one flat count, and the
+// kernels never learn a rank. The cap lived in this predicate and its lowering
+// twin, and nowhere else.
+//
+// What IS rank-bounded is contraction. DG-5-Y chose "contract the left operand's
+// last axis with the right operand's first" over rank 1 and rank 2, and that is
+// one tensor convention among several once a third axis exists. So `*` between
+// two collections keeps the old bound — enforced explicitly in the hook below,
+// where it reads as the rule it is — while `+`, `-` and scaling, which are
+// defined per element and mean the same thing at every rank, no longer do.
 static bool buchar_is_linalg_collection(const ::bucle::sem::Type* t) {
     if (!t) return false;
     if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return true;
-    return t->kind == ::bucle::sem::TypeKind::DynArray
-        && (t->dynArrayRank == 1 || t->dynArrayRank == 2);
+    return t->kind == ::bucle::sem::TypeKind::DynArray && t->dynArrayRank >= 1;
 }
 
 // Element kinds the algebra accepts. Complex joins the same explicit numeric
@@ -5225,15 +5244,33 @@ static const ::bucle::sem::Type* buchar_linalg_result_collection(
     return ensureDynArrayType(sem, elemTy, dims);
 }
 
-// Source spelling for a diagnostic: what the programmer wrote, not the interned
-// type name. Rank and sparsity are what make an operator arm applicable, so they
-// are what the message has to name.
+// The operand a diagnostic names, spelled the way every other BUCHAR diagnostic
+// spells a type (BUCHAR/1-41).
+//
+// This used to answer "vector" for a rank-1 DynArray and "matrix" for a rank-2
+// one, on the reasoning that rank and sparsity are what make an operator arm
+// applicable and are therefore what the message has to name. Both halves of that
+// held; the conclusion did not. `vector[T, n]` and `dynarray[T, n]` intern to one
+// type (DG-5-C), so the spelling is gone by the time a diagnostic is written, and
+// answering "vector" named a type the program may never have written - `var v:
+// dynarray[int, 3]; v += 1;` reported *no operator '+' between vector and int*.
+//
+// The interned name carries rank and sparsity anyway, in the part a reader
+// already reads for them: `dynarray<int>[3]` against `dynarray<int>[2,2]` against
+// `sparsematrix<float>[3,3]`. So nothing is lost by naming the type, and what is
+// gained is that this hook stops being the one place in the compiler that
+// answers a type question with a role word - `hook_buchar_operand_type_error`
+// prints `'list<int>'` for the same question, and the two are now the same shape.
+//
+// It was never uniform even here: a View operand already fell through to
+// `t->name`, so `col >< row` reported *view<float>[3] and view<float>[4] are not
+// vectors* while a `dynarray` in the same sentence reported "vector".
+//
+// The callers below quote the result and carry no article, because an interned
+// name does not take one.
 static std::string buchar_linalg_what(const ::bucle::sem::Type* t) {
     if (!t) return "value";
-    if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return "sparse matrix";
-    if (t->kind == ::bucle::sem::TypeKind::DynArray)
-        return t->dynArrayRank == 1 ? "vector" : "matrix";
-    return t->name;
+    return "'" + t->name + "'";
 }
 
 void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
@@ -5275,7 +5312,61 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    if (!lColl && !rColl) return;  // no collection operand — not our node
+    // ── BUCHAR/1-41: the kinds a reader expects to find in the algebra ──────
+    //
+    // Three collection kinds are outside it for reasons that are right but are
+    // not visible from the refusal. `array[T, n]` is dense and numeric and looks
+    // exactly like a `vector`, but it is inline fixed storage rather than an ARC
+    // payload, so every kernel here would have to grow a second representation.
+    // `sparsearray` is the COO assembly buffer, deliberately absent because it is
+    // not a compute structure. And `list[T]` is the growable collection people
+    // reach for first, whose `+` means concatenation in most languages that have
+    // one.
+    //
+    // Each of the three has a real thing to write instead, which is the whole
+    // reason this arm exists rather than a second copy of *no operator*. `set`
+    // and `assoc` are NOT here: neither has a bulk operation to point at, so the
+    // generic refusal already says everything true about them, and inventing
+    // advice for a kind with nowhere to send the reader would be worse than the
+    // message it replaced.
+    //
+    // Guarded on an Error result so this can only ever replace a refusal that
+    // was going to happen anyway. If the operator table or an earlier hook typed
+    // the node, something supports the spelling and this hook has no business
+    // overriding it.
+    if (!lColl && !rColl) {
+        const bool arith = op == "+" || op == "-" || op == "*" || op == "/";
+        const auto nit = s.sem.resolvedType.find(s.currentNode);
+        const bool unresolved =
+            nit == s.sem.resolvedType.end() || !nit->second
+            || nit->second->kind == ::bucle::sem::TypeKind::Error;
+        if (!arith || !unresolved) return;
+        if (buchar_already_diagnosed_at(s.sem, s.currentNode)) return;
+
+        auto advise = [&](const ::bucle::sem::Type* t) -> std::string {
+            if (!t) return std::string();
+            if (t->kind == ::bucle::sem::TypeKind::StaticArray)
+                return "elementwise arithmetic is defined over 'dynarray' - "
+                       "convert with 'dynarray[T, n](a)', or declare the value "
+                       "as 'vector[T, n]'";
+            if (t->kind == ::bucle::sem::TypeKind::SparseArray)
+                return "a 'sparsearray' is the assembly buffer, not a compute "
+                       "structure - finalise it with 'sparsematrix[T, r, c](k)' "
+                       "first";
+            if (t->kind == ::bucle::sem::TypeKind::List)
+                return "'list' has no arithmetic - write 'a.extend(b)' to join "
+                       "two lists, or use 'dynarray[T, n]' for elementwise "
+                       "arithmetic";
+            return std::string();
+        };
+        std::string hint = advise(lTy);
+        if (hint.empty()) hint = advise(rTy);
+        if (hint.empty()) return;   // not a near miss — the generic hook owns it
+
+        fail("no operator '" + op + "' between " + buchar_linalg_what(lTy)
+             + " and " + buchar_linalg_what(rTy) + ": " + hint);
+        return;
+    }
 
     // Element admissibility first, so every later arm can assume a scalar element.
     const ::bucle::sem::Type* lElem = lColl ? buchar_linalg_elem(lTy) : lTy;
@@ -5326,7 +5417,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         if (!lColl || !rColl || lTy->dynArrayRank != 1 || rTy->dynArrayRank != 1) {
             fail("'><' is the outer product of two vectors - "
                  + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy)
-                 + " are not both vectors");
+                 + " are not both rank-1");
             return;
         }
         const DimVector dim = dimMul(buchar_linalg_dim(lElem),
@@ -5349,7 +5440,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         const bool rSp = rTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
         const bool spmv = lSp && !rSp && op == "*" && rTy->dynArrayRank == 1;
         if (lSp != rSp && !spmv) {
-            fail("cannot combine a " + buchar_linalg_what(lTy) + " and a "
+            fail("cannot combine " + buchar_linalg_what(lTy) + " and "
                  + buchar_linalg_what(rTy)
                  + " directly - convert one to the other's storage first");
             return;
@@ -5361,21 +5452,78 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     const long long lRank = lColl ? lTy->dynArrayRank : 0;
     const long long rRank = rColl ? rTy->dynArrayRank : 0;
 
+    // ── DG-1-41-A: what the algebra does and does not carry past rank 2 ─────
+    //
+    // `+`, `-` and scaling by a scalar are defined per element. An element does
+    // not know how many axes are above it, so these mean at rank 5 exactly what
+    // they mean at rank 1, and the predicate above now admits them there.
+    //
+    // Contraction does not have that property. `*` is "the left operand's last
+    // axis against the right operand's first" (DG-5-Y), and that rule was chosen
+    // against rank 1 and rank 2, where it reproduces the inner product, both
+    // matrix-vector products and matmul. Above rank 2 it is one convention among
+    // several — NumPy's `matmul` broadcasts the leading axes instead, and
+    // `tensordot` takes the contracted axes as an argument because no single
+    // choice serves. Answering a rank-3 `*` by letting the rank-2 arm run would
+    // pick one of those by accident and bake it into the language, so it is
+    // refused by name until someone chooses deliberately.
+    //
+    // The arm names the bounded operators rather than excluding the rank-free
+    // ones, because "everything else" would over-claim: `%` has no collection
+    // arm at ANY rank, and telling a reader it "is defined over rank 1 and rank
+    // 2" would send them to a spelling that is refused there too. `%` therefore
+    // falls through to the same *no operator* it gets at rank 1, which is the
+    // true answer.
+    {
+        const long long lR = lColl ? lTy->dynArrayRank : 0;
+        const long long rR = rColl ? rTy->dynArrayRank : 0;
+        const long long maxR = lR > rR ? lR : rR;
+        if (maxR > 2) {
+            // `^` is deferred at every rank (below), but above rank 2 it is also
+            // undefined, and that arm's advice - write the repeated product -
+            // would send the reader to a `*` this arm is about to refuse.
+            if (op == "^") {
+                fail("'^' is not defined above rank 2 - "
+                     + buchar_linalg_what(lColl ? lTy : rTy) + " has rank "
+                     + std::to_string(maxR));
+                return;
+            }
+            // Contraction proper: `*` and `/` BETWEEN TWO COLLECTIONS. Scaling
+            // by a scalar wears the same two operator spellings and is rank-free,
+            // so it is excluded by the operand test rather than by the operator.
+            if ((op == "*" || op == "/") && lColl && rColl) {
+                fail("'" + op + "' between two collections is defined over rank 1 "
+                     "and rank 2 - " + buchar_linalg_what(lR >= rR ? lTy : rTy)
+                     + " has rank " + std::to_string(maxR)
+                     + "; '+', '-' and scaling by a scalar work at any rank");
+                return;
+            }
+        }
+    }
+
     // ── `^`: deferred, and said so. Not a permanent exclusion (DG-5-Y). ──────
     // Checked before the arms below because the exponent is a scalar, so the
     // collection-with-collection gate would otherwise claim it first and report
     // a generic "no operator" instead of naming what is actually missing.
     if (op == "^") {
-        fail("matrix power '" + buchar_linalg_what(lColl ? lTy : rTy)
-             + " ^ n' is not implemented yet - write the repeated product");
+        fail("matrix power is not implemented yet for "
+             + buchar_linalg_what(lColl ? lTy : rTy)
+             + " - write the repeated product");
         return;
     }
 
     // ── scale: s * v, v * s, s * A, A * s, v / s, A / s ──────────────────────
     if ((op == "*" || op == "/") && (lColl != rColl)) {
         if (op == "/" && !lColl) {
-            fail("cannot divide a scalar by a " + buchar_linalg_what(rTy)
-                 + " - write 'linsolve(A, b)' to solve a linear system");
+            // BUCHAR/1-41: `linsolve(A, b)` is a rank-1/2 operation, so it is
+            // advice only where it can be taken. Above rank 2 the refusal is
+            // stated without it rather than pointing at a second refusal.
+            const std::string fix =
+                rTy->dynArrayRank > 2
+                    ? std::string()
+                    : std::string(" - write 'linsolve(A, b)' to solve a "
+                                  "linear system");
+            fail("cannot divide a scalar by " + buchar_linalg_what(rTy) + fix);
             return;
         }
         const ::bucle::sem::Type* coll = lColl ? lTy : rTy;
@@ -5398,7 +5546,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     // ── elementwise: v +/- w, A +/- B ────────────────────────────────────────
     if (op == "+" || op == "-") {
         if (lRank != rRank) {
-            fail("cannot add/subtract a " + buchar_linalg_what(lTy) + " and a "
+            fail("cannot add/subtract " + buchar_linalg_what(lTy) + " and "
                  + buchar_linalg_what(rTy) + ": ranks differ");
             return;
         }
