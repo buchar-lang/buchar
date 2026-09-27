@@ -1213,8 +1213,26 @@ var diffed: vector[float, 3] = w - v;     # [3, 3, 3]
 ```
 
 `*` contracts the last axis of the left operand with the first axis of the
-right, so one rule covers every rank; a scalar operand scales instead. `+` and
-`-` are elementwise.
+right, which covers the inner product, both matrix-vector products, and the
+matrix product; a scalar operand scales instead. `+` and `-` are elementwise.
+
+`+`, `-` and scaling by a scalar work at any rank, so a `dynarray` with three or
+more axes takes them:
+
+```buchar
+var g: dynarray[int, 2, 2, 2] = [1, 2, 3, 4, 5, 6, 7, 8];
+var h: dynarray[int, 2, 2, 2] = [1, 1, 1, 1, 1, 1, 1, 1];
+g += h;
+print(g[1, 1, 1]);         # 9
+g *= 2;
+print(g[1, 1, 1]);         # 18
+```
+
+`*` and `/` between two collections are defined over rank 1 and rank 2 only:
+
+```buchar
+let bad1 := a * b;   # error: '*' between two collections is defined over rank 1 and rank 2
+```
 
 Integer, real, and complex elements mix by widening to the broadest input
 domain. Complex vector contraction is Hermitian: it conjugates the left
@@ -1247,7 +1265,7 @@ print(chain[2]);                          # 96
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 ```
 ```buchar
-var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power 'matrix ^ n' is not implemented yet
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
 ```
 ```buchar
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
@@ -1297,7 +1315,7 @@ var y: vector[float, 3] = s * u;
 print(y[1]);                              # 3
 ```
 ```buchar
-var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
+var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine sparse and dense storage directly
 ```
 
 Sparse kernels use the same widening and fixed-result rule. A mixed operation

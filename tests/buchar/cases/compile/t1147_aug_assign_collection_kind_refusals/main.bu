@@ -1,0 +1,66 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-41: the collection kinds that are outside the algebra, and what a
+# reader is told instead.
+#
+# The survey this phase ran found no disagreement between `a op= b` and
+# `a = a op b` anywhere - BUCHAR/1-40's rule holds for every collection kind.
+# What it found instead was that three kinds are refused for reasons that are
+# right but invisible from the refusal, each with a real thing to write instead:
+#
+#   array[T, n]   dense and numeric and shaped exactly like a vector, but inline
+#                 fixed storage rather than an ARC payload, so no kernel here
+#                 takes it; `dynarray[T, n](a)` converts.
+#   sparsearray   the COO assembly buffer, deliberately not a compute structure;
+#                 `sparsematrix[T, r, c](k)` finalises it.
+#   list[T]       the growable collection people reach for first, whose `+` means
+#                 concatenation in most languages that have one; `a.extend(b)`
+#                 is the operation they want.
+#
+# `set` and `assoc` are deliberately NOT in that list. Neither has a bulk
+# operation to point at, so the generic refusal already says everything true
+# about them, and advice with nowhere to send the reader would be worse than the
+# message it replaced. They are here to pin that they keep the plain message.
+#
+# t1137 covers the same ground for `list`, `set` and `array` from 5-34's side;
+# this case adds the kinds it does not reach and pins the advice itself.
+
+# ── array[T, n]: the near miss that looks most like a vector ─────────────────
+var a: array[int, 3] = [1, 2, 3];
+var b: array[int, 3] = [4, 5, 6];
+a += b;
+let bad1 := a + b;
+a *= 2;
+
+# ── sparsearray: an assembly buffer, not a compute structure ────────────────
+var k: sparsearray[float, 2, 2];
+var j: sparsearray[float, 2, 2];
+k += j;
+let bad2 := k - j;
+
+# ── list: concatenation is a member, not an operator ────────────────────────
+var l: list[int] = list[int](1, 2);
+var n: list[int] = list[int](3);
+l += n;
+
+# ── set and assoc keep the plain refusal: there is nothing to advise ────────
+var s: set[int] = [1, 2];
+var t: set[int] = [3];
+s += t;
+
+var p: assoc[int, string] = [(1, "one")];
+var q: assoc[int, string] = [(2, "two")];
+p += q;
+
+# ── a view is not a near miss either: it is a borrowed slice, and the generic
+#    refusal names it correctly.
+var d: dynarray[int, 2, 4];
+var v: view[int, 4] = view[int, 0, ..](d);
+var w: view[int, 4] = view[int, 1, ..](d);
+let bad3 := v + w;

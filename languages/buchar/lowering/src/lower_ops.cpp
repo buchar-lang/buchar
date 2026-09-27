@@ -7403,11 +7403,20 @@ static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
 // ─────────────────────────────────────────────────────────────────────────────
 namespace {
 
+// BUCHAR/1-41 (DG-1-41-A): the twin of the semantic predicate, and it carried
+// the same rank bound for the same non-reason. Nothing below it needs one —
+// `buchar_linalg_alloc_result` takes extents of any length, the elementwise arm
+// folds every axis into one flat element count, and the kernels are handed a
+// base pointer, a stride and a length whatever shape produced them. Lifting it
+// here costs no kernel work at all.
+//
+// `*` above rank 2 never reaches this file: semantics refuses it by name, which
+// is where SG1 puts the refusal. The matmul and SpMV arms below therefore still
+// see rank 1 and rank 2 only, and are left exactly as they were.
 static bool buchar_linalg_is_collection(const ::bucle::sem::Type* t) {
   if (!t) return false;
   if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return true;
-  return t->kind == ::bucle::sem::TypeKind::DynArray
-      && (t->dynArrayRank == 1 || t->dynArrayRank == 2);
+  return t->kind == ::bucle::sem::TypeKind::DynArray && t->dynArrayRank >= 1;
 }
 
 // Elements are numeric by construction (semantics rejects anything else), and a

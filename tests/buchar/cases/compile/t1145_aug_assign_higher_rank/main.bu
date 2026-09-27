@@ -1,0 +1,98 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1145_aug_assign_higher_rank\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-41 (DG-1-41-A): the element-wise algebra past rank 2.
+#
+# `buchar_is_linalg_collection` used to admit rank 1 and rank 2 only, so every
+# `dynarray` with three or more axes was outside the algebra: `a + b` and `a * 2`
+# both reported *no operator*, at a rank the language contract promises and the
+# lowering had never had an opinion about. The bound lived in that predicate and
+# its lowering twin, and in nothing underneath them - `buchar_linalg_alloc_result`
+# takes extents of any length, the elementwise arm folds every axis into one flat
+# count, and the kernels are handed a pointer, a stride and a length whatever
+# shape produced them.
+#
+# `+`, `-` and scaling are defined per element, and an element does not know how
+# many axes are above it, so they mean at rank 4 exactly what they mean at rank 1.
+# Contraction is the operation that does NOT carry over, and t1146 pins its
+# refusal.
+#
+# Every line below is written twice, `a op= b` beside `a = a op b`, because that
+# is the property BUCHAR/1-40 fixed and this phase extends to a new rank rather
+# than to a new rule.
+
+# ── rank 3, integer: augmented beside binary ─────────────────────────────────
+var a: dynarray[int, 2, 2, 2] = [1, 2, 3, 4, 5, 6, 7, 8];
+var b: dynarray[int, 2, 2, 2] = [1, 1, 1, 1, 1, 1, 1, 1];
+
+var sum1: dynarray[int, 2, 2, 2] = a + b;
+var sum2: dynarray[int, 2, 2, 2] = [0, 0, 0, 0, 0, 0, 0, 0];
+sum2 = a;
+sum2 += b;
+print(sum1[0, 0, 0]);      # 2
+print(sum2[0, 0, 0]);      # 2
+print(sum1[1, 1, 1]);      # 9
+print(sum2[1, 1, 1]);      # 9
+
+var dif1: dynarray[int, 2, 2, 2] = a - b;
+var dif2: dynarray[int, 2, 2, 2] = a;
+dif2 -= b;
+print(dif1[1, 1, 1]);      # 7
+print(dif2[1, 1, 1]);      # 7
+
+# ── rank 3, scaling by a scalar ──────────────────────────────────────────────
+var mul1: dynarray[int, 2, 2, 2] = a * 3;
+var mul2: dynarray[int, 2, 2, 2] = a;
+mul2 *= 3;
+print(mul1[1, 1, 1]);      # 24
+print(mul2[1, 1, 1]);      # 24
+
+var div1: dynarray[int, 2, 2, 2] = a / 2;
+var div2: dynarray[int, 2, 2, 2] = a;
+div2 /= 2;
+print(div1[1, 1, 1]);      # 4
+print(div2[1, 1, 1]);      # 4
+
+# ── rank 4, real: the rank is not special, so neither is 3 ───────────────────
+var w: dynarray[float, 2, 2, 2, 2];
+var x: dynarray[float, 2, 2, 2, 2];
+w[1, 1, 1, 1] = 5.;
+x[1, 1, 1, 1] = 3.;
+w += x;
+print(w[1, 1, 1, 1]);      # 8
+print(w[0, 0, 0, 0]);      # 0
+w *= 2.;
+print(w[1, 1, 1, 1]);      # 16
+
+# ── rank 3 carries a dimension exactly as rank 1 does ────────────────────────
+basedim SI = meter kilogram second;
+
+using SI:
+    var p: dynarray[quantity[meter], 2, 2, 2];
+    var q: dynarray[quantity[meter], 2, 2, 2];
+    p[0, 1, 0] = 4.;
+    q[0, 1, 0] = 1.5;
+    p += q;
+    print(p[0, 1, 0]);     # 5.5 [meter]
+::
+
+# ── the guide's snippet: elementwise arithmetic at a rank above two ─────────
+# snippet-doc:begin rank_any
+var g: dynarray[int, 2, 2, 2] = [1, 2, 3, 4, 5, 6, 7, 8];
+var h: dynarray[int, 2, 2, 2] = [1, 1, 1, 1, 1, 1, 1, 1];
+g += h;
+print(g[1, 1, 1]);         # 9
+g *= 2;
+print(g[1, 1, 1]);         # 18
+# snippet-doc:end rank_any
+
+# ── the conformance rules reach rank 3 too ───────────────────────────────────
+var r: dynarray[int, 2, 2, 2] = [1, 2, 3, 4, 5, 6, 7, 8];
+r.resize(2, 2, 2);
+r += b;
+print(r[1, 1, 1]);         # 9

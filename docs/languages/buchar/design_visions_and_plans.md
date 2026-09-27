@@ -1353,8 +1353,8 @@ matching symbolic ranges; giving one token two range meanings was rejected.
 
 Collections carry one uniform element dimension. Per-row/per-column dimensions
 were rejected as disproportionate; mixed formulations can nondimensionalise.
-`*` is contraction, consistently across ranks, while `><` is vector outer
-product. NumPy-style elementwise `*` was rejected because it makes the familiar
+`*` is contraction, consistently across the ranks it is defined over - rank 1
+and rank 2 (DG-1-41-A) - while `><` is vector outer product. NumPy-style elementwise `*` was rejected because it makes the familiar
 product spelling mean a different operation; `hadamard` is explicit.
 
 Representation kernels (`dot`, `outer`, `norm`, `transpose`, `axpy`, sparse
@@ -1468,6 +1468,69 @@ axes: refuse the cross-domain conversion and keep the within-integer one. It was
 rejected after (A) proved affordable: it keeps two numeric rules in the language
 where (A) keeps one, and its residue is exactly the silent truncation that made
 the exception indefensible in the first place.
+
+### DG-1-41-A - how far the elementwise algebra extends past rank 2
+
+**Resolved in BUCHAR/1-41, option (B): `+`, `-` and scaling by a scalar apply at
+any rank; `*` and `/` between two collections stay at rank 1 and rank 2.**
+
+The gate was opened by 1-41's survey, which set out to find where `a op= b` and
+`a = a op b` disagree across the collection kinds and found that they do not -
+anywhere. DG-1-40-A's rule holds for `array`, `list`, `set`, `assoc`, both sparse
+kinds, every rank, and a collection on both sides, in acceptance, in result and
+in diagnostic text. What the survey found instead was a rank bound that nobody
+had decided.
+
+`buchar_is_linalg_collection` admitted DynArray rank 1 and rank 2 only, so
+`dynarray[int, 2, 2, 2] + dynarray[int, 2, 2, 2]` reported *no operator '+'*, and
+so did scaling one by an `int`. Three things made that a defect rather than a
+decision. §6 of the language contract promises `dynarray[T, ...]` at any rank and
+lists elementwise arithmetic among the dense numerical operations with no rank
+qualifier. The lowering had no bound at all - `buchar_linalg_alloc_result` takes
+extents of any length, the elementwise arm folds every axis into one flat element
+count, and the kernels receive a base pointer, a stride and a length whatever
+shape produced them. And the bound appeared in exactly two predicates, the
+semantic one and its lowering twin, with nothing underneath either.
+
+So the extension cost two lines and no kernel work, which is the measurement that
+decided the gate.
+
+**Why `*` does not follow.** `+`, `-` and scaling are defined per element, and an
+element does not know how many axes are above it, so they mean at rank 5 what
+they mean at rank 1. Contraction has no such property. DG-5-Y chose "the left
+operand's last axis against the right operand's first", and chose it against rank
+1 and rank 2, where that single rule reproduces the inner product, both
+matrix-vector products and the matrix product. Above rank 2 it is one convention
+among several: NumPy's `matmul` broadcasts the leading axes instead, and
+`tensordot` takes the contracted axes as an argument precisely because no single
+choice serves. Letting the rank-2 arm run at rank 3 would have adopted one of
+them by accident, so `*` and `/` between two collections are refused by name at
+rank 3 and above, and the refusal says which operations do carry over.
+
+The refusal names the bounded operators rather than excluding the rank-free ones.
+The opposite default was tried first, because it would refuse an operator added
+later until its author stated what it means above rank 2 - but it over-claims:
+`%` has no collection arm at any rank, and the message told a reader it "is
+defined over rank 1 and rank 2", sending them to a spelling refused there too. A
+diagnostic that offers a fix must offer one that can be taken, which is the rule
+that also moved `^`'s *write the repeated product* and `linsolve(A, b)` off the
+ranks where neither can be written.
+
+**Option (C), rejected: extend to `array[T, n]` as well.** A static array is
+dense, numeric and shaped exactly like a `vector`, which is what makes it the most
+convincing of the refused kinds. But it is inline fixed storage rather than an ARC
+payload, so every kernel and the result-allocation path would have to grow a
+second representation - and the result type of `array + array` is a question the
+gate would have had to answer too. It reaches allocation and ownership, which is
+the class-K risk this phase was scheduled to avoid. It keeps the refusal and gains
+a diagnostic naming `dynarray[T, n](a)` instead.
+
+**What the refused kinds say now.** `array`, `sparsearray` and `list` each have a
+real operation to write instead - the conversion, the finalisation, and
+`a.extend(b)` - so each gets a named refusal carrying it. `set` and `assoc` do
+not: neither has a bulk operation to point at, so they keep the generic message,
+on the rule that advice with nowhere to send the reader is worse than the message
+it replaces.
 
 ### Numeric domains and `complex` - DG-1-3-A and DG-1-3-B
 
