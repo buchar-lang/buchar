@@ -1,0 +1,94 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1144_aug_assign_element_and_member_targets\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-40: every one of these was a SILENT NO-OP - no diagnostic, no store,
+# and a program that read back the value it never wrote.
+#
+# `impl_buchar_lower_aug_assign` began by resolving a symbol for its target and
+# returning when there was none. An element and a member have no symbol of their
+# own, so `a[0] += 5` lowered to nothing at all while `a[0] = a[0] + 5` was
+# correct - which is the worst shape a defect can take here, because the two
+# spellings the phase exists to reconcile disagreed by one of them doing nothing.
+# Measured on the tree before the change, every case below answered with its
+# initial value.
+#
+# The repair is to read the address the target expression already computes for
+# the left-hand side of a plain assignment: `impl_buchar_lower_subscript` and the
+# member path both leave it in `C.addr`, and that is how the plain spelling has
+# always worked.
+#
+# The scalar read-modify-write is not the only arm that had to see it. A string
+# field concatenates through the 5-34 runtime route, and a `dynarray` element goes
+# through the same store the plain assignment uses - so ownership is taken at an
+# element and a member exactly as BUCHAR/5-33 established it is at a variable.
+
+# ── subscript targets, rank 1 ────────────────────────────────────────────────
+var a: array[int, 3] = [1, 2, 3];
+a[0] += 5;
+a[2] *= 3;
+print(a[0]);               # 6
+print(a[1]);               # 2   (untouched: the write is an element, not a base)
+print(a[2]);               # 9
+
+var d: dynarray[int, 3] = [1, 2, 3];
+d[1] += 10;
+print(d[0]);               # 1
+print(d[1]);               # 12
+
+var l: list[int] = [1, 2, 3];
+l[2] -= 1;
+print(l[0]);               # 1
+print(l[2]);               # 2
+
+var fs: array[float, 3] = [1., 2., 3.];
+fs[1] /= 4.;
+print(fs[1]);              # 0.5
+
+# ── subscript targets, rank 2 ────────────────────────────────────────────────
+var g: array[int, 2, 2] = [1, 2, 3, 4];
+g[1, 1] += 5;
+print(g[0, 0]);            # 1
+print(g[1, 1]);            # 9
+
+# ── member targets ───────────────────────────────────────────────────────────
+type point = record:
+    x: int;
+    y: float;
+    label: string;
+    narrow: int8;
+::
+
+var p: point;
+p.x = 3;
+p.y = 1.5;
+p.label = "ab";
+p.narrow = 5;
+
+p.x += 2;
+p.y *= 2.;
+p.label += "cd";
+p.narrow += 2;
+print(p.x);                # 5
+print(p.y);                # 3
+print(p.label);            # abcd
+print(p.narrow);           # 7
+
+# A field is reached at its own offset, not at the record's base - which is what
+# the address route gives and what taking the record's slot would not: `y` is the
+# second field, and reading field 0 as an f64 is how the old shape would have
+# failed had it stored anything at all.
+print(p.x);                # 5   (still, after four writes to its neighbours)
+
+# ── the two composed ────────────────────────────────────────────────────────
+var ps: array[point, 2];
+ps[1].x = 10;
+ps[1].label = "z";
+ps[1].x += 5;
+ps[1].label += "z";
+print(ps[1].x);            # 15
+print(ps[1].label);        # zz

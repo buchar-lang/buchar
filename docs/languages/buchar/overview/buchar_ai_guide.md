@@ -530,8 +530,12 @@ print(roots[1]);                 # 0+1i
 ### Integer widths
 
 A narrow integer name is a promise about storage: `int8` occupies one byte,
-`uint16` two. Arithmetic is always performed at 64 bits, so mixing widths in an
-expression is safe.
+`uint16` two. An operation between two operands of the same width produces that
+width, and a literal takes the width of the operand it is written against, so
+`n + 1` on an `int8` is an `int8` and lands back in `n`. Mixing two different
+widths promotes to the wider one and says so, which keeps an operand from being
+truncated by the operation itself. The unsigned names carry the same arithmetic,
+ordering, and equality as the signed ones.
 
 ```buchar
 var small: int8 = 100;
@@ -1337,11 +1341,11 @@ x += 5; x -= 3; x *= 2; x /= 4; x %= 3;
 ```
 
 `a op= b` means `a = a op b`, so an augmented assignment is accepted exactly
-where its binary spelling is. `s += t` concatenates two strings, and `s -= t` is
-refused because `s - t` is. Within the integer and real types the result
-converts back to the target, so `i += 2.5` on an `int` leaves 3; that conversion
-stops at the type's own domain, and a `complex` value does not fit a `float`
-target in either spelling.
+where its binary spelling is and refused exactly where that is refused. `s += t`
+concatenates two strings, and `s -= t` is refused because `s - t` is. It carries
+no conversion of its own: `i += 2.5` on an `int` is refused for the same reason
+`i = i + 2.5` is, while `n += 2` on an `int8` is accepted because `n + 2` is
+itself an `int8` operation. The target may be a variable, an element, or a field.
 
 ### Calls, members, and subscripts
 

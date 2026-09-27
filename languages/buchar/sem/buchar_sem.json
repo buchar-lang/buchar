@@ -2927,28 +2927,6 @@
           ]
         },
         {
-          "name": "integer_promotion_warn",
-          "control": "continue",
-          "match": {
-            "all": [
-              {
-                "op": "match_node_type",
-                "args": {
-                  "nodeType": "BinaryOpASTNode"
-                }
-              }
-            ]
-          },
-          "steps": [
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_buchar_integer_promotion_warn"
-              }
-            }
-          ]
-        },
-        {
           "name": "primitive_type_node",
           "control": "continue",
           "match": {
@@ -3355,6 +3333,18 @@
                   "kind": "literal",
                   "value": "RValue"
                 }
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_integer_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_integer_promotion_warn"
               }
             },
             {
@@ -3780,6 +3770,18 @@
             {
               "args": {
                 "fn": "hook_buchar_aug_assign_binary_typing"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_integer_binary_op"
+              },
+              "op": "hook_call"
+            },
+            {
+              "args": {
+                "fn": "hook_buchar_integer_promotion_warn"
               },
               "op": "hook_call"
             },

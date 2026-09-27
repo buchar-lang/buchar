@@ -1,0 +1,67 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1141_aug_assign_means_its_binary_spelling\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-40 (DG-1-40-A): `a op= b` means `a = a op b`, and this case is that
+# sentence written as a program.
+#
+# Every pair below is spelled both ways and printed twice, so the two answers sit
+# next to each other in the golden and a future divergence is one line of diff
+# rather than a reading exercise. The pairs the rule REFUSES cannot be written
+# here at all - a refusal ends the compilation - so t1142 carries those, and the
+# two cases together are the whole of the claim.
+#
+# The gate's own question was the numeric one, and its answer is that `op=`
+# carries no conversion rule of its own. What makes that affordable is the width
+# being settled at the operator instead: `int8 + int8` is an `int8`, `uint8 + 1`
+# is a `uint8`, and so nothing narrows at the assignment for an exception to have
+# to excuse.
+
+# ── the five operators, over the target widths ───────────────────────────────
+var i8a: int8 = 7;
+var i8b: int8 = 7;
+i8a = i8a + 2;   i8b += 2;   print(i8a);  print(i8b);   # 9  9
+i8a = i8a - 2;   i8b -= 2;   print(i8a);  print(i8b);   # 7  7
+i8a = i8a * 2;   i8b *= 2;   print(i8a);  print(i8b);   # 14 14
+i8a = i8a / 2;   i8b /= 2;   print(i8a);  print(i8b);   # 7  7
+i8a = i8a % 4;   i8b %= 4;   print(i8a);  print(i8b);   # 3  3
+
+var u8a: uint8 = 7;
+var u8b: uint8 = 7;
+u8a = u8a + 2;   u8b += 2;   print(u8a);  print(u8b);   # 9  9
+u8a = u8a - 2;   u8b -= 2;   print(u8a);  print(u8b);   # 7  7
+u8a = u8a * 2;   u8b *= 2;   print(u8a);  print(u8b);   # 14 14
+u8a = u8a / 2;   u8b /= 2;   print(u8a);  print(u8b);   # 7  7
+u8a = u8a % 4;   u8b %= 4;   print(u8a);  print(u8b);   # 3  3
+
+# A 64-bit unsigned target takes no retyped literal - no 64-bit spelling narrows
+# anything - so it reaches the equal-width tie-break instead, and the left
+# operand's type wins. The answer is the same either way, which is the point of
+# taking the left one.
+var u64a: uint64 = 7;
+var u64b: uint64 = 7;
+u64a = u64a + 2; u64b += 2;  print(u64a); print(u64b);  # 9  9
+
+# ── the domains above the integers ───────────────────────────────────────────
+var fa: float = 7.;
+var fb: float = 7.;
+fa = fa + 2;     fb += 2;    print(fa);   print(fb);    # 9  9
+fa = fa / 2;     fb /= 2;    print(fa);   print(fb);    # 4.5 4.5
+
+var za: complex = complex(1., 2.);
+var zb: complex = complex(1., 2.);
+za = za + 1.;    zb += 1.;   print(za);   print(zb);    # 2+2i 2+2i
+
+# ── the kinds whose `+` is a runtime call, not an instruction ────────────────
+var sa: string = "ab";
+var sb: string = "ab";
+sa = sa + "cd";  sb += "cd"; print(sa);   print(sb);    # abcd abcd
+sa = sa + 3;     sb += 3;    print(sa);   print(sb);    # abcd3 abcd3
+
+var xa: string[8] = "ab";
+var xb: string[8] = "ab";
+xa = xa + "cd";  xb += "cd"; print(xa);   print(xb);    # abcd abcd

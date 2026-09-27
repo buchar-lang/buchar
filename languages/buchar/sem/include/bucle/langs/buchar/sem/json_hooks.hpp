@@ -260,6 +260,13 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
 // second checks the result lands back in the target.
 void hook_buchar_aug_assign_binary_typing(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s);
+
+// BUCHAR/1-40 (DG-1-40-A): the integer arm of the binary operator table, run for
+// both spellings. Narrow integer arithmetic keeps its width instead of promoting
+// to the canonical `int`, and the unsigned kinds gain the arithmetic, ordering
+// and equality they never had. That is what lets `a op= b` refuse exactly what
+// `a = a op b` refuses, with no conversion rule of its own.
+void hook_buchar_integer_binary_op(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
 // BUCHAR/1-26: validate the fixed-signature scalar math builtins before
 // lowering. min/max additionally compute their symmetric numeric-domain join.

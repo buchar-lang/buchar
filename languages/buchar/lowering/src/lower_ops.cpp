@@ -13513,22 +13513,52 @@ void impl_buchar_lower_aug_assign(
                    : decltype(C.S->resolvedSymbol)::iterator{};
   const ::bucle::sem::Symbol* sym = (C.S && symIt != C.S->resolvedSymbol.end())
                                     ? symIt->second : nullptr;
-  if (!sym) return;
 
-  ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
-  if (slot == kNoValue) return;
+  // BUCHAR/1-40: an element or member target has no symbol of its own, and
+  // returning here on that account is what made `a[0] += 5` store nothing at
+  // all - no diagnostic, no write, and `print(a[0])` still answering 1. The
+  // address it needs is the one the target expression already computes for the
+  // left-hand side of a plain assignment: `impl_buchar_lower_subscript` and the
+  // member path both leave it in `C.addr`, which is how `a[0] = a[0] + 5` has
+  // always worked. Reading it here is the whole of the repair.
+  //
+  // A target that yields no address is left alone rather than half-written; that
+  // is an unsupported spelling, and SG1 puts its refusal in semantics, where
+  // `hook_buchar_validate_aug_assignment_target` owns it.
+  ValueId storeAddr = kNoValue;
+  const ::bucle::sem::Type* semType = nullptr;
 
-  // BUCHAR/1-1: read-modify-write through a `ref[T]` target operates on the
-  // referent (§1-1.4). The slot holds the referent address; a reference is
-  // always writable-through, so the binding-rebindability guard does not apply.
-  const bool isRef =
-      sym->declaredType
-      && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference
-      && !sym->declaredType->params.empty();
-  if (!isRef && !sym->isMutable) return;
+  if (!sym) {
+    // Through `lower_operand_once`, so the index is evaluated once however many
+    // arms below also ask for the target: the guard is `C.val`/`C.addr` already
+    // holding the node, which is the same guard every other consumer uses.
+    lower_operand_once(C, targetNode);
+    auto ait = C.addr.find(targetNode);
+    if (ait == C.addr.end() || ait->second == kNoValue) return;
+    storeAddr = ait->second;
+    semType = resolved_type(C, targetNode);
+    if (!semType) return;
+  } else {
+    ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+    if (slot == kNoValue) return;
 
-  const ::bucle::sem::Type* semType =
-      isRef ? sym->declaredType->params[0] : sym->declaredType;
+    // BUCHAR/1-1: read-modify-write through a `ref[T]` target operates on the
+    // referent (§1-1.4). The slot holds the referent address; a reference is
+    // always writable-through, so the binding-rebindability guard does not apply.
+    const bool isRef =
+        sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference
+        && !sym->declaredType->params.empty();
+    if (!isRef && !sym->isMutable) return;
+
+    semType = isRef ? sym->declaredType->params[0] : sym->declaredType;
+    storeAddr = slot;
+    if (isRef) {
+      ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
+      storeAddr = C.B.load_ty(ptrTy, slot);   // the referent's address
+    }
+  }
+
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
   // BUCHAR/1-3C: a complex target's read-modify-write is expanded into
   // component arithmetic rather than handed to the f64/i64 pair below, for the
@@ -13539,12 +13569,6 @@ void impl_buchar_lower_aug_assign(
   const bool complexTarget =
       ::bucle::sem::domainOf(semType) == ::bucle::sem::NumericDomain::Complex;
   const bool fp = semType && semType->kind == ::bucle::sem::TypeKind::Real;
-
-  ValueId storeAddr = slot;
-  if (isRef) {
-    ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
-    storeAddr = C.B.load_ty(ptrTy, slot);   // the referent's address
-  }
 
   // BUCHAR/5-34 (S2): a target whose `+` is a runtime call, not an instruction,
   // takes its binary spelling's route. Read the operator before the arms below,

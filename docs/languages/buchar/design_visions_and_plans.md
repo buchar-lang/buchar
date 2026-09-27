@@ -1374,6 +1374,101 @@ subscript assignment is rejected, while `.update` changes an existing stored
 coordinate. Trying to distinguish insertion at compile time was rejected because
 structural presence is runtime data.
 
+### DG-1-40-A - whether `a op= b` carries a conversion rule of its own
+
+**Resolved in BUCHAR/1-40, option (A): it carries none.** `a op= b` means
+`a = a op b`, so it is legal exactly where that spelling is legal and refused
+exactly where it is refused. The price of that answer, and what made it a gate
+rather than a mechanical fix, is that it required giving the narrow integer types
+a binary operator first.
+
+The gate was opened because the two spellings disagreed. `var i: int = 3;` then
+`i += 2.5;` left 5 - the sum truncated - while `i = i + 2.5;` had always been
+refused, because the augmented form converted its result back to the target
+within the integer and real types. BUCHAR/5-34 had made the augmented form
+consult the operator table but kept that conversion, and recorded it as the one
+place the two spellings deliberately differ.
+
+Four measurements, taken on the tree before the change, decided which way to
+resolve it.
+
+*The conversion was not the checked narrowing it was taken for.* With
+`var i: int8 = 120`, `i += 10` left -126; the explicit spelling `int8(130)` traps
+at run time with a positioned range error. So option (B) - keep it and state it
+as the checked-narrowing spelling - described something that did not exist, and
+was not the one-line change it looked like.
+
+*On the domain axis it was not a truncation at all.* `i += 1.0e300` left
+1755283128320: an `fptosi` poison value, undefined behaviour reaching a user
+program with no diagnostic.
+
+*One arm did not survive.* `i /= 2.0` emitted
+`icmp eq double 2.000000e+00, i64 0` and failed IR verification - which SG1 names
+as the signature of a missing semantic rule, and it was exactly that. What made
+the other four arms look like a working rule was two *core* coercions written for
+PASCALLI's int-to-real widening: `harmonizeForAddSubMul` in `bir_to_llvm.cpp`
+casts a mixed int/fp operand pair silently, and the `Op::Store` arm casts again at
+the slot. Division reached the divisor guard before either of them. BUCHAR never
+had a narrowing rule for `op=`; it had the absence of one and two backstops
+underneath.
+
+*And the unsigned family had no arithmetic whatsoever.* `uint8` … `uint64` map to
+`TypeKind::Longword`, `Byte` and `Word`, which core's `type_matches_name` names in
+none of `scalar`, `numeric` or `integer` - so `a + b`, `a == b`, `a < b` and
+unary `-` were all refused between two operands of one unsigned type. The single
+door that existed was `u += 1`, open only because the augmented form consulted no
+table; 5-34 closed it, leaving no way to add to a `uint8` except
+`uint8(int(u) + 1)`. That reaches the byte-buffer vocabulary, since
+`dynarray[uint8, n]` is what `readbytes`, the text reader and the plot writers
+use.
+
+Together these made the exception indefensible: it was the one hole in the rule
+DG-INIT-C and DG-1-13-A settled - widening implicit, narrowing written - and its
+observable behaviour was silent truncation, poison, and one IR failure.
+
+**How the narrow types got their binary operator.** The result of an integer
+operation is now the operand type both operands reach without loss, which is
+`buchar_numeric_assignable` read as a join rather than as a check: the wider width
+wins, and at equal widths the left operand's type is taken. A compile-time
+constant first takes the other operand's narrow type when it fits, which is what
+BUCHAR/1-13 already does at every expected-type position and what makes
+`i8 + 1` an `int8` operation rather than a promotion. `int8 + int8` is therefore an
+`int8`, `uint8 + 1` a `uint8`, and nothing narrows at the assignment for an
+exception to have to excuse. Equal-width signed/unsigned pairs are silent because
+`buchar_numeric_assignable` already treats them as assignable in both directions
+and left tightening that to a separate question.
+
+The two operators with no augmented spelling, `//` and `^`, keep the promoting
+`int` result they had. The line is the gate's own: the narrow result exists so the
+five operators that *do* have an augmented spelling can mean their binary
+spelling, and where there is one spelling there is nothing to reconcile. Both are
+also operations whose result routinely leaves the operand width behind.
+
+Unary `-` stays refused on an unsigned operand, and that is the rule working
+rather than a hole in it: under the join its result would be the operand's own
+unsigned type, which cannot hold a negative value.
+
+**The repair is in the language tree, not in `type_matches_name`.** Widening
+those core categories would be a class-K change and would silently hand
+PASCALLI's `byte`, `word` and `longword` an arithmetic nobody specified for them,
+which is what LA1 exists to prevent. One BUCHAR hook, registered in both the
+`binary_operator_type` and `aug_assignment_target_validation` chains, serves both
+spellings instead.
+
+**Two consequences worth naming.** `int8 - int8` now wraps at eight bits rather
+than promoting, because that is what the rule says consistently; the language has
+no overflow checking on ordinary arithmetic at any width, and this extends that
+to the narrow widths rather than adding an exception for them. And the width
+narrowing in `op=` is now refused rather than silently applied - `n += m` with a
+64-bit `m` is a type mismatch - so a program that relied on the truncation must
+write the conversion.
+
+**Option (C), which the gate's own options did not include**, was to split the
+axes: refuse the cross-domain conversion and keep the within-integer one. It was
+rejected after (A) proved affordable: it keeps two numeric rules in the language
+where (A) keeps one, and its residue is exactly the silent truncation that made
+the exception indefensible in the first place.
+
 ### Numeric domains and `complex` - DG-1-3-A and DG-1-3-B
 
 `complex` is a compiler-defined numeric scalar, not a library record and not a
