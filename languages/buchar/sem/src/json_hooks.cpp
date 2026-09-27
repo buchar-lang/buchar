@@ -39,6 +39,7 @@ namespace bucle::langs::buchar::sem {
 // Forward declarations for helpers defined later in this file.
 static bool buchar_types_compatible(const ::bucle::sem::Type* expected,
                                     const ::bucle::sem::Type* actual);
+static bool buchar_type_is_numeric(const ::bucle::sem::Type* t);
 static const ::bucle::sem::Type* ensureReferenceType(
     ::bucle::sem::Context& sem, const ::bucle::sem::Type* referentTy);
 static bool buchar_reject_reference_placement(
@@ -757,23 +758,65 @@ static const std::unordered_set<std::string> kNarrowIntTypes{
     "int8", "int16", "int32", "uint8", "uint16", "uint32", "uint64"
 };
 
+// BUCHAR/5-34 (S2): the operand pair of a binary operation in either spelling.
+// Declared here because this hook precedes it in the file and needs both.
+static bool buchar_binary_operands(const ::bucle::ast::BaseASTNode* node,
+                                   const ::bucle::ast::BaseASTNode*& lhsNode,
+                                   const ::bucle::ast::BaseASTNode*& rhsNode);
+
+// BUCHAR/1-40: the warning is now asked of the RESULT rather than guessed from
+// the operands, and it is asked of both spellings.
+//
+// Before this it ran in a rule of its own, which the interpreter reaches ahead of
+// `binary_operator_type` for the same node - so it could only compare the two
+// operand names and had to assume `int` as the outcome. Both halves of that
+// assumption are now wrong. `int8 + int8` and `i8 + 1` no longer promote at all,
+// and `int8 + int16` promotes to `int16`, so guessing produced a warning about a
+// promotion that did not happen and named the wrong type when one did. It also
+// never saw `i8 += n`, because it read LHS/RHS directly, which left the two
+// spellings disagreeing about whether a promotion was worth mentioning.
+//
+// It is now a step of both binary rules, placed after
+// `hook_buchar_integer_binary_op` has settled the result.
 void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhs = nullptr;
     const ::bucle::ast::BaseASTNode* rhs = nullptr;
-    s.currentNode->getField("LHS", lhs);
-    s.currentNode->getField("RHS", rhs);
-    if (!lhs || !rhs) return;
-    auto lit = s.sem.resolvedType.find(lhs);
-    auto rit = s.sem.resolvedType.find(rhs);
-    if (lit == s.sem.resolvedType.end() || rit == s.sem.resolvedType.end()) return;
-    if (!lit->second || !rit->second) return;
-    const std::string& lt = lit->second->name;
-    const std::string& rt = rit->second->name;
-    if (lt == rt) return;
-    if (kNarrowIntTypes.count(lt) && (rt == "int" || kNarrowIntTypes.count(rt)))
-        std::cerr << "BUCHAR warning: integer width mismatch (" << lt << " and "
-                  << rt << ") - result promoted to int\n";
+    if (!buchar_binary_operands(s.currentNode, lhs, rhs)) return;
+
+    const auto typeOf = [&s](const ::bucle::ast::BaseASTNode* n)
+                        -> const ::bucle::sem::Type* {
+        auto it = s.sem.resolvedType.find(n);
+        return (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+    };
+    const ::bucle::sem::Type* lTy = typeOf(lhs);
+    const ::bucle::sem::Type* rTy = typeOf(rhs);
+    const ::bucle::sem::Type* resTy = typeOf(s.currentNode);
+    if (!lTy || !rTy || !resTy) return;
+
+    // Only an all-integer operation promotes by width. A real or complex operand
+    // widens by domain, which is an ordinary implicit widening the language
+    // states elsewhere and has never warned about.
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)) return;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)) return;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(resTy->kind)) return;
+
+    // A promotion is a WIDTH change, and only a narrow spelling losing its width
+    // is worth saying out loud. Testing the widths rather than the names is what
+    // keeps `u += 2` silent: its result is `uint64`, the target's own type, and a
+    // literal is never retyped to a 64-bit spelling because none of them narrows
+    // anything - so the names disagree while nothing was promoted. Equal widths
+    // that differ only in signedness are silent for the same reason they are
+    // silent at an assignment (`buchar_numeric_assignable`).
+    const std::string& lt = lTy->name;
+    const std::string& rt = rTy->name;
+    const bool lPromoted =
+        kNarrowIntTypes.count(lt) != 0 && resTy->intWidth > lTy->intWidth;
+    const bool rPromoted =
+        kNarrowIntTypes.count(rt) != 0 && resTy->intWidth > rTy->intWidth;
+    if (!lPromoted && !rPromoted) return;
+    std::cerr << "BUCHAR warning: integer width mismatch (" << lt << " and "
+              << rt << ") - result promoted to " << resTy->name << "\n";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2104,16 +2147,30 @@ void hook_buchar_aug_assign_binary_typing(::bucle::sem::SemOpState& s) {
 // which owns that diagnostic for both spellings; this hook only judges a result
 // the operator table and its hooks accepted.
 //
-// One conversion is allowed that an ordinary assignment does not allow, because
-// BUCHAR already had it and it is what a compound assignment means in a numeric
-// language: within the integer/real domain the result converts back to the
-// target's own type, so `i += 2.5` truncates to 3 and `i8 += 2` stays an `int8`.
-// `i = i + 2.5` refuses, and the two spellings differ here deliberately.
+// BUCHAR/1-40 (DG-1-40-A) removed the one conversion that used to be allowed
+// here. Within the integer and real types the result was converted back to the
+// target, so `i += 2.5` left 5 where `i = i + 2.5` was refused, and that was the
+// whole of the second rule the gate was opened to settle. It is gone: `a op= b`
+// is legal exactly where `a = a op b` is.
 //
-// The domain boundary is where that stops. `complex` does not convert to
-// `float` anywhere in BUCHAR - `let bad: float = z;` is an error - so
-// `f += complex(1., 2.)` is refused here rather than reaching LLVM as
-// `fadd double, { double, double }`.
+// Three measurements decided it, all on the tree before the change. The
+// conversion was not the checked narrowing it was taken for - `var i: int8 = 120;
+// i += 10;` left -126 where `int8(130)` traps with a positioned range error. On
+// the domain axis it was not even a truncation: `i += 1.0e300` left
+// 1755283128320, an `fptosi` poison value. And `i /= 2.0` did not survive at all,
+// emitting `icmp eq double 2.000000e+00, i64 0` and failing IR verification -
+// SG1's signature for a missing semantic rule, which is what this was.
+//
+// What made the conversion look like a rule was two core coercions written for
+// PASCALLI's int-to-real widening: `harmonizeForAddSubMul` in `bir_to_llvm.cpp`
+// silently casts a mixed int/fp operand pair, and the `Op::Store` arm casts again
+// at the slot. `+ - *` reached them and appeared to work; `/` reached the divisor
+// guard first and did not. BUCHAR never had a narrowing rule for `op=` - it had
+// the absence of one, and two backstops underneath.
+//
+// `i8 += 2` still means what it meant, because the width is now settled where it
+// belongs: `hook_buchar_integer_binary_op` makes `i8 + 2` an `int8` operation, so
+// nothing narrows at the assignment and nothing has to be excused here.
 void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* targetNode = nullptr;
@@ -2135,16 +2192,24 @@ void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s) {
         (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
     if (buchar_operand_type_is_inconclusive(resultType)) return;
 
-    if (::bucle::sem::helpers::areTypesStructurallyEquivalent(targetType, resultType))
-        return;
+    // BUCHAR/1-40: the language's own compatibility rule answers first, and the
+    // structural comparison is only the fallback for kinds it does not name.
+    //
+    // The order used to be the other way round, and it hid the width axis
+    // entirely: `areTypesStructurallyEquivalent` answers true for every pair of
+    // `TypeKind::Integer` types, because core's `Integer` arm compares no width.
+    // So `int8` and `int` were "equivalent" here, and `i8 += n` was accepted
+    // where `i8 = i8 + n` is refused - the same disagreement between the two
+    // spellings this phase exists to remove, one function further down than the
+    // exception that was masking it. `buchar_types_compatible` puts its numeric
+    // arm ahead of its own kind comparison for exactly this reason (DG-INIT-C),
+    // and the plain assignment consults nothing else.
     if (buchar_types_compatible(targetType, resultType)) return;
-
-    // The numeric-narrowing exception above.
-    const auto numericScalar = [](const ::bucle::sem::Type* t) {
-        return t && (::bucle::sem::helpers::isIntegerFamilyKind(t->kind)
-                  || t->kind == ::bucle::sem::TypeKind::Real);
-    };
-    if (numericScalar(targetType) && numericScalar(resultType)) return;
+    if (!buchar_type_is_numeric(targetType)
+        && !buchar_type_is_numeric(resultType)
+        && ::bucle::sem::helpers::areTypesStructurallyEquivalent(targetType,
+                                                                resultType))
+        return;
 
     buchar_report_type_mismatch(s, valueNode, targetType, resultType);
 }
@@ -2617,6 +2682,24 @@ static bool buchar_numeric_assignable(const ::bucle::sem::Type* from,
     return from->intWidth <= to->intWidth;
 }
 
+// BUCHAR/1-40: the representable range of a narrow integer type, or false when
+// the type has none to state - it is not an integer, or it is already 64 bits
+// wide and every value of it is in range by construction. The width guard is
+// also what keeps `1LL << 64` out of the shifts below.
+static bool buchar_narrow_int_range(const ::bucle::sem::Type* t,
+                                    long long& low, long long& high) {
+    if (!t || !::bucle::sem::helpers::isIntegerFamilyKind(t->kind)) return false;
+    if (t->intWidth == 0 || t->intWidth >= 64) return false;
+    if (::bucle::sem::helpers::isUnsignedIntKind(t->kind)) {
+        low = 0;
+        high = (1LL << t->intWidth) - 1;
+    } else {
+        low = -(1LL << (t->intWidth - 1));
+        high = (1LL << (t->intWidth - 1)) - 1;
+    }
+    return true;
+}
+
 // BUCHAR/1-13: does the compile-time integer constant `valueNode` fit the narrow
 // declared type `declaredType`?
 //
@@ -2689,17 +2772,9 @@ static bool buchar_check_narrow_int_literal(
     if (!valueType || !::bucle::sem::helpers::isIntegerFamilyKind(valueType->kind))
         return false;
 
-    const bool isUnsigned =
-        ::bucle::sem::helpers::isUnsignedIntKind(declaredType->kind);
     long long low = 0;
     long long high = 0;
-    if (isUnsigned) {
-        low = 0;
-        high = (1LL << declaredType->intWidth) - 1;
-    } else {
-        low = -(1LL << (declaredType->intWidth - 1));
-        high = (1LL << (declaredType->intWidth - 1)) - 1;
-    }
+    if (!buchar_narrow_int_range(declaredType, low, high)) return false;
 
     if (value < low || value > high) {
         ::bucle::sem::helpers::addDiagnostic(
@@ -2713,6 +2788,174 @@ static bool buchar_check_narrow_int_literal(
     // let every downstream check see an exact match rather than a narrowing.
     s.sem.resolvedType[valueNode] = declaredType;
     return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-40 (DG-1-40-A): the integer arm of the binary operator table.
+//
+// The gate asked whether `a op= b` carries a conversion rule of its own, and the
+// answer is that it carries none: it means `a = a op b`, so it is legal exactly
+// where that spelling is and refuses exactly what it refuses. BUCHAR/5-34 had
+// already made the augmented form consult the operator table; what it could not
+// do was drop the narrowing exception it kept at the assignment, because the
+// table promoted every integer operation to the canonical 64-bit `int` and
+// `i8 = i8 + 1` was therefore refused for the width it is written to avoid.
+//
+// This hook supplies the missing arm, and it supplies it for both spellings at
+// once because it reads its operands through `buchar_binary_operands`. It does
+// two separable things:
+//
+//  1. *Narrow preservation.* `int8 + int8` is an `int8`, not an `int`. The rule
+//     is `buchar_numeric_assignable` read as a join rather than as a check: the
+//     result is the operand type both operands reach without loss.
+//
+//  2. *The unsigned repair.* `uint8` … `uint64` map to `TypeKind::Longword`,
+//     `Byte` and `Word`, and `type_matches_name` names none of those in
+//     `scalar`, `numeric` or `integer` - so before this hook the unsigned family
+//     had no arithmetic, no ordering and no equality at all, and `u + 1` said
+//     *no operator '+' between 'uint8' and 'int'*. They now mean in every row
+//     what `int` means in it. This is the half that had to be done here rather
+//     than in core: adding the three kinds to `type_matches_name` would be a
+//     core change in class K and would silently give PASCALLI's `byte`, `word`
+//     and `longword` an arithmetic they were never specified to have (LA1).
+//
+// `//` and `^` keep the promoting `int` result they already had. The reason is
+// the gate's own: the narrow result exists so that the five operators with an
+// augmented spelling - `+= -= *= /= %=` - can mean their binary spelling, and
+// those two have none, so no two spellings of them can disagree. Both are also
+// operations whose result routinely leaves the operand width behind.
+//
+// Unary `-` on an unsigned operand stays refused, and correctly: under rule 1
+// its result would be the operand's own unsigned type, which cannot hold it.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The type an integer binary operation produces. The wider width wins, because
+// the narrower value widens into it and the reverse would truncate. At equal
+// widths the two spellings are already assignable in both directions - see the
+// signedness paragraph in `buchar_numeric_assignable`, which settled that and
+// left tightening it to a separate question - so either choice is invisible at
+// the assignment, and the left operand is taken. That makes `a op= b` produce
+// `a`'s own type for every equal-width pair, which is exactly what its target
+// needs.
+static const ::bucle::sem::Type* buchar_common_integer_type(
+    const ::bucle::sem::Type* l, const ::bucle::sem::Type* r) {
+    if (!l) return r;
+    if (!r) return l;
+    return (r->intWidth > l->intWidth) ? r : l;
+}
+
+// A compile-time integer constant takes the other operand's narrow type when it
+// fits there.
+//
+// Without this the narrow operation would not exist in practice: `1` is typed
+// `int`, so `i8 + 1` would join to `int` and the assignment would refuse it.
+// BUCHAR/1-13 already does exactly this at every expected-type position, in
+// `buchar_check_narrow_int_literal`; a binary operand has no expected type, so
+// the other operand supplies one.
+//
+// It never reports. A constant that does not fit leaves the promotion standing,
+// so `print(i8 + 300)` remains the `int` expression it is and only
+// `i8 = i8 + 300` refuses - a range error raised here would turn a legal
+// expression into a compile error for the sake of a better message.
+static void buchar_retype_int_constant_to(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* narrow,
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* nodeType) {
+    long long low = 0;
+    long long high = 0;
+    if (!buchar_narrow_int_range(narrow, low, high)) return;
+    if (!node || !nodeType) return;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(nodeType->kind)) return;
+    if (nodeType->intWidth <= narrow->intWidth) return;
+
+    long long value = 0;
+    auto cit = s.sem.constValue.find(node);
+    if (cit != s.sem.constValue.end()
+        && cit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+        value = cit->second.intValue;
+    } else if (!::bucle::sem::helpers::evaluateIntegerConstant(node, s.sem,
+                                                              value)) {
+        return;
+    }
+    if (value < low || value > high) return;
+    s.sem.resolvedType[node] = narrow;
+}
+
+void hook_buchar_integer_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    if (!buchar_binary_operands(s.currentNode, lhsNode, rhsNode)) return;
+
+    const auto typeOf = [&s](const ::bucle::ast::BaseASTNode* n)
+                        -> const ::bucle::sem::Type* {
+        auto it = s.sem.resolvedType.find(n);
+        return (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+    };
+    const ::bucle::sem::Type* lTy = typeOf(lhsNode);
+    const ::bucle::sem::Type* rTy = typeOf(rhsNode);
+    if (!lTy || !rTy) return;
+
+    const bool lInt = ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind);
+    const bool rInt = ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind);
+    if (!lInt && !rInt) return;
+
+    const std::string oper = buchar_binary_operator(s.currentNode);
+    const bool arith = (oper == "+" || oper == "-" || oper == "*"
+                        || oper == "/" || oper == "%");
+    const bool promoting = (oper == "//" || oper == "^");
+    const bool equality = (oper == "==" || oper == "!=");
+    const bool ordering = (oper == "<" || oper == ">"
+                           || oper == "<=" || oper == ">=");
+    if (!arith && !promoting && !equality && !ordering) return;
+
+    const auto setResult = [&s](const ::bucle::sem::Type* t) {
+        if (t) s.sem.resolvedType[s.currentNode] = t;
+    };
+
+    if (lInt && rInt) {
+        if (equality || ordering) {
+            setResult(::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool"));
+            return;
+        }
+        if (promoting) {
+            setResult(::bucle::sem::helpers::ensureBuiltinType(s.sem, "int"));
+            return;
+        }
+        buchar_retype_int_constant_to(s, lTy, rhsNode, rTy);
+        buchar_retype_int_constant_to(s, rTy, lhsNode, lTy);
+        setResult(buchar_common_integer_type(typeOf(lhsNode), typeOf(rhsNode)));
+        return;
+    }
+
+    // Exactly one operand is an integer. A SIGNED one already matched the
+    // table's `scalar` and `numeric` categories, so the table has answered the
+    // mixed-domain question and there is nothing here to refine; only the
+    // unsigned kinds arrive unanswered, and what they need is to mean in this
+    // row what `int` means in it.
+    const ::bucle::sem::Type* intTy = lInt ? lTy : rTy;
+    const ::bucle::sem::Type* otherTy = lInt ? rTy : lTy;
+    if (!::bucle::sem::helpers::isUnsignedIntKind(intTy->kind)) return;
+
+    const bool otherReal = otherTy->kind == ::bucle::sem::TypeKind::Real;
+    const bool otherComplex = otherTy->kind == ::bucle::sem::TypeKind::Complex;
+    // A quantity, a string, a collection or an enum on the other side belongs to
+    // the hook that owns it, and it runs after this one.
+    if (!otherReal && !otherComplex) return;
+
+    if (oper == "%") return;                // the `%` row is spelled `integer`
+    if (ordering && otherComplex) return;   // the ordering rows say `numeric`
+    if (equality || ordering) {
+        setResult(::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool"));
+        return;
+    }
+    if (oper == "//") {
+        setResult(::bucle::sem::helpers::ensureBuiltinType(s.sem, "int"));
+        return;
+    }
+    setResult(::bucle::sem::helpers::ensureBuiltinType(
+        s.sem, otherComplex ? "complex" : "float"));
 }
 
 static bool buchar_types_compatible(
@@ -14749,6 +14992,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_aug_assign_binary_typing",
         &hook_buchar_aug_assign_binary_typing);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_integer_binary_op",
+        &hook_buchar_integer_binary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_aug_assignment_type",
         &hook_buchar_validate_aug_assignment_type);

@@ -1,0 +1,86 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1143_unsigned_integer_arithmetic\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-40 (DG-1-40-A): the unsigned integer family had no arithmetic at all,
+# and this case is the whole of what it gained.
+#
+# Not one line below compiled before the phase. `uint8` … `uint64` map to
+# `TypeKind::Longword`, `Byte` and `Word`, and the core `type_matches_name` names
+# none of those three in `scalar`, `numeric` or `integer` - so every row of the
+# operator table missed them and `a + b` between two `uint8`s said
+# *no operator '+' between 'uint8' and 'uint8'*. So did `==`, and so did `<`.
+# The one door that existed was `u += 1`, and only because the augmented form
+# consulted no table at all; BUCHAR/5-34 made it consult one and closed it, which
+# left no way to add to a `uint8` except `uint8(int(u) + 1)`.
+#
+# The repair is in the language tree and not in `type_matches_name`, deliberately:
+# that function is core, in class K, and widening its categories would hand
+# PASCALLI's `byte`, `word` and `longword` an arithmetic nobody specified for them
+# (LA1).
+#
+# Unary `-` stays refused on an unsigned operand, and that is the rule working
+# rather than a gap in it: the result type would be the operand's own unsigned
+# type, which cannot hold a negative value.
+
+var a: uint8 = 200;
+var b: uint8 = 40;
+
+# Arithmetic. The result is the operand type, not the canonical `int`, so it
+# lands back in a `uint8` slot with nothing to narrow.
+var sum: uint8 = a + b;
+print(sum);                # 240
+print(a - b);              # 160
+print(b * 2);              # 80
+print(a / b);              # 5
+print(a % b);              # 0
+
+# Ordering and equality, which were refused between two operands of one type.
+print(a == b);             # false
+print(a != b);             # true
+print(a < b);              # false
+print(a > b);              # true
+print(a <= b);             # false
+print(a >= b);             # true
+
+# The two operators with no augmented spelling keep the promoting `int` result
+# they have for the signed kinds. (The locals are not called `pow` and `floor`:
+# a variable named after a math builtin and initialised with `^` segfaults the
+# compiler, on this tree and on the one before the phase alike.)
+var raised: int = b ^ 2;
+print(raised);             # 1600
+var divided: int = a // b;
+print(divided);            # 5
+
+# Mixed with the domains above: an unsigned operand widens into them exactly as
+# `int` does, so the diagnostic for `u += 1.5` is a type mismatch (t1142) rather
+# than the missing operator it used to be.
+var scaled: float = a / 8.;
+print(scaled);             # 25
+
+# Every width, and the augmented spelling of each.
+var w16: uint16 = 65000;
+var w32: uint32 = 4000000000;
+var w64: uint64 = 9000000000000000000;
+w16 += 500;
+w32 += 1;
+w64 += 1;
+print(w16);                # 65500
+print(w32);                # 4000000001
+print(w64);                # 9000000000000000001
+
+# The reason this matters beyond arithmetic for its own sake: `dynarray[uint8, n]`
+# is the byte-buffer vocabulary `readbytes`, the text reader and the plot writers
+# all use, and an element of one is a `uint8`. Before the phase nothing could be
+# computed from a byte that had been read.
+var buf: dynarray[uint8, 4] = [1, 2, 250, 4];
+buf[0] += 1;
+buf[2] += 5;
+print(buf[0]);             # 2
+print(buf[2]);             # 255
+var total: uint8 = buf[0] + buf[1];
+print(total);              # 4

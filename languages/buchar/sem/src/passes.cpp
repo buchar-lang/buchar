@@ -633,10 +633,6 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "TupleUnpackASTNode")) {
       hook_buchar_resolve_tuple_unpack_types(_s);
   }
-  // rule: integer_promotion_warn
-  if (nmatch(node, "BinaryOpASTNode")) {
-      hook_buchar_integer_promotion_warn(_s);
-  }
   // rule: primitive_type_node
   if (nmatch(node, "PrimitiveTypeASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_scalar_field(_s, "name");
@@ -696,6 +692,8 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "BinaryOpASTNode")) {
       ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "op", "LHS", "RHS", "binaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      hook_buchar_integer_binary_op(_s);
+      hook_buchar_integer_promotion_warn(_s);
       hook_buchar_quantity_binary_op(_s);
       hook_buchar_linalg_binary_op(_s);
       hook_buchar_string_binary_op(_s);
@@ -769,6 +767,8 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "AugAssignASTNode")) {
       hook_buchar_validate_assignment_target(_s);
       hook_buchar_aug_assign_binary_typing(_s);
+      hook_buchar_integer_binary_op(_s);
+      hook_buchar_integer_promotion_warn(_s);
       hook_buchar_quantity_binary_op(_s);
       hook_buchar_linalg_binary_op(_s);
       hook_buchar_string_binary_op(_s);

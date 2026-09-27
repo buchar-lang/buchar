@@ -1,0 +1,54 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-40 (DG-1-40-A): the conversion `op=` used to carry, and no longer
+# carries. Every line here compiled before the phase, and three of them produced
+# something worse than a wrong number.
+#
+# `i += 2.5` left 5 - the sum truncated, silently - where `i = i + 2.5` had
+# always been refused. That was the whole of the second rule the gate was opened
+# to settle, and it was never the "checked narrowing" it was taken for: with
+# `var i: int8 = 120`, `i += 10` left -126, while the explicit spelling
+# `int8(130)` traps at run time with a positioned range error.
+#
+# `i += 1.0e300` was not even a truncation. It left 1755283128320 - an `fptosi`
+# poison value, undefined behaviour reaching a user program with no diagnostic.
+#
+# `i /= 2.0` did not survive at all: it emitted
+# `icmp eq double 2.000000e+00, i64 0` and failed IR verification, which SG1
+# names as the signature of a missing semantic rule. It was exactly that. What
+# made the other four look like a working rule was two core coercions written for
+# PASCALLI's int-to-real widening - `harmonizeForAddSubMul` and the `Op::Store`
+# arm in `bir_to_llvm.cpp` - which silently cast a mixed int/fp operand pair.
+# Division reached the divisor guard before either of them and had nothing to
+# hide behind.
+#
+# The width axis is refused here too, and by the same rule rather than by a
+# second one: `n += m` adds a 64-bit value to an 8-bit slot and `n += 300` a
+# constant that does not fit one, so both are what `n = n + m` and `n = n + 300`
+# have always been. `n += 2` is accepted, and t1139 pins it - not as an exception
+# but because `n + 2` is itself an `int8` operation now.
+
+var i: int = 3;
+i += 2.5;
+i -= 2.5;
+i *= 2.5;
+i /= 2.0;
+i += 1.0e300;
+
+var n: int8 = 5;
+var m: int = 2;
+n += m;
+n += 300;
+
+var u: uint8 = 5;
+u += 1.5;
+u += 300;
+
+var f: float = 5.;
+f += complex(1., 2.);

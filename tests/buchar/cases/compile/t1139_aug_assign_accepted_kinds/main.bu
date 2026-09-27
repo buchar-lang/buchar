@@ -9,21 +9,21 @@
 # BUCHAR/5-34 (S2): the other half of the rule - what `a op= b` still means once
 # it is judged by `a op b`.
 #
-# The numeric narrowing is the one place the two spellings deliberately differ.
-# `i = i + 2.5` is refused (a `float` does not initialise an `int`), and
-# `i += 2.5` truncates to 3, because within the integer/real domain a compound
-# assignment converts its result back to the target's own type. BUCHAR had this
-# behaviour before the phase and it is kept on purpose; t1138 pins where it
-# stops.
+# BUCHAR/1-40 (DG-1-40-A) removed the one line this case used to open with.
+# `i += 2.5` left 3 here, on the rule that within the integer and real types a
+# compound assignment converts its result back to the target - the one place the
+# two spellings were allowed to differ. The gate closed that difference: `a op= b`
+# is legal exactly where `a = a op b` is, and t1142 now pins the refusal.
+#
+# `n += 2` below is the line that had to keep working for the gate to be
+# affordable, and it does - but for a different reason. The width is settled at
+# the operator now rather than excused at the assignment: `n + 2` IS an `int8`
+# operation, so nothing narrows and nothing needs an exception.
 #
 # The collection kinds below are meaningful for the same reason their binary
 # spellings are: 5-8b's element-wise algebra claims them, and the augmented form
-# now hands it the node exactly as the binary operator does - one lowerer, so
+# hands it the node exactly as the binary operator does - one lowerer, so
 # `v += w` and `v = v + w` cannot drift apart.
-
-var i: int = 1;
-i += 2.5;
-print(i);                  # 3
 
 var n: int8 = 1;
 n += 2;

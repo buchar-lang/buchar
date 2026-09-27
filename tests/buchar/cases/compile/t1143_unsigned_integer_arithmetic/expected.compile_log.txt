@@ -1,0 +1,2 @@
+BUCHAR warning: integer width mismatch (uint8 and int) - result promoted to int
+BUCHAR warning: integer width mismatch (uint8 and uint8) - result promoted to int
