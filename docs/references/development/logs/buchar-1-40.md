@@ -3,7 +3,7 @@
 
 # BUCHAR/1-40 - `+=` carries no conversion rule of its own
 
-**Commit:** pending (2026-09-26)
+**Commit:** `97cafa98` (2026-09-27)
 
 DG-1-40-A is resolved as option (A). `a op= b` means `a = a op b`: it is legal
 exactly where that spelling is legal, refused exactly where it is refused, and
