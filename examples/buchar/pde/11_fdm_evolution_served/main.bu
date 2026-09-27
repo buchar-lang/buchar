@@ -42,11 +42,21 @@
 #
 # EVERY WAIT IS BOUNDED, AND THE TWO LONG ONES HAPPEN ONLY IF SOMEBODY CAME.
 # `tests/examples/check_examples.py` runs this file unattended, with no browser
-# anywhere on the machine, so nothing here may wait on a human. It waits a few
-# seconds for a first request; if none arrives it runs the solve flat out and
+# anywhere on the machine, so nothing here may wait on a human. It waits one
+# second for a first request; if none arrives it runs the solve flat out and
 # exits, and if one does it paces the run and holds the last frame afterwards.
 # A reader who arrives late still gets a movie, because the pace is switched on
 # by the first request wherever in the run it turns up.
+#
+# ONE SECOND IS FOR THE CHECKER, `--wait` IS FOR A PERSON. Those two want
+# opposite things from the same number: a human has to read a URL off the
+# console and get it into a browser, and an unattended checker pays that whole
+# wait for nothing, on every run, forever. So the default is the shortest wait a
+# request can plausibly win and `--wait` raises it to thirty seconds. The option
+# changes how long this program is prepared to wait and NOTHING else - a run
+# that is watched behaves identically either way, because the pace is switched
+# on by the arrival of a request rather than by the option that made room for
+# it. A reader who already has the tab open needs no flag at all.
 #
 # WHAT GUARDS THE PORT. The socket is bound to 127.0.0.1 by construction, so
 # nothing off this machine can reach it whatever the firewall says - but every
@@ -138,9 +148,31 @@ let order: int = scheme_order;
 # How long this program is prepared to spend on a human. The first is the only
 # cost an unattended run pays; the other two are paid only once somebody has
 # actually asked for the page.
-let watch_seconds: float = 10.;
+let brief_seconds: float = 1.;
+let patient_seconds: float = 30.;
 let frame_seconds: float = 0.06;
 let hold_seconds: float = 30.;
+
+# The one option this program takes, read before anything is printed so a
+# mistyped invocation is reported at the top rather than discovered at the
+# bottom. An unrecognised argument is named rather than ignored: silence would
+# hand an operator who typed `--waitt` the unattended run and no way to tell.
+var patient: bool = false;
+var argi: int = 1;
+while argi <= argc():
+    let opt: string = argv(argi);
+    if opt == "--wait":
+        patient = true;
+    else:
+        print("  ignoring unknown option: " + opt);
+    ::
+    argi = argi + 1;
+::
+
+var watch_seconds: float = brief_seconds;
+if patient:
+    watch_seconds = patient_seconds;
+::
 
 let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
                                    damping=1.0, tolerance=1.e-10,
@@ -197,6 +229,10 @@ if serving:
     print("    ", serve_url(watch));
     print("");
     print("  waiting up to", watch_seconds, "s for the first request");
+    if not patient:
+        print("  pass --wait for", patient_seconds,
+              "s, long enough to open the page by hand");
+    ::
     watched = await_viewer(ref watch, opening, watch_seconds);
     if watched:
         print("  a reader is watching - pacing the run for them");
@@ -313,7 +349,8 @@ if serving:
 #   open this in a browser:
 #      http://127.0.0.1:<port>/?t=<token>
 #
-#   waiting up to 10 s for the first request
+#   waiting up to 1 s for the first request
+#   pass --wait for 30 s, long enough to open the page by hand
 #   nobody came - running flat out, and exiting when done
 #
 #   reached t = 2 in 200 steps
@@ -324,7 +361,9 @@ if serving:
 #   revisions         200
 #   port closed       true
 #
-# Open the printed URL while it is waiting and you get the other run: the same
-# 200 steps at about sixteen frames a second, the curve sinking towards zero
-# with the exact solution dashed underneath it, and the last frame held for
-# half a minute after the arithmetic has finished.
+# Start it as `main.exe --wait` and open the printed URL while it is waiting,
+# and you get the other run: the same 200 steps at about sixteen frames a
+# second, the curve sinking towards zero with the exact solution dashed
+# underneath it, and the last frame held for half a minute after the arithmetic
+# has finished. One second is enough without the flag if the tab is already
+# open and you only have to paste.

@@ -106,7 +106,15 @@ contract above is what shapes it rather than something it asks to be excused
 from: every wait it makes is bounded, and the two long ones - pacing the run so
 it can be watched, and holding the last frame once the arithmetic is done -
 happen only after a first request has actually arrived. Run unattended it waits
-ten seconds for one, finds nobody, runs the solve at full speed and exits.
+one second for one, finds nobody, runs the solve at full speed and exits.
+
+That second is the shortest wait a request can plausibly win, which is the
+right default for the checker and too short for a person who still has to get
+the URL into a browser. So the example takes `--wait`, which raises the wait to
+thirty seconds, and says so on the console when it is running without it. The
+flag changes only how long the program is prepared to wait: a run that is
+watched behaves the same either way, because the pacing is switched on by the
+arrival of a request rather than by the option that made room for it.
 
 **`print` reaches a console immediately and a pipe only at exit.** The URL an
 example prints therefore appears straight away in a terminal, which is where a
