@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-2B - no shipped binary states where it was built
 
-**Commit:** pending (2026-09-28)
+**Commit:** `aa573d11` (2026-09-28)
 
 `BUCHAR/INSTALL-2` decided the image carries a complete SuperLU pack rather
 than an adapter with nothing to load. Staging that pack put a vendor binary
