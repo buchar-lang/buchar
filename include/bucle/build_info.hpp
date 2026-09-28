@@ -34,6 +34,23 @@ const char* buildVersion();
 // outside a Git worktree - a source archive, for example.
 const char* buildCommit();
 
+// How many commits are reachable from that one: `git rev-list --count HEAD`.
+// A build number in the ordinary sense - it rises with every commit on the
+// line being built, so two releases can be ordered by it without parsing a
+// commit hash or consulting the repository.
+//
+// It is derived rather than stored, which keeps BUCLE/REPRO-1's property
+// intact: the count is a function of the commit graph, so two worktrees at one
+// commit compute the same number and still produce identical bytes.
+//
+// It counts from HEAD, so it answers for what was built. On `main` and
+// `integration` that rises monotonically; on a phase branch it is the
+// integration count plus that branch's own commits, and two parallel phase
+// branches can therefore report the same number. A release is cut from the
+// release line, where the number is unambiguous. Reads "unknown" outside a
+// Git worktree.
+const char* buildNumber();
+
 // The version of the LLVM this compiler was linked against.
 const char* buildLlvmVersion();
 

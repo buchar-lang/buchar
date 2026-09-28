@@ -8,6 +8,15 @@ Qt Creator, Vim, Neovim, and GNU Emacs. Every integration recognises `.bu` and
 `.buex` automatically and can be installed locally without publishing it to an
 external registry.
 
+**This page builds each integration from this repository.** A reader who
+installed BUCHAR already has all of them built, under `editors/` beside the
+compiler, and wants
+[`installed_editor_support.md`](installed_editor_support.md) instead - the
+installation-facing half, which is what the image ships. The split is by
+audience, on the precedent `DG-INSTALL-1-H` set for
+`enable_external_direct_solvers.md`: nine of the invocations below name
+`src/scripts/` or `tests/`, which an installation does not carry.
+
 The canonical compiler grammar remains the authority on BUCHAR syntax. The
 TextMate grammar used by VS Code and VSCodium is the lexical-scope reference;
 the other integrations are native, hand-authored adapters checked against the

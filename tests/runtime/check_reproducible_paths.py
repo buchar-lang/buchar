@@ -60,10 +60,16 @@ hearing about rather than filtering out.
 USAGE
 
     python tests/runtime/check_reproducible_paths.py --build dev
+    python tests/runtime/check_reproducible_paths.py --image out/install/0.1.0
 
 `--build` picks the tree, as every harness command does. Without it the
 standard resolution applies: BUCLE=<path>, then BUCLE_BUILD=dev|stable, then
 the only tree that is built.
+
+`--image` scans a staged install image instead (BUCHAR/INSTALL-2 S3), as one
+group. That is the tree the claim is really about - a user receives the image,
+not the build - and it is the stronger form of the scan, because by then the
+fragment bitcode is inside the executable rather than beside it.
 """
 
 import argparse
@@ -147,12 +153,18 @@ def scan_file(path, needles):
     return found
 
 
-def scanned_files(build_dir):
-    """The two groups, in the order they are reported."""
-    groups = [
+def scanned_files(build_dir, image=False):
+    """The groups, in the order they are reported.
+
+    An image is one group: everything in it is shipped by definition, and it
+    carries no `gen/runtime_fragments` - the bitcode is inside the executable
+    by then, which is exactly why scanning the image is the stronger form of
+    this check rather than a convenience.
+    """
+    groups = ([("image", build_dir)] if image else [
         ("shipped", build_dir / "bin" / "Release"),
         ("fragment bitcode", build_dir / "gen" / "runtime_fragments"),
-    ]
+    ])
     files = []
     for group, root in groups:
         if not root.is_dir():
@@ -168,12 +180,28 @@ def main():
         description="refuse a binary that states where it was built")
     parser.add_argument("--build", choices=bucle_locator.PRESETS,
                         help="which preset tree to audit")
+    # BUCHAR/INSTALL-2 S3. The image is what a user receives, so it is the
+    # tree this claim is actually about; the build tree is where the claim is
+    # cheap to check during development. Both are scanned the same way - every
+    # file, for the repository root spelled four ways - and only the grouping
+    # differs, because an image has no gen/runtime_fragments beside it.
+    parser.add_argument("--image", type=pathlib.Path,
+                        help="audit an installed image instead of a build tree")
     args = parser.parse_args()
 
-    executable = pathlib.Path(bucle_locator.resolve_or_exit(args.build))
-    # bin/Release/bucle.exe -> the build tree that produced it.
-    build_dir = executable.parent.parent.parent
+    if args.build and args.image:
+        print("error: --build and --image name two different trees; pass one",
+              file=sys.stderr)
+        return 2
+
     repo_root = bucle_locator.repo_root()
+    if args.image:
+        build_dir = args.image.resolve()
+        executable = build_dir / "buchar.exe"
+    else:
+        executable = pathlib.Path(bucle_locator.resolve_or_exit(args.build))
+        # bin/Release/bucle.exe -> the build tree that produced it.
+        build_dir = executable.parent.parent.parent
 
     # The build tree normally sits inside the repository, so the second needle
     # is usually redundant - but a tree configured elsewhere would otherwise go
@@ -188,13 +216,15 @@ def main():
             for encoding, raw in encodings(text.lower()):
                 needles.append(("%s, as %s" % (label, text), encoding, raw))
 
-    print("bucle:      %s" % executable)
-    print("build tree: %s" % build_dir)
+    print("%-11s %s" % ("image:" if args.image else "bucle:",
+                        executable))
+    if not args.image:
+        print("build tree: %s" % build_dir)
     for label, root in roots.items():
         print("refusing:   %s  (%s)" % (root, label))
     print()
 
-    files = scanned_files(build_dir)
+    files = scanned_files(build_dir, image=bool(args.image))
     if not files:
         print("error: the resolved tree holds nothing to scan", file=sys.stderr)
         return 2

@@ -940,6 +940,97 @@ because the existing checks cover non-ASCII source and output paths and never
 covered the directory the compiler is installed in - which is exactly why a
 false claim about it could survive.
 
+**Amended (2026-09-28): the adapters ship; the vendor runtime does not.**
+The gate itself said to ask again - *"if the audience will not build one, the
+capability is documented and unreachable for them, and only a prebuilt pack or
+a download closes that"* - and the answer turns out not to need either.
+
+**What ships is the adapter and nothing else.** An adapter is ours,
+Apache-2.0, about 67 KB, and contains no vendor code, so shipping one needs no
+third-party licence review. That review was the whole of the original
+objection: oneMKL's terms are unreviewed and nothing in this repository
+reviews them. They stay unreviewed, because nothing here redistributes Intel's
+code.
+
+**The vendor runtime is staged from the user's own installation.**
+`BUCHAR/INSTALL-3`'s installer detects an existing oneMKL and, with the user's
+consent, copies *that user's own already-licensed* DLLs next to the adapter.
+Copying files a user already holds a licence for, on their own machine, is not
+redistribution by this project. `providers/onemkl/stage_pack.py` already knows
+which files those are and why each is mandatory, so the installer inherits a
+measured list rather than inventing one.
+
+**Why staging is necessary at all, rather than simply detecting.** This is the
+part that decides the mechanism, and it is a property of code rather than of
+licensing. The provider loader uses
+`LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR`, which
+resolves a loaded adapter's own imports from the application directory,
+System32, directories added with `AddDllDirectory`, and the adapter's own
+directory - and deliberately *not* from `%PATH%` or the working directory,
+because a dependent DLL taken from either is a preloading vector. Intel's
+installer puts oneMKL on `%PATH%` through `setvars.bat`. So detecting an
+installed oneMKL and stopping there produces an adapter that loads and then
+fails to resolve `mkl_rt.3.dll`: the DLL is on the machine, and the loader is
+correctly refusing to look where it is. Putting the user's copy in the
+adapter's own directory is what the existing policy already permits, which is
+why this needs no core change.
+
+Rejected: **redistributing a prebuilt oneMKL pack**, the option the original
+gate declined, for its unchanged reason. Rejected: **installing the adapter
+into Intel's own directory** so its imports resolve in place, which works and
+costs elevation under `%ProgramFiles%` - against `DG-INSTALL-1-C`'s per-user,
+no-elevation resolution - and writes into a vendor's tree. Rejected:
+**widening the loader to search `%PATH%`**, which would trade a security
+property the runtime documents at length for an installer's convenience.
+
+Two things the amendment does **not** settle. Shipping the adapter does not
+make a provider reachable: discovery inspects `BUCHAR_DIRECT_PROVIDER` and
+`<directory of the running executable>/providers/direct_v1.index`, and *"not
+the compiler installation"* is one of the things it says in as many words.
+Placing the pack, and writing the index, is the installer's act and is gated
+in `BUCHAR/INSTALL-3`.
+
+**SuperLU ships WHOLE, and oneMKL does not, and the asymmetry is the
+resolution rather than an inconsistency.** The first draft of this amendment
+shipped both as adapters alone, on the reasoning that redistributing SuperLU
+was a separate decision nobody had taken. The maintainer took it, and was
+right to: SuperLU has no usable Windows binary distribution - certainly none
+built for the ABI this loader accepts - so an adapter with nothing to load is
+a capability nobody can reach, which is the objection this very gate raised
+against the how-to, one level further down. It is BSD-3, its notices are
+authored and audited, and `build_superlu_provider.ps1` already produces a
+complete pack with a manifest and per-file hashes. The image carries that
+pack.
+
+oneMKL cannot be treated the same way for a reason that is not caution: its
+runtime is Intel's to license to the user, so the only part that is ours to
+ship is the adapter. The two are asymmetric because the licences are, not
+because the intent is.
+
+**Shipping the SuperLU pack made a release binary state where it was built,
+and that had to be fixed before it could ship.** SuperLU's `ABORT` macros
+expand `__FILE__`, so `libsuperlu.dll` carried 27 occurrences of the
+maintainer's worktree - the precise disclosure `BUCLE/REPRO-1` exists to
+refuse, arriving through a vendor build rather than through ours.
+`check_install_image.py` caught it the first time the DLL entered an image.
+The remedy is the one `bucle_add_runtime_fragment` already applies to our own
+fragments, `-ffile-prefix-map`, now passed to SuperLU's own configure; a
+diagnostic still names `superlu-7.0.1\SRC\util.c`, which is a file a reader
+can look up upstream. The rule this establishes is general: **a vendor binary
+entering the image is subject to the same scan as ours, and vendoring one
+means owning its build flags.**
+
+**The shipped index is what makes it work with no configuration**, and it
+works for `buchar run` only. Discovery reads
+`<directory of the running executable>/providers/direct_v1.index`, and under
+`buchar run` the running executable is `buchar.exe`, beside which the image
+puts the pack. A compiled program has its own directory and finds nothing
+until the pack is copied beside it or `BUCHAR_DIRECT_PROVIDER` names it. Both
+halves are measured and both are in the shipped how-to, because the half that
+surprises is the one where a solve that used SuperLU under `buchar run`
+quietly uses the native solver once it is compiled - under `dfp_auto`, which
+is defined not to treat a missing provider as an error.
+
 ### DG-INSTALL-1-G - signing and distribution channel
 
 Resolved (2026-09-24): **Authenticode over every shipped PE, with an RFC 3161
@@ -1046,11 +1137,14 @@ carries beside the HTML, or how the corpus is searched. `BUCLE/HELP-1` carries
 those as DG-HELP-1-A, -D, -F, -G and -I; its -B, -C and -E are withdrawn with
 the viewer. Publishing is a phase of its own, `DOCS/WEB-1`.
 
-### DG-INSTALL-1-J - how VS Code support reaches the user
+### DG-INSTALL-1-J - how editor support reaches the user
 
 Resolved (2026-09-24): **package `buchar-language-bu-<version>.vsix` at release
 from the same commit as `buchar.exe`, ship it in `editors/`, and have the
 installer's optional component run `code --install-extension`.**
+**Amended (2026-09-27): the five native adapters ship beside it**, and the
+gate's title changed with them - it was never only about VS Code, it only
+looked that way.
 
 VS Code's own registry then owns the install, so update and removal behave, and
 Node is needed on the packaging machine only. The uninstaller deliberately
@@ -1071,6 +1165,128 @@ this one, not an alternative to it.
 This gate decides only how the package reaches a user. What it *does* once it
 is there - tasks, a run command, the problem matcher that puts a compiler
 diagnostic on its own line - is `MSVSC/TASKS-1`'s subject and is gated there.
+
+**The 2026-09-27 amendment, and why it is worth recording rather than just
+making.** The gate rested on a supporting fact that was false when it was
+written: *"the other editor packages serve grammar authors -
+`editors/vscode/bucle-grammar-bgsyn` and `editors/notepadpp` highlight
+`.bgsyn`"*. `editors/notepadpp/` holds two files and one of them is
+`buchar-notepadpp-udl.xml`. `DG-EDITORS-A` had resolved on 2026-09-17 to
+hand-author a native adapter per editor, and five landed between 2026-09-21
+and -24 - Vim/Neovim, Emacs, KSyntaxHighlighting for Kate, KWrite and Qt
+Creator, the Notepad++ UDL, and Pulsar. This gate was written on the -24 and
+refined on the -25, describing a tree that had stopped existing.
+
+That is the third time in one campaign that a packaging decision has outlived
+the set it describes - after the standard library's 18 modules becoming 22,
+and the example set being taken for its `.bu` files. The three together are
+the argument for `DG-INSTALL-2-A` restated as evidence: the defect is not
+carelessness, it is that a set and the decision about it lived in different
+files with nothing forcing a reader of one to look at the other.
+
+**What ships and what does not.** All six BUCHAR integrations ship;
+`bucle-grammar-bgsyn` and `bgsyn-notepadpp-udl.xml` do not, because `.bgsyn`
+is a grammar author's file and this audience never opens one. That exclusion
+was the original bullet's one correct half.
+
+**The delivery mechanism necessarily differs per editor**, and that is the
+substance of the amendment rather than an implementation detail. Only the VS
+Code package has a registry to install into; the other five are copied into
+an editor's own configuration directory. So for them there is no
+`--install-extension` equivalent and a page saying where each file goes is
+not documentation *about* the feature, it is the feature's only interface.
+`DG-INSTALL-1-E`'s rule - a how-to nobody can read is not a route - applies
+unchanged, which is why `DG-INSTALL-1-H` gained a page in the same amendment.
+
+Rejected: **shipping the adapters without that page**, which is the form the
+omission would most naturally have taken and which puts five files in the
+image that a reader has no way to use. Rejected: **shipping
+`docs/editors/buchar.md` as it stands**, which is the existing page and
+cannot ship - it builds each integration from source and names `src/scripts/`
+or `tests/` in nine invocations, all nine caught by
+`check_shipped_commands.py`. It was split by audience instead, on the
+precedent set for `enable_external_direct_solvers.md` in `DG-INSTALL-1-H`:
+the build instructions stay in the repository, and
+`docs/editors/installed_editor_support.md` is what a reader with an
+installation gets. Rejected: **leaving Pulsar out** to avoid a second release
+build step. Its grammar is copied in from the VS Code package by
+`build_package.ps1` so the two cannot diverge, which means the repository
+tree alone highlights nothing - but the build step is one command, the same
+shape as the VSIX's, and the install rule names it when its output is
+missing.
+
+### DG-INSTALL-2-A - where the install image's contents are stated
+
+Resolved (2026-09-27): **an authored inventory is canonical input and the
+`install()` rules are generated from it.** `tests/packaging/install_set.py`
+states every component - its members, its destination, its reason, and who
+decides its membership - and CMake reads it at configure time to emit the
+rules `cmake --install` and `cpack` then use.
+
+The gate was raised because the maintainer asked for an overview of, and
+control over, what the image carries, and the survey that question forced
+found something worse than an inconvenience. The image's contents were stated
+in **five** places - `_MG_SYSROOT_FILES` and `_BUCLE_LICENCE_FILES` in
+`CMakeLists.txt`, `shipped_docs.py`, `build_vsix.ps1`, and a CMake target -
+and the standard library was stated in **none**. `DG-INSTALL-1-H` recorded 18
+standard-library modules; the tree holds 22, and `io/plot/canvas.bu`,
+`film.bu`, `pdf.bu` and `serve.bu` had joined in between. Under the
+`install(DIRECTORY languages/buchar/stdlib)` rule the obvious implementation
+would have written, all four would have reached a signed release with nobody
+having decided - including one that opens a loopback listener.
+
+So the question was not presentation. It was whether adding a file to a
+release is an act somebody performs or a consequence of putting a file in a
+directory.
+
+Rejected: **seven `install()` blocks in `CMakeLists.txt`**, which is S2 as it
+was written and remains the smallest change. It keeps one authority and
+cannot drift, and it was declined on three counts: the overview is seven
+blocks inside a 2,400-line file interleaved with toolchain logic, so it cannot
+be read without also reading the build; there is nowhere to record why an
+entry is in the set, which is the discipline `DG-HELP-1-J` had just
+established for the documentation half; and `install(DIRECTORY)` is exactly
+the silent-growth mechanism the survey had just caught.
+
+Rejected: **a declarative CMake function accumulating a generated inventory**
+- `bucle_install_component(...)`, on the model of `bucle_add_runtime_fragment`.
+This was the close second. It keeps CMake as the authority, so S2's sentence
+would have needed no amendment, and its overview cannot disagree with the
+rules because both come from one accumulation. It was declined because that
+overview exists only after a configure: the maintainer's question was what
+does the release contain, and the answer should be a file, readable in a
+review diff, not an artefact of running the build.
+
+Rejected: **a Python stager outside CMake**, which would give the most direct
+control and contradicts `DG-INSTALL-1-D`: CPack's Inno Setup generator
+consumes CMake components, so staging elsewhere forces `BUCHAR/INSTALL-3`'s
+installer onto a different mechanism for no gain.
+
+**What the resolution does not do is move every authority into the module**,
+and that restraint is the gate's second half. Membership is enumerated there
+only where nothing else holds it - the standard library, and nothing else.
+The sysroot and the licence set keep their literal lists in `CMakeLists.txt`,
+which `check_license_notices.py` already audits; the documentation and example
+sets keep `shipped_docs.py`, which is `DG-INSTALL-1-H`'s executable form. A
+second copy of any of them would be the precise defect `DG-HELP-1-J` exists to
+remove, one directory over. What replaces a copy is a named delegation: each
+component says which authority decides it, and the audit compares the staged
+image to a recorded path set, so growth in a delegated component is still a
+diff somebody approves.
+
+**The baseline records paths and never hashes**, which is what makes it worth
+reading. A content manifest changes whenever a page's prose does, and a file
+that changes on every documentation edit is one nobody reviews; a path set
+changes when the release gains or loses a file, which is the only event this
+control exists to catch. The hash manifest is written per release, beside the
+image, for the download page rather than for review.
+
+**Control sits at both times.** `-DBUCHAR_INSTALL_<C>=OFF` decides what the
+image contains; a CPack component decides what the user takes. The two
+compose, because the installer can only offer what the image carries.
+Rejected: **install-time only**, which makes every archive the full set;
+rejected: **build-time only**, which would reopen `DG-INSTALL-1-J`'s decision
+that the VS Code extension is an optional component.
 
 ### DG-HELP-1-F - what a broken documentation link does
 
@@ -1873,6 +2089,34 @@ invoking CMake. That convenience is real but small, and it buys two files that
 must agree. Rejected: **`git describe --tags`**. This repository carries no
 tags, so it would decide a tagging policy as a side effect of wanting a version
 string, and would still need a fallback for a tagless or `.git`-less tree.
+
+**Amended (2026-09-28): a build number is derived beside the commit.**
+`git rev-list --count HEAD` - the commits reachable from what was built - is
+printed by `version` as `build <n>`. The gate's sentence stands with one word
+changed: the *version* stays hand-set, and now two facts are derived rather
+than one.
+
+It is allowed because it is derived. A counter written into `CMakeLists.txt`
+and bumped by a hook - which is the form the request first took - would dirty
+the worktree on every commit, need a commit of its own to record the bump, and
+conflict on one line at every merge. A count over the commit graph has none of
+that and keeps this phase's own property exactly: two worktrees at one commit
+compute the same number, so they still produce identical bytes.
+
+What it buys is ordering. Two releases compare by a number rather than by a
+hash nobody can rank without the repository, which is what a support question
+actually asks. What it costs is that the number is branch-relative: it counts
+from HEAD, so it is monotonic on `main` and `integration` and is
+integration's count plus N on a phase branch, where two parallel branches can
+collide. Counting from `main` instead was rejected - it would make a phase
+build report the release line's number, which is a more misleading answer than
+an ambiguous one. A release is cut from the release line, where the question
+has one answer.
+
+Rejected: **a tagless `git describe`-style ordinal**, for the reason the
+original resolution gives - this repository carries no tags and a version
+string should not decide a tagging policy. Rejected: **a timestamp**, which
+orders builds rather than commits and breaks reproducibility outright.
 
 **Configure time rather than build time** is the part of this worth
 remembering. A build-time stamp would relink every CLI on every build to re-read

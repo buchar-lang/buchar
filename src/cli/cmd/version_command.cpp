@@ -37,7 +37,12 @@ public:
                      "space separated.\nThe commit is the one the source tree "
                      "sat on when this build was\nconfigured, and carries "
                      "`-dirty` when tracked files had uncommitted\nchanges. It "
-                     "reads `unknown` when the tree was not a Git worktree.\n";
+                     "reads `unknown` when the tree was not a Git worktree.\n"
+                     "\nThe build number counts the commits reachable from "
+                     "that one, so two\nreleases can be ordered without "
+                     "reading a commit hash. It is taken from\nthe branch "
+                     "that was built, and reads `unknown` outside a Git "
+                     "worktree.\n";
         return 0;
       }
       std::cerr << "version: unexpected argument '" << arg
@@ -48,6 +53,7 @@ public:
     // The first line is product and version alone, so a script can read it
     // without parsing the block below it.
     std::cout << product_ << " " << buildVersion() << "\n"
+              << "    build   " << buildNumber() << "\n"
               << "    commit  " << buildCommit() << "\n"
               << "    LLVM    " << buildLlvmVersion() << "\n"
               << "\nRun `" << product_

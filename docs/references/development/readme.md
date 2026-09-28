@@ -24,6 +24,9 @@ agent sessions.
   `python tests/docs/generate_phase_index.py`
 * [`git_pipeline.md`](./git_pipeline.md)
 * [`llvm_mingw_toolchain_setup.md`](./llvm_mingw_toolchain_setup.md)
+* [`install_image_pipeline.md`](./install_image_pipeline.md) —
+  what an installation contains, how to see the whole of it without building,
+  and what to change when the image should differ
 * [`shipped_documentation_pipeline.md`](./shipped_documentation_pipeline.md) —
   what an installation carries as documentation, where each piece comes from,
   and what to change when the shipped set should differ

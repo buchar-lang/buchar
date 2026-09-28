@@ -19,8 +19,12 @@ solver, written for the three people who need different halves of it:
 **Building a pack is a separate job, and this page does not cover it.** It
 needs the full BUCLE toolchain and the vendor SDKs, and it is documented in the
 BUCHAR source repository under `docs/howto/build_direct_solver_providers.md`,
-with a reference page for each pack beside it. What follows assumes you have a
-pack, or can obtain one from whoever built it.
+with a reference page for each pack beside it.
+
+**You already have one.** Your BUCHAR installation ships a complete, working
+SuperLU pack, and Part 1 starts there. Intel oneMKL needs one extra step,
+because its runtime is Intel's to give you and not ours to redistribute; that
+step is in Part 1 too.
 
 ---
 
@@ -79,7 +83,105 @@ them.
 
 You have a BUCHAR application and want an external solver behind it.
 
-### The normal case: the application ships a pack
+### The simplest case: the SuperLU pack your installation already carries
+
+Your installation has a `providers/` directory beside `buchar.exe`:
+
+```text
+buchar.exe
+providers/
+    direct_v1.index
+    superlu/
+        buchar_direct_superlu_v1.dll
+        libsuperlu.dll
+        provider.json
+        licenses/
+    onemkl/
+        buchar_direct_onemkl_v1.dll        (needs Intel's runtime - see below)
+```
+
+SuperLU is complete and needs nothing added. It offers **LU only**; ask it for
+a Cholesky and it answers `ns_provider_capability_missing`, which is a refusal
+rather than a wrong answer.
+
+**Where a provider is found depends on which executable is running**, and this
+is the one consequence of the discovery rule that catches people out. The
+rule is *the directory of the running executable*, and when you use
+`buchar run` the running executable is `buchar.exe` itself:
+
+| What you run | Finds the installation's pack? |
+| --- | --- |
+| `buchar run model.bu` | **yes** — `buchar.exe` is the running executable and the pack is beside it |
+| a compiled `model.exe`, nothing beside it | **no** |
+| a compiled `model.exe` with `providers/` copied beside it | **yes** |
+| anything, with `BUCHAR_DIRECT_PROVIDER` set | **yes**, and it is the only candidate |
+
+So a solve that used SuperLU under `buchar run` will quietly use the native
+solver once you compile it and ship the executable alone — if its policy is
+`dfp_auto`. Under `dfp_external_required` it fails instead, visibly, which is
+what that policy is for.
+
+To give a compiled program the same backend, copy the directory:
+
+```powershell
+Copy-Item "$env:LOCALAPPDATA\Programs\Buchar\providers" .\providers -Recurse
+```
+
+### Adding Intel oneMKL
+
+The adapter ships; Intel's runtime does not, because it is Intel's to license
+to you and not ours to pass on. If you have oneMKL installed, one copy makes
+the adapter work.
+
+**Why a copy, rather than pointing at your installation.** A provider's
+dependencies resolve from the provider's own directory and never from
+`%PATH%` — the table above says so, and it is a deliberate refusal, not an
+omission. Intel's `setvars.bat` puts oneMKL on `%PATH%`. So an oneMKL that is
+installed, on `%PATH%`, and working for every other program on the machine is
+still invisible here, and the adapter reports `ns_provider_unavailable`. The
+files have to be beside the adapter.
+
+Copy them from your own oneMKL into the adapter's directory:
+
+```powershell
+$mkl  = "C:\Program Files (x86)\Intel\oneAPI\mkl\latest\bin"
+$pack = "$env:LOCALAPPDATA\Programs\Buchar\providers\onemkl"
+
+# The dispatcher, the core, the threading layer, and the OpenMP runtime that
+# the threading layer imports - which is the one file everybody forgets.
+Copy-Item "$mkl\mkl_rt.3.dll", "$mkl\mkl_core.3.dll",
+          "$mkl\mkl_intel_thread.3.dll" $pack
+
+# At least the baseline CPU kernel. A MISSING KERNEL DOES NOT DIAGNOSE - it
+# crashes on the first factorization - so this one is not optional. Add the
+# optimised kernels your CPU supports; mkl_def is the one that runs anywhere.
+Copy-Item "$mkl\mkl_def.3.dll" $pack
+Copy-Item "$mkl\mkl_avx2.3.dll", "$mkl\mkl_avx512.3.dll" $pack
+
+# libiomp5md.dll belongs to the compiler package rather than to MKL, so it may
+# sit one directory up in the oneAPI tree.
+Copy-Item "$mkl\..\..\compiler\latest\bin\libiomp5md.dll" $pack
+```
+
+Then add the adapter to the index, which is what makes it a candidate at all —
+a library the index does not name is never loaded, however plainly it is
+there. Put it above or below `superlu` depending on which you want tried
+first:
+
+```text
+# BUCHAR direct-solver provider pack index.
+onemkl/buchar_direct_onemkl_v1.dll
+superlu/buchar_direct_superlu_v1.dll
+```
+
+Two things to know before you start. The adapter imports `mkl_rt.3.dll` by
+that exact name, so it needs an oneMKL of the matching major version; a
+different one is a refusal rather than an attempt. And Intel's licence terms
+travel with Intel's files — copy the licensing texts from
+`share/doc/mkl/licensing/` in your oneMKL into the pack's `licenses/`
+directory if the pack will ever leave your machine.
+
+### The general case: an application that ships its own pack
 
 A deployed application is an executable with a `providers/` directory beside
 it:
@@ -142,7 +244,22 @@ Remove-Item Env:\BUCHAR_DIRECT_PROVIDER
 ### Checking that it worked
 
 Run a program whose solve asks for `dfp_external_required`. That policy never
-falls back, so its status is the answer:
+falls back, so its status is the answer. These four outcomes are measured
+rather than described:
+
+| What you did | What you get |
+| --- | --- |
+| nothing; `buchar run` from the installation | success — the shipped SuperLU answers |
+| a compiled program with no pack beside it, `dfp_external_required` | `ns_provider_unavailable` |
+| the same, `dfp_auto` | success, from the **native** solver — no error, and no provider either |
+| the oneMKL adapter with no Intel runtime beside it | `ns_provider_unavailable` — it loaded, and its imports did not resolve |
+
+The third row is the one to be deliberate about: `dfp_auto` is defined not to
+treat a missing provider as an error, so a deployment that silently lost its
+pack still computes correct answers, more slowly, and says nothing. If you
+need to know, ask for `dfp_external_required`.
+
+
 
 | Status | Meaning | Fix |
 | --- | --- | --- |

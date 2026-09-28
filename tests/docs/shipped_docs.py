@@ -55,6 +55,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/buchar_style_contract.md",
     "docs/cli/buchar.md",
     "docs/cli/licence.md",
+    "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
 )
@@ -89,6 +90,16 @@ REASON = {
         "which is why the bucle-flavoured deep pages do not ship",
     "docs/cli/licence.md":
         "the command that answers the licence position",
+    "docs/editors/installed_editor_support.md":
+        "DG-INSTALL-1-J as amended 2026-09-27. The image carries six editor "
+        "integrations and only the VSIX installs itself; the rest are copied "
+        "into an editor's own configuration, and this page is where each one "
+        "goes. Shipping adapters without it would repeat what "
+        "DG-INSTALL-1-E refused - a capability nobody can reach. It is the "
+        "installation-facing half of docs/editors/buchar.md, split by "
+        "audience exactly as enable_external_direct_solvers.md was: that "
+        "page builds each package from source and names src/scripts/ nine "
+        "times, which check_shipped_commands.py refuses and should",
     "docs/legal/compiler-output.md":
         "DG-LICENCE-F's reasoning behind the compiled-program notice",
     "docs/howto/enable_external_direct_solvers.md":
