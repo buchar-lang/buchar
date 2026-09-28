@@ -29,6 +29,36 @@ namespace bucle::lower::ops {
 // This is the single source of truth for what each lowering opcode does.
 // Both the dynamic interpreter and the compiled-in GeneratedLowerer call these.
 
+// ---- Source names in the native symbol table (BUCHAR/1-42) ----
+//
+// A program module owns exactly one runtime (P5), so it carries every runtime
+// symbol its fragments and IRBuilder bodies reference alongside whatever the
+// user declared. A bare identifier taken from source and used as a link name
+// therefore shares one namespace with the C runtime, and a collision there is
+// silent at both layers it can occur:
+//
+//   * in BIR, a find-or-create by name merges a user routine with a bodiless
+//     runtime stub of the same spelling, so `def write_newline()` becomes the
+//     definition core's newline writer calls;
+//   * in LLVM, a global variable and a runtime declaration of one name become
+//     one symbol, and because a call through a `ptr` is well-formed under
+//     opaque pointers neither the BIR nor the LLVM verifier objects. `var pow`
+//     beside `^` emits `call double @pow(...)` against `@pow = global i64 0`
+//     and the program calls its own data.
+//
+// Both are closed by never letting a bare source name be a link name. The
+// spelling below carries a `.`, which no C identifier may contain, so it cannot
+// collide with a runtime symbol; the length prefix keeps it injective, so two
+// distinct source names stay distinct and no user identifier can reproduce one.
+// It is the same argument BUCHAR's `module_owned_link_name` already rests on,
+// applied to the names that never reached it.
+//
+// Language-neutral by construction (LA1): it encodes no language's naming
+// policy, only the requirement that a source name not be spelled as a runtime
+// one. A lowering that has already made a name injective — a BUCHAR module
+// export, say — must not pass it through here a second time.
+std::string impl_source_link_name(const std::string& sourceName);
+
 // ---- Narrow integer storage (BUCHAR/1-13) ----
 //
 // A narrow integer (`Type::intWidth` below 64) obeys one invariant: it exists

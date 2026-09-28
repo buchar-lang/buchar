@@ -9,9 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@s = local_unnamed_addr global ptr null
-@fixed = local_unnamed_addr global { i32, [9 x i8] } zeroinitializer
-@values = global [2 x ptr] zeroinitializer
+@__bucle.src.1.s = local_unnamed_addr global ptr null
+@__bucle.src.5.fixed = local_unnamed_addr global { i32, [9 x i8] } zeroinitializer
+@__bucle.src.6.values = global [2 x ptr] zeroinitializer
 @.str.lit.3 = private unnamed_addr constant [4 x i8] c"abc\00", align 1
 @.str.lit.8 = private unnamed_addr constant [6 x i8] c"hello\00", align 1
 @kBucharStringTypeId = internal unnamed_addr global i32 0, align 4
@@ -33,7 +33,7 @@ $bucle_arc_count = comdat any
 
 define noundef i64 @main() local_unnamed_addr {
 entry:
-  store ptr null, ptr @s, align 8
+  store ptr null, ptr @__bucle.src.1.s, align 8
   %0 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 3)
   %1 = getelementptr inbounds nuw i8, ptr %0, i64 16
   %2 = load ptr, ptr %1, align 8, !tbaa !18
@@ -42,10 +42,10 @@ entry:
   %4 = getelementptr inbounds nuw i8, ptr %3, i64 3
   store i8 0, ptr %4, align 1, !tbaa !23
   store i64 3, ptr %0, align 8, !tbaa !24
-  store ptr %0, ptr @s, align 8
-  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 4 dereferenceable(6) getelementptr inbounds nuw (i8, ptr @fixed, i64 4), ptr noundef nonnull align 1 dereferenceable(6) @.str.lit.8, i64 6, i1 false)
-  store i32 5, ptr @fixed, align 8, !tbaa !9
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @values, i8 0, i64 16, i1 false)
+  store ptr %0, ptr @__bucle.src.1.s, align 8
+  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 4 dereferenceable(6) getelementptr inbounds nuw (i8, ptr @__bucle.src.5.fixed, i64 4), ptr noundef nonnull align 1 dereferenceable(6) @.str.lit.8, i64 6, i1 false)
+  store i32 5, ptr @__bucle.src.5.fixed, align 8, !tbaa !9
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @__bucle.src.6.values, i8 0, i64 16, i1 false)
   %5 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 1)
   %6 = getelementptr inbounds nuw i8, ptr %5, i64 16
   %7 = load ptr, ptr %6, align 8, !tbaa !18
@@ -54,7 +54,7 @@ entry:
   %9 = getelementptr inbounds nuw i8, ptr %8, i64 1
   store i8 0, ptr %9, align 1, !tbaa !23
   store i64 1, ptr %5, align 8, !tbaa !24
-  store ptr %5, ptr @values, align 8
+  store ptr %5, ptr @__bucle.src.6.values, align 8
   %10 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 4)
   %11 = getelementptr inbounds nuw i8, ptr %10, i64 16
   %12 = load ptr, ptr %11, align 8, !tbaa !18
@@ -63,28 +63,28 @@ entry:
   %14 = getelementptr inbounds nuw i8, ptr %13, i64 4
   store i8 0, ptr %14, align 1, !tbaa !23
   store i64 4, ptr %10, align 8, !tbaa !24
-  store ptr %10, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
-  %15 = load ptr, ptr @s, align 8
+  store ptr %10, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 8), align 8
+  %15 = load ptr, ptr @__bucle.src.1.s, align 8
   %16 = load i64, ptr %15, align 8, !tbaa !24
   %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.83, i64 noundef %16) #15
   %putchar.i = tail call i32 @putchar(i32 10)
-  %18 = load i32, ptr @fixed, align 8, !tbaa !9
+  %18 = load i32, ptr @__bucle.src.5.fixed, align 8, !tbaa !9
   %19 = zext i32 %18 to i64
   %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.83, i64 noundef %19) #15
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  %21 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
+  %21 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 8), align 8
   %22 = load i64, ptr %21, align 8, !tbaa !24
   %23 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.83, i64 noundef %22) #15
   %putchar.i2 = tail call i32 @putchar(i32 10)
-  %24 = load ptr, ptr @s, align 8
+  %24 = load ptr, ptr @__bucle.src.1.s, align 8
   %25 = load i64, ptr %24, align 8, !tbaa !24
   %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.83, i64 noundef %25) #15
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %27 = load ptr, ptr @s, align 8
+  %27 = load ptr, ptr @__bucle.src.1.s, align 8
   %28 = load i64, ptr %27, align 8, !tbaa !24
   %29 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.83, i64 noundef %28) #15
   %putchar.i4 = tail call i32 @putchar(i32 10)
-  %30 = load ptr, ptr @s, align 8
+  %30 = load ptr, ptr @__bucle.src.1.s, align 8
   %31 = icmp eq ptr %30, null
   br i1 %31, label %bucle_arc_release.exit, label %do_release.i
 
@@ -125,7 +125,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %entry, %do_release.i, %skip_dtor.i
-  tail call void @__arc_elem_witness_array_string_2(i64 2, ptr nonnull @values)
+  tail call void @__arc_elem_witness_array_string_2(i64 2, ptr nonnull @__bucle.src.6.values)
   ret i64 0
 }
 

@@ -1,0 +1,66 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1148_source_name_runtime_collision\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-42 (DG-1-42-A, DG-1-42-B): a top-level name is not a link name.
+#
+# A program module owns exactly one runtime (P5), so it carries every symbol its
+# fragments and IRBuilder bodies reference beside whatever the program declared.
+# A top-level `let`/`var` used to become an LLVM global under its source
+# spelling, which put the two in one namespace, and a collision there was silent
+# at both layers it could occur.
+#
+# `var pow: int = 2 ^ 3;` was the reported case. `^` reaches CRT `pow` through
+# `bucle_math_pow`, the global was emitted as `@pow = global i64 0`, and LLVM's
+# symbol table merged them. Because a call through a `ptr` is well-formed under
+# opaque pointers, neither the BIR nor the LLVM verifier objected: the module
+# held `call double @pow(double 2.0, double 3.0)` against a global variable, and
+# the program called its own data. The compiler exited 0 and wrote the binary.
+#
+# `pow` was never a shadowing question. It is absent from BUCHAR's `builtins`
+# table - the operation is spelled `^` and there is no `pow` function to shadow -
+# so the reserved-name rule could not have reached it, and semantics resolved
+# `2 ^ 3` correctly the whole time. Every row below is a name the C runtime
+# happens to own, not a name BUCHAR reserves.
+#
+# The repair mints a link name in lowering, where BUCHAR already minted one for
+# a module export: the spelling carries a `.`, which no C identifier may hold,
+# so it cannot be a runtime symbol, and its length prefix keeps it injective.
+
+# The reported case. `^` needs CRT `pow`; the local carries the same spelling.
+var pow: int = 2 ^ 3;
+print(pow);                       # 8
+
+# `print` of an integer reaches CRT `printf`.
+var printf: int = 5;
+print(printf);                    # 5
+
+# The allocator and the block move, reached by any ARC-managed value.
+var malloc: int = 6;
+var memcpy: int = 7;
+print(malloc + memcpy);           # 13
+
+# `exit` is on the link line whether or not the program names it.
+var exit: int = 8;
+print(exit);                      # 8
+
+# BUCHAR spells the natural logarithm `ln`, and `ln` lowers to CRT `log`. So a
+# variable named `log` collides with a function the program does call, under a
+# name the language does not even use.
+var log: int = 9;
+print(ln(1.0));                   # 0
+print(log);                       # 9
+
+# `main` is the program's own entry point. This used to reach the linker as
+# `ld.lld: error: undefined symbol: main.2` - LLVM renamed the entry function
+# because the global had taken the name first.
+var main: int = 10;
+print(main);                      # 10
+
+# A `let` takes the same path as a `var`.
+let strlen: int = 11;
+print(strlen);                    # 11

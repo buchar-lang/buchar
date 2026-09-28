@@ -1881,3 +1881,84 @@ normally made *after* the build that produced it, so a binary names its parent
 commit either way. The rule that follows is a release-procedure rule, not a
 code one — re-run `cmake --preset ...` before a release build, and the recorded
 commit is the one being released.
+
+## A name a user wrote is not a name the linker may resolve
+
+A program module owns exactly one runtime (P5), so it carries every symbol its
+fragments and IRBuilder bodies reference beside everything the program declared.
+Until `BUCHAR/1-42` a top-level declaration reached both BIR and the native
+symbol table under its source spelling, which put the user's namespace and the C
+runtime's into one table. Every language had the defect, because the naming was
+core's: `var pow: int = 2 ^ 3;` in BUCHAR and `var printf: integer;` in PASCALLI
+both produced an accepted compile and a program that segfaulted.
+
+The phase's own subject was the second of those spellings. What made it worth a
+general answer is that the failure is **silent at every gate a compiler has**.
+Under opaque pointers a call through a `ptr` is well-formed IR, so a module
+holding `call double @pow(double 2.0, double 3.0)` against `@pow = global i64 0`
+passes both the BIR and the LLVM verifier; `bucle compile` exits 0 and writes
+the binary. The three observed outcomes — a segfault, a silently wrong program,
+and an internal diagnostic naming `main` — differ only in which symbol was hit.
+
+BUCHAR had already answered a narrower form of this question. `BUCHAR/3-9` gave
+every module export a length-prefixed, injective link name so two valid
+qualified imports could not collide in the linker, and `BUCHAR/7-4`'s F2
+restated that the length prefixes, not the absence of dots from identifiers,
+are what carry injectivity. That reasoning stopped at *export against program
+declaration* and never asked what a program declaration collides with when the
+whole runtime is in the module beside it.
+
+### DG-1-42-A - where the link identity is established
+
+Resolved: **in core, for every language at once.**
+
+The alternative of refusing the collision in semantics was rejected for what it
+would hand the user. The names a program module may contain are core's
+implementation detail — 63 come from the runtime fragment headers alone,
+including `pow sin cos exp log round floor free malloc remove send recv bind
+listen accept socket rand` — and that set grows with every fragment added. A
+reserved list over it would refuse `var log`, `var send`, `var round` and
+`var free`, and would retroactively invalidate a working program each time a
+fragment arrived. It also cannot be scoped to the names a program actually
+reaches without making acceptance flow-dependent: adding a call elsewhere in the
+file would refuse a declaration that compiled before.
+
+Fixing it in BUCHAR alone was rejected because the naming is not BUCHAR's.
+PASCALLI reproduces the fault from core's own generic lowering, and its
+case-insensitive identifiers widen the surface rather than narrow it — `Strlen`,
+`STRLEN` and `strlen` fold to one canonical spelling, and
+`character_scalar_leaves` has carried an `IsDigit` that canonicalizes onto CRT
+`isdigit` since long before this phase. BUBAS is unaffected, and by accident
+rather than by design: its variables are allocas and its functions already carry
+a `bubas_fn_` prefix.
+
+Detecting the collision in the backend and renaming or refusing there was
+rejected twice over. It has no source location, it arrives after semantics
+accepted the program, and it is flow-dependent in the same way the reserved list
+is.
+
+### DG-1-42-B - which layer mints it
+
+Resolved: **lowering, where the repository already mints link names.**
+
+There are two layers at which a bare source name merges with a runtime one, and
+only the earlier choice closes both. In LLVM, a global variable and a runtime
+declaration of one spelling become one symbol. In BIR, *before the backend runs
+at all*, a find-or-create by name merges a user routine with a bodiless runtime
+stub into a single `bir::Function`: `def write_newline() -> int: return 7;` made
+core's newline writer a function that returns 7 and writes nothing, and a
+PASCALLI `function Strlen` beside a fixed string produced `runtime error 8`.
+
+A backend-side transform cannot separate those two — by then they are one
+entity — so it would have fixed the reported case and left its twin. Minting the
+name in lowering closes both, and costs less code: no BIR contract field and no
+change to `bir_to_llvm.cpp`, because outside lowering a BIR entity's name is only
+printed and quoted in diagnostics. `impl_source_link_name` is language-neutral
+(LA1): it encodes no language's naming policy, only the requirement that a source
+name not be spelled as a runtime one. A lowering that has already made a name
+injective — a BUCHAR module export — does not pass it through a second time.
+
+The price paid knowingly is readability. A BIR dump and an LLVM module now name
+a user's `trig` as `__bucle.src.4.trig`, and 20 BUCHAR deep goldens moved to say
+so. That was accepted because the alternative spends the same readability on a
+repair that is half as large.
