@@ -168,6 +168,14 @@ lanes ask for `dfp_external_required`, which refuses rather than falls back.
 Which pack answers is not spellable in BUCHAR: the language has `dfp_native`,
 `dfp_dense_reference`, `dfp_auto` and `dfp_external_required` and deliberately
 no way to name a vendor, so a pack is chosen at run time by
+**The benchmark never names a backend, and cannot.** Lanes 30-35 ask for
+`dfp_external_required`; which library answers is decided outside the program
+by `BUCHAR_DIRECT_PROVIDER` or by a `providers/direct_v1.index` beside the
+running executable. That is why one source file benchmarks both backends, and
+why a lane reports `provider unavailable` rather than "oneMKL missing" - the
+program has no way to know which vendor it was denied. The reader's version of
+this is `docs/howto/enable_external_direct_solvers.md`.
+
 `BUCHAR_DIRECT_PROVIDER`. Comparing SuperLU against oneMKL is therefore the
 *same executable run twice under different environments*.
 

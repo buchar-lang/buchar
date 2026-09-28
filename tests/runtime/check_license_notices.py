@@ -321,12 +321,29 @@ def main() -> int:
         choices=bucle_locator.PRESETS,
         help="which release tree to check; BUCLE_BUILD otherwise",
     )
+    # BUCHAR/INSTALL-2 S3. The five questions are about a directory holding
+    # staged notices and a sysroot, and an install image is one - the layout
+    # is the same, which is DG-INSTALL-1-B working as intended. Pointing this
+    # gate at the image is therefore an option rather than a second checker.
+    parser.add_argument(
+        "--image",
+        type=pathlib.Path,
+        help="audit an installed image instead of a build tree",
+    )
     args = parser.parse_args()
+    if args.build and args.image:
+        print("error: --build and --image name two different trees; pass one",
+              file=sys.stderr)
+        return 2
     if args.build:
         os.environ["BUCLE_BUILD"] = args.build
 
-    binroot = bucle_locator.resolve_dir(root=ROOT)
-    print("tree:      " + str(binroot))
+    if args.image:
+        binroot = args.image.resolve()
+        print("image:     " + str(binroot))
+    else:
+        binroot = bucle_locator.resolve_dir(root=ROOT)
+        print("tree:      " + str(binroot))
 
     expected = staged_paths_from_cli_source()
     report = Report()

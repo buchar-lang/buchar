@@ -71,7 +71,25 @@ llvm_map_components_to_libnames(llvm_libs_bucle_jit
 # `-dirty` is measured over tracked files only. An untracked file is the normal
 # state of this tree - out/ alone holds generated products - so counting it
 # would mark every build dirty and the marker would stop meaning anything.
+# The build number is the third derived fact, added 2026-09-28 by an amendment
+# to DG-REPRO-B. `git rev-list --count HEAD`: the commits reachable from what
+# was built, which is a build number in the ordinary sense - two releases order
+# by it without anyone reading a hash.
+#
+# Derived rather than stored, and that is the whole of why it is allowed here.
+# A counter written into this file and bumped by a hook would dirty the
+# worktree on every commit, need a commit of its own to record the bump, and
+# conflict on one line at every merge. A count over the commit graph has none
+# of that and keeps BUCLE/REPRO-1's property exactly: two worktrees at one
+# commit compute the same number, so they still produce identical bytes.
+#
+# It counts from HEAD rather than from `main`, so it answers for the thing that
+# was built. The consequence is that it is monotonic on the release line and
+# NOT globally unique: a phase branch reads integration's count plus its own
+# commits, and two parallel phase branches can report the same number. A
+# release is cut from the release line, where the question has one answer.
 set(BUCLE_BUILD_COMMIT "unknown")
+set(BUCLE_BUILD_NUMBER "unknown")
 find_package(Git QUIET)
 # `.git` is a directory in a clone and a file in a worktree; EXISTS accepts both.
 if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
@@ -84,6 +102,16 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     RESULT_VARIABLE _bucle_head_rc)
   if(_bucle_head_rc EQUAL 0 AND _bucle_head)
     set(BUCLE_BUILD_COMMIT "${_bucle_head}")
+    execute_process(
+      COMMAND "${GIT_EXECUTABLE}" rev-list --count HEAD
+      WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+      OUTPUT_VARIABLE _bucle_count
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      ERROR_QUIET
+      RESULT_VARIABLE _bucle_count_rc)
+    if(_bucle_count_rc EQUAL 0 AND _bucle_count)
+      set(BUCLE_BUILD_NUMBER "${_bucle_count}")
+    endif()
     execute_process(
       COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -102,7 +130,8 @@ set(BUCLE_BUILD_LLVM_VERSION "${LLVM_PACKAGE_VERSION}")
 
 message(STATUS
   "Build identity: ${PROJECT_NAME} ${PROJECT_VERSION} "
-  "(commit ${BUCLE_BUILD_COMMIT}, LLVM ${BUCLE_BUILD_LLVM_VERSION})")
+  "(build ${BUCLE_BUILD_NUMBER}, commit ${BUCLE_BUILD_COMMIT}, "
+  "LLVM ${BUCLE_BUILD_LLVM_VERSION})")
 
 # Its own translation unit, so a changed commit recompiles one small file
 # rather than the compile engine registered beside it.
@@ -2358,3 +2387,104 @@ endif()
 # an adapter depends on nothing else here: it links against a vendor SDK and the
 # frozen provider ABI header, never against a BUCLE target.
 include("${CMAKE_SOURCE_DIR}/providers/onemkl/onemkl.cmake")
+
+# =============================
+# BUCHAR/INSTALL-2 - the install image
+# =============================
+#
+# DG-INSTALL-2-A. The image's contents are stated in
+# tests/packaging/install_set.py and these rules are GENERATED from it. The
+# alternative - seven install() blocks written here - was declined because the
+# image already had five authorities and one blind spot: the standard library
+# was stated nowhere, and grew by four modules between DG-INSTALL-1-H and this
+# phase without anyone deciding. Canonical input, derived output and a
+# staleness gate is this repository's central pattern, and packaging is not an
+# exception to it.
+#
+# DG-INSTALL-1-B, flat: buchar.exe, lib/targets/, languages/buchar/stdlib/,
+# docs/, examples/, editors/ and licenses/ all sit in the executable's own
+# directory, because every exe-relative lookup already resolves that way and
+# none of them changes.
+
+set(BUCHAR_INSTALL_SET "${CMAKE_SOURCE_DIR}/tests/packaging/install_set.py")
+
+# install(DIRECTORY) accepts no generator expression and
+# CMAKE_RUNTIME_OUTPUT_DIRECTORY carries $<CONFIG>, so the staged sysroot and
+# licence directories need a configure-time path. Both release presets are
+# single-config Ninja, where CMAKE_BUILD_TYPE resolves it. A multi-config
+# generator would need install(CODE) and CMAKE_INSTALL_CONFIG_NAME instead;
+# refusing is better than silently resolving to a directory that is not there.
+if(CMAKE_CONFIGURATION_TYPES)
+  message(FATAL_ERROR
+    "BUCHAR/INSTALL-2: the install image assumes a single-config generator. "
+    "CMakePresets.json defines only Ninja Release presets.")
+endif()
+set(BUCHAR_IMAGE_STAGE_DIR "${CMAKE_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}")
+
+# out/install/<version>/ is the default S2 names, and only a default: a
+# `cmake --install <dir> --prefix <elsewhere>` still decides for itself, which
+# is what the relocation and non-ASCII-directory cases in S3 rely on.
+#
+# CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT alone is not enough, and the way
+# it fails is worth recording: it is set on the FIRST configure only, so a
+# build tree that already existed when these rules arrived keeps CMake's own
+# default - "C:/Program Files (x86)/buchar" - and `cmake --install` then fails
+# for want of administrative privileges, on a per-user product that needs
+# none. The help string is what distinguishes CMake's default from a value the
+# maintainer chose: a -D on the command line replaces it.
+get_property(_BUCHAR_PREFIX_HELP CACHE CMAKE_INSTALL_PREFIX PROPERTY HELPSTRING)
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT
+   OR _BUCHAR_PREFIX_HELP STREQUAL
+      "Install path prefix, prepended onto install directories.")
+  set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/out/install/${PROJECT_VERSION}"
+      CACHE PATH "Where cmake --install stages the BUCHAR image" FORCE)
+endif()
+message(STATUS "BUCHAR install image: ${CMAKE_INSTALL_PREFIX}")
+
+set(_BUCHAR_INSTALL_RULES "${CMAKE_BINARY_DIR}/gen/install_rules.cmake")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}" "${BUCHAR_INSTALL_SET}"
+          --cmake "${_BUCHAR_INSTALL_RULES}"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  RESULT_VARIABLE _BUCHAR_RULES_RC
+  OUTPUT_VARIABLE _BUCHAR_RULES_LOG
+  ERROR_VARIABLE  _BUCHAR_RULES_LOG)
+if(NOT _BUCHAR_RULES_RC EQUAL 0)
+  message(FATAL_ERROR
+    "BUCHAR/INSTALL-2: generating the install rules failed.\n${_BUCHAR_RULES_LOG}")
+endif()
+
+# The inventory is canonical input, so editing it re-runs configure. Without
+# this a removed component would keep installing from a stale generated file,
+# which is the one failure mode a generated build rule has that a written one
+# does not. shipped_docs.py joins it because the examples component's bundle
+# list is read from there.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${BUCHAR_INSTALL_SET}"
+  "${CMAKE_SOURCE_DIR}/tests/docs/shipped_docs.py")
+
+include("${_BUCHAR_INSTALL_RULES}")
+
+# ---- S4: the portable archive ----
+#
+# Relocatability is designed in rather than added, so the archive is the image
+# zipped and nothing else. The Inno Setup generator BUCHAR/INSTALL-3 adds sits
+# beside this one and consumes the same components, which is DG-INSTALL-1-D's
+# whole reason for choosing CPack over a hand-written installer script.
+set(CPACK_PACKAGE_NAME              "buchar")
+set(CPACK_PACKAGE_VENDOR            "Pavel Mokry")
+set(CPACK_PACKAGE_VERSION           "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_FILE_NAME         "buchar-${PROJECT_VERSION}-win-x64")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "Buchar")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+set(CPACK_RESOURCE_FILE_LICENSE     "${CMAKE_SOURCE_DIR}/LICENSE")
+set(CPACK_PACKAGE_DIRECTORY         "${CMAKE_SOURCE_DIR}/out/package")
+set(CPACK_GENERATOR                 "ZIP")
+set(CPACK_COMPONENTS_ALL            ${BUCHAR_IMAGE_COMPONENTS})
+# One archive holding the whole image, not one per component: a portable
+# BUCHAR is a single directory a reader unzips and runs, and a component split
+# would make them assemble it.
+set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
+set(CPACK_MONOLITHIC_INSTALL        OFF)
+include(CPack)
+buchar_declare_cpack_components()

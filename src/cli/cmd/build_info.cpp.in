@@ -21,6 +21,8 @@ const char* buildVersion() { return "@PROJECT_VERSION@"; }
 
 const char* buildCommit() { return "@BUCLE_BUILD_COMMIT@"; }
 
+const char* buildNumber() { return "@BUCLE_BUILD_NUMBER@"; }
+
 const char* buildLlvmVersion() { return "@BUCLE_BUILD_LLVM_VERSION@"; }
 
 } // namespace bucle
