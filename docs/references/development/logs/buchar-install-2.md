@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-2 - the install image, and the component nobody was deciding
 
-**Commit:** pending (2026-09-27)
+**Commit:** `331691d1` (2026-09-28)
 
 Stages S1-S4 of the `BUCHAR/INSTALL` campaign: the packaging inputs, the
 install image, its audit, and the portable archive. `cmake --install` now
