@@ -1189,4 +1189,109 @@ void impl_lower_bubas_command_count(Context& C,
   C.isStr[&node] = false;
 }
 
+// BUCHAR/1-43 - SHELL(path$, arg$, ...) over BUCLE/SYSTEM's frozen fragment.
+//
+// A Tier-C op rather than a share of the Tier-B arm core emits for BUCHAR and
+// PASCALLI, and the reason is the frontend rather than the mechanism: that arm
+// is reached through a resolvedCall carrying a BuiltinKind, and BUBAS runs no
+// semantic passes at all, so nothing here ever binds one. The call it emits is
+// the same call, down to the argument vector, because both read the one place
+// the shape is stated - bucle_abi.json's `proc` domain.
+//
+// BUBAS GETS THE CONSOLE-INHERITING FORM AND NOT THE CAPTURING ONE (DG-1-43-A
+// as this language can express it). run_process answers a record, and BUBAS has
+// no record type - not a missing feature of this surface but of the language,
+// which has numbers, strings and arrays of them and nothing that could carry
+// four values at once. Splitting the answer across several calls would start
+// several children, so the honest surface here is the one whose answer is a
+// single number.
+//
+// THE -1 IS BUBAS'S OWN POLICY, stated in the language guide. BUCLE/SYSTEM
+// keeps "could not be started" and "exited with this code" apart in its
+// category (DG-SYS-C) and this surface has nowhere to put the category, so a
+// child that never ran answers -1 and a child that genuinely exited -1 is
+// indistinguishable from it here. BUCHAR and PASCALLI can tell them apart
+// because their capturing form carries the status.
+void impl_lower_bubas_shell(Context& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& argumentsField) {
+  C.isStr[&node] = false;
+  if (!C.currentFn || C.currentFn->blocks.empty()) {
+    C.val[&node] = C.B.const_f64(0.0);
+    return;
+  }
+
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.empty()) {
+    // BUBAS has no semantic pass to report this in, so the empty call answers
+    // the same -1 a child that could not be started does. It is the one shape
+    // of wrong call the grammar admits: SHELL() parses, and every other misuse
+    // is a parse error.
+    C.val[&node] = C.B.const_f64(-1.0);
+    return;
+  }
+
+  auto* ptrTy    = C.B.typePtr(C.B.typeI8());
+  auto* ptrPtrTy = C.B.typePtr(ptrTy);
+  auto* i32Ty    = C.B.typeI32();
+  auto* i64Ty    = C.B.typeI64();
+  auto* i32PtrTy = C.B.typePtr(i32Ty);
+  auto* entryBB  = &C.currentFn->blocks.front();
+
+  // Every operand's bytes through the shared adapter, which is what lets this
+  // op know no BUBAS string layout: bucle_string_arc_data is the same door
+  // core's own arm uses for a BUCHAR or PASCALLI string.
+  Function* dataFn = ensure_fn(C, "bucle_string_arc_data", ptrTy, {ptrTy});
+  const auto bytesOf = [&](const ::bucle::ast::BaseASTNode* n) -> ValueId {
+    if (n && C.lowerExprCallback) C.lowerExprCallback(n);
+    auto it = (n ? C.val.find(n) : C.val.end());
+    if (it == C.val.end() || it->second == kNoValue)
+      return C.B.const_cstr("");
+    return C.B.call(*dataFn, {it->second}, ptrTy);
+  };
+
+  ValueId path = bytesOf(args[0]);
+  const std::size_t argc = args.size() - 1;
+  ValueId argv = C.B.alloca_array_const(
+      ptrTy, static_cast<long long>(argc == 0 ? 1 : argc), entryBB,
+      C.allocaInsertIdx);
+  for (std::size_t i = 0; i < argc; ++i)
+    C.B.store_ty(ptrTy,
+                 C.B.gep(ptrTy, argv, C.B.const_i64(static_cast<long long>(i))),
+                 bytesOf(args[i + 1]));
+
+  ValueId exitSlot = C.B.alloca_ty_hoisted(i32Ty, entryBB, C.allocaInsertIdx);
+  ValueId osSlot   = C.B.alloca_ty_hoisted(i32Ty, entryBB, C.allocaInsertIdx);
+  ValueId codeSlot = C.B.alloca_ty_hoisted(i64Ty, entryBB, C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, codeSlot, C.B.const_i64(-1));
+
+  Function* runFn = ensure_fn(C, "bucle_proc_run", i32Ty,
+                              {ptrTy, ptrPtrTy, i64Ty, i32PtrTy, i32PtrTy});
+  ValueId category = C.B.call_v(
+      *runFn,
+      std::vector<ValueId>{path, argv,
+                           C.B.const_i64(static_cast<long long>(argc)),
+                           exitSlot, osSlot},
+      i32Ty);
+
+  auto* preBB = C.B.BB;
+  auto& okBB   = C.B.createBlock(*C.currentFn, C.freshLabel("shell.code"));
+  auto& joinBB = C.B.createBlock(*C.currentFn, C.freshLabel("shell.join"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ,
+                           C.B.widen_int(category, /*isUnsigned=*/false),
+                           C.B.const_i64(0)),
+              okBB.name, joinBB.name);
+  C.B.positionAtEnd(&okBB);
+  C.B.store_ty(i64Ty, codeSlot,
+               C.B.widen_int(C.B.load_ty(i32Ty, exitSlot),
+                             /*isUnsigned=*/false));
+  C.B.br(joinBB.name);
+  C.B.positionAtEnd(&joinBB);
+
+  // Widened to f64 as TICKS, MSEC and COMMANDCOUNT widen theirs: BUBAS has one
+  // numeric type and an exit code is a number in it.
+  C.val[&node] = C.B.sitofp(C.B.load_ty(i64Ty, codeSlot));
+}
+
 } // namespace bucle::langs::bubas::lowering::ops

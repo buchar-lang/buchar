@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1151_child_process_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-43 - every refusal the child-process surface owes a located
+# diagnostic for (SG1).
+#
+# The surface is variadic over strings, so there is no arity to be wrong beyond
+# "none at all" - what can be wrong is the TYPE of an operand, and each one is
+# reported at the operand rather than at the call.
+
+let n: int = 7;
+
+print(run());
+print(run(n));
+print(run("a.exe", n));
+print(run_process());
+print(run_process(n, "x"));

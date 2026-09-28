@@ -412,6 +412,14 @@ static bool emit_lower_step_body_bubas(std::ostringstream& os,
     return true;
   }
 
+  // BUCHAR/1-43 - SHELL(path$, arg$, ...).
+  if (op == "lower_bubas_shell") {
+    os << I << BNS << "impl_lower_bubas_shell(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS"))
+       << ");\n";
+    return true;
+  }
+
   return false;
 }
 

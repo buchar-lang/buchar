@@ -160,6 +160,10 @@ static bool pascalli_collect_decls_process(
   const auto& pkg = get_pascalli_semantic_package();
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
+  // rule: declare_process_surface_names
+  if ((nmatch(node, "ProgramDeclarationASTNode") || nmatch(node, "UnitDeclarationASTNode"))) {
+      hook_pascalli_declare_proc_names(_s);
+  }
   // rule: declare_procedure_symbol
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "IDENT", ::bucle::sem::SymbolKind::Procedure, encl, true);
@@ -454,6 +458,7 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "FunctionCallASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
+      hook_pascalli_proc_call_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: procedure_call_statement_type
@@ -498,6 +503,7 @@ static bool pascalli_validate_contracts_process(
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
       hook_validate_fixed_string_call(_s);
+      hook_pascalli_proc_call_validate(_s);
   }
   // rule: validate_procedure_call
   if (nmatch(node, "ProcedureCallStatementASTNode")) {

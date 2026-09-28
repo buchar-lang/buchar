@@ -190,7 +190,9 @@
       "cycles": "CycleCount",
       "unix_ms": "UnixMilliseconds",
       "argc": "ArgumentCount",
-      "argv": "ArgumentString"
+      "argv": "ArgumentString",
+      "run": "ProcessRun",
+      "run_process": "ProcessCapture"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -273,7 +275,8 @@
       "CycleCount": "int",
       "UnixMilliseconds": "int",
       "ArgumentCount": "int",
-      "ArgumentString": "string"
+      "ArgumentString": "string",
+      "ProcessRun": "int"
     },
     "integerTypes": [
       "int",
@@ -1099,6 +1102,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_declare_net_names"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_proc_names"
               }
             },
             {
@@ -3527,6 +3536,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_net_call_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_proc_call_type"
               }
             }
           ]

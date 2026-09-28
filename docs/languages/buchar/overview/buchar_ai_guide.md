@@ -3502,6 +3502,59 @@ let c := plain.close();
 - A `string[N]` reads back only if the field fits in `N` bytes; a longer field
   is `io_format` and is never cut short.
 
+## Running another program
+
+Nothing searches: a path names the file, and a program wanting a shell names one.
+
+### Starting one and waiting
+
+```buchar
+let code: int = run("C:\Windows\System32\cmd.exe", "/c", "echo hello");
+print(code);                            # 0 - the child's own exit code
+```
+
+- `run(path, arg...)` runs the executable at `path`, waits, and answers its exit
+  code. Arguments are written one per operand and arrive exactly as written.
+- The child shares this program's console: nothing is redirected.
+
+### Capturing what it wrote
+
+```buchar
+let r := run_process("C:\Windows\System32\cmd.exe", "/c", "echo hello");
+print(r.status == proc_ok);             # true
+print(r.code);                          # 0
+print(r.output);                        # hello
+print(r.error == "");                   # true
+```
+
+- `run_process(path, arg...)` captures both output directions and answers a
+  `process_results`: `status`, `code`, `output` and `error`, the two strings
+  being ordinary ones the record owns.
+- Nothing streams: the record is complete when the call returns, so a child's
+  whole output is held in memory and there is no way to ask for less.
+
+### A child that never ran
+
+```buchar
+# proc_status: proc_ok, proc_invalid, proc_not_found, proc_not_executable,
+#              proc_denied, proc_unavailable, proc_capture, proc_platform.
+# proc_capture is the only failure carrying a real exit code: the child
+# finished and only its text was lost.
+
+print(run("no_such_program.exe"));      # -1
+
+let r := run_process("no_such_program.exe");
+print(r.status == proc_not_found);      # true
+print(r.code);                          # -1
+print(r.output == "");                  # true
+```
+
+- `run` answers `-1` when the child could not be STARTED, which a real program
+  can also return — so use `run_process` and read `status` to tell them apart.
+- On any failure `output` and `error` are empty strings rather than absent.
+- There is no background child, no way to stop one, and an argument containing a
+  NUL byte reaches the child truncated at that byte.
+
 ## Listening on a socket
 
 A program can accept connections on the loopback interface, `127.0.0.1`. It

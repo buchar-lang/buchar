@@ -472,6 +472,26 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "ShellCallASTNode") {
+        ctx.emit_keyword("SHELL");
+        ctx.emit_token("(");
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "arguments");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token(")");
+        return true;
+    }
+
     if (_local == "StopStatementASTNode") {
         ctx.emit_keyword("STOP");
         return true;

@@ -118,6 +118,17 @@ void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
   return bubas_string_from_cstr(bytes, length);
 }
 
+/* BUCHAR/1-43. The second adapter BUBAS implements, and the one that made the
+ * comment above stop being true: SHELL hands a BUBAS string's bytes to
+ * bucle_proc_run, so a BUCLE fragment now READS a BubasString as well as
+ * writing one. The payload maintains a trailing NUL, as every producer above
+ * does, so the data pointer is directly usable as a C string and nothing is
+ * copied. The remaining three adapters - length, length_address and capacity -
+ * are still undefined, because nothing a BUBAS program reaches asks. */
+void* bucle_string_arc_data(void* s) {
+  return s ? ((struct BubasString*)s)->data : 0;
+}
+
 /* ── queries ────────────────────────────────────────────────────────────── */
 
 /* Lexicographic ordering, returned as f64 because that is how lowering declares

@@ -123,6 +123,12 @@
             { "name": "name", "kind": "scalar", "type": "string" },
             { "name": "ARG",  "kind": "child" }
           ]
+        },
+        {
+          "name": "ShellCallASTNode",
+          "fields": [
+            { "name": "ARGUMENTS", "kind": "child" }
+          ]
         }
       ]
     },

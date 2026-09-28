@@ -199,6 +199,34 @@ Two reads of `Now` around a computation whose result nobody uses may measure
 nothing, because the computation itself can be removed. Write the result out, or
 store it somewhere that is read, and the work stays.
 
+### Running another program
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai049_running_another_program/main.pas","outcome":"compile-pass","region":"example"} -->
+
+`ExecuteProcess(path, arg...)` starts the executable at `path`, lets it share
+this program's console, waits for it, and returns its exit code.
+`CaptureProcess(path, arg...)` captures both output directions instead and
+returns a `TProcessResult` with `status`, `code`, `output` and `error`.
+
+Nothing searches for the program: `path` names the file, so the system path is
+not consulted. A program that wants a shell names one and passes the line as an
+argument. The arguments are written at the call, one per operand, and reach the
+child exactly as written — a space, a quote or a trailing backslash inside one
+neither splits it nor swallows the next.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai050_a_child_that_never_ran/main.pas","outcome":"compile-pass","region":"example"} -->
+
+`ExecuteProcess` returns `-1` for a child that could not be STARTED, which is
+also a code a real program can return — so a caller that must tell the two apart
+uses `CaptureProcess` and reads `status`. `TProcStatus` has eight values:
+`ProcOk`, `ProcInvalid`, `ProcNotFound`, `ProcNotExecutable`, `ProcDenied`,
+`ProcUnavailable`, `ProcCapture` and `ProcPlatform`. `ProcCapture` is the only
+failure that still carries a real exit code: the child ran and finished, and
+only its text was lost. On any failure `output` and `error` are empty strings
+rather than absent.
+
+Nothing streams: the result is complete when the call returns, so a child's whole
+output is held in memory. There is no background child and no way to stop one.
+
 ### Command-line arguments
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai043_command_line_arguments/main.pas","outcome":"compile-pass","region":"example"} -->
 

@@ -161,7 +161,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"arcOwnedResults\":true,\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"ArcEnsure\":\"pascal_string_ensure\",\"ArgumentString\":\"bucle_args_get\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\",\"preferStringViews\":false}");
+      step.args = ::nlohmann::json::parse("{\"arcOwnedResults\":true,\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"ArcEnsure\":\"pascal_string_ensure\",\"ArgumentString\":\"bucle_args_get\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"ProcessCapture\":\"bucle_proc_capture\",\"ProcessRun\":\"bucle_proc_run\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\",\"preferStringViews\":false}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionCallASTNode"] = std::move(hook);

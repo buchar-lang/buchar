@@ -330,7 +330,9 @@
               "CycleCount": "bucle_time_cycles",
               "UnixMilliseconds": "bucle_time_unix_ms",
               "ArgumentCount": "bucle_args_count",
-              "ArgumentString": "bucle_args_get"
+              "ArgumentString": "bucle_args_get",
+              "ProcessRun": "bucle_proc_run",
+              "ProcessCapture": "bucle_proc_capture"
             },
             "pureFns": [
               "bucle_math_sin",

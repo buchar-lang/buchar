@@ -2066,7 +2066,34 @@ void impl_load_symbol_value(LoweringContext& C,
           ValueId lenV  = C.B.const_i64(static_cast<long long>(text.size()));
           C.val[&node]  = C.B.call(*fn, {cstrV, lenV}, strPtrTy);
         }
+        return;
       }
+    }
+    // BUCHAR/1-43 (Tier B). A PREDECLARED enumerator has no declaring node to
+    // hang a folded constant on, so neither lookup above can reach it: a surface
+    // that interns its own closed vocabulary - `io_status`, `net_status`,
+    // `proc_status`, `TProcStatus` - declares its values as Constant symbols
+    // with a null declNode, because there is no source line that declared them.
+    // Without this arm the identifier lowers to no value at all, which is not a
+    // diagnostic but a DROP: the comparison that consumed it reads an
+    // uninitialised SSA name and IR verification reports a type mismatch
+    // somewhere else entirely.
+    //
+    // The enum type already carries its value names in declaration order, so the
+    // ordinal is recoverable from the type and the symbol's own name with no
+    // second table to keep in sync. Deliberately general rather than keyed on
+    // any vocabulary: any predeclared enumerator any language adds folds the
+    // same way, and one that is genuinely unknown still falls through.
+    //
+    // BUCHAR has carried this arm since 1-18A in its own identifier loader,
+    // which runs before this one; it is here so a language WITHOUT such an arm -
+    // PASCALLI, and any later one - gets the same folding rather than a silent
+    // drop at its first predeclared vocabulary.
+    if (sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::Enum) {
+      const int ordinal =
+          ::bucle::sem::helpers::getEnumOrdinal(sym->declaredType, sym->name);
+      if (ordinal >= 0) C.val[&node] = C.B.const_i64(ordinal);
     }
     return;
   }
@@ -2592,6 +2619,61 @@ void impl_emit_binary_op(LoweringContext& C,
   C.val[&node] = L;
 }
 
+// BUCHAR/1-43 (Tier B) - BUCLE/SYSTEM's (path, args, count) request, built at
+// the call site from the call's own string operands.
+//
+// DG-1-43-D, and the reason the surface is variadic rather than taking a
+// collection. bucle_proc_run and bucle_proc_capture take a count and an array of
+// C strings; a language collection OF strings is a different shape in each of
+// the three languages - a BUCHAR `list[string]`, a PASCALLI `array of string`,
+// and in BUBAS nothing executable at all - so walking one would put a language's
+// collection layout into this file (LA1) or a C fragment into every language.
+// A call's own operands are already language strings, and make_string_view
+// reaches their bytes through the shared bucle_string_arc_data adapter every
+// language implements, so one materialisation serves all three.
+//
+// The vector is a hoisted stack array, which is what makes the BORROW correct:
+// every pointer in it is the operand string's own payload, valid for the whole
+// of the call below because the operand is still live in the statement that
+// wrote it. Nothing here copies a byte and nothing here allocates.
+//
+// `items[0]` is the path; `items[1..]` are the arguments. Returns false when an
+// operand did not lower - semantics has already reported why.
+static bool build_proc_request(
+    LoweringContext& C,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& items,
+    ValueId& pathOut, ValueId& argvOut, ValueId& countOut) {
+  if (items.empty() || !C.currentFn || C.currentFn->blocks.empty()) return false;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+
+  const auto dataOf = [&](const ::bucle::ast::BaseASTNode* n) -> ValueId {
+    if (!n) return kNoValue;
+    auto it = C.val.find(n);
+    if (it == C.val.end() || it->second == kNoValue) return kNoValue;
+    return make_string_view(C, it->second, resolved_type(C, n)).data;
+  };
+
+  pathOut = dataOf(items[0]);
+  if (pathOut == kNoValue) return false;
+
+  const std::size_t argc = items.size() - 1;
+  // One element even for an empty vector. A zero-length alloca is legal, but a
+  // pointer into nothing handed across an ABI boundary is not worth the doubt,
+  // and `count` is 0 so the fragment reads none of it.
+  argvOut = C.B.alloca_array_const(
+      ptrTy, static_cast<long long>(argc == 0 ? 1 : argc),
+      &C.currentFn->blocks.front(), C.allocaInsertIdx);
+  for (std::size_t i = 0; i < argc; ++i) {
+    const ValueId data = dataOf(items[i + 1]);
+    if (data == kNoValue) return false;
+    C.B.store_ty(ptrTy,
+                 C.B.gep(ptrTy, argvOut, C.B.const_i64(static_cast<long long>(i))),
+                 data);
+  }
+  countOut = C.B.const_i64(static_cast<long long>(argc));
+  return true;
+}
+
 static void emit_std_function(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               ::bucle::sem::BuiltinKind builtin,
@@ -2704,6 +2786,206 @@ static void emit_std_function(LoweringContext& C,
     if (!fnPtr) return;
     C.val[&node] = C.B.call(*fnPtr, {}, C.B.typeI64());
     return;
+  }
+
+  // BUCHAR/1-43. The child-process surface, Tier B like the clocks and the
+  // argument readers, and ensure_fn like them: two runs of one program with one
+  // argument vector are two children, so a `pureFns` entry must not be able to
+  // merge them into one.
+  //
+  // It sits before the empty-items guard because a call with no operands at all
+  // is a language's diagnostic to report, not a silent drop here.
+  {
+    using Bk = ::bucle::sem::BuiltinKind;
+    const bool capturing = (builtin == Bk::ProcessCapture);
+    if (builtin == Bk::ProcessRun || capturing) {
+      const std::string fn = getFn(capturing ? "ProcessCapture" : "ProcessRun");
+      if (fn.empty()) return;
+      if (!C.currentFn || C.currentFn->blocks.empty()) return;
+
+      ValueId path = kNoValue, argv = kNoValue, count = kNoValue;
+      if (!build_proc_request(C, items, path, argv, count)) return;
+
+      Type* ptrTy    = C.B.typePtr(C.B.typeI8());
+      Type* ptrPtrTy = C.B.typePtr(ptrTy);
+      Type* i32Ty    = C.B.typeI32();
+      Type* i64Ty    = C.B.typeI64();
+      Type* i32PtrTy = C.B.typePtr(i32Ty);
+      auto* entryBB  = &C.currentFn->blocks.front();
+
+      // `exit_code` and `os_error` are out-parameters the fragment always
+      // writes. `os_error` is read by nothing here: it carries the platform's
+      // own number, which is a diagnostic aid rather than a value either surface
+      // promised, and DG-SYS-C already put everything a program decides on into
+      // the category.
+      ValueId exitSlot =
+          C.B.alloca_ty_hoisted(i32Ty, entryBB, C.allocaInsertIdx);
+      ValueId osSlot =
+          C.B.alloca_ty_hoisted(i32Ty, entryBB, C.allocaInsertIdx);
+      ValueId codeSlot =
+          C.B.alloca_ty_hoisted(i64Ty, entryBB, C.allocaInsertIdx);
+
+      // -1 is the surface's answer for a child that never ran, and it is seeded
+      // HERE rather than read back from the fragment because the fragment zeroes
+      // `*exit_code` on entry: a failed spawn and a child that exited 0 would
+      // otherwise be the same number. The runtime keeps the distinction in the
+      // category (DG-SYS-C) and this is the one place the int surface declines
+      // to carry it - which is why the record form has a `status` field.
+      C.B.store_ty(i64Ty, codeSlot, C.B.const_i64(-1));
+
+      ValueId capSlot = kNoValue;
+      ValueId category = kNoValue;
+      if (capturing) {
+        capSlot = C.B.alloca_ty_hoisted(ptrTy, entryBB, C.allocaInsertIdx);
+        C.B.store_ty(ptrTy, capSlot, C.B.ptr_null(ptrTy));
+        Function* fnPtr = ensure_fn(C, fn, i32Ty,
+            {ptrTy, ptrPtrTy, i64Ty, C.B.typePtr(ptrTy), i32PtrTy, i32PtrTy});
+        if (!fnPtr) return;
+        category = C.B.call_v(*fnPtr,
+            std::vector<ValueId>{path, argv, count, capSlot, exitSlot, osSlot},
+            i32Ty);
+      } else {
+        Function* fnPtr = ensure_fn(C, fn, i32Ty,
+            {ptrTy, ptrPtrTy, i64Ty, i32PtrTy, i32PtrTy});
+        if (!fnPtr) return;
+        category = C.B.call_v(*fnPtr,
+            std::vector<ValueId>{path, argv, count, exitSlot, osSlot}, i32Ty);
+      }
+      ValueId category64 = C.B.widen_int(category, /*isUnsigned=*/false);
+
+      // The exit code is real for BUCLE_PROC_OK, and also for BUCLE_PROC_CAPTURE
+      // - the one category that reports a child which RAN and whose text alone
+      // was lost. Folding that case in with the failures would throw away
+      // exactly the distinction bucle-system.md added the category to keep.
+      {
+        auto* preBB = C.B.BB;
+        auto& okBB   = C.B.createBlock(*C.currentFn, C.freshLabel("proc.code"));
+        auto& joinBB = C.B.createBlock(*C.currentFn, C.freshLabel("proc.join"));
+        ::bucle::bir::BasicBlock* altBB = nullptr;
+        if (capturing)
+          altBB = &C.B.createBlock(*C.currentFn, C.freshLabel("proc.partial"));
+        C.B.positionAtEnd(preBB);
+        C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ, category64, C.B.const_i64(0)),
+                    okBB.name, capturing ? altBB->name : joinBB.name);
+        if (capturing) {
+          C.B.positionAtEnd(altBB);
+          C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ, category64, C.B.const_i64(6)),
+                      okBB.name, joinBB.name);
+        }
+        C.B.positionAtEnd(&okBB);
+        C.B.store_ty(i64Ty, codeSlot,
+                     C.B.widen_int(C.B.load_ty(i32Ty, exitSlot),
+                                   /*isUnsigned=*/false));
+        C.B.br(joinBB.name);
+        C.B.positionAtEnd(&joinBB);
+      }
+      ValueId code = C.B.load_ty(i64Ty, codeSlot);
+
+      if (!capturing) {
+        C.val[&node] = code;
+        return;
+      }
+
+      // The record. Core learns neither its name nor its members' - the
+      // LANGUAGE interns it (W3, LA1) - so the four fields are read
+      // POSITIONALLY and their kinds are verified rather than trusted.
+      //
+      // HAND-SYNC OBLIGATION, core to every language that adopts this surface:
+      // status, code, output, error, in that order. A language that interns them
+      // in another order fails the check below and lowers to nothing, which is
+      // loud at its first golden rather than silent in a field swap.
+      const auto* recTy = resolved_type(C, &node);
+      if (!recTy || recTy->kind != ::bucle::sem::TypeKind::Record
+          || recTy->fieldTypes.size() != 4)
+        return;
+      if (!recTy->fieldTypes[0] || !recTy->fieldTypes[1]
+          || !recTy->fieldTypes[2] || !recTy->fieldTypes[3])
+        return;
+      if (recTy->fieldTypes[0]->kind != ::bucle::sem::TypeKind::Enum
+          || !::bucle::sem::helpers::isIntegerFamilyKind(
+                 recTy->fieldTypes[1]->kind)
+          || recTy->fieldTypes[2]->kind != ::bucle::sem::TypeKind::String
+          || recTy->fieldTypes[3]->kind != ::bucle::sem::TypeKind::String)
+        return;
+
+      // Both streams, as language strings. DG-SYS-E made the bytes BORROWED
+      // until the release, so they are copied here and the capture is dropped
+      // before this arm ends: a program holds text, never a handle whose only
+      // remaining operations are two reads of memory the runtime has finished
+      // writing (DG-1-43-A, option A1).
+      //
+      // A null capture is the ordinary state after a failed spawn, and the two
+      // accessors answer -1 and null for one. Each field is therefore an EMPTY
+      // string on that path rather than a null pointer, because a null in a
+      // `string` field is not an empty string - it is the crash the first reader
+      // of that field would take.
+      ValueId outSlot = C.B.alloca_ty_hoisted(ptrTy, entryBB, C.allocaInsertIdx);
+      ValueId errSlot = C.B.alloca_ty_hoisted(ptrTy, entryBB, C.allocaInsertIdx);
+      Function* fromBytes =
+          ensure_fn(C, rt::kArcFromBytes, ptrTy, {ptrTy, i64Ty});
+      Function* capLength = ensure_fn(C, "bucle_proc_capture_length", i64Ty,
+                                      {ptrTy, i32Ty});
+      Function* capBytes = ensure_fn(C, "bucle_proc_capture_bytes", ptrTy,
+                                     {ptrTy, i32Ty});
+      Function* capRelease = ensure_fn(C, "bucle_proc_capture_release",
+                                       C.B.typeVoid(), {ptrTy});
+      if (!fromBytes || !capLength || !capBytes || !capRelease) return;
+
+      ValueId capture = C.B.load_ty(ptrTy, capSlot);
+      {
+        auto* preBB = C.B.BB;
+        auto& readBB  = C.B.createBlock(*C.currentFn, C.freshLabel("proc.text"));
+        auto& emptyBB = C.B.createBlock(*C.currentFn, C.freshLabel("proc.none"));
+        auto& doneBB  =
+            C.B.createBlock(*C.currentFn, C.freshLabel("proc.text.done"));
+        C.B.positionAtEnd(preBB);
+        C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ, capture, C.B.ptr_null(ptrTy)),
+                    emptyBB.name, readBB.name);
+
+        C.B.positionAtEnd(&readBB);
+        for (int stream = 0; stream < 2; ++stream) {
+          ValueId streamId = C.B.const_int(i32Ty, stream);
+          ValueId length = C.B.call_v(*capLength,
+              std::vector<ValueId>{capture, streamId}, i64Ty);
+          ValueId bytes = C.B.call_v(*capBytes,
+              std::vector<ValueId>{capture, streamId}, ptrTy);
+          ValueId text = C.B.call_v(*fromBytes,
+              std::vector<ValueId>{bytes, length}, ptrTy);
+          C.B.store_ty(ptrTy, stream == 0 ? outSlot : errSlot, text);
+        }
+        (void)C.B.call_v(*capRelease, std::vector<ValueId>{capture},
+                         C.B.typeVoid());
+        C.B.br(doneBB.name);
+
+        C.B.positionAtEnd(&emptyBB);
+        for (int stream = 0; stream < 2; ++stream) {
+          ValueId text = C.B.call_v(*fromBytes,
+              std::vector<ValueId>{C.B.const_cstr(""), C.B.const_i64(0)}, ptrTy);
+          C.B.store_ty(ptrTy, stream == 0 ? outSlot : errSlot, text);
+        }
+        C.B.br(doneBB.name);
+        C.B.positionAtEnd(&doneBB);
+      }
+
+      Type* recBirTy = bir_type(C, recTy);
+      ValueId rec = C.B.alloca_ty_hoisted(recBirTy, entryBB, C.allocaInsertIdx);
+      C.B.store_ty(bir_type(C, recTy->fieldTypes[0]),
+                   C.B.gep_struct(recBirTy, rec, 0), category64);
+      C.B.store_ty(bir_type(C, recTy->fieldTypes[1]),
+                   C.B.gep_struct(recBirTy, rec, 1), code);
+      C.B.store_ty(ptrTy, C.B.gep_struct(recBirTy, rec, 2),
+                   C.B.load_ty(ptrTy, outSlot));
+      C.B.store_ty(ptrTy, C.B.gep_struct(recBirTy, rec, 3),
+                   C.B.load_ty(ptrTy, errSlot));
+
+      // An address-only aggregate rvalue, as a record constructor's result is,
+      // and an ARC-owning one: it holds two strings at +1 that no symbol names
+      // yet. Registering it is what releases them when nothing takes the record,
+      // and what lets a consumer MOVE them out when something does.
+      C.addr[&node] = rec;
+      C.noteArcAggregateTemp(rec, recTy);
+      return;
+    }
   }
 
   if (items.empty()) return;

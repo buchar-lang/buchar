@@ -770,6 +770,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "ArgumentCount")  return BuiltinKind::ArgumentCount;
   if (value == "ArgumentString") return BuiltinKind::ArgumentString;
   if (value == "NetListen")  return BuiltinKind::NetListen;
+  // BUCHAR/1-43, on the clocks' rule: the language's spelling is the key, so
+  // `run`, `ExecuteProcess` and `SHELL` all arrive here as the same two names.
+  if (value == "ProcessRun")     return BuiltinKind::ProcessRun;
+  if (value == "ProcessCapture") return BuiltinKind::ProcessCapture;
   return BuiltinKind::None;
 }
 

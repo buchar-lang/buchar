@@ -43,6 +43,10 @@ namespace bucle::langs::bubas::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_SHELL; d.name="TOK_SHELL"; d.spelling="SHELL";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_PRINT; d.name="TOK_PRINT"; d.spelling="print";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

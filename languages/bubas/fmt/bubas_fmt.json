@@ -164,6 +164,15 @@
       ]
     },
 
+    "ShellCallASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "SHELL" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "ARGUMENTS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
+      ]
+    },
+
     "ArrayAccessASTNode": {
       "print": [
         { "op": "visit_child",           "field": "ARRAY_VAR" },

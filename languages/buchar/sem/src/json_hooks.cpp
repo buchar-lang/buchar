@@ -6004,6 +6004,127 @@ void hook_buchar_declare_net_names(::bucle::sem::SemOpState& s) {
   }
 }
 
+// BUCHAR/1-43 - the `proc_status` vocabulary and the `process_results` record.
+//
+// DG-1-43-C, and the vocabulary is its own for the reason net_status is:
+// BUCLE_PROC_* is a closed eight stated once in
+// src/compiler/backend/runtime/fragments/bucle_rt_platform.h, and folding it
+// into io_status would widen a vocabulary five other surfaces share with words
+// that are a failure in none of them. `proc_capture` is the member no other
+// vocabulary could carry at all - it reports a child that RAN and whose text
+// alone was lost, which is a distinction only a capturing spawn has.
+//
+// HAND-SYNC OBLIGATION, in both directions, exactly as kBucharIoStatusNames and
+// kBucharNetStatusNames carry. Nothing generates this list from BUCLE_PROC_*;
+// appending is safe and reordering silently remaps every status a program can
+// observe. tests/runtime/check_vocabulary_agreement.py is what makes a drift a
+// failure rather than a surprise.
+static const char* const kBucharProcStatusNames[] = {
+    "proc_ok",             // BUCLE_PROC_OK
+    "proc_invalid",        // BUCLE_PROC_INVALID
+    "proc_not_found",      // BUCLE_PROC_NOT_FOUND
+    "proc_not_executable", // BUCLE_PROC_NOT_EXECUTABLE
+    "proc_denied",         // BUCLE_PROC_DENIED
+    "proc_unavailable",    // BUCLE_PROC_UNAVAILABLE
+    "proc_capture",        // BUCLE_PROC_CAPTURE
+    "proc_platform"        // BUCLE_PROC_PLATFORM
+};
+static const std::size_t kBucharProcStatusCount =
+    sizeof(kBucharProcStatusNames) / sizeof(kBucharProcStatusNames[0]);
+
+// The `process_results` field order.
+//
+// HAND-SYNC OBLIGATION, language to core: the Tier-B lowering arm in
+// src/compiler/lowering/ops/lower_ops.cpp writes these four POSITIONALLY,
+// because core must learn no BUCHAR member name (LA1, W3). It verifies the four
+// KINDS before it writes anything, so a reordering here lowers to nothing and
+// fails at the first golden rather than swapping two fields silently.
+static const char* const kBucharProcessResultFields[] = {"status", "code",
+                                                         "output", "error"};
+
+static const ::bucle::sem::Type* buchar_ensure_proc_status_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum
+        && ty->name == "proc_status")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kBucharProcStatusCount);
+  for (std::size_t i = 0; i < kBucharProcStatusCount; ++i)
+    names.emplace_back(kBucharProcStatusNames[i]);
+  return ::bucle::sem::helpers::createEnumType(sem, "proc_status", names);
+}
+
+// The record `run_process` answers. An ordinary BUCHAR record - the same
+// TypeKind, the same field access, the same copy behaviour a user's `record`
+// declaration produces - interned here rather than declared in source, exactly
+// as the handle types are.
+//
+// It is a record and not a handle because of DG-1-43-A: what comes back is
+// finished text and a finished exit code, so there is nothing for a handle's
+// destructor to close and nothing a later call could still ask. `output` and
+// `error` are ordinary ARC strings and the record owns them, which is what makes
+// `let r := run_process(...)` behave like every other BUCHAR value.
+static const ::bucle::sem::Type* buchar_ensure_process_results_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Record
+        && ty->name == "process_results")
+      return ty.get();
+  }
+  const ::bucle::sem::Type* statusTy = buchar_ensure_proc_status_type(sem);
+  const ::bucle::sem::Type* intTy =
+      ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
+  const ::bucle::sem::Type* strTy =
+      ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+  std::vector<std::string> names;
+  names.reserve(4);
+  for (std::size_t i = 0; i < 4; ++i)
+    names.emplace_back(kBucharProcessResultFields[i]);
+  const std::vector<const ::bucle::sem::Type*> types = {statusTy, intTy, strTy,
+                                                        strTy};
+  return ::bucle::sem::helpers::createRecordType(sem, "process_results", names,
+                                                 types);
+}
+
+void hook_buchar_declare_proc_names(::bucle::sem::SemOpState& s) {
+  if (!s.currentNode) return;
+
+  // The program root's OWNING scope, for hook_buchar_declare_io_names' reason:
+  // reading enclosingScope here yields null and the hook silently declares
+  // nothing, which presents as "unknown identifier 'proc_ok'" a whole pass
+  // later.
+  const ::bucle::sem::Scope* scope = s.enclosingScope;
+  auto owning = s.sem.owningScope.find(s.currentNode);
+  if (owning != s.sem.owningScope.end() && owning->second) scope = owning->second;
+  if (!scope) return;
+
+  const ::bucle::sem::Type* statusTy = buchar_ensure_proc_status_type(s.sem);
+  const ::bucle::sem::Type* recordTy = buchar_ensure_process_results_type(s.sem);
+
+  const struct {
+    const char* name;
+    const ::bucle::sem::Type* type;
+  } typeNames[] = {{"proc_status", statusTy}, {"process_results", recordTy}};
+  for (const auto& entry : typeNames) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::TypeName, entry.name,
+        /*declNode=*/nullptr, /*isMutable=*/false, s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = entry.type;
+  }
+
+  // The enumerators, as Constant symbols with a null declNode - the arrangement
+  // hook_buchar_declare_io_names documents, and for its reasons.
+  for (std::size_t i = 0; i < kBucharProcStatusCount; ++i) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+        kBucharProcStatusNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+        s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = statusTy;
+  }
+}
+
 static const ::bucle::sem::Type* buchar_ensure_direct_factor_class_type(
     ::bucle::sem::Context& sem) {
   for (const auto& ty : sem.types) {
@@ -6078,6 +6199,10 @@ const ::bucle::sem::Type* buchar_lookup_predeclared_type(
 
   if (name == "io_status") return buchar_ensure_io_status_type(sem);
   if (name == "net_status") return buchar_ensure_net_status_type(sem);
+  if (name == "proc_status")                                    // BUCHAR/1-43
+    return buchar_ensure_proc_status_type(sem);
+  if (name == "process_results")
+    return buchar_ensure_process_results_type(sem);
   if (name == "direct_factor_class")
     return buchar_ensure_direct_factor_class_type(sem);
   if (name == "direct_provider_policy")
@@ -14614,6 +14739,76 @@ void hook_buchar_net_call_type(::bucle::sem::SemOpState& s) {
           "platform's default");
 }
 
+// BUCHAR/1-43 - `run(path, arg...)` and `run_process(path, arg...)`.
+//
+// One hook for two builtins because they differ only in what they answer: the
+// argument rule, every diagnostic and the NUL refusal are the same, and writing
+// them twice is how the two would drift.
+//
+// EVERY OPERAND IS A STRING AND THERE IS NO COLLECTION (DG-1-43-D). BUCLE/SYSTEM
+// takes a count and an array of C strings, so the vector is spelled at the call
+// - `run(cmd, "/c", "start", "", url)` - and core materialises it from these
+// operands. A caller that wants a shell names one, visibly, in its own source
+// (DG-SYS-D); nothing here searches %PATH% and nothing here can be asked to.
+//
+// THERE IS NO NUL CHECK, and that is measured rather than omitted. DG-1-43-D
+// recommends refusing an argument containing a NUL rather than truncating it,
+// and in BUCHAR no such argument can be WRITTEN: the lexer performs no escape
+// processing on a string literal, so a literal cannot carry one, and a computed
+// string's bytes are not knowable here. A check over literals alone would be a
+// diagnostic no program could trigger. The fragment receives a C string and a
+// NUL ends it, which the language guide states in the one place a caller can
+// act on it.
+//
+// Both return a definite type even on a bad call, for the reason every arm of
+// hook_buchar_io_call_type does: a later pass then sees a usable type rather
+// than cascading, and the diagnostic is produced HERE, at the call, with a
+// location (SG1).
+void hook_buchar_proc_call_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    const auto builtin = callIt->second.builtin;
+    const bool capturing =
+        builtin == ::bucle::sem::BuiltinKind::ProcessCapture;
+    if (builtin != ::bucle::sem::BuiltinKind::ProcessRun && !capturing) return;
+
+    const std::string spelling = capturing ? "run_process" : "run";
+
+    s.sem.resolvedType[s.currentNode] =
+        capturing ? buchar_ensure_process_results_type(s.sem)
+                  : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    if (args.empty()) {
+      buchar_io_error(s, s.currentNode,
+          "'" + spelling + "' expects at least 1 argument - "
+          + spelling + "(path, arg...), with the executable's own path first "
+            "and nothing searching for it");
+      return;
+    }
+
+    const auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+        -> const ::bucle::sem::Type* {
+      if (!n) return nullptr;
+      auto it = s.sem.resolvedType.find(n);
+      return it == s.sem.resolvedType.end() ? nullptr : it->second;
+    };
+
+    for (std::size_t i = 0; i < args.size(); ++i) {
+      if (!buchar_net_is_stringy(typeOf(args[i]))) {
+        buchar_io_error(s, args[i],
+            i == 0 ? "'" + spelling + "' expects a string path"
+                   : "'" + spelling + "' expects string arguments - argument "
+                         + std::to_string(i) + " is not a string");
+      }
+    }
+}
+
 // The member families of `listener` and `connection`.
 //
 // It mirrors hook_buchar_io_member_type and declines every receiver that hook
@@ -15175,6 +15370,13 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_net_member_type",
         &hook_buchar_net_member_type);
+    // BUCHAR/1-43 - the child-process surface
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_proc_names",
+        &hook_buchar_declare_proc_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_proc_call_type",
+        &hook_buchar_proc_call_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_unused_status",
         &hook_buchar_check_unused_status);

@@ -10,7 +10,7 @@
 # each iteration (a fresh string built per element), while the borrowed element
 # binding into the list is never released — the list and its elements stay intact
 # and are freed once at function exit.
-def run() -> void:
+def drive() -> void:
     let xs: list[string] = ["a", "b", "c"];
     for e in xs:
         let msg := e + "!";
@@ -18,4 +18,4 @@ def run() -> void:
     ::
     return;
 ::
-run();
+drive();

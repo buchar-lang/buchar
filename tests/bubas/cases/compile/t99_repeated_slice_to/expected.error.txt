@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t99_repeated_slice_to\main.bas:9:23: error: Unexpected token. Expected <expression>, got 'TO'. While matching rule: let_statement.
 10 LET A$ = S$(1 TO 2 TO 3)
 ----------------------^~
-  got token: id=2044, lexeme='TO'
+  got token: id=2045, lexeme='TO'
 Failed to parse: <repo>\tests\bubas\cases\compile\t99_repeated_slice_to\main.bas

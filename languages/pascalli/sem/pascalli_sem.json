@@ -63,7 +63,9 @@
       "pos": "Pos",
       "insert": "Insert",
       "delete": "Delete",
-      "paramstr": "ArgumentString"
+      "paramstr": "ArgumentString",
+      "executeprocess": "ProcessRun",
+      "captureprocess": "ProcessCapture"
     },
     "valueBuiltins": {
       "inputln": "InputLn",
@@ -91,7 +93,8 @@
       "Pos": "integer",
       "MonotonicSeconds": "real",
       "CycleCount": "integer",
-      "UnixMilliseconds": "integer"
+      "UnixMilliseconds": "integer",
+      "ProcessRun": "integer"
     },
     "declarationRoles": [
       "program_name",
@@ -651,6 +654,34 @@
         ]
       },
       "rules": [
+        {
+          "name": "declare_process_surface_names",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramDeclarationASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UnitDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_declare_proc_names"
+              }
+            }
+          ],
+          "control": "continue"
+        },
         {
           "name": "declare_procedure_symbol",
           "match": {
@@ -2220,6 +2251,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_proc_call_type"
+              }
+            },
+            {
               "op": "set_value_category",
               "args": {
                 "target": {
@@ -2362,6 +2399,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_validate_fixed_string_call"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_proc_call_validate"
               }
             }
           ],

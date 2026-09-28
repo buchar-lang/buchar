@@ -750,6 +750,11 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     // BUCLE/CMDLN-ARGS-1: int for the count, string for the argument.
     case BuiltinKind::ArgumentCount:  kindName = "ArgumentCount";  break;
     case BuiltinKind::ArgumentString: kindName = "ArgumentString"; break;
+    // BUCHAR/1-43: int for the exit code. ProcessCapture is deliberately absent
+    // from this table in every language - its result is a record the LANGUAGE
+    // interns, and builtinReturnTypes resolves a name through core's builtin
+    // type table, which knows no record. The language's own call hook sets it.
+    case BuiltinKind::ProcessRun:     kindName = "ProcessRun";     break;
     default: break;
   }
   if (kindName.empty()) return;

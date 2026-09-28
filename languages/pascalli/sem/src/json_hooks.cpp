@@ -754,6 +754,185 @@ void hook_forward_decl_mark(::bucle::sem::SemOpState& _s) {
     const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
 }
 
+// BUCHAR/1-43 - the child-process surface over BUCLE/SYSTEM, in PASCALLI.
+//
+// The surface is BUCLE's and the spelling is the language's, which is the rule
+// the clocks and the argument readers already follow here: `ExecuteProcess` and
+// `CaptureProcess` reach core's ProcessRun and ProcessCapture through
+// `tables.builtins`, and core learns neither word (LA1). The names are FPC's,
+// because a Pascal reader looking for "run a program" looks for
+// `ExecuteProcess` before anything this repository could invent.
+//
+// `TProcStatus` restates BUCLE_PROC_* one for one and `TProcessResult` is the
+// record `CaptureProcess` answers. Both are interned rather than declared in a
+// unit, exactly as BUCHAR interns `proc_status` and `process_results`: a
+// predeclared type needs no `uses` clause and cannot be shadowed by an
+// incomplete copy of itself.
+//
+// HAND-SYNC OBLIGATION, in two directions. Sideways, to
+// src/compiler/backend/runtime/fragments/bucle_rt_platform.h's BUCLE_PROC_*
+// vocabulary, which tests/runtime/check_vocabulary_agreement.py enforces.
+// Downwards, to the Tier-B lowering arm in
+// src/compiler/lowering/ops/lower_ops.cpp, which writes the four fields
+// POSITIONALLY - status, code, output, error - because core must learn no
+// PASCALLI member name. That arm verifies the four KINDS before it writes, so a
+// reordering here lowers to nothing rather than swapping two fields silently.
+static const char* const kPascalliProcStatusNames[] = {
+    "ProcOk",             // BUCLE_PROC_OK
+    "ProcInvalid",        // BUCLE_PROC_INVALID
+    "ProcNotFound",       // BUCLE_PROC_NOT_FOUND
+    "ProcNotExecutable",  // BUCLE_PROC_NOT_EXECUTABLE
+    "ProcDenied",         // BUCLE_PROC_DENIED
+    "ProcUnavailable",    // BUCLE_PROC_UNAVAILABLE
+    "ProcCapture",        // BUCLE_PROC_CAPTURE
+    "ProcPlatform"        // BUCLE_PROC_PLATFORM
+};
+static const std::size_t kPascalliProcStatusCount =
+    sizeof(kPascalliProcStatusNames) / sizeof(kPascalliProcStatusNames[0]);
+
+static const char* const kPascalliProcessResultFields[] = {"status", "code",
+                                                           "output", "error"};
+
+static const ::bucle::sem::Type* pascalli_ensure_proc_status_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum
+        && ty->name == "TProcStatus")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kPascalliProcStatusCount);
+  for (std::size_t i = 0; i < kPascalliProcStatusCount; ++i)
+    names.emplace_back(kPascalliProcStatusNames[i]);
+  return ::bucle::sem::helpers::createEnumType(sem, "TProcStatus", names);
+}
+
+static const ::bucle::sem::Type* pascalli_ensure_process_result_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Record
+        && ty->name == "TProcessResult")
+      return ty.get();
+  }
+  const ::bucle::sem::Type* statusTy = pascalli_ensure_proc_status_type(sem);
+  const ::bucle::sem::Type* intTy =
+      ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
+  const ::bucle::sem::Type* strTy =
+      ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+  std::vector<std::string> names;
+  names.reserve(4);
+  for (std::size_t i = 0; i < 4; ++i)
+    names.emplace_back(kPascalliProcessResultFields[i]);
+  const std::vector<const ::bucle::sem::Type*> types = {statusTy, intTy, strTy,
+                                                        strTy};
+  return ::bucle::sem::helpers::createRecordType(sem, "TProcessResult", names,
+                                                 types);
+}
+
+void hook_pascalli_declare_proc_names(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+
+  // The program or unit root's OWNING scope. Reading enclosingScope here yields
+  // null at a root, and the hook would then declare nothing at all - which
+  // presents as "unknown identifier ProcOk" a whole pass later rather than as a
+  // missing declaration here.
+  const ::bucle::sem::Scope* scope = _s.enclosingScope;
+  auto owning = _s.sem.owningScope.find(_s.currentNode);
+  if (owning != _s.sem.owningScope.end() && owning->second)
+    scope = owning->second;
+  if (!scope) return;
+
+  const ::bucle::sem::Type* statusTy = pascalli_ensure_proc_status_type(_s.sem);
+  const ::bucle::sem::Type* recordTy =
+      pascalli_ensure_process_result_type(_s.sem);
+
+  const struct {
+    const char* name;
+    const ::bucle::sem::Type* type;
+  } typeNames[] = {{"TProcStatus", statusTy}, {"TProcessResult", recordTy}};
+  for (const auto& entry : typeNames) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        _s.sem, scope, ::bucle::sem::SymbolKind::TypeName, entry.name,
+        /*declNode=*/nullptr, /*isMutable=*/false, _s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = entry.type;
+  }
+
+  for (std::size_t i = 0; i < kPascalliProcStatusCount; ++i) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        _s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+        kPascalliProcStatusNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+        _s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = statusTy;
+  }
+}
+
+// `ExecuteProcess(path, arg...)` and `CaptureProcess(path, arg...)`.
+//
+// One implementation for two builtins because they differ only in what they
+// answer. Both are variadic over strings and neither takes a collection, which
+// is DG-1-43-D: BUCLE/SYSTEM takes a count and an array of C strings, and a
+// PASCALLI `array of string` is a different shape from a BUCHAR `list[string]`
+// and from BUBAS's nothing - so the vector is spelled at the call and core
+// materialises it from the operands.
+//
+// TWO REGISTERED HOOKS OVER ONE BODY, and the reason is structural rather than
+// stylistic. `set_type_from_callee_return_type` writes `error` for any call
+// whose callee is not a resolved Function symbol, which every builtin call is,
+// and the rule that repairs it - `set_type_from_builtin_call_table` - can only
+// name a type core's builtin table knows. A RECORD is not such a type, so
+// CaptureProcess's result has to be reinstated by hand, and it has to be
+// reinstated in BOTH passes that run those two ops. Reporting from both would
+// then report every diagnostic twice, so the validating spelling is the one
+// registered in `validate_contracts` and the typing spelling is the one in
+// `resolve_types`.
+static void pascalli_proc_call_impl(::bucle::sem::SemOpState& _s,
+                                    bool reportDiagnostics) {
+  if (!_s.currentNode) return;
+  auto callIt = _s.sem.resolvedCall.find(_s.currentNode);
+  if (callIt == _s.sem.resolvedCall.end()) return;
+  const auto builtin = callIt->second.builtin;
+  const bool capturing = builtin == ::bucle::sem::BuiltinKind::ProcessCapture;
+  if (builtin != ::bucle::sem::BuiltinKind::ProcessRun && !capturing) return;
+
+  const std::string spelling = capturing ? "CaptureProcess" : "ExecuteProcess";
+
+  // A definite type even on a bad call, so a later pass sees a usable type
+  // rather than cascading and the diagnostic is produced at the call, with a
+  // location (SG1).
+  _s.sem.resolvedType[_s.currentNode] =
+      capturing ? pascalli_ensure_process_result_type(_s.sem)
+                : ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "integer");
+  if (!reportDiagnostics) return;
+
+  const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+  _s.currentNode->getField("ARGUMENTS", argsHead);
+  const auto args = sequence_items(argsHead);
+
+  if (args.empty()) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, _s.currentNode,
+        spelling + " expects at least 1 argument: the executable's own path, "
+                   "which nothing searches for");
+    return;
+  }
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    if (::bucle::sem::helpers::isStringLike(resolved_type(_s.sem, args[i])))
+      continue;
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, args[i],
+        i == 0 ? spelling + " requires a string path"
+               : spelling + " requires string arguments");
+  }
+}
+
+void hook_pascalli_proc_call_type(::bucle::sem::SemOpState& _s) {
+  pascalli_proc_call_impl(_s, /*reportDiagnostics=*/false);
+}
+
+void hook_pascalli_proc_call_validate(::bucle::sem::SemOpState& _s) {
+  pascalli_proc_call_impl(_s, /*reportDiagnostics=*/true);
+}
+
 void hook_procedure_decl_type(::bucle::sem::SemOpState& _s) {
   forward_decl_validate_and_build(_s, "Procedure", "");
 }
@@ -793,6 +972,16 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_function_decl_type",
         &::bucle::langs::pascalli::sem::hook_function_decl_type);
+    // BUCHAR/1-43 - the child-process surface
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_declare_proc_names",
+        &::bucle::langs::pascalli::sem::hook_pascalli_declare_proc_names);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_proc_call_type",
+        &::bucle::langs::pascalli::sem::hook_pascalli_proc_call_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_proc_call_validate",
+        &::bucle::langs::pascalli::sem::hook_pascalli_proc_call_validate);
 
 }
 

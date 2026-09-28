@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t83_dim_trailing_comma\main.bas:9:13: error: Unexpected token. Expected <dim_argument_list>, got ')'. While matching rule: dim_statement.
 10 DIM A(10,)
 ------------^
-  got token: id=2022, lexeme=')'
+  got token: id=2023, lexeme=')'
 Failed to parse: <repo>\tests\bubas\cases\compile\t83_dim_trailing_comma\main.bas

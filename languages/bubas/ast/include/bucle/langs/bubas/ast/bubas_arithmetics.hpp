@@ -92,6 +92,18 @@ public:
     BUBAS_ACCEPT()
 };
 
+class ShellCallASTNode : public ::bucle::ast::ReflectableASTNode<ShellCallASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS;
+public:
+    ShellCallASTNode() : ARGUMENTS(nullptr) {}
+    explicit ShellCallASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
+
+    BUBAS_ACCEPT()
+};
+
 void registerArithmeticsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::bubas::ast
