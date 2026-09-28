@@ -451,8 +451,13 @@ static void materialize_level_var_globals(
         const auto* sym = resolved_symbol(C, ident);
         if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
         if (C.symToGlobal.count(sym)) continue;
-        const std::string gName = ::bucle::sem::canonicalize_name(
-            sym->name, C.identifiersCaseSensitive());
+        // BUCHAR/1-42: a level `var` is the only user storage that becomes a
+        // link symbol, so it is the one that must not be spelled as a runtime
+        // one. Canonicalization first — the case rule decides the identity, and
+        // the link name is minted from that identity.
+        const std::string gName = impl_source_link_name(
+            ::bucle::sem::canonicalize_name(
+                sym->name, C.identifiersCaseSensitive()));
         Global& g = C.B.createGlobal(
             gName, inline_storage_type(C, sym->declaredType), /*isConst=*/false);
         C.symToGlobal[sym] = &g;
@@ -1534,6 +1539,13 @@ static bool impl_is_width_carrying_kind(::bucle::sem::TypeKind kind) {
 static bool impl_narrow_zero_extends(::bucle::sem::TypeKind kind) {
   return ::bucle::sem::helpers::isUnsignedIntKind(kind)
       || kind == ::bucle::sem::TypeKind::Char;
+}
+
+// See the contract in lower_ops.hpp. One variable component follows a fixed
+// prefix, so the length is what makes the spelling injective rather than merely
+// distinct: a reader cannot re-split `<len>.<text>` any other way.
+std::string impl_source_link_name(const std::string& sourceName) {
+  return "__bucle.src." + std::to_string(sourceName.size()) + "." + sourceName;
 }
 
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
@@ -7165,8 +7177,12 @@ void impl_lower_program(LoweringContext& C,
       for (const auto& kv : us->names) {
         const ::bucle::sem::Symbol* sym = kv.second;
         if (!sym || !sym->isExternal) continue;
-        const std::string extName = ::bucle::sem::canonicalize_name(
-            sym->name, C.identifiersCaseSensitive());
+        // BUCHAR/1-42: the defining side mints the same spelling from the same
+        // identity, which is what keeps the declaration and the definition one
+        // symbol at link time.
+        const std::string extName = impl_source_link_name(
+            ::bucle::sem::canonicalize_name(
+                sym->name, C.identifiersCaseSensitive()));
         if (sym->kind == ::bucle::sem::SymbolKind::Procedure ||
             sym->kind == ::bucle::sem::SymbolKind::Function) {
           if (C.symToFn.count(sym)) continue;
@@ -7243,8 +7259,12 @@ void impl_lower_unit(LoweringContext& C,
       for (const auto& kv : us->names) {
         const ::bucle::sem::Symbol* sym = kv.second;
         if (!sym || !sym->isExternal) continue;
-        const std::string extName = ::bucle::sem::canonicalize_name(
-            sym->name, C.identifiersCaseSensitive());
+        // BUCHAR/1-42: the defining side mints the same spelling from the same
+        // identity, which is what keeps the declaration and the definition one
+        // symbol at link time.
+        const std::string extName = impl_source_link_name(
+            ::bucle::sem::canonicalize_name(
+                sym->name, C.identifiersCaseSensitive()));
         if (sym->kind == ::bucle::sem::SymbolKind::Procedure ||
             sym->kind == ::bucle::sem::SymbolKind::Function) {
           if (C.symToFn.count(sym)) continue;
@@ -7294,7 +7314,8 @@ void impl_lower_unit(LoweringContext& C,
       std::string expName;
       identNode->getFieldStr("identifier", expName);
       expName = ::bucle::sem::canonicalize_name(expName, C.identifiersCaseSensitive());
-      if (!expName.empty()) C.M.exportedFunctions.insert(expName);
+      if (!expName.empty())
+        C.M.exportedFunctions.insert(impl_source_link_name(expName));
     }
   }
 
@@ -7394,7 +7415,8 @@ void impl_lower_routine_decl(LoweringContext& C,
   if (!identNode) return;
   std::string fnName;
   identNode->getFieldStr("identifier", fnName);
-  fnName = ::bucle::sem::canonicalize_name(fnName, C.identifiersCaseSensitive());
+  fnName = impl_source_link_name(
+      ::bucle::sem::canonicalize_name(fnName, C.identifiersCaseSensitive()));
   const auto* sym = resolved_symbol(C, identNode);
 
   const ::bucle::sem::Type* retSemTy = nullptr;

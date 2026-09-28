@@ -180,13 +180,13 @@ module bucle-module {
       store.i64(%160, %164)
       store.ptr(%161, %159)
       %165 = load.struct tagged_union_16(%123)
-      call void @describe(%123)
+      call void @__bucle.src.8.describe(%123)
       %166 = load.struct tagged_union_16(%129)
-      call void @describe(%129)
+      call void @__bucle.src.8.describe(%129)
       %167 = load.struct tagged_union_16(%138)
-      call void @describe(%138)
+      call void @__bucle.src.8.describe(%138)
       %168 = load.struct tagged_union_16(%154)
-      call void @describe(%154)
+      call void @__bucle.src.8.describe(%154)
       %169 = const.f64 2.5
       %170 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%170, %82)
@@ -584,7 +584,7 @@ module bucle-module {
       arc.release(%415)
       %419 = load.struct tagged_union_16(%154)
       %420 = alloca.ptr()
-      call void @echo(%420, %154)
+      call void @__bucle.src.4.echo(%420, %154)
       %421 = sizeof.struct tagged_union()
       memcpy %416, %420, %421
       %422 = load.struct tagged_union_16(%416)
@@ -936,7 +936,7 @@ module bucle-module {
       arc.release(%435)
       br variant.match.merge.19
   }
-  func echo(): void {
+  func __bucle.src.4.echo(): void {
     entry:
       %5 = alloca.ptr()
       %1 = arg 0
@@ -953,7 +953,7 @@ module bucle-module {
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%15, %1)
       ret.void
   }
-  func describe(): void {
+  func __bucle.src.8.describe(): void {
     entry:
       %17 = alloca.ptr()
       %30 = alloca.ptr()

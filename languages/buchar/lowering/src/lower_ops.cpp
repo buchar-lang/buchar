@@ -1403,8 +1403,13 @@ struct GlobalValueLowerer {
     // only for a unit; a program module is not a unit, and an unexported global in
     // a program BIR module is unreachable from outside by construction).
     const bool exported = isModule && is_exported_name(sym->name);
+    // BUCHAR/1-42: the export branch is already a link identity; the other one
+    // was the source spelling itself, which is what collided with the runtime.
+    // A `_`-prefixed name in a unit takes this branch too, so it is covered by
+    // the same change rather than by a second rule.
     const std::string linkName =
-        exported ? module_export_link_name(ownerLabel, sym->name) : sym->name;
+        exported ? module_export_link_name(ownerLabel, sym->name)
+                 : ::bucle::lower::ops::impl_source_link_name(sym->name);
     ::bucle::bir::Global& global =
         C.B.createGlobal(linkName, birType, !sym->isMutable && folded, init);
     C.symToGlobal[sym] = &global;
@@ -2737,8 +2742,12 @@ void impl_buchar_lower_def_fn(
         "internal: exported BUCHAR function has no owning module name");
     return;
   }
+  // BUCHAR/1-42: as for a global — the unexported branch was the bare source
+  // spelling, so a `def` could be found by name as a runtime stub of the same
+  // spelling and take over its definition.
   const std::string linkName =
-      exported ? module_export_link_name(C.moduleName, fnSym->name) : fnSym->name;
+      exported ? module_export_link_name(C.moduleName, fnSym->name)
+               : ::bucle::lower::ops::impl_source_link_name(fnSym->name);
   // Creating a function may reallocate Module::funcs. Preserve the enclosing
   // function by stable link spelling and reacquire its address afterward;
   // retaining C.currentFn across createFunction leaves a dangling pointer that

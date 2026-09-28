@@ -11,23 +11,23 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@complex_build = local_unnamed_addr global ptr null
-@complex_matrix = local_unnamed_addr global ptr null
-@integer_build = local_unnamed_addr global ptr null
-@integer_matrix = local_unnamed_addr global ptr null
-@integer_vector = local_unnamed_addr global ptr null
-@complex_vector = local_unnamed_addr global ptr null
-@complex_product = local_unnamed_addr global ptr null
-@mixed_product = local_unnamed_addr global ptr null
-@added = local_unnamed_addr global ptr null
-@subtracted = local_unnamed_addr global ptr null
-@multiplied = local_unnamed_addr global ptr null
-@scaled = local_unnamed_addr global ptr null
-@divided = local_unnamed_addr global ptr null
-@transposed = local_unnamed_addr global ptr null
-@adjointed = local_unnamed_addr global ptr null
-@product_into = local_unnamed_addr global ptr null
-@transpose_into = local_unnamed_addr global ptr null
+@__bucle.src.13.complex_build = local_unnamed_addr global ptr null
+@__bucle.src.14.complex_matrix = local_unnamed_addr global ptr null
+@__bucle.src.13.integer_build = local_unnamed_addr global ptr null
+@__bucle.src.14.integer_matrix = local_unnamed_addr global ptr null
+@__bucle.src.14.integer_vector = local_unnamed_addr global ptr null
+@__bucle.src.14.complex_vector = local_unnamed_addr global ptr null
+@__bucle.src.15.complex_product = local_unnamed_addr global ptr null
+@__bucle.src.13.mixed_product = local_unnamed_addr global ptr null
+@__bucle.src.5.added = local_unnamed_addr global ptr null
+@__bucle.src.10.subtracted = local_unnamed_addr global ptr null
+@__bucle.src.10.multiplied = local_unnamed_addr global ptr null
+@__bucle.src.6.scaled = local_unnamed_addr global ptr null
+@__bucle.src.7.divided = local_unnamed_addr global ptr null
+@__bucle.src.10.transposed = local_unnamed_addr global ptr null
+@__bucle.src.9.adjointed = local_unnamed_addr global ptr null
+@__bucle.src.12.product_into = local_unnamed_addr global ptr null
+@__bucle.src.14.transpose_into = local_unnamed_addr global ptr null
 @.str.lit.203 = private unnamed_addr constant [15 x i8] c"vector operand\00", align 1
 @.str.lit.306 = private unnamed_addr constant [2 x i8] c"+\00", align 1
 @.str.lit.330 = private unnamed_addr constant [22 x i8] c"right operand columns\00", align 1
@@ -90,39 +90,39 @@ $bucle_arc_count = comdat any
 
 define noundef i64 @main() local_unnamed_addr {
 entry:
-  store ptr null, ptr @complex_build, align 8
+  store ptr null, ptr @__bucle.src.13.complex_build, align 8
   %0 = alloca [2 x i64], align 8
   %1 = alloca { double, double }, align 8
   %2 = alloca [2 x i64], align 8
   %3 = alloca { double, double }, align 8
   %4 = alloca [2 x i64], align 8
   %5 = alloca { double, double }, align 8
-  store ptr null, ptr @complex_matrix, align 8
-  store ptr null, ptr @integer_build, align 8
+  store ptr null, ptr @__bucle.src.14.complex_matrix, align 8
+  store ptr null, ptr @__bucle.src.13.integer_build, align 8
   %6 = alloca [2 x i64], align 8
   %7 = alloca i64, align 8
   %8 = alloca [2 x i64], align 8
   %9 = alloca i64, align 8
   %10 = alloca [2 x i64], align 8
   %11 = alloca i64, align 8
-  store ptr null, ptr @integer_matrix, align 8
-  store ptr null, ptr @integer_vector, align 8
-  store ptr null, ptr @complex_vector, align 8
-  store ptr null, ptr @complex_product, align 8
-  store ptr null, ptr @mixed_product, align 8
-  store ptr null, ptr @added, align 8
+  store ptr null, ptr @__bucle.src.14.integer_matrix, align 8
+  store ptr null, ptr @__bucle.src.14.integer_vector, align 8
+  store ptr null, ptr @__bucle.src.14.complex_vector, align 8
+  store ptr null, ptr @__bucle.src.15.complex_product, align 8
+  store ptr null, ptr @__bucle.src.13.mixed_product, align 8
+  store ptr null, ptr @__bucle.src.5.added, align 8
   %12 = alloca { i32, i64 }, align 8
   %13 = alloca ptr, align 8
   %14 = alloca ptr, align 8
   %15 = alloca ptr, align 8
   %16 = alloca i64, align 8
-  store ptr null, ptr @subtracted, align 8
+  store ptr null, ptr @__bucle.src.10.subtracted, align 8
   %17 = alloca { i32, i64 }, align 8
   %18 = alloca ptr, align 8
   %19 = alloca ptr, align 8
   %20 = alloca ptr, align 8
   %21 = alloca i64, align 8
-  store ptr null, ptr @multiplied, align 8
+  store ptr null, ptr @__bucle.src.10.multiplied, align 8
   %22 = alloca { i32, i64 }, align 8
   %23 = alloca ptr, align 8
   %24 = alloca ptr, align 8
@@ -135,13 +135,13 @@ entry:
   %31 = alloca { double, double }, align 8
   %32 = alloca { double, double }, align 8
   %33 = alloca { double, double }, align 8
-  store ptr null, ptr @scaled, align 8
+  store ptr null, ptr @__bucle.src.6.scaled, align 8
   %34 = alloca { i32, i64 }, align 8
   %35 = alloca ptr, align 8
   %36 = alloca ptr, align 8
   %37 = alloca ptr, align 8
   %38 = alloca i64, align 8
-  store ptr null, ptr @divided, align 8
+  store ptr null, ptr @__bucle.src.7.divided, align 8
   %39 = alloca { i32, i64 }, align 8
   %40 = alloca ptr, align 8
   %41 = alloca ptr, align 8
@@ -151,13 +151,13 @@ entry:
   %45 = alloca { double, double }, align 8
   %46 = alloca { double, double }, align 8
   %47 = alloca { double, double }, align 8
-  store ptr null, ptr @transposed, align 8
+  store ptr null, ptr @__bucle.src.10.transposed, align 8
   %48 = alloca { i32, i64 }, align 8
   %49 = alloca ptr, align 8
   %50 = alloca ptr, align 8
   %51 = alloca ptr, align 8
   %52 = alloca i64, align 8
-  store ptr null, ptr @adjointed, align 8
+  store ptr null, ptr @__bucle.src.9.adjointed, align 8
   %53 = alloca { i32, i64 }, align 8
   %54 = alloca ptr, align 8
   %55 = alloca ptr, align 8
@@ -165,21 +165,21 @@ entry:
   %57 = alloca i64, align 8
   %58 = alloca { double, double }, align 8
   %59 = alloca { double, double }, align 8
-  store ptr null, ptr @product_into, align 8
-  store ptr null, ptr @transpose_into, align 8
+  store ptr null, ptr @__bucle.src.12.product_into, align 8
+  store ptr null, ptr @__bucle.src.14.transpose_into, align 8
   %60 = tail call ptr @buchar_sparsearray_new(i64 2, i64 16)
   %61 = getelementptr inbounds nuw i8, ptr %60, i64 16
   %62 = load ptr, ptr %61, align 8, !tbaa !26
   store i64 2, ptr %62, align 8, !tbaa !31
   %63 = getelementptr inbounds nuw i8, ptr %62, i64 8
   store i64 2, ptr %63, align 8, !tbaa !31
-  store ptr %60, ptr @complex_build, align 8
+  store ptr %60, ptr @__bucle.src.13.complex_build, align 8
   call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %0, i8 0, i64 16, i1 false)
   store double 1.000000e+00, ptr %1, align 8
   %.fca.1.insert14.fca.1.gep = getelementptr inbounds nuw i8, ptr %1, i64 8
   store double 1.000000e+00, ptr %.fca.1.insert14.fca.1.gep, align 8
   call void @buchar_sparsearray_add(ptr nonnull %60, ptr nonnull %0, ptr nonnull %1)
-  %64 = load ptr, ptr @complex_build, align 8
+  %64 = load ptr, ptr @__bucle.src.13.complex_build, align 8
   store i64 0, ptr %2, align 8
   %65 = getelementptr inbounds nuw i8, ptr %2, i64 8
   store i64 1, ptr %65, align 8
@@ -187,7 +187,7 @@ entry:
   %.fca.1.insert10.fca.1.gep = getelementptr inbounds nuw i8, ptr %3, i64 8
   store double 2.000000e+00, ptr %.fca.1.insert10.fca.1.gep, align 8
   call void @buchar_sparsearray_add(ptr %64, ptr nonnull %2, ptr nonnull %3)
-  %66 = load ptr, ptr @complex_build, align 8
+  %66 = load ptr, ptr @__bucle.src.13.complex_build, align 8
   store i64 1, ptr %4, align 8
   %67 = getelementptr inbounds nuw i8, ptr %4, i64 8
   store i64 1, ptr %67, align 8
@@ -195,7 +195,7 @@ entry:
   %.fca.1.insert6.fca.1.gep = getelementptr inbounds nuw i8, ptr %5, i64 8
   store double -1.000000e+00, ptr %.fca.1.insert6.fca.1.gep, align 8
   call void @buchar_sparsearray_add(ptr %66, ptr nonnull %4, ptr nonnull %5)
-  %68 = load ptr, ptr @complex_build, align 8
+  %68 = load ptr, ptr @__bucle.src.13.complex_build, align 8
   %69 = getelementptr inbounds nuw i8, ptr %68, i64 32
   %70 = load i64, ptr %69, align 8, !tbaa !32
   %71 = tail call fastcc ptr @buchar_sparsematrix_new(i64 noundef 2, i64 noundef 2, i64 noundef 16)
@@ -507,30 +507,30 @@ entry:
   br i1 %252, label %.loopexit1.i, label %.preheader.i, !llvm.loop !65
 
 buchar_sparsematrix_finalize.specialized.1.exit:  ; preds = %entry, %155
-  store ptr %71, ptr @complex_matrix, align 8
+  store ptr %71, ptr @__bucle.src.14.complex_matrix, align 8
   %253 = tail call ptr @buchar_sparsearray_new(i64 2, i64 8)
   %254 = getelementptr inbounds nuw i8, ptr %253, i64 16
   %255 = load ptr, ptr %254, align 8, !tbaa !26
   store i64 2, ptr %255, align 8, !tbaa !31
   %256 = getelementptr inbounds nuw i8, ptr %255, i64 8
   store i64 2, ptr %256, align 8, !tbaa !31
-  store ptr %253, ptr @integer_build, align 8
+  store ptr %253, ptr @__bucle.src.13.integer_build, align 8
   call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %6, i8 0, i64 16, i1 false)
   store i64 3, ptr %7, align 8
   call void @buchar_sparsearray_add(ptr nonnull %253, ptr nonnull %6, ptr nonnull %7)
-  %257 = load ptr, ptr @integer_build, align 8
+  %257 = load ptr, ptr @__bucle.src.13.integer_build, align 8
   store i64 0, ptr %8, align 8
   %258 = getelementptr inbounds nuw i8, ptr %8, i64 8
   store i64 1, ptr %258, align 8
   store i64 4, ptr %9, align 8
   call void @buchar_sparsearray_add(ptr %257, ptr nonnull %8, ptr nonnull %9)
-  %259 = load ptr, ptr @integer_build, align 8
+  %259 = load ptr, ptr @__bucle.src.13.integer_build, align 8
   store i64 1, ptr %10, align 8
   %260 = getelementptr inbounds nuw i8, ptr %10, i64 8
   store i64 0, ptr %260, align 8
   store i64 5, ptr %11, align 8
   call void @buchar_sparsearray_add(ptr %259, ptr nonnull %10, ptr nonnull %11)
-  %261 = load ptr, ptr @integer_build, align 8
+  %261 = load ptr, ptr @__bucle.src.13.integer_build, align 8
   %262 = getelementptr inbounds nuw i8, ptr %261, i64 32
   %263 = load i64, ptr %262, align 8, !tbaa !32
   %264 = tail call fastcc ptr @buchar_sparsematrix_new(i64 noundef 2, i64 noundef 2, i64 noundef 8)
@@ -811,7 +811,7 @@ buchar_sparsematrix_finalize.specialized.1.exit:  ; preds = %entry, %155
   br i1 %423, label %.loopexit1.i229, label %.preheader.i230, !llvm.loop !91
 
 buchar_sparsematrix_finalize.specialized.2.exit:  ; preds = %buchar_sparsematrix_finalize.specialized.1.exit, %343
-  store ptr %264, ptr @integer_matrix, align 8
+  store ptr %264, ptr @__bucle.src.14.integer_matrix, align 8
   %424 = tail call ptr @buchar_dynarray_new(i64 1, i64 8)
   %425 = getelementptr inbounds nuw i8, ptr %424, i64 8
   %426 = load ptr, ptr %425, align 8, !tbaa !92
@@ -824,7 +824,7 @@ buchar_sparsematrix_finalize.specialized.2.exit:  ; preds = %buchar_sparsematrix
   %430 = load i64, ptr %428, align 8, !tbaa !95
   %431 = getelementptr inbounds i8, ptr %429, i64 %430
   store i64 3, ptr %431, align 4
-  store ptr %424, ptr @integer_vector, align 8
+  store ptr %424, ptr @__bucle.src.14.integer_vector, align 8
   %432 = tail call ptr @buchar_dynarray_new(i64 1, i64 16)
   %433 = getelementptr inbounds nuw i8, ptr %432, i64 8
   %434 = load ptr, ptr %433, align 8, !tbaa !92
@@ -841,9 +841,9 @@ buchar_sparsematrix_finalize.specialized.2.exit:  ; preds = %buchar_sparsematrix
   store double 2.000000e+00, ptr %439, align 8
   %.repack119 = getelementptr inbounds nuw i8, ptr %439, i64 8
   store double 0.000000e+00, ptr %.repack119, align 8
-  store ptr %432, ptr @complex_vector, align 8
-  %440 = load ptr, ptr @complex_matrix, align 8
-  %441 = load ptr, ptr @integer_vector, align 8
+  store ptr %432, ptr @__bucle.src.14.complex_vector, align 8
+  %440 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
+  %441 = load ptr, ptr @__bucle.src.14.integer_vector, align 8
   %442 = getelementptr inbounds nuw i8, ptr %440, i64 32
   %443 = load i64, ptr %442, align 4
   %444 = getelementptr inbounds nuw i8, ptr %441, i64 8
@@ -920,9 +920,9 @@ linalg.extent.ok1:                                ; preds = %buchar_sparsematrix
   br i1 %491, label %.loopexit.i235, label %.preheader.i236, !llvm.loop !108
 
 buchar_linalg_spmv_c128.exit:                     ; preds = %.loopexit.i235, %linalg.extent.ok1
-  store ptr %449, ptr @complex_product, align 8
-  %492 = load ptr, ptr @integer_matrix, align 8
-  %493 = load ptr, ptr @complex_vector, align 8
+  store ptr %449, ptr @__bucle.src.15.complex_product, align 8
+  %492 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
+  %493 = load ptr, ptr @__bucle.src.14.complex_vector, align 8
   %494 = getelementptr inbounds nuw i8, ptr %492, i64 32
   %495 = load i64, ptr %494, align 4
   %496 = getelementptr inbounds nuw i8, ptr %493, i64 8
@@ -1004,8 +1004,8 @@ linalg.extent.ok3:                                ; preds = %buchar_linalg_spmv_
   br i1 %548, label %.loopexit.i237, label %.preheader.i238, !llvm.loop !108
 
 buchar_linalg_spmv_c128.exit239:                  ; preds = %.loopexit.i237, %linalg.extent.ok3
-  store ptr %501, ptr @mixed_product, align 8
-  %549 = load ptr, ptr @complex_product, align 8
+  store ptr %501, ptr @__bucle.src.13.mixed_product, align 8
+  %549 = load ptr, ptr @__bucle.src.15.complex_product, align 8
   %550 = getelementptr inbounds nuw i8, ptr %549, i64 8
   %551 = load ptr, ptr %550, align 8, !tbaa !92
   %552 = load i64, ptr %551, align 8, !tbaa !31
@@ -1025,7 +1025,7 @@ buchar_dynarray_addr1.exit:                       ; preds = %buchar_linalg_spmv_
   %557 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack122) #29
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i240 = tail call i32 @putchar(i32 10)
-  %558 = load ptr, ptr @complex_product, align 8
+  %558 = load ptr, ptr @__bucle.src.15.complex_product, align 8
   %559 = getelementptr inbounds nuw i8, ptr %558, i64 8
   %560 = load ptr, ptr %559, align 8, !tbaa !92
   %561 = load i64, ptr %560, align 8, !tbaa !31
@@ -1048,7 +1048,7 @@ buchar_dynarray_addr1.exit241:                    ; preds = %buchar_dynarray_add
   %569 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack127) #29
   %putchar.i242 = tail call i32 @putchar(i32 105)
   %putchar.i243 = tail call i32 @putchar(i32 10)
-  %570 = load ptr, ptr @mixed_product, align 8
+  %570 = load ptr, ptr @__bucle.src.13.mixed_product, align 8
   %571 = getelementptr inbounds nuw i8, ptr %570, i64 8
   %572 = load ptr, ptr %571, align 8, !tbaa !92
   %573 = load i64, ptr %572, align 8, !tbaa !31
@@ -1068,7 +1068,7 @@ buchar_dynarray_addr1.exit244:                    ; preds = %buchar_dynarray_add
   %578 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack132) #29
   %putchar.i245 = tail call i32 @putchar(i32 105)
   %putchar.i246 = tail call i32 @putchar(i32 10)
-  %579 = load ptr, ptr @mixed_product, align 8
+  %579 = load ptr, ptr @__bucle.src.13.mixed_product, align 8
   %580 = getelementptr inbounds nuw i8, ptr %579, i64 8
   %581 = load ptr, ptr %580, align 8, !tbaa !92
   %582 = load i64, ptr %581, align 8, !tbaa !31
@@ -1091,8 +1091,8 @@ buchar_dynarray_addr1.exit247:                    ; preds = %buchar_dynarray_add
   %590 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack137) #29
   %putchar.i248 = tail call i32 @putchar(i32 105)
   %putchar.i249 = tail call i32 @putchar(i32 10)
-  %591 = load ptr, ptr @complex_matrix, align 8
-  %592 = load ptr, ptr @integer_matrix, align 8
+  %591 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
+  %592 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
   %593 = getelementptr inbounds nuw i8, ptr %591, i64 24
   %594 = load i64, ptr %593, align 4
   %595 = getelementptr inbounds nuw i8, ptr %591, i64 32
@@ -1144,9 +1144,9 @@ linalg.status.ok9:                                ; preds = %linalg.extent.ok7
   %616 = load ptr, ptr %15, align 8
   %617 = load i64, ptr %16, align 8
   %618 = tail call ptr @buchar_sparsematrix_adopt(ptr %614, ptr %615, ptr %616, i64 %594, i64 %596, i64 %617, i64 16)
-  store ptr %618, ptr @added, align 8
-  %619 = load ptr, ptr @complex_matrix, align 8
-  %620 = load ptr, ptr @integer_matrix, align 8
+  store ptr %618, ptr @__bucle.src.5.added, align 8
+  %619 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
+  %620 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
   %621 = getelementptr inbounds nuw i8, ptr %619, i64 24
   %622 = load i64, ptr %621, align 4
   %623 = getelementptr inbounds nuw i8, ptr %619, i64 32
@@ -1198,9 +1198,9 @@ linalg.status.ok15:                               ; preds = %linalg.extent.ok13
   %644 = load ptr, ptr %20, align 8
   %645 = load i64, ptr %21, align 8
   %646 = tail call ptr @buchar_sparsematrix_adopt(ptr %642, ptr %643, ptr %644, i64 %622, i64 %624, i64 %645, i64 16)
-  store ptr %646, ptr @subtracted, align 8
-  %647 = load ptr, ptr @complex_matrix, align 8
-  %648 = load ptr, ptr @integer_matrix, align 8
+  store ptr %646, ptr @__bucle.src.10.subtracted, align 8
+  %647 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
+  %648 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
   %649 = getelementptr inbounds nuw i8, ptr %647, i64 24
   %650 = load i64, ptr %649, align 4
   %651 = getelementptr inbounds nuw i8, ptr %648, i64 32
@@ -1244,8 +1244,8 @@ linalg.status.ok19:                               ; preds = %linalg.extent.ok17
   %672 = load ptr, ptr %25, align 8
   %673 = load i64, ptr %26, align 8
   %674 = tail call ptr @buchar_sparsematrix_adopt(ptr %670, ptr %671, ptr %672, i64 %650, i64 %652, i64 %673, i64 16)
-  store ptr %674, ptr @multiplied, align 8
-  %675 = load ptr, ptr @added, align 8
+  store ptr %674, ptr @__bucle.src.10.multiplied, align 8
+  %675 = load ptr, ptr @__bucle.src.5.added, align 8
   %676 = getelementptr inbounds nuw i8, ptr %675, i64 48
   %677 = load i64, ptr %676, align 8, !tbaa !118
   %678 = getelementptr inbounds nuw i8, ptr %675, i64 24
@@ -1315,7 +1315,7 @@ buchar_sparsematrix_get.exit:                     ; preds = %710, %.loopexit.i25
   %716 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load89) #29
   %putchar.i251 = tail call i32 @putchar(i32 105)
   %putchar.i252 = tail call i32 @putchar(i32 10)
-  %717 = load ptr, ptr @added, align 8
+  %717 = load ptr, ptr @__bucle.src.5.added, align 8
   %718 = getelementptr inbounds nuw i8, ptr %717, i64 48
   %719 = load i64, ptr %718, align 8, !tbaa !118
   %720 = getelementptr inbounds nuw i8, ptr %717, i64 24
@@ -1386,7 +1386,7 @@ buchar_sparsematrix_get.exit254:                  ; preds = %753, %.loopexit.i25
   %759 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load83) #29
   %putchar.i255 = tail call i32 @putchar(i32 105)
   %putchar.i256 = tail call i32 @putchar(i32 10)
-  %760 = load ptr, ptr @subtracted, align 8
+  %760 = load ptr, ptr @__bucle.src.10.subtracted, align 8
   %761 = getelementptr inbounds nuw i8, ptr %760, i64 48
   %762 = load i64, ptr %761, align 8, !tbaa !118
   %763 = getelementptr inbounds nuw i8, ptr %760, i64 24
@@ -1456,7 +1456,7 @@ buchar_sparsematrix_get.exit258:                  ; preds = %795, %.loopexit.i25
   %801 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load77) #29
   %putchar.i259 = tail call i32 @putchar(i32 105)
   %putchar.i260 = tail call i32 @putchar(i32 10)
-  %802 = load ptr, ptr @subtracted, align 8
+  %802 = load ptr, ptr @__bucle.src.10.subtracted, align 8
   %803 = getelementptr inbounds nuw i8, ptr %802, i64 48
   %804 = load i64, ptr %803, align 8, !tbaa !118
   %805 = getelementptr inbounds nuw i8, ptr %802, i64 24
@@ -1527,7 +1527,7 @@ buchar_sparsematrix_get.exit262:                  ; preds = %838, %.loopexit.i26
   %844 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load71) #29
   %putchar.i263 = tail call i32 @putchar(i32 105)
   %putchar.i264 = tail call i32 @putchar(i32 10)
-  %845 = load ptr, ptr @multiplied, align 8
+  %845 = load ptr, ptr @__bucle.src.10.multiplied, align 8
   %846 = getelementptr inbounds nuw i8, ptr %845, i64 48
   %847 = load i64, ptr %846, align 8, !tbaa !118
   %848 = getelementptr inbounds nuw i8, ptr %845, i64 24
@@ -1597,7 +1597,7 @@ buchar_sparsematrix_get.exit266:                  ; preds = %880, %.loopexit.i26
   %886 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load65) #29
   %putchar.i267 = tail call i32 @putchar(i32 105)
   %putchar.i268 = tail call i32 @putchar(i32 10)
-  %887 = load ptr, ptr @multiplied, align 8
+  %887 = load ptr, ptr @__bucle.src.10.multiplied, align 8
   %888 = getelementptr inbounds nuw i8, ptr %887, i64 48
   %889 = load i64, ptr %888, align 8, !tbaa !118
   %890 = getelementptr inbounds nuw i8, ptr %887, i64 24
@@ -1667,7 +1667,7 @@ buchar_sparsematrix_get.exit270:                  ; preds = %922, %.loopexit.i26
   %928 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load59) #29
   %putchar.i271 = tail call i32 @putchar(i32 105)
   %putchar.i272 = tail call i32 @putchar(i32 10)
-  %929 = load ptr, ptr @multiplied, align 8
+  %929 = load ptr, ptr @__bucle.src.10.multiplied, align 8
   %930 = getelementptr inbounds nuw i8, ptr %929, i64 48
   %931 = load i64, ptr %930, align 8, !tbaa !118
   %932 = getelementptr inbounds nuw i8, ptr %929, i64 24
@@ -1738,7 +1738,7 @@ buchar_sparsematrix_get.exit274:                  ; preds = %965, %.loopexit.i27
   %971 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load53) #29
   %putchar.i275 = tail call i32 @putchar(i32 105)
   %putchar.i276 = tail call i32 @putchar(i32 10)
-  %972 = load ptr, ptr @integer_matrix, align 8
+  %972 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
   %973 = getelementptr inbounds nuw i8, ptr %972, i64 24
   %974 = load i64, ptr %973, align 4
   %975 = getelementptr inbounds nuw i8, ptr %972, i64 32
@@ -1769,8 +1769,8 @@ linalg.status.ok21:                               ; preds = %buchar_sparsematrix
   %988 = load ptr, ptr %37, align 8
   %989 = load i64, ptr %38, align 8
   %990 = tail call ptr @buchar_sparsematrix_adopt(ptr %986, ptr %987, ptr %988, i64 %974, i64 %976, i64 %989, i64 16)
-  store ptr %990, ptr @scaled, align 8
-  %991 = load ptr, ptr @complex_matrix, align 8
+  store ptr %990, ptr @__bucle.src.6.scaled, align 8
+  %991 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
   %992 = getelementptr inbounds nuw i8, ptr %991, i64 24
   %993 = load i64, ptr %992, align 4
   %994 = getelementptr inbounds nuw i8, ptr %991, i64 32
@@ -1801,8 +1801,8 @@ linalg.status.ok23:                               ; preds = %linalg.status.ok21
   %1007 = load ptr, ptr %42, align 8
   %1008 = load i64, ptr %43, align 8
   %1009 = tail call ptr @buchar_sparsematrix_adopt(ptr %1005, ptr %1006, ptr %1007, i64 %993, i64 %995, i64 %1008, i64 16)
-  store ptr %1009, ptr @divided, align 8
-  %1010 = load ptr, ptr @scaled, align 8
+  store ptr %1009, ptr @__bucle.src.7.divided, align 8
+  %1010 = load ptr, ptr @__bucle.src.6.scaled, align 8
   %1011 = getelementptr inbounds nuw i8, ptr %1010, i64 48
   %1012 = load i64, ptr %1011, align 8, !tbaa !118
   %1013 = getelementptr inbounds nuw i8, ptr %1010, i64 24
@@ -1872,7 +1872,7 @@ buchar_sparsematrix_get.exit278:                  ; preds = %1045, %.loopexit.i2
   %1051 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load47) #29
   %putchar.i279 = tail call i32 @putchar(i32 105)
   %putchar.i280 = tail call i32 @putchar(i32 10)
-  %1052 = load ptr, ptr @scaled, align 8
+  %1052 = load ptr, ptr @__bucle.src.6.scaled, align 8
   %1053 = getelementptr inbounds nuw i8, ptr %1052, i64 48
   %1054 = load i64, ptr %1053, align 8, !tbaa !118
   %1055 = getelementptr inbounds nuw i8, ptr %1052, i64 24
@@ -1942,7 +1942,7 @@ buchar_sparsematrix_get.exit282:                  ; preds = %1087, %.loopexit.i2
   %1093 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load41) #29
   %putchar.i283 = tail call i32 @putchar(i32 105)
   %putchar.i284 = tail call i32 @putchar(i32 10)
-  %1094 = load ptr, ptr @divided, align 8
+  %1094 = load ptr, ptr @__bucle.src.7.divided, align 8
   %1095 = getelementptr inbounds nuw i8, ptr %1094, i64 48
   %1096 = load i64, ptr %1095, align 8, !tbaa !118
   %1097 = getelementptr inbounds nuw i8, ptr %1094, i64 24
@@ -2012,7 +2012,7 @@ buchar_sparsematrix_get.exit286:                  ; preds = %1129, %.loopexit.i2
   %1135 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load35) #29
   %putchar.i287 = tail call i32 @putchar(i32 105)
   %putchar.i288 = tail call i32 @putchar(i32 10)
-  %1136 = load ptr, ptr @divided, align 8
+  %1136 = load ptr, ptr @__bucle.src.7.divided, align 8
   %1137 = getelementptr inbounds nuw i8, ptr %1136, i64 48
   %1138 = load i64, ptr %1137, align 8, !tbaa !118
   %1139 = getelementptr inbounds nuw i8, ptr %1136, i64 24
@@ -2083,7 +2083,7 @@ buchar_sparsematrix_get.exit290:                  ; preds = %1172, %.loopexit.i2
   %1178 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load29) #29
   %putchar.i291 = tail call i32 @putchar(i32 105)
   %putchar.i292 = tail call i32 @putchar(i32 10)
-  %1179 = load ptr, ptr @complex_matrix, align 8
+  %1179 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
   %1180 = getelementptr inbounds nuw i8, ptr %1179, i64 24
   %1181 = load i64, ptr %1180, align 4
   %1182 = getelementptr inbounds nuw i8, ptr %1179, i64 32
@@ -2110,8 +2110,8 @@ linalg.status.ok25:                               ; preds = %buchar_sparsematrix
   %1194 = load ptr, ptr %51, align 8
   %1195 = load i64, ptr %52, align 8
   %1196 = tail call ptr @buchar_sparsematrix_adopt(ptr %1192, ptr %1193, ptr %1194, i64 %1183, i64 %1181, i64 %1195, i64 16)
-  store ptr %1196, ptr @transposed, align 8
-  %1197 = load ptr, ptr @complex_matrix, align 8
+  store ptr %1196, ptr @__bucle.src.10.transposed, align 8
+  %1197 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
   %1198 = getelementptr inbounds nuw i8, ptr %1197, i64 24
   %1199 = load i64, ptr %1198, align 4
   %1200 = getelementptr inbounds nuw i8, ptr %1197, i64 32
@@ -2138,8 +2138,8 @@ linalg.status.ok27:                               ; preds = %linalg.status.ok25
   %1212 = load ptr, ptr %56, align 8
   %1213 = load i64, ptr %57, align 8
   %1214 = tail call ptr @buchar_sparsematrix_adopt(ptr %1210, ptr %1211, ptr %1212, i64 %1201, i64 %1199, i64 %1213, i64 16)
-  store ptr %1214, ptr @adjointed, align 8
-  %1215 = load ptr, ptr @transposed, align 8
+  store ptr %1214, ptr @__bucle.src.9.adjointed, align 8
+  %1215 = load ptr, ptr @__bucle.src.10.transposed, align 8
   %1216 = getelementptr inbounds nuw i8, ptr %1215, i64 48
   %1217 = load i64, ptr %1216, align 8, !tbaa !118
   %1218 = getelementptr inbounds nuw i8, ptr %1215, i64 24
@@ -2210,7 +2210,7 @@ buchar_sparsematrix_get.exit294:                  ; preds = %1251, %.loopexit.i2
   %1257 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.8..8..8..fca.1.load23) #29
   %putchar.i295 = tail call i32 @putchar(i32 105)
   %putchar.i296 = tail call i32 @putchar(i32 10)
-  %1258 = load ptr, ptr @adjointed, align 8
+  %1258 = load ptr, ptr @__bucle.src.9.adjointed, align 8
   %1259 = getelementptr inbounds nuw i8, ptr %1258, i64 48
   %1260 = load i64, ptr %1259, align 8, !tbaa !118
   %1261 = getelementptr inbounds nuw i8, ptr %1258, i64 24
@@ -2293,9 +2293,9 @@ buchar_sparsematrix_get.exit298:                  ; preds = %1294, %.loopexit.i2
   %1307 = load i64, ptr %1305, align 8, !tbaa !95
   %1308 = getelementptr inbounds i8, ptr %1306, i64 %1307
   tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %1308, i8 0, i64 16, i1 false)
-  store ptr %1301, ptr @product_into, align 8
-  %1309 = load ptr, ptr @integer_matrix, align 8
-  %1310 = load ptr, ptr @complex_vector, align 8
+  store ptr %1301, ptr @__bucle.src.12.product_into, align 8
+  %1309 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
+  %1310 = load ptr, ptr @__bucle.src.14.complex_vector, align 8
   %1311 = getelementptr inbounds nuw i8, ptr %1310, i64 8
   %1312 = load ptr, ptr %1311, align 8, !tbaa !92
   %1313 = load i64, ptr %1312, align 8, !tbaa !31
@@ -2393,7 +2393,7 @@ buchar_dynarray_addr1.exit304:                    ; preds = %.loopexit.i301
   %1366 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack198) #29
   %putchar.i305 = tail call i32 @putchar(i32 105)
   %putchar.i306 = tail call i32 @putchar(i32 10)
-  %1367 = load ptr, ptr @product_into, align 8
+  %1367 = load ptr, ptr @__bucle.src.12.product_into, align 8
   %1368 = getelementptr inbounds nuw i8, ptr %1367, i64 8
   %1369 = load ptr, ptr %1368, align 8, !tbaa !92
   %1370 = load i64, ptr %1369, align 8, !tbaa !31
@@ -2428,9 +2428,9 @@ buchar_dynarray_addr1.exit307:                    ; preds = %buchar_dynarray_add
   %1385 = load i64, ptr %1383, align 8, !tbaa !95
   %1386 = getelementptr inbounds i8, ptr %1384, i64 %1385
   tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %1386, i8 0, i64 16, i1 false)
-  store ptr %1379, ptr @transpose_into, align 8
-  %1387 = load ptr, ptr @complex_matrix, align 8
-  %1388 = load ptr, ptr @integer_vector, align 8
+  store ptr %1379, ptr @__bucle.src.14.transpose_into, align 8
+  %1387 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
+  %1388 = load ptr, ptr @__bucle.src.14.integer_vector, align 8
   %1389 = getelementptr inbounds nuw i8, ptr %1388, i64 8
   %1390 = load ptr, ptr %1389, align 8, !tbaa !92
   %1391 = load i64, ptr %1390, align 8, !tbaa !31
@@ -2646,7 +2646,7 @@ buchar_dynarray_addr1.exit313:                    ; preds = %buchar_linalg_spmvt
   %1494 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack218) #29
   %putchar.i314 = tail call i32 @putchar(i32 105)
   %putchar.i315 = tail call i32 @putchar(i32 10)
-  %1495 = load ptr, ptr @transpose_into, align 8
+  %1495 = load ptr, ptr @__bucle.src.14.transpose_into, align 8
   %1496 = getelementptr inbounds nuw i8, ptr %1495, i64 8
   %1497 = load ptr, ptr %1496, align 8, !tbaa !92
   %1498 = load i64, ptr %1497, align 8, !tbaa !31
@@ -2669,7 +2669,7 @@ buchar_dynarray_addr1.exit316:                    ; preds = %buchar_dynarray_add
   %1506 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack223) #29
   %putchar.i317 = tail call i32 @putchar(i32 105)
   %putchar.i318 = tail call i32 @putchar(i32 10)
-  %1507 = load ptr, ptr @complex_build, align 8
+  %1507 = load ptr, ptr @__bucle.src.13.complex_build, align 8
   %1508 = icmp eq ptr %1507, null
   br i1 %1508, label %bucle_arc_release.exit, label %do_release.i
 
@@ -2710,7 +2710,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %buchar_dynarray_addr1.exit316, %do_release.i, %skip_dtor.i
-  %1514 = load ptr, ptr @complex_matrix, align 8
+  %1514 = load ptr, ptr @__bucle.src.14.complex_matrix, align 8
   %1515 = icmp eq ptr %1514, null
   br i1 %1515, label %bucle_arc_release.exit335, label %do_release.i319
 
@@ -2751,7 +2751,7 @@ skip_dtor.i326:                                   ; preds = %call_dtor.i334, %re
   br label %bucle_arc_release.exit335
 
 bucle_arc_release.exit335:                        ; preds = %bucle_arc_release.exit, %do_release.i319, %skip_dtor.i326
-  %1521 = load ptr, ptr @integer_build, align 8
+  %1521 = load ptr, ptr @__bucle.src.13.integer_build, align 8
   %1522 = icmp eq ptr %1521, null
   br i1 %1522, label %bucle_arc_release.exit352, label %do_release.i336
 
@@ -2792,7 +2792,7 @@ skip_dtor.i343:                                   ; preds = %call_dtor.i351, %re
   br label %bucle_arc_release.exit352
 
 bucle_arc_release.exit352:                        ; preds = %bucle_arc_release.exit335, %do_release.i336, %skip_dtor.i343
-  %1528 = load ptr, ptr @integer_matrix, align 8
+  %1528 = load ptr, ptr @__bucle.src.14.integer_matrix, align 8
   %1529 = icmp eq ptr %1528, null
   br i1 %1529, label %bucle_arc_release.exit369, label %do_release.i353
 
@@ -2833,7 +2833,7 @@ skip_dtor.i360:                                   ; preds = %call_dtor.i368, %re
   br label %bucle_arc_release.exit369
 
 bucle_arc_release.exit369:                        ; preds = %bucle_arc_release.exit352, %do_release.i353, %skip_dtor.i360
-  %1535 = load ptr, ptr @integer_vector, align 8
+  %1535 = load ptr, ptr @__bucle.src.14.integer_vector, align 8
   %1536 = icmp eq ptr %1535, null
   br i1 %1536, label %bucle_arc_release.exit386, label %do_release.i370
 
@@ -2874,7 +2874,7 @@ skip_dtor.i377:                                   ; preds = %call_dtor.i385, %re
   br label %bucle_arc_release.exit386
 
 bucle_arc_release.exit386:                        ; preds = %bucle_arc_release.exit369, %do_release.i370, %skip_dtor.i377
-  %1542 = load ptr, ptr @complex_vector, align 8
+  %1542 = load ptr, ptr @__bucle.src.14.complex_vector, align 8
   %1543 = icmp eq ptr %1542, null
   br i1 %1543, label %bucle_arc_release.exit403, label %do_release.i387
 
@@ -2915,7 +2915,7 @@ skip_dtor.i394:                                   ; preds = %call_dtor.i402, %re
   br label %bucle_arc_release.exit403
 
 bucle_arc_release.exit403:                        ; preds = %bucle_arc_release.exit386, %do_release.i387, %skip_dtor.i394
-  %1549 = load ptr, ptr @complex_product, align 8
+  %1549 = load ptr, ptr @__bucle.src.15.complex_product, align 8
   %1550 = icmp eq ptr %1549, null
   br i1 %1550, label %bucle_arc_release.exit420, label %do_release.i404
 
@@ -2956,7 +2956,7 @@ skip_dtor.i411:                                   ; preds = %call_dtor.i419, %re
   br label %bucle_arc_release.exit420
 
 bucle_arc_release.exit420:                        ; preds = %bucle_arc_release.exit403, %do_release.i404, %skip_dtor.i411
-  %1556 = load ptr, ptr @mixed_product, align 8
+  %1556 = load ptr, ptr @__bucle.src.13.mixed_product, align 8
   %1557 = icmp eq ptr %1556, null
   br i1 %1557, label %bucle_arc_release.exit437, label %do_release.i421
 
@@ -2997,7 +2997,7 @@ skip_dtor.i428:                                   ; preds = %call_dtor.i436, %re
   br label %bucle_arc_release.exit437
 
 bucle_arc_release.exit437:                        ; preds = %bucle_arc_release.exit420, %do_release.i421, %skip_dtor.i428
-  %1563 = load ptr, ptr @added, align 8
+  %1563 = load ptr, ptr @__bucle.src.5.added, align 8
   %1564 = icmp eq ptr %1563, null
   br i1 %1564, label %bucle_arc_release.exit454, label %do_release.i438
 
@@ -3038,7 +3038,7 @@ skip_dtor.i445:                                   ; preds = %call_dtor.i453, %re
   br label %bucle_arc_release.exit454
 
 bucle_arc_release.exit454:                        ; preds = %bucle_arc_release.exit437, %do_release.i438, %skip_dtor.i445
-  %1570 = load ptr, ptr @subtracted, align 8
+  %1570 = load ptr, ptr @__bucle.src.10.subtracted, align 8
   %1571 = icmp eq ptr %1570, null
   br i1 %1571, label %bucle_arc_release.exit471, label %do_release.i455
 
@@ -3079,7 +3079,7 @@ skip_dtor.i462:                                   ; preds = %call_dtor.i470, %re
   br label %bucle_arc_release.exit471
 
 bucle_arc_release.exit471:                        ; preds = %bucle_arc_release.exit454, %do_release.i455, %skip_dtor.i462
-  %1577 = load ptr, ptr @multiplied, align 8
+  %1577 = load ptr, ptr @__bucle.src.10.multiplied, align 8
   %1578 = icmp eq ptr %1577, null
   br i1 %1578, label %bucle_arc_release.exit488, label %do_release.i472
 
@@ -3120,7 +3120,7 @@ skip_dtor.i479:                                   ; preds = %call_dtor.i487, %re
   br label %bucle_arc_release.exit488
 
 bucle_arc_release.exit488:                        ; preds = %bucle_arc_release.exit471, %do_release.i472, %skip_dtor.i479
-  %1584 = load ptr, ptr @scaled, align 8
+  %1584 = load ptr, ptr @__bucle.src.6.scaled, align 8
   %1585 = icmp eq ptr %1584, null
   br i1 %1585, label %bucle_arc_release.exit505, label %do_release.i489
 
@@ -3161,7 +3161,7 @@ skip_dtor.i496:                                   ; preds = %call_dtor.i504, %re
   br label %bucle_arc_release.exit505
 
 bucle_arc_release.exit505:                        ; preds = %bucle_arc_release.exit488, %do_release.i489, %skip_dtor.i496
-  %1591 = load ptr, ptr @divided, align 8
+  %1591 = load ptr, ptr @__bucle.src.7.divided, align 8
   %1592 = icmp eq ptr %1591, null
   br i1 %1592, label %bucle_arc_release.exit522, label %do_release.i506
 
@@ -3202,7 +3202,7 @@ skip_dtor.i513:                                   ; preds = %call_dtor.i521, %re
   br label %bucle_arc_release.exit522
 
 bucle_arc_release.exit522:                        ; preds = %bucle_arc_release.exit505, %do_release.i506, %skip_dtor.i513
-  %1598 = load ptr, ptr @transposed, align 8
+  %1598 = load ptr, ptr @__bucle.src.10.transposed, align 8
   %1599 = icmp eq ptr %1598, null
   br i1 %1599, label %bucle_arc_release.exit539, label %do_release.i523
 
@@ -3243,7 +3243,7 @@ skip_dtor.i530:                                   ; preds = %call_dtor.i538, %re
   br label %bucle_arc_release.exit539
 
 bucle_arc_release.exit539:                        ; preds = %bucle_arc_release.exit522, %do_release.i523, %skip_dtor.i530
-  %1605 = load ptr, ptr @adjointed, align 8
+  %1605 = load ptr, ptr @__bucle.src.9.adjointed, align 8
   %1606 = icmp eq ptr %1605, null
   br i1 %1606, label %bucle_arc_release.exit556, label %do_release.i540
 
@@ -3284,7 +3284,7 @@ skip_dtor.i547:                                   ; preds = %call_dtor.i555, %re
   br label %bucle_arc_release.exit556
 
 bucle_arc_release.exit556:                        ; preds = %bucle_arc_release.exit539, %do_release.i540, %skip_dtor.i547
-  %1612 = load ptr, ptr @product_into, align 8
+  %1612 = load ptr, ptr @__bucle.src.12.product_into, align 8
   %1613 = icmp eq ptr %1612, null
   br i1 %1613, label %bucle_arc_release.exit573, label %do_release.i557
 
@@ -3325,7 +3325,7 @@ skip_dtor.i564:                                   ; preds = %call_dtor.i572, %re
   br label %bucle_arc_release.exit573
 
 bucle_arc_release.exit573:                        ; preds = %bucle_arc_release.exit556, %do_release.i557, %skip_dtor.i564
-  %1619 = load ptr, ptr @transpose_into, align 8
+  %1619 = load ptr, ptr @__bucle.src.14.transpose_into, align 8
   %1620 = icmp eq ptr %1619, null
   br i1 %1620, label %bucle_arc_release.exit590, label %do_release.i574
 

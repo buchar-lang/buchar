@@ -11,7 +11,7 @@ module bucle-module {
       %175 = const.i64 3
       %176 = call ptr @buchar_string_from_literal(%174, %175)
       %177 = alloca.ptr()
-      call void @names(%177, %176)
+      call void @__bucle.src.5.names(%177, %176)
       %178 = sizeof.array()
       memcpy %171, %177, %178
       %179 = const.i64 0
@@ -38,7 +38,7 @@ module bucle-module {
       %192 = sizeof.array()
       memset %190, %191, %192
       %193 = alloca.ptr()
-      call void @sizes(%193)
+      call void @__bucle.src.5.sizes(%193)
       %194 = sizeof.array()
       memcpy %190, %193, %194
       %195 = const.i64 0
@@ -84,7 +84,7 @@ module bucle-module {
       %222 = const.i64 0
       ret.i64 %222
   }
-  func names(): void {
+  func __bucle.src.5.names(): void {
     entry:
       %43 = alloca.ptr()
       %1 = arg 0
@@ -174,7 +174,7 @@ module bucle-module {
       call void @__arc_elem_witness_array_string_3(%105, %43)
       ret.void
   }
-  func sizes(): void {
+  func __bucle.src.5.sizes(): void {
     entry:
       %135 = alloca.ptr()
       %151 = alloca.ptr()

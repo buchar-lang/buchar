@@ -14,7 +14,7 @@ entry:
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(errnomem: write)
-define double @trig(double %0) local_unnamed_addr #1 {
+define double @__bucle.src.4.trig(double %0) local_unnamed_addr #1 {
 entry:
   %1 = tail call double @sin(double noundef %0) #6
   %2 = tail call double @cos(double noundef %0) #6

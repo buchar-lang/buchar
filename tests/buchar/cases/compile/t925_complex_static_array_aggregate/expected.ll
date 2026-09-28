@@ -3,7 +3,7 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@global_values = local_unnamed_addr global [2 x { double, double }] zeroinitializer
+@__bucle.src.13.global_values = local_unnamed_addr global [2 x { double, double }] zeroinitializer
 @.str.36 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @.str.1.41 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2.42 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
@@ -11,27 +11,27 @@ target triple = "x86_64-w64-windows-gnu"
 ; Function Attrs: nofree nounwind
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 1.000000e+00, ptr @global_values, align 16
-  store double 0.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 8), align 8
-  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 16), align 16
-  store double 3.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 24), align 8
-  %0 = tail call i64 @exercise_arrays()
+  store double 1.000000e+00, ptr @__bucle.src.13.global_values, align 16
+  store double 0.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 8), align 8
+  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 16), align 16
+  store double 3.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 24), align 8
+  %0 = tail call i64 @__bucle.src.15.exercise_arrays()
   %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef 0) #3
   %putchar.i = tail call i32 @putchar(i32 10)
   ret i64 0
 }
 
 ; Function Attrs: nofree nounwind
-define noundef i64 @exercise_arrays() local_unnamed_addr #0 {
+define noundef i64 @__bucle.src.15.exercise_arrays() local_unnamed_addr #0 {
 entry:
-  %.unpack = load double, ptr @global_values, align 16
-  %.unpack137 = load double, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 8), align 8
+  %.unpack = load double, ptr @__bucle.src.13.global_values, align 16
+  %.unpack137 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 8), align 8
   %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack) #3
   %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack137) #3
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i190 = tail call i32 @putchar(i32 10)
-  %.unpack138 = load double, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 16), align 16
-  %.unpack139 = load double, ptr getelementptr inbounds nuw (i8, ptr @global_values, i64 24), align 8
+  %.unpack138 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 16), align 16
+  %.unpack139 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.13.global_values, i64 24), align 8
   %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack138) #3
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack139) #3
   %putchar.i191 = tail call i32 @putchar(i32 105)

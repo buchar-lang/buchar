@@ -9,8 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@n = global [3 x ptr] zeroinitializer
-@m = global [2 x ptr] zeroinitializer
+@__bucle.src.1.n = global [3 x ptr] zeroinitializer
+@__bucle.src.1.m = global [2 x ptr] zeroinitializer
 @.str.lit.174 = private unnamed_addr constant [4 x i8] c"run\00", align 1
 @.str.lit.62 = private unnamed_addr constant [7 x i8] c"-alpha\00", align 1
 @.str.lit.76 = private unnamed_addr constant [6 x i8] c"-beta\00", align 1
@@ -40,7 +40,7 @@ $bucle_arc_count = comdat any
 define noundef i64 @main() local_unnamed_addr {
 entry:
   %0 = alloca i64, align 8
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @n, i8 0, i64 24, i1 false)
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @__bucle.src.1.n, i8 0, i64 24, i1 false)
   %1 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 3)
   %2 = getelementptr inbounds nuw i8, ptr %1, i64 16
   %3 = load ptr, ptr %2, align 8, !tbaa !24
@@ -50,9 +50,9 @@ entry:
   store i8 0, ptr %5, align 1, !tbaa !29
   store i64 3, ptr %1, align 8, !tbaa !30
   %6 = alloca [3 x ptr], align 8
-  call void @names(ptr nonnull %6, ptr nonnull %1)
-  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @n, ptr noundef nonnull align 8 dereferenceable(24) %6, i64 24, i1 false)
-  %7 = load ptr, ptr @n, align 16
+  call void @__bucle.src.5.names(ptr nonnull %6, ptr nonnull %1)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @__bucle.src.1.n, ptr noundef nonnull align 8 dereferenceable(24) %6, i64 24, i1 false)
+  %7 = load ptr, ptr @__bucle.src.1.n, align 16
   %8 = icmp eq ptr %7, null
   br i1 %8, label %bucle_arc_retain.exit.i, label %do_retain.i.i
 
@@ -64,7 +64,7 @@ do_retain.i.i:                                    ; preds = %entry
   br label %bucle_arc_retain.exit.i
 
 bucle_arc_retain.exit.i:                          ; preds = %do_retain.i.i, %entry
-  %10 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @n, i64 8), align 8
+  %10 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
   %11 = icmp eq ptr %10, null
   br i1 %11, label %bucle_arc_retain.exit4.i, label %do_retain.i1.i
 
@@ -76,7 +76,7 @@ do_retain.i1.i:                                   ; preds = %bucle_arc_retain.ex
   br label %bucle_arc_retain.exit4.i
 
 bucle_arc_retain.exit4.i:                         ; preds = %do_retain.i1.i, %bucle_arc_retain.exit.i
-  %13 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @n, i64 16), align 16
+  %13 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 16), align 16
   %14 = icmp eq ptr %13, null
   br i1 %14, label %__arc_elem_witness_array_string_3.exit, label %do_retain.i5.i
 
@@ -125,61 +125,61 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %__arc_elem_witness_array_string_3.exit, %skip_dtor.i
-  %21 = load ptr, ptr @n, align 16
+  %21 = load ptr, ptr @__bucle.src.1.n, align 16
   %22 = getelementptr inbounds nuw i8, ptr %21, i64 16
   %23 = load ptr, ptr %22, align 8, !tbaa !24
   %24 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %23) #20
   %putchar.i = tail call i32 @putchar(i32 10)
-  %25 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @n, i64 8), align 8
+  %25 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
   %26 = getelementptr inbounds nuw i8, ptr %25, i64 16
   %27 = load ptr, ptr %26, align 8, !tbaa !24
   %28 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %27) #20
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  %29 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @n, i64 16), align 16
+  %29 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 16), align 16
   %30 = getelementptr inbounds nuw i8, ptr %29, i64 16
   %31 = load ptr, ptr %30, align 8, !tbaa !24
   %32 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %31) #20
   %putchar.i2 = tail call i32 @putchar(i32 10)
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @m, i8 0, i64 16, i1 false)
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @__bucle.src.1.m, i8 0, i64 16, i1 false)
   %33 = alloca [2 x ptr], align 8
-  call void @sizes(ptr nonnull %33)
-  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @m, ptr noundef nonnull align 8 dereferenceable(16) %33, i64 16, i1 false)
-  %34 = load ptr, ptr @m, align 8
+  call void @__bucle.src.5.sizes(ptr nonnull %33)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @__bucle.src.1.m, ptr noundef nonnull align 8 dereferenceable(16) %33, i64 16, i1 false)
+  %34 = load ptr, ptr @__bucle.src.1.m, align 8
   %35 = tail call ptr @buchar_list_clone(ptr %34)
-  store ptr %35, ptr @m, align 8
-  %36 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @m, i64 8), align 8
+  store ptr %35, ptr @__bucle.src.1.m, align 8
+  %36 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.m, i64 8), align 8
   %37 = tail call ptr @buchar_list_clone(ptr %36)
-  store ptr %37, ptr getelementptr inbounds nuw (i8, ptr @m, i64 8), align 8
+  store ptr %37, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.m, i64 8), align 8
   call void @__arc_elem_witness_array_list_int_2(i64 2, ptr nonnull %33)
-  %38 = load ptr, ptr @m, align 8
+  %38 = load ptr, ptr @__bucle.src.1.m, align 8
   %39 = getelementptr inbounds nuw i8, ptr %38, i64 8
   %40 = load i64, ptr %39, align 8, !tbaa !31
   %41 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %40) #20
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %42 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @m, i64 8), align 8
+  %42 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.m, i64 8), align 8
   %43 = getelementptr inbounds nuw i8, ptr %42, i64 8
   %44 = load i64, ptr %43, align 8, !tbaa !31
   %45 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %44) #20
   %putchar.i4 = tail call i32 @putchar(i32 10)
-  %46 = load ptr, ptr @m, align 8
+  %46 = load ptr, ptr @__bucle.src.1.m, align 8
   store i64 99, ptr %0, align 8
   call void @buchar_list_append(ptr %46, ptr nonnull %0)
-  %47 = load ptr, ptr @m, align 8
+  %47 = load ptr, ptr @__bucle.src.1.m, align 8
   %48 = getelementptr inbounds nuw i8, ptr %47, i64 8
   %49 = load i64, ptr %48, align 8, !tbaa !31
   %50 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %49) #20
   %putchar.i5 = tail call i32 @putchar(i32 10)
-  %51 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @m, i64 8), align 8
+  %51 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.m, i64 8), align 8
   %52 = getelementptr inbounds nuw i8, ptr %51, i64 8
   %53 = load i64, ptr %52, align 8, !tbaa !31
   %54 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %53) #20
   %putchar.i6 = tail call i32 @putchar(i32 10)
-  tail call void @__arc_elem_witness_array_string_3(i64 2, ptr nonnull @n)
-  tail call void @__arc_elem_witness_array_list_int_2(i64 2, ptr nonnull @m)
+  tail call void @__arc_elem_witness_array_string_3(i64 2, ptr nonnull @__bucle.src.1.n)
+  tail call void @__arc_elem_witness_array_list_int_2(i64 2, ptr nonnull @__bucle.src.1.m)
   ret i64 0
 }
 
-define void @names(ptr captures(none) %0, ptr readonly captures(none) %1) local_unnamed_addr {
+define void @__bucle.src.5.names(ptr captures(none) %0, ptr readonly captures(none) %1) local_unnamed_addr {
 entry:
   %2 = alloca [3 x ptr], align 8
   %3 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 0)
@@ -717,7 +717,7 @@ __arc_elem_witness_array_string_3.exit:           ; preds = %bucle_arc_retain.ex
   ret void
 }
 
-define void @sizes(ptr captures(none) initializes((0, 16)) %0) local_unnamed_addr {
+define void @__bucle.src.5.sizes(ptr captures(none) initializes((0, 16)) %0) local_unnamed_addr {
 do_release.i:
   %1 = alloca [2 x ptr], align 8
   %2 = alloca i64, align 8

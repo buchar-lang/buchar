@@ -1013,10 +1013,18 @@ still need per-importer partitioning.
 Qualification also survives the native ABI boundary. Every exported module
 function and global receives a deterministic BUCHAR-owned link name whose
 module, role, and source-name components are length-prefixed; lifecycle entry
-points use the same mapping under a distinct role. Dots separate components and
-cannot occur in BUCHAR identifiers, so a program declaration cannot accidentally
-reproduce a module export's native spelling. Source names remain unchanged in
-lookup and diagnostics. Keeping raw export names was rejected because two valid
+points use the same mapping under a distinct role. The length prefixes are what
+make the spelling injective, so a program declaration cannot accidentally
+reproduce a module export's native spelling whatever the module string contains
+(BUCHAR/7-4, F2). Source names remain unchanged in lookup and diagnostics.
+
+The question this reasoning did not ask is what a program declaration collides
+with when it is *not* an export. Until BUCHAR/1-42 an unexported top-level
+`let`/`var`/`def` — every declaration in a program file, and a `_`-prefixed one
+in a unit — kept its bare source spelling, and the module it landed in also held
+the whole runtime. Those names now take core's language-neutral
+`impl_source_link_name`; DG-1-42-A and DG-1-42-B in `docs/visions.md` own the
+reasoning, because the defect and the repair were core's rather than BUCHAR's. Keeping raw export names was rejected because two valid
 qualified imports could then resolve unambiguously in semantics yet collide in
 the linker or JIT. Program-time object rewriting was rejected as cross-component
 infrastructure for a namespace fact already known during language lowering.

@@ -3,7 +3,7 @@ module bucle-module {
     entry:
       %13 = op.ptr()
       %14 = alloca.ptr()
-      call void @pick(%14)
+      call void @__bucle.src.4.pick(%14)
       %15 = sizeof.array()
       memcpy %13, %14, %15
       %16 = const.i64 0
@@ -24,7 +24,7 @@ module bucle-module {
       %25 = const.i64 0
       ret.i64 %25
   }
-  func pick(): void {
+  func __bucle.src.4.pick(): void {
     entry:
       %2 = alloca.ptr()
       %1 = arg 0

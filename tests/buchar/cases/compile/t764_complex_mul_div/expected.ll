@@ -3,26 +3,26 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@z = local_unnamed_addr global { double, double } zeroinitializer
-@w = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.w = local_unnamed_addr global { double, double } zeroinitializer
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
 ; Function Attrs: nofree nounwind
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 1.000000e+00, ptr @z, align 8
-  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @z, i64 8), align 8
-  store double 3.000000e+00, ptr @w, align 8
-  store double -4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @w, i64 8), align 8
+  store double 1.000000e+00, ptr @__bucle.src.1.z, align 8
+  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
+  store double 3.000000e+00, ptr @__bucle.src.1.w, align 8
+  store double -4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
   %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.100000e+01) #5
   %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #5
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i149 = tail call i32 @putchar(i32 10)
-  %.unpack = load double, ptr @w, align 8
-  %.unpack138 = load double, ptr getelementptr inbounds nuw (i8, ptr @w, i64 8), align 8
-  %.unpack139 = load double, ptr @z, align 8
-  %.unpack140 = load double, ptr getelementptr inbounds nuw (i8, ptr @z, i64 8), align 8
+  %.unpack = load double, ptr @__bucle.src.1.w, align 8
+  %.unpack138 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
+  %.unpack139 = load double, ptr @__bucle.src.1.z, align 8
+  %.unpack140 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
   %2 = fmul double %.unpack, %.unpack139
   %3 = fmul double %.unpack138, %.unpack140
   %4 = fsub double %2, %3
@@ -33,10 +33,10 @@ entry:
   %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %7) #5
   %putchar.i150 = tail call i32 @putchar(i32 105)
   %putchar.i151 = tail call i32 @putchar(i32 10)
-  %.unpack141 = load double, ptr @z, align 8
-  %.unpack142 = load double, ptr getelementptr inbounds nuw (i8, ptr @z, i64 8), align 8
-  %.unpack143 = load double, ptr @w, align 8
-  %.unpack144 = load double, ptr getelementptr inbounds nuw (i8, ptr @w, i64 8), align 8
+  %.unpack141 = load double, ptr @__bucle.src.1.z, align 8
+  %.unpack142 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
+  %.unpack143 = load double, ptr @__bucle.src.1.w, align 8
+  %.unpack144 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
   %10 = tail call double @llvm.fabs.f64(double %.unpack143)
   %11 = tail call double @llvm.fabs.f64(double %.unpack144)
   %12 = fcmp ult double %10, %11
@@ -80,8 +80,8 @@ buchar_complex_div.exit:                          ; preds = %13, %26
   %41 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.sroa.0.8.vec.extract) #5
   %putchar.i152 = tail call i32 @putchar(i32 105)
   %putchar.i153 = tail call i32 @putchar(i32 10)
-  %.unpack145 = load double, ptr @w, align 8
-  %.unpack146 = load double, ptr getelementptr inbounds nuw (i8, ptr @w, i64 8), align 8
+  %.unpack145 = load double, ptr @__bucle.src.1.w, align 8
+  %.unpack146 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
   %42 = tail call double @llvm.fabs.f64(double %.unpack145)
   %43 = tail call double @llvm.fabs.f64(double %.unpack146)
   %44 = fcmp ult double %42, %43
@@ -119,8 +119,8 @@ buchar_complex_div.exit154:                       ; preds = %45, %55
   %69 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %67) #5
   %putchar.i155 = tail call i32 @putchar(i32 105)
   %putchar.i156 = tail call i32 @putchar(i32 10)
-  %.unpack147 = load double, ptr @z, align 8
-  %.unpack148 = load double, ptr getelementptr inbounds nuw (i8, ptr @z, i64 8), align 8
+  %.unpack147 = load double, ptr @__bucle.src.1.z, align 8
+  %.unpack148 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
   %70 = fmul double %.unpack148, 0.000000e+00
   %71 = fadd double %.unpack147, %70
   %72 = fmul double %.unpack147, 0.000000e+00

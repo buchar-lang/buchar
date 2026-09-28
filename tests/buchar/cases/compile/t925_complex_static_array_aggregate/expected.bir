@@ -24,13 +24,13 @@ module bucle-module {
       store.f64(%16, %13)
       %17 = load.struct complex(%14)
       store.struct complex(%11, %17)
-      %309 = call i64 @exercise_arrays()
+      %309 = call i64 @__bucle.src.15.exercise_arrays()
       call void @buchar_print_i64_noeol(%309)
       call void @write_newline()
       %310 = const.i64 0
       ret.i64 %310
   }
-  func exercise_arrays(): i64 {
+  func __bucle.src.15.exercise_arrays(): i64 {
     entry:
       %36 = alloca.ptr()
       %86 = alloca.ptr()

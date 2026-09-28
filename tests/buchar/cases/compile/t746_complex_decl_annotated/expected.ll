@@ -3,24 +3,24 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@z = local_unnamed_addr global { double, double } zeroinitializer
-@n = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.n = local_unnamed_addr global { double, double } zeroinitializer
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
 ; Function Attrs: nofree nounwind
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 1.000000e+00, ptr @z, align 8
-  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @z, i64 8), align 8
-  store double 5.000000e-01, ptr @n, align 8
-  store double -2.500000e-01, ptr getelementptr inbounds nuw (i8, ptr @n, i64 8), align 8
+  store double 1.000000e+00, ptr @__bucle.src.1.z, align 8
+  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
+  store double 5.000000e-01, ptr @__bucle.src.1.n, align 8
+  store double -2.500000e-01, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
   %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.000000e+00) #3
   %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #3
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i13 = tail call i32 @putchar(i32 10)
-  %.unpack = load double, ptr @n, align 8
-  %.unpack12 = load double, ptr getelementptr inbounds nuw (i8, ptr @n, i64 8), align 8
+  %.unpack = load double, ptr @__bucle.src.1.n, align 8
+  %.unpack12 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
   %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %.unpack) #3
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.unpack12) #3
   %putchar.i14 = tail call i32 @putchar(i32 105)

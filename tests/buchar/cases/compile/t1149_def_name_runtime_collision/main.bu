@@ -1,0 +1,54 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1149_def_name_runtime_collision\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-42: the same collision for a `def`, and the BIR layer of it.
+#
+# A `def` used to reach BIR under its source spelling, and BIR entities are
+# found or created BY NAME. So a `def` spelled like one of core's bare-named
+# runtime stubs did not merely share a symbol - the two became ONE
+# `bir::Function`, and the user's body became the definition core's own callers
+# reached. That layer sits before the backend, so no backend-side renaming
+# could have separated them.
+#
+# `write_newline` is the demonstration, because `print` of anything followed by
+# a newline calls it. `def write_newline() -> int: return 7;` used to make this
+# program print `71` on one line: the newline writer had become a function that
+# returns 7 and writes nothing.
+#
+# Note what is NOT here. `def sin` and `def floor` are refused already, by the
+# reserved-builtin rule (`t127`, `t128`), because they name BUCHAR builtins.
+# Nothing below names a builtin - these are C runtime symbols, which BUCHAR has
+# no opinion about and a program may legitimately want as identifiers.
+
+def write_newline() -> int:
+    return 7;
+::
+
+def printf(n: int) -> int:
+    return n + 1;
+::
+
+def malloc(n: int) -> int:
+    return n * 2;
+::
+
+# `main` is the entry point core creates. A `def main` used to be found as that
+# function and then fail BIR verification on its arity:
+#   call to 'main' passes 1 argument(s), but that function declares 0
+def main(n: int) -> int:
+    return n - 1;
+::
+
+print(write_newline());           # 7
+print(printf(1));                 # 2
+print(malloc(3));                 # 6
+print(main(11));                  # 10
+
+# The newline still has to work - it is the observation that fails when the
+# collision is present, because each `print` above ends with one.
+print("done");                    # done

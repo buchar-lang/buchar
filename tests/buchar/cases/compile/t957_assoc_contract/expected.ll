@@ -9,13 +9,13 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@values = local_unnamed_addr global ptr null
-@grown = local_unnamed_addr global ptr null
-@key_sum = local_unnamed_addr global i64 0
-@value_sum = local_unnamed_addr global i64 0
-@clone = local_unnamed_addr global ptr null
-@literal = local_unnamed_addr global ptr null
-@explicit = local_unnamed_addr global ptr null
+@__bucle.src.6.values = local_unnamed_addr global ptr null
+@__bucle.src.5.grown = local_unnamed_addr global ptr null
+@__bucle.src.7.key_sum = local_unnamed_addr global i64 0
+@__bucle.src.9.value_sum = local_unnamed_addr global i64 0
+@__bucle.src.5.clone = local_unnamed_addr global ptr null
+@__bucle.src.7.literal = local_unnamed_addr global ptr null
+@__bucle.src.8.explicit = local_unnamed_addr global ptr null
 @.str.lit.29 = private unnamed_addr constant [4 x i8] c"one\00", align 1
 @.str.lit.43 = private unnamed_addr constant [4 x i8] c"uno\00", align 1
 @.str.lit.54 = private unnamed_addr constant [4 x i8] c"two\00", align 1
@@ -57,7 +57,7 @@ $bucle_arc_count = comdat any
 
 define noundef i64 @main() local_unnamed_addr {
 entry:
-  store ptr null, ptr @values, align 8
+  store ptr null, ptr @__bucle.src.6.values, align 8
   %0 = alloca i64, align 8
   %1 = alloca ptr, align 8
   %2 = alloca i64, align 8
@@ -71,7 +71,7 @@ entry:
   %10 = alloca i64, align 8
   %11 = alloca i64, align 8
   %12 = alloca i64, align 8
-  store ptr null, ptr @grown, align 8
+  store ptr null, ptr @__bucle.src.5.grown, align 8
   %13 = alloca i64, align 8
   %14 = alloca i64, align 8
   %15 = alloca i64, align 8
@@ -96,17 +96,17 @@ entry:
   %34 = alloca i64, align 8
   %35 = alloca i64, align 8
   %36 = alloca i64, align 8
-  store ptr null, ptr @clone, align 8
+  store ptr null, ptr @__bucle.src.5.clone, align 8
   %37 = alloca i64, align 8
   %38 = alloca i64, align 8
   %39 = alloca i64, align 8
   %40 = alloca i64, align 8
-  store ptr null, ptr @literal, align 8
+  store ptr null, ptr @__bucle.src.7.literal, align 8
   %41 = alloca ptr, align 8
   %42 = alloca i64, align 8
   %43 = alloca ptr, align 8
   %44 = alloca i64, align 8
-  store ptr null, ptr @explicit, align 8
+  store ptr null, ptr @__bucle.src.8.explicit, align 8
   %45 = alloca ptr, align 8
   %46 = alloca i64, align 8
   %47 = alloca ptr, align 8
@@ -116,13 +116,13 @@ entry:
   %51 = alloca ptr, align 8
   %52 = alloca ptr, align 8
   %53 = tail call ptr @buchar_assoc_new(i64 8, i64 8, ptr null, ptr nonnull @buchar_elem_witness_string, ptr nonnull @__set_key_witness_int)
-  store ptr %53, ptr @values, align 8
+  store ptr %53, ptr @__bucle.src.6.values, align 8
   %54 = getelementptr inbounds nuw i8, ptr %53, i64 32
   %55 = load i64, ptr %54, align 8, !tbaa !22
   %56 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %55) #25
   %putchar.i = tail call i32 @putchar(i32 10)
   %57 = tail call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.29, i64 3)
-  %58 = load ptr, ptr @values, align 8
+  %58 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 1, ptr %0, align 8
   store ptr %57, ptr %1, align 8
   call void @buchar_assoc_insert(ptr %58, ptr nonnull %0, ptr nonnull %1)
@@ -162,7 +162,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %entry, %skip_dtor.i
-  %64 = load ptr, ptr @values, align 8
+  %64 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 1, ptr %2, align 8
   %65 = getelementptr inbounds nuw i8, ptr %64, i64 88
   %66 = load ptr, ptr %65, align 8, !tbaa !28
@@ -232,7 +232,7 @@ buchar_assoc_value_addr.exit:                     ; preds = %97
   %108 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.123, ptr noundef %107) #25
   %putchar.i20 = call i32 @putchar(i32 10)
   %109 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.43, i64 3)
-  %110 = load ptr, ptr @values, align 8
+  %110 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 1, ptr %3, align 8
   store ptr %109, ptr %4, align 8
   %111 = call i64 @buchar_assoc_put(ptr %110, ptr nonnull %3, ptr nonnull %4)
@@ -277,7 +277,7 @@ skip_dtor.i28:                                    ; preds = %call_dtor.i36, %rea
 
 bucle_arc_release.exit37:                         ; preds = %buchar_assoc_value_addr.exit, %skip_dtor.i28
   %119 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.54, i64 3)
-  %120 = load ptr, ptr @values, align 8
+  %120 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 2, ptr %5, align 8
   store ptr %119, ptr %6, align 8
   %121 = call i64 @buchar_assoc_put(ptr %120, ptr nonnull %5, ptr nonnull %6)
@@ -322,7 +322,7 @@ skip_dtor.i45:                                    ; preds = %call_dtor.i53, %rea
 
 bucle_arc_release.exit54:                         ; preds = %bucle_arc_release.exit37, %skip_dtor.i45
   %129 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.63, i64 3)
-  %130 = load ptr, ptr @values, align 8
+  %130 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 2, ptr %7, align 8
   %131 = getelementptr inbounds nuw i8, ptr %130, i64 88
   %132 = load ptr, ptr %131, align 8, !tbaa !28
@@ -467,10 +467,10 @@ skip_dtor.i82:                                    ; preds = %call_dtor.i90, %rea
   br label %bucle_arc_release.exit91
 
 bucle_arc_release.exit91:                         ; preds = %bucle_arc_release.exit74, %skip_dtor.i82
-  %184 = load ptr, ptr @values, align 8
+  %184 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 99, ptr %8, align 8
   call void @buchar_assoc_remove(ptr %184, ptr nonnull %8)
-  %185 = load ptr, ptr @values, align 8
+  %185 = load ptr, ptr @__bucle.src.6.values, align 8
   %186 = getelementptr inbounds nuw i8, ptr %185, i64 32
   %187 = load i64, ptr %186, align 8, !tbaa !22
   store i64 1, ptr %9, align 8
@@ -537,7 +537,7 @@ buchar_assoc_value_addr.exit93:                   ; preds = %220
   %226 = mul i64 %225, %201
   %227 = getelementptr inbounds i8, ptr %223, i64 %226
   %228 = load ptr, ptr %227, align 8
-  %229 = load ptr, ptr @values, align 8
+  %229 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 2, ptr %10, align 8
   %230 = getelementptr inbounds nuw i8, ptr %229, i64 88
   %231 = load ptr, ptr %230, align 8, !tbaa !28
@@ -602,7 +602,7 @@ buchar_assoc_value_addr.exit95:                   ; preds = %262
   %268 = mul i64 %267, %243
   %269 = getelementptr inbounds i8, ptr %265, i64 %268
   %270 = load ptr, ptr %269, align 8
-  %271 = load ptr, ptr @values, align 8
+  %271 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 1, ptr %11, align 8
   %272 = getelementptr inbounds nuw i8, ptr %271, i64 88
   %273 = load ptr, ptr %272, align 8, !tbaa !28
@@ -661,7 +661,7 @@ buchar_assoc_value_addr.exit95:                   ; preds = %262
 
 buchar_assoc_contains.exit:                       ; preds = %.thread, %304, %buchar_assoc_value_addr.exit95
   %.not337 = phi ptr [ @.str.4, %buchar_assoc_value_addr.exit95 ], [ @.str.4, %.thread ], [ @.str.3, %304 ]
-  %306 = load ptr, ptr @values, align 8
+  %306 = load ptr, ptr @__bucle.src.6.values, align 8
   store i64 9, ptr %12, align 8
   %307 = getelementptr inbounds nuw i8, ptr %306, i64 88
   %308 = load ptr, ptr %307, align 8, !tbaa !28
@@ -734,57 +734,57 @@ buchar_assoc_contains.exit96:                     ; preds = %buchar_assoc_contai
   %351 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.123, ptr noundef nonnull %cond.fr) #25
   %putchar.i101 = call i32 @putchar(i32 10)
   %352 = call ptr @buchar_assoc_new(i64 8, i64 8, ptr null, ptr null, ptr nonnull @__set_key_witness_int)
-  store ptr %352, ptr @grown, align 8
+  store ptr %352, ptr @__bucle.src.5.grown, align 8
   store i64 1, ptr %13, align 8
   store i64 10, ptr %14, align 8
   call void @buchar_assoc_insert(ptr nonnull %352, ptr nonnull %13, ptr nonnull %14)
-  %353 = load ptr, ptr @grown, align 8
+  %353 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 2, ptr %15, align 8
   store i64 20, ptr %16, align 8
   call void @buchar_assoc_insert(ptr %353, ptr nonnull %15, ptr nonnull %16)
-  %354 = load ptr, ptr @grown, align 8
+  %354 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 3, ptr %17, align 8
   store i64 30, ptr %18, align 8
   call void @buchar_assoc_insert(ptr %354, ptr nonnull %17, ptr nonnull %18)
-  %355 = load ptr, ptr @grown, align 8
+  %355 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 4, ptr %19, align 8
   store i64 40, ptr %20, align 8
   call void @buchar_assoc_insert(ptr %355, ptr nonnull %19, ptr nonnull %20)
-  %356 = load ptr, ptr @grown, align 8
+  %356 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 5, ptr %21, align 8
   store i64 50, ptr %22, align 8
   call void @buchar_assoc_insert(ptr %356, ptr nonnull %21, ptr nonnull %22)
-  %357 = load ptr, ptr @grown, align 8
+  %357 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 6, ptr %23, align 8
   store i64 60, ptr %24, align 8
   call void @buchar_assoc_insert(ptr %357, ptr nonnull %23, ptr nonnull %24)
-  %358 = load ptr, ptr @grown, align 8
+  %358 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 7, ptr %25, align 8
   store i64 70, ptr %26, align 8
   call void @buchar_assoc_insert(ptr %358, ptr nonnull %25, ptr nonnull %26)
-  %359 = load ptr, ptr @grown, align 8
+  %359 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 8, ptr %27, align 8
   store i64 80, ptr %28, align 8
   call void @buchar_assoc_insert(ptr %359, ptr nonnull %27, ptr nonnull %28)
-  %360 = load ptr, ptr @grown, align 8
+  %360 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 9, ptr %29, align 8
   store i64 90, ptr %30, align 8
   call void @buchar_assoc_insert(ptr %360, ptr nonnull %29, ptr nonnull %30)
-  %361 = load ptr, ptr @grown, align 8
+  %361 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 10, ptr %31, align 8
   store i64 100, ptr %32, align 8
   call void @buchar_assoc_insert(ptr %361, ptr nonnull %31, ptr nonnull %32)
-  %362 = load ptr, ptr @grown, align 8
+  %362 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 11, ptr %33, align 8
   store i64 110, ptr %34, align 8
   call void @buchar_assoc_insert(ptr %362, ptr nonnull %33, ptr nonnull %34)
-  %363 = load ptr, ptr @grown, align 8
+  %363 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 12, ptr %35, align 8
   store i64 120, ptr %36, align 8
   call void @buchar_assoc_insert(ptr %363, ptr nonnull %35, ptr nonnull %36)
-  store i64 0, ptr @key_sum, align 8
-  store i64 0, ptr @value_sum, align 8
-  %364 = load ptr, ptr @grown, align 8
+  store i64 0, ptr @__bucle.src.7.key_sum, align 8
+  store i64 0, ptr @__bucle.src.9.value_sum, align 8
+  %364 = load ptr, ptr @__bucle.src.5.grown, align 8
   %365 = getelementptr inbounds nuw i8, ptr %364, i64 48
   %366 = load i64, ptr %365, align 8, !tbaa !29
   %367 = icmp sgt i64 %366, 0
@@ -822,10 +822,10 @@ foreach.element2:                                 ; preds = %buchar_assoc_slot_s
   %386 = getelementptr inbounds i8, ptr %383, i64 %385
   %387 = load i64, ptr %386, align 4
   %388 = add i64 %387, %373
-  store i64 %388, ptr @key_sum, align 8
+  store i64 %388, ptr @__bucle.src.7.key_sum, align 8
   %389 = load i64, ptr %382, align 4
   %390 = add i64 %389, %372
-  store i64 %390, ptr @value_sum, align 8
+  store i64 %390, ptr @__bucle.src.9.value_sum, align 8
   br label %foreach.step4
 
 foreach.step4:                                    ; preds = %foreach.probe1, %foreach.element2, %buchar_assoc_slot_state.exit
@@ -846,9 +846,9 @@ foreach.exit5:                                    ; preds = %foreach.step4, %buc
   %putchar.i103 = call i32 @putchar(i32 32)
   %400 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %394) #25
   %putchar.i104 = call i32 @putchar(i32 10)
-  %401 = load ptr, ptr @grown, align 8
+  %401 = load ptr, ptr @__bucle.src.5.grown, align 8
   %402 = call ptr @buchar_assoc_clone(ptr %401)
-  store ptr %402, ptr @clone, align 8
+  store ptr %402, ptr @__bucle.src.5.clone, align 8
   store i64 1, ptr %37, align 8
   %403 = getelementptr inbounds nuw i8, ptr %402, i64 88
   %404 = load ptr, ptr %403, align 8, !tbaa !28
@@ -913,10 +913,10 @@ buchar_assoc_value_addr.exit106:                  ; preds = %435
   %441 = mul i64 %440, %416
   %442 = getelementptr inbounds i8, ptr %438, i64 %441
   store i64 999, ptr %442, align 4
-  %443 = load ptr, ptr @clone, align 8
+  %443 = load ptr, ptr @__bucle.src.5.clone, align 8
   store i64 12, ptr %38, align 8
   call void @buchar_assoc_remove(ptr %443, ptr nonnull %38)
-  %444 = load ptr, ptr @grown, align 8
+  %444 = load ptr, ptr @__bucle.src.5.grown, align 8
   store i64 1, ptr %39, align 8
   %445 = getelementptr inbounds nuw i8, ptr %444, i64 88
   %446 = load ptr, ptr %445, align 8, !tbaa !28
@@ -981,7 +981,7 @@ buchar_assoc_value_addr.exit108:                  ; preds = %477
   %483 = mul i64 %482, %458
   %484 = getelementptr inbounds i8, ptr %480, i64 %483
   %485 = load i64, ptr %484, align 4
-  %486 = load ptr, ptr @clone, align 8
+  %486 = load ptr, ptr @__bucle.src.5.clone, align 8
   store i64 1, ptr %40, align 8
   %487 = getelementptr inbounds nuw i8, ptr %486, i64 88
   %488 = load ptr, ptr %487, align 8, !tbaa !28
@@ -1046,10 +1046,10 @@ do_release.i.i:                                   ; preds = %519
   %525 = mul i64 %524, %500
   %526 = getelementptr inbounds i8, ptr %522, i64 %525
   %527 = load i64, ptr %526, align 4
-  %528 = load ptr, ptr @grown, align 8
+  %528 = load ptr, ptr @__bucle.src.5.grown, align 8
   %529 = getelementptr inbounds nuw i8, ptr %528, i64 32
   %530 = load i64, ptr %529, align 8, !tbaa !22
-  %531 = load ptr, ptr @clone, align 8
+  %531 = load ptr, ptr @__bucle.src.5.clone, align 8
   %532 = getelementptr inbounds nuw i8, ptr %531, i64 32
   %533 = load i64, ptr %532, align 8, !tbaa !22
   %534 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %485) #25
@@ -1069,7 +1069,7 @@ do_release.i.i:                                   ; preds = %519
   store ptr %539, ptr %43, align 8
   store i64 8, ptr %44, align 8
   call void @buchar_assoc_insert(ptr nonnull %540, ptr nonnull %43, ptr nonnull %44)
-  store ptr %540, ptr @literal, align 8
+  store ptr %540, ptr @__bucle.src.7.literal, align 8
   %hdr.i5.i = getelementptr i8, ptr %539, i64 -16
   %rc.i6.i = load i64, ptr %hdr.i5.i, align 4
   %rc1.i.i = add i64 %rc.i6.i, -1
@@ -1151,7 +1151,7 @@ do_release.i.i132:                                ; preds = %skip_dtor.i.i122, %
   store ptr %552, ptr %47, align 8
   store i64 4, ptr %48, align 8
   call void @buchar_assoc_insert(ptr nonnull %553, ptr nonnull %47, ptr nonnull %48)
-  store ptr %553, ptr @explicit, align 8
+  store ptr %553, ptr @__bucle.src.8.explicit, align 8
   %hdr.i5.i133 = getelementptr i8, ptr %552, i64 -16
   %rc.i6.i134 = load i64, ptr %hdr.i5.i133, align 4
   %rc1.i.i135 = add i64 %rc.i6.i134, -1
@@ -1225,7 +1225,7 @@ skip_dtor.i.i156:                                 ; preds = %call_dtor.i.i164, %
 
 __arc_elem_witness_tuple_string_int.exit165:      ; preds = %do_release.i.i149, %skip_dtor.i.i156
   %564 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.349, i64 1)
-  %565 = load ptr, ptr @literal, align 8
+  %565 = load ptr, ptr @__bucle.src.7.literal, align 8
   store ptr %564, ptr %49, align 8
   %566 = getelementptr inbounds nuw i8, ptr %565, i64 88
   %567 = load ptr, ptr %566, align 8, !tbaa !28
@@ -1291,7 +1291,7 @@ buchar_assoc_value_addr.exit167:                  ; preds = %598
   %605 = getelementptr inbounds i8, ptr %601, i64 %604
   %606 = load i64, ptr %605, align 4
   %607 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.357, i64 1)
-  %608 = load ptr, ptr @literal, align 8
+  %608 = load ptr, ptr @__bucle.src.7.literal, align 8
   store ptr %607, ptr %50, align 8
   %609 = getelementptr inbounds nuw i8, ptr %608, i64 88
   %610 = load ptr, ptr %609, align 8, !tbaa !28
@@ -1358,7 +1358,7 @@ buchar_assoc_value_addr.exit169:                  ; preds = %641
   %649 = load i64, ptr %648, align 4
   %650 = add i64 %649, %606
   %651 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.366, i64 1)
-  %652 = load ptr, ptr @explicit, align 8
+  %652 = load ptr, ptr @__bucle.src.8.explicit, align 8
   store ptr %651, ptr %51, align 8
   %653 = getelementptr inbounds nuw i8, ptr %652, i64 88
   %654 = load ptr, ptr %653, align 8, !tbaa !28
@@ -1424,7 +1424,7 @@ buchar_assoc_value_addr.exit171:                  ; preds = %685
   %692 = getelementptr inbounds i8, ptr %688, i64 %691
   %693 = load i64, ptr %692, align 4
   %694 = call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.374, i64 1)
-  %695 = load ptr, ptr @explicit, align 8
+  %695 = load ptr, ptr @__bucle.src.8.explicit, align 8
   store ptr %694, ptr %52, align 8
   %696 = getelementptr inbounds nuw i8, ptr %695, i64 88
   %697 = load ptr, ptr %696, align 8, !tbaa !28
@@ -1638,7 +1638,7 @@ skip_dtor.i234:                                   ; preds = %call_dtor.i242, %re
   br label %bucle_arc_release.exit243
 
 bucle_arc_release.exit243:                        ; preds = %bucle_arc_release.exit226, %skip_dtor.i234
-  %760 = load ptr, ptr @literal, align 8
+  %760 = load ptr, ptr @__bucle.src.7.literal, align 8
   %761 = getelementptr inbounds nuw i8, ptr %760, i64 48
   %762 = load i64, ptr %761, align 8, !tbaa !29
   %763 = icmp sgt i64 %762, 0
@@ -1715,12 +1715,12 @@ buchar_arc_elem_release.exit5.i:                  ; preds = %do.i4.i, %buchar_ar
 buchar_assoc_clear.exit:                          ; preds = %bucle_arc_release.exit243, %771, %796
   %802 = getelementptr inbounds nuw i8, ptr %760, i64 32
   call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %802, i8 0, i64 16, i1 false)
-  %803 = load ptr, ptr @literal, align 8
+  %803 = load ptr, ptr @__bucle.src.7.literal, align 8
   %804 = getelementptr inbounds nuw i8, ptr %803, i64 32
   %805 = load i64, ptr %804, align 8, !tbaa !22
   %806 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %805) #25
   %putchar.i244 = call i32 @putchar(i32 10)
-  %807 = load ptr, ptr @values, align 8
+  %807 = load ptr, ptr @__bucle.src.6.values, align 8
   %808 = icmp eq ptr %807, null
   br i1 %808, label %bucle_arc_release.exit261, label %do_release.i245
 
@@ -1761,7 +1761,7 @@ skip_dtor.i252:                                   ; preds = %call_dtor.i260, %re
   br label %bucle_arc_release.exit261
 
 bucle_arc_release.exit261:                        ; preds = %buchar_assoc_clear.exit, %do_release.i245, %skip_dtor.i252
-  %814 = load ptr, ptr @grown, align 8
+  %814 = load ptr, ptr @__bucle.src.5.grown, align 8
   %815 = icmp eq ptr %814, null
   br i1 %815, label %bucle_arc_release.exit278, label %do_release.i262
 
@@ -1802,7 +1802,7 @@ skip_dtor.i269:                                   ; preds = %call_dtor.i277, %re
   br label %bucle_arc_release.exit278
 
 bucle_arc_release.exit278:                        ; preds = %bucle_arc_release.exit261, %do_release.i262, %skip_dtor.i269
-  %821 = load ptr, ptr @clone, align 8
+  %821 = load ptr, ptr @__bucle.src.5.clone, align 8
   %822 = icmp eq ptr %821, null
   br i1 %822, label %bucle_arc_release.exit295, label %do_release.i279
 
@@ -1843,7 +1843,7 @@ skip_dtor.i286:                                   ; preds = %call_dtor.i294, %re
   br label %bucle_arc_release.exit295
 
 bucle_arc_release.exit295:                        ; preds = %bucle_arc_release.exit278, %do_release.i279, %skip_dtor.i286
-  %828 = load ptr, ptr @literal, align 8
+  %828 = load ptr, ptr @__bucle.src.7.literal, align 8
   %829 = icmp eq ptr %828, null
   br i1 %829, label %bucle_arc_release.exit312, label %do_release.i296
 
@@ -1884,7 +1884,7 @@ skip_dtor.i303:                                   ; preds = %call_dtor.i311, %re
   br label %bucle_arc_release.exit312
 
 bucle_arc_release.exit312:                        ; preds = %bucle_arc_release.exit295, %do_release.i296, %skip_dtor.i303
-  %835 = load ptr, ptr @explicit, align 8
+  %835 = load ptr, ptr @__bucle.src.8.explicit, align 8
   %836 = icmp eq ptr %835, null
   br i1 %836, label %bucle_arc_release.exit329, label %do_release.i313
 
