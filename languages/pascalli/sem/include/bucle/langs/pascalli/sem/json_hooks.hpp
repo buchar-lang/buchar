@@ -77,6 +77,20 @@ void hook_procedure_decl_type(::bucle::sem::SemOpState& _s);
 // Same as hook_procedure_decl_type but for function declarations (adds return type).
 void hook_function_decl_type(::bucle::sem::SemOpState& _s);
 
+// BUCHAR/1-43 - the child-process surface over BUCLE/SYSTEM. Two hooks: one
+// declares `TProcStatus`, its eight values and the `TProcessResult` record at a
+// program or unit root, and one types and validates `ExecuteProcess(path,
+// arg...)` and `CaptureProcess(path, arg...)`.
+//
+// There is no handle and no member hook. DG-1-43-A settled that a finished
+// child is not a thing a program holds: by the time a caller can observe
+// anything, the process has exited and every operating-system handle is closed,
+// so the capture is consumed inside the call and what comes back is a record of
+// plain values.
+void hook_pascalli_declare_proc_names(::bucle::sem::SemOpState& _s);
+void hook_pascalli_proc_call_type(::bucle::sem::SemOpState& _s);
+void hook_pascalli_proc_call_validate(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

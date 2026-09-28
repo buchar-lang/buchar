@@ -311,7 +311,32 @@ enum class BuiltinKind {
   // It must never be marked pure. Two listens with equal arguments are two
   // different sockets, and a middle end that merged them would hand one
   // descriptor to a program holding two handles.
-  NetListen          // (port, backlog) -> a listener handle
+  NetListen,         // (port, backlog) -> a listener handle
+  // BUCHAR/1-43. The child-process surface over BUCLE/SYSTEM's frozen fragment.
+  //
+  // Named for what they do rather than for any language's spelling, as the
+  // clocks and the argument readers are: BUCHAR's `run`, PASCALLI's
+  // `ExecuteProcess` and BUBAS's `SHELL` all reach ProcessRun through their own
+  // tables, and core learns no process vocabulary (LA1). Neither the record type
+  // name nor the status type name reaches here either - `process_results` and
+  // `proc_status` are interned by each language beside `file` and `io_status`,
+  // so builtin_type_kind still knows no process name (W3).
+  //
+  // BOTH ARE VARIADIC, and that is DG-1-43-D's resolution rather than a
+  // convenience. BUCLE/SYSTEM takes a count and an array of C strings; a
+  // language collection of strings is a different shape in each of the three
+  // languages and BUBAS has no executable one at all, so walking one would put a
+  // language's collection layout into core or a C fragment into every language.
+  // A call's own operands are already language strings reachable through the
+  // shared bucle_string_arc_data adapter, so the vector is materialised at the
+  // call site from them and one implementation serves all three.
+  //
+  // NEITHER MAY EVER BE MARKED PURE. Two runs of the same program with the same
+  // arguments are two children, and a middle end that merged them would run one
+  // and report its answer twice. The lowering arms call ensure_fn rather than
+  // ensure_pure_fn, so a language's `pureFns` entry cannot reach them.
+  ProcessRun,        // (path, arg...) -> int; console inherited, exit code
+  ProcessCapture     // (path, arg...) -> a record: status, code, output, error
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

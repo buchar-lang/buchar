@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai267_a_child_that_never_ran\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# proc_status: proc_ok, proc_invalid, proc_not_found, proc_not_executable,
+#              proc_denied, proc_unavailable, proc_capture, proc_platform.
+# proc_capture is the only failure carrying a real exit code: the child
+# finished and only its text was lost.
+
+print(run("no_such_program.exe"));      # -1
+
+let r := run_process("no_such_program.exe");
+print(r.status == proc_not_found);      # true
+print(r.code);                          # -1
+print(r.output == "");                  # true

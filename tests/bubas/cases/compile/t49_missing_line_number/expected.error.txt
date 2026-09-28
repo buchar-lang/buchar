@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t49_missing_line_number\main.bas:9:1: error: Unexpected token. Expected <program>, got 'LET'. While matching rule: start.
 LET A = 1
 ^~~
-  got token: id=2046, lexeme='LET'
+  got token: id=2047, lexeme='LET'
 Failed to parse: <repo>\tests\bubas\cases\compile\t49_missing_line_number\main.bas

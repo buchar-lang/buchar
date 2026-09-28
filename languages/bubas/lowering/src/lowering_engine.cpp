@@ -120,6 +120,7 @@ public:
     if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"NumericUnaryFunctionASTNode")) { exec_NumericUnaryFunctionASTNode(node); return; }
     if (node_type_matches(node,"RandomNumberASTNode")) { exec_RandomNumberASTNode(node); return; }
+    if (node_type_matches(node,"ShellCallASTNode")) { exec_ShellCallASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
     if (node_type_matches(node,"StringArgNumericFunctionASTNode")) { exec_StringArgNumericFunctionASTNode(node); return; }
     if (node_type_matches(node,"StringUnaryFunctionASTNode")) { exec_StringUnaryFunctionASTNode(node); return; }
@@ -231,6 +232,10 @@ public:
 
   void exec_ReturnStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_sm_return(C_, node);
+  }
+
+  void exec_ShellCallASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_shell(C_, node, "ARGUMENTS");
   }
 
   void exec_StopStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

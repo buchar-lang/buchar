@@ -288,6 +288,18 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_bubas_shell";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ShellCallASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
     hook.hook = "";
     {

@@ -146,6 +146,19 @@ three are numeric values.
 A computation between two clock reads can be removed when its result is never
 used. Print or otherwise use the measured result to keep the work observable.
 
+### Running another program
+
+<!-- snippet {"source":"tests/bubas/cases/compile/ai028_running_another_program/main.bas","outcome":"compile-pass"} -->
+
+`SHELL(path$, arg$, ...)` runs the program at `path$` and answers its exit code.
+`path$` names the file; the system path is not searched. Its output goes where
+this program's output goes and cannot be captured. A program that could not be
+started answers `-1`.
+
+<!-- snippet {"source":"tests/bubas/cases/compile/ai029_shell_arguments/main.bas","outcome":"compile-pass"} -->
+
+Arguments are written one per value and reach the program exactly as written.
+
 ### Command-line arguments
 
 <!-- snippet {"source":"tests/bubas/cases/compile/ai024_command_line_arguments/main.bas","outcome":"compile-pass"} -->

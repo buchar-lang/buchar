@@ -131,11 +131,11 @@ private:
   int parse_string_arg_numeric_function_call();
   int parse_string_function_call();
   int parse_fn_call();
+  int parse_fn_argument_list();
   int parse_string_subscript_content();
   int parse_subscript_continuation();
   int parse_dim_argument_list();
   int parse_numeric_unary_function();
-  int parse_fn_argument_list();
   int parse_string_to_bound_opt();
   int parse_string_after_first_num();
   int parse_string_more_array_indices();

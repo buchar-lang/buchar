@@ -112,6 +112,11 @@ SELF = pathlib.Path(__file__).name
 BACKSLASH = chr(92)
 
 JSON_HOOKS = "languages/buchar/sem/src/json_hooks.cpp"
+# BUCHAR/1-43. The second language to state a vocabulary of its own, and the
+# reason an agreement now names its source rather than assuming BUCHAR's hooks
+# file: `proc_status` is restated in TWO languages, so one table name could not
+# identify one table any more.
+PASCALLI_JSON_HOOKS = "languages/pascalli/sem/src/json_hooks.cpp"
 PLATFORM_H = "src/compiler/backend/runtime/fragments/bucle_rt_platform.h"
 BUD_RT = "src/compiler/backend/runtime/fragments/bucle_bud_rt.c"
 TEXT_RT = "src/compiler/backend/runtime/fragments/bucle_text_rt.c"
@@ -210,6 +215,52 @@ VOCABULARIES = [
             ("net_refused", "BUCLE_NET_REFUSED"),
             ("net_unavailable", "BUCLE_NET_UNAVAILABLE"),
             ("net_platform", "BUCLE_NET_PLATFORM"),
+        ],
+    },
+    # BUCHAR/1-43. The fifth and sixth agreements, and the first vocabulary TWO
+    # languages restate: `BUCLE_PROC_*` reaches a BUCHAR program as `proc_status`
+    # and a PASCALLI one as `TProcStatus`, so it is checked once per language
+    # rather than once. Both are here for the reason the socket statuses are: a
+    # status is reported rather than requested, so a misnumbered one tells a
+    # program that a child it never started exited cleanly.
+    #
+    # `proc_capture` is the member that could not have been folded into
+    # io_status or net_status. It reports a child that RAN and whose text alone
+    # was lost, which only a capturing spawn has, and it is the one non-zero
+    # category that still carries an exit code.
+    {
+        "agreement": "proc statuses (BUCHAR)",
+        "table": "kBucharProcStatusNames",
+        "fragment": PLATFORM_H,
+        "consumer": "bucle_proc_run and bucle_proc_capture, through `run` and "
+                    "`run_process`",
+        "pairs": [
+            ("proc_ok", "BUCLE_PROC_OK"),
+            ("proc_invalid", "BUCLE_PROC_INVALID"),
+            ("proc_not_found", "BUCLE_PROC_NOT_FOUND"),
+            ("proc_not_executable", "BUCLE_PROC_NOT_EXECUTABLE"),
+            ("proc_denied", "BUCLE_PROC_DENIED"),
+            ("proc_unavailable", "BUCLE_PROC_UNAVAILABLE"),
+            ("proc_capture", "BUCLE_PROC_CAPTURE"),
+            ("proc_platform", "BUCLE_PROC_PLATFORM"),
+        ],
+    },
+    {
+        "agreement": "proc statuses (PASCALLI)",
+        "table": "kPascalliProcStatusNames",
+        "source": PASCALLI_JSON_HOOKS,
+        "fragment": PLATFORM_H,
+        "consumer": "bucle_proc_run and bucle_proc_capture, through "
+                    "`ExecuteProcess` and `CaptureProcess`",
+        "pairs": [
+            ("ProcOk", "BUCLE_PROC_OK"),
+            ("ProcInvalid", "BUCLE_PROC_INVALID"),
+            ("ProcNotFound", "BUCLE_PROC_NOT_FOUND"),
+            ("ProcNotExecutable", "BUCLE_PROC_NOT_EXECUTABLE"),
+            ("ProcDenied", "BUCLE_PROC_DENIED"),
+            ("ProcUnavailable", "BUCLE_PROC_UNAVAILABLE"),
+            ("ProcCapture", "BUCLE_PROC_CAPTURE"),
+            ("ProcPlatform", "BUCLE_PROC_PLATFORM"),
         ],
     },
 ]
@@ -507,16 +558,23 @@ def string_table(text, name):
 # ── the checks ───────────────────────────────────────────────────────────────
 
 def check_vocabularies():
-    hooks = without_comments(read(JSON_HOOKS))
+    sources = {}
     failures = []
     for entry in VOCABULARIES:
         label = entry["agreement"]
         mine = []
+        # BUCHAR/1-43: each agreement names the file its table lives in, because
+        # `proc_status` is stated by two languages and every earlier vocabulary
+        # by one. The default keeps the four that predate it unchanged.
+        source = entry.get("source", JSON_HOOKS)
+        if source not in sources:
+            sources[source] = without_comments(read(source))
+        hooks = sources[source]
         words = string_table(hooks, entry["table"])
         expected = [word for word, _ in entry["pairs"]]
         if words is None:
             mine.append(
-                f"{label}: {JSON_HOOKS} declares no table `{entry['table']}` - "
+                f"{label}: {source} declares no table `{entry['table']}` - "
                 f"the language side of this agreement was renamed or removed")
         elif words != expected:
             mine.append(

@@ -194,6 +194,12 @@ void impl_lower_bubas_msec(Context& C,
 void impl_lower_bubas_command_count(Context& C,
                                     const ::bucle::ast::BaseASTNode& node);
 
+// BUCHAR/1-43: SHELL(path$, arg$, ...), which starts another program with this
+// one's console and answers its exit code as a BUBAS number.
+void impl_lower_bubas_shell(Context& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& argumentsField);
+
 } // namespace bucle::langs::bubas::lowering::ops
 
 #endif // BUCLE_LANGS_BUBAS_LOWERING_BUBAS_LOWER_OPS_HPP

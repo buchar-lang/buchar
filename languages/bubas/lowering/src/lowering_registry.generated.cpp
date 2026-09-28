@@ -43,6 +43,7 @@ void registerBubasLoweringExtensions() {
         "lower_bubas_ticks",
         "lower_bubas_msec",
         "lower_bubas_command_count",
+        "lower_bubas_shell",
       },
       {
         "lower_sm_for",

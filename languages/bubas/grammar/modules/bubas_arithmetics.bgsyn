@@ -336,6 +336,19 @@
             PUSH RA
         }
     ,
+    // BUCHAR/1-43 - SHELL(path$, arg$, ...) starts another program with this
+    // one's console and answers its exit code. A function rather than a
+    // statement because the exit code is the whole of what a BASIC caller can
+    // do with a child, and variadic because BUCLE/SYSTEM takes an argument
+    // vector: <fn_argument_list> is the list FN already uses, so this adds a
+    // spelling rather than a shape.
+    'SHELL' cut '(' <fn_argument_list> ')' : {
+            POP RA;
+            CREATE RB ShellCallASTNode;
+            SETNODEB ARGUMENTS RA;
+            PUSH RB
+        }
+    ,
     '(' cut <expression> ')' <subscript_or_slice_opt>
     ;
 

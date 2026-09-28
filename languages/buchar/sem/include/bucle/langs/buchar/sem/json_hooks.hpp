@@ -448,6 +448,19 @@ void hook_buchar_declare_net_names(::bucle::sem::SemOpState& s);
 void hook_buchar_net_call_type(::bucle::sem::SemOpState& s);
 void hook_buchar_net_member_type(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-43 - the child-process surface over BUCLE/SYSTEM. Two hooks, beside
+// the socket ones and for their reasons: one declares `proc_status`, its eight
+// enumerators and the `process_results` record at the program root, and one
+// types and validates `run(path, arg...)` and `run_process(path, arg...)`.
+//
+// There is no member hook, and that is DG-1-43-A's whole saving. A finished
+// child is not a thing a program holds: by the time a caller can observe
+// anything the process has exited, both temporary files are deleted and every
+// operating-system handle is closed, so the capture never becomes a BUCHAR type
+// and `run_process` answers a record of plain values instead.
+void hook_buchar_declare_proc_names(::bucle::sem::SemOpState& s);
+void hook_buchar_proc_call_type(::bucle::sem::SemOpState& s);
+
 // The interned `file` and `io_status` types, created on first use in the given
 // context and found by name thereafter. Exposed because both the member hook
 // and the call hook need them, and because BUCHAR lowering asks for the

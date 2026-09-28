@@ -30,6 +30,7 @@ class BinaryOperatorASTNode;
 class NumericUnaryFunctionASTNode;
 class FunctionCallASTNode;
 class StringArgNumericFunctionASTNode;
+class ShellCallASTNode;
 class StringUnaryFunctionASTNode;
 class StringSliceASTNode;
 class ProgramBlockASTNode;
@@ -71,6 +72,7 @@ struct IBubasVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::bubas::ast::NumericUnaryFunctionASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::ShellCallASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&) = 0;

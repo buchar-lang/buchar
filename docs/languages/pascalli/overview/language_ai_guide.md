@@ -413,6 +413,50 @@ Two reads of `Now` around a computation whose result nobody uses may measure
 nothing, because the computation itself can be removed. Write the result out, or
 store it somewhere that is read, and the work stays.
 
+### Running another program
+```pascal
+code := ExecuteProcess('C:\Windows\System32\cmd.exe', '/c', 'echo hello');
+writeln(code);                        (* 0 - the child's own exit code *)
+
+r := CaptureProcess('C:\Windows\System32\cmd.exe', '/c', 'echo hello');
+writeln(r.status = ProcOk);           (* true *)
+writeln(r.code);                      (* 0 *)
+write(r.output);                      (* hello *)
+writeln(length(r.error))              (* 0 *)
+```
+
+`ExecuteProcess(path, arg...)` starts the executable at `path`, lets it share
+this program's console, waits for it, and returns its exit code.
+`CaptureProcess(path, arg...)` captures both output directions instead and
+returns a `TProcessResult` with `status`, `code`, `output` and `error`.
+
+Nothing searches for the program: `path` names the file, so the system path is
+not consulted. A program that wants a shell names one and passes the line as an
+argument. The arguments are written at the call, one per operand, and reach the
+child exactly as written — a space, a quote or a trailing backslash inside one
+neither splits it nor swallows the next.
+
+```pascal
+writeln(ExecuteProcess('no_such_program.exe'));   (* -1 *)
+
+r := CaptureProcess('no_such_program.exe');
+writeln(r.status = ProcNotFound);                 (* true *)
+writeln(r.code);                                  (* -1 *)
+writeln(length(r.output))                         (* 0 *)
+```
+
+`ExecuteProcess` returns `-1` for a child that could not be STARTED, which is
+also a code a real program can return — so a caller that must tell the two apart
+uses `CaptureProcess` and reads `status`. `TProcStatus` has eight values:
+`ProcOk`, `ProcInvalid`, `ProcNotFound`, `ProcNotExecutable`, `ProcDenied`,
+`ProcUnavailable`, `ProcCapture` and `ProcPlatform`. `ProcCapture` is the only
+failure that still carries a real exit code: the child ran and finished, and
+only its text was lost. On any failure `output` and `error` are empty strings
+rather than absent.
+
+Nothing streams: the result is complete when the call returns, so a child's whole
+output is held in memory. There is no background child and no way to stop one.
+
 ### Command-line arguments
 ```pascal
 (* started as:  program.exe alpha "two words" *)

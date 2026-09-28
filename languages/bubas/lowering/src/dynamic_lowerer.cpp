@@ -242,6 +242,12 @@ bool bubas_dispatcher(const std::string& op,
     return true;
   }
 
+  if (op == "lower_bubas_shell") {
+    bops::impl_lower_bubas_shell(C, node,
+      args.value("argumentsField", "ARGUMENTS"));
+    return true;
+  }
+
   return false;
 }
 

@@ -249,6 +249,30 @@ three are numeric values.
 A computation between two clock reads can be removed when its result is never
 used. Print or otherwise use the measured result to keep the work observable.
 
+### Running another program
+
+```basic
+10 LET C = SHELL("C:\Windows\System32\cmd.exe", "/c", "echo hello")
+20 PRINT C
+30 LET D = SHELL("no_such_program.exe")
+40 PRINT D
+```
+
+`SHELL(path$, arg$, ...)` runs the program at `path$` and answers its exit code.
+`path$` names the file; the system path is not searched. Its output goes where
+this program's output goes and cannot be captured. A program that could not be
+started answers `-1`.
+
+```basic
+10 LET P$ = "C:\Windows\System32\cmd.exe"
+20 LET C = SHELL(P$, "/c", "echo one two")
+30 PRINT C
+40 LET D = SHELL(P$, "/c", "echo", "with spaces kept whole")
+50 PRINT D
+```
+
+Arguments are written one per value and reach the program exactly as written.
+
 ### Command-line arguments
 
 ```basic

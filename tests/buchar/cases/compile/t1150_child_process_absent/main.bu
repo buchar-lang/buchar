@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1150_child_process_absent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-43 - what the child-process surface answers when there is no child.
+#
+# Every observation here is machine-independent by construction: the path names
+# a file that cannot exist, so the only thing measured is the surface's own
+# contract. A case that actually STARTS something belongs in
+# tests/runtime/check_language_process.py, which builds its own child - the same
+# split BUCHAR/1-39 made for a socket, and for the same reason: the compile
+# harness runs one program with no companion and no machine-independent
+# executable to name.
+#
+# DG-SYS-D is visible in the path itself. There is no search: `run` takes the
+# file, not a name to look for, so a relative path that does not resolve is a
+# child that could not be started rather than a %PATH% lookup.
+
+let missing: string = "no_such_program_1150.exe";
+
+# `run` answers the exit code, and -1 for a child that never ran. That is the
+# language's policy where the int surface has nowhere to put the category; the
+# record form below is where a program reads which failure it was.
+print(run(missing));                       # -1
+print(run(missing, "one", "two"));         # -1 - the arguments change nothing
+
+let r := run_process(missing);
+print(r.status == proc_ok);                # false
+print(r.status == proc_not_found);         # true
+print(r.code);                             # -1
+
+# Both streams are EMPTY STRINGS rather than absent. A failed spawn produced no
+# text, and a caller composing a diagnostic must not have to test for null
+# before reading one.
+print(r.output == "");                     # true
+print(r.error == "");                      # true
+
+# The record is an ordinary BUCHAR value: it copies, it can be bound, and its
+# strings are released with it.
+var copy: process_results = r;
+print(copy.status == proc_not_found);      # true
+print(copy.code);                          # -1
+
+# The vocabulary is closed and its members are distinct.
+print(proc_ok == proc_ok);                 # true
+print(proc_not_found == proc_denied);      # false

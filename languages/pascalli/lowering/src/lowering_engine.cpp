@@ -192,7 +192,7 @@ public:
 
   void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS",
-        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"ArcEnsure", "pascal_string_ensure"}, {"ArgumentString", "bucle_args_get"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false, false, true);
+        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"ArcEnsure", "pascal_string_ensure"}, {"ArgumentString", "bucle_args_get"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"ProcessCapture", "bucle_proc_capture"}, {"ProcessRun", "bucle_proc_run"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false, false, true);
   }
 
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {

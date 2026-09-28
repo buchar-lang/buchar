@@ -214,6 +214,7 @@ static bool buchar_collect_decls_process(
   if (nmatch(node, "ProgramASTNode")) {
       hook_buchar_declare_io_names(_s);
       hook_buchar_declare_net_names(_s);
+      hook_buchar_declare_proc_names(_s);
       hook_buchar_declare_direct_names(_s);
   }
   // rule: declare_let_value
@@ -723,6 +724,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_validate_complex_builtin(_s);
       hook_buchar_io_call_type(_s);
       hook_buchar_net_call_type(_s);
+      hook_buchar_proc_call_type(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {
