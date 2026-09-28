@@ -2351,6 +2351,18 @@ if(BUCHAR_SUPERLU_ROOT)
             "${_slu_runtime}" "${_BUCLE_SUPERLU_DIR}/libsuperlu.dll"
     COMMAND "${_BUCLE_FIXTURE_CLANG}"
             -std=c17 -O2 -Wall -Wextra -shared
+            # BUCLE/REPRO-1, by BUCHAR/INSTALL-2B's rule: anything compiled
+            # from source under this repository's control takes a prefix map.
+            # This adapter is ours rather than vendored, and it scans clean
+            # today only because its source happens to use no __FILE__ - one
+            # assert or one diagnostic carrying it would put the absolute
+            # worktree path in a shipped DLL, measured. bucle_add_runtime_
+            # fragment applies the same flag for the same reason; this compile
+            # does not go through it, so it states the flag itself. No
+            # WORKING_DIRECTORY dance is needed here: clang records a
+            # source_filename only into bitcode, and this compiles straight
+            # to a DLL.
+            -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
             -I "${CMAKE_SOURCE_DIR}/languages/buchar/providers"
             -I "${_slu_include}"
             "-DBUCHAR_DIRECT_SUPERLU_VERSION=\"${_slu_version}\""

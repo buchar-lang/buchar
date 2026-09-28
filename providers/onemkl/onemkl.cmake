@@ -85,6 +85,11 @@ add_custom_command(
   COMMAND ${CMAKE_COMMAND} -E make_directory "${_ONEMKL_DIR}"
   COMMAND "${_ONEMKL_CLANG}"
           -std=c17 -O2 -shared
+          # BUCLE/REPRO-1, by BUCHAR/INSTALL-2B's rule - see the identical
+          # flag on the SuperLU adapter in CMakeLists.txt for why a compile
+          # that does not go through bucle_add_runtime_fragment has to state
+          # it itself.
+          -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
           -I "${CMAKE_SOURCE_DIR}/languages/buchar/providers"
           -I "${BUCHAR_ONEMKL_ROOT}/include"
           "${_ONEMKL_SRC}"
