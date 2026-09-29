@@ -2590,9 +2590,89 @@ set(CPACK_INNOSETUP_SETUP_VersionInfoVersion "${PROJECT_VERSION}")
 set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{app}\\buchar.exe")
 set(CPACK_INNOSETUP_SETUP_Compression      "lzma2/max")
 set(CPACK_INNOSETUP_SETUP_SolidCompression "yes")
-# BUCHAR/INSTALL-4 adds SignTool here. It signs the generated uninstaller as
-# well as the installer, which is the DG-SIGN-1-C requirement that decided
-# DG-INSTALL-1-D in this generator's favour.
+# --- OTHER/SIGN-1 G3: the installer compiler, and signing ---
+#
+# **The installer's compiler is declared rather than inherited.** CPack
+# resolves `ISCC` through the registry, and this machine now has Inno Setup
+# 6.7.3 and 7.1.0 both registered - so without this the release compiler is
+# whichever Windows answers with, recorded nowhere. 6.x is pinned because it
+# is the line BUCHAR/INSTALL-3 validated; moving to 7.x is its own piece of
+# work with the S6 gate as its acceptance test, not a side effect of a phase
+# about signatures.
+set(BUCHAR_INNOSETUP_ISCC
+    "C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
+    CACHE FILEPATH
+    "The Inno Setup compiler the release installer is built with")
+if(EXISTS "${BUCHAR_INNOSETUP_ISCC}")
+  set(CPACK_INNOSETUP_EXECUTABLE "${BUCHAR_INNOSETUP_ISCC}")
+  message(STATUS "BUCHAR installer compiler: ${BUCHAR_INNOSETUP_ISCC}")
+else()
+  # Not fatal: a contributor's machine may have Inno Setup elsewhere or not at
+  # all, and only a release needs it. CPack's own lookup stays as the
+  # fallback, and the status line says the choice was not this build's.
+  message(STATUS
+    "BUCHAR installer compiler: ${BUCHAR_INNOSETUP_ISCC} is absent; "
+    "CPack will resolve ISCC itself")
+endif()
+
+# **Signing is opt-in and a build never requires a key.** With no thumbprint
+# the installer is built unsigned and every check still passes; that is the
+# phase constraint, not a convenience. The thumbprint is a public value, so
+# naming it in a cache variable puts no credential in the build - the private
+# key stays non-exportable in the signer's own certificate store, and nothing
+# here can reach it.
+set(BUCHAR_SIGN_THUMBPRINT "" CACHE STRING
+    "SHA-1 thumbprint of the code-signing certificate, or empty for an unsigned build")
+set(BUCHAR_SIGN_TIMESTAMP_URL "http://timestamp.digicert.com" CACHE STRING
+    "RFC 3161 timestamp authority")
+
+if(BUCHAR_SIGN_THUMBPRINT)
+  # Resolved at configure time so a missing signtool is a configure error
+  # naming the remedy, rather than an ISCC failure naming a command it could
+  # not run.
+  find_program(BUCHAR_SIGNTOOL
+    NAMES signtool
+    PATHS "$ENV{ProgramFiles\(x86\)}/Windows Kits/10/bin"
+          "$ENV{ProgramFiles}/Windows Kits/10/bin"
+    PATH_SUFFIXES 10.0.26100.0/x64 10.0.22621.0/x64 10.0.22000.0/x64
+                  10.0.20348.0/x64 10.0.19041.0/x64 x64
+    DOC "Windows SDK signtool.exe, for signing the installer")
+  if(NOT BUCHAR_SIGNTOOL)
+    message(FATAL_ERROR
+      "BUCHAR_SIGN_THUMBPRINT is set but signtool.exe was not found.\n"
+      "Install the Windows SDK component 'Windows SDK Signing Tools for "
+      "Desktop Apps', or set BUCHAR_SIGNTOOL to a signtool.exe.\n"
+      "Clear BUCHAR_SIGN_THUMBPRINT to build an unsigned installer.")
+  endif()
+
+  # Inno's own placeholders, not CMake's: $q is a quote and $f the file being
+  # signed. Both the tool path and the file are quoted because either can
+  # contain a space, and a signing command that silently signs the wrong path
+  # is worse than one that fails.
+  # The whole /S switch is ONE argument and must reach ISCC as one. CPack
+  # quotes the options it generates itself but passes these through raw, so
+  # without the embedded quotes the shell splits on the spaces and ISCC reads
+  # `sign`, `/sha1` and the rest as further script filenames - it fails with
+  # "You may not specify more than one script filename", which names neither
+  # signing nor the argument. This is the escaping problem the CPack
+  # documentation warns about, in its least legible form.
+  #
+  # Backslashes because signtool is handed this path by Inno rather than by a
+  # shell, and CMake's own separator is not what Windows tooling expects here.
+  file(TO_NATIVE_PATH "${BUCHAR_SIGNTOOL}" _BUCHAR_SIGNTOOL_NATIVE)
+  set(CPACK_INNOSETUP_EXECUTABLE_ARGUMENTS
+      "\"/Sbuchar=$q${_BUCHAR_SIGNTOOL_NATIVE}$q sign /sha1 ${BUCHAR_SIGN_THUMBPRINT} /fd sha256 /tr ${BUCHAR_SIGN_TIMESTAMP_URL} /td sha256 $q$f$q\"")
+  set(CPACK_INNOSETUP_SETUP_SignTool "buchar")
+  # DG-SIGN-1-C: the uninstaller is an executable the user runs later, on a
+  # machine where this publisher was already trusted. Inno generates it, so
+  # only Inno can sign it.
+  set(CPACK_INNOSETUP_SETUP_SignedUninstaller "yes")
+  message(STATUS
+    "BUCHAR installer signing: ${BUCHAR_SIGN_THUMBPRINT} via ${BUCHAR_SIGNTOOL}")
+else()
+  message(STATUS
+    "BUCHAR installer signing: off (BUCHAR_SIGN_THUMBPRINT is unset)")
+endif()
 
 set(CPACK_INNOSETUP_EXTRA_SCRIPTS
     "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/buchar_setup.iss")
