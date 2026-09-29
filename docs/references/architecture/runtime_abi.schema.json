@@ -35,7 +35,7 @@
     },
     "emittedNamePatterns": {
       "type": "array", "items": { "type": "string" },
-      "description": "Regular expressions for emitted symbols that share the owner's prefix but are NOT runtime: generated user code. BUBAS lowers `def fn sq(x)` to bubas_fn_sq, so an audit keyed on the prefix alone would flag every DEF FN in every BASIC program. The versioned rename removes the ambiguity by construction; until then these exclusions are explicit and reviewable."
+      "description": "Regular expressions for emitted symbols that share the owner's prefix but are NOT part of its ABI. Two kinds qualify. Generated user code: BUBAS lowers `def fn sq(x)` to bubas_fn_sq, so an audit keyed on the prefix alone would flag every DEF FN in every BASIC program. And a fragment-internal helper: a `static` function in a C fragment carries its owner's prefix, yet nothing can bind to it and it has no ABI to describe. Linkage does not separate the second kind, because genuine runtime bodies are materialized `internal` too. harvest_runtime_abi.py applies these when it WRITES the baseline and check_runtime_abi.py applies them again when it reads one; an exclusion honoured only by the reader still lets the name into the committed ABI. The versioned rename removes the first ambiguity by construction; until then these exclusions are explicit and reviewable."
     },
     "stateNotes": { "type": "array", "items": { "type": "string" } },
     "auditNotes": { "type": "array", "items": { "type": "string" } }

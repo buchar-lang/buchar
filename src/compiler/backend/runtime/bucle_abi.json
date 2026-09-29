@@ -3578,6 +3578,9 @@
       "doc": "Next free registry slot; starts at 1 because id 0 is reserved for 'unregistered'. Shared by the same mechanism as arc_registry."
     }
   ],
+  "emittedNamePatterns": [
+    "^bucle_net_failed$"
+  ],
   "stateNotes": [
     "arc_registry and arc_count are the only genuinely process-wide runtime",
     "state in BUCLE, and they are already shared correctly across modules by",
@@ -3602,6 +3605,16 @@
     "NUL-terminated string its name and this description claimed - it takes a",
     "PascalString handle and prints the payload's data. The name stays as it is",
     "(RUNTIME-0 froze names), so harvest_runtime_abi.py carries it as the one",
-    "unprefixed PASCALLI symbol until the versioned rename."
+    "unprefixed PASCALLI symbol until the versioned rename.",
+    "bucle_net_failed is excluded above, and it is NOT generated user code -",
+    "the other reason a name can carry a runtime prefix without being runtime.",
+    "It is a `static` helper inside bucle_net_rt.c that turns the platform's",
+    "last error into a category, called from thirteen sites in that one",
+    "fragment. It is file-local, so nothing can bind to it and it has no ABI to",
+    "describe; describing it would claim one. Linkage cannot express this: 83",
+    "of the 544 harvested symbols are internal in every module that defines",
+    "them, including genuine runtime such as buchar_arc_elem_retain, so an",
+    "audit filtering on `internal` would drop the ABI and keep the accidents.",
+    "BUCLE/ABI-2 found it about to enter the committed baseline."
   ]
 }

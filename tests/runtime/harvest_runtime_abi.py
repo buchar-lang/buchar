@@ -28,6 +28,23 @@ of being visible only to whoever happens to re-run the harvest. Module and
 linkage counts are deliberately left out of the baseline, because a new test
 case would otherwise churn the file without the ABI having changed.
 
+What a runtime symbol is not
+----------------------------
+A prefix is not ownership. `bubas_` is BUBAS's runtime prefix AND the prefix
+BUBAS lowers a user `DEF FN` under (`bubas_fn_<NAME>`), and a C fragment's own
+`static` helper carries its fragment's prefix while having no ABI at all. So
+the owner prefix decides only WHO a name would belong to; the descriptions'
+`emittedNamePatterns` decide whether it belongs to anyone. Both are applied
+here, in the producer, because the baseline is written here: an exclusion
+honoured only by check_runtime_abi.py still lets a test case's user function
+into the committed ABI, where the next case that adds a `DEF FN` churns a
+release artifact. BUCLE/ABI-2 found eight such names queued to enter it.
+
+Linkage cannot substitute for this. 83 of 544 harvested symbols are `internal`
+in every module that defines them, and they include genuine runtime such as
+`buchar_arc_elem_retain`, so filtering on linkage would remove the ABI and keep
+the accidents.
+
 Usage:
     python tests/runtime/harvest_runtime_abi.py [--out DIR] [--keep-ir]
     python tests/runtime/harvest_runtime_abi.py --check-baseline
@@ -59,6 +76,17 @@ SUITES = [
     ("buchar", "tests/buchar/cases/compile/*/main.bu", "main.bu"),
     ("pascalli", "tests/pascalli/cases/compile/*/main.pas", "main.pas"),
     ("bubas", "tests/bubas/cases/compile/*/main.bas", "main.bas"),
+]
+
+# The runtime ABI descriptions, owned here beside SUITES for the same reason:
+# both are facts the audit scripts share, and check_program_target.py already
+# imports SUITES rather than restating it, so an entry added here reaches every
+# audit without a second edit. check_runtime_abi.py imports this list.
+DESCRIPTIONS = [
+    ROOT / "src" / "compiler" / "backend" / "runtime" / "bucle_abi.json",
+    ROOT / "languages" / "buchar" / "runtime" / "buchar_abi.json",
+    ROOT / "languages" / "pascalli" / "runtime" / "pascalli_abi.json",
+    ROOT / "languages" / "bubas" / "runtime" / "bubas_abi.json",
 ]
 
 # Symbols belonging to a runtime owner. `write_`/`read_` are the unprefixed
@@ -110,6 +138,29 @@ def find_compiler() -> pathlib.Path:
     audit never silently reports on a compiler nobody just built.
     """
     return pathlib.Path(bucle_locator.resolve_or_exit(root=ROOT))
+
+
+def excluded_names():
+    """The compiled `emittedNamePatterns` of every description.
+
+    A name matching one of these is emitted, carries a runtime owner's prefix,
+    and is NOT part of that owner's ABI - BUBAS's `bubas_fn_<NAME>` for a user
+    `DEF FN`, or a fragment's own file-local helper. Reading them here rather
+    than only in check_runtime_abi.py is the point: the harvest is what WRITES
+    the baseline, so an exclusion honoured only by the consumer still lets a
+    test case's user function into the committed ABI. That is the defect
+    BUCLE/ABI-2 found, and it is the same class as the `read_sparse` this phase
+    was opened for - which BUCHAR/1-42 removed at its own source by giving user
+    declarations `__bucle.src.<len>.<name>`.
+    """
+    patterns = []
+    for path in DESCRIPTIONS:
+        if not path.exists():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for pattern in doc.get("emittedNamePatterns", []):
+            patterns.append(re.compile(pattern))
+    return patterns
 
 
 def owner_of(name: str):
@@ -194,12 +245,17 @@ def harvest(ir_dir: pathlib.Path):
     sigs = collections.defaultdict(collections.Counter)
     modules = collections.Counter()
     internal = collections.Counter()
+    excluded = collections.Counter()
+    exclusions = excluded_names()
     nmod = 0
     for path in ir_dir.rglob("*.ll"):
         nmod += 1
         text = path.read_text(encoding="utf-8", errors="replace")
         for kind, name, sig, is_internal in parse_module(text):
             if kind != "define" or owner_of(name) is None:
+                continue
+            if any(pattern.match(name) for pattern in exclusions):
+                excluded[name] += 1
                 continue
             sigs[name][sig] += 1
             modules[name] += 1
@@ -217,7 +273,8 @@ def harvest(ir_dir: pathlib.Path):
             "modules": modules[name],
             "internal_in": internal[name],
         })
-    return nmod, sorted(rows, key=lambda r: (r["owner"], r["name"])), conflicts
+    return (nmod, sorted(rows, key=lambda r: (r["owner"], r["name"])),
+            conflicts, excluded)
 
 
 def baseline_rows(rows):
@@ -283,7 +340,7 @@ def main() -> int:
     print(f"emitted IR for {ok} cases ({failed} did not compile - expected for "
           f"error-diagnostic cases)")
 
-    nmod, rows, conflicts = harvest(ir_dir)
+    nmod, rows, conflicts, excluded = harvest(ir_dir)
     inventory = out_dir / "inventory.json"
     # newline="\n" on both writers: the repository is .gitattributes eol=lf, and
     # write_text on Windows would translate every line ending, turning a
@@ -292,6 +349,14 @@ def main() -> int:
         {"modules": nmod, "symbols": rows}, indent=1),
         encoding="utf-8", newline="\n")
     print(f"scanned {nmod} modules; {len(rows)} runtime symbols")
+
+    # Printed rather than dropped silently: an exclusion keeps a symbol out of
+    # the committed ABI, so it has to be as visible as what it removes.
+    if excluded:
+        print(f"excluded {len(excluded)} emitted names carrying a runtime "
+              f"prefix that no owner's ABI claims (emittedNamePatterns):")
+        for name in sorted(excluded):
+            print(f"    {name} (in {excluded[name]} modules)")
 
     if conflicts:
         print(f"WARNING: {len(conflicts)} symbols carry more than one signature.")

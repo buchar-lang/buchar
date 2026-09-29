@@ -18,21 +18,6 @@
   },
   {
    "owner": "bubas",
-   "name": "bubas_fn_avg",
-   "sig": "double(double, double)"
-  },
-  {
-   "owner": "bubas",
-   "name": "bubas_fn_cube",
-   "sig": "double()"
-  },
-  {
-   "owner": "bubas",
-   "name": "bubas_fn_sq",
-   "sig": "double(double)"
-  },
-  {
-   "owner": "bubas",
    "name": "bubas_input_number",
    "sig": "double()"
   },
@@ -1293,6 +1278,91 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_net_accept",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_clear_status",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_close",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_is_open",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_listen",
+   "sig": "ptr(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_os_error",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_port",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_receive",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_receive_text",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_send",
+   "sig": "i64(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_send_text",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_set_blocking",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_shutdown",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_socket_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_status",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_net_status_text",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_print_bool",
    "sig": "void(i1)"
   },
@@ -2155,6 +2225,96 @@
    "owner": "bucle",
    "name": "bucle_math_tan",
    "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_accept",
+   "sig": "i32(i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_category_text",
+   "sig": "ptr(i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_cleanup",
+   "sig": "i32(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_close",
+   "sig": "i32(i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_init",
+   "sig": "i32(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_invalid_socket",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_listen",
+   "sig": "i32(i32, i32, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_receive",
+   "sig": "i32(i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_send",
+   "sig": "i32(i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_set_non_blocking",
+   "sig": "i32(i64, i32, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_net_shutdown_send",
+   "sig": "i32(i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_capture",
+   "sig": "i32(ptr, ptr, i64, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_capture_bytes",
+   "sig": "ptr(ptr, i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_capture_length",
+   "sig": "i64(ptr, i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_capture_release",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_category_text",
+   "sig": "ptr(i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_quote",
+   "sig": "i32(ptr, ptr, i64, ptr, i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_proc_run",
+   "sig": "i32(ptr, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
