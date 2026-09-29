@@ -2176,6 +2176,38 @@ question this build controls: did *we* put a path in. It knows the repository
 root and the build tree root, searches for both in every spelling and in both
 UTF-8 and UTF-16LE, and fails on a hit.
 
+`BUCLE/REPRO-2` kept that rule and widened what it is applied to, in three
+ways that the rule itself did not change. The scan reaches `out/package/` as
+well as a staged image, so a library built for a benchmark lane and never
+staged is no longer unscanned. A zip is opened and its members scanned, because
+a byte search over a container reports clean whatever the container holds —
+measured on the shipped `.vsix`, where a string present in its
+`extension/package.json` appears nowhere in the container's own bytes. And the same scan runs over
+every tracked file under `--tracked`, because the disclosure has a second
+route: a path typed into a document, which is how four phase logs came to carry
+one.
+
+The narrow rule survives that widening, but its *roots* had to grow, and the
+reason is worth stating because it is not obvious. A binary can only carry the
+root of the tree that built it. A document can carry a sibling worktree's root,
+or a path under the author's profile directory that no compiler ever wrote — so
+`--tracked` refuses every worktree `git worktree list` reports, the directory
+holding them, and the user profile. It refuses no more than that: fifty tracked
+files name a drive-rooted path and almost all of them mean it, from the
+`C:\Windows\System32` a child-process test spawns to the fixed account Windows
+Sandbox runs as. The wider rule fails over text for the same reason it fails
+over binaries.
+
+Those roots are read from the environment and never written into a tracked
+file, since writing one down is the disclosure the checker exists to prevent.
+The cost is that the answer is machine-specific — a checkout elsewhere refuses
+that machine's roots and cannot see a path this one left. That is acceptable
+because the scan is the author's guard at the moment of writing, which is the
+only moment at which the path can still be removed cheaply. Where a file
+genuinely cannot be edited — a phase log, which DT5 makes immutable, or agent
+safety configuration whose subject *is* a path — it is excused by name and with
+a reason, never by pattern, so that the next file to acquire one still fails.
+
 Rejected: **any absolute path, against a recorded vendor baseline**, in the
 style of `program_instruction_baseline.json`. It catches more — a hardcoded
 install prefix, say — at the cost of a baseline that churns on every toolchain
