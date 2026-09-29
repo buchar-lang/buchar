@@ -40,12 +40,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_INVENTORY = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
 
-DESCRIPTIONS = [
-    ROOT / "src" / "compiler" / "backend" / "runtime" / "bucle_abi.json",
-    ROOT / "languages" / "buchar" / "runtime" / "buchar_abi.json",
-    ROOT / "languages" / "pascalli" / "runtime" / "pascalli_abi.json",
-    ROOT / "languages" / "bubas" / "runtime" / "bubas_abi.json",
-]
+sys.path.insert(0, str(ROOT / "tests" / "runtime"))
+# The description set, shared rather than restated, the way this script's
+# sibling shares SUITES. Importing is safe: the harvest does its work under a
+# __main__ guard. Both scripts must read the same descriptions, because the
+# harvest applies their emittedNamePatterns when it writes the baseline and
+# this script applies them again to whatever inventory it is given.
+from harvest_runtime_abi import DESCRIPTIONS  # noqa: E402  (needs the path above)
 
 # Description type vocabulary -> the LLVM spelling the harvest reports.
 # LLVM uses opaque pointers, so every pointer flavour erases to `ptr`; the
