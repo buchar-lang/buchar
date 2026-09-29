@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-27 - close the landed phases the queue was still carrying
 
-**Commit:** pending (2026-09-29)
+**Commit:** `eee01c75` (2026-09-29)
 
 `docs/todo.md` is charged to every session, so a line that outlived its phase
 is a recurring tax. Eight closed phases still owned a live specification file,
