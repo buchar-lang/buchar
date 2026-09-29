@@ -1399,6 +1399,102 @@ apart is worse than one that honestly declines to answer. With both repairs
 the lane passes - fourteen checks on a Windows Sandbox 10.0.19041 with
 networking disabled.
 
+### DG-SIGN-1-A - the signing identity (interim resolution)
+
+**Interim, 2026-09-29: a self-signed development identity, and the gate stays
+open.** The maintainer's decision is to sign with a certificate this
+repository issues itself until the installer toolchain, `OTHER/IP-1` and
+`DOCS/WEB-1` are landed and working, and to buy an identity once they are.
+
+This is not a fourth option beside A1, A2 and A3 - it is a decision to **defer
+the gate and build G3 anyway**, and it reorders the stage table rather than
+answering the question. G1 (verify the terms) and G2 (obtain the identity)
+move behind G3 (the mechanical half), which is the only stage that was ever
+blocked on an identity rather than on calendar time. A1/A2/A3 remain open and
+remain the maintainer's.
+
+**Why it is worth doing in this order.** Everything G3 builds - the signing
+step, Inno's `SignTool` directive, the signed uninstaller, the verification
+gate and its negative controls - is identical whichever certificate it
+eventually uses. Building it now means the weeks of identity validation are
+spent in parallel with work rather than in front of it, and the purchased
+certificate arrives into a pipeline that has already been proved. The
+alternative was an unsigned release path that nobody exercises until the most
+expensive part of the phase has already been paid for.
+
+**What it explicitly does not buy, and the risk that carries.** No SmartScreen
+reputation and no third-party trust: reputation attaches to a *trusted*
+identity, and a self-signed one is not one. It is also not merely neutral -
+**a signature whose chain does not validate can produce a stronger warning
+than no signature at all**, because unsigned reads as "unknown publisher"
+while a broken chain reads as a failure. So a development-signed artefact is
+strictly worse to publish than an unsigned one, which is what `DG-SIGN-1-F`
+below exists to make impossible rather than merely inadvisable. The
+development certificate's own subject says
+`not for distribution` for the same reason.
+
+**DG-SIGN-1-C is amended by measurement while it is here.** That gate says
+three artefacts - `buchar.exe`, the installer, the uninstaller. It was written
+before `BUCHAR/INSTALL-2` shipped the provider adapters, and the image now
+carries `buchar_direct_superlu_v1.dll`, `buchar_direct_onemkl_v1.dll` and
+`libsuperlu.dll`. All three are this project's build output and all three are
+code a user runs, so C1's reasoning covers them unchanged: the set is **six**,
+not three.
+
+### DG-SIGN-1-F - how the check tells a development signature from a release one
+
+**Resolved (2026-09-29): two declared trust levels, `release` by default.**
+`tests/packaging/check_signatures.py` takes `--trust release|development`.
+Both levels require a signature, an RFC 3161 countersignature and the expected
+subject; only `release` additionally requires the chain to terminate in a
+publicly trusted root. The level is recorded in the manifest the check writes,
+so publication can refuse a development build rather than re-derive whether it
+should.
+
+The gate exists because `DG-SIGN-1-A`'s interim resolution creates a state the
+original specification had no word for: correctly signed, deliberately
+untrusted. `signtool verify` cannot describe it - a self-signed certificate
+fails with `0x800B0109` before it reports anything else, so every other
+property would be unreachable behind one failure.
+
+Rejected: **install the development certificate in the machine's trusted root
+store**, so that one check with no modes can demand a valid chain throughout.
+It was declined because it makes the gate green about a property that holds on
+exactly one machine: the same file fails everywhere else, and nothing in the
+check can tell the two situations apart. A gate that cannot distinguish "this
+is trustworthy" from "this machine was told to trust it" is the shape of
+defect this campaign has now refused three times.
+
+Rejected: **assert signature and timestamp only, and add chain trust when the
+purchased certificate arrives.** Cheapest, and it leaves the tightening as a
+task nobody holds - the gate would be permanently weaker and nothing would
+fail if it stayed that way.
+
+**The default is `release`, which is the half that makes it work.** A forgotten
+flag fails rather than passes, so a development build cannot become a release
+one by omission - only by someone writing `--trust development` and it being
+recorded in the manifest.
+
+**Reading the PE rather than asking Windows is a consequence, and it turned out
+to be an improvement.** Neither `signtool verify` nor
+`Get-AuthenticodeSignature` reliably distinguishes an RFC 3161 countersignature
+from the legacy PKCS#9 one, and that distinction is the whole of what
+`DG-INSTALL-1-G` asked for - a legacy countersignature stops validating when
+the signing certificate expires. The two are different ASN.1 attributes, so
+the check finds the OID in the PKCS#7 blob directly and reports which form it
+found. `signtool` is used for the trusted-chain question alone, and when it is
+absent that one check is a visible skip.
+
+**A measured correction, recorded because it was nearly shipped.** The first
+implementation looked for PKCS#9 `id-aa-timeStampToken`
+(`1.2.840.113549.1.9.16.2.14`) and reported Inno Setup's own correctly
+timestamped `ISCC.exe` as carrying no timestamp at all. Authenticode's RFC
+3161 countersignature is Microsoft's `szOID_RFC3161_counterSign`,
+`1.3.6.1.4.1.311.3.3.1`, and that is what `signtool /tr` writes. Both forms are
+now accepted, the OIDs are derived from their dotted notation rather than
+hand-encoded, and the positive control that caught it - a known-good signed
+binary - is the reason the check is trusted at all.
+
 ### DG-HELP-1-F - what a broken documentation link does
 
 Resolved (2026-09-25): **the render fails, naming the page and the missing
