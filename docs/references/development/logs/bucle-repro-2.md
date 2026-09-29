@@ -3,7 +3,7 @@
 
 # BUCLE/REPRO-2 - the scan was narrower than the claim it was being read as
 
-**Commit:** pending (2026-09-29)
+**Commit:** `0983d79f` (2026-09-29)
 
 `check_reproducible_paths.py` refused the repository root inside a binary that
 reached a staged image. Three things fell outside that and each of them was
