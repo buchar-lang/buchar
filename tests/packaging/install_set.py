@@ -613,6 +613,25 @@ _HEADER = """\
 # that.
 
 set(BUCHAR_IMAGE_COMPONENTS {components})
+
+# The .vsix file name, read from the extension's own package.json. The
+# installer's optional VS Code step names the file it hands to
+# `code --install-extension`, and taking the name from here is what stops it
+# naming a version the image does not carry.
+set(BUCHAR_VSIX_NAME "{vsix}")
+
+# The components the installer ticks for a reader who changes nothing, as a
+# comma-separated list for Inno Setup's WizardSelectComponents. It is exactly
+# the `installer_optional` set, because that flag means "the user may clear
+# it" and not "the user must find it".
+#
+# It has to be stated at all because CPack's Inno Setup generator writes a
+# `Types` membership only for REQUIRED components, and Inno pre-selects
+# nothing under its `iscustom` type but the ones flagged `fixed`. Measured:
+# before this, a Next-Next-Next install landed the compiler, the sysroot, the
+# standard library, the documentation and the notices, and no examples, no
+# editor support, no VS Code extension and no SuperLU pack.
+set(BUCHAR_INSTALLER_DEFAULT_COMPONENTS "{optional}")
 """
 
 
@@ -640,7 +659,9 @@ def _guard(entry: Component, literal_source: str) -> str:
 def cmake_rules() -> str:
     """The generated `install()` rules, as CMake source."""
     names = ";".join(e.name for e in COMPONENTS)
-    lines = [_HEADER.format(components=names)]
+    optional = ",".join(e.name for e in COMPONENTS if e.installer_optional)
+    lines = [_HEADER.format(components=names, vsix=vsix_name(),
+                            optional=optional)]
 
     for entry in COMPONENTS:
         upper = entry.name.upper()

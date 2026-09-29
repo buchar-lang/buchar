@@ -2491,12 +2491,123 @@ set(CPACK_PACKAGE_INSTALL_DIRECTORY "Buchar")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
 set(CPACK_RESOURCE_FILE_LICENSE     "${CMAKE_SOURCE_DIR}/LICENSE")
 set(CPACK_PACKAGE_DIRECTORY         "${CMAKE_SOURCE_DIR}/out/package")
-set(CPACK_GENERATOR                 "ZIP")
+set(CPACK_GENERATOR                 "ZIP;INNOSETUP")
 set(CPACK_COMPONENTS_ALL            ${BUCHAR_IMAGE_COMPONENTS})
 # One archive holding the whole image, not one per component: a portable
 # BUCHAR is a single directory a reader unzips and runs, and a component split
 # would make them assemble it.
 set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
 set(CPACK_MONOLITHIC_INSTALL        OFF)
+
+# =============================
+# BUCHAR/INSTALL-3 - the Windows installer (S5)
+# =============================
+#
+# DG-INSTALL-1-D chose CPack's Inno Setup generator over a hand-written
+# installer script for one reason: it consumes S2's components directly. So
+# the components, their titles, their REQUIRED flags and their files are not
+# restated here - they are still tests/packaging/install_set.py's, reaching
+# the installer through the same macro the ZIP uses. What this block adds is
+# the behaviour that generator has no model for, and only that.
+#
+# DG-INSTALL-1-C, per-user and no elevation: %LOCALAPPDATA%\Programs\Buchar,
+# upgraded in place, with PrivilegesRequired=lowest so no UAC dialog can
+# appear. It works on a machine whose user cannot elevate, which is an
+# ordinary condition in an institution.
+
+# The oneMKL file list the optional direct-solver step stages, generated into
+# Pascal from the module providers/onemkl/stage_pack.py imports. This resolves
+# the obligation DG-INSTALL-1-E left when it was amended: the list is measured
+# once and derived twice, rather than copied into the installer by hand. The
+# finding that makes it worth a generator is that a missing CPU kernel
+# segfaults on the first factorization rather than diagnosing.
+set(_BUCHAR_ONEMKL_PAS "${CMAKE_BINARY_DIR}/gen/onemkl_files.pas")
+execute_process(
+  COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/providers/onemkl/runtime_files.py"
+          --iss "${_BUCHAR_ONEMKL_PAS}"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  RESULT_VARIABLE _BUCHAR_ONEMKL_RC
+  OUTPUT_VARIABLE _BUCHAR_ONEMKL_LOG
+  ERROR_VARIABLE  _BUCHAR_ONEMKL_LOG)
+if(NOT _BUCHAR_ONEMKL_RC EQUAL 0)
+  message(FATAL_ERROR
+    "BUCHAR/INSTALL-3: generating the oneMKL file list failed.\n"
+    "${_BUCHAR_ONEMKL_LOG}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${CMAKE_SOURCE_DIR}/providers/onemkl/runtime_files.py")
+
+# CPack writes every CPACK_* value into CPackConfig.cmake and re-parses that
+# file, so a Windows path reaches the CMake language twice. Without this,
+# "{localappdata}\Programs" comes back as an invalid escape sequence \P and
+# the directive is silently wrong. This is the documented escaping problem;
+# CPACK_VERBATIM_VARIABLES is its documented answer.
+set(CPACK_VERBATIM_VARIABLES YES)
+
+set(CPACK_INNOSETUP_INSTALL_ROOT        "{localappdata}\\Programs")
+set(CPACK_INNOSETUP_ALLOW_CUSTOM_DIRECTORY ON)
+set(CPACK_INNOSETUP_USE_MODERN_WIZARD   ON)
+set(CPACK_INNOSETUP_CREATE_UNINSTALL_LINK ON)
+set(CPACK_INNOSETUP_PROGRAM_MENU_FOLDER "BUCHAR")
+set(CPACK_INNOSETUP_ICON_FILE           "${CMAKE_SOURCE_DIR}/graphics/icons/buchar.ico")
+
+# The two Start-menu entries S5 owes. Both are fixed relative paths from the
+# executable, which is the whole of DG-INSTALL-1-B's flat layout applied to
+# documentation: a shortcut and any path the compiler prints agree without
+# either learning a second place to look.
+set(CPACK_INNOSETUP_MENU_LINKS
+    "docs/index.html"
+    "BUCHAR documentation"
+    "docs/languages/buchar/user/getting_started.html"
+    "Getting started with BUCHAR")
+
+# A fixed AppId is what makes an upgrade an upgrade: Inno finds the previous
+# installation by this GUID, reuses its directory and its task selections, and
+# installs over it. Changing it would strand every earlier install as a second
+# entry in Apps & features, so it is a constant and never derived from the
+# version.
+# Stated once and spelled twice: Inno's AppId directive escapes a leading
+# brace by doubling it, while the uninstall registry key the installer reads
+# to recognise an upgrade carries the plain GUID. Deriving both from one
+# variable is what stops the two drifting.
+set(_BUCHAR_APP_GUID "{D9743237-8168-426D-98D8-D0109BDD4B2E}")
+set(CPACK_INNOSETUP_SETUP_AppId            "{${_BUCHAR_APP_GUID}")
+set(CPACK_INNOSETUP_SETUP_PrivilegesRequired "lowest")
+# Inno broadcasts WM_SETTINGCHANGE at the end of install and uninstall when
+# this is set, which is what makes the PATH entry visible to a shell opened
+# afterwards without a sign-out. The registration itself is in the [Code]
+# file, in both directions, so the two halves sit together.
+set(CPACK_INNOSETUP_SETUP_ChangesEnvironment "yes")
+# The installer's file name is set per generator, in the project config file
+# below, because CPack derives both Inno's OutputBaseFilename and the file it
+# copies out afterwards from CPACK_PACKAGE_FILE_NAME. Setting the directive
+# alone makes the two disagree.
+set(CPACK_PROJECT_CONFIG_FILE
+    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/cpack_project_config.cmake")
+set(CPACK_INNOSETUP_SETUP_AppPublisher     "${CPACK_PACKAGE_VENDOR}")
+set(CPACK_INNOSETUP_SETUP_VersionInfoVersion "${PROJECT_VERSION}")
+set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{app}\\buchar.exe")
+set(CPACK_INNOSETUP_SETUP_Compression      "lzma2/max")
+set(CPACK_INNOSETUP_SETUP_SolidCompression "yes")
+# BUCHAR/INSTALL-4 adds SignTool here. It signs the generated uninstaller as
+# well as the installer, which is the DG-SIGN-1-C requirement that decided
+# DG-INSTALL-1-D in this generator's favour.
+
+set(CPACK_INNOSETUP_EXTRA_SCRIPTS
+    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/buchar_setup.iss")
+# Order matters and is not cosmetic: code files are included at the bottom of
+# the script in the order given, and Pascal Script resolves a function only
+# after its declaration. The generated list must therefore precede the script
+# that reads it.
+set(CPACK_INNOSETUP_CODE_FILES
+    "${_BUCHAR_ONEMKL_PAS}"
+    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/buchar_setup_code.pas")
+set(CPACK_INNOSETUP_DEFINE_BucharVsix  "${BUCHAR_VSIX_NAME}")
+set(CPACK_INNOSETUP_DEFINE_BucharExe   "buchar")
+set(CPACK_INNOSETUP_DEFINE_BucharAppId "${_BUCHAR_APP_GUID}")
+set(CPACK_INNOSETUP_DEFINE_BucharDefaultComponents
+    "${BUCHAR_INSTALLER_DEFAULT_COMPONENTS}")
+
 include(CPack)
 buchar_declare_cpack_components()

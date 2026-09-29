@@ -16,15 +16,17 @@ Related references:
   Python environment the `docs` component's input needs
 * `docs/references/phases/buchar-install.md` — the campaign, its stages and
   its gates
-* `docs/references/development/logs/buchar-install-2.md` — the phase record
+* `docs/references/development/logs/buchar-install-2.md` — the image's phase
+  record; `buchar-install-3.md` is the installer's
 
 ## The one-paragraph version
 
 `tests/packaging/install_set.py` states what the image contains. CMake reads
 it at configure time and generates its `install()` rules from it, so
-`cmake --install` stages the image and `cpack` zips it. Nothing about the
-release's contents is written twice: a component's membership either lives in
-that module or is delegated, by name, to an authority that already holds it.
+`cmake --install` stages the image and `cpack` zips it and builds the
+installer from the same components. Nothing about the release's contents is
+written twice: a component's membership either lives in that module or is
+delegated, by name, to an authority that already holds it.
 
 ## The parts, in order
 
@@ -175,7 +177,98 @@ cpack --config out/build/llvm-mingw-release-dev-win/CPackConfig.cmake
 ```
 
 The prefix defaults to `out/install/<version>/` and `--prefix` overrides it.
-The archive lands in `out/package/`. Both are untracked.
+`cpack` runs both generators and writes
+`out/package/buchar-<version>-win-x64.zip` and
+`out/package/buchar-<version>-win-x64-setup.exe`. All of it is untracked.
+
+## The installer
+
+`BUCHAR/INSTALL-3` S5. `DG-INSTALL-1-D` chose CPack's Inno Setup generator
+because it consumes the same components, so the installer restates nothing:
+the component rows, their titles, their `REQUIRED` flags and their `[Files]`
+entries are all generated from `install_set.py`. What is authored sits in
+`src/scripts/windows/packaging/`:
+
+| File | What it holds |
+| --- | --- |
+| `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[UninstallDelete]` — included at the top of the generated script |
+| `buchar_setup_code.pas` | `PATH`, the default component selection, the oneMKL step, the uninstall side |
+| `cpack_project_config.cmake` | the one setting that differs between the archive and the installer: the file name |
+| `sandbox_gate.ps1`, `sandbox_bootstrap.ps1` | S6's assertions, and what Windows Sandbox runs at logon |
+
+Install to `%LOCALAPPDATA%\Programs\Buchar` with `PrivilegesRequired=lowest`,
+so no UAC dialog can appear; a fixed `AppId` makes a reinstall an upgrade.
+`ChangesEnvironment=yes` broadcasts `WM_SETTINGCHANGE`, and the `PATH` entry
+itself is added and removed in `[Code]` so both directions sit together.
+
+**Three traps live in this seam**, and each cost a build to find:
+
+* **CPack writes a `Types` membership only for `REQUIRED` components**, and
+  Inno pre-selects nothing under an `iscustom` type but the ones flagged
+  `fixed`. A default install therefore took no examples, no editor support,
+  no VS Code extension and no SuperLU pack. `InitializeWizard` calls
+  `WizardSelectComponents` over the `installer_optional` list
+  `install_set.py` generates. Adding a `[Types]` entry instead makes it
+  worse: a component with no `Types` belongs to no type rather than to all
+  of them, so a `full` type installs nothing at all.
+* **`CPACK_INNOSETUP_SETUP_OutputBaseFilename` must not be set.** CPack
+  derives both that directive and the file it copies out afterwards from
+  `CPACK_PACKAGE_FILE_NAME`; overriding one makes ISCC write a name CPack
+  does not look for, and it fails as a copy error after a successful
+  compile. The name is set per generator in `cpack_project_config.cmake`.
+* **Every `CPACK_*` value is written into `CPackConfig.cmake` and
+  re-parsed**, so a Windows path comes back as an invalid escape sequence.
+  `CPACK_VERBATIM_VARIABLES` is set for that reason.
+
+The oneMKL file list the optional direct-solver step stages is generated into
+the script from `providers/onemkl/runtime_files.py`, which
+`providers/onemkl/stage_pack.py` imports (`DG-INSTALL-3-A`). A set missing its
+baseline CPU kernel segfaults on the first factorization rather than
+diagnosing, which is why that list has one author and no copies.
+
+## Auditing the installer
+
+```powershell
+python tests/packaging/check_sandbox_install.py
+python tests/packaging/check_sandbox_install.py --host-lane --onemkl
+```
+
+Two lanes over one body of assertions (`DG-INSTALL-3-B`): a Windows Sandbox
+lane, which is the clean-machine run — 14 checks, since the oneMKL step has no
+SDK to stage from there — and an opt-in host lane against a throwaway prefix
+under `local/tmp/`, 16 checks with `--onemkl`. The host lane writes
+`HKCU\Environment` and a Start-menu group and asserts the uninstall removes
+both, which is why it is not the default.
+
+**Where Sandbox is not installed the first lane reports a visible skip**, and
+when neither lane runs the checker prints a skip rather than a pass — *nothing
+failed* and *the product was tested* are different statements. Enabling the
+feature is `Containers-DisposableClientVM` and needs an administrator, so the
+checker looks for `WindowsSandbox.exe` rather than asking DISM, which would
+need elevation to answer.
+
+**Three traps live in the reporting path**, and all three were found by the
+Sandbox lane's own first run rather than by reading it:
+
+* **`Start-Transcript` does not capture a child process's stdout.** The
+  bootstrap transcribes its own session; the gate runs as a child
+  `powershell`, whose output goes to the sandbox console and nowhere else.
+  That first run reported `exit 0` with an empty transcript fifteen seconds
+  after boot — indistinguishable from a gate that never ran. The gate's
+  output is now tee'd to `out\gate.log`.
+* **`Tee-Object` on Windows PowerShell 5.1 writes UTF-16LE** and takes no
+  `-Encoding`. Decoding it as UTF-8 does not raise: it yields text with a NUL
+  between every character, which still `splitlines()` and still compares
+  unequal to everything, so it fails much later as *no verdict in the log*.
+  The reader sniffs the BOM — `Tee-Object` UTF-16LE, `Start-Transcript`
+  UTF-8-with-BOM, `Set-Content -Encoding ASCII` neither.
+* **A Windows console is a legacy code page.** Printing the log verbatim died
+  on the BOM under cp1250 before a single line reached the screen, which is a
+  checker losing the evidence it exists to deliver.
+
+**So an exit code is not a verdict.** `exit 0` is believed only when the log
+it came with carries the `OK:` or `FAIL:` line the gate prints on reaching its
+own report — the same principle as the skip above, one level in.
 
 ## Auditing the image
 
