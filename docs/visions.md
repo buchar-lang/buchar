@@ -1555,11 +1555,11 @@ refused before any policy question arises, so a rewrite is mandatory under every
 option. The second is that L1's premise was too broad. `docs/visions.md` carries
 no commercial content and `docs/todo.md` carries one sentence of it; the
 licensing and publication strategy is owned by the campaign specification
-`docs/references/phases/other-licence.md`. The withhold list is therefore
-small.
+`docs/references/development/logs/other-licence.spec.md`. The withhold list is
+therefore small.
 
 Withheld to the private repository: the campaign specification
-`docs/references/phases/other-licence.md`, which states an
+`docs/references/development/logs/other-licence.spec.md`, which states an
 unresolved provenance risk in the maintainer's own words and must not precede
 its own closure; and the working queue `docs/todo.md`, whose open gates and
 deferred sections read to a prospective user as instability rather than as
@@ -1567,7 +1567,8 @@ discipline, replaced publicly by a derived `ROADMAP.md` stating what exists and
 what is known missing. Purged from every commit: the six `.git.zip` blobs, every
 `.claude/settings.local.json` version - they carry a host user name and local
 paths - `session_claude.txt`, and a stray harness archive. Published: the phase
-logs, which are the provenance record `PROVENANCE.md` will cite; this document;
+logs apart from that one specification, which are the provenance record
+`PROVENANCE.md` will cite; this document;
 the agent policy files, which are an asset rather than a liability, because a
 repository whose root carries a review discipline and hundreds of logged
 agent-assisted phases demonstrates the very thing the language is documented
