@@ -116,6 +116,14 @@ flag changes only how long the program is prepared to wait: a run that is
 watched behaves the same either way, because the pacing is switched on by the
 arrival of a request rather than by the option that made room for it.
 
+`--launch-browser` opens the page as well, and implies the long wait rather
+than needing it beside - a browser started cold is what those thirty seconds
+were chosen for. It is the corpus's one example of starting another program:
+BUCHAR's `run` names a file and searches for nothing, so the example names the
+command processor by its full path, probes for it, and lets `start` find the
+browser. A machine that keeps Windows somewhere else is told so on the console
+and runs anyway, with the URL it has already printed.
+
 **`print` reaches a console immediately and a pipe only at exit.** The URL an
 example prints therefore appears straight away in a terminal, which is where a
 reader wants it, and not at all until the program finishes if its output is
