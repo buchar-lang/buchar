@@ -1288,6 +1288,117 @@ Rejected: **install-time only**, which makes every archive the full set;
 rejected: **build-time only**, which would reopen `DG-INSTALL-1-J`'s decision
 that the VS Code extension is an optional component.
 
+### DG-INSTALL-3-A - where the oneMKL runtime file list lives
+
+Resolved (2026-09-29): **one authority, two derived consumers.**
+`providers/onemkl/runtime_files.py` states the measured Intel file set, the
+directories it is searched in and where an installation is looked for.
+`providers/onemkl/stage_pack.py` imports it, and the installer's Pascal form
+is generated from it at configure time into the Inno Setup script.
+
+`DG-INSTALL-1-E`'s 2026-09-28 amendment left this open in as many words: *"the
+staging logic lives in a Python script the image does not carry, so S5
+reimplements the file list in the installer - bounded work, but a second copy
+of a measured list, and the two must be made to agree or the list must move
+somewhere both can read."*
+
+What decides it is not tidiness but the failure mode the list encodes. A pack
+missing its baseline CPU kernel does not fail to load and does not diagnose -
+it **segfaults on the first factorization**. A drifted second copy of this
+list therefore fails on a reader's machine, in the middle of a solve, with
+nothing naming the cause; and it drifts silently, because the two copies serve
+different consumers and neither run exercises the other. That is the same
+shape as `DG-INSTALL-2-A`'s standard library growing by four modules with
+nobody deciding, one directory over, and it takes the same answer.
+
+Rejected: **two copies plus a consistency check** under `tests/packaging/`.
+Cheaper by one generator, and it was the close second. It was declined because
+a check protects only what somebody runs, while a generated list cannot be
+wrong in the first place - and because the check would have had to parse
+Pascal to do it.
+
+Rejected: **no list at all - copy the user's whole oneMKL `bin/`**. It cannot
+drift, which is its whole appeal. It stages roughly a gigabyte into
+`%LOCALAPPDATA%` and copies files that the pack's own `provider.json` and
+notices do not describe, so it trades a maintenance problem for a provenance
+one.
+
+**What moved with the list, and what deliberately did not.** The search
+layout moved, because `stage_pack.py` and the installer look in the same three
+places for the same reason - the OpenMP runtime is in Intel's compiler package
+rather than in MKL. The *version directory names* did not move, because they
+cannot be stated at all: the installer enumerates what is under
+`Intel\oneAPI\mkl` rather than naming versions, after `latest`. The
+development host's is `2026.1`, and a list of version numbers in an installer
+is a list that goes stale the next time Intel ships one.
+
+### DG-INSTALL-3-B - what the S6 clean-machine gate is, on a host that cannot run it
+
+Resolved (2026-09-29): **one body of assertions, two lanes** - a Windows
+Sandbox lane and an opt-in host lane - with the Sandbox lane reporting a
+visible skip where the feature is absent.
+
+The gate was raised by a measurement rather than by a preference: Windows
+Sandbox is **not installed on the development host**, `WindowsSandbox.exe` is
+absent, `HypervisorPresent` is `False`, and querying the optional feature
+needs an elevated session, which a test may not ask for. So S6 as specified
+could be authored on this machine and not run on it, and the phase would have
+closed with its own deliverable unexercised.
+
+Rejected: **the Sandbox lane alone**, which is S6 as written and is the only
+lane that answers the question S6 exists for. It stays, and it is still the
+gate the campaign owes; it was declined *as the whole answer* because an
+installer nobody has ever run is not a deliverable, and because the first run
+of this one found four defects that no amount of reading would have - the
+component default selection, Inno Setup 6.0's missing `StringSplit`, a code
+file rejecting script-section comments, and `CPACK_PACKAGE_FILE_NAME`
+desynchronising from `OutputBaseFilename`.
+
+Rejected: **a `.wsb` and a driver with no checker**, launched by hand and read
+by a human. It is the least machinery and it produces no verdict, so nothing
+fails when the driver rots.
+
+**The two lanes prove different things and the report says which ran.** The
+host lane installs to a throwaway prefix under `local/tmp/`; it writes
+`HKCU\Environment` and a Start-menu group and asserts that the uninstall
+removes both, which is why it is opt-in rather than the default. It cannot
+answer "no Visual C++ redistributable, no LLVM, no BUCHAR", because the host
+has all three. When neither lane runs the checker prints a skip and not a
+pass: *nothing failed* and *the product was tested* are different statements,
+and a release must not be able to read the first as the second.
+
+**Nothing in either lane runs `code --install-extension`.** On the host that
+modifies the developer's own editor and in Sandbox there is no editor to
+modify, so what the VSIX would contribute is read out of the package - `.bu`
+resolving to the BUCHAR grammar, and the problem matcher registered. That is
+the same statement S6 asked for without the side effect.
+
+**Amended the same day: Windows Sandbox was enabled and the lane ran.** The
+premise the gate was decided on - that the clean-machine lane could be
+authored here and not exercised here - lasted hours rather than phases. It is
+kept rather than rewritten, because the resolution it produced is the one that
+survived: two lanes, and a report that says which ran.
+
+The Sandbox lane's own first run is why. It returned `exit 0` fifteen seconds
+after boot with an empty transcript, and that is not a pass observed - it is
+the absence of an observation. `Start-Transcript` records what reaches its own
+session's host, and the gate is a child process whose stdout never does, so
+the evidence had been going to the sandbox console and nowhere else. Reading
+the log once it was captured then failed a second way: `Tee-Object` on Windows
+PowerShell 5.1 writes UTF-16LE and takes no `-Encoding`, and decoding that as
+UTF-8 yields text with a NUL between every character - text that still
+`splitlines()`, still compares unequal to everything, and so fails much later
+as *the gate printed no verdict* while the log plainly shows one.
+
+**So the checker now holds that an exit code is not a verdict.** `exit 0` is
+believed only when the log it came with carries the `OK:` or `FAIL:` line the
+gate prints on reaching its own report. This is the same principle as the skip
+above, one level in: a silent no-op and a clean run are the same observation
+unless something distinguishes them, and a release gate that cannot tell them
+apart is worse than one that honestly declines to answer. With both repairs
+the lane passes - fourteen checks on a Windows Sandbox 10.0.19041 with
+networking disabled.
+
 ### DG-HELP-1-F - what a broken documentation link does
 
 Resolved (2026-09-25): **the render fails, naming the page and the missing
