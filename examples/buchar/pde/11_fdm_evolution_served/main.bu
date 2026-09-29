@@ -58,6 +58,15 @@
 # on by the arrival of a request rather than by the option that made room for
 # it. A reader who already has the tab open needs no flag at all.
 #
+# `--launch-browser` OPENS THE PAGE ITSELF, and implies the long wait rather
+# than needing it beside: starting a browser cold is the case thirty seconds
+# was chosen for. BUCHAR cannot hand a URL to the desktop, so it starts the
+# command processor and lets `start` do the association lookup - and `run`
+# names a FILE and searches for nothing, so the command processor is named by
+# its full path and probed for before it is started. The checker never passes
+# this flag; a machine that keeps Windows elsewhere is told so and still has
+# the URL it printed a moment earlier.
+#
 # WHAT GUARDS THE PORT. The socket is bound to 127.0.0.1 by construction, so
 # nothing off this machine can reach it whatever the firewall says - but every
 # process on the machine can, including every browser tab already open. So the
@@ -107,6 +116,43 @@ def style_at(t: float) -> plot_options:
         xmin = 0., xmax = 1., ymin = -0.05, ymax = 1.05);
 ::
 
+# Ask this machine to open a URL in whatever browser is registered for it.
+#
+# NOTHING SEARCHES. `run` starts the file AT A PATH, so a program wanting the
+# command processor names it in full - and BUCHAR cannot read an environment
+# variable, so `%SystemRoot%` cannot be consulted and the one place it almost
+# always is has to be probed instead. That probe is the whole of this
+# function's portability story, and it is stated rather than hidden: a machine
+# that keeps Windows elsewhere gets a line saying so, and the run continues.
+#
+# `run` WAITS, SO WHAT IS STARTED MUST NOT. `cmd /c start` returns as soon as
+# the browser EXISTS rather than when it exits, which is the only reason the
+# command processor is in this call at all. Naming a browser directly would
+# park this program inside `run` until the reader closed the tab, and the
+# solve the tab is meant to be watching would never begin.
+#
+# THE EMPTY ARGUMENT IS NOT PADDING. `start` reads a QUOTED first argument as
+# the title of the window it opens rather than as the thing to open, and this
+# program does not decide whether the URL arrives quoted - the runtime quotes
+# an operand only when it contains a separator. `serve_url` never mints one
+# that does, so the empty title is what makes this call right for any URL
+# instead of right for the shape today's happens to have. An empty operand is
+# the one thing the runtime always quotes, which is the empty title `start`
+# wants.
+def open_in_browser(url: string) -> bool:
+    let shell: string = "C:\Windows\System32\cmd.exe";
+    if not exists(shell):
+        print("  no browser started -", shell, "is not on this machine");
+        return false;
+    ::
+    let code: int = run(shell, "/c", "start", "", url);
+    if code != 0:
+        print("  no browser started - the command processor answered", code);
+        return false;
+    ::
+    return true;
+::
+
 # Wait for the first request, and give up on a deadline.
 #
 # It LINGERS rather than polls. The run has not begun, so the revision must not
@@ -153,20 +199,34 @@ let patient_seconds: float = 30.;
 let frame_seconds: float = 0.06;
 let hold_seconds: float = 30.;
 
-# The one option this program takes, read before anything is printed so a
+# The two options this program takes, read before anything is printed so a
 # mistyped invocation is reported at the top rather than discovered at the
 # bottom. An unrecognised argument is named rather than ignored: silence would
 # hand an operator who typed `--waitt` the unattended run and no way to tell.
 var patient: bool = false;
+var launching: bool = false;
 var argi: int = 1;
 while argi <= argc():
     let opt: string = argv(argi);
     if opt == "--wait":
         patient = true;
     else:
-        print("  ignoring unknown option: " + opt);
+        if opt == "--launch-browser":
+            launching = true;
+        else:
+            print("  ignoring unknown option: " + opt);
+        ::
     ::
     argi = argi + 1;
+::
+
+# One fact, derived once, and derived AFTER the loop so neither option depends
+# on the order the two were typed in. A program that opens the page itself has
+# put a browser between the console and the first request, which is precisely
+# the delay the long deadline exists to cover, so `--launch-browser` implies
+# `--wait` rather than having to be passed beside it.
+if launching:
+    patient = true;
 ::
 
 var watch_seconds: float = brief_seconds;
@@ -228,10 +288,22 @@ if serving:
     print("  open this in a browser:");
     print("    ", serve_url(watch));
     print("");
+    # The URL is printed first and unconditionally, so a reader whose default
+    # browser never appears still has the one thing they need - and so the
+    # line below reads as a report about the URL above rather than replacing
+    # it. A launch that failed says so from inside `open_in_browser`.
+    if launching:
+        let opened: bool = open_in_browser(serve_url(watch));
+        if opened:
+            print("  a browser was asked for that page");
+        ::
+        print("");
+    ::
     print("  waiting up to", watch_seconds, "s for the first request");
     if not patient:
         print("  pass --wait for", patient_seconds,
-              "s, long enough to open the page by hand");
+              "s, long enough to open the page by hand,");
+        print("  or --launch-browser to have this program open it for you");
     ::
     watched = await_viewer(ref watch, opening, watch_seconds);
     if watched:
@@ -350,7 +422,8 @@ if serving:
 #      http://127.0.0.1:<port>/?t=<token>
 #
 #   waiting up to 1 s for the first request
-#   pass --wait for 30 s, long enough to open the page by hand
+#   pass --wait for 30 s, long enough to open the page by hand,
+#   or --launch-browser to have this program open it for you
 #   nobody came - running flat out, and exiting when done
 #
 #   reached t = 2 in 200 steps
@@ -367,3 +440,11 @@ if serving:
 # underneath it, and the last frame held for half a minute after the arithmetic
 # has finished. One second is enough without the flag if the tab is already
 # open and you only have to paste.
+#
+# `main.exe --launch-browser` does the opening as well, and puts one line
+# where the hint was:
+#
+#   a browser was asked for that page
+#
+#   waiting up to 30 s for the first request
+#   a reader is watching - pacing the run for them
