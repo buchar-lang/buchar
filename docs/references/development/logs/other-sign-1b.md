@@ -3,7 +3,7 @@
 
 # OTHER/SIGN-1B - the signing path, proved against a development identity
 
-**Commit:** pending (2026-09-30)
+**Commit:** `0f2442d7` (2026-09-30)
 
 G3, the mechanical half. Every shipped PE is signed, RFC 3161 countersigned
 and verified; the verification gate exists, has two trust levels, and its
