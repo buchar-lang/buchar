@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="72" y1="40" x2="72" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="176" y1="40" x2="176" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="280" y1="40" x2="280" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="384" y1="40" x2="384" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="488" y1="40" x2="488" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="592" y1="40" x2="592" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="696" y1="40" x2="696" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="384" x2="696" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="341" x2="696" y2="341" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="298" x2="696" y2="298" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="255" x2="696" y2="255" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="212" x2="696" y2="212" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="169" x2="696" y2="169" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="126" x2="696" y2="126" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="83" x2="696" y2="83" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="40" x2="696" y2="40" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="72" y1="384" x2="72" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="72" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0</text>
+<line x1="176" y1="384" x2="176" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="176" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2</text>
+<line x1="280" y1="384" x2="280" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="280" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">4</text>
+<line x1="384" y1="384" x2="384" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="384" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">6</text>
+<line x1="488" y1="384" x2="488" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="488" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">8</text>
+<line x1="592" y1="384" x2="592" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="592" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">10</text>
+<line x1="696" y1="384" x2="696" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="696" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">12</text>
+<line x1="67" y1="384" x2="72" y2="384" stroke="#333333" stroke-width="1"/>
+<text x="63" y="388.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="341" x2="72" y2="341" stroke="#333333" stroke-width="1"/>
+<text x="63" y="345.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">5</text>
+<line x1="67" y1="298" x2="72" y2="298" stroke="#333333" stroke-width="1"/>
+<text x="63" y="302.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">10</text>
+<line x1="67" y1="255" x2="72" y2="255" stroke="#333333" stroke-width="1"/>
+<text x="63" y="259.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">15</text>
+<line x1="67" y1="212" x2="72" y2="212" stroke="#333333" stroke-width="1"/>
+<text x="63" y="216.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">20</text>
+<line x1="67" y1="169" x2="72" y2="169" stroke="#333333" stroke-width="1"/>
+<text x="63" y="173.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">25</text>
+<line x1="67" y1="126" x2="72" y2="126" stroke="#333333" stroke-width="1"/>
+<text x="63" y="130.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">30</text>
+<line x1="67" y1="83" x2="72" y2="83" stroke="#333333" stroke-width="1"/>
+<text x="63" y="87.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">35</text>
+<line x1="67" y1="40" x2="72" y2="40" stroke="#333333" stroke-width="1"/>
+<text x="63" y="44.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">40</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">P = mechanical(f, v) = f * v, one expr at every speed</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">speed v  (meter / second)</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">power  (kilowatt)</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="72,384 124,363.36 176,342.72 228,322.08 280,301.44 332,280.8 384,260.16 436,239.52 488,218.88 540,198.24 592,177.6 644,156.96 696,136.32 "/>
+<circle cx="72" cy="384" r="3.5" fill="#3b6ea5"/>
+<circle cx="124" cy="363.36" r="3.5" fill="#3b6ea5"/>
+<circle cx="176" cy="342.72" r="3.5" fill="#3b6ea5"/>
+<circle cx="228" cy="322.08" r="3.5" fill="#3b6ea5"/>
+<circle cx="280" cy="301.44" r="3.5" fill="#3b6ea5"/>
+<circle cx="332" cy="280.8" r="3.5" fill="#3b6ea5"/>
+<circle cx="384" cy="260.16" r="3.5" fill="#3b6ea5"/>
+<circle cx="436" cy="239.52" r="3.5" fill="#3b6ea5"/>
+<circle cx="488" cy="218.88" r="3.5" fill="#3b6ea5"/>
+<circle cx="540" cy="198.24" r="3.5" fill="#3b6ea5"/>
+<circle cx="592" cy="177.6" r="3.5" fill="#3b6ea5"/>
+<circle cx="644" cy="156.96" r="3.5" fill="#3b6ea5"/>
+<circle cx="696" cy="136.32" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#2e8b57" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="72,384 124,376.26 176,368.52 228,360.78 280,353.04 332,345.3 384,337.56 436,329.82 488,322.08 540,314.34 592,306.6 644,298.86 696,291.12 "/>
+<circle cx="72" cy="384" r="3.5" fill="#2e8b57"/>
+<circle cx="124" cy="376.26" r="3.5" fill="#2e8b57"/>
+<circle cx="176" cy="368.52" r="3.5" fill="#2e8b57"/>
+<circle cx="228" cy="360.78" r="3.5" fill="#2e8b57"/>
+<circle cx="280" cy="353.04" r="3.5" fill="#2e8b57"/>
+<circle cx="332" cy="345.3" r="3.5" fill="#2e8b57"/>
+<circle cx="384" cy="337.56" r="3.5" fill="#2e8b57"/>
+<circle cx="436" cy="329.82" r="3.5" fill="#2e8b57"/>
+<circle cx="488" cy="322.08" r="3.5" fill="#2e8b57"/>
+<circle cx="540" cy="314.34" r="3.5" fill="#2e8b57"/>
+<circle cx="592" cy="306.6" r="3.5" fill="#2e8b57"/>
+<circle cx="644" cy="298.86" r="3.5" fill="#2e8b57"/>
+<circle cx="696" cy="291.12" r="3.5" fill="#2e8b57"/>
+<circle cx="384" cy="260.16" r="5" fill="#c0392b"/>
+<text x="248.8" y="238.66" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">output 14.4 kW at 6 m/s</text>
+<circle cx="644" cy="298.86" r="5" fill="#c0392b"/>
+<text x="581.6" y="326.38" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">drag loss 9.9 kW at 11 m/s</text>
+</g>
+<rect x="559.62" y="50" width="126.38" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="567.62" y1="64" x2="585.62" y2="64" stroke="#3b6ea5" stroke-width="1.5"/>
+<circle cx="576.62" cy="64" r="3.5" fill="#3b6ea5"/>
+<text x="589.62" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">f = thrust, 2.4 kN</text>
+<line x1="567.62" y1="82" x2="585.62" y2="82" stroke="#2e8b57" stroke-width="1.5"/>
+<circle cx="576.62" cy="82" r="3.5" fill="#2e8b57"/>
+<text x="589.62" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">f = drag, 0.9 kN</text>
+</svg>

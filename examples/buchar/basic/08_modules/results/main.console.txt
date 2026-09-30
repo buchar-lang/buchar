@@ -1,0 +1,28 @@
+Example 08 - summary statistics from a module in a second file
+========================================================================
+
+The readings  (8)
+   20.50  21.00  20.75  22.25  21.50  20.00  23.00  21.25
+
+What the module computed
+  mean(readings)             21.281250   imported unqualified
+  stddev(readings)            0.905172   imported unqualified
+  summary.stddev(readings)    0.905172   through the alias, the same: true
+  the population standard deviation: the root of the mean squared
+  deviation from the mean, over all 8 readings
+
+Each reading against the mean
+  index   reading   deviation  in stddevs
+  ---------------------------------------
+      0     20.50    -0.78125      -0.863
+      1     21.00    -0.28125      -0.311
+      2     20.75    -0.53125      -0.587
+      3     22.25     0.96875       1.070
+      4     21.50     0.21875       0.242
+      5     20.00    -1.28125      -1.415
+      6     23.00     1.71875       1.899
+      7     21.25    -0.03125      -0.035
+  above the mean: 3 of 8;  within one stddev of it: 5 of 8
+
+Files
+  results/main.readings.svg                             readings, mean, band

@@ -1,0 +1,7 @@
+# Ten times the size. The backward error stays at rounding level - the
+# solve is as good as a double allows - while cond(A) has grown a
+# hundredfold to about 1e3, and the error against the closed form grows
+# with it, from 2e-16 to 4e-15, always under its bound. relresidual grows
+# too, only because the solution grows like n^2 while b stays ones.
+# the size n of the system
+50

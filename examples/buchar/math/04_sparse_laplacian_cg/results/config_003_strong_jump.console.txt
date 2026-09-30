@@ -1,0 +1,54 @@
+Example 04 - conjugate gradients on the 5-point Laplacian
+========================================================================
+
+The problem
+  -(u_xx + u_yy) = 1 on the unit square, u = 0 on the boundary
+  5-point stencil on an n by n interior grid: 4 on the diagonal, -1 per
+  neighbour; b = ones, so h^2 x approximates u, h = 1 / (n + 1)
+  stop when ||r|| < 1e-10 ||b||, or after 4000 steps
+
+Run settings
+  read from          configs/config_003_strong_jump.txt
+  study grid         n = 16,  256 unknowns
+  coefficient jump   1 on the lower half, 1000000 on the upper
+
+Iterations against the grid
+       n  unknowns     nnz  CG steps  bound  relresidual  jump CG  jump PCG
+  -------------------------------------------------------------------------
+       8        64     288        10     68     1.67e-15      138        25
+      16       256    1216        31    128     9.44e-12      712        51
+      32      1024    4992        66    249     5.11e-11     2518       101
+      64      4096   20224       132    491     9.29e-11    limit       201
+  limit: stopped at 4000 steps without converging
+  CG steps, bound, relresidual: plain CG, uniform coefficient
+  jump CG, jump PCG: plain and Jacobi CG with the coefficient jump
+  steps about double with n, as sqrt(cond(A)) ~ 2 (n + 1) / pi does;
+  bound = sqrt(cond(A)) / 2 ln(2 / tol), pessimistic by about four
+
+Jacobi preconditioning, n = 16
+  operator                    diagonal      CG    relres    Jacobi    relres
+  --------------------------------------------------------------------------
+  uniform coefficient           4 .. 4      31  9.44e-12        31  9.44e-12
+  jump 1 to 1000000       4 .. 4000000     712  4.27e-11        51  9.03e-11
+  uniform: M = 4I is a scaling, and CG does not see a scaling
+  jump: Jacobi takes 712 steps down to 51, for one multiply per element
+
+The library solver on the uniform system
+  math.sparse linsolve_pcg converged, relresidual 9.44e-12 - as the loop above
+
+The solution along the middle column, x = 0.5294, across the jump
+         y         h^2 x  series u(x, y)  difference  with the jump
+  -----------------------------------------------------------------
+    0.0588    0.01810172      0.01814640   -4.47e-05     0.01128659
+    0.2353    0.05496008      0.05510958   -1.50e-04     0.02552911
+    0.4706    0.07304051      0.07323937   -1.99e-04     0.00000018
+    0.7059    0.06239998      0.06257062   -1.71e-04     0.00000010
+    0.9412    0.01810172      0.01814640   -4.47e-05     0.00000002
+  largest |difference| 1.99e-04 = 0.057 h^2 - the O(h^2) discretisation error
+  with the jump: the stiff upper half peaks at 5.72e-06 of the lower
+
+Files
+  results/config_003_strong_jump.solution.txt           the middle column
+  results/config_003_strong_jump.residual.svg           residual histories
+  results/config_003_strong_jump.steps.svg              steps against n
+  results/config_003_strong_jump.profile.svg            the middle column

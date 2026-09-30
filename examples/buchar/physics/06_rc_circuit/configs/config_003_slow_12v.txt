@@ -1,0 +1,10 @@
+# A slower circuit on a higher supply: 47 kilohm and 100 uF, tau = 4.7 s,
+# charged from 12 V. The voltages scale by 12/5 and the starting current is
+# V0 / R = 12 V / 47 kilohm = 0.255 mA; the fraction charged after each
+# time constant is the same as in every other run.
+# R, kilohm
+47.0
+# C, microfarad
+100.0
+# V0, volt
+12.0

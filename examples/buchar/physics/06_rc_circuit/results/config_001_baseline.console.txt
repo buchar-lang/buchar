@@ -1,0 +1,42 @@
+Example 06 - charging a capacitor through a resistor
+========================================================================
+
+The circuit
+  V(t) = V0 (1 - exp(-t / (R C))),   I(t) = (V0 - V(t)) / R
+
+Run settings
+  read from   configs/config_001_baseline.txt
+  R    10.000 kilohm
+  C    100.000 microfarad
+  V0   5.000 volt
+
+What the compiler derived  (.baseunit, nothing annotated)
+  load * store     second         the time constant tau
+  sample / tau     dimensionless  a time over a time: exp accepts it
+  supply / load    ampere         the current at t = 0
+  store * supply   ampere second  the charge when full: a coulomb
+  tau = 1.0000 second
+
+Charging, sampled every half time constant
+   t/tau     t (s)   V (volt)    I (mA)   charged
+  -----------------------------------------------
+     0.0     0.000    0.00000   0.50000     0.00%
+     0.5     0.500    1.96735   0.30327    39.35%
+     1.0     1.000    3.16060   0.18394    63.21%
+     1.5     1.500    3.88435   0.11157    77.69%
+     2.0     2.000    4.32332   0.06767    86.47%
+     2.5     2.500    4.58958   0.04104    91.79%
+     3.0     3.000    4.75106   0.02489    95.02%
+     3.5     3.500    4.84901   0.01510    96.98%
+     4.0     4.000    4.90842   0.00916    98.17%
+     4.5     4.500    4.94446   0.00555    98.89%
+     5.0     5.000    4.96631   0.00337    99.33%
+  at 1 tau 63.21% = 1 - 1/e; at 3 tau 95.02%; at 5 tau 99.33%
+
+After 5 tau
+  V = 4.96631 volt,   Q = C V = 0.49663 millicoulomb
+
+Files
+  results/config_001_baseline.solution.txt              t, V, I, charged
+  results/config_001_baseline.charging.svg              V(t), sampled and exact
+  results/config_001_baseline.gap.svg                   what is left, log axis

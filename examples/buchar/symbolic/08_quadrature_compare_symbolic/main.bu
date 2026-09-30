@@ -8,7 +8,7 @@
 
 # `math/02_quadrature_compare` measures two convergence rates and cannot explain
 # one of them. This file derives both with `@d` before the quadrature runs, and
-# predicts the error to five significant figures.
+# predicts the error to four significant figures or better.
 #
 # Demonstrates: `@d[x:n]` for a repeated derivative, `@init` folding a
 # derivative to a constant at compile time, and a symbolic result used as a
@@ -34,7 +34,11 @@
 # difference of a derivative:
 #
 #     trapezoid:  T(h) - I  =  (h^2/12)  [f'(1)   - f'(0)]   + O(h^4)
-#     Simpson:    S(h) - I  = -(h^4/180) [f'''(1) - f'''(0)] + O(h^6)
+#     Simpson:    S(h) - I  =  (h^4/180) [f'''(1) - f'''(0)] + O(h^6)
+#
+# with h the width of one interval. The signs matter as much as the sizes: the
+# program compares signed errors, computed minus exact, so a prediction with
+# the wrong sign would fail in plain view rather than hide inside an `abs`.
 #
 # So the order a rule ACHIEVES is decided by whether that bracket is zero, and
 # the bracket is a question about the integrand that `@d` can answer exactly.
@@ -46,12 +50,23 @@
 #     arctan trapezoid   (h^2/12)(-2)        = -4.06901e-5
 #     arctan Simpson     bracket is 0        -> the h^4 term is absent
 #     exp    trapezoid   (h^2/12)(e-1)       =  3.49585e-5
-#     exp    Simpson     -(h^4/180)(e-1)     = -5.68987e-10
+#     exp    Simpson     (h^4/180)(e-1)      =  5.68987e-10
 #
-# and the measured errors at the bottom of the output agree with all three
-# non-zero predictions to every digit printed. That is the check: a symbolic
+# and the measured errors agree with all three non-zero predictions to four or
+# more significant figures, sign included. That is the check: a symbolic
 # derivative taken before any quadrature ran said what the quadrature would get
 # wrong, and it was right.
+#
+# THE FIGURES. Given a prefix (`main.exe results/main`), the program draws
+# `<prefix>.error.svg` - the four errors against n on decade axes, each
+# measured value a marker, each predicted leading term a dashed line in the
+# same colour, and a slope -6 guide for the rate no leading term predicts - and
+# `<prefix>.prediction.svg`, how far each measurement is from its prediction,
+# relative, which falls as h^2 because the gap is the NEXT term of the series.
+# Without an argument it prints and draws nothing.
+
+import io.plot.listplot;
+import io.text.format;
 
 type float_fn = def(float) -> float;
 
@@ -96,19 +111,27 @@ def simpson(fn: float_fn, lo: float, hi: float, intervals: int) -> float:
     return h * total / 3.0;
 ::
 
-def error_of(computed: float, exact: float) -> float:
-    return abs(computed - exact);
+# One line of the "derived" block: which integrand and derivative, then the
+# text the compiler rendered with `@text` while compiling.
+def derived(name: string, order: string, value: string) -> void:
+    print("  " + fmt_left(name, 12) + fmt_left(order, 7) + value);
 ::
 
-print("the derivatives Euler-Maclaurin asks for, taken by the compiler");
+print("Example 08 - quadrature errors predicted by derivatives @d took");
+print(fmt_repeat("=", 72));
 print("");
-print("  f(x)    = ", @text(g_arctan(x)));
-print("  f'(x)   = ", @text(@d[x](g_arctan)));
-print("  f'''(x) = ", @text(@d[x:3](g_arctan)));
+
+print("The problem");
+print("  integral(0,1) 4/(1 + x^2) dx = pi,"
+      + "   integral(0,1) exp(x) dx = e - 1,");
+print("  by the composite trapezoid and Simpson rules; predict each error");
 print("");
-print("  f(x)    = ", @text(g_exp(x)));
-print("  f'(x)   = ", @text(@d[x](g_exp)));
-print("  f'''(x) = ", @text(@d[x:3](g_exp)));
+
+print("What the compiler derived");
+derived("4/(1+x^2)", "f'   =", @text(@d[x](g_arctan)));
+derived("", "f''' =", @text(@d[x:3](g_arctan)));
+derived("exp(x)", "f'   =", @text(@d[x](g_exp)));
+derived("", "f''' =", @text(@d[x:3](g_exp)));
 print("");
 
 # The four boundary differences, each folded to a constant while compiling.
@@ -122,174 +145,254 @@ let exp_d1: float = @init[x = 1.](@d[x](g_exp))
 let exp_d3: float = @init[x = 1.](@d[x:3](g_exp))
                   - @init[x = 0.](@d[x:3](g_exp));
 
-print("the boundary differences that decide the order");
-print("                    f'(1) - f'(0)     f'''(1) - f'''(0)");
-print("  4/(1+x^2)       ", arctan_d1, "             ", arctan_d3);
-print("  exp(x)          ", exp_d1, "       ", exp_d3);
-print("");
-print("  e - 1 =", exp(1.0) - 1.0, " so both exp brackets are e - 1");
-print("");
-
-print("what that predicts");
-print("  trapezoid on 4/(1+x^2):  bracket non-zero -> h^2, error ratio 4");
-print("  Simpson   on 4/(1+x^2):  bracket ZERO     -> the h^4 term is absent,");
-print("                           the h^6 term leads, error ratio 64");
-print("  trapezoid on exp(x):     bracket non-zero -> h^2, error ratio 4");
-print("  Simpson   on exp(x):     bracket non-zero -> h^4, error ratio 16");
+print("The boundary differences that decide the order  (folded by @init)");
+print("  " + fmt_left("", 12) + fmt_right("f'(1) - f'(0)", 16)
+      + fmt_right("f'''(1) - f'''(0)", 20));
+print("  " + fmt_repeat("-", 48));
+print("  " + fmt_left("4/(1+x^2)", 12) + fmt_right(fmt_fixed(arctan_d1, 6), 16)
+      + fmt_right(fmt_fixed(arctan_d3, 6), 20));
+print("  " + fmt_left("exp(x)", 12) + fmt_right(fmt_fixed(exp_d1, 6), 16)
+      + fmt_right(fmt_fixed(exp_d3, 6), 20) + "   both e - 1");
+print("  Euler-Maclaurin:  T - I =  (h^2/12)  [f'(1) - f'(0)]     + O(h^4)");
+print("                    S - I =  (h^4/180) [f'''(1) - f'''(0)] + O(h^6)");
+print("  a zero bracket removes its term: Simpson on 4/(1+x^2) goes to h^6");
 print("");
 
-# The leading Euler-Maclaurin term at n = 64, built from the folded constants.
-let h64: float = 1.0 / 64.0;
-let predict_arctan_trap: float = h64^2 * arctan_d1 / 12.0;
-let predict_exp_trap: float = h64^2 * exp_d1 / 12.0;
-let predict_exp_simp: float = -(h64^4) * exp_d3 / 180.0;
-
-# Now measure, having predicted.
+# Now measure, having predicted. Errors are signed, computed - exact, so the
+# prediction is checked in sign as well as in size.
 let exact_arctan: float = pi;
 let exact_exp: float = exp(1.0) - 1.0;
-
-print("measured absolute error, 4/(1+x^2)");
-print("       n    trapezoid        Simpson");
-var n: int = 16;
-for step in range(3):
-    print("   ", n, "  ", error_of(trapezoid(arctan_integrand, 0.0, 1.0, n),
-                                   exact_arctan),
-          "  ", error_of(simpson(arctan_integrand, 0.0, 1.0, n), exact_arctan));
-    n = n * 2;
+let levels: int = 10;
+var ns: vector[float, levels];
+var errors: matrix[float, levels, 4];
+for k in range(levels):
+    let n: int = 2 * (2 ^ k);
+    ns[k] = float(n);
+    errors[k, 0] = trapezoid(arctan_integrand, 0.0, 1.0, n) - exact_arctan;
+    errors[k, 1] = simpson(arctan_integrand, 0.0, 1.0, n) - exact_arctan;
+    errors[k, 2] = trapezoid(exp_integrand, 0.0, 1.0, n) - exact_exp;
+    errors[k, 3] = simpson(exp_integrand, 0.0, 1.0, n) - exact_exp;
 ::
-print("");
-print("measured absolute error, exp(x)");
-print("       n    trapezoid        Simpson");
-n = 16;
-for step in range(3):
-    print("   ", n, "  ", error_of(trapezoid(exp_integrand, 0.0, 1.0, n),
-                                   exact_exp),
-          "  ", error_of(simpson(exp_integrand, 0.0, 1.0, n), exact_exp));
-    n = n * 2;
+
+# The leading Euler-Maclaurin term for each rule, built from the folded
+# constants: coefficient times h^order.
+var coefficient: vector[float, 4] = [arctan_d1 / 12.0, arctan_d3 / 180.0,
+                                     exp_d1 / 12.0, exp_d3 / 180.0];
+var order: vector[float, 4] = [2., 4., 2., 4.];
+var predicted_ratio: vector[string, 4] = ["4", "64", "4", "16"];
+
+print("Measured error, computed - exact");
+print("  " + fmt_right("n", 6) + fmt_right("trap 4/(1+x^2)", 17)
+      + fmt_right("Simp 4/(1+x^2)", 17) + fmt_right("trap exp", 15)
+      + fmt_right("Simp exp", 15));
+print("  " + fmt_repeat("-", 70));
+for k in range(3, 6):
+    print("  " + fmt_right(str(int(ns[k])), 6)
+          + fmt_right(fmt_sci(errors[k, 0], 4), 17)
+          + fmt_right(fmt_sci(errors[k, 1], 4), 17)
+          + fmt_right(fmt_sci(errors[k, 2], 4), 15)
+          + fmt_right(fmt_sci(errors[k, 3], 4), 15));
 ::
+var ratio_line: string = "  " + fmt_left("32 -> 64", 6);
+var predicted_line: string = "  " + fmt_left("theory", 6);
+for j in range(4):
+    var w: int = 17;
+    if j >= 2:
+        w = 15;
+    ::
+    ratio_line = ratio_line
+                 + fmt_right(fmt_fixed(errors[4, j] / errors[5, j], 4), w);
+    predicted_line = predicted_line + fmt_right(predicted_ratio[j], w);
+::
+print(ratio_line);
+print(predicted_line);
 print("");
 
-let arctan_trap_32: float = error_of(trapezoid(arctan_integrand, 0.0, 1.0, 32),
-                                     exact_arctan);
-let arctan_trap_64: float = error_of(trapezoid(arctan_integrand, 0.0, 1.0, 64),
-                                     exact_arctan);
-let arctan_simp_32: float = error_of(simpson(arctan_integrand, 0.0, 1.0, 32),
-                                     exact_arctan);
-let arctan_simp_64: float = error_of(simpson(arctan_integrand, 0.0, 1.0, 64),
-                                     exact_arctan);
-let exp_trap_32: float = error_of(trapezoid(exp_integrand, 0.0, 1.0, 32),
-                                  exact_exp);
-let exp_trap_64: float = error_of(trapezoid(exp_integrand, 0.0, 1.0, 64),
-                                  exact_exp);
-let exp_simp_32: float = error_of(simpson(exp_integrand, 0.0, 1.0, 32),
-                                  exact_exp);
-let exp_simp_64: float = error_of(simpson(exp_integrand, 0.0, 1.0, 64),
-                                  exact_exp);
+print("The leading term as a number, n = 64, against the measured error");
+print("  " + fmt_left("rule", 22) + fmt_right("predicted", 14)
+      + fmt_right("measured", 14) + fmt_right("relative gap", 14));
+print("  " + fmt_repeat("-", 64));
+var rule_names: vector[string, 4] = ["trapezoid 4/(1+x^2)", "Simpson 4/(1+x^2)",
+                                     "trapezoid exp(x)", "Simpson exp(x)"];
+var show_order: vector[int, 4] = [0, 2, 3, 1];
+for s in range(4):
+    let j: int = show_order[s];
+    let predicted: float = coefficient[j] * (1.0 / 64.0) ^ order[j];
+    var gap: string = "no h^4 term";
+    if predicted != 0.0:
+        gap = fmt_sci(abs(errors[5, j] - predicted) / abs(errors[5, j]), 1);
+    ::
+    print("  " + fmt_left(rule_names[j], 22)
+          + fmt_right(fmt_sci(predicted, 4), 14)
+          + fmt_right(fmt_sci(errors[5, j], 4), 14) + fmt_right(gap, 14));
+::
+print("  the gap is the next term of the series, h^2 smaller - h^4 for the");
+print("  trapezoid on 4/(1+x^2), whose next term has the zero f''' bracket");
 
-print("measured error ratio, n = 32 to n = 64, against the prediction");
-print("                           measured      predicted");
-print("  trapezoid 4/(1+x^2)  ", arctan_trap_32 / arctan_trap_64, "           4");
-print("  Simpson   4/(1+x^2)  ", arctan_simp_32 / arctan_simp_64, "     64");
-print("  trapezoid exp(x)     ", exp_trap_32 / exp_trap_64, "     4");
-print("  Simpson   exp(x)     ", exp_simp_32 / exp_simp_64, "     16");
-print("");
+# THE FIGURES, named from the prefix in the first argument.
+if argc() >= 1:
+    let stem: string = argv(1);
+    var colours: vector[string, 4] = ["#3b6ea5", "#2e8b57", "#cc6600",
+                                      "#7d3c98"];
+    # The errors on decade axes. Their magnitude is drawn; Simpson on
+    # 4/(1+x^2) reaches rounding by n = 256, where the error is a few units in
+    # the last place of pi and no longer follows any power of h. A measured
+    # error with a prediction is a bare marker, so the dashed prediction can be
+    # seen running through it; the one without a prediction keeps its line.
+    var p: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "|computed - exact| against n:  measured markers, dashed"
+                + " predictions",
+        xlabel = "intervals n", ylabel = "|error|", logx = true, logy = true,
+        xmin = 1.5, xmax = 1400., ymin = 1.e-17, ymax = 10.));
+    for j in range(4):
+        var ms: vector[float, levels];
+        var ps: vector[float, levels];
+        for k in range(levels):
+            ms[k] = abs(errors[k, j]);
+            ps[k] = abs(coefficient[j]) * (1.0 / ns[k]) ^ order[j];
+        ::
+        var line_width: float = 0.;
+        if coefficient[j] == 0.0:
+            line_width = 1.3;
+        ::
+        plot_add(ref p, ns, ms,
+                 curve_style(colour = colours[j], width = line_width,
+                             marker = 3.5),
+                 rule_names[j]);
+        if coefficient[j] != 0.0:
+            plot_add(ref p, ns, ps,
+                     curve_style(colour = colours[j], width = 1.2,
+                                 dash = "7,4"),
+                     "");
+        ::
+    ::
+    # The rate no leading term predicts: slope -6, through Simpson's measured
+    # error on 4/(1+x^2) at n = 8.
+    var gx: vector[float, 2] = [4., 256.];
+    var gy: vector[float, 2] = [abs(errors[2, 1]) * 16.,
+                                abs(errors[2, 1]) * (8. / 256.) ^ 6];
+    plot_add(ref p, gx, gy,
+             curve_style(colour = "#999999", width = 1., dash = "3,3"),
+             "slope -6, the h^6 term");
+    let s1: canvas_status = plot_write_svg(p, stem + ".error.svg");
 
-print("the leading term as a NUMBER, against the measured error at n = 64");
-print("                           predicted        measured");
-print("  trapezoid 4/(1+x^2)  ", abs(predict_arctan_trap), "    ",
-      arctan_trap_64);
-print("  trapezoid exp(x)     ", abs(predict_exp_trap), "    ", exp_trap_64);
-print("  Simpson   exp(x)     ", abs(predict_exp_simp), "   ", exp_simp_64);
-print("  Simpson   4/(1+x^2)     0 (the bracket vanishes)  ", arctan_simp_64);
-print("");
-print("relative accuracy of the three non-zero predictions:");
-print("  trapezoid 4/(1+x^2)  ",
-      abs(abs(predict_arctan_trap) - arctan_trap_64) / arctan_trap_64);
-print("  trapezoid exp(x)     ",
-      abs(abs(predict_exp_trap) - exp_trap_64) / exp_trap_64);
-print("  Simpson   exp(x)     ",
-      abs(abs(predict_exp_simp) - exp_simp_64) / exp_simp_64);
+    # How far each measurement is from its prediction, relative. The gap is the
+    # next term of the Euler-Maclaurin series, h^2 below the leading one, so it
+    # falls along a slope -2 line - until rounding in the measured error takes
+    # over, which for Simpson on exp happens first. The trapezoid on 4/(1+x^2)
+    # falls along slope -4 instead: its next term carries the f''' bracket,
+    # which is the zero that also removed Simpson's leading term. The axis
+    # stops at n = 512; past it every gap is rounding.
+    var q: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "|measured - predicted| / |measured|",
+        xlabel = "intervals n", ylabel = "relative gap",
+        logx = true, logy = true, xmin = 1.5, xmax = 700.,
+        ymin = 1.e-12, ymax = 1.e3));
+    for j in range(4):
+        if coefficient[j] != 0.0:
+            var gs: vector[float, levels];
+            for k in range(levels):
+                let pr: float = coefficient[j] * (1.0 / ns[k]) ^ order[j];
+                gs[k] = abs(errors[k, j] - pr) / abs(errors[k, j]);
+            ::
+            plot_add(ref q, ns, gs,
+                     curve_style(colour = colours[j], width = 1.3,
+                                 marker = 3.5),
+                     rule_names[j]);
+        ::
+    ::
+    var hx: vector[float, 2] = [2., 1024.];
+    var hy: vector[float, 2] = [1., (2. / 1024.) ^ 2];
+    plot_add(ref q, hx, hy,
+             curve_style(colour = "#999999", width = 1., dash = "3,3"),
+             "slope -2, the next term h^2 smaller");
+    var fx: vector[float, 2] = [2., 256.];
+    var fy: vector[float, 2] = [1.e-2, 1.e-2 * (2. / 256.) ^ 4];
+    plot_add(ref q, fx, fy,
+             curve_style(colour = "#bbbbbb", width = 1., dash = "1,3"),
+             "slope -4, when that term vanishes too");
+    let s2: canvas_status = plot_write_svg(q, stem + ".prediction.svg");
+
+    print("");
+    print("Files");
+    if plot_ok(s1) and plot_ok(s2):
+        print("  " + fmt_left(stem + ".error.svg", 54)
+              + "error against n");
+        print("  " + fmt_left(stem + ".prediction.svg", 54)
+              + "prediction gap");
+    else:
+        print("  could not write the figures under " + stem);
+    ::
+::
 
 # Output:
 #
-#   the derivatives Euler-Maclaurin asks for, taken by the compiler
+#   Example 08 - quadrature errors predicted by derivatives @d took
+#   ========================================================================
 #
-#     f(x)    =  4 / (1 + x^2)
-#     f'(x)   =  -8 * x / (x^2 + 1)^2
-#     f'''(x) =  -192 * x^3 / (x^2 + 1)^4 + 96 * x / (x^2 + 1)^3
+#   The problem
+#     integral(0,1) 4/(1 + x^2) dx = pi,   integral(0,1) exp(x) dx = e - 1,
+#     by the composite trapezoid and Simpson rules; predict each error
 #
-#     f(x)    =  exp(x)
-#     f'(x)   =  exp(x)
-#     f'''(x) =  exp(x)
+#   What the compiler derived
+#     4/(1+x^2)   f'   = -8 * x / (x^2 + 1)^2
+#                 f''' = -192 * x^3 / (x^2 + 1)^4 + 96 * x / (x^2 + 1)^3
+#     exp(x)      f'   = exp(x)
+#                 f''' = exp(x)
 #
-#   the boundary differences that decide the order
-#                       f'(1) - f'(0)     f'''(1) - f'''(0)
-#     4/(1+x^2)        -2               0
-#     exp(x)           1.71828         1.71828
+#   The boundary differences that decide the order  (folded by @init)
+#                    f'(1) - f'(0)   f'''(1) - f'''(0)
+#     ------------------------------------------------
+#     4/(1+x^2)          -2.000000            0.000000
+#     exp(x)              1.718282            1.718282   both e - 1
+#     Euler-Maclaurin:  T - I =  (h^2/12)  [f'(1) - f'(0)]     + O(h^4)
+#                       S - I =  (h^4/180) [f'''(1) - f'''(0)] + O(h^6)
+#     a zero bracket removes its term: Simpson on 4/(1+x^2) goes to h^6
 #
-#     e - 1 = 1.71828  so both exp brackets are e - 1
+#   Measured error, computed - exact
+#          n   trap 4/(1+x^2)   Simp 4/(1+x^2)       trap exp       Simp exp
+#     ----------------------------------------------------------------------
+#         16      -6.5104e-04      -2.3650e-09     5.5930e-04     1.4559e-07
+#         32      -1.6276e-04      -3.6957e-11     1.3983e-04     9.1027e-09
+#         64      -4.0690e-05      -5.7776e-13     3.4958e-05     5.6897e-10
+#     32 -> 64           4.0000          63.9662         4.0000        15.9986
+#     theory                4               64              4             16
 #
-#   what that predicts
-#     trapezoid on 4/(1+x^2):  bracket non-zero -> h^2, error ratio 4
-#     Simpson   on 4/(1+x^2):  bracket ZERO     -> the h^4 term is absent,
-#                              the h^6 term leads, error ratio 64
-#     trapezoid on exp(x):     bracket non-zero -> h^2, error ratio 4
-#     Simpson   on exp(x):     bracket non-zero -> h^4, error ratio 16
-#
-#   measured absolute error, 4/(1+x^2)
-#          n    trapezoid        Simpson
-#       16    0.000651042    2.36497e-09
-#       32    0.00016276    3.69571e-11
-#       64    4.06901e-05    5.7776e-13
-#
-#   measured absolute error, exp(x)
-#          n    trapezoid        Simpson
-#       16    0.0005593    1.45593e-07
-#       32    0.000139832    9.10273e-09
-#       64    3.49584e-05    5.6897e-10
-#
-#   measured error ratio, n = 32 to n = 64, against the prediction
-#                              measured      predicted
-#     trapezoid 4/(1+x^2)   4            4
-#     Simpson   4/(1+x^2)   63.9662      64
-#     trapezoid exp(x)      3.99995      4
-#     Simpson   exp(x)      15.9986      16
-#
-#   the leading term as a NUMBER, against the measured error at n = 64
-#                              predicted        measured
-#     trapezoid 4/(1+x^2)   4.06901e-05      4.06901e-05
-#     trapezoid exp(x)      3.49585e-05      3.49584e-05
-#     Simpson   exp(x)      5.68987e-10     5.6897e-10
-#     Simpson   4/(1+x^2)     0 (the bracket vanishes)   5.7776e-13
-#
-#   relative accuracy of the three non-zero predictions:
-#     trapezoid 4/(1+x^2)   6.80302e-10
-#     trapezoid exp(x)      4.06899e-06
-#     Simpson   exp(x)      2.87189e-05
+#   The leading term as a number, n = 64, against the measured error
+#     rule                       predicted      measured  relative gap
+#     ----------------------------------------------------------------
+#     trapezoid 4/(1+x^2)      -4.0690e-05   -4.0690e-05       6.8e-10
+#     trapezoid exp(x)          3.4959e-05    3.4958e-05       4.1e-06
+#     Simpson exp(x)            5.6899e-10    5.6897e-10       2.9e-05
+#     Simpson 4/(1+x^2)         0.0000e+00   -5.7776e-13   no h^4 term
+#     the gap is the next term of the series, h^2 smaller - h^4 for the
+#     trapezoid on 4/(1+x^2), whose next term has the zero f''' bracket
 #
 # THE LAST TWO BLOCKS ARE THE POINT. The ratios confirm the orders - 4, 64, 4,
 # 16, exactly as the brackets predicted - but a ratio only tells you the slope.
-# The block above it compares the leading Euler-Maclaurin term, computed from
-# a symbolic derivative before any quadrature ran, with the error the
-# quadrature actually made:
-#
-#     trapezoid 4/(1+x^2)   predicted 4.06901e-05, measured 4.06901e-05
-#     trapezoid exp(x)      predicted 3.49585e-05, measured 3.49584e-05
-#     Simpson   exp(x)      predicted 5.68987e-10, measured 5.6897e-10
-#
-# agreeing to 7e-10, 4e-06 and 3e-05 relative. The residual is the NEXT term of
-# the series, which is smaller by h^2 - about 2e-4 here - so the agreement
-# improves as n grows and is not a coincidence of these three rows.
+# The last block compares the leading Euler-Maclaurin term, computed from a
+# symbolic derivative before any quadrature ran, with the error the quadrature
+# actually made, sign and all: -4.0690e-05 against -4.0690e-05, 3.4959e-05
+# against 3.4958e-05, 5.6899e-10 against 5.6897e-10. They agree to 7e-10, 4e-06
+# and 3e-05 relative. The residual is the NEXT term of the series, which is
+# smaller by h^2, so the agreement improves as n grows and is not a coincidence
+# of these rows; the prediction figure draws it improving along the slope -2
+# line until the measured error reaches rounding.
 #
 # The fourth row is the one `math/02` could not explain. Its bracket,
 # f'''(1) - f'''(0), is 0 - not small, exactly 0, because
 # `-192x^3/(x^2+1)^4 + 96x/(x^2+1)^3` is 0 at x = 0 by the leading factor of x
 # and 0 at x = 1 because 96/8 and 192/16 are both 12. So Simpson's h^4 term is
 # absent for this integrand and the h^6 term leads, which is the 64 in the
-# ratio column and the 5.78e-13 rather than something near 1e-9 in the measured
-# column. The compiler reached that by differentiating three times and
-# substituting; nobody checked the algebra by hand, and nobody has to when the
-# integrand changes.
+# ratio row and the 5.78e-13 rather than something near 1e-9 in the error
+# table; the error figure shows that curve alone falling along slope -6. The
+# same zero reaches the trapezoid too: its second term is (h^4/720) times the
+# same bracket, so the trapezoid on 4/(1+x^2) matches its prediction to h^4
+# rather than h^2, the steepest line in the prediction figure. The compiler
+# reached that by differentiating three times and substituting; nobody checked
+# the algebra by hand, and nobody has to when the integrand changes.
 #
 # WHAT THIS BUYS OVER `math/02`. That file measures and reports. This one
 # predicts, then measures, and the prediction is a function of the integrand

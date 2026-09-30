@@ -1,0 +1,38 @@
+Example 05 - integrals taken by the compiler and differentiated back
+========================================================================
+
+The problem
+  integrate four expressions in closed form, differentiate each answer,
+  and compare the result with the integrand it came from
+
+What the compiler derived  (@integrate[x], then @canonical(@d[x](...)))
+  integrand         antiderivative          differentiated    same
+  ----------------------------------------------------------------
+  2 * x + 3         3 * x + x^2             2 * x + 3         yes
+  exp(x) * x        exp(x) * x - exp(x)     exp(x) * x        yes
+  sin(2 * x)        -cos(2 * x) / 2         sin(2 * x)        yes
+  1 / (3 * x + 1)   ln(3 * x + 1) / 3       1 / (3 * x + 1)   yes
+  every integrand recovered: true
+
+Definite integrals, folded at compile time
+                                              computed   exact       error
+  ------------------------------------------------------------------------
+  integral(0,2) (2x + 3) dx        10.0000000000000000    10.0    0.00e+00
+  integral(0,1) x exp(x) dx         1.0000000000000000     1.0    0.00e+00
+  integral(0,pi/2) sin(2x) dx       1.0000000000000000     1.0    0.00e+00
+  int(0,1) int(0,x) (x + y) dy dx   0.5000000000000000     0.5    0.00e+00
+  total error 0.00e+00 - a closed form at two points, nothing summed
+
+The same antiderivatives against the trapezoidal rule, h = 0.01
+  integral(0,2) of           F(2) - F(0)           trapezoid  difference
+  ----------------------------------------------------------------------
+  2x + 3               10.00000000000000   10.00000000000000    0.00e+00
+  x exp(x)              8.38905609893065    8.38923249152833    1.76e-04
+  sin(2x)               0.82682181043181    0.82679424952105   -2.76e-05
+  1 / (3x + 1)          0.64863671635177    0.64866120389959    2.45e-05
+  the trapezoid is exact for a line and off by about h^2 otherwise;
+  the compiler's F has no discretisation error at all
+
+Files
+  results/main.antiderivatives.svg                      F against trapezoid
+  results/main.error.svg                                their difference

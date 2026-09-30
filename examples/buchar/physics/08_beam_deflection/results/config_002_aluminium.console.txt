@@ -1,0 +1,53 @@
+Example 08 - how far a cantilever sags under a load at its tip
+========================================================================
+
+The model  (fixed at x = 0, loaded at the free end x = L)
+  tip       delta = F L^3 / (3 E I)
+  along it  w(x)  = F x^2 (3 L - x) / (6 E I)
+  section   I     = b h^3 / 12,   h the depth, in the direction of bending
+
+Run settings
+  read from    configs/config_002_aluminium.txt
+  load F       800.0 newton
+  span L       1.500 meter
+  section b h  40.0 x 60.0 millimeter
+  modulus E    69.0 gigapascal
+
+What the compiler derived  (.baseunit, nothing annotated)
+  breadth * depth^3 / 12             meter^4                     I
+  steel * upright                    kilogram meter^3 second^-2  E I, N m^2
+  load * span^3 / (steel * upright)  meter                       a length
+  load * span^2 / (steel * upright)  dimensionless               refused
+  with span^2 the metres cancel entirely: no length, a compile error
+
+The tip deflection
+  orientation                  I (m^4)    delta (mm)
+  --------------------------------------------------
+  upright, b x h            7.2000e-07       18.1159
+  on its side, h x b        3.2000e-07       40.7609
+  ratio 2.2500, and (h / b)^2 = 2.2500: equal dimensions, nothing to refuse
+
+Along the beam  (upright)
+     x (m)      w (mm)   w / delta
+  --------------------------------
+     0.000      0.0000     0.00000
+     0.250      0.7129     0.03935
+     0.500      2.6838     0.14815
+     0.750      5.6612     0.31250
+     1.000      9.3935     0.51852
+     1.250     13.6289     0.75231
+     1.500     18.1159     1.00000
+
+The span study  (the same bar and load, spans L/3 to 4L/3)
+   span (m)   delta (mm)     ratio
+  --------------------------------
+       0.50      0.67096     1.000
+       1.00      5.36769     8.000
+       1.50     18.11594    27.000
+       2.00     42.94149    64.000
+  doubling the span multiplies the sag by 2^3 = 8; ratio = (L / L1)^3
+
+Files
+  results/config_002_aluminium.solution.txt             x, w upright, w on side
+  results/config_002_aluminium.deflection.svg           the bent beam
+  results/config_002_aluminium.span.svg                 the L^3 law

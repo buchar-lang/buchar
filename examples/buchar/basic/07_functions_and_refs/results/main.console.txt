@@ -1,0 +1,21 @@
+Example 07 - parameter modes, and functions passed as values
+========================================================================
+
+Normalising in place through ref
+  before        3.0000  -8.0000   1.5000   6.0000  -2.5000   4.0000
+  after         0.3750  -1.0000   0.1875   0.7500  -0.3125   0.5000
+  largest_magnitude borrowed the samples and found 8;
+  scale_inplace(ref samples, 1 / 8) changed the caller's own array
+
+A copy through own
+  annotate(title, 6)   samples (6)
+  title afterwards     samples   - the callee changed only its copy
+
+Functions as values
+  total_under(samples, squared)   2.0859375
+  total_under(samples, halved)    0.2500000
+  chosen = squared, chosen(0.5)   0.2500000
+
+Files
+  results/main.normalise.svg                            the samples, changed
+  results/main.functions.svg                            each function passed

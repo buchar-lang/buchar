@@ -1,0 +1,8 @@
+# The compiled-in defaults: the preconditioner study on a 16 by 16 grid,
+# with a coefficient that jumps a thousandfold across the middle. Plain CG
+# needs 365 steps on the graded operator and Jacobi-PCG 53. This run
+# reproduces the trailing Output block of main.bu.
+# the side n of the study grid
+16
+# the factor the coefficient jumps by, upper half against lower
+1000

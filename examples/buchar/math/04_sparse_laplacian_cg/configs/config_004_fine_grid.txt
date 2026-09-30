@@ -1,0 +1,9 @@
+# The study on a 64 by 64 grid, 4096 unknowns. Both step counts grow with
+# the side - plain CG on the graded operator needs 3080 steps, Jacobi-PCG
+# 195 - and the solution along the middle row is about fifteen times closer
+# to the continuous series than at n = 16, because h^2 is: the difference
+# over h^2 stays at 0.058, which is what an O(h^2) error means.
+# the side n of the study grid
+64
+# the factor the coefficient jumps by, upper half against lower
+1000

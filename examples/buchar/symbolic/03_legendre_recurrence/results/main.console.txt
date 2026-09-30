@@ -1,0 +1,48 @@
+Example 03 - Legendre polynomials from a recurrence the compiler replays
+========================================================================
+
+The problem
+  (n + 1) P_n+1(x) = (2n + 1) x P_n(x) - n P_n-1(x),   P_0 = 1,  P_1 = x
+  replayed four times while compiling, by the `derive` recipe Bonnet
+
+What the compiler derived
+  P_2(x) = 3 * x * x / 2 - 1 / 2
+  P_3(x) = (5 * x * x / 2 - 3 / 2) * x
+  P_4(x) = (35 * x * x / 8 - 15 / 4) * x * x + 3 / 8
+  P_5(x) = ((63 * x * x / 8 - 35 / 4) * x * x + 15 / 8) * x
+
+What the compiler integrated:  integral(-1,1) P_m P_n dx, m, n = 0..5
+  m = 0   {2, 0, 0, 0, 0, 0}
+  m = 1   {0, 2 / 3, 0, 0, 0, 0}
+  m = 2   {0, 0, 2 / 5, 0, 0, 0}
+  m = 3   {0, 0, 0, 2 / 7, 0, 0}
+  m = 4   {0, 0, 0, 0, 2 / 9, 0}
+  m = 5   {0, 0, 0, 0, 0, 2 / 11}
+  2/(2n+1) on the diagonal, exact zeros off it: orthogonal, exactly
+
+Endpoint values, which are exact
+     n      P_n(1)     P_n(-1)    (-1)^n
+  --------------------------------------
+     0      1.0000      1.0000         1
+     1      1.0000     -1.0000        -1
+     2      1.0000      1.0000         1
+     3      1.0000     -1.0000        -1
+     4      1.0000      1.0000         1
+     5      1.0000     -1.0000        -1
+  values that are not exactly 1 or (-1)^n: 0
+
+The same integrals by Simpson's rule at run time, 400 panels
+     n               Simpson    compiler, 2/(2n+1)       error
+  ------------------------------------------------------------
+     0    2.0000000000000000    2.0000000000000000    0.00e+00
+     1    0.6666666666666669    0.6666666666666666    2.22e-16
+     2    0.4000000003750002    0.4000000000000000    3.75e-10
+     3    0.2857142896725262    0.2857142857142857    3.96e-09
+     4    0.2222222424283855    0.2222222222222222    2.02e-08
+     5    0.1818182532553190    0.1818181818181818    7.14e-08
+  largest |integral P_m P_n|, m != n:  Simpson 2.08e-08,  compiler 0.00e+00
+  the error grows with n because Simpson's does: P_5^2 has degree 10
+
+Files
+  results/main.polynomials.svg                          P_0 .. P_5 on [-1, 1]
+  results/main.quadrature.svg                           Simpson's error

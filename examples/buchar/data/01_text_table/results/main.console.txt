@@ -1,0 +1,65 @@
+Example 01 - a matrix written as text and read back exactly
+========================================================================
+
+The round trip  (savetxt at 17 digits, loadtxt into array[float, 3, 4])
+  savetxt table.txt   0 io_success    196 bytes, 3 lines
+  loadtxt table.txt   0 io_success
+  entry   value     text in the file           difference   same
+  --------------------------------------------------------------
+  [0,0]   1/3       0.33333333333333331          0.00e+00   true
+  [0,1]   pi        3.1415926535897931           0.00e+00   true
+  [0,2]   2/7       0.2857142857142857           0.00e+00   true
+  [0,3]   -0.1      -0.10000000000000001         0.00e+00   true
+  [1,0]   1e-300    1e-300                       0.00e+00   true
+  [1,1]   1e300     1.0000000000000001e+300      0.00e+00   true
+  [1,2]   0         0                            0.00e+00   true
+  [1,3]   -1        -1                           0.00e+00   true
+  [2,0]   sqrt(2)   1.4142135623730951           0.00e+00   true
+  [2,1]   e         2.7182818284590451           0.00e+00   true
+  [2,2]   1/7       0.14285714285714285          0.00e+00   true
+  [2,3]   1e-17     1.0000000000000001e-17       0.00e+00   true
+  12 of 12 identical, largest difference 0.00e+00: the same doubles, not
+  close ones - seventeen significant digits tell any two doubles apart
+
+The destination's type decides what a load may do
+  destination           status         what happened
+  ------------------------------------------------------------------
+  array[float, 4, 3]    8 io_format    refused, still all ones: true
+  matrix[float, 1, 1]   0 io_success   resized to 3 by 4, [2,1] == e: true
+  array[float, 12]      0 io_success   in file order, [4] == 1e-300: true
+
+Separator and digit count  (1/3, 2/3, 1 over pi, e, sqrt(2))
+  table.csv   17 digits, 99 bytes, 0 io_success, reloads exactly: true
+    0.33333333333333331,0.66666666666666663,1
+    3.1415926535897931,2.7182818284590451,1.4142135623730951
+  table.tsv   17 digits, 99 bytes, 0 io_success, reloads exactly: true
+  short.csv    3 digits, 29 bytes, 0 io_success, reloads exactly: false
+    0.333,0.667,1
+    3.14,2.72,1.41
+  pi came back as 3.14: an error of 1.59e-03, which is exactly pi - 3.14
+
+How many digits a reload needs  (the 3 by 4 matrix at d digits)
+    digits   bytes   largest relative error     exact
+  ---------------------------------------------------
+         1      48                 3.00e-01   6 of 12
+         3      63                 2.98e-03   6 of 12
+         6      81                 2.52e-06   6 of 12
+         9      99                 1.68e-09   6 of 12
+        12     117                 2.19e-12   6 of 12
+        15     134                 3.45e-15   6 of 12
+        16     141                 3.89e-16  10 of 12
+        17     196                 0.00e+00  12 of 12
+  (8 of the 17 digit counts) the error falls a decade per digit and is
+  zero only at 17; 0, -1, -0.1, 1e-17, 1e300 and 1e-300 reload exactly
+  at any d, because their decimal form is short
+
+Tidying up  (remove answers an io_status like every other call)
+  remove table.tsv    0 io_success    exists afterwards: false
+  remove digits.txt   0 io_success    exists afterwards: false
+
+Files
+  results/main.table.txt                                the 3 by 4 matrix
+  results/main.table.csv                                2 by 3, 17 digits
+  results/main.short.csv                                2 by 3, 3 digits
+  results/main.digits.svg                               error against d
+  results/main.exact.svg                                exact values per d

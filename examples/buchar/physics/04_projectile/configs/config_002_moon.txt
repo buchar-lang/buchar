@@ -1,0 +1,8 @@
+# The same throw on the Moon. Gravity is 1.62 m/s^2, about a sixth of
+# Earth's, and nothing else changes: every range and apex height grows by
+# 9.80665 / 1.62 = 6.05, and so does every time of flight, since all three
+# go as 1/g. The same build runs it - gravity is read, not compiled in.
+# launch speed, meter / second
+20.0
+# gravity, meter / second^2
+1.62

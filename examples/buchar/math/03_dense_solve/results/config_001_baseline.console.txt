@@ -1,0 +1,50 @@
+Example 03 - a dense Cholesky solve, measured rather than trusted
+========================================================================
+
+The problem
+  A x = b,  A = tridiag(-1, 2, -1), n by n     symmetric positive definite
+  b = ones   x_i = i (n + 1 - i) / 2           the discrete parabola
+  b = e_m    x = column m of A^-1              a unit load at node m
+  r = b - A x, the residual;  x* = the closed form
+
+Run settings
+  read from        configs/config_001_baseline.txt
+  size n           5   (middle node m = 3)
+  stored entries   13 of 25 in sparse storage, 3n - 2
+  cond(A)          1.39e+01   closed form, grows like 0.4 (n + 1)^2
+
+Factorisation  A = L L^T, one for both right-hand sides
+  det(A) = prod L_ii^2 = 6.000000000000   expected n + 1 = 6
+
+b = ones
+       i            computed               exact       error
+  ----------------------------------------------------------
+       1      2.500000000000      2.500000000000    0.00e+00
+       2      4.000000000000      4.000000000000    8.88e-16
+       3      4.500000000000      4.500000000000    0.00e+00
+       4      4.000000000000      4.000000000000   -8.88e-16
+       5      2.500000000000      2.500000000000   -8.88e-16
+  relresidual  ||r|| / ||b||              1.05e-15   what math.linalg reports
+  backward     ||r|| / (||A|| ||x||)      7.82e-17   rounding level: stable
+  error        ||x - x*|| / ||x*||        1.91e-16   against the closed form
+  bound        ||A^-1|| ||r|| / ||x*||    1.09e-15   error <= bound: holds
+
+b = e_3, a unit load at the middle node
+       i            computed               exact       error
+  ----------------------------------------------------------
+       1      0.500000000000      0.500000000000    1.11e-16
+       2      1.000000000000      1.000000000000    4.44e-16
+       3      1.500000000000      1.500000000000    2.22e-16
+       4      1.000000000000      1.000000000000    0.00e+00
+       5      0.500000000000      0.500000000000   -1.11e-16
+  relresidual  ||r|| / ||b||              7.45e-16   what math.linalg reports
+  backward     ||r|| / (||A|| ||x||)      9.16e-17   rounding level: stable
+  error        ||x - x*|| / ||x*||        2.39e-16   against the closed form
+  bound        ||A^-1|| ||r|| / ||x*||    1.28e-15   error <= bound: holds
+
+Files
+  results/config_001_baseline.solution.txt              both solutions, exact
+  results/config_001_baseline.solution.svg              b = ones against exact
+  results/config_001_baseline.influence.svg             b = e_m against exact
+  results/config_001_baseline.error.svg                 the error per node
+  results/config_001_baseline.residual.svg              the residual per node

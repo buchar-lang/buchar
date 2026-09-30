@@ -1,0 +1,8 @@
+# A hundred times the size, where dense storage stops being sensible: 250000
+# stored numbers for 1498 non-zeros, and n^3/6 = 2e7 multiply-adds for the
+# factorisation. cond(A) is about 1e5, the backward error is still 5e-17,
+# and the error is about 2e-13 - a thousand times the n = 5 error, and
+# still a good answer, and a measured one. det(A) is 501 to eleven digits.
+# The figures draw every 10th node.
+# the size n of the system
+500

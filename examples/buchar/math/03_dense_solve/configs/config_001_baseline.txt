@@ -1,0 +1,6 @@
+# The compiled-in default: the 5 by 5 system of the header, whose two
+# solutions are small whole and half numbers. The residual and the error
+# are both at the rounding floor, because cond(A) is only 14. This run
+# reproduces the trailing Output block of main.bu.
+# the size n of the system
+5

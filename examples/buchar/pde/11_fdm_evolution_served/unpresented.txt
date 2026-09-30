@@ -1,0 +1,4 @@
+Every run serves the film on an ephemeral loopback port
+behind a per-run token and prints both, so no two consoles are the same and
+a kept one would be a URL nobody can open. 10_fdm_evolution_film is the same
+computation written to a file, and that one is presented.

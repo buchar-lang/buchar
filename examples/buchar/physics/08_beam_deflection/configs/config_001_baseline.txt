@@ -1,0 +1,15 @@
+# The compiled-in defaults: a structural steel bar, 40 mm wide and 60 mm
+# deep, projecting 1.5 m from a wall with 800 N hung on the free end. The
+# tip sags 6.25 mm upright and 14.06 mm on its side. This run's console is
+# the `# Output:` block at the end of main.bu, apart from the settings line
+# and the Files section.
+# load F, newton
+800.0
+# span L, meter
+1.5
+# breadth b, millimeter
+40.0
+# depth h, millimeter
+60.0
+# modulus E, gigapascal
+200.0

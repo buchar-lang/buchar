@@ -7,6 +7,19 @@ Each directory contains a complete `main.bu`. Read the opening comments first:
 they state the question, the language mechanisms involved, and the expected
 output.
 
+Every example also keeps what it printed and what it drew under `results/`, so
+it can be read without building anything:
+
+- an example with a `configs/` directory runs once per settings file, and
+  `results/<config>.console.txt`, `results/<config>.solution.txt` and
+  `results/<config>.<figure>.svg` are that run's console, numbers and figures;
+- every other example runs once as `main.exe results/main`, and leaves
+  `results/main.console.txt` and `results/main.<figure>.svg`, plus any data file
+  it demonstrates as `results/main.<name>.<ext>`.
+
+Run with no arguments, an example prints the same console and draws nothing;
+the trailing `# Output:` comment in `main.bu` is that console.
+
 ## Basic programs
 
 - `01_hello` - the smallest program and `print`.
@@ -17,6 +30,12 @@ output.
 - `06_match_and_variants` - value/type matching over a variant.
 - `07_functions_and_refs` - function values, mutation, and `ref`.
 - `08_modules` - a program importing its neighboring module.
+
+The figures stay inside what each program teaches: the error of both pi
+series against the number of terms, with one run per required accuracy in
+`03`; records drawn as bars by their enum; a filter and a resize drawn
+element by element; the arms of a `match` over a day of codes; the functions
+passed as values; and the module's mean and spread over its readings.
 
 ## Physics
 
@@ -29,6 +48,14 @@ output.
 - `07_blackbody` - a fourth-power physical law.
 - `08_beam_deflection` - several dimensions in one engineering formula.
 
+Each console opens with what the type checker derived - the dimension a
+product reduced to, such as ohm times farad to second - before the numbers.
+`04`, `06` and `08` run once per config: launch speed and gravity, the circuit
+values, the load and section. The figures are the trajectories and the range
+against the angle, Kepler's third law on decade axes, the charging curve
+against its closed form, the blackbody spectra with Wien's peak, and the bent
+beam.
+
 ## Mathematics
 
 - `01_newton_raphson` - a reusable root finder taking function values.
@@ -36,6 +63,13 @@ output.
 - `03_dense_solve` - Cholesky factorization and residual checking.
 - `04_sparse_laplacian_cg` - sparse assembly and iterative solution.
 - `05_direct_factor_reuse` - one analysis, repeated factors and solves.
+
+These are about accuracy and its rate. The figures are the error decrease
+and the speed of convergence of Newton's method, with a wrong derivative made
+measurable in one config; the error of each quadrature rule against the work
+spent, with slope guides; the solution, error and residual of a dense solve at
+three sizes; the CG residual history and step count against the grid; and a
+film of the time steps a reused factorisation drives.
 
 ## Symbolic computation
 
@@ -48,6 +82,13 @@ output.
 - `07_newton_raphson_symbolic` - derivative generation for a runtime solver.
 - `08_quadrature_compare_symbolic` - generated quadrature formulas.
 
+Each console prints what the compiler derived, as `@text` rendered it, and
+then checks it at run time: a derivative against finite differences, Taylor
+polynomials against the function, the Legendre Gram matrix as exact
+fractions, roots substituted back, antiderivatives against a trapezoid sum,
+and quadrature errors against their derived prediction. `07` draws quadratic
+and linear convergence side by side.
+
 ## Data
 
 - `01_text_table` - save and load a numeric table.
@@ -55,6 +96,11 @@ output.
 - `03_record_stream` - repeated typed records.
 - `04_text_rows` - row-oriented text streaming.
 - `05_plot_a_solution` - plotting computed data as SVG, as PDF, and as a page.
+
+Each console shows the round trip - what was written, what was read back and
+the difference - and the files themselves are kept under `results/`: the text
+tables and the binary `.bud` files, beside figures of the data, of the digits a
+text file needs, and of the size of a binary file against a text one.
 
 ## Partial differential equations
 

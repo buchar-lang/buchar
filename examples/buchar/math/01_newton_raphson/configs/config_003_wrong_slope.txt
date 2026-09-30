@@ -1,0 +1,12 @@
+# The exact starts, but both derivatives multiplied by 1.5 - the kind of
+# mistake a hand-written derivative makes. The method still converges, to
+# the same roots, but each step now removes only a fixed fraction of the
+# error (1 - 1/1.5 = 1/3 of it is left), so the order column reads 1 and
+# the run needs about thirty steps instead of five. Nothing but the error
+# column reveals the mistake.
+# start for x^3 - 2x - 5 = 0
+2.0
+# start for cos(x) = x
+1.0
+# scale on the derivative, 1 is the exact derivative
+1.5

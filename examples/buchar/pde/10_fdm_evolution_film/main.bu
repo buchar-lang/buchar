@@ -197,7 +197,14 @@ print("  frames       ", film_count(reel));
 print("  points       ", film_points(reel));
 print("  dropped      ", film_dropped(reel));
 
-let written: canvas_status = film_write(reel, "heat.html");
+# A first argument is a prefix to write the film under - the example checker
+# passes `results/main`, so the page is kept beside the example as
+# `results/main.heat.html` - and without one it is `heat.html` right here.
+var page: string = "heat.html";
+if argc() >= 1:
+    page = argv(1) + ".heat.html";
+::
+let written: canvas_status = film_write(reel, page);
 print("  film written ", film_ok(written));
 print("");
-print("Open heat.html and press play, or drag the slider to a step.");
+print("Open " + page + " and press play, or drag the slider to a step.");

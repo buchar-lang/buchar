@@ -1,0 +1,53 @@
+Example 04 - conjugate gradients on the 5-point Laplacian
+========================================================================
+
+The problem
+  -(u_xx + u_yy) = 1 on the unit square, u = 0 on the boundary
+  5-point stencil on an n by n interior grid: 4 on the diagonal, -1 per
+  neighbour; b = ones, so h^2 x approximates u, h = 1 / (n + 1)
+  stop when ||r|| < 1e-10 ||b||, or after 4000 steps
+
+Run settings
+  read from          configs/config_004_fine_grid.txt
+  study grid         n = 64,  4096 unknowns
+  coefficient jump   1 on the lower half, 1000 on the upper
+
+Iterations against the grid
+       n  unknowns     nnz  CG steps  bound  relresidual  jump CG  jump PCG
+  -------------------------------------------------------------------------
+       8        64     288        10     68     1.67e-15       88        26
+      16       256    1216        31    128     9.44e-12      365        53
+      32      1024    4992        66    249     5.11e-11     1141       103
+      64      4096   20224       132    491     9.29e-11     3080       195
+  CG steps, bound, relresidual: plain CG, uniform coefficient
+  jump CG, jump PCG: plain and Jacobi CG with the coefficient jump
+  steps about double with n, as sqrt(cond(A)) ~ 2 (n + 1) / pi does;
+  bound = sqrt(cond(A)) / 2 ln(2 / tol), pessimistic by about four
+
+Jacobi preconditioning, n = 64
+  operator                    diagonal      CG    relres    Jacobi    relres
+  --------------------------------------------------------------------------
+  uniform coefficient           4 .. 4     132  9.29e-11       132  9.29e-11
+  jump 1 to 1000             4 .. 4000    3080  9.21e-11       195  7.83e-11
+  uniform: M = 4I is a scaling, and CG does not see a scaling
+  jump: Jacobi takes 3080 steps down to 195, for one multiply per element
+
+The library solver on the uniform system
+  math.sparse linsolve_pcg converged, relresidual 9.29e-11 - as the loop above
+
+The solution along the middle column, x = 0.5077, across the jump
+         y         h^2 x  series u(x, y)  difference  with the jump
+  -----------------------------------------------------------------
+    0.0154    0.00507583      0.00507664   -8.07e-07     0.00341937
+    0.2462    0.05678448      0.05679505   -1.06e-05     0.02777897
+    0.4923    0.07362804      0.07364177   -1.37e-05     0.00015438
+    0.7385    0.05884422      0.05885519   -1.10e-05     0.00009001
+    0.9846    0.00507583      0.00507664   -8.07e-07     0.00000673
+  largest |difference| 1.37e-05 = 0.058 h^2 - the O(h^2) discretisation error
+  with the jump: the stiff upper half peaks at 5.30e-03 of the lower
+
+Files
+  results/config_004_fine_grid.solution.txt             the middle column
+  results/config_004_fine_grid.residual.svg             residual histories
+  results/config_004_fine_grid.steps.svg                steps against n
+  results/config_004_fine_grid.profile.svg              the middle column

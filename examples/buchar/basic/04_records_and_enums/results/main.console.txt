@@ -1,0 +1,32 @@
+Example 04 - instrument readings as records, their quality as an enum
+========================================================================
+
+A default measurement
+  label unnamed, celsius 0.00, quality good
+  every field has a default, so measurement() may name none of them
+
+The readings
+  reading    celsius   quality   ord
+  ----------------------------------
+  inlet        21.50   good        0
+  outlet       48.25   suspect     1
+  vent        -40.00   bad         2
+  spare        19.00   good        0
+
+Averaged where flag < q_bad
+  3 readings that are not bad: 29.5833 C
+  (21.50 + 48.25 + 19.00) / 3 - the vent is left out by `where`
+
+Per quality, indexed by ord
+  quality   ord   count   mean celsius
+  ------------------------------------
+  good        0       2          20.25
+  suspect     1       1          48.25
+  bad         2       1         -40.00
+
+Stepping along the declaration order
+  succ(q_good) is q_suspect   true
+  pred(q_bad)  is q_suspect   true
+
+Files
+  results/main.readings.svg                             the readings as bars

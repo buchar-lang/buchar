@@ -1,0 +1,10 @@
+# The compiled-in defaults: Newton's own start for his cubic, and 1 for
+# cos(x) = x, with the exact derivatives. Both converge in five steps, and
+# the order column reads 2 - each error about the square of the one before.
+# This run reproduces the trailing Output block of main.bu.
+# start for x^3 - 2x - 5 = 0
+2.0
+# start for cos(x) = x
+1.0
+# scale on the derivative, 1 is the exact derivative
+1.0

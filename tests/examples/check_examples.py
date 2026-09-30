@@ -38,10 +38,11 @@ nothing from either. A diagnostic worth demonstrating is demonstrated by a test
 case under `tests/buchar/cases/`, where a golden says exactly what the compiler
 must print. So there is no `expect_error` marker here: a failure is a failure.
 
-Two optional markers:
+Three optional markers:
 
-  stdin.txt       fed to the program on standard input
-  configs/*.txt   one run per file, with its results kept beside the example
+  stdin.txt        fed to the program on standard input
+  configs/*.txt    one run per file, with its results kept beside the example
+  unpresented.txt  no present run (below); the file says why, and it is printed
 
 An example needing no input still runs, with standard input already at
 end-of-file rather than a terminal - never inherited, so a checker run cannot
@@ -80,6 +81,31 @@ The no-argument run still happens first, from the build directory as before, so
 the trailing `# Output:` comment in an example stays the thing a reader can
 trust without running anything.
 
+THE PRESENT RUN, FOR AN EXAMPLE WITHOUT CONFIGS. The examples are shown on the
+project's web pages - the source, what it printed and what it drew - so every
+example has to leave that behind, not only the config-driven ones (BUCHAR/7-20).
+An example with no `configs/` is therefore run a second time, from its own
+directory, as
+
+    main.exe results/main
+
+and its console is kept as `results/main.console.txt`. The one argument is the
+same prefix a config run passes third: a program draws `<prefix>.<figure>.svg`
+and writes any data file it demonstrates as `<prefix>.<name>.<ext>`, and a
+program that draws nothing ignores it. `main` is the stem because the run has
+no config to be named after, and it is the name of the file it came from.
+
+The present run is for the BUCHAR corpus, the one the web pages show and the
+install image ships; a PASCALLI or BUBAS example keeps only its no-argument run.
+An example whose console cannot be reproduced at all - `pde/11` prints a
+per-run port and token - carries `unpresented.txt` instead, and the reason in it
+is printed on every checker run rather than the example silently dropping out.
+
+Both kinds of run execute inside the tracked tree, so both are held to one rule
+enforced here: a run writes under `results/` and nowhere else in the example. A
+data example that writes `table.txt` relative to its working directory would
+otherwise drop an untracked file beside `main.bu` on every checker run.
+
 Usage:
     python tests/examples/check_examples.py --build <dev|stable>
     python tests/examples/check_examples.py                   # BUCLE_BUILD
@@ -87,7 +113,7 @@ Usage:
 
 Exit code 0 when every example passes. Compilation artifacts go under
 `local/tmp/examples/` per repository policy; the only thing written into the
-examples tree is `results/`, and only for an example that ships `configs/`.
+examples tree is `results/`.
 """
 
 import argparse
@@ -112,6 +138,9 @@ LANGUAGE_OF = {".bu": "buchar", ".pas": "pascalli", ".bas": "bubas"}
 COMPILE_TIMEOUT = 120
 RUN_TIMEOUT = 60
 
+# The stem of the present run's files, for an example that ships no configs.
+PRESENT_STEM = "main"
+
 
 class Example:
     """One example directory: its main file, its markers, and where it builds."""
@@ -128,6 +157,12 @@ class Example:
         self.configs = (sorted(config_dir.glob("*.txt"))
                         if config_dir.is_dir() else [])
         self.results_dir = self.directory / "results"
+        unpresented = self.directory / "unpresented.txt"
+        self.unpresented = (unpresented.read_text(encoding="utf-8").strip()
+                            if unpresented.exists() else None)
+        # A config-less BUCHAR example is presented unless it says why not.
+        self.presented = (not self.configs and self.language == "buchar"
+                          and self.unpresented is None)
 
 
 def discover(selector):
@@ -209,6 +244,49 @@ def run_example(example):
     return completed, None
 
 
+def tree_outside_results(example):
+    """Every file in the example directory except those under `results/`."""
+    return set(p for p in example.directory.rglob("*")
+               if p.is_file() and example.results_dir not in p.parents)
+
+
+def stray_files(example, before):
+    """A sentence naming the files a run left outside `results/`, or None."""
+    new = sorted(str(p.relative_to(example.directory)).replace(os.sep, "/")
+                 for p in tree_outside_results(example) - before)
+    if not new:
+        return None
+    return ("the run wrote %s outside results/ - a run inside the example"
+            " writes under the prefix it is given and nowhere else"
+            % ", ".join(new))
+
+
+def run_present(example):
+    """Run an example that has no configs once from its own directory.
+
+    `main.exe results/main`, so the program's console and whatever it draws are
+    kept beside it for the web page presenting it. Returns (completed, problem)
+    as `run_with_config` does.
+    """
+    executable = example.output_dir / (example.main.stem + ".exe")
+    if not executable.exists():
+        executable = example.output_dir / example.main.stem
+    example.results_dir.mkdir(parents=True, exist_ok=True)
+    before = tree_outside_results(example)
+
+    completed = subprocess.run(
+        [str(executable), "results/" + PRESENT_STEM],
+        cwd=str(example.directory), input=example.stdin,
+        capture_output=True, timeout=RUN_TIMEOUT)
+
+    problem = stray_files(example, before)
+    if problem is not None:
+        return completed, problem
+    console = completed.stdout.replace(b"\r\n", b"\n")
+    (example.results_dir / (PRESENT_STEM + ".console.txt")).write_bytes(console)
+    return completed, None
+
+
 def run_with_config(example, config):
     """Run the built executable once against one config, from the example itself.
 
@@ -230,6 +308,7 @@ def run_with_config(example, config):
     relative_solution = "results/" + stem + ".solution.txt"
     relative_prefix = "results/" + stem
     before = config.read_bytes()
+    before_tree = tree_outside_results(example)
 
     completed = subprocess.run(
         [str(executable), relative_config, relative_solution, relative_prefix],
@@ -241,6 +320,9 @@ def run_with_config(example, config):
                            " that cannot be parsed is replaced by the defaults,"
                            " so this one does not match what the example reads"
                            % relative_config)
+    problem = stray_files(example, before_tree)
+    if problem is not None:
+        return completed, problem
 
     # A Windows executable prints CRLF and `savetxt` writes LF. Normalising here
     # keeps both tracked artifacts in one convention, and keeps a re-run from
@@ -260,8 +342,11 @@ def orphaned_results(example):
     if not example.results_dir.is_dir():
         return []
     # A config owns every file its prefix names - the solution, the console,
-    # and whatever figures the program drew.
+    # and whatever figures the program drew. Without configs the present run
+    # owns them, under its own stem.
     stems = set(config.stem for config in example.configs)
+    if example.presented:
+        stems = {PRESENT_STEM}
     return sorted(f.name for f in example.results_dir.iterdir()
                   if f.is_file() and f.name.split(".", 1)[0] not in stems)
 
@@ -330,11 +415,33 @@ def check(bucle, example, report):
                         + completed.stderr.decode("utf-8", "replace"))
             return
 
+    if example.presented:
+        try:
+            completed, problem = run_present(example)
+        except subprocess.TimeoutExpired:
+            report.fail(example, "the present run did not finish in %ds"
+                        % RUN_TIMEOUT)
+            return
+        if problem is not None:
+            report.fail(example, problem)
+            return
+        if completed.returncode != 0:
+            report.fail(example,
+                        "the present run failed: "
+                        + describe_exit(completed.returncode),
+                        completed.stdout.decode("utf-8", "replace")
+                        + completed.stderr.decode("utf-8", "replace"))
+            return
+
     detail = "compiled and ran"
     if example.configs:
         detail += ", %d config%s" % (len(example.configs),
                                      "" if len(example.configs) == 1 else "s")
+    elif example.presented:
+        detail += ", presented"
     report.ok(example, detail)
+    if example.unpresented is not None:
+        print("       not presented: " + " ".join(example.unpresented.split()))
     for name in orphaned_results(example):
         print("       note: results/%s matches no config - remove it" % name)
 

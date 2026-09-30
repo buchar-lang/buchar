@@ -1,0 +1,46 @@
+Example 04 - a quadratic solved by the compiler, then checked
+========================================================================
+
+The problem
+  x^2 + b x + c = 0, solved for x with b and c left free
+
+What the compiler derived
+  @solve[x]:
+    {(-sqrt(-4 * c + b^2) - b) / 2, (sqrt(-4 * c + b^2) - b) / 2}
+  b = -3,  c = 2   {1, 2}
+  b = -1,  c = -1  {-0.6180339887498949, 1.618033988749895}
+  x^2 + 1          {-I, I}
+  x^2 + 2x + 5     {-1 - 2 * I, -1 + 2 * I}
+  the last two solved with the coefficients in hand: the complex branch
+  a x + b y = p,  c x + d y = q:
+    {(-b * q + d * p) / (-b * c + a * d), (-c * p + a * q) / (-b * c + a * d)}
+
+Putting each root back into its own equation
+  equation                          root   x^2 + b x + c
+  ------------------------------------------------------
+  x^2 - 3x + 2        1.0000000000000000        0.00e+00
+                      2.0000000000000000        0.00e+00
+  x^2 - x - 1        -0.6180339887498949        0.00e+00
+                      1.6180339887498950        0.00e+00
+  largest residual 0.00e+00 - every root is exact
+  phi = 1.618033988749895,  phi^2 - phi - 1 = 0.00e+00
+
+A numeric linear system,  x + y = 3,  x - y = 1
+  x = 2.0000,  y = 1.0000;  x + y - 3 = 0.00e+00,  x - y - 1 = 0.00e+00
+
+The general solution at run time,  x^2 - x + c,  the small root
+         c              formula  residual/c      Vieta c/x_large  residual/c
+  --------------------------------------------------------------------------
+     1e-02   1.010205144336e-02    -2.1e-15   1.010205144336e-02     0.0e+00
+     1e-04   1.000100020005e-04     5.6e-14   1.000100020005e-04     0.0e+00
+     1e-06   1.000001000007e-06    -4.6e-12   1.000001000002e-06     0.0e+00
+     1e-08   1.000000010576e-08    -5.8e-10   1.000000010000e-08    -1.7e-16
+     1e-10   1.000000082740e-10    -8.3e-08   1.000000000100e-10     0.0e+00
+     1e-12   1.000033389431e-12    -3.3e-05   1.000000000001e-12     0.0e+00
+     1e-14   9.992007221626e-15     8.0e-04   1.000000000000e-14     0.0e+00
+  the formula subtracts two numbers near 1/2 and loses a digit per
+  decade of c; Vieta's form of the same root does not
+
+Files
+  results/main.roots.svg                                the roots on the curves
+  results/main.residual.svg                             residual against c

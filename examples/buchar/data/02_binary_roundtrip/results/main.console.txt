@@ -1,0 +1,51 @@
+Example 02 - a record saved as binary and read back field by field
+========================================================================
+
+The round trip  (savebin, then loadbin into a fresh measurement)
+  savebin measurement.bud   0 io_success   264 bytes
+  loadbin measurement.bud   0 io_success
+
+  field     type    saved                reloaded             same
+  ----------------------------------------------------------------
+  station   string  Jested summit        Jested summit        true
+  reading   float   3.333333333333e-01   3.333333333333e-01   true
+  samples   int     4096                 4096                 true
+  verified  bool    true                 true                 true
+  grade     int     1                    1                    true
+  trace[0]  float   3.141592653590e+00   3.141592653590e+00   true
+  trace[1]  float   1.414213562373e+00   1.414213562373e+00   true
+  trace[2]  float   1.000000000000e-300  1.000000000000e-300  true
+  every field survived the round trip: true - compared as values,
+  so the verdict does not rest on the thirteen digits printed
+
+A complex value, which savetxt refuses at compile time
+  savebin wave.bud   0 io_success   117 bytes
+  loadbin wave.bud   0 io_success
+  saved     3.333333333333e-01 - 1.414213562373e+00 i
+  reloaded  3.333333333333e-01 - 1.414213562373e+00 i   identical: true
+
+The two failures a reader will actually meet
+  load                                  status          destination
+  ---------------------------------------------------------------------
+  not_here.bud into a measurement       1 io_not_found  untouched: true
+  measurement.bud into array[float, 8]  8 io_format     untouched: true
+
+What binary costs against text  (n samples, savebin and savetxt)
+       n    binary bytes    text bytes
+  ------------------------------------
+       0             119             0
+      10             199           208
+      20             279           413
+      50             519          1050
+     100             919          2134
+  binary: 8.00 bytes per value over a header of 119; text: 21.34 per value
+  100 samples reloaded from samples.bud: 0 io_success, largest
+  difference 0.00e+00 - eight bytes a value is the double itself
+
+Files
+  results/main.measurement.bud                          the measurement
+  results/main.wave.bud                                 the complex value
+  results/main.samples.bud                              100 samples, binary
+  results/main.samples.txt                              100 samples, text
+  results/main.size.svg                                 bytes against n
+  results/main.samples.svg                              saved, reloaded

@@ -1,0 +1,32 @@
+Example 02 - force times velocity is a power, and the compiler says so
+========================================================================
+
+The expression
+  expr mechanical(f, v) = f * v
+  its formals carry no types; the dimension follows the arguments
+
+The arguments
+  name        value   .dim              .baseunit
+  --------------------------------------------------------------
+  thrust       2400   force             kilogram meter second^-2
+  speed           6   meter second^-1   meter second^-1
+  drag          900   force             kilogram meter second^-2
+  cruise         11   meter second^-1   meter second^-1
+
+What the compiler derived  (.baseunit of an unannotated result)
+  call                        .baseunit                    annotation
+  --------------------------------------------------------------------
+  mechanical(thrust, speed)   kilogram meter^2 second^-3   power
+  output * run                kilogram meter^2 second^-2   energy
+  one power of second apart: `energy` on the first is refused
+
+The results
+  quantity          watt    kilowatt   horsepower
+  -----------------------------------------------
+  output         14400.0      14.400       19.311
+  drag loss       9900.0       9.900       13.276
+  work in 20 minute:  17.280 MJ = 4.800 kWh
+  14.4 kW is 14400 / 745.7 = 19.31 hp; held 1/3 h it is 4.8 kWh
+
+Files
+  results/main.power.svg                                power against speed

@@ -1,0 +1,53 @@
+Example 08 - how far a cantilever sags under a load at its tip
+========================================================================
+
+The model  (fixed at x = 0, loaded at the free end x = L)
+  tip       delta = F L^3 / (3 E I)
+  along it  w(x)  = F x^2 (3 L - x) / (6 E I)
+  section   I     = b h^3 / 12,   h the depth, in the direction of bending
+
+Run settings
+  read from    configs/config_003_long_span.txt
+  load F       800.0 newton
+  span L       3.000 meter
+  section b h  40.0 x 60.0 millimeter
+  modulus E    200.0 gigapascal
+
+What the compiler derived  (.baseunit, nothing annotated)
+  breadth * depth^3 / 12             meter^4                     I
+  steel * upright                    kilogram meter^3 second^-2  E I, N m^2
+  load * span^3 / (steel * upright)  meter                       a length
+  load * span^2 / (steel * upright)  dimensionless               refused
+  with span^2 the metres cancel entirely: no length, a compile error
+
+The tip deflection
+  orientation                  I (m^4)    delta (mm)
+  --------------------------------------------------
+  upright, b x h            7.2000e-07       50.0000
+  on its side, h x b        3.2000e-07      112.5000
+  ratio 2.2500, and (h / b)^2 = 2.2500: equal dimensions, nothing to refuse
+
+Along the beam  (upright)
+     x (m)      w (mm)   w / delta
+  --------------------------------
+     0.000      0.0000     0.00000
+     0.500      1.9676     0.03935
+     1.000      7.4074     0.14815
+     1.500     15.6250     0.31250
+     2.000     25.9259     0.51852
+     2.500     37.6157     0.75231
+     3.000     50.0000     1.00000
+
+The span study  (the same bar and load, spans L/3 to 4L/3)
+   span (m)   delta (mm)     ratio
+  --------------------------------
+       1.00      1.85185     1.000
+       2.00     14.81481     8.000
+       3.00     50.00000    27.000
+       4.00    118.51852    64.000
+  doubling the span multiplies the sag by 2^3 = 8; ratio = (L / L1)^3
+
+Files
+  results/config_003_long_span.solution.txt             x, w upright, w on side
+  results/config_003_long_span.deflection.svg           the bent beam
+  results/config_003_long_span.span.svg                 the L^3 law
