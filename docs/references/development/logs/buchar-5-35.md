@@ -3,7 +3,7 @@
 
 # BUCHAR/5-35 - a module global may own a handle, and a null handle is readable
 
-**Commit:** pending (2026-09-30)
+**Commit:** `ef0657d9` (2026-09-30)
 
 `var log: file = open(path, "write");` is now a legal module global, and
 `var h: file;` - declared and never opened - is a state a program may read
