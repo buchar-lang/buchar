@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1155_module_global_bare_handle\sink.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module sink;
+
+# BUCHAR/5-35: a bare handle as a module global. Before this phase both
+# allowlists refused it - `is_global_storable` for an exported name and
+# `storage_class` for a private one - while a RECORD carrying the same handle
+# was admitted by both (t1128). The capability existed and only its plainest
+# spelling was rejected, which made the record a bypass rather than a policy.
+#
+# A module that opens something in its initializer and lets `<module>_final`
+# release it is what `initialization:`/`finalization:` are for, so the refusal
+# is gone and the handle is class 1: one ARC-owning pointer, constructed by
+# whatever opened it, released once at module teardown.
+
+var log: file = open("out/test/t1155_sink.txt", "write");
+
+# The same type with no initializer, and module-private. It stays NULL, which
+# is the one way a class-1 global legitimately does: there is no
+# default-constructed open file, so nothing is opened on its behalf. Null reads
+# as `io_invalid` - never opened - rather than faulting, which is the half of
+# this phase that had to land before the allowlists could admit the type at
+# all.
+var _spare: file;
+
+def spare_status() -> io_status:
+    return _spare.status;
+::
+
+def shut() -> io_status:
+    return log.close();
+::

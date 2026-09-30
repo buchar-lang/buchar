@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1155_module_global_bare_handle\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-35: the importer reaches the module's handle by its own name, the
+# way it reaches any other exported global, and the handle is still OPEN when
+# it gets there - `<module>_init` opened it and nothing has closed it yet.
+
+import sink;
+
+print(log.status == io_success);
+print(spare_status() == io_invalid);
+
+# Closed explicitly, so the status of the close is observable. `<module>_final`
+# would release the handle either way - `expect_heap_balance` holds that claim
+# for the `_spare` handle, which nothing closes - but only an explicit close
+# can report whether the data arrived.
+print(shut() == io_success);
+print(log.status == io_success);

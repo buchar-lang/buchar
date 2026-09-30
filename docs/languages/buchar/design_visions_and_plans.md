@@ -1950,6 +1950,64 @@ diagnostic: contiguity is a static property of how a view was formed, and
 nothing is packed behind the program's back in an API whose stated property is
 that it has no cost.
 
+### The null handle, and whether a module may own one - BUCHAR/5-35
+
+DG-1-18-C describes two handle states, open and closed. There is a third below
+both, and the language could always reach it: `var h: file;` declares an ARC
+slot and nothing assigns into it, so the slot holds null. Every member then
+reached a runtime door with no payload behind it.
+
+**A null handle is `io_invalid`, not `io_closed`, and it is answered rather
+than trapped.** Closed means the handle was opened and its stream is gone;
+invalid means it was never opened at all. Keeping the two apart is what lets a
+program tell "I closed it" from "I never opened it", and folding them together
+would have made the sticky-status model report a close that never happened.
+There is nowhere to latch it - `status` is a field of a payload that does not
+exist - so a null handle answers from the return value alone and forgets the
+call, and a property answers the same neutral value its closed branch answers.
+
+This was not a free choice. Three of the five resource fragments -
+`bucle_text_rt.c`, `buchar_net_rt.c` and `buchar_direct_rt.c` - already tested
+for null and already answered `*_INVALID`. The decision had been taken and
+applied three times; `bucle_io_rt.c` and `bucle_bud_rt.c` were the two that
+dereferenced instead, and every member of `file`, `binwriter` and `binreader`
+segfaulted on a declared-but-unopened handle, in a module and in a plain `def`
+alike. The fix is those two files brought to the convention the other three
+kept, with the guard placed *before* each door's `!stream` test, because that
+test is itself a dereference.
+
+**A module global may own a process-lifetime handle, in any spelling.** The
+question was whether to narrow `is_global_storable`, and the evidence answered
+it: the capability already existed. `is_global_storable` admitted a `Record`,
+so a module global whose record carried an open `file` was accepted, opened in
+`<module>_init` and released by `<module>_final` - correct, heap-balanced, and
+covered by `t1128`. Only the plainest spelling, `var log: file;`, was refused,
+by both allowlists and with a diagnostic that said "not yet supported". So the
+record was not a policy, it was a bypass, and the choice was to sanction the
+capability or to remove one that already worked.
+
+It is sanctioned. A module that opens something in its initializer and lets
+`<module>_final` release it is what `initialization:`/`finalization:` are for,
+and the failure path was already sound: a failed `open` in a module initializer
+yields a readable handle whose status is the reason, not a null and not a trap.
+Refusing it would have deleted `t1128`'s working shape to buy consistency in
+the direction that removes a feature.
+
+`Resource` is therefore class 1 in both allowlists - one ARC-owning pointer,
+released once in `<module>_final`. It is the one class-1 kind that legitimately
+stays **null**, and that is an exception to 5-24's reason rather than to its
+rule: 5-24 constructs an empty `list` or `string` at declaration because a null
+collection is a dereference waiting to happen. There is no default-constructed
+open file, socket or stream - a handle exists because something opened it - so
+`emit_class1_default_value` has no resource arm, and null is the readable state
+"never opened" rather than a fault. Adding a resource arm there would be the
+defect, not the fix: it would open something nobody asked to open.
+
+The ordering between the two halves is not incidental. Admitting `Resource` to
+the allowlists puts `var log: file;` - the easiest spelling there is - directly
+on top of whatever a null handle does. It could only be admitted after a null
+handle became readable.
+
 ### DG-1-18-H — the BUCHAR surface form
 
 A file mode is a **validated string literal** — `open(path, "read")`, with

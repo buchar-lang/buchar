@@ -618,6 +618,21 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     case K::List: case K::HashSet: case K::HashMap: case K::DynArray:
     case K::SparseArray: case K::SparseMatrix:
       return true;
+    // BUCHAR/5-35: a resource handle is the same class-1 shape - one ARC-owning
+    // pointer, released once in `<module>_final` - so nothing beyond the
+    // TypeKind was needed here either. It was refused while a RECORD carrying
+    // one was admitted, which made the wrapper a bypass rather than a policy:
+    // the capability already existed and only its plainest spelling was
+    // rejected. A module that opens a log file in its initializer and closes it
+    // in `<module>_final` is what `initialization:`/`finalization:` are for.
+    //
+    // Unlike every kind above it, a resource global legitimately stays NULL:
+    // null means "never opened", which is a state a program may read. That is
+    // safe only because the runtime doors answer a null handle instead of
+    // dereferencing it (bucle_io_rt.c, beside payload_of); before that they
+    // segfaulted, which is why this arm could not have been added on its own.
+    case K::Resource:
+      return true;
     // 5-11b Stage 1b-2 / Stage 4: value composites get inline global storage.
     // POD leaves copy in directly; ARC-leaf-owning aggregates (tuple[string,int],
     // record/static-array owning ARC) copy in via impl_copy_aggregate and are

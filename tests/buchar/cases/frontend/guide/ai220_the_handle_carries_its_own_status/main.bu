@@ -13,3 +13,7 @@ var buf: dynarray[uint8, 16];
 let n := m.readbytes(ref buf);          # 0 - the handle is closed
 m.clearstatus();
 print(m.status == io_success);          # true
+
+var never: file;                        # declared, never opened
+print(never.status == io_invalid);      # true - never opened, not io_closed
+print(never.close() == io_invalid);     # true - there is nothing to close

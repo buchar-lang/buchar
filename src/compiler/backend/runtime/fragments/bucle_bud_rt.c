@@ -2328,6 +2328,15 @@ static void bud_scan_records(BucleRtFile* stream, int64_t first, int64_t end,
  * The moment a record of a different size arrives, the offsets of everything
  * before it are still arithmetic, so they are backfilled once and the index
  * becomes explicit from there.
+ *
+ * A NULL handle is a third state below both of them, and every writer and
+ * reader door below tests for it before it tests the stream - that test is
+ * itself a dereference. It is what `var w: binwriter;` holds: the surface
+ * declares an ARC slot and the slot is null until an open handle is assigned
+ * into it. A null handle is not a closed one, so it answers BUCLE_IO_INVALID
+ * rather than BUCLE_IO_CLOSED, with nowhere to latch it and nothing to
+ * remember - the same convention bucle_io_rt.c states in full beside
+ * payload_of, and the one bucle_text_rt.c and buchar_net_rt.c already kept.
  */
 
 struct BucleBudWriter {
@@ -2660,6 +2669,7 @@ int64_t bucle_bud_writer_append(BucleBudWriter* handle,
                                 const int64_t* index0, int64_t index0Count,
                                 const int64_t* index1, int64_t index1Count) {
   struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w) return BUCLE_IO_INVALID;
   if (!w->stream) { bud_latch(&w->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (count < 0 || (count > 0 && !values) || !shape) {
     bud_latch(&w->status, BUCLE_IO_INVALID);
@@ -2721,6 +2731,7 @@ int64_t bucle_bud_writer_append_walk(BucleBudWriter* handle,
                                      int64_t descriptorBytes,
                                      void* value, void* witness) {
   struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w) return BUCLE_IO_INVALID;
   if (!w->stream) { bud_latch(&w->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (!witness || !descriptor || descriptorBytes != w->descriptorBytes) {
     bud_latch(&w->status, BUCLE_IO_INVALID);
@@ -2746,19 +2757,23 @@ int64_t bucle_bud_writer_append_walk(BucleBudWriter* handle,
 }
 
 int64_t bucle_bud_writer_count(BucleBudWriter* handle) {
-  return ((struct BucleBudWriter*)handle)->recordCount;
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  return w ? w->recordCount : 0;
 }
 
 int64_t bucle_bud_writer_status(BucleBudWriter* handle) {
-  return ((struct BucleBudWriter*)handle)->status;
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  return w ? w->status : BUCLE_IO_INVALID;
 }
 
 void bucle_bud_writer_clear_status(BucleBudWriter* handle) {
-  ((struct BucleBudWriter*)handle)->status = BUCLE_IO_OK;
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (w) w->status = BUCLE_IO_OK;
 }
 
 int64_t bucle_bud_writer_flush(BucleBudWriter* handle) {
   struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w) return BUCLE_IO_INVALID;
   if (!w->stream) { bud_latch(&w->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (bucle_rt_file_flush(w->stream)) {
     const int category = bud_device_category();
@@ -2782,6 +2797,7 @@ int64_t bucle_bud_writer_flush(BucleBudWriter* handle) {
  */
 int64_t bucle_bud_writer_close(BucleBudWriter* handle) {
   struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w) return BUCLE_IO_INVALID;
   if (!w->stream) return BUCLE_IO_CLOSED;
 
   int status = BUCLE_IO_OK;
@@ -3105,6 +3121,7 @@ int64_t bucle_bud_reader_next(BucleBudReader* handle,
                               void* values, int64_t capacity,
                               void* owner, void* reshape) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return 0;
   if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return 0; }
   if (r->cursor >= r->recordCount) return 0;
 
@@ -3124,6 +3141,7 @@ int64_t bucle_bud_reader_at(BucleBudReader* handle, int64_t index,
                             void* values, int64_t capacity,
                             void* owner, void* reshape) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return BUCLE_IO_INVALID;
   if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
 
   const int status = bud_reader_read_at(r, index, descriptor, descriptorBytes,
@@ -3176,6 +3194,7 @@ int64_t bucle_bud_reader_next_walk(BucleBudReader* handle,
                                    int64_t descriptorBytes,
                                    void* value, void* witness) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return 0;
   if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return 0; }
   if (r->cursor >= r->recordCount) return 0;
   const int status = bud_reader_read_walk_at(r, r->cursor, descriptor,
@@ -3190,6 +3209,7 @@ int64_t bucle_bud_reader_at_walk(BucleBudReader* handle, int64_t index,
                                  int64_t descriptorBytes,
                                  void* value, void* witness) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return BUCLE_IO_INVALID;
   if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   const int status = bud_reader_read_walk_at(r, index, descriptor,
                                              descriptorBytes, value, witness);
@@ -3200,6 +3220,7 @@ int64_t bucle_bud_reader_at_walk(BucleBudReader* handle, int64_t index,
 
 int64_t bucle_bud_reader_seek(BucleBudReader* handle, int64_t index) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return BUCLE_IO_INVALID;
   if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (index < 0 || index > r->recordCount) {
     bud_latch(&r->status, BUCLE_IO_INVALID);
@@ -3210,23 +3231,28 @@ int64_t bucle_bud_reader_seek(BucleBudReader* handle, int64_t index) {
 }
 
 int64_t bucle_bud_reader_count(BucleBudReader* handle) {
-  return ((struct BucleBudReader*)handle)->recordCount;
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  return r ? r->recordCount : 0;
 }
 
 int64_t bucle_bud_reader_index(BucleBudReader* handle) {
-  return ((struct BucleBudReader*)handle)->cursor;
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  return r ? r->cursor : 0;
 }
 
 int64_t bucle_bud_reader_status(BucleBudReader* handle) {
-  return ((struct BucleBudReader*)handle)->status;
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  return r ? r->status : BUCLE_IO_INVALID;
 }
 
 void bucle_bud_reader_clear_status(BucleBudReader* handle) {
-  ((struct BucleBudReader*)handle)->status = BUCLE_IO_OK;
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (r) r->status = BUCLE_IO_OK;
 }
 
 int64_t bucle_bud_reader_close(BucleBudReader* handle) {
   struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r) return BUCLE_IO_INVALID;
   if (!r->stream) return BUCLE_IO_CLOSED;
   const int failed = bucle_rt_file_close(r->stream);
   r->stream = 0;
