@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-4 - the payload signed where CPack packages it, checksums, and the winget manifest
 
-**Commit:** pending (2026-09-30)
+**Commit:** `a6f89199` (2026-09-30)
 
 S7 of the `BUCHAR/INSTALL` campaign, delivered at development trust. One
 command now cuts a release: it stages and audits the image, packages it with
