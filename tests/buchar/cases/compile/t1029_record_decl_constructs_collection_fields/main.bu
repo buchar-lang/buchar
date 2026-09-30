@@ -16,10 +16,12 @@
 #
 # Two neighbouring behaviours are deliberately not asserted here, because each
 # reproduces from `bag()` too and so belongs to no part of this phase. `b.ages`
-# is counted but never subscripted: `b.ages[2] = 33` crashes and reading one back
-# fails IR verification. And a plain field's DEFAULT is not applied by a
-# declaration - only by the constructor - so `tag` is written before it is read.
-# Counting `ages` still proves construction: `.len` on the null field faulted.
+# is counted but never subscripted: subscripting an assoc FIELD had no lowering
+# arm, so a write crashed and a read back failed IR verification. BUCHAR/1-44
+# added that arm and t1042 asserts the access; this case is left reading `.len`,
+# which is what proves construction here - it faulted on the null field. And a
+# plain field's DEFAULT is not applied by a declaration - only by the constructor
+# - so `tag` is written before it is read.
 
 type bag = record:
     cells: dynarray[int, 3];

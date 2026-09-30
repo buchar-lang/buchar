@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1152_module_export_alias_subscript\store\tables.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module store.tables;
+
+let flat: array[int, 3] = [10, 20, 30];
+let grid: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+var counts: dynarray[int, 4];
+
+def first() -> int:
+    return flat[0];
+::

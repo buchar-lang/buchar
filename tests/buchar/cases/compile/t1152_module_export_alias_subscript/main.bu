@@ -1,0 +1,39 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1152_module_export_alias_subscript\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-44: a collection export subscripted THROUGH AN ALIAS at correct
+# arity. The qualified member expression is its own object node, so every route
+# it takes to a base pointer has to find one without lowering the object first.
+# An imported global arrives with its external BIR global registered but no slot
+# - the slot is core's `ensure_slot`, which only an identifier lowering calls -
+# so the unqualified spelling was primed by lowering `flat` and the qualified one
+# was not. Both routes then fell through to re-lowering the object, which for
+# this node is the node itself, and the compiler died of stack exhaustion with
+# nothing printed.
+#
+# A method call on the same export was unaffected throughout and is asserted
+# beside the subscripts, because it is what made the fault look like a property
+# of module exports rather than of the base pointer.
+#
+# Both ranks and both storage kinds are here: a static array is ranked by
+# `arrayDims.size()` and a dynarray by `dynArrayRank`, and the dynarray also
+# proves the second route (load_dynarray_ptr) rather than the static-array one.
+# Writes are absent by design - an imported binding is immutable at the importer,
+# which semantics refuses before lowering sees it.
+import store.tables as st;
+
+print(st.first());          # 10
+print(st.flat[0]);          # 10
+print(st.flat[2]);          # 30
+print(st.grid[1, 2]);       # 6
+print(st.counts[0]);        # 0
+
+# A computed index is the same access with a non-literal subscript.
+var i: int = 1;
+print(st.flat[i]);          # 20
+print(st.grid[i, 2]);       # 6
