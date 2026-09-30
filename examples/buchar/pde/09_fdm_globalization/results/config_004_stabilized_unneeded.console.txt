@@ -1,60 +1,74 @@
-finite-difference globalization
-  settings read from configs/config_004_stabilized_unneeded.txt
-  model kind      4  (1 = C, 2 = D, 3 = E)
-  scheme order    2
-  grid points     161
-  parameters     a = 0.001  b = 0.05
-  damping         1
-  stabilization   2
-  descent phase   0
-  linear tol      1e-08
-  start amplitude 0
+Example 09 - globalizing Newton: a checkerboard detector and mu
+========================================================================
 
-  iter   mean rel step        residual       oscillation      mu
-    1   0.987578    0.277909    0.000101479    0
-    2   79.8339    35.1194    2.11592e-05    0
-    3   0.066617    0.0128184    0.484014    0
-    4   0.0638468    0.0154024    0.703736    0.01
-    5   0.270037    0.0813634    0.0834815    0.01
-    6   0.0114475    0.00302338    0.0687818    0.0025
-    7   0.0993006    0.0387201    0.0843644    0.0025
-    8   0.019367    0.00639016    0.543119    0.000625
-    9   0.0270469    0.0103952    0.275074    0.000625
-    10   0.000280597    0.000570599    0.30446    0.00015625
-    11   0.00725284    0.00144197    0.6272    0.000625
-    12   0.00794757    0.000638321    0.628953    0.00015625
-    13   0.00710837    0.00143475    0.625349    0.000625
-    14   0.0078792    0.000645627    0.625691    0.00015625
-    15   0.00713237    0.00143742    0.625934    0.000625
-    16   0.0078838    0.000645135    0.625911    0.00015625
-    17   0.00713092    0.00143726    0.625898    0.000625
-    18   0.00788355    0.000645161    0.625899    0.00015625
-    19   0.00713099    0.00143726    0.625899    0.000625
-    20   0.00788356    0.00064516    0.625899    0.00015625
-    21   0.00713099    0.00143726    0.625899    0.000625
-    22   0.00788356    0.00064516    0.625899    0.00015625
-    23   0.00713099    0.00143726    0.625899    0.000625
-    24   0.00788356    0.00064516    0.625899    0.00015625
-    25   0.00713099    0.00143726    0.625899    0.000625
-    26   0.00788356    0.00064516    0.625899    0.00015625
-    27   0.00713099    0.00143726    0.625899    0.000625
-    28   0.00788356    0.00064516    0.625899    0.00015625
-    29   0.00713099    0.00143726    0.625899    0.000625
-    30   0.00788356    0.00064516    0.625899    0.00015625
+The problem  (ux = u', uxx = u'')
+  a * uxx + ux * ux * ux / (b * b + ux * ux) + b / 4 - 1 + f(x) = 0
+  model      = 4:  E', the rational fGen in u'
+  f(x)       = a + 1 - (Ux * Ux * Ux / (b * b + Ux * Ux) + b / 4)
+  Ux         = 0.5 - x                 the exact slope u'(x)
+  u(0)       = 0                       Dirichlet
+  u(1)       = 0                       Dirichlet
+  exact u(x) = 0.5 * x - 0.5 * x * x   the manufactured solution
 
+What the compiler derived
+  R           a * uxx + ux * ux * ux / (b * b + ux * ux) + b / 4 - 1 + f(x)
+              - mv * u + mc * uxx                 stabilizing, mu if armed
+  dR/du       -mv                                 the -mu u term alone
+  dR/dux      -2 * ux^4 / (b^2 + ux^2)^2 + 3 * ux^2 / (b^2 + ux^2)
+                                                  u' part: the checkerboard
+  dR/duxx     a + mc                              a, plus the +mu u'' term
+  R(exact)    0                                   at mu = 0: f makes u exact
+  h u'        {-1 / 2, 0, 1 / 2}                  centred, offsets -1..1
+  h^2 u''     {1, -2, 1}                          centred, offsets -1..1
+  J du = -R,  J_ij = dR/du [j = i] + dR/dux w1_j / h + dR/duxx w2_j / h^2
+
+Run settings
+  read from      configs/config_004_stabilized_unneeded.txt
+  scheme order   2
+  grid points    161   (h = 0.00625)
+  parameters     a = 0.001,  b = 0.05
+  damping        1   (1 is the full Newton step)
+  iteration cap  200
+  stabilization  2   (the +mu u'' term)
+  descent phase  none
+  linear solver  GMRES, full subspace, tol 1e-08
+  start          u = 0
+
+Newton iteration
+     k  mean rel. step  residual rms  max error   osc.        mu  order p
+  -----------------------------------------------------------------------
+     1       9.876e-01     2.779e-01   7.70e+00  0.000         0
+     2       7.983e+01     3.512e+01   5.81e-03  0.000         0
+     3       6.662e-02     1.282e-02   6.88e-03  0.484         0
+     4       6.385e-02     1.540e-02   2.29e-03  0.704  1.00e-02
+     5       2.700e-01     8.136e-02   1.03e-02  0.083  1.00e-02
+     6       1.145e-02     3.023e-03   1.05e-02  0.069  2.50e-03
+     7       9.930e-02     3.872e-02   2.79e-03  0.084  2.50e-03
+     8       1.937e-02     6.390e-03   2.98e-03  0.543  6.25e-04
+   ...      (189 more)
+   198       7.884e-03     6.452e-04   1.05e-03  0.626  1.56e-04
+   199       7.131e-03     1.437e-03   2.98e-04  0.626  6.25e-04
+   200       7.884e-03     6.452e-04   1.05e-03  0.626  1.56e-04
   stopped at the iteration cap after 200 iterations
-  descent steps taken: 0
-  largest mu reached:  0.01
-  worst oscillation:   0.703736
+  osc. is 0 on a smooth step and 1 on a pure checkerboard; worst 0.704
+  mu rises when osc. > 0.5 and the residual did not fall; peak 1.00e-02
+  order p_k is measured from d_k = max |u_k - u_N|; p -> 2 is quadratic
 
-        x         computed          exact
-    0      0      0
-    0.25      0.0931082      0.09375
-    0.5      0.124553      0.125
-    0.75      0.0935966      0.09375
-    1      0      0
+Solution
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.09310822    0.09375000   -6.42e-04
+    0.5000    0.12455332    0.12500000   -4.47e-04
+    0.7500    0.09359663    0.09375000   -1.53e-04
+    1.0000    0.00000000    0.00000000    0.00e+00
+  largest |error| over the grid: 1.046e-03
 
-  largest error over the grid: 0.00104621
-
-  solution written to results/config_004_stabilized_unneeded.solution.txt
-    columns: x  computed  exact  error
+Files
+  results/config_004_stabilized_unneeded.solution.txt       x, computed, exact, error
+  results/config_004_stabilized_unneeded.iterations.svg     the iterates against exact
+  results/config_004_stabilized_unneeded.film.html          one frame per iterate
+  results/config_004_stabilized_unneeded.convergence.svg    the error decrease
+  results/config_004_stabilized_unneeded.rate.svg           the speed of convergence
+  results/config_004_stabilized_unneeded.oscillation.svg    the checkerboard detector
+  results/config_004_stabilized_unneeded.globalization.svg  the mu schedule

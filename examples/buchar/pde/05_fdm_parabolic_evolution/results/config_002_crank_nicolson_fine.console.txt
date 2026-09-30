@@ -1,23 +1,61 @@
-finite-difference parabolic solver
-  settings read from configs/config_002_crank_nicolson_fine.txt
-  scheme order    2
-  grid points     321
-  diffusivity a   1
-  time step dt    0.0125
-  steps           16
-  theta           0.5
-  solver tolerance 1e-10
+Example 05 - the heat equation stepped through time by Rothe's method
+========================================================================
 
-  reached t = 0.2 in 16 steps
+The problem  (ut = u_t, ux = u', uxx = u'')
+  m ut = a * uxx + f(x, t),   0 < x < 1,  t > 0,   m = 1
+  f(x, t)       = U * (-1 + a * pi * pi),   U = exact u(x, t)
+  u(0, t)       = 0                       Dirichlet
+  u(1, t)       = 0                       Dirichlet
+  u(x, 0)       = sin(pi * x)             the initial level
+  exact u(x, t) = exp(-t) * sin(pi * x)   the manufactured solution
 
-        x         computed          exact
-    0      0      0
-    0.25      0.578934      0.57893
-    0.5      0.818736      0.818731
-    0.75      0.578934      0.57893
-    1      9.59141e-17      1.00266e-16
+What the compiler derived
+  S           a * uxx + f                         the space side, m ut = S
+  R           m * (u - uold) / dt - (theta * S + (1 - theta) * Sold)
+              the theta row;  S, Sold = S at the new, the old level
+  dR/du       1 / dt                              the time quotient
+  dR/dux      0                                   weights the u' stencil
+  dR/duxx     -a * theta                          weights the u'' stencil
+  R(exact)    0                                   f(x, t) does manufacture u
+  h^2 u''     {1, -2, 1}                          centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2, one solve per step
 
-  largest error over the grid: 5.08048e-06
+Run settings
+  read from      configs/config_002_crank_nicolson_fine.txt
+  scheme order   2
+  grid points    321   (h = 0.00313)
+  diffusivity a  1
+  time step dt   0.0125
+  steps          16   (t = 0 to 0.2000)
+  theta          0.5   (Crank-Nicolson)
+  solver tol.    1e-10
 
-  solution written to results/config_002_crank_nicolson_fine.solution.txt
-    columns: x  computed  exact  error
+Time stepping
+    step         t    max error
+  -----------------------------
+       0    0.0000     0.00e+00
+       2    0.0250     1.45e-06
+       4    0.0500     2.55e-06
+       6    0.0750     3.37e-06
+       8    0.1000     3.98e-06
+      10    0.1250     4.42e-06
+      12    0.1500     4.73e-06
+      14    0.1750     4.95e-06
+      16    0.2000     5.08e-06
+  reached t = 0.2000 in 16 steps, one linear solve each
+
+Solution  (t = 0.2000)
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.57893366    0.57893007    3.59e-06
+    0.5000    0.81873583    0.81873075    5.08e-06
+    0.7500    0.57893366    0.57893007    3.59e-06
+    1.0000    0.00000000    0.00000000   -4.35e-18
+  largest |error| over the grid at t = 0.2000: 5.080e-06
+
+Files
+  results/config_002_crank_nicolson_fine.solution.txt  x, computed, exact, error
+  results/config_002_crank_nicolson_fine.film.html     one frame per level
+  results/config_002_crank_nicolson_fine.levels.svg    levels against exact
+  results/config_002_crank_nicolson_fine.error.svg     the error over time

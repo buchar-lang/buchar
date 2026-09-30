@@ -44,12 +44,27 @@
 # fails the second; a well-scaled problem far from convergence can pass the
 # second early in a step. Requiring both is cheap and the demos require both.
 #
-# WHAT TO WATCH IN THE NEWTON COLUMN. The residual should fall by roughly its
-# own square each iteration - 1e-2, 1e-5, 1e-11 - which is quadratic
-# convergence, and is the observable signature of an EXACT Jacobian. Nobody
-# wrote that Jacobian; `@d` did, from `space` in `config.bu`, while compiling.
-# A Jacobian that is close but not exact converges linearly instead, and this
-# example would show it immediately.
+# WHAT TO WATCH IN THE NEWTON TABLE. Within one time step the size of the
+# Newton update should fall by roughly its own square each iteration, which is
+# quadratic convergence and the observable signature of an EXACT Jacobian.
+# Nobody wrote that Jacobian; `@d` did, from `space` in `config.bu`, while
+# compiling. A Jacobian that is close but not exact converges linearly instead,
+# and the table and the `newton` figure would show it immediately.
+#
+# THE SETTINGS FILE AND THE CONFIG SET. The run-time numbers come from a text
+# file named on the command line, or from `fdm_run.txt` when no name is given,
+# which is written with the defaults below if it is not there yet.
+# `tests/examples/check_examples.py` runs the built executable once per config
+# in `configs/`, from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>
+#
+# and keeps what it wrote and printed under `results/`, which is tracked. The
+# third argument is a prefix the figures are named from: `<name>.film.html`,
+# about eighty frames of the run; `<name>.levels.svg`, six time levels;
+# `<name>.midpoint.svg`, u(0.5, t) against the linear motion;
+# `<name>.energy.svg`, the relative energy drift; and `<name>.newton.svg`, the
+# Newton convergence inside three time steps.
 #
 #     row 0   grid points
 #     row 1   c2, the squared wave speed
@@ -67,7 +82,7 @@
 #
 #     config              A       measured period    energy drift   Newton
 #     004 linear limit    1.0     2.00004            -9.7e-7        2
-#     002 weakly nonlin   0.125   1.9831             -7.0e-7        3
+#     002 weakly nonlin   0.125   1.9831             -7.0e-7        2 or 3
 #     001 baseline        1.0     1.41013            +9.0e-6        3
 #     003 strongly nonlin 2.0     0.95154            +3.1e-4        3
 #
@@ -84,12 +99,16 @@
 # largest drift at 3e-4, and it is the row where the step resolves the shortest
 # period least well.
 #
-# AND THE NEWTON COLUMN. Three iterations a step, whatever the amplitude, with
-# the residual falling by roughly its own square each time. The linear config
-# takes two: one to land on the answer and one to confirm it.
+# AND THE NEWTON COLUMN. Three iterations a step at the larger amplitudes, two
+# or three at the smallest, with the update falling by roughly its own square
+# each time. The linear config takes two: one to land on the answer and one to
+# confirm it, whose update comes out exactly zero.
 
 import pde.fdm;
 import math.sparse;
+import io.plot.listplot;
+import io.plot.film;
+import io.text.format;
 import config;
 
 # The row: the Newmark residual and its three partial derivatives. S at the new
@@ -116,6 +135,85 @@ def space_at(uu: float, du: float, d2u: float, c2: float,
     return r;
 ::
 
+# One line of the "derived" block: a name, the text the compiler rendered for
+# it while compiling, and what it is for.
+def derived(name: string, value: string, meaning: string) -> void:
+    print("  " + fmt_left(name, 10) + fmt_left(value, 38) + meaning);
+::
+
+# A colour between a light and a dark blue, so successive time levels darken
+# towards the last one and the eye reads the order without a legend.
+def hex_byte(v: int) -> string:
+    let digits: string = "0123456789abcdef";
+    return string[v // 16..v // 16](digits) + string[v % 16..v % 16](digits);
+::
+
+def ramp(f: float) -> string:
+    let r: int = int(round(158. + f * (8. - 158.)));
+    let g: int = int(round(202. + f * (48. - 202.)));
+    let b: int = int(round(225. + f * (107. - 225.)));
+    return "#" + hex_byte(r) + hex_byte(g) + hex_byte(b);
+::
+
+# The diagnostic colours, one per watched Newton step.
+def diag_colour(j: int) -> string:
+    if j == 0:
+        return "#3b6ea5";
+    ::
+    if j == 1:
+        return "#2e8b57";
+    ::
+    return "#7d3c98";
+::
+
+# How many points a curve keeps when every `stride`-th grid point is drawn,
+# the last one included whether or not the stride lands on it.
+def sample_count(count: int, stride: int) -> int:
+    if ((count - 1) % stride) == 0:
+        return (count - 1) // stride + 1;
+    ::
+    return (count - 1) // stride + 2;
+::
+
+def sample_index(j: int, count: int, stride: int) -> int:
+    return min(j * stride, count - 1);
+::
+
+def sample_label(count: int, stride: int) -> string:
+    if stride == 1:
+        return "computed, " + str(count) + " points";
+    ::
+    return "computed (every " + str(stride) + "th of " + str(count)
+           + " points)";
+::
+
+# The energy: the module's linear part, plus this model's quartic potential.
+# `fdm_wave_energy` knows about u_t and u_x because every wave equation has
+# them; g u^4/4 belongs to this equation and is added here, from the same
+# `potential` the "derived" block prints.
+def quartic_energy(gg: float, spacing: float, count: int,
+                   unew: vector[float, 1],
+                   uold: vector[float, 1]) -> float:
+    var total: float = 0.;
+    for i in range(count):
+        var w: float = spacing;
+        if (i == 0) or (i == count - 1):
+            w = 0.5 * spacing;
+        ::
+        let mid: float = 0.5 * (unew[i] + uold[i]);
+        total = total + w * potential(mid, gg);
+    ::
+    return total;
+::
+
+# The standing wave of `config.bu` as a number, for g = 0 and for the linear
+# reference drawn beside the centre point. `initial` and `standing_wave` there
+# are what the problem block prints; an `expr` holding `sin` of a formal does
+# not become a float here, so the same formulas are written out once more.
+def standing(xv: float, tv: float, amp: float, cv: float) -> float:
+    return amp * sin(pi*xv) * cos(pi*cv*tv);
+::
+
 # grid points, c2, dt, steps, beta, g, A, step tol, Newton cap, solver tol
 var settings: vector[float, 10] =
     [161., 1.0, 0.0025, 800., 0.25, 20., 1.0, 1.e-24, 20., 1.e-10];
@@ -132,6 +230,7 @@ let step_tol: float = settings[7];
 let newton_cap: int = int(settings[8]);
 let solver_tolerance: float = settings[9];
 let order: int = scheme_order;
+let speed: float = sqrt(csq);
 
 # `step_absolute` switches `fdm_step_converged` from the mean-relative test to
 # the blended one. `step_relative` stays at zero here because the amplitude is
@@ -147,21 +246,66 @@ let ctl: fdm_control = fdm_control(max_iterations=newton_cap,
 let grid: vector[float, 1] = fdm_grid(0., 1., n);
 let h: float = grid[1] - grid[0];
 
-print("finite-difference nonlinear wave solver");
+print("Example 07 - a nonlinear wave equation, Newton inside every time step");
+print(fmt_repeat("=", 72));
+print("");
+
+# THE PROBLEM, AS THE COMPILER READ IT. Each right-hand side is `@text` of an
+# `expr` in `config.bu`, rendered while compiling.
+print("The problem  (ux = u', uxx = u'', utt = d2u/dt2)");
+print("  utt        = " + @text(space(u, ux, uxx, c2, g))
+      + ",   0 < x < 1,  t > 0");
+print("  u(0, t)    = " + fmt_left("0", 24) + "Dirichlet");
+print("  u(1, t)    = " + fmt_left("0", 24) + "Dirichlet");
+print("  u(x, 0)    = " + fmt_left(@text(initial(x, A)), 24)
+      + "the initial displacement");
+print("  ut(x, 0)   = " + fmt_left("0", 24) + "released from rest");
+print("  exact u    none while g != 0; at g = 0, with c = sqrt(c2),");
+print("             " + @text(standing_wave(x, t, A, c)));
+print("");
+
+# WHAT THE COMPILER DERIVED. `dS/du` is the cubic linearised, and it reaches
+# the Newton diagonal as `dR/du` through the Newmark weight beta. The Newmark
+# row itself is written out by hand below: `@text` renders it faithfully, but
+# with the zero damping term and the unit mass still in it, which reads worse
+# than the formula it is.
+print("What the compiler derived");
+derived("S(u)", @text(space(u, ux, uxx, c2, g)), "the space side");
+derived("dS/du", @text(@d[u](space(u, ux, uxx, c2, g))),
+        "the linearised cubic");
+print("  R         (u - 2 u1 + u2)/dt^2"
+      + " - (beta S + (1 - 2 beta) S1 + beta S2)");
+derived("dR/du", @text(@d[u](fdm_newmark_residual(mass2, 0., u, u1, u2, dt,
+                             space(u, ux, uxx, c2, g), S1, S2, beta))),
+        "the Newton diagonal");
+derived("dR/duxx", @text(@d[uxx](fdm_newmark_residual(mass2, 0., u, u1, u2,
+                               dt, space(u, ux, uxx, c2, g), S1, S2, beta))),
+        "weights the u'' stencil");
+derived("e", @text(energy_density(ut, ux, u, c2, g)), "energy density");
+if order == 2:
+    derived("h^2 u''", @text(fd_d2_3({-1., 0., 1.})), "centred, offsets -1..1");
+else:
+    derived("h^2 u''", @text(fd_d2_5({-2., -1., 0., 1., 2.})),
+            "centred, offsets -2..2");
+::
+print("  u1, u2 and S1, S2: the two stored levels.  Each Newton step solves");
+print("  J du = -R,  J_ij = dR/du [j = i] + dR/duxx w2_j / h^2");
+print("");
+
+print("Run settings");
 if loaded:
-    print("  settings read from " + run_file);
+    print("  read from      " + run_file);
 else:
     print("  no settings file - wrote " + run_file + " with the defaults");
 ::
-print("  scheme order   ", order);
-print("  grid points    ", n);
-print("  c2             ", csq);
-print("  time step dt   ", dt);
-print("  steps          ", nsteps);
-print("  beta           ", beta);
-print("  cubic g        ", cubic);
-print("  amplitude A    ", amplitude);
-print("  Newton cap     ", newton_cap);
+print("  scheme order   " + str(order));
+print("  grid points    " + str(n) + "   (h = " + fmt_fixed(h, 5) + ")");
+print("  c2             " + str(csq) + "   (the squared wave speed)");
+print("  time step dt   " + str(dt) + ",  " + str(nsteps)
+      + " steps,  Newmark beta = " + str(beta));
+print("  cubic g        " + str(cubic) + ",  amplitude A = " + str(amplitude));
+print("  Newton cap     " + str(newton_cap) + "   (step test: mean du^2 < "
+      + fmt_sci(step_tol, 0) + ")");
 print("");
 
 var u: vector[float, n];
@@ -172,6 +316,7 @@ var v0: vector[float, n];
 var older: vector[float, n];
 var space_older: vector[float, n];
 var c2vec: vector[float, n];
+var before: vector[float, n];
 var terms: matrix[float, n, 4];
 
 for i in range(n):
@@ -197,24 +342,6 @@ for i in range(n):
 var hist: fdm_history = fdm_history_make(n, dt, 0.);
 let primed: bool = fdm_history_prime(ref hist, u, snew, older, space_older);
 
-# The energy: the module's linear part, plus this model's quartic potential.
-# `fdm_wave_energy` knows about u_t and u_x because every wave equation has
-# them; g u^4/4 belongs to this equation and is added here.
-def quartic_energy(gg: float, spacing: float, count: int,
-                   unew: vector[float, 1],
-                   uold: vector[float, 1]) -> float:
-    var total: float = 0.;
-    for i in range(count):
-        var w: float = spacing;
-        if (i == 0) or (i == count - 1):
-            w = 0.5 * spacing;
-        ::
-        let mid: float = 0.5 * (unew[i] + uold[i]);
-        total = total + w * 0.25 * gg * mid * mid * mid * mid;
-    ::
-    return total;
-::
-
 let energy0: float = fdm_wave_energy(order, grid, c2vec, mass2, u, older,
                                      dt, beta)
                    + quartic_energy(cubic, h, n, u, older);
@@ -230,30 +357,74 @@ if peak0 <= 0.:
 var peak: float = peak0;
 
 # THE PERIOD, MEASURED. The centre point oscillates; the time between two
-# successive upward-and-downward zero crossings of it is half a period. A
-# linear equation gives the same answer whatever A is - the period of
-# u_tt = c2 u_xx for the first mode is 2/c, independent of amplitude. This one
-# does not, and printing the number is how the example shows it rather than
-# claims it. The crossing time is interpolated between the two levels that
-# straddle it, so the answer is not quantised to the step.
+# successive zero crossings of it is half a period. A linear equation gives the
+# same answer whatever A is - the period of u_tt = c2 u_xx for the first mode
+# is 2/c, independent of amplitude. This one does not, and printing the number
+# is how the example shows it rather than claims it. The crossing time is
+# interpolated between the two levels that straddle it, so the answer is not
+# quantised to the step.
 let centre: int = (n - 1) // 2;
 var crossings: int = 0;
 var t_first: float = 0.;
 var t_second: float = 0.;
 var previous_centre: float = u[centre];
 
-print("     step        t          energy       rel drift    Newton");
-print("        0       0     ", energy0, "     0          -");
+# WHAT IS KEPT FOR THE FIGURES. u(0.5, t) and the energy at every level; the
+# whole field at about eighty levels for the film and at six, spread over the
+# first half of the run, for the levels figure - later ones would lie on top of
+# earlier ones once a period has passed; and the size of every Newton update
+# in three representative steps - the first, the middle and the last.
+let film_every: int = max(1, (nsteps + 79) // 80);
+let frames: int = nsteps // film_every + 1;
+var film_u: matrix[float, frames, n];
+var film_t: vector[float, frames];
+let nlevels: int = 6;
+var level_step: vector[float, nlevels];
+for j in range(nlevels):
+    level_step[j] = float((j * nsteps) // (2 * (nlevels - 1)));
+::
+var level_u: matrix[float, nlevels, n];
+var mid_of: vector[float, nsteps + 1];
+var drift_of: vector[float, nsteps + 1];
+var time_of: vector[float, nsteps + 1];
+var watch_step: vector[float, 3] =
+    [1., float(max(1, nsteps // 2)), float(nsteps)];
+var watch_count: vector[float, 3];
+var watch_norm: matrix[float, 3, max(1, newton_cap)];
+
+for i in range(n):
+    film_u[0, i] = u[i];
+    level_u[0, i] = u[i];
+::
+mid_of[0] = u[centre];
+
+print("Time stepping");
+print("  " + fmt_right("step", 6) + fmt_right("t", 8) + fmt_right("energy", 12)
+      + fmt_right("rel. drift", 12) + fmt_right("u(0.5, t)", 12)
+      + fmt_right("Newton", 8));
+print("  " + fmt_repeat("-", 58));
+print("  " + fmt_right("0", 6) + fmt_right(fmt_fixed(0., 3), 8)
+      + fmt_right(fmt_fixed(energy0, 6), 12) + fmt_right(fmt_sci(0., 2), 12)
+      + fmt_right(fmt_fixed(u[centre], 6), 12));
 
 let report_every: int = max(1, nsteps // 8);
 var failed: bool = false;
 var diverged: bool = false;
 var capped: int = 0;
 var total_iterations: int = 0;
+var fewest: int = newton_cap;
+var most: int = 0;
+var worst_drift: float = 0.;
 
 for s in range(nsteps):
     var taken: int = 0;
     var settled: bool = false;
+    var watched: int = -1;
+    for j in range(3):
+        if int(watch_step[j]) == s + 1:
+            watched = j;
+        ::
+    ::
     # THE NEWTON LOOP. Identical to example 02's, inside the time loop.
     for iteration in range(newton_cap):
         let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
@@ -270,15 +441,17 @@ for s in range(nsteps):
             terms[i, 1] = t4[1];
             terms[i, 2] = t4[2];
             terms[i, 3] = t4[3];
+            before[i] = u[i];
         ::
         let equation_rms: float = fdm_residual_rms(terms);
         let rep: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
         taken = iteration + 1;
         if rep.status != ns_success:
-            print("  the linear solve failed at step", s + 1);
+            print("  the linear solve failed at step " + str(s + 1));
             if peak > 2. * peak0:
-                print("    the solution had already grown to", peak,
-                      "- this is instability, not a tolerance problem");
+                print("    the solution had already grown to "
+                      + fmt_sci(peak, 3)
+                      + " - this is instability, not a tolerance problem");
             else:
                 print("    try a looser row 9: a relative tolerance below");
                 print("    norm(A) * eps is unreachable, and 1/h^2 raises");
@@ -286,6 +459,16 @@ for s in range(nsteps):
             ::
             failed = true;
             break;
+        ::
+        # The size of this update, as the root-mean-square of du - the quantity
+        # whose square the step test compares with row 7.
+        if watched >= 0:
+            var moved: float = 0.;
+            for i in range(n):
+                moved = moved + (u[i] - before[i]) * (u[i] - before[i]);
+            ::
+            watch_norm[watched, iteration] = sqrt(moved / float(n));
+            watch_count[watched] = float(taken);
         ::
         # BOTH tests, as described at the top of this file.
         if fdm_step_converged(rep, ctl) and (equation_rms < 1.e-6):
@@ -297,6 +480,8 @@ for s in range(nsteps):
         break;
     ::
     total_iterations = total_iterations + taken;
+    fewest = min(fewest, taken);
+    most = max(most, taken);
     if not settled:
         capped = capped + 1;
     ::
@@ -330,59 +515,147 @@ for s in range(nsteps):
         peak = max(peak, abs(u[i]));
     ::
     if peak > peak_limit:
-        print("  the peak reached", peak, "against a limit of", peak_limit,
-              "at step", s + 1);
+        print("  the peak reached " + fmt_sci(peak, 3) + " against a limit of "
+              + fmt_sci(peak_limit, 3) + " at step " + str(s + 1));
         print("  the run is unstable and was stopped");
         diverged = true;
         break;
     ::
 
+    let energy_now: float = fdm_wave_energy(order, grid, c2vec, mass2,
+                              hist.uprev, hist.uprev2, dt, beta)
+                          + quartic_energy(cubic, h, n, hist.uprev,
+                                           hist.uprev2);
+    let drift: float = (energy_now - energy0) / energy0;
+    worst_drift = max(worst_drift, abs(drift));
+    mid_of[s + 1] = u[centre];
+    drift_of[s + 1] = drift;
+    time_of[s + 1] = hist.t;
+    if ((s + 1) % film_every) == 0:
+        let f: int = (s + 1) // film_every;
+        film_t[f] = hist.t;
+        for i in range(n):
+            film_u[f, i] = u[i];
+        ::
+    ::
+    for j in range(nlevels):
+        if int(level_step[j]) == s + 1:
+            for i in range(n):
+                level_u[j, i] = u[i];
+            ::
+        ::
+    ::
+
     if ((s + 1) % report_every) == 0:
-        let energy_now: float = fdm_wave_energy(order, grid, c2vec, mass2,
-                                  hist.uprev, hist.uprev2, dt, beta)
-                              + quartic_energy(cubic, h, n, hist.uprev,
-                                               hist.uprev2);
-        print("   ", s + 1, "   ", hist.t, "   ", energy_now, "   ",
-              (energy_now - energy0) / energy0, "   ", taken);
+        print("  " + fmt_right(str(s + 1), 6)
+              + fmt_right(fmt_fixed(hist.t, 3), 8)
+              + fmt_right(fmt_fixed(energy_now, 6), 12)
+              + fmt_right(fmt_sci(drift, 2), 12)
+              + fmt_right(fmt_fixed(u[centre], 6), 12)
+              + fmt_right(str(taken), 8));
     ::
 ::
-
 print("");
+
 if failed:
-    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+    print("  the run stopped after " + str(hist.step) + " of " + str(nsteps)
+          + " steps");
 else:
     if diverged:
-        print("  the run diverged after", hist.step, "of", nsteps, "steps");
-    else:
-        print("  reached t =", hist.t, "in", hist.step, "steps");
+        print("  the run diverged after " + str(hist.step) + " of "
+              + str(nsteps) + " steps");
     ::
 ::
 
 if (not failed) and (not diverged):
+    # THE NEWTON ITERATION INSIDE A STEP, for three representative steps. Each
+    # column is one time step and each row one Newton iteration, so reading
+    # down a column is watching one steady nonlinear problem converge.
+    var deepest: int = 0;
+    for j in range(3):
+        deepest = max(deepest, int(watch_count[j]));
+    ::
+    print("Newton iteration within a step  (rms of the update du)");
+    var head: string = "  " + fmt_right("k", 4);
+    for j in range(3):
+        head = head + fmt_right("step " + str(int(watch_step[j])), 14);
+    ::
+    print(head);
+    print("  " + fmt_repeat("-", 46));
+    for k in range(deepest):
+        var line: string = "  " + fmt_right(str(k + 1), 4);
+        for j in range(3):
+            if k < int(watch_count[j]):
+                line = line + fmt_right(fmt_sci(watch_norm[j, k], 3), 14);
+            else:
+                line = line + fmt_right("-", 14);
+            ::
+        ::
+        print(line);
+    ::
+    print("  iterations per step: fewest " + str(fewest) + ", most "
+          + str(most) + ", mean "
+          + fmt_fixed(float(total_iterations) / float(nsteps), 2) + ",  "
+          + str(total_iterations) + " in all");
+    if capped > 0:
+        print("  " + str(capped) + " of " + str(nsteps)
+              + " steps stopped at the cap without passing both tests");
+    ::
+    print("");
+
+    # At g = 0 the equation is linear and the standing wave is exact, so the
+    # final level can be measured against it.
+    let linear: bool = cubic == 0.;
+    var exact_u: vector[float, n];
+    var worst: float = 0.;
+    for i in range(n):
+        exact_u[i] = standing(grid[i], hist.t, amplitude, speed);
+        worst = max(worst, abs(u[i] - exact_u[i]));
+    ::
+
+    print("Solution at t = " + fmt_fixed(hist.t, 3));
+    if linear:
+        print("  " + fmt_right("x", 8) + fmt_right("computed", 14)
+              + fmt_right("exact", 14) + fmt_right("error", 12));
+        print("  " + fmt_repeat("-", 48));
+    else:
+        print("  " + fmt_right("x", 8) + fmt_right("computed", 14));
+        print("  " + fmt_repeat("-", 22));
+    ::
+    for k in range(5):
+        let i: int = k * ((n - 1) // 4);
+        var line: string = "  " + fmt_right(fmt_fixed(grid[i], 4), 8)
+                           + fmt_right(fmt_fixed(u[i], 8), 14);
+        if linear:
+            line = line + fmt_right(fmt_fixed(exact_u[i], 8), 14)
+                   + fmt_right(fmt_sci(u[i] - exact_u[i], 2), 12);
+        ::
+        print(line);
+    ::
+    if linear:
+        print("  largest |error| against the standing wave: "
+              + fmt_sci(worst, 3));
+    ::
     let energy1: float = fdm_wave_energy(order, grid, c2vec, mass2,
                            hist.uprev, hist.uprev2, dt, beta)
                        + quartic_energy(cubic, h, n, hist.uprev,
                                         hist.uprev2);
-    print("");
-    print("  energy at the start      ", energy0);
-    print("  energy at the end        ", energy1);
-    print("  relative energy drift    ", (energy1 - energy0) / energy0);
-    print("  Newton iterations, total ", total_iterations);
-    print("  steps that hit the cap   ", capped);
+    print("  energy, start and end:   " + fmt_fixed(energy0, 6) + "  "
+          + fmt_fixed(energy1, 6));
+    print("  relative energy drift:   "
+          + fmt_sci((energy1 - energy0) / energy0, 2)
+          + " at the end,  " + fmt_sci(worst_drift, 2) + " at most");
     if crossings >= 2:
-        print("  measured period          ", 2. * (t_second - t_first));
-        print("    the linear period, g = 0, would be", 2. / sqrt(csq));
+        print("  measured period:         "
+              + fmt_fixed(2. * (t_second - t_first), 5)
+              + "   (linear, g = 0: " + fmt_fixed(2. / speed, 5) + ")");
     else:
-        print("  period not measured: the run covered", crossings,
-              "zero crossings of the centre, and two are needed");
-    ::
-    print("");
-    print("        x          u at the end");
-    for k in range(5):
-        let i: int = k * ((n - 1) // 4);
-        print("   ", grid[i], "    ", u[i]);
+        print("  period not measured: the run covered " + str(crossings)
+              + " zero crossings of the centre, and two are needed");
     ::
 
+    # THE SOLUTION FILE, one row per grid point at the final time, the columns
+    # named on standard output because `savetxt` writes numbers only.
     if argc() >= 2:
         var solution: matrix[float, n, 2];
         for i in range(n):
@@ -391,56 +664,306 @@ if (not failed) and (not diverged):
         ::
         let written := savetxt(argv(2), solution, "whitespace", 12);
         print("");
+        print("Files");
         if written == io_success:
-            print("  solution written to " + argv(2));
-            print("    columns: x  u");
+            print("  " + fmt_left(argv(2), 52) + "x, u at the final time");
         else:
-            print("  could not write the solution to " + argv(2));
+            print("  could not write " + argv(2));
+        ::
+    ::
+
+    # THE FIGURES, named from the prefix in the third argument. The computed
+    # field is drawn with markers on every fourth grid point, the closed form
+    # at g = 0 as a dashed line on a fine grid. The film's range is fixed and
+    # taken over EVERY frame, so the axes stand still while the wave moves.
+    if argc() >= 3:
+        let stem: string = argv(3);
+        let fine: int = 101;
+        let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+        let stride: int = max(1, (n - 1) // 40);
+        let kept: int = sample_count(n, stride);
+        var gx: vector[float, kept];
+        for j in range(kept):
+            gx[j] = grid[sample_index(j, n, stride)];
+        ::
+        var lo: float = 0.;
+        var hi: float = 0.;
+        for f in range(frames):
+            for i in range(n):
+                lo = min(lo, film_u[f, i]);
+                hi = max(hi, film_u[f, i]);
+            ::
+        ::
+        let pad: float = 0.06 * (hi - lo);
+        let title: string = "utt = c2 uxx - g u^3,   c2 = " + str(csq)
+                            + ",  g = " + str(cubic) + ",  A = "
+                            + str(amplitude);
+
+        # The film: one frame per stored level, the starting one included.
+        var reel: film = film_new(plot_options(
+            width = 720., height = 440., title = title,
+            xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
+            ymin = lo - pad, ymax = hi + 3. * pad),
+            film_options(interval_ms = 80));
+        for f in range(frames):
+            var frame: plot = film_plot(reel);
+            var row: vector[float, kept];
+            for j in range(kept):
+                row[j] = film_u[f, sample_index(j, n, stride)];
+            ::
+            plot_add(ref frame, gx, row,
+                     curve_style(colour = "#3b6ea5", width = 1.5, marker = 3.),
+                     sample_label(n, stride));
+            if linear:
+                var ys: vector[float, fine];
+                for i in range(fine):
+                    ys[i] = standing(xs[i], film_t[f], amplitude, speed);
+                ::
+                plot_add(ref frame, xs, ys,
+                         curve_style(colour = "#c0392b", width = 1.5,
+                                     dash = "7,4"),
+                         "exact standing wave");
+            ::
+            # Epilog text is centred on its point, which here is above the
+            # curves in the headroom the film's range leaves for it.
+            plot_epilog_text(ref frame, 0.5, hi + 1.8 * pad,
+                             "t = " + fmt_fixed(film_t[f], 3), "#222222", 13.);
+            let taken_frame: bool = film_frame(ref reel, frame);
+        ::
+        let s1: canvas_status = film_write(reel, stem + ".film.html");
+
+        # Six time levels of the first half of the run in one figure, light to
+        # dark in time.
+        var p: plot = plot_new(plot_options(
+            width = 720., height = 440., title = title,
+            xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
+            ymin = lo - pad, ymax = hi + 5. * pad));
+        for j in range(nlevels):
+            var row: vector[float, kept];
+            for i in range(kept):
+                row[i] = level_u[j, sample_index(i, n, stride)];
+            ::
+            let when: float = level_step[j] * dt;
+            plot_add(ref p, gx, row,
+                     curve_style(colour = ramp(float(j) / float(nlevels - 1)),
+                                 width = 1.3, marker = 3.),
+                     "t = " + fmt_fixed(when, 3));
+            if linear:
+                var ys: vector[float, fine];
+                for i in range(fine):
+                    ys[i] = standing(xs[i], when, amplitude, speed);
+                ::
+                var tag: string = "";
+                if j == nlevels - 1:
+                    tag = "exact";
+                ::
+                plot_add(ref p, xs, ys,
+                         curve_style(colour = "#c0392b", width = 1.5,
+                                     dash = "7,4"),
+                         tag);
+            ::
+        ::
+        let s2: canvas_status = plot_write_svg(p, stem + ".levels.svg");
+
+        # The centre point over time, against the motion it would have at
+        # g = 0 - the exact solution when g IS zero, a reference otherwise. The
+        # nonlinear period is the gap that opens between the two.
+        let every: int = max(1, (nsteps + 49) // 50);
+        let marks: int = sample_count(nsteps + 1, every);
+        var mt: vector[float, marks];
+        var mu: vector[float, marks];
+        var md: vector[float, marks];
+        for j in range(marks):
+            let k: int = sample_index(j, nsteps + 1, every);
+            mt[j] = time_of[k];
+            mu[j] = mid_of[k];
+            md[j] = drift_of[k];
+        ::
+        let tfine: int = 401;
+        let ts: vector[float, 1] = fdm_grid(0., time_of[nsteps], tfine);
+        var ms: vector[float, tfine];
+        for i in range(tfine):
+            ms[i] = standing(0.5, ts[i], amplitude, speed);
+        ::
+        var steps_label: string = "computed, every step";
+        if every > 1:
+            steps_label = "computed (every " + str(every) + "th step)";
+        ::
+        let mpad: float = 0.06 * 2. * amplitude;
+        var mtitle: string = "the centre point u(0.5, t)";
+        if not linear:
+            mtitle = mtitle + ":  the period depends on A";
+        ::
+        var m: plot = plot_new(plot_options(
+            width = 720., height = 360.,
+            title = mtitle,
+            xlabel = "t", ylabel = "u(0.5, t)", xmin = 0.,
+            xmax = time_of[nsteps],
+            ymin = -amplitude - mpad, ymax = amplitude + 6. * mpad));
+        plot_add(ref m, mt, mu,
+                 curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
+                 steps_label);
+        if linear:
+            plot_add(ref m, ts, ms,
+                     curve_style(colour = "#c0392b", width = 1.5,
+                                 dash = "7,4"),
+                     "exact standing wave");
+        else:
+            plot_add(ref m, ts, ms,
+                     curve_style(colour = "#999999", width = 1., dash = "3,3"),
+                     "linear motion, g = 0,  period "
+                     + fmt_fixed(2. / speed, 3));
+        ::
+        let s3: canvas_status = plot_write_svg(m, stem + ".midpoint.svg");
+
+        # The energy, as the relative drift from its starting value.
+        var q: plot = plot_new(plot_options(
+            width = 720., height = 360.,
+            title = "relative energy drift  (E(t) - E(0)) / E(0)",
+            xlabel = "t", ylabel = "drift", xmin = 0.,
+            xmax = time_of[nsteps], legend = false));
+        plot_add(ref q, mt, md,
+                 curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
+                 steps_label);
+        let s4: canvas_status = plot_write_svg(q, stem + ".energy.svg");
+
+        # THE SPEED OF CONVERGENCE INSIDE A STEP. One curve per watched step,
+        # the size of each Newton update on a decade axis: quadratic
+        # convergence shows as a curve that steepens, each value near the
+        # square of the one before. An update that came out EXACTLY zero has
+        # no place on a decade axis, so it is named in text where it would be.
+        let tol_line: float = sqrt(step_tol);
+        var ylo: float = tol_line;
+        var yhi: float = tol_line;
+        for j in range(3):
+            for k in range(int(watch_count[j])):
+                if watch_norm[j, k] > 0.:
+                    ylo = min(ylo, watch_norm[j, k]);
+                    yhi = max(yhi, watch_norm[j, k]);
+                ::
+            ::
+        ::
+        var r: plot = plot_new(plot_options(
+            width = 720., height = 440.,
+            title = "Newton convergence inside a time step",
+            xlabel = "Newton iteration k", ylabel = "rms of the update du",
+            logy = true, xmin = 0., xmax = float(deepest) + 1.,
+            ymin = ylo / 100., ymax = yhi * 1000., xticks = deepest + 1));
+        var gk: vector[float, 2] = [0., float(deepest) + 1.];
+        var gt: vector[float, 2] = [tol_line, tol_line];
+        plot_add(ref r, gk, gt,
+                 curve_style(colour = "#999999", width = 1., dash = "3,3"),
+                 "step test, rms " + fmt_sci(tol_line, 0));
+        var zero_at: vector[float, max(1, deepest)];
+        for j in range(3):
+            let count: int = int(watch_count[j]);
+            var ks: vector[float, count];
+            var vs: vector[float, count];
+            for k in range(count):
+                ks[k] = float(k + 1);
+                vs[k] = watch_norm[j, k];
+                if watch_norm[j, k] <= 0.:
+                    zero_at[k] = 1.;
+                ::
+            ::
+            plot_add(ref r, ks, vs,
+                     curve_style(colour = diag_colour(j), width = 1.3,
+                                 marker = 3.5),
+                     "step " + str(int(watch_step[j])) + ",  t = "
+                     + fmt_fixed(watch_step[j] * dt, 4));
+        ::
+        for k in range(deepest):
+            if zero_at[k] > 0.:
+                plot_epilog_text(ref r, float(k + 1), ylo / 10.,
+                                 "du = 0 exactly", "#222222", 12.);
+            ::
+        ::
+        let s5: canvas_status = plot_write_svg(r, stem + ".newton.svg");
+
+        if film_ok(s1) and plot_ok(s2) and plot_ok(s3) and plot_ok(s4)
+                and plot_ok(s5) and (film_dropped(reel) == 0):
+            print("  " + fmt_left(stem + ".film.html", 52)
+                  + "the wave, " + str(frames) + " frames");
+            print("  " + fmt_left(stem + ".levels.svg", 52)
+                  + "six time levels");
+            print("  " + fmt_left(stem + ".midpoint.svg", 52)
+                  + "u(0.5, t) and its period");
+            print("  " + fmt_left(stem + ".energy.svg", 52)
+                  + "the energy drift");
+            print("  " + fmt_left(stem + ".newton.svg", 52)
+                  + "Newton inside three steps");
+        else:
+            print("  could not write the figures under " + stem);
         ::
     ::
 ::
 
 # Output:
 #
-#   finite-difference nonlinear wave solver
+#   Example 07 - a nonlinear wave equation, Newton inside every time step
+#   ========================================================================
+#
+#   The problem  (ux = u', uxx = u'', utt = d2u/dt2)
+#     utt        = c2 * uxx - g * u^3,   0 < x < 1,  t > 0
+#     u(0, t)    = 0                       Dirichlet
+#     u(1, t)    = 0                       Dirichlet
+#     u(x, 0)    = A * sin(pi * x)         the initial displacement
+#     ut(x, 0)   = 0                       released from rest
+#     exact u    none while g != 0; at g = 0, with c = sqrt(c2),
+#                A * sin(pi * x) * cos(pi * c * t)
+#
+#   What the compiler derived
+#     S(u)      c2 * uxx - g * u^3                    the space side
+#     dS/du     -3 * u^2 * g                          the linearised cubic
+#     R         (u - 2 u1 + u2)/dt^2 - (beta S + (1 - 2 beta) S1 + beta S2)
+#     dR/du     3 * u^2 * beta * g + 1 / dt^2         the Newton diagonal
+#     dR/duxx   -beta * c2                            weights the u'' stencil
+#     e         (ut^2 + c2 * ux^2) / 2 + g * u^4 / 4  energy density
+#     h^2 u''   {1, -2, 1}                            centred, offsets -1..1
+#     u1, u2 and S1, S2: the two stored levels.  Each Newton step solves
+#     J du = -R,  J_ij = dR/du [j = i] + dR/duxx w2_j / h^2
+#
+#   Run settings
 #     no settings file - wrote fdm_run.txt with the defaults
-#     scheme order    2
-#     grid points     161
-#     c2              1
-#     time step dt    0.0025
-#     steps           800
-#     beta            0.25
-#     cubic g         20
-#     amplitude A     1
-#     Newton cap      20
+#     scheme order   2
+#     grid points    161   (h = 0.00625)
+#     c2             1   (the squared wave speed)
+#     time step dt   0.0025,  800 steps,  Newmark beta = 0.25
+#     cubic g        20,  amplitude A = 1
+#     Newton cap     20   (step test: mean du^2 < 1e-24)
 #
-#        step        t          energy       rel drift    Newton
-#           0       0      4.34185      0          -
-#       100     0.25     4.34222     8.4836e-05     3
-#       200     0.5     4.34211     6.07956e-05     3
-#       300     0.75     4.34188     8.07171e-06     3
-#       400     1     4.34235     0.00011588     3
-#       500     1.25     4.34199     3.34281e-05     3
-#       600     1.5     4.3419     1.2937e-05     3
-#       700     1.75     4.34235     0.000115666     3
-#       800     2     4.34189     8.95084e-06     3
+#   Time stepping
+#       step       t      energy  rel. drift   u(0.5, t)  Newton
+#     ----------------------------------------------------------
+#          0   0.000    4.341847    0.00e+00    1.000000
+#        100   0.250    4.342215    8.48e-05    0.336407       3
+#        200   0.500    4.342111    6.08e-05   -0.566284       3
+#        300   0.750    4.341882    8.07e-06   -0.933170       3
+#        400   1.000    4.342350    1.16e-04   -0.171830       3
+#        500   1.250    4.341992    3.34e-05    0.782500       3
+#        600   1.500    4.341903    1.29e-05    0.788207       3
+#        700   1.750    4.342349    1.16e-04   -0.048957       3
+#        800   2.000    4.341886    8.95e-06   -0.887356       3
 #
-#     reached t = 2 in 800 steps
+#   Newton iteration within a step  (rms of the update du)
+#        k        step 1      step 400      step 800
+#     ----------------------------------------------
+#        1     5.587e-05     7.279e-03     3.410e-03
+#        2     3.937e-13     9.527e-10     1.314e-09
+#        3             -     0.000e+00     0.000e+00
+#     iterations per step: fewest 2, most 3, mean 3.00,  2399 in all
 #
-#     energy at the start       4.34185
-#     energy at the end         4.34189
-#     relative energy drift     8.95084e-06
-#     Newton iterations, total  2399
-#     steps that hit the cap    0
-#     measured period           1.41013
-#       the linear period, g = 0, would be 2
-#
-#           x          u at the end
-#       0      0
-#       0.25      -0.677889
-#       0.5      -0.887356
-#       0.75      -0.677889
-#       1      1.17851e-16
+#   Solution at t = 2.000
+#            x      computed
+#     ----------------------
+#       0.0000    0.00000000
+#       0.2500   -0.67788938
+#       0.5000   -0.88735603
+#       0.7500   -0.67788938
+#       1.0000    0.00000000
+#     energy, start and end:   4.341847  4.341886
+#     relative energy drift:   8.95e-06 at the end,  1.21e-04 at most
+#     measured period:         1.41013   (linear, g = 0: 2.00000)
 #
 # THE PERIOD IS THE RESULT. 1.41 against a linear 2, produced by a cubic term
 # and nothing else. Run config 002 at an eighth of the amplitude and it returns
@@ -448,10 +971,16 @@ if (not failed) and (not diverged):
 # medium cannot do this - its period is 2 whatever you put in - so that number
 # IS the nonlinearity, measured rather than asserted.
 #
-# THE NEWTON COLUMN IS THREE, EVERY STEP, at every amplitude, because the
+# THE NEWTON COLUMN STAYS AT TWO OR THREE at every amplitude, because the
 # previous level is already a good guess and the Jacobian is exact. Nobody wrote
 # that Jacobian: the compiler produced -3 g u^2 from `space` in config.bu. An
 # approximate one would show as five, then eight, then the cap, as A rose.
+#
+# CONFIG 005 CAPS NEWTON AT ONE ITERATION, so every step reports the cap - and
+# the answer still lands: u(0.5, 2) is -0.887316 against the baseline's
+# -0.887356, and the period agrees to four digits. One Newton step from a
+# converged previous level is already nearly exact; hitting the cap says the
+# tests were not passed, not that the result is wrong.
 #
 # AND THE ENERGY HOLDS at 9e-6 while the period changes by a third. That is what
 # says the shortening is the equation rather than the integrator losing hold of

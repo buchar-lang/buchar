@@ -1,38 +1,66 @@
-finite-difference wave solver
-  settings read from configs/config_002_newmark_coarse_step.txt
-  scheme order    2
-  grid points     641
-  c2              1
-  time step dt    0.02
-  steps           25
-  beta            0.25
-  damping m1      0
-  CFL c dt / h    12.8
+Example 06 - the wave equation by Newmark, with its energy watched
+========================================================================
 
-     step        t            energy        rel drift
-        0       0      2.46499      0
-    3     0.06     2.46494     -1.76205e-05
-    6     0.12     2.46495     -1.41433e-05
-    9     0.18     2.46495     -1.3094e-05
-    12     0.24     2.46495     -1.41773e-05
-    15     0.3     2.46496     -1.05587e-05
-    18     0.36     2.46496     -1.13452e-05
-    21     0.42     2.46496     -9.77729e-06
-    24     0.48     2.46496     -9.51685e-06
+The problem  (ux = u', uxx = u'', ut = du/dt, utt = d2u/dt2)
+  m2 * utt + m1 * ut - c2 * uxx = 0,   0 < x < 1
+  m2         = 1                       the mass; m1, c2 are settings
+  u(0, t)    = 0                       Dirichlet
+  u(1, t)    = 0                       Dirichlet
+  u(x, 0)    = sin(pi * x)             the first standing mode
+  ut(x, 0)   = 0                       at rest
+  exact u    = sin(pi * x) * cos(pi * c * t),   c = sqrt(c2), m1 = 0
 
-  reached t = 0.5 in 25 steps
+What the compiler derived
+  S           c2 * uxx                                  the space operator
+  R           m2 * (u - 2 * uold + uolder) / (dt * dt)  the Newmark row
+              + m1 * (u - uolder) / (2 * dt)            S = S(u), new level
+              - (beta * S + (1 - 2 * beta) * sold + beta * solder)
+  dR/du       m1 / (2 * dt) + m2 / dt^2                 couples u_i to itself
+  dR/duxx     -beta * c2                                weights the u'' stencil
+  R(exact)    0                                         the exact u, if m1 = 0
+  h^2 u''     {1, -2, 1}                                centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2
+  E = sum_i w_i [m2 v^2 + c2 (um')^2 + (beta - 1/4) dt^2 c2 (v')^2] / 2
+  v = (u - uold)/dt, um = (u + uold)/2, w = trapezoid weights
 
-  energy at the start       2.46499
-  energy at the end         2.46496
-  relative energy drift     -9.5018e-06
-  largest error over the grid: 0.000548115
+Run settings
+  read from      configs/config_002_newmark_coarse_step.txt
+  scheme order   2
+  grid points    641   (h = 0.00156)
+  c2             1
+  time step dt   0.02
+  steps          25   (to t = 0.500)
+  beta           0.25
+  damping m1     0
+  CFL c dt / h   12.800
 
-        x         computed          exact
-    0      0      -0
-    0.25      0.000387747      -2.70721e-16
-    0.5      0.000548115      -3.82857e-16
-    0.75      0.000387747      -2.70721e-16
-    1      1.10716e-16      -4.68864e-32
+Time stepping
+    step       t      energy   rel. drift   max |u|   max error
+  -------------------------------------------------------------
+       0   0.000    2.464987     0.00e+00    1.0000    0.00e+00
+       3   0.060    2.464943    -1.76e-05    0.9823    1.75e-05
+       6   0.120    2.464952    -1.41e-05    0.9298    5.72e-05
+       9   0.180    2.464954    -1.31e-05    0.8444    1.17e-04
+      12   0.240    2.464952    -1.42e-05    0.7292    1.91e-04
+      15   0.300    2.464961    -1.06e-05    0.5881    2.77e-04
+      18   0.360    2.464959    -1.13e-05    0.4261    3.66e-04
+      21   0.420    2.464963    -9.78e-06    0.2491    4.51e-04
+      25   0.500    2.464963    -9.50e-06    0.0005    5.48e-04
+  reached t = 0.500 in 25 steps
 
-  solution written to results/config_002_newmark_coarse_step.solution.txt
-    columns: x  computed  exact  error
+Solution at t = 0.500
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.00038775    0.00000000    3.88e-04
+    0.5000    0.00054811    0.00000000    5.48e-04
+    0.7500    0.00038775    0.00000000    3.88e-04
+    1.0000    0.00000000    0.00000000    1.11e-16
+  energy E(0) = 2.464987,  E(end) = 2.464963,  relative drift -9.502e-06
+  largest |error| over the grid: 5.481e-04
+
+Files
+  results/config_002_newmark_coarse_step.solution.txt  x, computed, exact, error
+  results/config_002_newmark_coarse_step.film.html     one frame per step
+  results/config_002_newmark_coarse_step.levels.svg    six time levels
+  results/config_002_newmark_coarse_step.energy.svg    the energy drift

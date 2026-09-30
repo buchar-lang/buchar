@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1157_text_format_nonfinite\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-18: `io.text.format` spells what is not a finite number as a word,
+# and a subnormal as a number. The values are made at run time: a `nan` and an
+# infinity only arise from arithmetic, and a subnormal literal is not accepted by
+# the lexer, so it is reached by multiplication.
+#
+# This is what a diverged run prints through the same table a converged one
+# does, so a column of step norms reads `inf` rather than digits of garbage.
+import io.text.format;
+
+var zero: float = 0.;
+let nan: float = zero / zero;
+let big: float = 1. / zero;
+let tiny: float = 1.e-300 * (zero + 1.e-10);
+
+print("[" + fmt_fixed(nan, 3) + "]");       # [nan]
+print("[" + fmt_sci(nan, 3) + "]");         # [nan]
+print("[" + fmt_fixed(big, 3) + "]");       # [inf]
+print("[" + fmt_sci(-big, 3) + "]");        # [-inf]
+print("[" + fmt_sci(tiny, 2) + "]");        # [1.00e-310]
+print("[" + fmt_fixed(tiny, 4) + "]");      # [0.0000]
+print("[" + fmt_right(fmt_sci(nan, 2), 8) + "]");   # [     nan]

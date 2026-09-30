@@ -58,6 +58,8 @@ expr scheme_order = 2;
 expr model_kind = 4;
 
 expr fgen_exp(t, b) = exp(b*t) - 1.;
+# `t*t*t`, not `t^3`: the power prints more briefly but rounds differently, and
+# that is enough to move config_003's final error from 1.9e-9 to 5.5e-10.
 expr fgen_rat(t, b) = t*t*t/(b*b + t*t) + b/4.;
 
 expr nonlinearity(uu, du, b) =
@@ -70,8 +72,15 @@ expr exact(x)    = 0.5*x - 0.5*x*x;
 expr exact_d1(x) = 0.5 - x;
 
 # u'' of the exact solution is -1, so the manufactured source is what is left
-# when the exact solution is substituted into the residual below.
-expr source(x, a, b) = a + 1. - nonlinearity(exact(x), exact_d1(x), b);
+# when the exact solution is substituted into the residual below. It is written
+# in terms of U = u_exact(x) and Ux = U' so the program can print it in the form
+# it was manufactured in, rather than with the quadratic expanded.
+expr source_of(U, Ux, a, b) = a + 1. - nonlinearity(U, Ux, b);
+expr source(x, a, b) = source_of(exact(x), exact_d1(x), a, b);
+
+# The model's own operator, kept apart from the source and from the stabilizing
+# terms only so the program can print each of them as a name.
+expr operator(uu, du, d2u, a, b) = a*d2u + nonlinearity(uu, du, b) - 1.;
 
 # THE STABILIZED RESIDUAL. `mv` and `mc` are the continuation coefficient mu,
 # routed to one term or the other by the settings file, and both are zero in an
@@ -88,8 +97,7 @@ expr source(x, a, b) = a + 1. - nonlinearity(exact(x), exact_d1(x), b);
 # and taking the wrong one does not fail: it weakens the diagonal, the
 # checkerboard gets worse, and the schedule raises mu against itself.
 expr equation(uu, du, d2u, x, a, b, mv, mc) =
-    a*d2u + nonlinearity(uu, du, b) - 1. + source(x, a, b)
-    - mv*uu + mc*d2u;
+    operator(uu, du, d2u, a, b) + source(x, a, b) - mv*uu + mc*d2u;
 
 expr left_value  = 0.;
 expr right_value = 0.;

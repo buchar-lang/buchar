@@ -75,4 +75,9 @@ equation. Each of the second group is the one before it with one thing added, so
 they are best read in order.
 
 The PDE examples include configuration and result files beside the program.
-Run them from their own directory so relative paths name those files.
+Run them from their own directory so relative paths name those files. Each of
+01-09 prints its equation and what the compiler derived from it - the partial
+derivatives that build the matrix and the stencil weights, as exact fractions -
+and every config leaves its figures under `results/`: the solution against the
+exact one as SVG, and for an iteration or a time evolution an HTML film to step
+through, with the convergence of every Newton iteration drawn beside it.

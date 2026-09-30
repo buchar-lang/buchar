@@ -36,8 +36,11 @@ expr source(x, a)   = a + 1. - 0.5*x + 0.5*x*x;
 
 # The equation, as a residual that must vanish. `uu`, `du` and `d2u` are the
 # placeholders `pde.fdm` recognises - the value, the first derivative and the
-# second. Nothing else in this file is a name the module knows.
-expr equation(uu, du, d2u, x, a) = a*d2u + uu - 1. + source(x, a);
+# second. Nothing else in this file is a name the module knows. The operator is
+# kept apart from the source only so the program can print the equation the way
+# it is written here, with f(x) as a name rather than expanded.
+expr operator(uu, du, d2u, a)       = a*d2u + uu - 1.;
+expr equation(uu, du, d2u, x, a)    = operator(uu, du, d2u, a) + source(x, a);
 
 # THE TWO ENDS, AND THEY ARE DIFFERENT ON PURPOSE. The left end fixes the value
 # (Dirichlet); the right end fixes the SLOPE (Neumann), which a finite-difference

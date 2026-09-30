@@ -1,5 +1,5 @@
 # Twice the grid on the baseline problem. The error does not fall - it drifts
-# up, from 1e-12 to 6e-12 - because it was never the stencil's error to
+# up, from 1.7e-12 to 2.7e-12 - because it was never the stencil's error to
 # begin with: a piecewise-linear solution is exact for both schemes, so what
 # is measured is the linear solve, and a bigger system accumulates more.
 # grid points, odd so that a node lands on the interface

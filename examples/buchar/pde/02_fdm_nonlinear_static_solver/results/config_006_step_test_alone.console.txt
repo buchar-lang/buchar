@@ -1,59 +1,60 @@
-finite-difference nonlinear solver
-  settings read from configs/config_006_step_test_alone.txt
-  scheme order    2
-  grid points     41
-  parameters     a = 1  b = 200
-  damping         0.1
+Example 02 - a nonlinear boundary-value problem by Newton's method
+========================================================================
 
-  iteration     mean relative step     residual
-       1           9.5122       0.733413
-       2           4.51539       0.660126
-       3           2.86909       0.594289
-       4           2.05665       0.535103
-       5           1.57579       0.481872
-       6           1.25962       0.43398
-       7           1.03688       0.390879
-       8           0.872104       0.352082
-       9           0.745681       0.317154
-       10           0.645903       0.285704
-       11           0.565358       0.257384
-       12           0.49913       0.231878
-       13           0.443833       0.208906
-       14           0.397063       0.188215
-       15           0.357064       0.169576
-       16           0.322527       0.152786
-       17           0.292454       0.137661
-       18           0.266075       0.124034
-       19           0.242783       0.111758
-       20           0.222096       0.100697
-       21           0.203626       0.0907316
-       22           0.187056       0.0817527
-       23           0.172125       0.0736625
-       24           0.158619       0.0663729
-       25           0.146357       0.0598046
-       26           0.135187       0.053886
-       27           0.124982       0.0485529
-       28           0.115631       0.0437473
-       29           0.10704       0.039417
-       30           0.0991306       0.0355149
-       31           0.0918319       0.0319986
-       32           0.0850839       0.02883
-       33           0.0788341       0.0259748
-       34           0.0730369       0.0234018
-       35           0.0676523       0.0210833
-       36           0.0626452       0.0189941
-       37           0.0579847       0.0171114
+The problem  (ux = u', uxx = u'')
+  a * uxx + u + b * u^3 - 1 + f(x) = 0,   0 < x < 1
+  f(x)       = a + 1 - U - b * U^3,   U = exact u(x)
+  u(0)       = 0                       Dirichlet
+  u(1)       = 0                       Dirichlet
+  exact u(x) = 0.5 * x - 0.5 * x * x   the manufactured solution
 
-  converged in 37 Newton iterations
+What the compiler derived
+  dR/du       3 * u^2 * b + 1                     the linearised cubic
+  dR/dux      0                                   weights the u' stencil
+  dR/duxx     a                                   weights the u'' stencil
+  R(exact)    0                                   f(x) does manufacture u
+  h^2 u''     {1, -2, 1}                          centred, offsets -1..1
+  Newton step:  J du = -R,  J_ij = dR/du [j = i] + dR/duxx w2_j / h^2
 
-        x         computed          exact
-    0      0      0
-    0.25      0.0875525      0.09375
-    0.5      0.116008      0.125
-    0.75      0.0875525      0.09375
-    1      0      0
+Run settings
+  read from      configs/config_006_step_test_alone.txt
+  scheme order   2
+  grid points    41
+  parameters     a = 1,  b = 200
+  damping        0.1   (1 is the full Newton step)
+  iteration cap  400
 
-  largest error over the grid: 0.0089923
+Newton iteration
+     k  mean rel. step   residual rms    max error   order p
+  ----------------------------------------------------------
+     1       9.512e+00      7.334e-01     1.16e-01
+     2       4.515e+00      6.601e-01     1.08e-01
+     3       2.869e+00      5.943e-01     1.01e-01
+     4       2.057e+00      5.351e-01     9.40e-02
+     5       1.576e+00      4.819e-01     8.78e-02
+     6       1.260e+00      4.340e-01     8.21e-02
+     7       1.037e+00      3.909e-01     7.67e-02
+     8       8.721e-01      3.521e-01     7.18e-02
+   ...       (26 more)
+    35       6.765e-02      2.108e-02     1.06e-02      1.65
+    36       6.265e-02      1.899e-02     9.76e-03
+    37       5.798e-02      1.711e-02     8.99e-03
+  converged in 37 iterations
+  order p_k is measured from d_k = max |u_k - u_N|; p -> 2 is quadratic
 
-  solution written to results/config_006_step_test_alone.solution.txt
-    columns: x  computed  exact  error
+Solution
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.08755253    0.09375000   -6.20e-03
+    0.5000    0.11600770    0.12500000   -8.99e-03
+    0.7500    0.08755253    0.09375000   -6.20e-03
+    1.0000    0.00000000    0.00000000    0.00e+00
+  largest |error| over the grid: 8.992e-03
+
+Files
+  results/config_006_step_test_alone.solution.txt       x, computed, exact, error
+  results/config_006_step_test_alone.iterations.svg     the iterates against exact
+  results/config_006_step_test_alone.film.html          one frame per iterate
+  results/config_006_step_test_alone.convergence.svg    the error decrease
+  results/config_006_step_test_alone.rate.svg           the speed of convergence

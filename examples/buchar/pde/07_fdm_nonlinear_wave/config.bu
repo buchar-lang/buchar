@@ -64,7 +64,24 @@ expr scheme_order = 2;
 
 # S, the space side. `uu`, `du` and `d2u` are the placeholder names `pde.fdm`
 # recognises; `c2` is the squared wave speed and `gg` the cubic stiffness.
-expr space(uu, du, d2u, c2, gg) = c2*d2u - gg*uu*uu*uu;
+expr cube(t) = t^3;
+expr space(uu, du, d2u, c2, gg) = c2*d2u - gg*cube(uu);
+
+# The energy density whose integral must stay flat. The program computes the
+# first two terms through `fdm_wave_energy` and the model's own potential, the
+# quartic, through `potential` - so the printed density is the one integrated.
+expr potential(uu, gg) = gg*uu^4/4.;
+expr energy_density(ut, ux, uu, c2, gg) =
+    (ut^2 + c2*ux^2)/2. + potential(uu, gg);
+
+# The initial displacement; the medium starts at rest.
+expr initial(x, A) = A*sin(pi*x);
+
+# The one case with a closed form: at g = 0 the equation is linear and the
+# first mode is a standing wave of period 2/c. The program draws it only when
+# the run-time g is exactly zero, and for g > 0 draws its midpoint as the
+# linear reference the nonlinear period is measured against.
+expr standing_wave(x, t, A, c) = A*sin(pi*x)*cos(pi*c*t);
 
 # The mass in front of u_tt.
 expr mass2 = 1.;

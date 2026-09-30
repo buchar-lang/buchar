@@ -88,6 +88,11 @@ languages/buchar/stdlib/
                               #   answering a browser while the solve runs, so
                               #   an update replaces the drawing rather than
                               #   the page
+    text/
+      format.bu               # SHIPPED (BUCHAR/7-18): numbers in a fixed
+                              #   shape - %.Nf and %.Ne spellings built from
+                              #   integers - and text padded to a column, so
+                              #   a console table lines up
     matlab.bu                 # WettechTools/ToMatlab
     comsol.bu                 # WettechTools/ComsolPostprocessing
     freefem.bu                # FreeFemLink

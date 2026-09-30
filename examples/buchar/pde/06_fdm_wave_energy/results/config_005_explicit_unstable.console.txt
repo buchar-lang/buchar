@@ -1,18 +1,56 @@
-finite-difference wave solver
-  settings read from configs/config_005_explicit_unstable.txt
-  scheme order    2
-  grid points     161
-  c2              1
-  time step dt    0.008
-  steps           400
-  beta            0
-  damping m1      0
-  CFL c dt / h    1.28
-    beta = 0 is explicit and this CFL is above 1: expect growth
+Example 06 - the wave equation by Newmark, with its energy watched
+========================================================================
 
-     step        t            energy        rel drift
-        0       0      2.46673      0
-  the peak reached 17.7541 against a limit of 10 at step 28
-  the run is unstable and was stopped
+The problem  (ux = u', uxx = u'', ut = du/dt, utt = d2u/dt2)
+  m2 * utt + m1 * ut - c2 * uxx = 0,   0 < x < 1
+  m2         = 1                       the mass; m1, c2 are settings
+  u(0, t)    = 0                       Dirichlet
+  u(1, t)    = 0                       Dirichlet
+  u(x, 0)    = sin(pi * x)             the first standing mode
+  ut(x, 0)   = 0                       at rest
+  exact u    = sin(pi * x) * cos(pi * c * t),   c = sqrt(c2), m1 = 0
 
-  the run diverged after 28 of 400 steps
+What the compiler derived
+  S           c2 * uxx                                  the space operator
+  R           m2 * (u - 2 * uold + uolder) / (dt * dt)  the Newmark row
+              + m1 * (u - uolder) / (2 * dt)            S = S(u), new level
+              - (beta * S + (1 - 2 * beta) * sold + beta * solder)
+  dR/du       m1 / (2 * dt) + m2 / dt^2                 couples u_i to itself
+  dR/duxx     -beta * c2                                weights the u'' stencil
+  R(exact)    0                                         the exact u, if m1 = 0
+  h^2 u''     {1, -2, 1}                                centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2
+  E = sum_i w_i [m2 v^2 + c2 (um')^2 + (beta - 1/4) dt^2 c2 (v')^2] / 2
+  v = (u - uold)/dt, um = (u + uold)/2, w = trapezoid weights
+
+Run settings
+  read from      configs/config_005_explicit_unstable.txt
+  scheme order   2
+  grid points    161   (h = 0.00625)
+  c2             1
+  time step dt   0.008
+  steps          400   (to t = 3.200)
+  beta           0   (explicit central differences)
+  damping m1     0
+  CFL c dt / h   1.280   above 1 with beta = 0: expect growth
+
+Time stepping
+    step       t      energy   rel. drift   max |u|   max error
+  -------------------------------------------------------------
+       0   0.000    2.466731     0.00e+00    1.0000    0.00e+00
+       3   0.024    2.466707    -9.53e-06    0.9972    5.82e-08
+       7   0.056    2.466712    -7.46e-06    0.9846    3.16e-07
+      10   0.080    2.466719    -4.76e-06    0.9686    6.41e-07
+      14   0.112    2.466731     2.63e-07    0.9387    1.25e-06
+      17   0.136    2.466742     4.70e-06    0.9101    2.96e-06
+      21   0.168    2.467342     2.48e-04    0.8640    7.78e-04
+      24   0.192    6.529041     1.65e+00    0.8413    5.70e-02
+      28   0.224  3.9720e+05     1.61e+05   17.7541    1.76e+01
+  DIVERGED at step 28 of 400: max |u| = 17.7541 passed the limit 10.0
+  the run is unstable and was stopped: beta = 0 needs CFL <= 1
+
+Files
+  no solution file: the run did not finish
+  results/config_005_explicit_unstable.film.html       one frame per step
+  results/config_005_explicit_unstable.levels.svg      the last six levels
+  results/config_005_explicit_unstable.energy.svg      the growth, log scale

@@ -1,43 +1,70 @@
-finite-difference layered pulse with outgoing ends
-  settings read from configs/config_001_outgoing_both_ends.txt
-  scheme order    2
-  grid points     401
-  domain         0 to 4
-  kappa           1 to 4 at x = 1.5
-  wave speed      1.03129 to 1.99043
-  time step dt    0.0025
-  steps           2000
-  CFL at the right 0.497608
-  right boundary  outgoing (u_t + c u' = 0)
-  left boundary   outgoing (u_t - c u' = 0)
+Example 08 - a driven pulse leaving a layered medium through open ends
+========================================================================
 
-     step        t            energy
-        0       0      0
-    200     0.5     0.000900453
-    400     1     0.00193276
-    600     1.5     0.00184411
-    800     2     0.00184178
-    1000     2.5     0.00180257
-    1200     3     0.000811346
-    1400     3.5     4.424e-07
-    1600     4     4.82761e-08
-    1800     4.5     1.28021e-08
-    2000     5     3.21099e-09
+The problem  (ux = u', uxx = u'', ut = u_t, utt = u_tt)
+  utt = (kappa u')' + f = kap * uxx + dkap * ux + f,   0 < x < 4
+  kappa(x)   = kl + (kr - kl) * (0.5 + atan((x - x0) / w) / pi)
+  f(x, t)    = amp * exp(-x / depth) * exp(-((t - t0) / dur)^2)
+  x = 0      ut - c ux = 0           outgoing, c = sqrt(kappa)
+  x = 4      ut + c ux = 0           outgoing (or ux = 0, closed)
+  t = 0      u = 0,  ut = 0          at rest
 
-  reached t = 5 in 2000 steps
+What the compiler derived
+  dkap = @d[x] kappa = (-kl + kr) / (((-x0 + x)^2 / w^2 + 1) * pi * w)
+  dS/dux      dkap                                        the flux term's kappa'
+  dS/duxx     kap                                         weights the u'' stencil
+  R(x = 0)    (3 * u - 4 * u1 + u2) / (2 * dt) + -c * ux  outgoing row, left
+  R(x = 4)    (3 * u - 4 * u1 + u2) / (2 * dt) + c * ux   outgoing row, right
+  dR/du       3 / (2 * dt)                                both ends
+  dR/dux      -c left,  c right                           weights the end u' stencil
+  h^2 u''     {1, -2, 1}                                  centred, offsets -1..1
+  h u'(0)     {-3 / 2, 2, -1 / 2}                         one-sided, offsets 0..2
+  bulk row:  (u - 2 u1 + u2)/dt^2 - (beta S + (1 - 2 beta) S1 + beta S2)
+  matrix row i: dR/du [j = i] + dR/dux w1_j / h + dR/duxx w2_j / h^2
 
-  peak energy               0.00244263 at t = 0.68
-  energy at the end         3.21099e-09
-  fraction still inside     1.31457e-06
-  uniform offset left       0.0263879
-  wave left on top of it    2.78576e-05
+Run settings
+  read from      configs/config_001_outgoing_both_ends.txt
+  scheme order   2
+  grid points    401   (h = 0.01000)
+  kappa          1 to 4 at x0 = 1.5,  w = 0.1
+  wave speed     1.0313 at x = 0,  1.9904 at x = 4
+  time step      dt = 0.0025,  2000 steps,  beta = 0.25
+  CFL (right)    0.4976
+  drive          amp = 1,  depth = 0.3,  t0 = 0.5,  dur = 0.15
+  right end      outgoing
+  linear solver  GMRES, full restart, tolerance 1e-10
 
-        x         kappa         u at the end
-    0      1.06357      0.02639
-    1      1.1885      0.0263815
-    2      3.8115      0.0263825
-    3      3.93643      0.0263905
-    4      3.96182      0.0264158
+Time stepping  (Newmark, one linear solve per step)
+    step        t       energy     max |u|
+  ----------------------------------------
+     200    0.500    9.005e-04   6.762e-03
+     400    1.000    1.933e-03   3.573e-02
+     600    1.500    1.844e-03   3.751e-02
+     800    2.000    1.842e-03   3.740e-02
+    1000    2.500    1.803e-03   3.575e-02
+    1200    3.000    8.113e-04   3.086e-02
+    1400    3.500    4.424e-07   2.675e-02
+    1600    4.000    4.828e-08   2.655e-02
+    1800    4.500    1.280e-08   2.646e-02
+    2000    5.000    3.211e-09   2.642e-02
+  reached t = 5.000 in 2000 steps
 
-  solution written to results/config_001_outgoing_both_ends.solution.txt
-    columns: x  kappa  u
+Solution  (at t = 5.000)
+         x       kappa             u
+  ----------------------------------
+    0.0000    1.063568    0.02639003
+    1.0000    1.188499    0.02638147
+    2.0000    3.811501    0.02638247
+    3.0000    3.936432    0.02639052
+    4.0000    3.961823    0.02641578
+  peak energy               2.443e-03   at t = 0.6800
+  energy at the end         3.211e-09
+  fraction still inside     1.315e-06
+  uniform offset left       2.639e-02
+  wave left on top of it    2.786e-05
+
+Files
+  results/config_001_outgoing_both_ends.solution.txt    x, kappa, u at the end
+  results/config_001_outgoing_both_ends.film.html       one frame every 20 steps
+  results/config_001_outgoing_both_ends.levels.svg      u at six times
+  results/config_001_outgoing_both_ends.energy.svg      the energy against t
