@@ -3,7 +3,7 @@
 
 # BUCHAR/1-44 - the two member-expression lowering defects
 
-**Commit:** pending (2026-09-30)
+**Commit:** `efc6eee6` (2026-09-30)
 
 Two faults in `impl_buchar_lower_member_expr` and its qualified-subscript
 sibling, open and belonging to no phase's contract. Both reproduced on Stable
