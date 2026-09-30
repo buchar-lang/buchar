@@ -1420,10 +1420,12 @@ struct GlobalValueLowerer {
     C.symToGlobal[sym] = &global;
     anyGlobalCreated = true;
     if (exported) C.M.exportedGlobals.insert(linkName);
-    if (primeSlots() && C.currentFn && !C.currentFn->blocks.empty())
-      C.slots[sym] = C.B.global_addr_hoisted(
-          global.name, C.B.typePtr(birType), &C.currentFn->blocks.front(),
-          C.allocaInsertIdx);
+    // BUCLE/LOWER-2: core's own step, called rather than restated. The hoisted
+    // form is the one this site needs — see `primeSlots` — and the guard it used
+    // to carry is the entry point's precondition now.
+    if (primeSlots())
+      ::bucle::lower::ops::impl_materialize_global_slot(
+          C, sym, /*hoistToEntry=*/true);
 
     if (!folded)
       deferred.push_back({&global, birType, valueNode, typeNode, semType, cls,
@@ -12960,9 +12962,9 @@ void impl_buchar_lower_resolved_subscript(
   // below is handed `&node` for both — so every route it takes to a base
   // pointer must find one without lowering the object first. A module export
   // reaches this with `C.symToGlobal` registered by
-  // predeclare_external_function_stubs but no `C.slots` entry: the entry is
-  // core's `ensure_slot`, and only an identifier lowering calls it. The
-  // unqualified `data[i]` lowers an identifier and so arrives with the slot
+  // predeclare_external_function_stubs but no `C.slots` entry: establishing one
+  // is reached from `ensure_slot`, and only an identifier lowering calls that.
+  // The unqualified `data[i]` lowers an identifier and so arrives with the slot
   // primed; `t.data[i]` never lowers one, so `C.slots.count` missed, and both
   // routes to a base pointer — the static-array one here and load_dynarray_ptr
   // for a dynarray — fell through to `C.lowerExprCallback(objNode)`. With
@@ -12970,21 +12972,17 @@ void impl_buchar_lower_resolved_subscript(
   // compiler died of STATUS_STACK_OVERFLOW with nothing printed. A method call
   // on the same export was unaffected: it never asks for a base pointer.
   //
-  // Priming the slot from the global is what `ensure_slot` would have done, and
-  // is the same registration the module-global declaration path already
-  // performs for a module's own globals. Both spellings then compute the base
-  // pointer identically, which is the property that matters: the unqualified
-  // one is known good.
+  // BUCLE/LOWER-2: the priming below is core's own step, called rather than
+  // restated — `impl_materialize_global_slot` is what `ensure_slot` reaches for
+  // the same symbol, so the pointer type a global's address takes is stated in
+  // one place and this spelling cannot drift from it. It declines silently for a
+  // symbol with no registered global, which the guard further down reports.
+  // Both spellings then compute the base pointer identically, which is the
+  // property that matters: the unqualified one is known good.
   auto symIt = C.S->resolvedSymbol.find(&node);
   const ::bucle::sem::Symbol* exportSym =
       symIt != C.S->resolvedSymbol.end() ? symIt->second : nullptr;
-  if (exportSym && !C.slots.count(exportSym)) {
-    auto globalIt = C.symToGlobal.find(exportSym);
-    if (globalIt != C.symToGlobal.end() && globalIt->second) {
-      ::bucle::bir::Global* g = globalIt->second;
-      C.slots[exportSym] = C.B.global_addr(g->name, C.B.typePtr(g->type));
-    }
-  }
+  ::bucle::lower::ops::impl_materialize_global_slot(C, exportSym);
 
   // The priming above removes the recursion's CAUSE; this removes its
   // possibility, which is a different thing and the one that survives a change
