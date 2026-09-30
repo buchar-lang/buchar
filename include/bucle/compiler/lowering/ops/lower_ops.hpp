@@ -59,6 +59,41 @@ namespace bucle::lower::ops {
 // export, say — must not pass it through here a second time.
 std::string impl_source_link_name(const std::string& sourceName);
 
+// ---- A global-backed symbol's slot (BUCLE/LOWER-2) ----
+//
+// `C.slots` and `C.symToGlobal` answer the same question for different storage:
+// where does this symbol live. A symbol registered in `symToGlobal` — a
+// module-level declaration, a cross-module import — lives at a named global's
+// address, and every read, write and GEP reaches it through the same `slots`
+// abstraction a local alloca uses. Establishing that entry is the one step
+// connecting the two maps, and this is the only statement of it.
+//
+// It exists as an entry point because `ensure_slot`, its first caller, is
+// reached only from an identifier lowering. A language needing a base pointer
+// for a spelling that lowers no identifier — a qualified module export under a
+// subscript, a top-level global primed at its declaration — has to establish
+// the entry itself, and before this restated the computation rather than
+// calling it (BUCHAR/1-44). The pointer type a global's address takes is core's
+// answer to give, so a language asking for it must not have to know it.
+//
+// Returns true when `sym` is global-backed and a slot now exists for it; false
+// when it is not, which leaves `C.slots` untouched and is how `ensure_slot`
+// tells the global case from the alloca case. A symbol that already has a slot
+// returns true without emitting anything: the address is a constant valid for
+// the whole frame, so materializing it twice would be redundant, not wrong.
+//
+// `hoistToEntry` places the address in the current function's entry block at
+// `C.allocaInsertIdx` instead of at the insertion point, for a caller priming a
+// slot at a declaration site that precedes some of its uses. It requires
+// `C.currentFn` with at least one block and declines — returning false — when
+// there is no frame to hoist into.
+//
+// Language-neutral by construction (LA1): it names no language and reads
+// nothing but the generic context.
+bool impl_materialize_global_slot(LoweringContext& C,
+                                  const ::bucle::sem::Symbol* sym,
+                                  bool hoistToEntry = false);
+
 // ---- Narrow integer storage (BUCHAR/1-13) ----
 //
 // A narrow integer (`Type::intWidth` below 64) obeys one invariant: it exists

@@ -2607,3 +2607,62 @@ gives the new path coverage: `t957_assoc_contract` compiles an `assoc` with a
 string element, so ordinary BUCHAR source now reaches the fallback that used to
 be unreachable by construction. The emitted module is unchanged in content - the
 witness definition's position in it moved, and nothing else.
+
+## Two maps answer one question, so one statement connects them
+
+`LoweringContext` records where a symbol lives twice. `slots` maps a symbol to
+the address of its storage, which every read, write and GEP goes through.
+`symToGlobal` maps a symbol to a named BIR global, which is where that storage
+actually is for a module-level declaration or a cross-module import. Connecting
+them is one step - the global's address, at the pointer type the global's own
+type gives - and it is the step that decides what a global-backed slot *is*.
+
+That step lived inside core's `ensure_slot`, which is reached only from an
+identifier lowering. A language needing a base pointer for a spelling that
+lowers no identifier therefore could not call it, and BUCHAR restated it twice:
+`GlobalValueLowerer` priming a program's own top-level global at its declaration,
+and `impl_buchar_lower_resolved_subscript` priming an imported one under a
+qualified subscript (`BUCHAR/1-44`). Both were correct; neither was checked
+against core.
+
+### BUCLE/LOWER-2 - who owns materialising a symbol's slot
+
+Resolved: **a generic core entry point, `impl_materialize_global_slot`, that
+`ensure_slot` and the languages both call.**
+
+The deciding fact is that the restatement was not one copy but a copy and a
+*variant*: the subscript site reproduced core's global branch exactly, while the
+declaration site needed the same address hoisted into the entry block, because it
+primes a slot where the global is declared and some uses are already emitted. A
+shared entry point covers both with one parameter and keeps the hoist decision at
+the call site, where the reason for it is visible. Leaving them restated would
+have left one concept stated three times, with the two language copies free to
+diverge from core and from each other.
+
+Exposing it widens no boundary that was not already open. `lower_ops.hpp` is the
+export surface core already offers the language trees - roughly sixty `impl_*`
+entry points, of which `impl_source_link_name` is the precedent for a helper a
+language calls rather than an op the generator dispatches - and the function names
+no language and reads nothing but the generic context, so LA1 is satisfied by
+construction rather than by review.
+
+Giving `LoweringContext` a member instead was rejected, although it describes the
+thing better: what is being maintained *is* an invariant between two of the
+context's own fields. The context is a data holder whose only members are two
+pure reads, and a member that emits BIR instructions would be new in kind for
+that type - it would move an emission decision out of the one file that owns
+lowering decisions, to buy a cleaner noun for six lines.
+
+Declining the phase was a real option and is what `BUCHAR/1-44` shipped, on the
+grounds that `t1152` detects the drift by asserting a qualified and an
+unqualified spelling of one export against each other. It was rejected because
+that detector covers one of the two sites: a core change reaching the declaration
+site is caught by nothing designed for it. Both sites are now proven to reach
+core rather than assumed to - disabling the hoisted branch alone fails
+`t523`, `t524` and `t634`, and removing the subscript call alone fails `t1152`.
+
+The third apparent restatement is not one. PASCALLI's `ensure_symbol_slot` in
+`bir_lowerer.cpp` allocates a scalar and never consults `symToGlobal`, and
+`BirLowererVisitor` is constructed nowhere: the live PASCALLI entry is
+`generated_lower_entry_checked`. It is a legacy reference implementation, and
+removing it is not this phase's to do.

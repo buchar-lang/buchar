@@ -476,16 +476,11 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
 
   // Symbols backed by a named BIR global (module-level declarations and
   // cross-module imports — phase 5-1b) resolve to the global's address rather
-  // than a fresh local alloca. Op::GlobalAddr lowers to the LLVM global's
-  // constant address, so the resulting pointer is valid for the lifetime of
-  // the current function — caching it in C.slots mirrors the alloca case and
-  // keeps load/store/gep working unchanged on the "slot" abstraction.
-  auto git = C.symToGlobal.find(sym);
-  if (git != C.symToGlobal.end() && git->second) {
-    ::bucle::bir::Global* g = git->second;
-    C.slots[sym] = C.B.global_addr(g->name, C.B.typePtr(g->type));
-    return;
-  }
+  // than a fresh local alloca. BUCLE/LOWER-2: the step is
+  // impl_materialize_global_slot, which languages needing a slot outside an
+  // identifier lowering reach too, so a global-backed slot is established in
+  // exactly one place.
+  if (impl_materialize_global_slot(C, sym)) return;
 
   if (sym->kind != ::bucle::sem::SymbolKind::Variable &&
       sym->kind != ::bucle::sem::SymbolKind::Parameter) return;
@@ -1546,6 +1541,36 @@ static bool impl_narrow_zero_extends(::bucle::sem::TypeKind kind) {
 // distinct: a reader cannot re-split `<len>.<text>` any other way.
 std::string impl_source_link_name(const std::string& sourceName) {
   return "__bucle.src." + std::to_string(sourceName.size()) + "." + sourceName;
+}
+
+// See the contract in lower_ops.hpp. Op::GlobalAddr lowers to the LLVM global's
+// constant address, so the resulting pointer is valid for the lifetime of the
+// current function — caching it in C.slots mirrors the alloca case and keeps
+// load/store/gep working unchanged on the "slot" abstraction.
+bool impl_materialize_global_slot(LoweringContext& C,
+                                  const ::bucle::sem::Symbol* sym,
+                                  bool hoistToEntry) {
+  if (!sym) return false;
+  auto git = C.symToGlobal.find(sym);
+  if (git == C.symToGlobal.end() || !git->second) return false;
+
+  auto sit = C.slots.find(sym);
+  if (sit != C.slots.end() && sit->second != kNoValue) return true;
+
+  ::bucle::bir::Global* g = git->second;
+  Type* ptrTy = C.B.typePtr(g->type);
+  if (hoistToEntry) {
+    // The hoisted form is for a caller priming the slot where the global is
+    // DECLARED, which may precede uses already emitted in this frame; placing
+    // the address at the insertion point would leave those uses reading an
+    // instruction defined after them.
+    if (!C.currentFn || C.currentFn->blocks.empty()) return false;
+    C.slots[sym] = C.B.global_addr_hoisted(
+        g->name, ptrTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    return true;
+  }
+  C.slots[sym] = C.B.global_addr(g->name, ptrTy);
+  return true;
 }
 
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
