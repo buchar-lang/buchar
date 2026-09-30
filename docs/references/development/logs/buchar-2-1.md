@@ -3,7 +3,7 @@
 
 # BUCHAR/2-1 - the magnitude builtins over a dimensioned quantity
 
-**Commit:** pending (2026-09-30)
+**Commit:** `3e184cc8` (2026-09-30)
 
 `abs`, `abs2` and `norm` now accept a dimensioned quantity and carry its
 dimension through: `abs` and `norm` return the argument's dimension, and `abs2`
