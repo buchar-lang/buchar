@@ -745,6 +745,18 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // Rule P2: save before reset, restore after.
   const std::string savedLiteralIntTypeName  = sem.literalIntTypeName;
   const std::string savedLiteralRealTypeName = sem.literalRealTypeName;
+  // BUCLE/PARITY-1: which scope holds the program's builtins is an input like
+  // the source path, not something the reset may re-decide (rule P2). The saved
+  // scopes are restored below by pushing them into `sem.scopes` directly rather
+  // than through `createScope`, so nothing re-claims this slot on their behalf.
+  //
+  // In practice this is null today: BUCHAR's module-resolution bridge clears it
+  // again once each imported module's own passes have run, and no other bridge
+  // pass creates a Global scope. Carrying it anyway is what keeps the two modes
+  // from drifting a second time — a bridge pass that one day builds the
+  // program's global scope would otherwise have it silently discarded here, and
+  // the hardcoded pipeline, which never resets, would keep it.
+  const Scope* savedGlobalScope = sem.globalScope;
 
   sem = {};  // Full context reset for a clean JSON-driven interpretation pass.
 
@@ -755,6 +767,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.moduleSearchRoots = std::move(savedModuleSearchRoots);
   sem.literalIntTypeName  = savedLiteralIntTypeName;
   sem.literalRealTypeName = savedLiteralRealTypeName;
+  sem.globalScope         = savedGlobalScope;
   for (auto& s : bridgeScopes)  sem.scopes.push_back(std::move(s));
   for (auto& s : bridgeSymbols) sem.symbols.push_back(std::move(s));
   for (auto& t : bridgeTypes)   sem.types.push_back(std::move(t));
