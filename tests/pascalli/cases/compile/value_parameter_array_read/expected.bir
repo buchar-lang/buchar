@@ -19,7 +19,7 @@ module bucle-module {
       %32 = gep.ptr(%20, %31)
       store.i64(%32, %29)
       %33 = load.i64(%20)
-      %34 = call i64 @sumthree(%20)
+      %34 = call i64 @__bucle.src.8.sumthree(%20)
       call void @write_i64(%34)
       call void @write_newline()
       %35 = const.i64 1
@@ -33,7 +33,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func sumthree(): i64 {
+  func __bucle.src.8.sumthree(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

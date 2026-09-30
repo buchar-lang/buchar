@@ -8,25 +8,25 @@ module bucle-module {
       store.i64(%12, %11)
       %13 = gep.struct.struct record(%1)
       %14 = load.i64(%13)
-      call void @show(%14)
+      call void @__bucle.src.4.show(%14)
       %15 = load.struct record(%1)
-      call void @increment(%1)
+      call void @__bucle.src.9.increment(%1)
       %16 = gep.struct.struct record(%1)
       %17 = load.i64(%16)
-      call void @show(%17)
+      call void @__bucle.src.4.show(%17)
       %18 = load.struct record(%1)
-      call void @increment(%1)
+      call void @__bucle.src.9.increment(%1)
       %19 = load.struct record(%1)
-      call void @increment(%1)
+      call void @__bucle.src.9.increment(%1)
       %20 = gep.struct.struct record(%1)
       %21 = load.i64(%20)
-      call void @show(%21)
+      call void @__bucle.src.4.show(%21)
       %22 = const.i64 0
       ret.i32 %22
   }
   func pascal_strings_init(): void {
   }
-  func increment(): void {
+  func __bucle.src.9.increment(): void {
     entry:
       %2 = arg 0
       %3 = gep.struct.struct record(%2)
@@ -37,7 +37,7 @@ module bucle-module {
       store.i64(%7, %6)
       ret.void
   }
-  func show(): void {
+  func __bucle.src.4.show(): void {
     entry:
       %8 = arg 0
       %9 = alloca.ptr()

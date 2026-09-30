@@ -2,22 +2,22 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      call void @bar()
+      call void @__bucle.src.3.bar()
       %2 = const.i64 0
       ret.i32 %2
   }
   func pascal_strings_init(): void {
   }
-  func foo(): void {
+  func __bucle.src.3.foo(): void {
     entry:
       %1 = const.i64 42
       call void @write_i64(%1)
       call void @write_newline()
       ret.void
   }
-  func bar(): void {
+  func __bucle.src.3.bar(): void {
     entry:
-      call void @foo()
+      call void @__bucle.src.3.foo()
       ret.void
   }
   func write_i64(): void {

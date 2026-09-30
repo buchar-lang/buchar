@@ -3,15 +3,15 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       %4 = const.i64 7
-      call void @printnum(%4)
+      call void @__bucle.src.8.printnum(%4)
       %5 = const.i64 42
-      call void @printnum(%5)
+      call void @__bucle.src.8.printnum(%5)
       %6 = const.i64 0
       ret.i32 %6
   }
   func pascal_strings_init(): void {
   }
-  func printnum(): void {
+  func __bucle.src.8.printnum(): void {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

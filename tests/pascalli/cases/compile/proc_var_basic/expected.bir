@@ -12,7 +12,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func say(): void {
+  func __bucle.src.3.say(): void {
     entry:
       %1 = const.i64 7
       call void @write_i64(%1)

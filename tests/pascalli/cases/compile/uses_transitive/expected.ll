@@ -53,7 +53,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
   tail call void @b_init()
   tail call void @a_init()
-  tail call void @aproc()
+  tail call void @__bucle.src.5.aproc()
   %6 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.1, i64 2)
   %7 = getelementptr inbounds nuw i8, ptr %6, i64 16
   %8 = load ptr, ptr %7, align 8, !tbaa !14
@@ -102,7 +102,7 @@ declare void @b_init() local_unnamed_addr
 
 declare void @a_init() local_unnamed_addr
 
-declare void @aproc() local_unnamed_addr
+declare void @__bucle.src.5.aproc() local_unnamed_addr
 
 ; Function Attrs: nofree nounwind
 define void @write_newline() local_unnamed_addr #0 {
@@ -446,9 +446,9 @@ attributes #15 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

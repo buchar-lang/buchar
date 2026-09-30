@@ -12,24 +12,46 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
 scopes:
   s0: kind=Global parent=- owner=n0
-    name concat -> y4
-    name copy -> y5
-    name length -> y2
-    name n -> y1
-    name pos -> y6
-    name s -> y0
-    name writeln -> y3
+    name concat -> y14
+    name copy -> y15
+    name length -> y12
+    name n -> y11
+    name pos -> y16
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name s -> y10
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name writeln -> y13
   s1: kind=Block parent=s0 owner=n14
 symbols:
-  y0: kind=Variable name=s scope=s0 decl=n7 type=t5 mutable=true external=false
-  y1: kind=Variable name=n scope=s0 decl=n12 type=t2 mutable=true external=false
-  y2: kind=Builtin name=Length scope=s0 decl=- type=- mutable=false external=false
-  y3: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
-  y4: kind=Builtin name=Concat scope=s0 decl=- type=- mutable=false external=false
-  y5: kind=Builtin name=Copy scope=s0 decl=- type=- mutable=false external=false
-  y6: kind=Builtin name=Pos scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=Variable name=s scope=s0 decl=n7 type=t5 mutable=true external=false
+  y11: kind=Variable name=n scope=s0 decl=n12 type=t2 mutable=true external=false
+  y12: kind=Builtin name=Length scope=s0 decl=- type=- mutable=false external=false
+  y13: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y14: kind=Builtin name=Concat scope=s0 decl=- type=- mutable=false external=false
+  y15: kind=Builtin name=Copy scope=s0 decl=- type=- mutable=false external=false
+  y16: kind=Builtin name=Pos scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s0
@@ -138,34 +160,34 @@ facts:
     n103 pascalli::SequenceItemASTNode -> s1
     n104 pascalli::IdentifierASTNode -> s1
   resolvedSymbol:
-    n7 pascalli::IdentifierASTNode -> y0
-    n12 pascalli::IdentifierASTNode -> y1
-    n17 pascalli::IdentifierASTNode -> y0
-    n21 pascalli::IdentifierASTNode -> y1
-    n23 pascalli::IdentifierASTNode -> y2
-    n25 pascalli::IdentifierASTNode -> y0
-    n28 pascalli::IdentifierASTNode -> y3
-    n30 pascalli::IdentifierASTNode -> y1
-    n33 pascalli::IdentifierASTNode -> y0
-    n35 pascalli::IdentifierASTNode -> y4
-    n42 pascalli::IdentifierASTNode -> y3
-    n44 pascalli::IdentifierASTNode -> y0
-    n47 pascalli::IdentifierASTNode -> y0
-    n49 pascalli::IdentifierASTNode -> y5
-    n58 pascalli::IdentifierASTNode -> y3
-    n60 pascalli::IdentifierASTNode -> y0
-    n63 pascalli::IdentifierASTNode -> y0
-    n65 pascalli::IdentifierASTNode -> y5
-    n74 pascalli::IdentifierASTNode -> y3
-    n76 pascalli::IdentifierASTNode -> y0
-    n79 pascalli::IdentifierASTNode -> y1
-    n81 pascalli::IdentifierASTNode -> y6
-    n88 pascalli::IdentifierASTNode -> y3
-    n90 pascalli::IdentifierASTNode -> y1
-    n93 pascalli::IdentifierASTNode -> y1
-    n95 pascalli::IdentifierASTNode -> y6
-    n102 pascalli::IdentifierASTNode -> y3
-    n104 pascalli::IdentifierASTNode -> y1
+    n7 pascalli::IdentifierASTNode -> y10
+    n12 pascalli::IdentifierASTNode -> y11
+    n17 pascalli::IdentifierASTNode -> y10
+    n21 pascalli::IdentifierASTNode -> y11
+    n23 pascalli::IdentifierASTNode -> y12
+    n25 pascalli::IdentifierASTNode -> y10
+    n28 pascalli::IdentifierASTNode -> y13
+    n30 pascalli::IdentifierASTNode -> y11
+    n33 pascalli::IdentifierASTNode -> y10
+    n35 pascalli::IdentifierASTNode -> y14
+    n42 pascalli::IdentifierASTNode -> y13
+    n44 pascalli::IdentifierASTNode -> y10
+    n47 pascalli::IdentifierASTNode -> y10
+    n49 pascalli::IdentifierASTNode -> y15
+    n58 pascalli::IdentifierASTNode -> y13
+    n60 pascalli::IdentifierASTNode -> y10
+    n63 pascalli::IdentifierASTNode -> y10
+    n65 pascalli::IdentifierASTNode -> y15
+    n74 pascalli::IdentifierASTNode -> y13
+    n76 pascalli::IdentifierASTNode -> y10
+    n79 pascalli::IdentifierASTNode -> y11
+    n81 pascalli::IdentifierASTNode -> y16
+    n88 pascalli::IdentifierASTNode -> y13
+    n90 pascalli::IdentifierASTNode -> y11
+    n93 pascalli::IdentifierASTNode -> y11
+    n95 pascalli::IdentifierASTNode -> y16
+    n102 pascalli::IdentifierASTNode -> y13
+    n104 pascalli::IdentifierASTNode -> y11
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
     n5 pascalli::VarDeclarationItemASTNode -> t5
@@ -299,15 +321,15 @@ facts:
     n97 pascalli::StringASTNode -> String("xyz")
     n99 pascalli::StringASTNode -> String("Hello, world")
   resolvedCall:
-    n22 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y2 runtimeIntrinsic=false
-    n27 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
-    n34 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y4 runtimeIntrinsic=false
-    n41 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
-    n48 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
-    n57 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
-    n64 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
-    n73 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
-    n80 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y6 runtimeIntrinsic=false
-    n87 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
-    n94 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y6 runtimeIntrinsic=false
-    n101 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y3 runtimeIntrinsic=false
+    n22 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y12 runtimeIntrinsic=false
+    n27 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false
+    n34 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y14 runtimeIntrinsic=false
+    n41 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false
+    n48 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false
+    n57 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false
+    n64 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false
+    n73 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false
+    n80 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y16 runtimeIntrinsic=false
+    n87 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false
+    n94 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y16 runtimeIntrinsic=false
+    n101 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y13 runtimeIntrinsic=false

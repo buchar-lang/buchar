@@ -3,14 +3,14 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       %1 = op.ptr()
-      %2 = call i64 @getval()
+      %2 = call i64 @__bucle.src.6.getval()
       store.i64(%1, %2)
       %3 = load.i64(%1)
       call void @write_i64(%3)
       call void @write_newline()
       %4 = const.i64 3
       %5 = const.i64 4
-      %6 = call i64 @add(%4, %5)
+      %6 = call i64 @__bucle.src.3.add(%4, %5)
       call void @write_i64(%6)
       call void @write_newline()
       %7 = const.i64 0
@@ -18,9 +18,9 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func add(): i64 {
+  func __bucle.src.3.add(): i64 {
   }
-  func getval(): i64 {
+  func __bucle.src.6.getval(): i64 {
   }
   func write_i64(): void {
   }

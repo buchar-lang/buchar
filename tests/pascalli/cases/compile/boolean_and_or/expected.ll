@@ -9,10 +9,10 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@a = local_unnamed_addr global i1 false
-@b = local_unnamed_addr global i1 false
-@c = local_unnamed_addr global i1 false
-@n = local_unnamed_addr global i64 0
+@__bucle.src.1.a = local_unnamed_addr global i1 false
+@__bucle.src.1.b = local_unnamed_addr global i1 false
+@__bucle.src.1.c = local_unnamed_addr global i1 false
+@__bucle.src.1.n = local_unnamed_addr global i64 0
 @.str.lit.16 = private unnamed_addr constant [12 x i8] c"and1: false\00", align 1
 @.str.lit.24 = private unnamed_addr constant [11 x i8] c"and2: true\00", align 1
 @.str.lit.27 = private unnamed_addr constant [12 x i8] c"and2: false\00", align 1
@@ -67,15 +67,15 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %if.else4
 
 if.merge3:                                        ; preds = %skip_dtor.i22, %if.else4
-  %6 = load i1, ptr @a, align 1
-  %7 = load i1, ptr @c, align 1
+  %6 = load i1, ptr @__bucle.src.1.a, align 1
+  %7 = load i1, ptr @__bucle.src.1.c, align 1
   %spec.select = select i1 %6, i1 %7, i1 false
   br i1 %spec.select, label %if.then7, label %if.else9
 
 if.else4:                                         ; preds = %bucle_arc_register_type.exit.i, %entry
-  store i1 true, ptr @a, align 1
-  store i1 false, ptr @b, align 1
-  store i1 true, ptr @c, align 1
+  store i1 true, ptr @__bucle.src.1.a, align 1
+  store i1 false, ptr @__bucle.src.1.b, align 1
+  store i1 true, ptr @__bucle.src.1.c, align 1
   %8 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.16, i64 11)
   %9 = getelementptr inbounds nuw i8, ptr %8, i64 16
   %10 = load ptr, ptr %9, align 8, !tbaa !14
@@ -159,7 +159,7 @@ if.merge8.sink.split:                             ; preds = %do_free.i36, %looku
   br label %if.merge8
 
 if.merge8:                                        ; preds = %if.merge8.sink.split, %if.else9, %if.then7
-  %26 = load i1, ptr @b, align 1
+  %26 = load i1, ptr @__bucle.src.1.b, align 1
   br i1 %26, label %if.then12, label %if.else14
 
 if.else9:                                         ; preds = %if.merge3
@@ -242,8 +242,8 @@ if.merge13.sink.split:                            ; preds = %do_free.i70, %looku
   br label %if.merge13
 
 if.merge13:                                       ; preds = %if.merge13.sink.split, %if.else14, %if.then12
-  %45 = load i1, ptr @b, align 1
-  %46 = load i1, ptr @c, align 1
+  %45 = load i1, ptr @__bucle.src.1.b, align 1
+  %46 = load i1, ptr @__bucle.src.1.c, align 1
   %spec.select12 = select i1 %45, i1 true, i1 %46
   br i1 %spec.select12, label %if.then17, label %if.else19
 
@@ -327,8 +327,8 @@ if.merge18.sink.split:                            ; preds = %do_free.i104, %look
   br label %if.merge18
 
 if.merge18:                                       ; preds = %if.merge18.sink.split, %if.else19, %if.then17
-  %65 = load i1, ptr @a, align 1
-  %66 = load i1, ptr @c, align 1
+  %65 = load i1, ptr @__bucle.src.1.a, align 1
+  %66 = load i1, ptr @__bucle.src.1.c, align 1
   %spec.select13 = select i1 %65, i1 %66, i1 false
   br i1 %spec.select13, label %and.rhs22, label %if.else26
 
@@ -370,7 +370,7 @@ call_dtor.i132:                                   ; preds = %read_dtor.i129
   br label %if.merge18.sink.split
 
 and.rhs22:                                        ; preds = %if.merge18
-  %76 = load i1, ptr @b, align 1
+  %76 = load i1, ptr @__bucle.src.1.b, align 1
   br i1 %76, label %if.then24, label %if.else26
 
 if.then24:                                        ; preds = %and.rhs22
@@ -416,8 +416,8 @@ if.merge25.sink.split:                            ; preds = %do_free.i138, %look
   br label %if.merge25
 
 if.merge25:                                       ; preds = %if.merge25.sink.split, %if.else26, %if.then24
-  %86 = load i1, ptr @b, align 1
-  %87 = load i1, ptr @a, align 1
+  %86 = load i1, ptr @__bucle.src.1.b, align 1
+  %87 = load i1, ptr @__bucle.src.1.a, align 1
   %storemerge8 = select i1 %86, i1 true, i1 %87
   br i1 %storemerge8, label %if.then31, label %if.else33
 
@@ -501,10 +501,10 @@ if.merge32.sink.split:                            ; preds = %do_free.i172, %look
   br label %if.merge32
 
 if.merge32:                                       ; preds = %if.merge32.sink.split, %if.else33, %if.then31
-  %106 = load i1, ptr @b, align 1
-  %107 = load i1, ptr @a, align 1
+  %106 = load i1, ptr @__bucle.src.1.b, align 1
+  %107 = load i1, ptr @__bucle.src.1.a, align 1
   %spec.select14 = select i1 %106, i1 true, i1 %107
-  %108 = load i1, ptr @c, align 1
+  %108 = load i1, ptr @__bucle.src.1.c, align 1
   %storemerge10 = and i1 %106, %108
   %109 = select i1 %spec.select14, i1 %storemerge10, i1 false
   br i1 %109, label %if.then40, label %if.else42
@@ -589,10 +589,10 @@ if.merge41.sink.split:                            ; preds = %do_free.i206, %look
   br label %if.merge41
 
 if.merge41:                                       ; preds = %if.merge41.sink.split, %if.else42, %if.then40
-  store i64 2, ptr @n, align 8
+  store i64 2, ptr @__bucle.src.1.n, align 8
   %128 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 2)
   %putchar.i219 = tail call i32 @putchar(i32 10)
-  store i64 7, ptr @n, align 8
+  store i64 7, ptr @__bucle.src.1.n, align 8
   %129 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 7)
   %putchar.i220 = tail call i32 @putchar(i32 10)
   ret i32 0
@@ -984,9 +984,9 @@ attributes #15 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

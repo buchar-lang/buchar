@@ -58,25 +58,25 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @declared() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.8.declared() local_unnamed_addr #1 {
 entry:
   ret i64 41
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @usesdeclared() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.12.usesdeclared() local_unnamed_addr #1 {
 entry:
   ret i64 42
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @usesundeclared() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.14.usesundeclared() local_unnamed_addr #1 {
 entry:
   ret i64 42
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @undeclared() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.10.undeclared() local_unnamed_addr #1 {
 entry:
   ret i64 41
 }
@@ -312,9 +312,9 @@ attributes #13 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

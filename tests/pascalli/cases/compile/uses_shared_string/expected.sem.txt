@@ -12,17 +12,39 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
 scopes:
   s0: kind=Unit parent=- owner=-
     name msg -> y0
   s1: kind=Global parent=- owner=n0
-    name local -> y1
-    name writeln -> y2
+    name local -> y11
+    name proccapture -> y9
+    name procdenied -> y7
+    name procinvalid -> y4
+    name procnotexecutable -> y6
+    name procnotfound -> y5
+    name procok -> y3
+    name procplatform -> y10
+    name procunavailable -> y8
+    name tprocessresult -> y2
+    name tprocstatus -> y1
+    name writeln -> y12
   s2: kind=Block parent=s1 owner=n12
 symbols:
   y0: kind=Variable name=msg scope=- decl=? type=t0 mutable=true external=true
-  y1: kind=Variable name=local scope=s1 decl=n10 type=t0 mutable=true external=false
-  y2: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
+  y1: kind=TypeName name=TProcStatus scope=s1 decl=- type=t11 mutable=false external=false
+  y2: kind=TypeName name=TProcessResult scope=s1 decl=- type=t12 mutable=false external=false
+  y3: kind=Constant name=ProcOk scope=s1 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcInvalid scope=s1 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotFound scope=s1 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcNotExecutable scope=s1 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcDenied scope=s1 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcUnavailable scope=s1 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcCapture scope=s1 decl=- type=t11 mutable=false external=false
+  y10: kind=Constant name=ProcPlatform scope=s1 decl=- type=t11 mutable=false external=false
+  y11: kind=Variable name=local scope=s1 decl=n10 type=t0 mutable=true external=false
+  y12: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s1
@@ -66,17 +88,17 @@ facts:
     n38 pascalli::SequenceItemASTNode -> s2
     n39 pascalli::IdentifierASTNode -> s2
   resolvedSymbol:
-    n10 pascalli::IdentifierASTNode -> y1
+    n10 pascalli::IdentifierASTNode -> y11
     n15 pascalli::IdentifierASTNode -> y0
-    n19 pascalli::IdentifierASTNode -> y2
+    n19 pascalli::IdentifierASTNode -> y12
     n21 pascalli::IdentifierASTNode -> y0
-    n24 pascalli::IdentifierASTNode -> y1
+    n24 pascalli::IdentifierASTNode -> y11
     n25 pascalli::IdentifierASTNode -> y0
     n28 pascalli::IdentifierASTNode -> y0
-    n32 pascalli::IdentifierASTNode -> y2
+    n32 pascalli::IdentifierASTNode -> y12
     n34 pascalli::IdentifierASTNode -> y0
-    n37 pascalli::IdentifierASTNode -> y2
-    n39 pascalli::IdentifierASTNode -> y1
+    n37 pascalli::IdentifierASTNode -> y12
+    n39 pascalli::IdentifierASTNode -> y11
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t1
     n4 pascalli::IdentifierASTNode -> t1
@@ -123,6 +145,6 @@ facts:
     n16 pascalli::StringASTNode -> String("hello")
     n29 pascalli::StringASTNode -> String("world")
   resolvedCall:
-    n18 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y2 runtimeIntrinsic=false
-    n31 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y2 runtimeIntrinsic=false
-    n36 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y2 runtimeIntrinsic=false
+    n18 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y12 runtimeIntrinsic=false
+    n31 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y12 runtimeIntrinsic=false
+    n36 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y12 runtimeIntrinsic=false

@@ -8,11 +8,11 @@ module bucle-module {
       call void @write_i64(%2)
       call void @write_newline()
       %3 = load.i64(%1)
-      %4 = call i64 @tomorrow(%3)
+      %4 = call i64 @__bucle.src.8.tomorrow(%3)
       call void @write_i64(%4)
       call void @write_newline()
       %5 = load.i64(%1)
-      %6 = call i64 @tomorrow(%5)
+      %6 = call i64 @__bucle.src.8.tomorrow(%5)
       %7 = const.i64 2
       %8 = icmp.eq.i1 %6, %7
       call void @write_bool(%8)
@@ -24,7 +24,7 @@ module bucle-module {
   }
   func weather_init(): void {
   }
-  func tomorrow(): i64 {
+  func __bucle.src.8.tomorrow(): i64 {
   }
   func write_i64(): void {
   }

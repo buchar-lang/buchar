@@ -6,7 +6,7 @@ module bucle-module {
       %7 = const.i64 5
       store.i64(%6, %7)
       %8 = load.i64(%6)
-      call void @trymodify(%8)
+      call void @__bucle.src.9.trymodify(%8)
       %9 = load.i64(%6)
       call void @write_i64(%9)
       call void @write_newline()
@@ -15,7 +15,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func trymodify(): void {
+  func __bucle.src.9.trymodify(): void {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

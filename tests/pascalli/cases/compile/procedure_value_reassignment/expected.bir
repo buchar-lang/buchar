@@ -16,14 +16,14 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func printone(): void {
+  func __bucle.src.8.printone(): void {
     entry:
       %1 = const.i64 1
       call void @write_i64(%1)
       call void @write_newline()
       ret.void
   }
-  func printtwo(): void {
+  func __bucle.src.8.printtwo(): void {
     entry:
       %2 = const.i64 2
       call void @write_i64(%2)

@@ -19,7 +19,7 @@ module bucle-module {
       %40 = gep.ptr(%28, %39)
       store.i64(%40, %37)
       %41 = load.i64(%28)
-      %42 = call i64 @wipe(%28)
+      %42 = call i64 @__bucle.src.4.wipe(%28)
       call void @write_i64(%42)
       call void @write_newline()
       %43 = const.i64 0
@@ -43,7 +43,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func wipe(): i64 {
+  func __bucle.src.4.wipe(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

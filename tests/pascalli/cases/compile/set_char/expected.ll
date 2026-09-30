@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@s = local_unnamed_addr global [4 x i64] zeroinitializer
+@__bucle.src.1.s = local_unnamed_addr global [4 x i64] zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -73,23 +73,23 @@ pascal_set_fill_range.exit:                       ; preds = %.preheader.i
   %16 = getelementptr inbounds nuw i8, ptr %6, i64 16
   %17 = getelementptr inbounds nuw i8, ptr %6, i64 8
   %18 = load i64, ptr %6, align 8
-  store i64 %18, ptr @s, align 16
+  store i64 %18, ptr @__bucle.src.1.s, align 16
   %19 = load i64, ptr %17, align 8
-  store i64 %19, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  store i64 %19, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
   %20 = load i64, ptr %16, align 8
-  store i64 %20, ptr getelementptr inbounds nuw (i8, ptr @s, i64 16), align 16
+  store i64 %20, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 16), align 16
   %21 = load i64, ptr %15, align 8
-  store i64 %21, ptr getelementptr inbounds nuw (i8, ptr @s, i64 24), align 8
+  store i64 %21, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 24), align 8
   %22 = lshr i64 %19, 33
   %.lobit = and i64 %22, 1
   %23 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %24 = load i64, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  %24 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
   %25 = lshr i64 %24, 58
   %.lobit10 = and i64 %25, 1
   %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
   %putchar.i5 = tail call i32 @putchar(i32 10)
-  %27 = load i64, ptr getelementptr inbounds nuw (i8, ptr @s, i64 8), align 8
+  %27 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
   %28 = lshr i64 %27, 1
   %.lobit11 = and i64 %28, 1
   %29 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
@@ -355,11 +355,11 @@ attributes #14 = { cold noreturn nounwind }
 !llvm.module.flags = !{!11, !12, !13, !14, !15}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_set_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_set_rt.c", directory: ".")
 !4 = distinct !DICompileUnit(language: DW_LANG_C11, file: !5, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!5 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!5 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !6 = !{!"clang version 22.1.8"}
 !7 = !{!8, !8, i64 0}
 !8 = !{!"int", !9, i64 0}

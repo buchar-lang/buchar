@@ -12,17 +12,39 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=Procedure name=procedure
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=Procedure name=procedure
 scopes:
   s0: kind=Global parent=- owner=n0
-    name sayhello -> y0
-    name writeln -> y1
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name sayhello -> y10
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name writeln -> y11
   s1: kind=Routine parent=s0 owner=n3
   s2: kind=Block parent=s1 owner=n8
   s3: kind=Block parent=s0 owner=n14
 symbols:
-  y0: kind=Procedure name=SayHello scope=s0 decl=n4 type=t11 mutable=false external=false
-  y1: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=Procedure name=SayHello scope=s0 decl=n4 type=t13 mutable=false external=false
+  y11: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s0
@@ -44,18 +66,18 @@ facts:
     n16 pascalli::ProcedureCallStatementASTNode -> s3
     n17 pascalli::IdentifierASTNode -> s3
   resolvedSymbol:
-    n4 pascalli::IdentifierASTNode -> y0
-    n11 pascalli::IdentifierASTNode -> y1
-    n17 pascalli::IdentifierASTNode -> y0
+    n4 pascalli::IdentifierASTNode -> y10
+    n11 pascalli::IdentifierASTNode -> y11
+    n17 pascalli::IdentifierASTNode -> y10
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n3 pascalli::ProcedureDeclarationASTNode -> t11
-    n4 pascalli::IdentifierASTNode -> t11
+    n3 pascalli::ProcedureDeclarationASTNode -> t13
+    n4 pascalli::IdentifierASTNode -> t13
     n10 pascalli::ProcedureCallStatementASTNode -> t1
     n11 pascalli::IdentifierASTNode -> t0
     n13 pascalli::StringASTNode -> t5
     n16 pascalli::ProcedureCallStatementASTNode -> t1
-    n17 pascalli::IdentifierASTNode -> t11
+    n17 pascalli::IdentifierASTNode -> t13
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n3 pascalli::ProcedureDeclarationASTNode -> RValue
@@ -68,4 +90,4 @@ facts:
   constValue:
     n13 pascalli::StringASTNode -> String("Hello from no-arg proc")
   resolvedCall:
-    n10 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y1 runtimeIntrinsic=false
+    n10 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y11 runtimeIntrinsic=false

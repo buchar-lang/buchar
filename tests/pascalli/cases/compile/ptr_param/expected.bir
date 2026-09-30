@@ -21,15 +21,15 @@ module bucle-module {
       call void @write_i64(%16)
       call void @write_newline()
       %17 = load.ptr(%1)
-      call void @increment(%17)
+      call void @__bucle.src.9.increment(%17)
       %18 = load.ptr(%1)
       %19 = load.i64(%18)
       call void @write_i64(%19)
       call void @write_newline()
       %20 = load.ptr(%1)
-      call void @increment(%20)
+      call void @__bucle.src.9.increment(%20)
       %21 = load.ptr(%1)
-      call void @increment(%21)
+      call void @__bucle.src.9.increment(%21)
       %22 = load.ptr(%1)
       %23 = load.i64(%22)
       call void @write_i64(%23)
@@ -41,7 +41,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func increment(): void {
+  func __bucle.src.9.increment(): void {
     entry:
       %2 = arg 0
       %3 = alloca.ptr()

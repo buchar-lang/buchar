@@ -12,25 +12,47 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=FixedString name=string[3] capacity=3
-  t12: kind=FixedString name=string[1] capacity=1
-  t13: kind=FixedString name=string[5] capacity=5
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=FixedString name=string[3] capacity=3
+  t14: kind=FixedString name=string[1] capacity=1
+  t15: kind=FixedString name=string[5] capacity=5
 scopes:
   s0: kind=Global parent=- owner=n0
-    name exact -> y0
-    name grow -> y3
-    name length -> y5
-    name one -> y1
-    name oneempty -> y2
-    name writeln -> y4
+    name exact -> y10
+    name grow -> y13
+    name length -> y15
+    name one -> y11
+    name oneempty -> y12
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name writeln -> y14
   s1: kind=Block parent=s0 owner=n24
 symbols:
-  y0: kind=Variable name=exact scope=s0 decl=n7 type=t11 mutable=true external=false
-  y1: kind=Variable name=one scope=s0 decl=n13 type=t12 mutable=true external=false
-  y2: kind=Variable name=oneEmpty scope=s0 decl=n15 type=t12 mutable=true external=false
-  y3: kind=Variable name=grow scope=s0 decl=n21 type=t13 mutable=true external=false
-  y4: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
-  y5: kind=Builtin name=Length scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=Variable name=exact scope=s0 decl=n7 type=t13 mutable=true external=false
+  y11: kind=Variable name=one scope=s0 decl=n13 type=t14 mutable=true external=false
+  y12: kind=Variable name=oneEmpty scope=s0 decl=n15 type=t14 mutable=true external=false
+  y13: kind=Variable name=grow scope=s0 decl=n21 type=t15 mutable=true external=false
+  y14: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y15: kind=Builtin name=Length scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s0
@@ -131,92 +153,92 @@ facts:
     n95 pascalli::SequenceItemASTNode -> s1
     n96 pascalli::IdentifierASTNode -> s1
   resolvedSymbol:
-    n7 pascalli::IdentifierASTNode -> y0
-    n13 pascalli::IdentifierASTNode -> y1
-    n15 pascalli::IdentifierASTNode -> y2
-    n21 pascalli::IdentifierASTNode -> y3
-    n27 pascalli::IdentifierASTNode -> y0
-    n31 pascalli::IdentifierASTNode -> y4
-    n33 pascalli::IdentifierASTNode -> y0
-    n36 pascalli::IdentifierASTNode -> y4
-    n39 pascalli::IdentifierASTNode -> y5
-    n41 pascalli::IdentifierASTNode -> y0
-    n44 pascalli::IdentifierASTNode -> y1
-    n48 pascalli::IdentifierASTNode -> y4
-    n50 pascalli::IdentifierASTNode -> y1
-    n53 pascalli::IdentifierASTNode -> y4
-    n56 pascalli::IdentifierASTNode -> y5
-    n58 pascalli::IdentifierASTNode -> y2
-    n61 pascalli::IdentifierASTNode -> y3
-    n65 pascalli::IdentifierASTNode -> y3
-    n69 pascalli::IdentifierASTNode -> y4
-    n71 pascalli::IdentifierASTNode -> y3
-    n74 pascalli::IdentifierASTNode -> y4
-    n77 pascalli::IdentifierASTNode -> y5
-    n79 pascalli::IdentifierASTNode -> y3
-    n82 pascalli::IdentifierASTNode -> y3
-    n86 pascalli::IdentifierASTNode -> y4
-    n88 pascalli::IdentifierASTNode -> y3
-    n91 pascalli::IdentifierASTNode -> y4
-    n94 pascalli::IdentifierASTNode -> y5
-    n96 pascalli::IdentifierASTNode -> y3
+    n7 pascalli::IdentifierASTNode -> y10
+    n13 pascalli::IdentifierASTNode -> y11
+    n15 pascalli::IdentifierASTNode -> y12
+    n21 pascalli::IdentifierASTNode -> y13
+    n27 pascalli::IdentifierASTNode -> y10
+    n31 pascalli::IdentifierASTNode -> y14
+    n33 pascalli::IdentifierASTNode -> y10
+    n36 pascalli::IdentifierASTNode -> y14
+    n39 pascalli::IdentifierASTNode -> y15
+    n41 pascalli::IdentifierASTNode -> y10
+    n44 pascalli::IdentifierASTNode -> y11
+    n48 pascalli::IdentifierASTNode -> y14
+    n50 pascalli::IdentifierASTNode -> y11
+    n53 pascalli::IdentifierASTNode -> y14
+    n56 pascalli::IdentifierASTNode -> y15
+    n58 pascalli::IdentifierASTNode -> y12
+    n61 pascalli::IdentifierASTNode -> y13
+    n65 pascalli::IdentifierASTNode -> y13
+    n69 pascalli::IdentifierASTNode -> y14
+    n71 pascalli::IdentifierASTNode -> y13
+    n74 pascalli::IdentifierASTNode -> y14
+    n77 pascalli::IdentifierASTNode -> y15
+    n79 pascalli::IdentifierASTNode -> y13
+    n82 pascalli::IdentifierASTNode -> y13
+    n86 pascalli::IdentifierASTNode -> y14
+    n88 pascalli::IdentifierASTNode -> y13
+    n91 pascalli::IdentifierASTNode -> y14
+    n94 pascalli::IdentifierASTNode -> y15
+    n96 pascalli::IdentifierASTNode -> y13
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n5 pascalli::VarDeclarationItemASTNode -> t11
-    n7 pascalli::IdentifierASTNode -> t11
-    n8 pascalli::FixedStringTypeASTNode -> t11
+    n5 pascalli::VarDeclarationItemASTNode -> t13
+    n7 pascalli::IdentifierASTNode -> t13
+    n8 pascalli::FixedStringTypeASTNode -> t13
     n9 pascalli::NumberASTNode -> t2
-    n11 pascalli::VarDeclarationItemASTNode -> t12
-    n13 pascalli::IdentifierASTNode -> t12
-    n15 pascalli::IdentifierASTNode -> t12
-    n16 pascalli::FixedStringTypeASTNode -> t12
+    n11 pascalli::VarDeclarationItemASTNode -> t14
+    n13 pascalli::IdentifierASTNode -> t14
+    n15 pascalli::IdentifierASTNode -> t14
+    n16 pascalli::FixedStringTypeASTNode -> t14
     n17 pascalli::NumberASTNode -> t2
-    n19 pascalli::VarDeclarationItemASTNode -> t13
-    n21 pascalli::IdentifierASTNode -> t13
-    n22 pascalli::FixedStringTypeASTNode -> t13
+    n19 pascalli::VarDeclarationItemASTNode -> t15
+    n21 pascalli::IdentifierASTNode -> t15
+    n22 pascalli::FixedStringTypeASTNode -> t15
     n23 pascalli::NumberASTNode -> t2
-    n27 pascalli::IdentifierASTNode -> t11
+    n27 pascalli::IdentifierASTNode -> t13
     n28 pascalli::StringASTNode -> t5
     n30 pascalli::ProcedureCallStatementASTNode -> t1
     n31 pascalli::IdentifierASTNode -> t0
-    n33 pascalli::IdentifierASTNode -> t11
+    n33 pascalli::IdentifierASTNode -> t13
     n35 pascalli::ProcedureCallStatementASTNode -> t1
     n36 pascalli::IdentifierASTNode -> t0
     n38 pascalli::FunctionCallASTNode -> t2
     n39 pascalli::IdentifierASTNode -> t0
-    n41 pascalli::IdentifierASTNode -> t11
-    n44 pascalli::IdentifierASTNode -> t12
+    n41 pascalli::IdentifierASTNode -> t13
+    n44 pascalli::IdentifierASTNode -> t14
     n45 pascalli::StringASTNode -> t5
     n47 pascalli::ProcedureCallStatementASTNode -> t1
     n48 pascalli::IdentifierASTNode -> t0
-    n50 pascalli::IdentifierASTNode -> t12
+    n50 pascalli::IdentifierASTNode -> t14
     n52 pascalli::ProcedureCallStatementASTNode -> t1
     n53 pascalli::IdentifierASTNode -> t0
     n55 pascalli::FunctionCallASTNode -> t2
     n56 pascalli::IdentifierASTNode -> t0
-    n58 pascalli::IdentifierASTNode -> t12
-    n61 pascalli::IdentifierASTNode -> t13
+    n58 pascalli::IdentifierASTNode -> t14
+    n61 pascalli::IdentifierASTNode -> t15
     n62 pascalli::StringASTNode -> t5
-    n65 pascalli::IdentifierASTNode -> t13
+    n65 pascalli::IdentifierASTNode -> t15
     n66 pascalli::StringASTNode -> t5
     n68 pascalli::ProcedureCallStatementASTNode -> t1
     n69 pascalli::IdentifierASTNode -> t0
-    n71 pascalli::IdentifierASTNode -> t13
+    n71 pascalli::IdentifierASTNode -> t15
     n73 pascalli::ProcedureCallStatementASTNode -> t1
     n74 pascalli::IdentifierASTNode -> t0
     n76 pascalli::FunctionCallASTNode -> t2
     n77 pascalli::IdentifierASTNode -> t0
-    n79 pascalli::IdentifierASTNode -> t13
-    n82 pascalli::IdentifierASTNode -> t13
+    n79 pascalli::IdentifierASTNode -> t15
+    n82 pascalli::IdentifierASTNode -> t15
     n83 pascalli::StringASTNode -> t5
     n85 pascalli::ProcedureCallStatementASTNode -> t1
     n86 pascalli::IdentifierASTNode -> t0
-    n88 pascalli::IdentifierASTNode -> t13
+    n88 pascalli::IdentifierASTNode -> t15
     n90 pascalli::ProcedureCallStatementASTNode -> t1
     n91 pascalli::IdentifierASTNode -> t0
     n93 pascalli::FunctionCallASTNode -> t2
     n94 pascalli::IdentifierASTNode -> t0
-    n96 pascalli::IdentifierASTNode -> t13
+    n96 pascalli::IdentifierASTNode -> t15
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n5 pascalli::VarDeclarationItemASTNode -> RValue
@@ -284,15 +306,15 @@ facts:
     n66 pascalli::StringASTNode -> String("de")
     n83 pascalli::StringASTNode -> String("fghij")
   resolvedCall:
-    n30 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n35 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n38 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
-    n47 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n52 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n55 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
-    n68 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n73 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n76 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
-    n85 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n90 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y4 runtimeIntrinsic=false
-    n93 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y5 runtimeIntrinsic=false
+    n30 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n35 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n38 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false
+    n47 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n52 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n55 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false
+    n68 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n73 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n76 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false
+    n85 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n90 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y14 runtimeIntrinsic=false
+    n93 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y15 runtimeIntrinsic=false

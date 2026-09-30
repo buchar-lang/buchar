@@ -3,15 +3,15 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       %25 = const.i64 10
-      %26 = call i64 @iseven(%25)
+      %26 = call i64 @__bucle.src.6.iseven(%25)
       call void @write_i64(%26)
       call void @write_newline()
       %27 = const.i64 10
-      %28 = call i64 @isodd(%27)
+      %28 = call i64 @__bucle.src.5.isodd(%27)
       call void @write_i64(%28)
       call void @write_newline()
       %29 = const.i64 7
-      %30 = call i64 @iseven(%29)
+      %30 = call i64 @__bucle.src.6.iseven(%29)
       call void @write_i64(%30)
       call void @write_newline()
       %31 = const.i64 0
@@ -19,7 +19,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func iseven(): i64 {
+  func __bucle.src.6.iseven(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()
@@ -40,11 +40,11 @@ module bucle-module {
       %8 = load.i64(%2)
       %9 = const.i64 1
       %10 = sub.i64 %8, %9
-      %11 = call i64 @isodd(%10)
+      %11 = call i64 @__bucle.src.5.isodd(%10)
       store.i64(%3, %11)
       br if.merge1
   }
-  func isodd(): i64 {
+  func __bucle.src.5.isodd(): i64 {
     entry:
       %13 = arg 0
       %14 = alloca.ptr()
@@ -65,7 +65,7 @@ module bucle-module {
       %20 = load.i64(%14)
       %21 = const.i64 1
       %22 = sub.i64 %20, %21
-      %23 = call i64 @iseven(%22)
+      %23 = call i64 @__bucle.src.6.iseven(%22)
       store.i64(%15, %23)
       br if.merge1
   }

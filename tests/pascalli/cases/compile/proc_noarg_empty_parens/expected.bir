@@ -2,13 +2,13 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      call void @sayhello()
+      call void @__bucle.src.8.sayhello()
       %4 = const.i64 0
       ret.i32 %4
   }
   func pascal_strings_init(): void {
   }
-  func sayhello(): void {
+  func __bucle.src.8.sayhello(): void {
     entry:
       %1 = const.cstr "Hello from no-arg proc"
       %2 = const.i64 22

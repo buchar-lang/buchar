@@ -61,7 +61,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %rc1.i.i = add i64 %rc.i.i, -1
   store i64 %rc1.i.i, ptr %hdr.i.i, align 8
   %10 = icmp eq i64 %rc1.i.i, 0
-  br i1 %10, label %do_free.i.i, label %sayhello.exit
+  br i1 %10, label %do_free.i.i, label %__bucle.src.8.sayhello.exit
 
 do_free.i.i:                                      ; preds = %pascal_strings_init.exit
   %tidp.i.i = getelementptr i8, ptr %6, i64 -8
@@ -89,13 +89,13 @@ call_dtor.i.i:                                    ; preds = %read_dtor.i.i
 
 skip_dtor.i.i:                                    ; preds = %call_dtor.i.i, %read_dtor.i.i, %lookup_desc.i.i, %do_free.i.i
   tail call void @free(ptr %hdr.i.i)
-  br label %sayhello.exit
+  br label %__bucle.src.8.sayhello.exit
 
-sayhello.exit:                                    ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
+__bucle.src.8.sayhello.exit:                      ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
   ret i32 0
 }
 
-define void @sayhello() local_unnamed_addr {
+define void @__bucle.src.8.sayhello() local_unnamed_addr {
 entry:
   %0 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.1, i64 22)
   %1 = getelementptr inbounds nuw i8, ptr %0, i64 16
@@ -483,9 +483,9 @@ attributes #15 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

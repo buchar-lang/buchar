@@ -7,11 +7,11 @@ module bucle-module {
       call void @write_i64(%1)
       call void @write_newline()
       %2 = const.i64 3
-      %3 = call i64 @bump(%2)
+      %3 = call i64 @__bucle.src.4.bump(%2)
       call void @write_i64(%3)
       call void @write_newline()
       %4 = const.i64 4
-      %5 = call i64 @bump(%4)
+      %5 = call i64 @__bucle.src.4.bump(%4)
       call void @write_i64(%5)
       call void @write_newline()
       %6 = op.ptr()
@@ -26,7 +26,7 @@ module bucle-module {
   }
   func counters_init(): void {
   }
-  func bump(): i64 {
+  func __bucle.src.4.bump(): i64 {
   }
   func write_i64(): void {
   }

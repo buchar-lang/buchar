@@ -7,7 +7,7 @@ module bucle-module {
       store.i64(%7, %8)
       %9 = load.i64(%7)
       %10 = const.i64 2
-      call void @multiply(%7, %10)
+      call void @__bucle.src.8.multiply(%7, %10)
       %11 = load.i64(%7)
       call void @write_i64(%11)
       call void @write_newline()
@@ -16,7 +16,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func multiply(): void {
+  func __bucle.src.8.multiply(): void {
     entry:
       %1 = arg 0
       %2 = arg 1

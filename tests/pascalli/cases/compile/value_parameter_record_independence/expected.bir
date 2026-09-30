@@ -10,7 +10,7 @@ module bucle-module {
       %13 = gep.struct.struct record(%9)
       store.i64(%13, %12)
       %14 = load.struct record(%9)
-      %15 = call i64 @clobber(%14)
+      %15 = call i64 @__bucle.src.7.clobber(%14)
       call void @write_i64(%15)
       call void @write_newline()
       %16 = gep.struct.struct record(%9)
@@ -22,7 +22,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func clobber(): i64 {
+  func __bucle.src.7.clobber(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()
