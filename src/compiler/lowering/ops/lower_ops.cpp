@@ -1721,9 +1721,21 @@ static void release_scope_slots(LoweringContext& C,
         toRelease.emplace_back(sym->name, slot, sym->declaredType);
     }
   }
+  // BUCLE/PARITY-1: `C.slots` is keyed by `const Symbol*`, so its iteration
+  // order follows the addresses the host handed out and differs between runs of
+  // the same compiler on the same source. Sorting is what makes the emitted
+  // order reproducible — but the name alone is not a total order here, because
+  // two symbols in one release set can share a name (sibling blocks each
+  // declaring `r`, a program and an imported module each declaring `bv`).
+  // `std::sort` is not stable, so equal names fell back on the address order and
+  // the same source emitted different BIR from one run to the next. The slot id
+  // breaks the tie: it is handed out in lowering order, which is derived from
+  // the source, so it is stable across runs and across both pipelines.
   std::sort(toRelease.begin(), toRelease.end(),
             [](const auto& a, const auto& b) {
-              return std::get<0>(a) < std::get<0>(b);
+              if (std::get<0>(a) != std::get<0>(b))
+                return std::get<0>(a) < std::get<0>(b);
+              return std::get<1>(a) < std::get<1>(b);
             });
   for (const auto& [name, slot, aggTy] : toRelease) {
     if (!aggTy) {

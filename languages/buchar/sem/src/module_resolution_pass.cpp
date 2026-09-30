@@ -1044,6 +1044,29 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
   // deliberately retained for the VM to replay at an importer's binding sites.
   const std::size_t errorsBefore = sem.errors.size();
 
+  // BUCLE/PARITY-1: this module is analysed in the IMPORTING program's Context,
+  // and `Context::createScope` claims `globalScope` for the first Global scope
+  // it ever makes. Without this window the first imported module's global scope
+  // would claim it permanently, and every builtin the program later needs —
+  // `ensureBuiltinSymbol` parks its per-name memo in `globalScope` — would be
+  // recorded in a module's scope rather than the program's.
+  //
+  // The window is what makes that correct rather than merely different. While
+  // the module's own passes run, the module's global scope IS the right answer
+  // for anything they ask; afterwards the slot must be free again so the
+  // program's own global scope can claim it, exactly as it does for a program
+  // with no imports. Clearing rather than assigning is what leaves the module's
+  // scope free to claim the slot for the duration and then yield it back.
+  //
+  // The dynamic pipeline reached the right answer for the wrong reason: its
+  // `sem = {}` reset cleared the stale pointer and let the program re-claim it,
+  // so the two modes disagreed about which scope holds the program's builtins,
+  // and — when a module used the same builtin — about which symbol the
+  // program's call sites bind to. See the matching P2 save/restore in
+  // `src/compiler/sem/interpreter.cpp`.
+  const ::bucle::sem::Scope* savedGlobalScope = sem.globalScope;
+  sem.globalScope = nullptr;
+
   ::bucle::passes::ASTPassContext ctx;
   ctx.sem = &sem;
   for (const char* passName : kFactPasses) {
@@ -1051,6 +1074,8 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
     if (!pass) continue;
     pass->run(moduleRoot, ctx);
   }
+
+  sem.globalScope = savedGlobalScope;
 
   if (sem.errors.size() > errorsBefore) sem.errors.resize(errorsBefore);
 }
