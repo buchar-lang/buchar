@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1159_magnitude_builtins_dimension_errors\main.bu:21:36: error: type mismatch: cannot initialize 'length' from 'quantity[meter^2]'
+    let not_a_length: length = abs2(d);
+-----------------------------------^
+<repo>\tests\buchar\cases\compile\t1159_magnitude_builtins_dimension_errors\main.bu:22:36: error: type mismatch: cannot initialize 'quantity[meter^2]' from 'length'
+    let not_an_area: meter^2 = norm(d);
+-----------------------------------^
+<repo>\tests\buchar\cases\compile\t1159_magnitude_builtins_dimension_errors\main.bu:23:40: error: type mismatch: cannot initialize 'quantity[meter^2]' from 'length'
+    let also_not_an_area: meter^2 = abs(d);
+---------------------------------------^
+<repo>\tests\buchar\cases\compile\t1159_magnitude_builtins_dimension_errors\main.bu:24:16: error: 'abs2' requires a number or a physical quantity, got 'bool'
+    print(abs2(true));
+---------------^
+<repo>\tests\buchar\cases\compile\t1159_magnitude_builtins_dimension_errors\main.bu:25:15: error: 'norm' expects 1 argument, got 2
+    print(norm(d, d));
+--------------^

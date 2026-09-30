@@ -1,0 +1,65 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1158_magnitude_builtins_carry_dimension\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The three magnitude builtins over a dimensioned quantity, and over the real,
+# integer, complex and vector operands they already read.
+#
+# WHAT EACH ONE RETURNS. A magnitude measures what its operand measures: `abs`
+# and `norm` of a length are lengths. `abs2` is the SQUARED magnitude, so it
+# returns the square of the dimension, as `sqrt` returns its half-power -
+# `|q|^2` is not a `q`, and `sqrt(abs2(q))` is a `q` again.
+#
+# WHY `norm` OF A SCALAR IS `abs`. `norm(x)` is `norm([x])`, the Euclidean
+# 2-norm of a one-element vector, for a real, a quantity and a complex alike.
+#
+# A real magnitude is a `float` whatever domain it came from, as `norm` of an
+# integer vector already is; `abs` of an integer alone stays exact.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+dim time   = second;
+
+using SI:
+    let d: length = -3.;
+
+    # The dimension is carried, and it is checked where it lands.
+    print(abs(d));
+    print(norm(d));
+    print(abs2(d));
+    let magnitude: length = norm(d);
+    let squared: meter^2 = abs2(d);
+    print(magnitude);
+    print(squared);
+    print(squared == d * d);
+    print(sqrt(abs2(d)));
+
+    # A ratio of like quantities is still a quantity, carrying an empty
+    # dimension, and its square carries the same empty one.
+    let tau: time = 2.;
+    let t:   time = -1.;
+    print(abs(t / tau));
+    print(norm(t / tau));
+    print(abs2(t / tau));
+::
+
+# The real readings of all three.
+print(abs(-3.5));
+print(norm(-3.5));
+print(abs2(-3.5));
+print(abs(-4));
+print(norm(-4));
+print(abs2(-4));
+print(norm(-0.));
+
+# The complex and the vector readings are unchanged.
+let z := complex(3., 4.);
+print(abs(z));
+print(norm(z));
+print(abs2(z));
+let v: vector[float, 2] = [3., 4.];
+print(norm(v));

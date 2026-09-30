@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1160_dimcheck_magnitude_builtins\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# `@dimcheck` folds the magnitude builtins to the dimensions the concrete call
+# is typed with: `abs` and `norm` keep their operand's, `abs2` squares it, as
+# `sqrt` halves it. Without its own rule a builtin folds to an opaque generator
+# named for the call, which no requirement could ever cancel.
+derive Magnitudes(q) -> (plain, euclidean, squared, root):
+    expr plain     = abs(q);
+    expr euclidean = norm(q);
+    expr squared   = abs2(q);
+    expr root      = sqrt(abs2(q));
+::
+
+@dimcheck(Magnitudes);
+
+print(1.);

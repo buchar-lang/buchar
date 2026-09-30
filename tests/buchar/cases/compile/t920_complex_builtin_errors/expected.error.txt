@@ -9,7 +9,7 @@ print(imag(1.));
 <repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:11:12: error: 'conj' requires a complex argument, got 'string'
 print(conj("x"));
 -----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:12:12: error: 'abs2' requires a complex argument, got 'bool'
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:12:12: error: 'abs2' requires a number or a physical quantity, got 'bool'
 print(abs2(true));
 -----------^
 <repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:13:10: error: 'arg' expects 1 argument, got 2

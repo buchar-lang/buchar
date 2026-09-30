@@ -195,7 +195,9 @@ Addition, subtraction, comparison, assignment, function calls, and collection
 operations require compatible dimensions. Multiplication, division, and power
 derive result dimensions. Mathematical functions enforce their dimensional
 domains: functions such as logarithms and exponentials require dimensionless
-arguments, while operations such as square root transform the dimension.
+arguments, while operations such as square root transform the dimension. The
+magnitudes `abs` and `norm` keep their argument's dimension, and the squared
+magnitude `abs2` squares it.
 
 Views and collections retain their element dimension. Reductions return the
 element dimension except where the mathematical operation defines a different

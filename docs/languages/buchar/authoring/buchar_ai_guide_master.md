@@ -769,6 +769,7 @@ copied — a row or a column of a matrix is worked on where it lies:
   destination; a rank-2 one is not, and the operators (`*`, `+`, `-`, `><`)
   take collections rather than views.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
+  `norm` of a single number or quantity is its `abs`.
 - `dot`, `outer` and `hadamard` need two vectors; `transpose` and `adjoint`
   need a matrix.
 - `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into`,

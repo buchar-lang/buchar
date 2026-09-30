@@ -1648,6 +1648,7 @@ print(m[1, 2]);                      # 0
   destination; a rank-2 one is not, and the operators (`*`, `+`, `-`, `><`)
   take collections rather than views.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
+  `norm` of a single number or quantity is its `abs`.
 - `dot`, `outer` and `hadamard` need two vectors; `transpose` and `adjoint`
   need a matrix.
 - `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into`,
@@ -1938,6 +1939,11 @@ using SI:
 
     # sqrt takes a dimensioned argument and halves its exponents.
     print(sqrt(area));             # 4 [meter]
+
+    # abs and norm keep the dimension; abs2, the squared magnitude, squares it.
+    print(abs(dx));                # 4 [meter]
+    print(norm(dx));               # 4 [meter]
+    print(abs2(dx));               # 16 [meter^2]
 ::
 ```
 ```buchar

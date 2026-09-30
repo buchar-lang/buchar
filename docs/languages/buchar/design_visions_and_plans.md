@@ -1107,6 +1107,22 @@ own. The hook loops regardless, because it costs nothing and means a later
 multi-argument member cannot reintroduce the gap by being added to the set
 alone.
 
+### DG-2-1-A — `abs2` and `norm` read a real as well as a quantity
+
+`abs2` and `norm` take a real, an integer and a dimensioned quantity, as `abs`
+does, besides the complex scalar. A real magnitude is a `float` whatever domain
+it came from, as `norm` of an integer vector already is. `norm` of a quantity
+keeps its dimension; `abs2` squares it, as `sqrt` halves it, because `|q|^2` is
+not a `q`.
+
+Admitting the quantity alone was rejected. A ratio of like quantities is still a
+quantity carrying an empty dimension, so `abs2(t / tau)` would have compiled
+while `abs2(0.5)` was refused - one number accepted or refused by how it was
+spelled. The real reading is also the one DG-1-3-A already implies:
+`norm(x)` is `norm([x])` for a real exactly as for a complex `z`, and the
+symbolic folder has always answered `abs2` and `norm` of a real. The runtime now
+agrees with it.
+
 ### DG-3-11-A — how a complex constant is represented in the term algebra
 
 A new `TermKind::Cpx` atom carrying a Gaussian pair, with `sortOf` assigning it
