@@ -13,10 +13,24 @@
 # if either were read wrongly - so both ranks are exercised through a field here,
 # where t1029 exercises only rank 1.
 #
-# `assoc` is deliberately absent: subscripting an assoc FIELD fails IR
-# verification for reasons that predate this phase and live in lowering, as
-# t1029 already records. Its arity and key-type refusals are asserted in t1041,
-# which stops at semantics and so never reaches that defect.
+# BUCHAR/1-44 added the `assoc` field. It was absent here because subscripting
+# an assoc FIELD had no lowering arm at all: the access fell through to the plain
+# field path, which took the field's ARC POINTER for the element, so a read
+# handed that pointer on where the value's type was expected (IR verification
+# failure) and a subscript write stored the element over the handle itself. Its
+# arity and key-type refusals are asserted in t1041, which stops at semantics and
+# so never reaches lowering. A key is not a rank, so it is read once rather than
+# at two ranks, and replaced through the subscript because that write is the half
+# of the defect an IR failure hid.
+#
+# BUCHAR/1-44 added the `view` field for the same reason and at both ranks, which
+# is this case's own subject: semantics has admitted a view field since 5-23 and
+# lowering had no arm, so the access published the whole
+# `{ ptr, [N x i64], [N x i64] }` descriptor as the element. A view is ranked by
+# `dynArrayRank`, so rank 1 and rank 2 are read here exactly as the dynarray's
+# are, and the write-through is asserted because a view's subscript address is
+# the SOURCE's storage - the one property that separates it from every other
+# field kind here.
 
 type Ctx = record:
     a: array[int, 3];
@@ -24,6 +38,9 @@ type Ctx = record:
     d: dynarray[int, 4];
     t: dynarray[int, 2, 3];
     l: list[int];
+    m: assoc[int, int];
+    v: view[int, 3];
+    b: view[int, 2, 2];
 ::
 
 def use() -> int:
@@ -34,17 +51,29 @@ def use() -> int:
     c.d[2] = 30;
     c.t[1, 2] = 40;
     c.l.append(50);
+    c.m.insert(7, 60);
+    c.v = view[int, 1, ..](c.t);
+    c.b = view[int, .., 1..2](c.t);
 
     print(c.a[1]);          # 10
     print(c.q[1, 2]);       # 20
     print(c.d[2]);          # 30
     print(c.t[1, 2]);       # 40
     print(c.l[0]);          # 50
+    print(c.m[7]);          # 60
+
+    c.m[7] = 70;
+    print(c.m[7]);          # 70
+
+    print(c.v[2]);          # 40 - c.t[1, 2], set above
+    print(c.b[1, 1]);       # 40 - c.t[1, 2] again, through the rank-2 view
+    c.v[2] = 80;            # a view writes through to its source
+    print(c.t[1, 2]);       # 80
 
     # A computed index is the same access with a non-literal subscript.
     var i: int = 1;
     print(c.q[i, 2]);       # 20
-    print(c.t[i, 2]);       # 40
+    print(c.t[i, 2]);       # 80 - the view write above went through to here
     return 0;
 ::
 

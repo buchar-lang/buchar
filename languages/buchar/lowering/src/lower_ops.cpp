@@ -1806,6 +1806,9 @@ static ValueId buchar_view_axis(Context& C, const ::bucle::sem::Type* viewTy,
                                 ValueId viewAddr, unsigned field, long long k);
 static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
                                 ValueId viewAddr);
+static ValueId buchar_view_elem_addr(Context& C, const ::bucle::sem::Type* viewTy,
+                                     ValueId viewAddr,
+                                     const std::vector<ValueId>& idx);
 
 
 // Forward declaration: recursively stores a (possibly nested) array literal into
@@ -4715,6 +4718,42 @@ void impl_buchar_lower_member_expr(
       return;
     }
 
+    // BUCHAR/1-44: an `assoc` field is an ARC pointer exactly as the dynarray and
+    // list above are, and had no arm either — so `r.m[k]` fell through to the
+    // plain field path below and took the field's ARC POINTER for the element.
+    // A read handed that pointer on where the value's type was expected
+    // (`print(r.m[k])` passed a ptr to an i64 parameter: IR verification
+    // failure), and a write stored the element over the assoc handle itself,
+    // which is the same memory corruption 5-26 removed from the dynarray field
+    // and t1029 recorded from the other side without asserting it.
+    //
+    // The access is the bare `m[k]` one (buchar_lower_subscript_impl's HashMap
+    // arm), reached through the field's loaded handle: a key pointer, then the
+    // checked `buchar_assoc_value_addr`. Publishing C.addr is what makes the
+    // subscript ASSIGNMENT correct as well as the read, and it keeps the
+    // language's contract that a subscript write replaces an existing value and
+    // stops the program on an absent key — the runtime's check, not a second one
+    // here.
+    if (bk == "[]" && fieldSemTy
+        && fieldSemTy->kind == ::bucle::sem::TypeKind::HashMap
+        && fieldSemTy->params.size() >= 2) {
+      auto* ptrTy = C.B.typePtr(C.B.typeI8());
+      const ::bucle::sem::Type* valueSemTy = fieldSemTy->params[1];
+      ValueId assoc = C.B.load_ty(ptrTy, fieldPtr);
+      const auto keyItems = collect_sequence_items(child_field(node, "BRACKET_ARGS"));
+      if (keyItems.size() != 1) return;
+      ValueId key = emit_set_elem_to_ptr(C, fieldSemTy->params[0], keyItems[0]);
+      if (key == kNoValue) return;
+      ValueId valueAddr = dynarray_rt_call(
+          C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy}, {assoc, key});
+      C.addr[&node] = valueAddr;
+      if (is_inline_aggregate_elem(valueSemTy))
+        C.val[&node] = valueAddr;
+      else
+        C.val[&node] = load_element_value(C, valueSemTy, valueAddr);
+      return;
+    }
+
     // BUCHAR/5-29: a `sparsematrix` field is an ARC pointer like a dynarray's,
     // but its access is a value-producing runtime read rather than an address, so
     // it needs its own arm. Without one the folded subscript fell through to the
@@ -4762,6 +4801,69 @@ void impl_buchar_lower_member_expr(
       else
         C.val[&node] = ::bucle::lower::ops::impl_load_scalar(C, elemSemTy,
                                                              elemTy, elemPtr);
+      return;
+    }
+
+    // BUCHAR/1-44: a `view` field. The descriptor is stored INLINE in the
+    // record, so `fieldPtr` already is the descriptor address that
+    // buchar_view_addr computes for a bare view - this arm differs from the
+    // bare one (buchar_lower_subscript_impl's View arm) in that single step.
+    //
+    // Semantics has admitted this spelling since 5-23 - `buchar_subscript_elem_type`
+    // lists View beside StaticArray, DynArray and List - and lowering never had
+    // an arm, so it fell through to the plain field path and published the whole
+    // `{ ptr, [N x i64], [N x i64] }` descriptor as the element: `print(h.w[2])`
+    // passed that struct to an `i64` parameter. The guard below is what stops a
+    // sixth kind repeating this.
+    if (bk == "[]" && fieldSemTy
+        && fieldSemTy->kind == ::bucle::sem::TypeKind::View
+        && !fieldSemTy->params.empty()) {
+      const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
+      const auto* bargs = child_field(node, "BRACKET_ARGS");
+      lower_operand_items_once(C, bargs);
+      auto idxItems = collect_sequence_items(bargs);
+      if (static_cast<long long>(idxItems.size()) != buchar_view_rank(fieldSemTy))
+        return;
+      std::vector<ValueId> idxVals;
+      idxVals.reserve(idxItems.size());
+      for (const auto* item : idxItems) {
+        auto iit = C.val.find(item);
+        if (iit == C.val.end() || iit->second == kNoValue) return;
+        idxVals.push_back(iit->second);
+      }
+      ValueId elemAddr =
+          buchar_view_elem_addr(C, fieldSemTy, fieldPtr, idxVals);
+      C.addr[&node] = elemAddr;
+      if (is_inline_aggregate_elem(elemSemTy))
+        C.val[&node] = elemAddr;
+      else
+        C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
+      return;
+    }
+
+    // BUCHAR/1-44: a folded subscript that reached here matched no arm above,
+    // and the plain field path below cannot serve one - it publishes the FIELD,
+    // so the subscript would be silently discarded and the field's own contents
+    // offered as the element. That is not a hypothetical: it is how the `assoc`
+    // and `view` arms above came to be missing, and in three of the four cases
+    // (`dynarray` at 5-26, `sparsematrix` at 5-29, `view` here) nothing reported
+    // it until a read happened to reach IR verification with a mismatched type.
+    // A write never got that far and corrupted the field instead.
+    //
+    // Semantics decides which field kinds are indexable - `buchar_subscript_elem_type`
+    // plus the `sparsematrix` arm beside it in hook_buchar_resolve_member_type -
+    // and this is the other half of that decision. The two lists must agree, and
+    // until now nothing made them: semantics admitted a kind and lowering simply
+    // had no arm. Refusing here turns the next such gap into a compile error
+    // naming the kind, at the site that would have miscompiled it, instead of
+    // wrong code. It reports rather than returns silently because a bare `return`
+    // is what let the value-less node reach the caller as a mismatched operand
+    // in the first place.
+    if (bk == "[]") {
+      set_lower_error(C, &node,
+          "internal: no lowering arm for a subscripted '"
+          + (fieldSemTy ? fieldSemTy->name : std::string("<unknown>"))
+          + "' field; semantics admits this access, so lowering owes it an arm");
       return;
     }
 
@@ -12841,6 +12943,65 @@ void impl_buchar_lower_resolved_subscript(
   if (!C.S || !C.lowerExprCallback) return;
   const auto* idxNode = child_field(node, indexField);
   if (!idxNode) return;
+
+  // BUCHAR/1-44: the qualified spelling is its OWN object node — the subscript
+  // below is handed `&node` for both — so every route it takes to a base
+  // pointer must find one without lowering the object first. A module export
+  // reaches this with `C.symToGlobal` registered by
+  // predeclare_external_function_stubs but no `C.slots` entry: the entry is
+  // core's `ensure_slot`, and only an identifier lowering calls it. The
+  // unqualified `data[i]` lowers an identifier and so arrives with the slot
+  // primed; `t.data[i]` never lowers one, so `C.slots.count` missed, and both
+  // routes to a base pointer — the static-array one here and load_dynarray_ptr
+  // for a dynarray — fell through to `C.lowerExprCallback(objNode)`. With
+  // objNode == &node that re-entered this same member expression, and the
+  // compiler died of STATUS_STACK_OVERFLOW with nothing printed. A method call
+  // on the same export was unaffected: it never asks for a base pointer.
+  //
+  // Priming the slot from the global is what `ensure_slot` would have done, and
+  // is the same registration the module-global declaration path already
+  // performs for a module's own globals. Both spellings then compute the base
+  // pointer identically, which is the property that matters: the unqualified
+  // one is known good.
+  auto symIt = C.S->resolvedSymbol.find(&node);
+  const ::bucle::sem::Symbol* exportSym =
+      symIt != C.S->resolvedSymbol.end() ? symIt->second : nullptr;
+  if (exportSym && !C.slots.count(exportSym)) {
+    auto globalIt = C.symToGlobal.find(exportSym);
+    if (globalIt != C.symToGlobal.end() && globalIt->second) {
+      ::bucle::bir::Global* g = globalIt->second;
+      C.slots[exportSym] = C.B.global_addr(g->name, C.B.typePtr(g->type));
+    }
+  }
+
+  // The priming above removes the recursion's CAUSE; this removes its
+  // possibility, which is a different thing and the one that survives a change
+  // elsewhere. `buchar_lower_subscript_impl` reaches a base pointer by four
+  // routes - the static-array slot read, load_dynarray_ptr, buchar_view_addr and
+  // the sparse handle - and every one of them ends the same way when it finds
+  // nothing: `C.lowerExprCallback(objNode)`. That is the right fallback for a
+  // nested object expression and a guaranteed infinite recursion for this
+  // caller, the only one that passes the node as its own object, because
+  // re-lowering the node re-enters this function.
+  //
+  // All four routes consult `C.slots` for the object's symbol first, so the slot
+  // is the single precondition that decides whether any of them can terminate.
+  // Testing it here - once, before delegating - is therefore equivalent to
+  // testing all four, and it is the only place the answer is knowable without
+  // duplicating their dispatch. The caller has already established that this
+  // node resolves to an external symbol, so a slot that is still missing means
+  // the symbol reached lowering without a global registered for it, which is an
+  // internal inconsistency rather than a program error. Report it as one: a
+  // stack overflow names no symbol, no file and no line, which is what made the
+  // original defect cost a debugger to find.
+  if (!exportSym || !C.slots.count(exportSym)) {
+    set_lower_error(C, &node,
+        "internal: qualified export '"
+        + (exportSym ? exportSym->name : std::string("<unresolved>"))
+        + "' reached a subscript with no storage registered for it");
+    return;
+  }
+
   buchar_lower_subscript_impl(C, node, &node, idxNode);
 }
 
