@@ -3,21 +3,26 @@
 #
 # OTHER/SIGN-1 G3 - sign every PE in a staged install image.
 #
-# WHERE THIS SITS IN THE RELEASE, and why it is a step of its own. Inno
-# Setup's `SignTool` directive signs the installer and the uninstaller it
-# generates - it does not sign the files the installer carries, because those
-# are already inside it by then. So `buchar.exe` and the provider adapters are
-# signed HERE, between `cmake --install` and `cpack`:
+# WHERE THIS SITS IN THE RELEASE. Inno Setup's `SignTool` directive signs the
+# installer and the uninstaller it generates - it does not sign the files the
+# installer carries. Those are signed by this script, and since
+# BUCHAR/INSTALL-4 (DG-INSTALL-4-D) it is CPack that calls it: through
+# `cpack_sign_payload.cmake`, a CPACK_PRE_BUILD_SCRIPTS hook, on each
+# generator's staging directory after staging and before compression.
 #
-#     cmake --install out/build/llvm-mingw-release-dev-win
-#     powershell -File src/scripts/windows/packaging/sign_image.ps1 `
-#         -Image out/install/0.1.0
-#     cpack --config out/build/.../CPackConfig.cmake
-#     python tests/packaging/check_signatures.py --image ... --installer ...
+# **Signing the installed image before `cpack` does not sign the payload.**
+# That was this header's original instruction, and it was wrong in a way only
+# the packaged files could show: CPack re-runs the install rules from the
+# build tree into its own staging directory, so the image signed here never
+# reached the archive or the installer, and the result was an installer whose
+# own signature was valid over an unsigned `buchar.exe` - DG-SIGN-1-C's
+# rejected option C2. The release sequence is now one driver:
 #
-# Getting that order wrong produces an installer whose own signature is valid
-# and whose payload is unsigned - which is exactly what DG-SIGN-1-C's option
-# C2 was rejected for, arrived at by accident.
+#     python src/scripts/windows/packaging/release.py --build stable \
+#         --trust development --subject "BUCHAR Development"
+#
+# Run by hand, this script still signs an image directory for inspection; it
+# is simply not how a package gets its signatures.
 #
 # A BUILD MUST NEVER REQUIRE A KEY. This is a release step layered over a
 # finished image, never a compile-time dependency; with no thumbprint given it
@@ -142,7 +147,6 @@ if ($failed -gt 0) {
 Write-Host "OK: $($targets.Count) files signed and RFC 3161 timestamped"
 Write-Host ''
 Write-Host 'The installer is not signed by this step - Inno Setup signs it and'
-Write-Host 'its uninstaller when cpack runs. Verify the whole set afterwards:'
-Write-Host '  python tests/packaging/check_signatures.py --image <image> \'
-Write-Host '      --installer <setup.exe> --trust development'
+Write-Host 'its uninstaller when cpack runs. release.py verifies what shipped:'
+Write-Host 'the extracted archive, the installer, and the payload it compiled.'
 exit 0
