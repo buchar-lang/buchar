@@ -1,0 +1,7 @@
+# Three digits instead of six. The classical cost falls a thousand times, to
+# two thousand terms, because its error is 1/n; Machin's falls only from six
+# terms to four, because each term of its main series buys a fixed number of
+# digits - about 1.4, the decimal logarithm of 25. That asymmetry is the whole
+# argument.
+# required accuracy
+1.0e-3

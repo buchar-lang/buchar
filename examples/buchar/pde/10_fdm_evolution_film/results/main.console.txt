@@ -1,0 +1,15 @@
+a filmed heat equation
+  grid points   61
+  time step     0.004
+  steps         50
+  theta         0.5
+
+  reached t = 0.2 in 50 steps
+  worst error   0.000172743
+
+  frames        51
+  points        6222
+  dropped       0
+  film written  true
+
+Open results/main.heat.html and press play, or drag the slider to a step.

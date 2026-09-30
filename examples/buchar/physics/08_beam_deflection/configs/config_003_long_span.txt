@@ -1,0 +1,13 @@
+# The steel bar at twice the span, 3 m. The tip deflection goes as L^3, so
+# it grows eight-fold, from 6.25 mm to 50 mm - the cube that makes
+# F L^3 / (E I) a length, and that the compiler refuses to see dropped.
+# load F, newton
+800.0
+# span L, meter
+3.0
+# breadth b, millimeter
+40.0
+# depth h, millimeter
+60.0
+# modulus E, gigapascal
+200.0

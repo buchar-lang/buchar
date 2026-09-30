@@ -1,0 +1,10 @@
+# The compiled-in defaults: 10 kilohm and 100 microfarad on a 5 V supply,
+# so tau = RC = 1 second exactly and the t/tau and seconds columns agree.
+# This run's console is the `# Output:` block at the end of main.bu, apart
+# from the settings line and the Files section.
+# R, kilohm
+10.0
+# C, microfarad
+100.0
+# V0, volt
+5.0

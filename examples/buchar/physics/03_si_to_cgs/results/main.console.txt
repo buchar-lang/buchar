@@ -1,0 +1,35 @@
+Example 03 - one storage, read in SI and in CGS: `show` and `rebase`
+========================================================================
+
+The same storage, block by block
+  block                 quantity   .basemag   as printed
+  --------------------------------------------------------------
+  using SI:             payload       5.000   5 [kilogram]
+                        reach         3.000   3 [meter]
+  show CGS:             payload    5000.000   5000 [gram]
+                        reach       300.000   300 [centimeter]
+  after the show block  payload       5.000   5 [kilogram]
+                        reach         3.000   3 [meter]
+  rebase CGS:           payload    5000.000   5000 [gram]
+                        reach       300.000   300 [centimeter]
+  scaled by 1.5 in CGS  payload    7500.000   7500 [gram]
+                        reach       450.000   450 [centimeter]
+  back in SI, changed   payload       7.500   7.5 [kilogram]
+                        reach         4.500   4.5 [meter]
+  `show` moved nothing; the scaling inside `rebase` came back out
+
+What the three rules imply  (one SI unit, read inside show CGS:)
+  .dim             SI unit    .basemag   as printed
+  ------------------------------------------------------------------------
+  length           meter     1.000e+02   100 [centimeter]
+  mass             kilogram  1.000e+03   1000 [gram]
+  time             second    1.000e+00   1 [second]
+  meter second^-1  m/s       1.000e+02   100 [centimeter*second^-1]
+  force            newton    1.000e+05   100000 [centimeter*gram*second^-2]
+  energy           joule     1.000e+07   1e+07 [centimeter^2*gram*second^-2]
+  power            watt      1.000e+07   1e+07 [centimeter^2*gram*second^-3]
+  pressure         pascal    1.000e+01   10 [centimeter^-1*gram*second^-2]
+  1 N = 1e5 dyne, 1 J = 1e7 erg, 1 Pa = 10 barye - no rule names them
+
+Files
+  results/main.factors.svg                              SI-to-CGS factors

@@ -1,0 +1,35 @@
+Example 02 - Taylor polynomials of exp(x), written by the compiler
+========================================================================
+
+The problem
+  approximate exp(x) on [-1, 1] by its Taylor polynomial about x = 0
+
+What the compiler derived  (@series[x = 0., order = n](exp(x)))
+  T2(x) = 1 + x + x^2 / 2
+  T4(x) = 1 + x + x^2 / 2 + x^3 / 6 + x^4 / 24
+  T6(x) = 1 + x + x^2 / 2 + x^3 / 6 + x^4 / 24 + x^5 / 120 + x^6 / 720
+  T8(x) = 1 + x + x^2 / 2 + x^3 / 6 + x^4 / 24 + x^5 / 120 + x^6 / 720
+            + x^7 / 5040 + x^8 / 40320
+
+Largest deviation from exp over 201 points in [-1, 1]
+   order   max |T_n - exp|    at x    1/(n+1)!     ratio
+  ------------------------------------------------------
+       2         2.183e-01    1.00   1.667e-01    1.3097
+       4         9.948e-03    1.00   8.333e-03    1.1938
+       6         2.263e-04    1.00   1.984e-04    1.1404
+       8         3.059e-06    1.00   2.756e-06    1.1099
+  ratio = error / first dropped term; the whole tail over its first term
+  is 1 + 1/(n+2) + 1/((n+2)(n+3)) + ..., so it falls towards 1
+
+The ends of the interval, order 8
+       x                 T8(x)                exp(x)         gap
+  --------------------------------------------------------------
+   -1.00    0.3678819444444445    0.3678794411714424    2.50e-06
+    0.00    1.0000000000000000    1.0000000000000000    0.00e+00
+    1.00    2.7182787698412700    2.7182818284590452   -3.06e-06
+  at -1 the dropped terms alternate and partly cancel; at +1 they add
+  at 0 every term past the constant vanishes, so the gap is exactly 0
+
+Files
+  results/main.polynomials.svg                          T2 .. T8 against exp
+  results/main.error.svg                                the error of each order

@@ -1,0 +1,8 @@
+# Twice the launch speed, on Earth. Range and apex height go as v^2, so both
+# grow four-fold, to 163.2 m at 45 degrees; the time of flight goes as v and
+# only doubles. The factor of four is the square in v^2 / g - the one the
+# compiler refuses to let a transcription drop.
+# launch speed, meter / second
+40.0
+# gravity, meter / second^2
+9.80665

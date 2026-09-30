@@ -1,0 +1,58 @@
+Example 01 - Newton's method, one solver for two equations
+========================================================================
+
+The method
+  x_k+1 = x_k - f(x_k) / f'(x_k)      f and f' are passed in as values
+  stop when |x_k+1 - x_k| < 1e-14, or after 50 steps
+  order p_k = log(e_k / e_k-1) / log(e_k-1 / e_k-2),  e_k = |x_k - root|
+
+Run settings
+  read from      configs/config_003_wrong_slope.txt
+  start, cubic   2.0000
+  start, cosine  1.0000
+  derivative     scaled by 1.50 - wrong on purpose
+
+x^3 - 2x - 5 = 0   (Newton, De analysi, 1669: he reached 2.09455148)
+     k                  x_k   |f(x_k)|       step      error  order
+  -----------------------------------------------------------------
+     0    2.000000000000000   1.00e+00              9.46e-02
+     1    2.066666666666667   3.06e-01   6.67e-02   2.79e-02
+     2    2.085555098871992   9.99e-02   1.89e-02   9.00e-03   0.93
+     3    2.091583286054227   3.31e-02   6.03e-03   2.97e-03   0.98
+     4    2.093565397624319   1.10e-02   1.98e-03   9.86e-04   0.99
+     5    2.094223152139905   3.66e-03   6.58e-04   3.28e-04   1.00
+     6    2.094442078878412   1.22e-03   2.19e-04   1.09e-04   1.00
+   ...   18 rows left out
+    25    2.094551481542232   1.05e-12   1.88e-13   9.41e-14   1.00
+    26    2.094551481542296   3.47e-13   6.31e-14   3.11e-14   1.01
+    27    2.094551481542316   1.15e-13   2.09e-14   1.02e-14   1.00
+    28    2.094551481542324   3.55e-14   7.11e-15   3.11e-15
+  last measured order 1.00: linear, e_k+1 ~ C e_k
+  newton() returned 2.094551481542324 after 28 steps
+  f(root) = -3.55e-14   the residual left at the returned root
+
+cos(x) = x   (the Dottie number, 0.7390851332151607)
+     k                  x_k   |f(x_k)|       step      error  order
+  -----------------------------------------------------------------
+     0    1.000000000000000   4.60e-01              2.61e-01
+     1    0.833575911893496   1.61e-01   1.66e-01   9.45e-02
+     2    0.771770653993729   5.51e-02   6.18e-02   3.27e-02   1.05
+     3    0.750132245773830   1.85e-02   2.16e-02   1.10e-02   1.02
+     4    0.742785261281571   6.20e-03   7.35e-03   3.70e-03   1.01
+     5    0.740320516781350   2.07e-03   2.46e-03   1.24e-03   1.00
+     6    0.739497152104257   6.90e-04   8.23e-04   4.12e-04   1.00
+   ...   19 rows left out
+    26    0.739085133215279   1.98e-13   2.36e-13   1.18e-13   1.00
+    27    0.739085133215200   6.61e-14   7.87e-14   3.94e-14   1.00
+    28    0.739085133215174   2.20e-14   2.63e-14   1.31e-14   1.00
+    29    0.739085133215165   7.33e-15   8.77e-15   4.33e-15
+  last measured order 1.00: linear, e_k+1 ~ C e_k
+  newton() returned 0.739085133215165 after 29 steps
+  cos(root) - root = -7.33e-15
+
+Files
+  results/config_003_wrong_slope.solution.txt           the iteration history
+  results/config_003_wrong_slope.convergence.svg        the error decrease
+  results/config_003_wrong_slope.rate.svg               the speed of convergence
+  results/config_003_wrong_slope.tangents_cubic.svg     the steps, cubic
+  results/config_003_wrong_slope.tangents_cosine.svg    the steps, cosine

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360">
+<rect x="0" y="0" width="720" height="360" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="264" fill="#ffffff"/>
+<line x1="147.83" y1="40" x2="147.83" y2="304" stroke="#dddddd" stroke-width="1"/>
+<line x1="399.74" y1="40" x2="399.74" y2="304" stroke="#dddddd" stroke-width="1"/>
+<line x1="651.64" y1="40" x2="651.64" y2="304" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="285.14" x2="696" y2="285.14" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="247.43" x2="696" y2="247.43" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="209.71" x2="696" y2="209.71" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="172" x2="696" y2="172" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="134.29" x2="696" y2="134.29" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="96.57" x2="696" y2="96.57" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="58.86" x2="696" y2="58.86" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="264" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="147.83" y1="304" x2="147.83" y2="309" stroke="#333333" stroke-width="1"/>
+<text x="147.83" y="322" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e2</text>
+<line x1="399.74" y1="304" x2="399.74" y2="309" stroke="#333333" stroke-width="1"/>
+<text x="399.74" y="322" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e3</text>
+<line x1="651.64" y1="304" x2="651.64" y2="309" stroke="#333333" stroke-width="1"/>
+<text x="651.64" y="322" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e4</text>
+<line x1="67" y1="285.14" x2="72" y2="285.14" stroke="#333333" stroke-width="1"/>
+<text x="63" y="289.34" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e0</text>
+<line x1="67" y1="247.43" x2="72" y2="247.43" stroke="#333333" stroke-width="1"/>
+<text x="63" y="251.63" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e2</text>
+<line x1="67" y1="209.71" x2="72" y2="209.71" stroke="#333333" stroke-width="1"/>
+<text x="63" y="213.91" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e4</text>
+<line x1="67" y1="172" x2="72" y2="172" stroke="#333333" stroke-width="1"/>
+<text x="63" y="176.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e6</text>
+<line x1="67" y1="134.29" x2="72" y2="134.29" stroke="#333333" stroke-width="1"/>
+<text x="63" y="138.49" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e8</text>
+<line x1="67" y1="96.57" x2="72" y2="96.57" stroke="#333333" stroke-width="1"/>
+<text x="63" y="100.77" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e10</text>
+<line x1="67" y1="58.86" x2="72" y2="58.86" stroke="#333333" stroke-width="1"/>
+<text x="63" y="63.06" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e12</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">Stefan-Boltzmann:  the integral of each spectrum is sigma T^4</text>
+<text x="384" y="348" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">temperature T  (kelvin)</text>
+<text x="16" y="172" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 172)">j  (W / m^2)</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="264"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#c0392b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4" points="72,293.64 75.14,292.7 78.27,291.76 81.41,290.82 84.54,289.88 87.68,288.94 90.81,288 93.95,287.07 97.09,286.13 100.22,285.19 103.36,284.25 106.49,283.31 109.63,282.37 112.76,281.43 115.9,280.49 119.04,279.55 122.17,278.62 125.31,277.68 128.44,276.74 131.58,275.8 134.71,274.86 137.85,273.92 140.98,272.98 144.12,272.04 147.26,271.1 150.39,270.17 153.53,269.23 156.66,268.29 159.8,267.35 162.93,266.41 166.07,265.47 169.21,264.53 172.34,263.59 175.48,262.65 178.61,261.71 181.75,260.78 184.88,259.84 188.02,258.9 191.16,257.96 194.29,257.02 197.43,256.08 200.56,255.14 203.7,254.2 206.83,253.26 209.97,252.33 213.11,251.39 216.24,250.45 219.38,249.51 222.51,248.57 225.65,247.63 228.78,246.69 231.92,245.75 235.06,244.81 238.19,243.88 241.33,242.94 244.46,242 247.6,241.06 250.73,240.12 253.87,239.18 257.01,238.24 260.14,237.3 263.28,236.36 266.41,235.42 269.55,234.49 272.68,233.55 275.82,232.61 278.95,231.67 282.09,230.73 285.23,229.79 288.36,228.85 291.5,227.91 294.63,226.97 297.77,226.04 300.9,225.1 304.04,224.16 307.18,223.22 310.31,222.28 313.45,221.34 316.58,220.4 319.72,219.46 322.85,218.52 325.99,217.59 329.13,216.65 332.26,215.71 335.4,214.77 338.53,213.83 341.67,212.89 344.8,211.95 347.94,211.01 351.08,210.07 354.21,209.14 357.35,208.2 360.48,207.26 363.62,206.32 366.75,205.38 369.89,204.44 373.03,203.5 376.16,202.56 379.3,201.62 382.43,200.68 385.57,199.75 388.7,198.81 391.84,197.87 394.97,196.93 398.11,195.99 401.25,195.05 404.38,194.11 407.52,193.17 410.65,192.23 413.79,191.3 416.92,190.36 420.06,189.42 423.2,188.48 426.33,187.54 429.47,186.6 432.6,185.66 435.74,184.72 438.87,183.78 442.01,182.85 445.15,181.91 448.28,180.97 451.42,180.03 454.55,179.09 457.69,178.15 460.82,177.21 463.96,176.27 467.1,175.33 470.23,174.39 473.37,173.46 476.5,172.52 479.64,171.58 482.77,170.64 485.91,169.7 489.05,168.76 492.18,167.82 495.32,166.88 498.45,165.94 501.59,165.01 504.72,164.07 507.86,163.13 510.99,162.19 514.13,161.25 517.27,160.31 520.4,159.37 523.54,158.43 526.67,157.49 529.81,156.56 532.94,155.62 536.08,154.68 539.22,153.74 542.35,152.8 545.49,151.86 548.62,150.92 551.76,149.98 554.89,149.04 558.03,148.11 561.17,147.17 564.3,146.23 567.44,145.29 570.57,144.35 573.71,143.41 576.84,142.47 579.98,141.53 583.12,140.59 586.25,139.65 589.39,138.72 592.52,137.78 595.66,136.84 598.79,135.9 601.93,134.96 605.07,134.02 608.2,133.08 611.34,132.14 614.47,131.2 617.61,130.27 620.74,129.33 623.88,128.39 627.02,127.45 630.15,126.51 633.29,125.57 636.42,124.63 639.56,123.69 642.69,122.75 645.83,121.82 648.96,120.88 652.1,119.94 655.24,119 658.37,118.06 661.51,117.12 664.64,116.18 667.78,115.24 670.91,114.3 674.05,113.36 677.19,112.43 680.32,111.49 683.46,110.55 686.59,109.61 689.73,108.67 692.86,107.73 696,106.79 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" points="119.24,279.49 265.49,235.7 512.38,161.77 591.52,138.08 650.98,120.27 "/>
+<circle cx="119.24" cy="279.49" r="4.5" fill="#3b6ea5"/>
+<circle cx="265.49" cy="235.7" r="4.5" fill="#3b6ea5"/>
+<circle cx="512.38" cy="161.77" r="4.5" fill="#3b6ea5"/>
+<circle cx="591.52" cy="138.08" r="4.5" fill="#3b6ea5"/>
+<circle cx="650.98" cy="120.27" r="4.5" fill="#3b6ea5"/>
+</g>
+<rect x="473.93" y="50" width="212.07" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="481.93" y1="64" x2="499.93" y2="64" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="7,4"/>
+<text x="503.93" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">sigma T^4, slope 4</text>
+<line x1="481.93" y1="82" x2="499.93" y2="82" stroke="#3b6ea5" stroke-width="0"/>
+<circle cx="490.93" cy="82" r="4.5" fill="#3b6ea5"/>
+<text x="503.93" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">integral of the sampled spectrum</text>
+</svg>

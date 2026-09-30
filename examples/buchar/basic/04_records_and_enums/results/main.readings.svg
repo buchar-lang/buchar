@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="161.14" y1="40" x2="161.14" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="309.71" y1="40" x2="309.71" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="458.29" y1="40" x2="458.29" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="606.86" y1="40" x2="606.86" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="341" x2="696" y2="341" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="283.67" x2="696" y2="283.67" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="226.33" x2="696" y2="226.33" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="169" x2="696" y2="169" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="111.67" x2="696" y2="111.67" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="54.33" x2="696" y2="54.33" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="161.14" y1="384" x2="161.14" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="161.14" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0</text>
+<line x1="309.71" y1="384" x2="309.71" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="309.71" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1</text>
+<line x1="458.29" y1="384" x2="458.29" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="458.29" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2</text>
+<line x1="606.86" y1="384" x2="606.86" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="606.86" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">3</text>
+<line x1="67" y1="341" x2="72" y2="341" stroke="#333333" stroke-width="1"/>
+<text x="63" y="345.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-40</text>
+<line x1="67" y1="283.67" x2="72" y2="283.67" stroke="#333333" stroke-width="1"/>
+<text x="63" y="287.87" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-20</text>
+<line x1="67" y1="226.33" x2="72" y2="226.33" stroke="#333333" stroke-width="1"/>
+<text x="63" y="230.53" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="169" x2="72" y2="169" stroke="#333333" stroke-width="1"/>
+<text x="63" y="173.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">20</text>
+<line x1="67" y1="111.67" x2="72" y2="111.67" stroke="#333333" stroke-width="1"/>
+<text x="63" y="115.87" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">40</text>
+<line x1="67" y1="54.33" x2="72" y2="54.33" stroke="#333333" stroke-width="1"/>
+<text x="63" y="58.53" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">60</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">readings by record, tinted by quality</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">index in readings</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">celsius</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<line x1="72" y1="226.33" x2="696" y2="226.33" stroke="#333333" stroke-width="1"/>
+<rect x="116.57" y="164.7" width="89.14" height="61.63" fill="#cfe6d8" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="161.14" y="153.23" fill="#2e8b57" font-size="12" font-family="sans-serif" text-anchor="middle">inlet, good</text>
+<rect x="265.14" y="88.02" width="89.14" height="138.32" fill="#f5dcc2" stroke="#cc6600" stroke-width="1.5"/>
+<text x="309.71" y="76.55" fill="#cc6600" font-size="12" font-family="sans-serif" text-anchor="middle">outlet, suspect</text>
+<rect x="413.71" y="226.33" width="89.14" height="114.67" fill="#f2cdc9" stroke="#c0392b" stroke-width="1.5"/>
+<text x="458.29" y="361.07" fill="#c0392b" font-size="12" font-family="sans-serif" text-anchor="middle">vent, bad</text>
+<rect x="562.29" y="171.87" width="89.14" height="54.47" fill="#cfe6d8" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="606.86" y="160.4" fill="#2e8b57" font-size="12" font-family="sans-serif" text-anchor="middle">spare, good</text>
+<line x1="72" y1="141.53" x2="696" y2="141.53" stroke="#3b6ea5" stroke-width="1.5" stroke-dasharray="7,4"/>
+<text x="532.57" y="130.06" fill="#3b6ea5" font-size="12" font-family="sans-serif" text-anchor="middle">average of the 3 not bad: 29.58</text>
+</g>
+</svg>

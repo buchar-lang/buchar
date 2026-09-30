@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="119.85" y1="40" x2="119.85" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="175.73" y1="40" x2="175.73" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="231.61" y1="40" x2="231.61" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="287.5" y1="40" x2="287.5" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="343.38" y1="40" x2="343.38" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="399.26" y1="40" x2="399.26" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="455.14" y1="40" x2="455.14" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="511.02" y1="40" x2="511.02" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="566.9" y1="40" x2="566.9" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="622.78" y1="40" x2="622.78" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="678.66" y1="40" x2="678.66" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="352.88" x2="696" y2="352.88" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="309.73" x2="696" y2="309.73" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="266.58" x2="696" y2="266.58" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="223.43" x2="696" y2="223.43" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="180.28" x2="696" y2="180.28" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="137.13" x2="696" y2="137.13" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="93.99" x2="696" y2="93.99" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="50.84" x2="696" y2="50.84" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="119.85" y1="384" x2="119.85" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="119.85" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2</text>
+<line x1="175.73" y1="384" x2="175.73" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="175.73" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.01</text>
+<line x1="231.61" y1="384" x2="231.61" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="231.61" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.02</text>
+<line x1="287.5" y1="384" x2="287.5" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="287.5" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.03</text>
+<line x1="343.38" y1="384" x2="343.38" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="343.38" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.04</text>
+<line x1="399.26" y1="384" x2="399.26" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="399.26" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.05</text>
+<line x1="455.14" y1="384" x2="455.14" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="455.14" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.06</text>
+<line x1="511.02" y1="384" x2="511.02" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="511.02" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.07</text>
+<line x1="566.9" y1="384" x2="566.9" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="566.9" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.08</text>
+<line x1="622.78" y1="384" x2="622.78" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="622.78" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.09</text>
+<line x1="678.66" y1="384" x2="678.66" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="678.66" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2.1</text>
+<line x1="67" y1="352.88" x2="72" y2="352.88" stroke="#333333" stroke-width="1"/>
+<text x="63" y="357.08" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-1</text>
+<line x1="67" y1="309.73" x2="72" y2="309.73" stroke="#333333" stroke-width="1"/>
+<text x="63" y="313.93" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-0.8</text>
+<line x1="67" y1="266.58" x2="72" y2="266.58" stroke="#333333" stroke-width="1"/>
+<text x="63" y="270.78" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-0.6</text>
+<line x1="67" y1="223.43" x2="72" y2="223.43" stroke="#333333" stroke-width="1"/>
+<text x="63" y="227.63" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-0.4</text>
+<line x1="67" y1="180.28" x2="72" y2="180.28" stroke="#333333" stroke-width="1"/>
+<text x="63" y="184.48" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-0.2</text>
+<line x1="67" y1="137.13" x2="72" y2="137.13" stroke="#333333" stroke-width="1"/>
+<text x="63" y="141.33" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="93.99" x2="72" y2="93.99" stroke="#333333" stroke-width="1"/>
+<text x="63" y="98.19" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.2</text>
+<line x1="67" y1="50.84" x2="72" y2="50.84" stroke="#333333" stroke-width="1"/>
+<text x="63" y="55.04" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.4</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">Newton&apos;s tangents on x^3 - 2x - 5 = 0</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">x</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">f(x)</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#2e8b57" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="72,371.26 75.12,370.07 78.24,368.87 81.36,367.68 84.48,366.48 87.6,365.29 90.72,364.09 93.84,362.89 96.96,361.7 100.08,360.5 103.2,359.3 106.32,358.1 109.44,356.89 112.56,355.69 115.68,354.49 118.8,353.29 121.92,352.08 125.04,350.88 128.16,349.67 131.28,348.46 134.4,347.25 137.52,346.05 140.64,344.84 143.76,343.63 146.88,342.41 150,341.2 153.12,339.99 156.24,338.78 159.36,337.56 162.48,336.35 165.6,335.13 168.72,333.91 171.84,332.7 174.96,331.48 178.08,330.26 181.2,329.04 184.32,327.82 187.44,326.6 190.56,325.37 193.68,324.15 196.8,322.93 199.92,321.7 203.04,320.47 206.16,319.25 209.28,318.02 212.4,316.79 215.52,315.56 218.64,314.33 221.76,313.1 224.88,311.87 228,310.64 231.12,309.41 234.24,308.17 237.36,306.94 240.48,305.7 243.6,304.47 246.72,303.23 249.84,301.99 252.96,300.75 256.08,299.51 259.2,298.27 262.32,297.03 265.44,295.79 268.56,294.55 271.68,293.3 274.8,292.06 277.92,290.81 281.04,289.57 284.16,288.32 287.28,287.07 290.4,285.82 293.52,284.57 296.64,283.32 299.76,282.07 302.88,280.82 306,279.57 309.12,278.31 312.24,277.06 315.36,275.8 318.48,274.55 321.6,273.29 324.72,272.03 327.84,270.78 330.96,269.52 334.08,268.26 337.2,267 340.32,265.73 343.44,264.47 346.56,263.21 349.68,261.94 352.8,260.68 355.92,259.41 359.04,258.15 362.16,256.88 365.28,255.61 368.4,254.34 371.52,253.07 374.64,251.8 377.76,250.53 380.88,249.26 384,247.98 387.12,246.71 390.24,245.43 393.36,244.16 396.48,242.88 399.6,241.6 402.72,240.33 405.84,239.05 408.96,237.77 412.08,236.49 415.2,235.2 418.32,233.92 421.44,232.64 424.56,231.35 427.68,230.07 430.8,228.78 433.92,227.5 437.04,226.21 440.16,224.92 443.28,223.63 446.4,222.34 449.52,221.05 452.64,219.76 455.76,218.47 458.88,217.18 462,215.88 465.12,214.59 468.24,213.29 471.36,211.99 474.48,210.7 477.6,209.4 480.72,208.1 483.84,206.8 486.96,205.5 490.08,204.2 493.2,202.9 496.32,201.59 499.44,200.29 502.56,198.98 505.68,197.68 508.8,196.37 511.92,195.06 515.04,193.76 518.16,192.45 521.28,191.14 524.4,189.83 527.52,188.51 530.64,187.2 533.76,185.89 536.88,184.58 540,183.26 543.12,181.94 546.24,180.63 549.36,179.31 552.48,177.99 555.6,176.67 558.72,175.35 561.84,174.03 564.96,172.71 568.08,171.39 571.2,170.07 574.32,168.74 577.44,167.42 580.56,166.09 583.68,164.76 586.8,163.44 589.92,162.11 593.04,160.78 596.16,159.45 599.28,158.12 602.4,156.79 605.52,155.45 608.64,154.12 611.76,152.79 614.88,151.45 618,150.12 621.12,148.78 624.24,147.44 627.36,146.1 630.48,144.76 633.6,143.42 636.72,142.08 639.84,140.74 642.96,139.4 646.08,138.05 649.2,136.71 652.32,135.37 655.44,134.02 658.56,132.67 661.68,131.32 664.8,129.98 667.92,128.63 671.04,127.28 674.16,125.93 677.28,124.57 680.4,123.22 683.52,121.87 686.64,120.51 689.76,119.16 692.88,117.8 696,116.44 "/>
+<polyline fill="none" stroke="#999999" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" points="72,137.13 696,137.13 "/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="119.85,137.13 119.85,352.88 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="119.85,352.88 492.39,137.13 "/>
+<circle cx="119.85" cy="352.88" r="3.5" fill="#3b6ea5"/>
+<circle cx="492.39" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="492.39,137.13 492.39,203.23 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="492.39,203.23 597.94,137.13 "/>
+<circle cx="492.39" cy="203.23" r="3.5" fill="#3b6ea5"/>
+<circle cx="597.94" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="597.94,137.13 597.94,158.69 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="597.94,158.69 631.63,137.13 "/>
+<circle cx="597.94" cy="158.69" r="3.5" fill="#3b6ea5"/>
+<circle cx="631.63" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="631.63,137.13 631.63,144.27 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="631.63,144.27 642.71,137.13 "/>
+<circle cx="631.63" cy="144.27" r="3.5" fill="#3b6ea5"/>
+<circle cx="642.71" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="642.71,137.13 642.71,139.51 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="642.71,139.51 646.38,137.13 "/>
+<circle cx="642.71" cy="139.51" r="3.5" fill="#3b6ea5"/>
+<circle cx="646.38" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="646.38,137.13 646.38,137.93 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="646.38,137.93 647.6,137.13 "/>
+<circle cx="646.38" cy="137.93" r="3.5" fill="#3b6ea5"/>
+<circle cx="647.6" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="647.6,137.13 647.6,137.4 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="647.6,137.4 648.01,137.13 "/>
+<circle cx="647.6" cy="137.4" r="3.5" fill="#3b6ea5"/>
+<circle cx="648.01" cy="137.13" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#bbbbbb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1,3" points="648.01,137.13 648.01,137.22 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" points="648.01,137.22 648.15,137.13 "/>
+<circle cx="648.01" cy="137.22" r="3.5" fill="#3b6ea5"/>
+<circle cx="648.15" cy="137.13" r="3.5" fill="#3b6ea5"/>
+</g>
+<rect x="442.56" y="50" width="243.44" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="450.56" y1="64" x2="468.56" y2="64" stroke="#2e8b57" stroke-width="1.6"/>
+<text x="472.56" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">f(x) = x^3 - 2x - 5</text>
+<line x1="450.56" y1="82" x2="468.56" y2="82" stroke="#3b6ea5" stroke-width="1.4"/>
+<circle cx="459.56" cy="82" r="3.5" fill="#3b6ea5"/>
+<text x="472.56" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">Newton steps along the supplied slope</text>
+</svg>

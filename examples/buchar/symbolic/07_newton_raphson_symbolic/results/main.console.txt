@@ -1,0 +1,49 @@
+Example 07 - Newton's method with the derivative taken by the compiler
+========================================================================
+
+The problem
+  solve f(x) = 0 by  x_next = x - f(x) / f'(x),  with f' left to @d
+
+What the compiler derived  (f is written, f' = @d[x](f))
+  f  = x^3 - 2 * x - 5
+  f' = 3 * x^2 - 2
+  f  = x^2 - x - 1
+  f' = 2 * x - 1
+  f  = (x^2 + 1) * (x - 3) * (x + 2)
+  f' = (2 * (x - 3) * x + x^2 + 1) * (x + 2) + (x^2 + 1) * (x - 3)
+       expanded: -10 * x - 3 * x^2 + 4 * x^3 - 1
+  f  = cos(x) - x
+  f' = -sin(x) - 1     derived, but f and f' cannot run: see below
+
+Newton with the derived f', step tolerance 1e-14
+  equation             start                 root  steps    f(root)     error
+  ---------------------------------------------------------------------------
+  x^3 - 2x - 5           2.0    2.094551481542327      5  -8.88e-16  0.00e+00
+  x^2 - x - 1            1.0    1.618033988749895      7   0.00e+00  0.00e+00
+  (x^2+1)(x-3)(x+2)      4.0    3.000000000000000      7   0.00e+00  0.00e+00
+  errors against 2.0945514815423265, 1.618033988749895 and 3
+
+The same cubic from x = 2, two derivatives:  error e_k = |x_k - r|
+     k   derived by @d   e_k / e_k-1^2   one digit mistyped   e_k / e_k-1
+  -----------------------------------------------------------------------
+     1        5.45e-03          0.6095             1.66e-02        0.1751
+     2        1.66e-05          0.5605             1.43e-03        0.0863
+     3        1.56e-10          0.5630             1.42e-04        0.0995
+     4        0.00e+00                             1.40e-05        0.0983
+     5        0.00e+00                             1.38e-06        0.0984
+     6        0.00e+00                             1.35e-07        0.0984
+     7        0.00e+00                             1.33e-08        0.0984
+     8        0.00e+00                             1.31e-09        0.0984
+     9        0.00e+00                             1.29e-10        0.0984
+  predicted:  f''(r) / 2 f'(r) = 0.5630,   |1 - f'(r) / g'(r)| = 0.0984
+  to the same tolerance: @d took 5 steps, the typo took 15
+  both reach the root: true - a wrong derivative costs steps, not the answer
+
+Why cos(x) = x is not solved here
+  a symbolic formal cannot be passed to `cos` at run time. `math/01`
+  solves it with a hand-written derivative; `01_differentiate` folds
+  such a derivative to constants with @init
+
+Files
+  results/main.convergence.svg                          the error decrease
+  results/main.rate.svg                                 the speed of convergence

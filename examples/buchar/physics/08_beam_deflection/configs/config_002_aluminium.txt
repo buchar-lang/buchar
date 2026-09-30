@@ -1,0 +1,14 @@
+# The same bar in aluminium. Its modulus, 69 GPa, is about a third of
+# steel's, so every deflection grows by 200 / 69 = 2.90 while the shape
+# along the beam - the w / delta column - is untouched: it depends on
+# x / L alone.
+# load F, newton
+800.0
+# span L, meter
+1.5
+# breadth b, millimeter
+40.0
+# depth h, millimeter
+60.0
+# modulus E, gigapascal
+69.0

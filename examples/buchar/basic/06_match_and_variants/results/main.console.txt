@@ -1,0 +1,34 @@
+Example 06 - one channel, four kinds of reading, classified by match
+========================================================================
+
+A fresh variant
+  a fresh variant is 0 of type int
+
+Matching on the type
+  7                 counter at 7
+  21.5              level at 21.5
+                    is it a float? true,  halved: 10.75
+  "drifting"        status 'drifting'
+  complex(3.0, 4.0) phasor of magnitude 5
+
+Matching on the value
+  code  severity
+  --------------
+  0     nominal
+  1     nominal
+  2     watch
+  3     watch
+  4     alarm
+
+A day of hourly codes, classified by severity
+  arm        hours    share
+  -------------------------
+  nominal       15    62.5%
+  watch          8    33.3%
+  alarm          1     4.2%
+  total         24
+  the one alarm is hour 12, code 5 - no listed arm took it, so `else` did
+
+Files
+  results/main.codes.svg                                the codes by hour
+  results/main.arms.svg                                 the hours per arm

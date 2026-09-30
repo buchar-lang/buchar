@@ -1,0 +1,35 @@
+Example 04 - how far a projectile flies, over a range of launch angles
+========================================================================
+
+The model  (level ground, no air)
+  range    R = v^2 sin(2 theta) / g
+  apex     H = v^2 sin(theta)^2 / (2 g)
+  flight   T = 2 v sin(theta) / g
+
+Run settings
+  read from        configs/config_003_double_speed.txt
+  launch speed v   40.000 [meter second^-1]
+  gravity g        9.80665 [meter second^-2]   (standard gravity 9.80665)
+
+What the compiler derived  (.baseunit, nothing annotated)
+  muzzle^2 / gravity        meter     a length: the range at 45 degrees
+  muzzle / gravity          second    a time: why the square is needed
+
+Range, apex and time of flight
+  angle (deg)    range (m)    apex (m)   flight (s)
+  -------------------------------------------------
+           15      81.5773      5.4646       2.1114
+           25     124.9837     14.5702       3.4476
+           35     153.3152     26.8381       4.6791
+           45     163.1546     40.7886       5.7684
+           55     153.3152     54.7392       6.6824
+           65     124.9837     67.0071       7.3934
+           75      81.5773     76.1127       7.8798
+           85      28.3315     80.9576       8.1267
+  longest at 45 degrees; v^2/g = 163.1546 m, difference 0.00e+00
+  35 and 55 degrees land together: sin(2 theta) is symmetric about 45
+
+Files
+  results/config_003_double_speed.solution.txt          angle, range, apex, time
+  results/config_003_double_speed.trajectories.svg      five flight paths
+  results/config_003_double_speed.range.svg             range against angle

@@ -1,0 +1,5 @@
+# The compiled-in accuracy, so this run prints what the example's trailing
+# `# Output:` comment shows: six correct digits cost the classical series two
+# million terms and Machin's formula six.
+# required accuracy
+1.0e-6

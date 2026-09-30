@@ -1,0 +1,13 @@
+# Both equations started far from their roots. The cubic from 10 first
+# creeps in - far away x^3 dominates, and Newton on x^3 only divides x by
+# 3/2 per step, so the order column starts near 1 - and turns quadratic
+# only in the last few steps. cos(x) = x from 3 is thrown back and forth
+# across the root twice before it closes in, and no order is printed until
+# it does. Quadratic convergence is a promise about the neighbourhood of the
+# root, not about the whole iteration.
+# start for x^3 - 2x - 5 = 0
+10.0
+# start for cos(x) = x
+3.0
+# scale on the derivative, 1 is the exact derivative
+1.0

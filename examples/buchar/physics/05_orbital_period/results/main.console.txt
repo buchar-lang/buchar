@@ -1,0 +1,33 @@
+Example 05 - Kepler's third law: the periods of the eight planets
+========================================================================
+
+The law
+  T = 2 pi sqrt(a^3 / GM),   GM = 1.32712440018e+20 m^3/s^2 (the Sun)
+
+What the compiler derived  (.baseunit, nothing annotated)
+  a^3 / GM                    second^2            a time squared
+  2 * pi * sqrt(a^3 / GM)     second              so the period is a time
+  T^2 / a^3                   meter^-3 second^2   Kepler's constant
+
+The planets  (period from a alone, against the published one)
+  planet        a (AU)    T (day)  T (year)  published  Sun alone  two-body
+  -------------------------------------------------------------------------
+  Mercury      0.38710     87.969    0.2408     87.969    +0.001%   +0.001%
+  Venus        0.72334    224.703    0.6152    224.701    +0.001%   +0.001%
+  Earth        1.00000    365.258    1.0000    365.256    +0.001%   +0.000%
+  Mars         1.52371    686.993    1.8809    686.980    +0.002%   +0.002%
+  Jupiter      5.20289   4334.760   11.8679   4332.589    +0.050%   +0.002%
+  Saturn       9.53668  10757.069   29.4513  10759.220    -0.020%   -0.034%
+  Uranus      19.18916  30703.121   84.0606  30685.400    +0.058%   +0.056%
+  Neptune     30.06992  60227.786  164.8947  60189.000    +0.064%   +0.062%
+  Mercury to Jupiter agree to 0.002% once the planet's own mass is added;
+  the outer three are off by 0.03-0.06%: the other planets' pull
+
+Kepler's constant T^2 / a^3  [meter^-3 second^2]
+  Earth       2.974733763e-19
+  Jupiter     2.974733763e-19
+  4 pi^2 / GM 2.974733763e-19   the same, from theory
+
+Files
+  results/main.kepler.svg                               T against a
+  results/main.deviation.svg                            against published

@@ -10,16 +10,18 @@
 # coefficients and check the roots by putting them back into the equation.
 #
 # Demonstrates: `@solve` over a free unknown, `@substitute`, a symbolic listing
-# materialised into a run-time `array`, and `@solve` over a linear system, which
-# returns Cramer's rule.
+# materialised into a run-time `array`, the general solution evaluated at run
+# time for coefficients the compiler never saw, and `@solve` over a linear
+# system, which returns Cramer's rule.
 #
 #     x^2 + b x + c = 0   ->   x = (-b +- sqrt(b^2 - 4c)) / 2
 #
-# WHAT IS COMPUTED WHEN. `@solve` runs in the compiler. The executable never
-# solves anything: it holds the two roots as constants, because `@substitute`
-# supplied the coefficients while compiling and `@simplify` folded what was
-# left. The verification loop at the bottom is the only arithmetic that survives
-# into the program, and it exists to check the compiler's work.
+# WHAT IS COMPUTED WHEN. `@solve` runs in the compiler. For the two equations
+# with numeric coefficients the executable never solves anything: it holds the
+# roots as constants, because `@substitute` supplied the coefficients while
+# compiling and `@simplify` folded what was left. The general solution is also
+# compiled into the program, as ordinary arithmetic with a square root, and the
+# last table runs it for coefficients that only exist at run time.
 #
 # THE NUMBERS TO CHECK.
 #
@@ -42,14 +44,29 @@
 # interchangeable: solving a specific equation and specialising a general
 # solution are different operations, and only the first one chooses its branch
 # with the coefficients in hand.
+#
+# AN EXACT FORMULA IS NOT AN EXACT COMPUTATION. The last table runs the general
+# solution on x^2 - x + c for c = 1e-2 down to 1e-14. The small root is then
+# (1 - sqrt(1 - 4c))/2, a difference of two nearly equal numbers, and putting
+# it back into the equation shows it losing digits as c shrinks - one decade of
+# relative residual per decade of c. The same root from Vieta's c / x_large has
+# no such subtraction and keeps its residual at rounding level. The symbolic
+# answer is right; which of its algebraically equal forms to evaluate is a
+# numerical decision it does not make for you.
+#
+# THE FIGURES. Given a prefix (`main.exe results/main`), the program draws
+# `<prefix>.roots.svg` - the three quadratics with the real roots the compiler
+# found marked where they cross zero, and the one with complex roots floating
+# clear of the axis - and `<prefix>.residual.svg`, the relative residual of the
+# small root against c on decade axes, formula against Vieta. Without an
+# argument it prints and draws nothing.
+
+import io.plot.listplot;
+import io.text.format;
 
 # The general solution, with b and c left free. `@solve[x]` names the unknown
 # while it is still a symbol; everything else in the expression stays symbolic.
 expr quadratic(b, c) = @solve[x](x^2. + b * x + c);
-
-print("x^2 + b x + c = 0");
-print("  roots:", @text(quadratic(b, c)));
-print("");
 
 # Two specialisations of that one formula. Each is a listing of two elements, so
 # it materialises into a two-element array - and the elements are constants the
@@ -59,9 +76,13 @@ var factorable: array[float, 2] =
 var golden: array[float, 2] =
     @simplify(@substitute[b = -1., c = -1.](quadratic(b, c)));
 
-print("x^2 - 3x + 2:", @text(@simplify(@substitute[b = -3., c = 2.](quadratic(b, c)))));
-print("x^2 -  x - 1:", @text(@simplify(@substitute[b = -1., c = -1.](quadratic(b, c)))));
-print("");
+# The general solution at run time. Its body applies `sqrt` to a compound
+# argument, not to a bare formal, so it compiles into ordinary arithmetic and
+# takes coefficients the compiler never saw.
+def roots_of(b: float, c: float) -> array[float, 2]:
+    var r: array[float, 2] = quadratic(b, c);
+    return r;
+::
 
 # The check. Putting a root back into the polynomial should give zero, and a
 # polynomial applies no function to its argument, so this much does run at run
@@ -71,73 +92,225 @@ def residual(x: float, b: float, c: float) -> float:
     return x * x + b * x + c;
 ::
 
-print("putting each root back into its own equation");
-print("             root            x^2 + b x + c");
-print("  ", factorable[0], "        ", residual(factorable[0], -3.0, 2.0));
-print("  ", factorable[1], "        ", residual(factorable[1], -3.0, 2.0));
-print("  ", golden[0], " ", residual(golden[0], -1.0, -1.0));
-print("  ", golden[1], "  ", residual(golden[1], -1.0, -1.0));
+# One line of the "derived" block: what was solved, then text the compiler
+# rendered with `@text` while compiling.
+def derived(name: string, value: string) -> void:
+    print("  " + fmt_left(name, 17) + value);
+::
+
+print("Example 04 - a quadratic solved by the compiler, then checked");
+print(fmt_repeat("=", 72));
 print("");
 
-# The golden ratio's defining identity, which is what makes it worth using here.
-let phi: float = golden[1];
-print("phi           =", phi);
-print("reference      1.618033988749895");
-print("phi^2         =", phi * phi);
-print("phi + 1       =", phi + 1.0);
-print("phi^2 - phi - 1 =", phi * phi - phi - 1.0);
+print("The problem");
+print("  x^2 + b x + c = 0, solved for x with b and c left free");
 print("");
 
+print("What the compiler derived");
+print("  @solve[x]:");
+print("    " + @text(quadratic(b, c)));
+derived("b = -3,  c = 2",
+        @text(@simplify(@substitute[b = -3., c = 2.](quadratic(b, c)))));
+derived("b = -1,  c = -1",
+        @text(@simplify(@substitute[b = -1., c = -1.](quadratic(b, c)))));
 # The complex branch, reached by handing `@solve` the coefficients directly.
 # These stay symbolic: they are printed, not stored, because the substitution
 # route above cannot produce them and a real array cannot hold them.
-print("solved with the coefficients in hand, so the branch is chosen correctly");
-print("  x^2 + 1        ->", @text(@solve[x](x^2. + 1.)));
-print("  x^2 + 2x + 5   ->", @text(@solve[x](x^2. + 2. * x + 5.)));
-print("");
-
+derived("x^2 + 1", @text(@solve[x](x^2. + 1.)));
+derived("x^2 + 2x + 5", @text(@solve[x](x^2. + 2. * x + 5.)));
+print("  the last two solved with the coefficients in hand:"
+      + " the complex branch");
 # A linear system rather than a quadratic. Two unknowns, two equations, and the
 # answer `@solve` returns for free coefficients is Cramer's rule written out -
 # the determinant in every denominator.
-print("a x + b y = p,  c x + d y = q");
-print("  ", @text(@solve[x, y](a * x + b * y - p, c * x + d * y - q)));
+print("  a x + b y = p,  c x + d y = q:");
+print("    " + @text(@solve[x, y](a * x + b * y - p, c * x + d * y - q)));
+print("");
+
+print("Putting each root back into its own equation");
+print("  " + fmt_left("equation", 16) + fmt_right("root", 22)
+      + fmt_right("x^2 + b x + c", 16));
+print("  " + fmt_repeat("-", 54));
+var coefficient_b: vector[float, 4] = [-3., -3., -1., -1.];
+var coefficient_c: vector[float, 4] = [2., 2., -1., -1.];
+var root: vector[float, 4] = [factorable[0], factorable[1],
+                              golden[0], golden[1]];
+var names: vector[string, 4] = ["x^2 - 3x + 2", "", "x^2 - x - 1", ""];
+var worst: float = 0.0;
+for i in range(4):
+    let r: float = residual(root[i], coefficient_b[i], coefficient_c[i]);
+    worst = max(worst, abs(r));
+    print("  " + fmt_left(names[i], 16) + fmt_right(fmt_fixed(root[i], 16), 22)
+          + fmt_right(fmt_sci(r, 2), 16));
+::
+print("  largest residual " + fmt_sci(worst, 2) + " - every root is exact");
+
+# The golden ratio's defining identity, which is what makes it worth using here.
+let phi: float = golden[1];
+print("  phi = " + fmt_fixed(phi, 15) + ",  phi^2 - phi - 1 = "
+      + fmt_sci(phi * phi - phi - 1.0, 2));
 print("");
 
 var solved: array[float, 2] = @solve[x, y](x + y == 3., x - y == 1.);
-print("x + y = 3, x - y = 1  ->  x =", solved[0], " y =", solved[1]);
-print("  check: x + y =", solved[0] + solved[1],
-      "  x - y =", solved[0] - solved[1]);
+print("A numeric linear system,  x + y = 3,  x - y = 1");
+print("  x = " + fmt_fixed(solved[0], 4) + ",  y = " + fmt_fixed(solved[1], 4)
+      + ";  x + y - 3 = " + fmt_sci(solved[0] + solved[1] - 3.0, 2)
+      + ",  x - y - 1 = " + fmt_sci(solved[0] - solved[1] - 1.0, 2));
+print("");
+
+# The general formula at run time, on x^2 - x + c with a shrinking c. The small
+# root is r[0]; its partner from Vieta, x_small x_large = c, needs no
+# subtraction. Each residual is divided by c, the size of the terms it is made
+# of, so the column reads as a relative error.
+print("The general solution at run time,  x^2 - x + c,  the small root");
+print("  " + fmt_right("c", 8) + fmt_right("formula", 21)
+      + fmt_right("residual/c", 12) + fmt_right("Vieta c/x_large", 21)
+      + fmt_right("residual/c", 12));
+print("  " + fmt_repeat("-", 74));
+for k in range(7):
+    let c: float = 10. ^ (-float(2 * k + 2));
+    let r: array[float, 2] = roots_of(-1., c);
+    let vieta: float = c / r[1];
+    print("  " + fmt_right(fmt_sci(c, 0), 8) + fmt_right(fmt_sci(r[0], 12), 21)
+          + fmt_right(fmt_sci(residual(r[0], -1., c) / c, 1), 12)
+          + fmt_right(fmt_sci(vieta, 12), 21)
+          + fmt_right(fmt_sci(residual(vieta, -1., c) / c, 1), 12));
+::
+print("  the formula subtracts two numbers near 1/2 and loses a digit per");
+print("  decade of c; Vieta's form of the same root does not");
+
+# THE FIGURES, named from the prefix in the first argument.
+if argc() >= 1:
+    let stem: string = argv(1);
+    let fine: int = 201;
+    var xs: vector[float, fine];
+    var y1: vector[float, fine];
+    var y2: vector[float, fine];
+    var y3: vector[float, fine];
+    for i in range(fine):
+        xs[i] = -3.5 + 7.0 * float(i) / float(fine - 1);
+        y1[i] = residual(xs[i], -3., 2.);
+        y2[i] = residual(xs[i], -1., -1.);
+        y3[i] = residual(xs[i], 2., 5.);
+    ::
+    var p: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "three quadratics and the roots @solve found",
+        xlabel = "x", ylabel = "x^2 + b x + c", xmin = -3.5, xmax = 3.5,
+        ymin = -2., ymax = 12., legend = false));
+    plot_epilog_line(ref p, -3.5, 0., 3.5, 0., "#999999", 1.);
+    plot_add(ref p, xs, y1, curve_style(colour = "#3b6ea5", width = 1.6),
+             "x^2 - 3x + 2");
+    plot_add(ref p, xs, y2, curve_style(colour = "#2e8b57", width = 1.6),
+             "x^2 - x - 1");
+    plot_add(ref p, xs, y3, curve_style(colour = "#cc6600", width = 1.6),
+             "x^2 + 2x + 5");
+    # Each curve is named beside itself, where a legend would cover two of
+    # them. The roots are the compiler's constants, drawn where the curves
+    # cross zero and labelled with the value the array holds.
+    plot_epilog_text(ref p, 2.95, 0.55, "x^2 - 3x + 2", "#3b6ea5", 12.);
+    plot_epilog_text(ref p, 2.5, 5.6, "x^2 - x - 1", "#2e8b57", 12.);
+    plot_epilog_text(ref p, -0.2, 10.4, "x^2 + 2x + 5", "#cc6600", 12.);
+    plot_epilog_text(ref p, -0.98, 3.25, "no real root:", "#cc6600", 12.);
+    plot_epilog_text(ref p, -0.9, 2.55, "-1 +- 2i", "#cc6600", 12.);
+    var shift: vector[float, 2] = [-0.1, -0.07];
+    for i in range(2):
+        plot_epilog_point(ref p, factorable[i], 0., 5., "#3b6ea5");
+        plot_epilog_text(ref p, factorable[i] + 0.05 * float(i), -0.8,
+                         fmt_fixed(factorable[i], 0), "#3b6ea5", 12.);
+        plot_epilog_point(ref p, golden[i], 0., 5., "#2e8b57");
+        plot_epilog_text(ref p, golden[i] + shift[i], -0.8,
+                         fmt_fixed(golden[i], 3), "#2e8b57", 12.);
+    ::
+    let s1: canvas_status = plot_write_svg(p, stem + ".roots.svg");
+
+    # The relative residual of the small root, c from 1e-1 to 1e-15. A residual
+    # that comes out exactly zero has no place on a decade axis, so it breaks
+    # the curve rather than being drawn.
+    let count: int = 57;
+    var cs: vector[float, count];
+    var by_formula: vector[float, count];
+    var by_vieta: vector[float, count];
+    for k in range(count):
+        cs[k] = 10. ^ (-1. - float(k) / 4.);
+        let r: array[float, 2] = roots_of(-1., cs[k]);
+        by_formula[k] = abs(residual(r[0], -1., cs[k])) / cs[k];
+        by_vieta[k] = abs(residual(cs[k] / r[1], -1., cs[k])) / cs[k];
+    ::
+    var gx: vector[float, 2] = [1.e-15, 1.e-1];
+    var gy: vector[float, 2] = [1.1e-16 / 1.e-15, 1.1e-16 / 1.e-1];
+    var q: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "x^2 - x + c:  relative residual of the small root",
+        xlabel = "c", ylabel = "|x^2 - x + c| / c",
+        logx = true, logy = true, ymin = 1.e-18, ymax = 10.));
+    plot_add(ref q, gx, gy,
+             curve_style(colour = "#999999", width = 1., dash = "3,3"),
+             "slope -1, eps / c");
+    plot_add(ref q, cs, by_formula,
+             curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
+             "(1 - sqrt(1 - 4c)) / 2, the formula");
+    plot_add(ref q, cs, by_vieta,
+             curve_style(colour = "#2e8b57", width = 1.3, marker = 3.),
+             "c / x_large, Vieta  (not drawn where exactly 0)");
+    let s2: canvas_status = plot_write_svg(q, stem + ".residual.svg");
+
+    print("");
+    print("Files");
+    if plot_ok(s1) and plot_ok(s2):
+        print("  " + fmt_left(stem + ".roots.svg", 54)
+              + "the roots on the curves");
+        print("  " + fmt_left(stem + ".residual.svg", 54)
+              + "residual against c");
+    else:
+        print("  could not write the figures under " + stem);
+    ::
+::
 
 # Output:
 #
-#   x^2 + b x + c = 0
-#     roots: {0.5 * (-sqrt(-4 * c + b^2) - b), 0.5 * (sqrt(-4 * c + b^2) - b)}
+#   Example 04 - a quadratic solved by the compiler, then checked
+#   ========================================================================
 #
-#   x^2 - 3x + 2: {1, 2}
-#   x^2 -  x - 1: {-0.6180339887498949, 1.618033988749895}
+#   The problem
+#     x^2 + b x + c = 0, solved for x with b and c left free
 #
-#   putting each root back into its own equation
-#                root            x^2 + b x + c
-#      1          0
-#      2          0
-#      -0.618034   0
-#      1.61803    0
+#   What the compiler derived
+#     @solve[x]:
+#       {(-sqrt(-4 * c + b^2) - b) / 2, (sqrt(-4 * c + b^2) - b) / 2}
+#     b = -3,  c = 2   {1, 2}
+#     b = -1,  c = -1  {-0.6180339887498949, 1.618033988749895}
+#     x^2 + 1          {-I, I}
+#     x^2 + 2x + 5     {-1 - 2 * I, -1 + 2 * I}
+#     the last two solved with the coefficients in hand: the complex branch
+#     a x + b y = p,  c x + d y = q:
+#       {(-b * q + d * p) / (-b * c + a * d), (-c * p + a * q) / (-b * c + a * d)}
 #
-#   phi           = 1.61803
-#   reference      1.618033988749895
-#   phi^2         = 2.61803
-#   phi + 1       = 2.61803
-#   phi^2 - phi - 1 = 0
+#   Putting each root back into its own equation
+#     equation                          root   x^2 + b x + c
+#     ------------------------------------------------------
+#     x^2 - 3x + 2        1.0000000000000000        0.00e+00
+#                         2.0000000000000000        0.00e+00
+#     x^2 - x - 1        -0.6180339887498949        0.00e+00
+#                         1.6180339887498950        0.00e+00
+#     largest residual 0.00e+00 - every root is exact
+#     phi = 1.618033988749895,  phi^2 - phi - 1 = 0.00e+00
 #
-#   solved with the coefficients in hand, so the branch is chosen correctly
-#     x^2 + 1        -> {-I, I}
-#     x^2 + 2x + 5   -> {-1 - 2 * I, -1 + 2 * I}
+#   A numeric linear system,  x + y = 3,  x - y = 1
+#     x = 2.0000,  y = 1.0000;  x + y - 3 = 0.00e+00,  x - y - 1 = 0.00e+00
 #
-#   a x + b y = p,  c x + d y = q
-#      {(-b * q + d * p) / (-b * c + a * d), (-c * p + a * q) / (-b * c + a * d)}
-#
-#   x + y = 3, x - y = 1  ->  x = 2  y = 1
-#     check: x + y = 3   x - y = 1
+#   The general solution at run time,  x^2 - x + c,  the small root
+#            c              formula  residual/c      Vieta c/x_large  residual/c
+#     --------------------------------------------------------------------------
+#        1e-02   1.010205144336e-02    -2.1e-15   1.010205144336e-02     0.0e+00
+#        1e-04   1.000100020005e-04     5.6e-14   1.000100020005e-04     0.0e+00
+#        1e-06   1.000001000007e-06    -4.6e-12   1.000001000002e-06     0.0e+00
+#        1e-08   1.000000010576e-08    -5.8e-10   1.000000010000e-08    -1.7e-16
+#        1e-10   1.000000082740e-10    -8.3e-08   1.000000000100e-10     0.0e+00
+#        1e-12   1.000033389431e-12    -3.3e-05   1.000000000001e-12     0.0e+00
+#        1e-14   9.992007221626e-15     8.0e-04   1.000000000000e-14     0.0e+00
+#     the formula subtracts two numbers near 1/2 and loses a digit per
+#     decade of c; Vieta's form of the same root does not
 #
 # All four residuals are exactly zero, and so is phi^2 - phi - 1. That is
 # stronger than it looks for the golden ratio, whose root is irrational and
@@ -146,13 +319,23 @@ print("  check: x + y =", solved[0] + solved[1],
 # error cancels. A formula that had lost a digit would not have that property,
 # which is why the residual is worth printing rather than trusting.
 #
-# The general solution is printed as `0.5 * (-sqrt(-4 * c + b^2) - b)` rather
+# The general solution is printed as `(-sqrt(-4 * c + b^2) - b) / 2` rather
 # than the textbook `(-b - sqrt(b^2 - 4c)) / 2`. They are the same expression;
-# term order inside a sum is canonical rather than as-written, and division by
-# two is stored as multiplication by a half. Negative branch first, which is the
-# documented order and the reason `factorable[0]` is 1 and not 2.
+# term order inside a sum is canonical rather than as-written. Negative branch
+# first, which is the documented order and the reason `factorable[0]` is 1 and
+# not 2.
 #
 # The linear system's answer is Cramer's rule and nothing else: both roots carry
 # the determinant `a*d - b*c` as their denominator, spelled `-b * c + a * d` by
 # the same canonical ordering. `@solve` derived it from the two equations; it is
 # not a special case the compiler recognises.
+#
+# THE LAST TABLE IS ABOUT FLOATING POINT, NOT ALGEBRA. At c = 1e-14 the formula
+# gives the small root with three correct digits, 9.992e-15 against 1.000e-14,
+# and its residual says so without being told the answer: 8e-4 of c. The
+# formula is exact; but sqrt(1 - 4c) is a double near 1, good to about 1e-16
+# absolute, and subtracting it from 1 leaves 2c = 2e-14 carrying that same
+# absolute error - three digits' worth. Vieta's c / x_large divides
+# instead of subtracting and is correct to the last bit all the way down. The
+# residual figure draws both across fourteen decades of c: the formula climbing
+# along the slope -1 line eps / c, Vieta flat at rounding and mostly exactly 0.

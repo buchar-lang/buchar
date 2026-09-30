@@ -1,0 +1,52 @@
+Example 03 - a dense Cholesky solve, measured rather than trusted
+========================================================================
+
+The problem
+  A x = b,  A = tridiag(-1, 2, -1), n by n     symmetric positive definite
+  b = ones   x_i = i (n + 1 - i) / 2           the discrete parabola
+  b = e_m    x = column m of A^-1              a unit load at node m
+  r = b - A x, the residual;  x* = the closed form
+
+Run settings
+  read from        configs/config_003_size_500.txt
+  size n           500   (middle node m = 250)
+  stored entries   1498 of 250000 in sparse storage, 3n - 2
+  cond(A)          1.02e+05   closed form, grows like 0.4 (n + 1)^2
+
+Factorisation  A = L L^T, one for both right-hand sides
+  det(A) = prod L_ii^2 = 500.999999999877   expected n + 1 = 501
+
+b = ones
+       i            computed               exact       error
+  ----------------------------------------------------------
+       1    250.000000000026    250.000000000000    2.57e-11
+     125  23500.000000003224  23500.000000000000    3.22e-09
+     250  31375.000000005976  31375.000000000000    5.98e-09
+     375  23625.000000004344  23625.000000000000    4.34e-09
+     500    250.000000000036    250.000000000000    3.60e-11
+  rows at i = 1, n/4, n/2, 3n/4, n of 500
+  relresidual  ||r|| / ||b||              4.44e-12   what math.linalg reports
+  backward     ||r|| / (||A|| ||x||)      4.84e-17   rounding level: stable
+  error        ||x - x*|| / ||x*||        1.74e-13   against the closed form
+  bound        ||A^-1|| ||r|| / ||x*||    4.92e-12   error <= bound: holds
+
+b = e_250, a unit load at the middle node
+       i            computed               exact       error
+  ----------------------------------------------------------
+       1      0.500998003992      0.500998003992    8.70e-14
+     125     62.624750499013     62.624750499002    1.08e-11
+     250    125.249500998025    125.249500998004    2.08e-11
+     375     62.874251497020     62.874251497006    1.44e-11
+     500      0.499001996008      0.499001996008    1.18e-13
+  rows at i = 1, n/4, n/2, 3n/4, n of 500
+  relresidual  ||r|| / ||b||              3.02e-13   what math.linalg reports
+  backward     ||r|| / (||A|| ||x||)      4.66e-17   rounding level: stable
+  error        ||x - x*|| / ||x*||        1.88e-13   against the closed form
+  bound        ||A^-1|| ||r|| / ||x*||    4.74e-12   error <= bound: holds
+
+Files
+  results/config_003_size_500.solution.txt              both solutions, exact
+  results/config_003_size_500.solution.svg              b = ones against exact
+  results/config_003_size_500.influence.svg             b = e_m against exact
+  results/config_003_size_500.error.svg                 the error per node
+  results/config_003_size_500.residual.svg              the residual per node

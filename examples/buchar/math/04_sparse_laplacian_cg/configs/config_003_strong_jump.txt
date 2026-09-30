@@ -1,0 +1,9 @@
+# A millionfold jump. The diagonal now spans six decades. Plain CG needs far
+# more steps than it has unknowns - 712 for 256, as rounding keeps undoing
+# what exact arithmetic would finish - and at n = 64 it reaches the step
+# limit without converging. Jacobi-PCG barely notices the change from the
+# baseline: the jump it removes is the whole of what made plain CG slow.
+# the side n of the study grid
+16
+# the factor the coefficient jumps by, upper half against lower
+1000000

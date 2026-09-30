@@ -1,0 +1,7 @@
+# Eight digits. The classical series now needs two hundred million terms - a
+# hundred times the baseline for a hundred times the accuracy - while Machin's
+# formula needs two more, eight in all. Fourteen digits, near the limit of a
+# double, would cost the classical series some 10^14 terms and Machin's
+# formula thirteen.
+# required accuracy
+1.0e-8

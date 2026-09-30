@@ -1,0 +1,10 @@
+# The same resistor with a 22 uF capacitor: tau = 0.22 s. Every time in the
+# table shrinks by that factor and nothing else changes - the voltage and
+# percentage columns depend on t/tau alone, which is why the samples are
+# taken at fractions of tau.
+# R, kilohm
+10.0
+# C, microfarad
+22.0
+# V0, volt
+5.0

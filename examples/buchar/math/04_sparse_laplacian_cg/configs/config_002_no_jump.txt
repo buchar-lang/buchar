@@ -1,0 +1,10 @@
+# The same grid with no jump at all: a factor of 1 makes the graded
+# operator the uniform one, its diagonal is 4 in every row, and the Jacobi
+# preconditioner has nothing to correct - every count in the jump columns
+# equals the uniform one, the three residual histories lie on one another,
+# and the solution with the jump is the uniform solution. A preconditioner
+# is chosen for an operator.
+# the side n of the study grid
+16
+# the factor the coefficient jumps by, upper half against lower
+1

@@ -8,10 +8,12 @@
 
 # Bonnet's recurrence, written once as a compile-time recipe and replayed four
 # times to produce the Legendre polynomials P_2 through P_5 as straight-line
-# code.
+# code - then integrated by the compiler to prove them orthogonal, exactly.
 #
 # Demonstrates: `derive` - a named recipe replayed while compiling - several
-# binding sites over one recipe, and `@simplify` inside a recipe body.
+# binding sites over one recipe, `@simplify` inside a recipe body, a listing of
+# expressions indexed by `@part`, and a two-index `@table` of definite
+# `@integrate`s materialised into a run-time `matrix`.
 #
 #     (n + 1) P_{n+1}(x) = (2n + 1) x P_n(x) - n P_{n-1}(x)
 #
@@ -36,13 +38,25 @@
 #     P_n(1)  = 1        for every n
 #     P_n(-1) = (-1)^n
 #
-# and one measured - the normalisation
+# and the orthogonality relation
 #
-#     integral(-1,1) P_n(x)^2 dx = 2 / (2n + 1)
+#     integral(-1,1) P_m(x) P_n(x) dx = 2 / (2n + 1)  if m = n,  0 otherwise
 #
-# which is 2/5, 2/7, 2/9 and 2/11 for n = 2..5. The program computes those by
-# composite Simpson on the polynomials the recipe produced, so agreement is
-# evidence about the polynomials rather than about the quadrature.
+# checked twice. The compiler integrates all 36 products of P_0 .. P_5 in exact
+# rational arithmetic and prints the Gram matrix - 2, 2/3, 2/5, ... down the
+# diagonal and nothing else. The program then repeats it with composite Simpson
+# on the polynomials the recipe produced, so agreement is evidence about the
+# polynomials rather than about the quadrature.
+#
+# THE FIGURES. Given a prefix (`main.exe results/main`), the program draws
+# `<prefix>.polynomials.svg` - P_0 .. P_5 on [-1, 1], the two given ones in grey
+# and the four the recipe derived in colour - and `<prefix>.quadrature.svg`,
+# Simpson's error in the normalisation integral against the panel count on
+# decade axes, falling as panels^-4 until it meets rounding. Without an
+# argument it prints and draws nothing.
+
+import io.plot.listplot;
+import io.text.format;
 
 # The recipe. `n` arrives as a compile-time number, so `(2n + 1)` and `(n + 1)`
 # are folded during the replay and never appear in the program. A `derive` body
@@ -64,46 +78,43 @@ expr p3(x) = Bonnet(p1(x), p2(x), x, 2.);
 expr p4(x) = Bonnet(p2(x), p3(x), x, 3.);
 expr p5(x) = Bonnet(p3(x), p4(x), x, 4.);
 
-print("the polynomials the recipe produced");
-print("  P_2(x) =", @text(p2(x)));
-print("  P_3(x) =", @text(p3(x)));
-print("  P_4(x) =", @text(p4(x)));
-print("  P_5(x) =", @text(p5(x)));
-print("");
+# The six as one listing, so `@part(family(x), n)` can pick P_n by number, and
+# the Gram matrix of every product integrated over [-1, 1]. Both are compile-
+# time objects; `gram` holds no symbol at all once the integrals are taken.
+expr family(x) = {p0(x), p1(x), p2(x), p3(x), p4(x), p5(x)};
+expr gram = @table[m = 0..5, n = 0..5](
+    @integrate[x = -1. .. 1.](@part(family(x), m) * @part(family(x), n)));
 
-# P_n(1) = 1 and P_n(-1) = (-1)^n, both exact for a polynomial with these
-# coefficients - the sum of the coefficients is 1 either way up to the sign.
-print("endpoint values, which are exact");
-print("     n    P_n(1)    P_n(-1)   expected P_n(-1)");
-print("     2  ", p2(1.0), "     ", p2(-1.0), "        1");
-print("     3  ", p3(1.0), "     ", p3(-1.0), "       -1");
-print("     4  ", p4(1.0), "     ", p4(-1.0), "        1");
-print("     5  ", p5(1.0), "     ", p5(-1.0), "       -1");
-print("");
+# P_n by number, at run time. Every branch is a polynomial the recipe produced,
+# expanded in place.
+def legendre(order: int, x: float) -> float:
+    if order == 0:
+        return p0(x);
+    ::
+    if order == 1:
+        return p1(x);
+    ::
+    if order == 2:
+        return p2(x);
+    ::
+    if order == 3:
+        return p3(x);
+    ::
+    if order == 4:
+        return p4(x);
+    ::
+    return p5(x);
+::
 
-# Composite Simpson over [-1, 1]. Simpson is exact for cubics, so a tenth-degree
-# integrand needs the panels; 400 of them puts the quadrature error far below
-# the digits printed, which is what makes this a test of the polynomials.
-def simpson_of_square(order: int, panels: int) -> float:
-    let a: float = -1.0;
-    let b: float = 1.0;
-    let h: float = (b - a) / float(panels);
+# Composite Simpson of P_m P_n over [-1, 1]. Simpson is exact for cubics, so a
+# tenth-degree integrand needs the panels; 400 of them puts the quadrature
+# error far below the digits printed, which is what makes this a test of the
+# polynomials.
+def simpson_of_product(m: int, n: int, panels: int) -> float:
+    let h: float = 2.0 / float(panels);
     var total: float = 0.0;
     for i in range(panels + 1):
-        let x: float = a + float(i) * h;
-        var value: float = 0.0;
-        if order == 2:
-            value = p2(x);
-        ::
-        if order == 3:
-            value = p3(x);
-        ::
-        if order == 4:
-            value = p4(x);
-        ::
-        if order == 5:
-            value = p5(x);
-        ::
+        let x: float = -1.0 + float(i) * h;
         var weight: float = 2.0;
         if (i == 0) or (i == panels):
             weight = 1.0;
@@ -111,62 +122,239 @@ def simpson_of_square(order: int, panels: int) -> float:
         if (i > 0) and (i < panels) and ((i % 2) == 1):
             weight = 4.0;
         ::
-        total = total + weight * value * value;
+        total = total + weight * legendre(m, x) * legendre(n, x);
     ::
     return total * h / 3.0;
 ::
 
-print("normalisation: integral(-1,1) P_n^2 dx should be 2/(2n+1)");
-print("     n     computed        2/(2n+1)         error");
-for n in range(4):
-    let order: int = n + 2;
-    let computed: float = simpson_of_square(order, 400);
-    let expected: float = 2.0 / (2.0 * float(order) + 1.0);
-    print("    ", order, " ", computed, "  ", expected, "  ",
-          abs(computed - expected));
+print("Example 03 - Legendre polynomials from a recurrence the compiler"
+      + " replays");
+print(fmt_repeat("=", 72));
+print("");
+
+print("The problem");
+print("  (n + 1) P_n+1(x) = (2n + 1) x P_n(x) - n P_n-1(x),"
+      + "   P_0 = 1,  P_1 = x");
+print("  replayed four times while compiling, by the `derive` recipe Bonnet");
+print("");
+
+print("What the compiler derived");
+print("  P_2(x) = " + @text(p2(x)));
+print("  P_3(x) = " + @text(p3(x)));
+print("  P_4(x) = " + @text(p4(x)));
+print("  P_5(x) = " + @text(p5(x)));
+print("");
+
+print("What the compiler integrated:  integral(-1,1) P_m P_n dx, m, n = 0..5");
+print("  m = 0   " + @text(@part(gram, 0)));
+print("  m = 1   " + @text(@part(gram, 1)));
+print("  m = 2   " + @text(@part(gram, 2)));
+print("  m = 3   " + @text(@part(gram, 3)));
+print("  m = 4   " + @text(@part(gram, 4)));
+print("  m = 5   " + @text(@part(gram, 5)));
+print("  2/(2n+1) on the diagonal, exact zeros off it: orthogonal, exactly");
+print("");
+
+# The endpoint identities, evaluated by the program.
+print("Endpoint values, which are exact");
+print("  " + fmt_right("n", 4) + fmt_right("P_n(1)", 12)
+      + fmt_right("P_n(-1)", 12) + fmt_right("(-1)^n", 10));
+print("  " + fmt_repeat("-", 38));
+var endpoint_misses: int = 0;
+for n in range(6):
+    var sign: float = 1.0;
+    if n % 2 == 1:
+        sign = -1.0;
+    ::
+    if (legendre(n, 1.0) != 1.0) or (legendre(n, -1.0) != sign):
+        endpoint_misses = endpoint_misses + 1;
+    ::
+    print("  " + fmt_right(str(n), 4)
+          + fmt_right(fmt_fixed(legendre(n, 1.0), 4), 12)
+          + fmt_right(fmt_fixed(legendre(n, -1.0), 4), 12)
+          + fmt_right(fmt_fixed(sign, 0), 10));
+::
+print("  values that are not exactly 1 or (-1)^n: " + str(endpoint_misses));
+print("");
+
+# The Gram matrix again, now in the program: the compiler's exact matrix,
+# materialised as doubles, against Simpson on the polynomials themselves. The
+# table is written out rather than named `gram`: a formal-free `expr` holding a
+# listing prints and indexes fine, but is refused as the initialiser of a
+# `matrix`, while the same `@table` in place is accepted.
+var exact: matrix[float, 6, 6] = @table[m = 0..5, n = 0..5](
+    @integrate[x = -1. .. 1.](@part(family(x), m) * @part(family(x), n)));
+var off_simpson: float = 0.0;
+var off_exact: float = 0.0;
+print("The same integrals by Simpson's rule at run time, 400 panels");
+print("  " + fmt_right("n", 4) + fmt_right("Simpson", 22)
+      + fmt_right("compiler, 2/(2n+1)", 22) + fmt_right("error", 12));
+print("  " + fmt_repeat("-", 60));
+for m in range(6):
+    for n in range(6):
+        if m != n:
+            off_simpson = max(off_simpson, abs(simpson_of_product(m, n, 400)));
+            off_exact = max(off_exact, abs(exact[m, n]));
+        ::
+    ::
+    let computed: float = simpson_of_product(m, m, 400);
+    print("  " + fmt_right(str(m), 4) + fmt_right(fmt_fixed(computed, 16), 22)
+          + fmt_right(fmt_fixed(exact[m, m], 16), 22)
+          + fmt_right(fmt_sci(computed - exact[m, m], 2), 12));
+::
+print("  largest |integral P_m P_n|, m != n:  Simpson "
+      + fmt_sci(off_simpson, 2)
+      + ",  compiler " + fmt_sci(off_exact, 2));
+print("  the error grows with n because Simpson's does: P_5^2 has degree 10");
+
+# THE FIGURES, named from the prefix in the first argument.
+if argc() >= 1:
+    let stem: string = argv(1);
+    let fine: int = 201;
+    var xs: vector[float, fine];
+    for i in range(fine):
+        xs[i] = -1.0 + 2.0 * float(i) / float(fine - 1);
+    ::
+    # P_0 and P_1 are what the recurrence was given, so they are drawn as
+    # guides; the four it derived carry the colours.
+    var colours: vector[string, 6] = ["#999999", "#bbbbbb", "#3b6ea5",
+                                      "#2e8b57", "#cc6600", "#7d3c98"];
+    var dashes: vector[string, 6] = ["3,3", "1,3", "", "", "", ""];
+    var p: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "Legendre polynomials from Bonnet's recurrence",
+        xlabel = "x", ylabel = "P_n(x)", xmin = -1., xmax = 1.,
+        ymin = -1.1, ymax = 2.3));
+    for n in range(6):
+        var ys: vector[float, fine];
+        for i in range(fine):
+            ys[i] = legendre(n, xs[i]);
+        ::
+        var label: string = "P_" + str(n) + ", derived";
+        if n < 2:
+            label = "P_" + str(n) + ", given";
+        ::
+        plot_add(ref p, xs, ys,
+                 curve_style(colour = colours[n], width = 1.6,
+                             dash = dashes[n]),
+                 label);
+    ::
+    let s1: canvas_status = plot_write_svg(p, stem + ".polynomials.svg");
+
+    # Simpson's error in the normalisation, panel count doubling from 2 to
+    # 32768. An integrand of degree 2n <= 3 is integrated exactly, and a zero
+    # has no place on a decade axis, so P_0 and P_1 are not drawn.
+    let levels: int = 15;
+    var panels: vector[float, levels];
+    for k in range(levels):
+        panels[k] = 2. ^ float(k + 1);
+    ::
+    var q: plot = plot_new(plot_options(
+        width = 720., height = 440.,
+        title = "Simpson's error in integral(-1,1) P_n^2 dx",
+        xlabel = "panels", ylabel = "|Simpson - 2/(2n+1)|",
+        logx = true, logy = true, ymin = 1.e-17, ymax = 10.));
+    for n in range(4):
+        var es: vector[float, levels];
+        for k in range(levels):
+            es[k] = abs(simpson_of_product(n + 2, n + 2, int(panels[k]))
+                        - exact[n + 2, n + 2]);
+        ::
+        plot_add(ref q, panels, es,
+                 curve_style(colour = colours[n + 2], width = 1.3,
+                             marker = 3.5),
+                 "P_" + str(n + 2) + "^2, degree " + str(2 * (n + 2)));
+    ::
+    var gx: vector[float, 2] = [8., 32768.];
+    var gy: vector[float, 2] = [1.e-3, 1.e-3 * (8. / 32768.) ^ 4];
+    plot_add(ref q, gx, gy,
+             curve_style(colour = "#999999", width = 1., dash = "3,3"),
+             "slope -4, Simpson's order");
+    let s2: canvas_status = plot_write_svg(q, stem + ".quadrature.svg");
+
+    print("");
+    print("Files");
+    if plot_ok(s1) and plot_ok(s2):
+        print("  " + fmt_left(stem + ".polynomials.svg", 54)
+              + "P_0 .. P_5 on [-1, 1]");
+        print("  " + fmt_left(stem + ".quadrature.svg", 54)
+              + "Simpson's error");
+    else:
+        print("  could not write the figures under " + stem);
+    ::
 ::
 
 # Output:
 #
-#   the polynomials the recipe produced
-#     P_2(x) = 1.5 * x * x - 0.5
-#     P_3(x) = (2.5 * x * x - 1.5) * x
-#     P_4(x) = (4.375 * x * x - 3.75) * x * x + 0.375
-#     P_5(x) = ((7.875 * x * x - 8.75) * x * x + 1.875) * x
+#   Example 03 - Legendre polynomials from a recurrence the compiler replays
+#   ========================================================================
 #
-#   endpoint values, which are exact
-#        n    P_n(1)    P_n(-1)   expected P_n(-1)
-#        2   1       1         1
-#        3   1       -1        -1
-#        4   1       1         1
-#        5   1       -1        -1
+#   The problem
+#     (n + 1) P_n+1(x) = (2n + 1) x P_n(x) - n P_n-1(x),   P_0 = 1,  P_1 = x
+#     replayed four times while compiling, by the `derive` recipe Bonnet
 #
-#   normalisation: integral(-1,1) P_n^2 dx should be 2/(2n+1)
-#        n     computed        2/(2n+1)         error
-#        2   0.4    0.4    3.75e-10
-#        3   0.285714    0.285714    3.95824e-09
-#        4   0.222222    0.222222    2.02062e-08
-#        5   0.181818    0.181818    7.14371e-08
+#   What the compiler derived
+#     P_2(x) = 3 * x * x / 2 - 1 / 2
+#     P_3(x) = (5 * x * x / 2 - 3 / 2) * x
+#     P_4(x) = (35 * x * x / 8 - 15 / 4) * x * x + 3 / 8
+#     P_5(x) = ((63 * x * x / 8 - 35 / 4) * x * x + 15 / 8) * x
+#
+#   What the compiler integrated:  integral(-1,1) P_m P_n dx, m, n = 0..5
+#     m = 0   {2, 0, 0, 0, 0, 0}
+#     m = 1   {0, 2 / 3, 0, 0, 0, 0}
+#     m = 2   {0, 0, 2 / 5, 0, 0, 0}
+#     m = 3   {0, 0, 0, 2 / 7, 0, 0}
+#     m = 4   {0, 0, 0, 0, 2 / 9, 0}
+#     m = 5   {0, 0, 0, 0, 0, 2 / 11}
+#     2/(2n+1) on the diagonal, exact zeros off it: orthogonal, exactly
+#
+#   Endpoint values, which are exact
+#        n      P_n(1)     P_n(-1)    (-1)^n
+#     --------------------------------------
+#        0      1.0000      1.0000         1
+#        1      1.0000     -1.0000        -1
+#        2      1.0000      1.0000         1
+#        3      1.0000     -1.0000        -1
+#        4      1.0000      1.0000         1
+#        5      1.0000     -1.0000        -1
+#     values that are not exactly 1 or (-1)^n: 0
+#
+#   The same integrals by Simpson's rule at run time, 400 panels
+#        n               Simpson    compiler, 2/(2n+1)       error
+#     ------------------------------------------------------------
+#        0    2.0000000000000000    2.0000000000000000    0.00e+00
+#        1    0.6666666666666669    0.6666666666666666    2.22e-16
+#        2    0.4000000003750002    0.4000000000000000    3.75e-10
+#        3    0.2857142896725262    0.2857142857142857    3.96e-09
+#        4    0.2222222424283855    0.2222222222222222    2.02e-08
+#        5    0.1818182532553190    0.1818181818181818    7.14e-08
+#     largest |integral P_m P_n|, m != n:  Simpson 2.08e-08,  compiler 0.00e+00
+#     the error grows with n because Simpson's does: P_5^2 has degree 10
 #
 # Read the four polynomials against the textbook forms:
 #
-#     P_2 = (3x^2 - 1)/2       = 1.5x^2 - 0.5
-#     P_3 = (5x^3 - 3x)/2      = 2.5x^3 - 1.5x
-#     P_4 = (35x^4 - 30x^2 + 3)/8  = 4.375x^4 - 3.75x^2 + 0.375
-#     P_5 = (63x^5 - 70x^3 + 15x)/8 = 7.875x^5 - 8.75x^3 + 1.875x
+#     P_2 = (3x^2 - 1)/2
+#     P_3 = (5x^3 - 3x)/2
+#     P_4 = (35x^4 - 30x^2 + 3)/8
+#     P_5 = (63x^5 - 70x^3 + 15x)/8
 #
-# and every coefficient agrees. The rational denominators are gone because the
-# recurrence was replayed over floats; 35/8 is exactly 4.375 in binary, as are
-# all twelve coefficients here, so nothing was lost in the conversion.
+# and every coefficient agrees, as an exact fraction: the replay divides by
+# n + 1 in rational arithmetic, so 35/8 stays 35/8 until the program rounds it
+# to a double - where it happens to be exact anyway, as are all twelve
+# coefficients here, which is why the endpoint values hold to the last bit.
 #
-# `@simplify` returned each one in nested-multiplication form - `(2.5 * x * x -
-# 1.5) * x` rather than `2.5 * x^3 - 1.5 * x` - which is Horner's scheme,
-# reached because it ranks well on both of the simplifier's criteria at once:
-# it is shorter and it is the form that evaluates a polynomial most accurately.
-# Nothing asked for it.
+# `@simplify` returned each one in nested-multiplication form - `(5 * x * x / 2
+# - 3 / 2) * x` rather than `5 * x^3 / 2 - 3 * x / 2` - which is Horner's
+# scheme, reached because it ranks well on both of the simplifier's criteria at
+# once: it is shorter and it is the form that evaluates a polynomial most
+# accurately. Nothing asked for it.
 #
-# The normalisation errors grow with the order - 3.8e-10 up to 7.1e-8 - and that
-# is the QUADRATURE, not the polynomials. Simpson's error scales with the fourth
-# derivative of the integrand, and P_5^2 is a tenth-degree polynomial whose
-# fourth derivative is far larger than P_2^2's. The endpoint column above is the
-# exact check; this one is exact to eight digits and says so.
+# The Gram matrix is the strongest check in the file and costs the program
+# nothing: 36 definite integrals, each the antiderivative of a polynomial
+# evaluated at +1 and -1 in exact arithmetic, so the zeros are zeros and the
+# diagonal is 2/(2n+1) as a fraction. Simpson's rule, repeating it at run time,
+# reaches the same matrix only to 7e-8, and the error grows with the order -
+# that is the QUADRATURE, not the polynomials. Simpson's error scales with the
+# fourth derivative of the integrand, and P_5^2 is a tenth-degree polynomial
+# whose fourth derivative is far larger than P_2^2's; the quadrature figure
+# shows every curve falling at slope -4 until rounding stops it near 1e-15.

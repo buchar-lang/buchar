@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="72" y1="40" x2="72" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="176" y1="40" x2="176" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="280" y1="40" x2="280" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="384" y1="40" x2="384" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="488" y1="40" x2="488" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="592" y1="40" x2="592" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="696" y1="40" x2="696" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="368.36" x2="696" y2="368.36" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="326.67" x2="696" y2="326.67" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="284.97" x2="696" y2="284.97" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="243.27" x2="696" y2="243.27" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="201.58" x2="696" y2="201.58" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="159.88" x2="696" y2="159.88" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="118.18" x2="696" y2="118.18" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="76.48" x2="696" y2="76.48" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="72" y1="384" x2="72" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="72" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0</text>
+<line x1="176" y1="384" x2="176" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="176" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1</text>
+<line x1="280" y1="384" x2="280" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="280" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">2</text>
+<line x1="384" y1="384" x2="384" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="384" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">3</text>
+<line x1="488" y1="384" x2="488" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="488" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">4</text>
+<line x1="592" y1="384" x2="592" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="592" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">5</text>
+<line x1="696" y1="384" x2="696" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="696" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">6</text>
+<line x1="67" y1="368.36" x2="72" y2="368.36" stroke="#333333" stroke-width="1"/>
+<text x="63" y="372.56" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="326.67" x2="72" y2="326.67" stroke="#333333" stroke-width="1"/>
+<text x="63" y="330.87" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.2</text>
+<line x1="67" y1="284.97" x2="72" y2="284.97" stroke="#333333" stroke-width="1"/>
+<text x="63" y="289.17" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.4</text>
+<line x1="67" y1="243.27" x2="72" y2="243.27" stroke="#333333" stroke-width="1"/>
+<text x="63" y="247.47" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.6</text>
+<line x1="67" y1="201.58" x2="72" y2="201.58" stroke="#333333" stroke-width="1"/>
+<text x="63" y="205.78" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.8</text>
+<line x1="67" y1="159.88" x2="72" y2="159.88" stroke="#333333" stroke-width="1"/>
+<text x="63" y="164.08" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1</text>
+<line x1="67" y1="118.18" x2="72" y2="118.18" stroke="#333333" stroke-width="1"/>
+<text x="63" y="122.38" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1.2</text>
+<line x1="67" y1="76.48" x2="72" y2="76.48" stroke="#333333" stroke-width="1"/>
+<text x="63" y="80.68" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1.4</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">b = e_3:  column 3 of A^-1</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">node i</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">x_i</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="176,264.12 280,159.88 384,55.64 488,159.88 592,264.12 "/>
+<circle cx="176" cy="264.12" r="3.5" fill="#3b6ea5"/>
+<circle cx="280" cy="159.88" r="3.5" fill="#3b6ea5"/>
+<circle cx="384" cy="55.64" r="3.5" fill="#3b6ea5"/>
+<circle cx="488" cy="159.88" r="3.5" fill="#3b6ea5"/>
+<circle cx="592" cy="264.12" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#c0392b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4" points="72,368.36 384,55.64 696,368.36 "/>
+</g>
+<rect x="545.94" y="50" width="140.06" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="553.94" y1="64" x2="571.94" y2="64" stroke="#3b6ea5" stroke-width="1.5"/>
+<circle cx="562.94" cy="64" r="3.5" fill="#3b6ea5"/>
+<text x="575.94" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">computed, 5 nodes</text>
+<line x1="553.94" y1="82" x2="571.94" y2="82" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="7,4"/>
+<text x="575.94" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">closed form</text>
+</svg>

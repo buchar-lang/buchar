@@ -10,7 +10,9 @@
 #
 # Demonstrates: `io.plot.listplot`, the option and style records, an explicit
 # plot range against autoscaling, a legend, epilog graphics in data
-# coordinates, and the two documents a plot can be written as.
+# coordinates, a logarithmic axis, the three documents a plot can be written as,
+# and a page that reloads itself - every file named from a prefix given on the
+# command line.
 #
 # WHY THE CALLER SAMPLES. There is no `plot(f, a, b)` in this library, because a
 # function type does not cross a module boundary in BUCHAR. The program below
@@ -26,8 +28,21 @@
 #
 # The model is the damped oscillator u(t) = exp(-a t) cos(w t), whose envelope
 # exp(-a t) is plotted beside it so the epilog has something to point at.
+#
+# WHERE THE FILES GO. A plot is written to a path the caller names, so this
+# program draws only when it is given a prefix - `main.exe results/main`, which
+# is how `tests/examples/check_examples.py` runs it - and names every file from
+# it: `results/main.damped.svg` and so on. Without one it prints what it would
+# draw and writes nothing, which is what keeps a run from scattering files
+# into whatever directory it was started in.
+#
+# THE NUMBERS TO CHECK. The console prints the samples the plots are made of,
+# the window autoscaling chose - asked of `plot_make_frame`, the same function
+# the drawing uses - and the slope of the envelope on the logarithmic axis,
+# which must be -a / ln 10 for the straight line that figure shows.
 
 import io.plot.listplot;
+import io.text.format;
 
 let steps: int = 200;
 let damping: float = 0.35;
@@ -45,10 +60,42 @@ for i in range(steps):
     envelope[i] = exp(-damping * time);
 ::
 
+print("Example 05 - plotting computed data with io.plot.listplot");
+print(fmt_repeat("=", 72));
+print("");
+print("The model  (a damped oscillator, sampled by the program)");
+print("  u(t) = exp(-a t) cos(w t),  envelope exp(-a t),  a = "
+      + fmt_fixed(damping, 2) + ",  w = " + fmt_fixed(omega, 1));
+print("  " + str(steps) + " samples at dt = " + fmt_fixed(dt, 2) + ", t = "
+      + fmt_fixed(t[0], 2) + " .. " + fmt_fixed(t[steps - 1], 2));
+print("");
+
+# The samples, which are the whole of what the plots are given.
+var inside: bool = true;
+for i in range(steps):
+    inside = inside and (abs(u[i]) <= envelope[i]);
+::
+print("The samples handed to plot_add");
+print("  " + fmt_right("i", 5) + fmt_right("t", 8) + fmt_right("u(t)", 12)
+      + fmt_right("exp(-a t)", 12));
+print("  " + fmt_repeat("-", 37));
+for i in range(steps):
+    if i % 25 == 0:
+        print("  " + fmt_right(str(i), 5) + fmt_right(fmt_fixed(t[i], 2), 8)
+              + fmt_right(fmt_fixed(u[i], 6), 12)
+              + fmt_right(fmt_fixed(envelope[i], 6), 12));
+    ::
+::
+print("  (every 25th of " + str(steps) + ")  |u| <= envelope at every sample: "
+      + str(inside));
+print("");
+
 # The options record carries everything about the plot as a whole. Anything not
-# named here keeps its default: 800 by 500 pixels, a legend, a grid, and a
-# range taken from the data.
+# named here keeps its default: a legend, a grid, and a range taken from the
+# data - the size is named because the default is 800 by 500 pixels.
 var p: plot = plot_new(plot_options(
+    width = 720.,
+    height = 440.,
     title = "damped oscillator",
     xlabel = "t",
     ylabel = "u(t)",
@@ -60,7 +107,7 @@ var p: plot = plot_new(plot_options(
 # A style record carries everything about one curve. An empty colour takes the
 # next palette entry, so two curves differ without either naming a colour.
 plot_add(ref p, t, u, curve_style(width = 2.), "u(t)");
-plot_add(ref p, t, envelope, curve_style(dash = "6,4"), "envelope");
+plot_add(ref p, t, envelope, curve_style(dash = "7,4"), "envelope");
 
 # The epilog is drawn over the data, in DATA coordinates, so an annotation
 # stays on the feature it annotates whatever the range is. These are the same
@@ -69,44 +116,145 @@ plot_epilog_line(ref p, 0., 0., 10., 0., "#999999", 1.);
 plot_epilog_point(ref p, 0., 1., 4., "#c0392b");
 plot_epilog_text(ref p, 1.4, 0.82, "u(0) = 1", "#c0392b", 12.);
 
-# Three documents from one drawing. The `.svg` is a vector file that opens in
-# a browser and in a drawing program; the `.html` is a page that a double-click
-# opens; the `.pdf` is what a journal asks for, and it is written here rather
-# than converted, so no other tool has to be installed for it to exist.
-let vector_file: canvas_status = plot_write_svg(p, "damped.svg");
-let page: canvas_status = plot_write_html(p, "damped.html");
-let print_file: canvas_status = plot_write_pdf(p, "damped.pdf");
-
-print("svg written :", plot_ok(vector_file));      # true
-print("html written:", plot_ok(page));             # true
-print("pdf written :", plot_ok(print_file));       # true
-
 # A plot with no range given takes one from the data, padded so the extremes do
 # not sit on the frame. Autoscaling is what the default 0 and 0 mean - not a
 # range from zero to zero, which no data has.
 var scaled: plot = plot_new(plot_options(
+    width = 720.,
+    height = 340.,
     title = "the same data, autoscaled",
     xlabel = "t",
     ylabel = "u(t)"));
 plot_add(ref scaled, t, u, curve_style(), "u(t)");
-let auto_file: canvas_status = plot_write_svg(scaled, "autoscaled.svg");
-print("autoscaled  :", plot_ok(auto_file));        # true
 
 # A logarithmic axis suits the envelope, which is a straight line under one.
 # A value a log axis cannot represent breaks the curve rather than being drawn
 # somewhere it is not, so a decay that reaches zero stops instead of diving.
 var decay: plot = plot_new(plot_options(
+    width = 720.,
+    height = 340.,
     title = "envelope on a logarithmic axis",
     xlabel = "t",
     ylabel = "exp(-a t)",
     logy = true));
 plot_add(ref decay, t, envelope, curve_style(colour = "#2e8b57"), "envelope");
-let log_file: canvas_status = plot_write_svg(decay, "envelope_log.svg");
-print("logarithmic :", plot_ok(log_file));         # true
 
-# WATCHING A RUN. `plot_write_html_refresh` adds a reload interval to the page,
-# so a solve that rewrites the same file every few steps is watched in a
-# browser while it proceeds. The whole document goes out in one write, which is
-# what keeps a reader from catching a half-written file.
-let live: canvas_status = plot_write_html_refresh(p, "live.html", 2);
-print("live page   :", plot_ok(live));             # true
+# The window each plot will be drawn in, asked of the function that draws it.
+# On a logarithmic axis the frame holds log10 of the range.
+let fixed_frame: plot_frame = plot_make_frame(p);
+let auto_frame: plot_frame = plot_make_frame(scaled);
+let log_frame: plot_frame = plot_make_frame(decay);
+let slope: float = (log10(envelope[steps - 1]) - log10(envelope[0]))
+                   / (t[steps - 1] - t[0]);
+
+print("The three plots  (the window each is drawn in)");
+print("  " + fmt_left("damped", 14)
+      + fmt_left("t " + fmt_fixed(fixed_frame.xmin, 2) + " .. "
+                 + fmt_fixed(fixed_frame.xmax, 2) + ",  u "
+                 + fmt_fixed(fixed_frame.ymin, 2) + " .. "
+                 + fmt_fixed(fixed_frame.ymax, 2), 36)
+      + "named in the options");
+print("  " + fmt_left("autoscaled", 14)
+      + fmt_left("t " + fmt_fixed(auto_frame.xmin, 2) + " .. "
+                 + fmt_fixed(auto_frame.xmax, 2) + ",  u "
+                 + fmt_fixed(auto_frame.ymin, 2) + " .. "
+                 + fmt_fixed(auto_frame.ymax, 2), 36)
+      + "the data's, padded");
+print("  " + fmt_left("envelope_log", 14) + "log10 of exp(-a t) "
+      + fmt_fixed(log_frame.ymin, 3) + " .. " + fmt_fixed(log_frame.ymax, 3));
+print("  on that axis the envelope is a line of slope " + fmt_fixed(slope, 6)
+      + " per unit t,");
+print("  and -a / ln 10 = " + fmt_fixed(-damping / ln(10.), 6)
+      + " - the straight line the figure shows");
+
+if argc() >= 1:
+    let base: string = argv(1);
+
+    # Three documents from one drawing. The `.svg` is a vector file that opens
+    # in a browser and in a drawing program; the `.html` is a page that a
+    # double-click opens; the `.pdf` is what a journal asks for, and it is
+    # written here rather than converted, so no other tool has to be installed
+    # for it to exist.
+    let vector_file: canvas_status = plot_write_svg(p, base + ".damped.svg");
+    let page: canvas_status = plot_write_html(p, base + ".damped.html");
+    let print_file: canvas_status = plot_write_pdf(p, base + ".damped.pdf");
+    let auto_file: canvas_status = plot_write_svg(scaled,
+                                                  base + ".autoscaled.svg");
+    let log_file: canvas_status = plot_write_svg(decay,
+                                                 base + ".envelope_log.svg");
+
+    # WATCHING A RUN. `plot_write_html_refresh` adds a reload interval to the
+    # page, so a solve that rewrites the same file every few steps is watched
+    # in a browser while it proceeds. The whole document goes out in one write,
+    # which is what keeps a reader from catching a half-written file.
+    let live: canvas_status = plot_write_html_refresh(p, base + ".live.html",
+                                                      2);
+
+    print("");
+    print("Files");
+    if plot_ok(vector_file) and plot_ok(page) and plot_ok(print_file)
+       and plot_ok(auto_file) and plot_ok(log_file) and plot_ok(live):
+        print("  " + fmt_left(base + ".damped.svg", 54) + "vector document");
+        print("  " + fmt_left(base + ".damped.html", 54) + "the same, a page");
+        print("  " + fmt_left(base + ".damped.pdf", 54) + "the same, a PDF");
+        print("  " + fmt_left(base + ".autoscaled.svg", 54) + "no range given");
+        print("  " + fmt_left(base + ".envelope_log.svg", 54) + "logy = true");
+        print("  " + fmt_left(base + ".live.html", 54) + "reloads every 2 s");
+    else:
+        print("  could not write the figures under " + base);
+    ::
+else:
+    print("");
+    print("Figures");
+    print("  none without a prefix; main.exe results/main writes six files,");
+    print("  results/main.damped.svg, .html and .pdf and three more beside them");
+::
+
+# Output:
+#
+#   Example 05 - plotting computed data with io.plot.listplot
+#   ========================================================================
+#
+#   The model  (a damped oscillator, sampled by the program)
+#     u(t) = exp(-a t) cos(w t),  envelope exp(-a t),  a = 0.35,  w = 3.0
+#     200 samples at dt = 0.05, t = 0.00 .. 9.95
+#
+#   The samples handed to plot_add
+#         i       t        u(t)   exp(-a t)
+#     -------------------------------------
+#         0    0.00    1.000000    1.000000
+#        25    1.25   -0.529793    0.645649
+#        50    2.50    0.144499    0.416862
+#        75    3.75    0.067741    0.269146
+#       100    5.00   -0.132014    0.173774
+#       125    6.25    0.111641    0.112197
+#       150    7.50   -0.063262    0.072440
+#       175    8.75    0.020492    0.046771
+#     (every 25th of 200)  |u| <= envelope at every sample: true
+#
+#   The three plots  (the window each is drawn in)
+#     damped        t 0.00 .. 10.00,  u -1.10 .. 1.10   named in the options
+#     autoscaled    t -0.50 .. 10.45,  u -0.78 .. 1.08  the data's, padded
+#     envelope_log  log10 of exp(-a t) -1.588 .. 0.076
+#     on that axis the envelope is a line of slope -0.152003 per unit t,
+#     and -a / ln 10 = -0.152003 - the straight line the figure shows
+#
+#   Figures
+#     none without a prefix; main.exe results/main writes six files,
+#     results/main.damped.svg, .html and .pdf and three more beside them
+#
+# The two curves of the first plot name no colour, and they come out blue and
+# red: an empty `colour` takes the palette entry of the curve's position, so the
+# first curve of every plot is the same blue and a second curve never matches
+# it. The log plot names its green explicitly, which is the other way to do it.
+#
+# The autoscaled window is t -0.50 .. 10.45 and u -0.78 .. 1.08, which is the
+# data's own range - t 0 .. 9.95 and the first trough at -0.70 - widened by a
+# twentieth of its span each way, so no sample sits on the frame. It is printed
+# from `plot_make_frame`, the function the drawing itself calls, so the console
+# and the figure cannot disagree about it.
+#
+# The envelope's slope on the logarithmic axis is measured from its first and
+# last samples and agrees with -a / ln 10 to all six printed places. That is why
+# the third figure is a straight line, and it is how a log axis is read: a decay
+# rate is a slope, and a slope does not need the curve to be fitted to be seen.

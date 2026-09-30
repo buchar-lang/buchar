@@ -1,0 +1,44 @@
+Example 06 - a table of binomial coefficients built by the compiler
+========================================================================
+
+The problem
+  C(6, k) = 6! / (k! (6 - k)!),  k = 0..6,  as a table the finished
+  program holds but never computes
+
+What the compiler derived
+  0! .. 6!        {1, 1, 2, 6, 24, 120, 720}  @product, @select
+  C(6, k)         {1, 6, 15, 20, 15, 6, 1}    @table of 6!/(k!(6-k)!)
+  @length         7                           seven entries
+  @part(row, 3)   20                          the middle term
+  @sum            64                          and 2^6 = 64
+
+The array the program actually holds
+      k    C(6,k)   C(6,6-k)
+  --------------------------
+      0         1          1
+      1         6          6
+      2        15         15
+      3        20         20
+      4        15         15
+      5         6          6
+      6         1          1
+  symmetric: true,  row sum 64 = 2^6,  alternating sum 0
+
+(1 + x)^6 from the table, against the direct power
+       x      from table       (1 + x)^6  difference
+  --------------------------------------------------
+    -1.5        0.015625        0.015625    0.00e+00
+    -1.0        0.000000        0.000000    0.00e+00
+    -0.5        0.015625        0.015625    0.00e+00
+     0.0        1.000000        1.000000    0.00e+00
+     0.5       11.390625       11.390625    0.00e+00
+     1.0       64.000000       64.000000    0.00e+00
+     1.5      244.140625      244.140625    0.00e+00
+  largest difference 0.00e+00 - exact at these seven dyadic points
+  over 301 points of [-2, 1]: largest relative difference 4.5e-03 at x = -1.01
+  - cancellation in the sum next to the root at x = -1, not the table
+
+Files
+  results/main.table.svg                                the row as bars
+  results/main.expansion.svg                            table against (1+x)^6
+  results/main.difference.svg                           relative difference

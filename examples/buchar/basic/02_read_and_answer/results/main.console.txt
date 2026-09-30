@@ -1,0 +1,23 @@
+Example 02 - reading three answers and replying to them
+========================================================================
+
+The questions
+  What is your name?
+  How old are you?
+  How much of a pizza would you like?
+
+What was read
+  answer   value    type
+  -------------------------------------------
+  name     Ada      string, the line as typed
+  age      36       int, by int(...)
+  share    0.25     float, by float(...)
+
+The reply
+  Hello, Ada!
+  You are old enough to order for yourself.
+  Ordering 0.25 of a pizza for Ada.
+  That is a slice of 90.0 degrees.
+
+Files
+  results/main.share.svg                                the slice ordered

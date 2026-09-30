@@ -1,0 +1,43 @@
+Example 05 - one analysis, three factorisations, seventy solves
+========================================================================
+
+The problem
+  u_t = u_xx on 0 < x < 1,  u = 0 at both ends,  u(x, 0) = sin(pi x)
+  9 interior nodes, h = 0.1;  backward Euler: (I + dt L) u_next = u_now
+  L = tridiag(-1, 2, -1) / h^2 - one linear solve per time step
+
+The three stages
+  analysis        the pattern only              once per pattern
+  factorisation   the values                    once per dt
+  solve           one right-hand side           once per time step
+
+Analysis  (Cholesky, the compiled-in solver)
+  stored entries 25 of 81,  analysis status 0  (0 is success)
+
+The numbers to check
+  discrete eigenvalue   lambda = 4 sin^2(pi h / 2) / h^2 = 9.7887
+                        the discrete pi^2 = 9.8696, low by O(h^2)
+  exact in time         exp(-lambda t) at t = 0.1 = 0.375736
+  backward Euler        (1 + dt lambda)^-m after m steps of dt
+
+Time steps to t = 0.1, one factorisation each
+        dt  steps  amplitude  predicted  difference     error     p
+  -----------------------------------------------------------------
+    0.0100     10   0.393028   0.393028     2.2e-16  1.73e-02
+    0.0050     20   0.384555   0.384555    -1.0e-15  8.82e-03  0.97
+    0.0025     40   0.380190   0.380190    -1.9e-15  4.45e-03  0.99
+  difference = amplitude - predicted: the solves are exact to rounding
+  error = |amplitude - exp(-lambda t)|;  p -> 1, first order in dt
+
+The counts
+  analyses 1,  factorisations 3,  solves 70,  failures 0
+  a solve(A, b) call per step would have factorised 70 times
+  largest relresidual over the 70 solves: 5.79e-16
+  a direct method: no tolerance to choose, no iteration count to grow
+
+Files
+  results/main.decay.svg                                amplitude against t
+  results/main.profiles.svg                             u(x, t) at 5 times
+  results/main.order.svg                                error against dt
+  results/main.residual.svg                             every solve
+  results/main.film.html                                one frame per step

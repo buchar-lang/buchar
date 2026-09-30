@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="248.07" y1="40" x2="248.07" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="499.98" y1="40" x2="499.98" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="363.29" x2="696" y2="363.29" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="294.49" x2="696" y2="294.49" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="225.69" x2="696" y2="225.69" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="156.89" x2="696" y2="156.89" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="88.09" x2="696" y2="88.09" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="248.07" y1="384" x2="248.07" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="248.07" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e0</text>
+<line x1="499.98" y1="384" x2="499.98" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="499.98" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e1</text>
+<line x1="67" y1="363.29" x2="72" y2="363.29" stroke="#333333" stroke-width="1"/>
+<text x="63" y="367.49" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e-1</text>
+<line x1="67" y1="294.49" x2="72" y2="294.49" stroke="#333333" stroke-width="1"/>
+<text x="63" y="298.69" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e0</text>
+<line x1="67" y1="225.69" x2="72" y2="225.69" stroke="#333333" stroke-width="1"/>
+<text x="63" y="229.89" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e1</text>
+<line x1="67" y1="156.89" x2="72" y2="156.89" stroke="#333333" stroke-width="1"/>
+<text x="63" y="161.09" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e2</text>
+<line x1="67" y1="88.09" x2="72" y2="88.09" stroke="#333333" stroke-width="1"/>
+<text x="63" y="92.29" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e3</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">Kepler&apos;s third law:  T = 2 pi sqrt(a^3 / GM)</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">semi-major axis a  (astronomical unit)</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">period T  (year)</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#999999" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3,3" points="72,366.62 696,110.98 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" points="144.24,337.03 212.64,309 248.07,294.49 294.15,275.61 428.5,220.57 494.79,193.41 571.28,162.08 620.42,141.95 "/>
+<circle cx="144.24" cy="337.03" r="4.5" fill="#3b6ea5"/>
+<circle cx="212.64" cy="309" r="4.5" fill="#3b6ea5"/>
+<circle cx="248.07" cy="294.49" r="4.5" fill="#3b6ea5"/>
+<circle cx="294.15" cy="275.61" r="4.5" fill="#3b6ea5"/>
+<circle cx="428.5" cy="220.57" r="4.5" fill="#3b6ea5"/>
+<circle cx="494.79" cy="193.41" r="4.5" fill="#3b6ea5"/>
+<circle cx="571.28" cy="162.08" r="4.5" fill="#3b6ea5"/>
+<circle cx="620.42" cy="141.95" r="4.5" fill="#3b6ea5"/>
+<text x="119.83" y="317.85" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Mercury</text>
+<text x="188.23" y="289.83" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Venus</text>
+<text x="223.66" y="275.31" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Earth</text>
+<text x="269.74" y="256.43" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Mars</text>
+<text x="404.09" y="201.39" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Jupiter</text>
+<text x="470.38" y="174.24" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Saturn</text>
+<text x="546.87" y="142.9" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Uranus</text>
+<text x="596.01" y="122.77" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">Neptune</text>
+</g>
+<rect x="483.91" y="50" width="202.09" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="491.91" y1="64" x2="509.91" y2="64" stroke="#999999" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="513.91" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">T = a^(3/2), slope 3/2</text>
+<line x1="491.91" y1="82" x2="509.91" y2="82" stroke="#3b6ea5" stroke-width="0"/>
+<circle cx="500.91" cy="82" r="4.5" fill="#3b6ea5"/>
+<text x="513.91" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">computed period, eight planets</text>
+</svg>

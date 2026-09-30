@@ -1,0 +1,33 @@
+Example 01 - a car trip, in quantities whose units the compiler tracks
+========================================================================
+
+The quantities  (`in` names the unit the number is written in)
+  quantity   written as        stored as         dimension
+  ------------------------------------------------------------
+  trip       12.5 kilometer    12500 meter       length
+  duration   15 minute         900 second        time
+  fuel       850 gram          0.850 kilogram    mass
+  every value is held in its SI base unit; `in` converted it once
+
+The six specifiers, on trip
+  .dim                length
+  .unit               meter
+  .baseunit           meter
+  .basemag            12500
+  .mag[kilometer]     12.5
+  .view[kilometer]    12.5 [kilometer]
+
+What the compiler derived  (no unit is named in either expression)
+  expression        .dim                  .basemag
+  ------------------------------------------------------------
+  trip / duration   meter second^-1       13.8889
+  fuel / trip       kilogram meter^-1     6.800e-05
+  a length over a time is a speed; a mass over a length has no name
+
+Leaving the type system  (.basemag is a bare number)
+  average speed   .basemag * 3.6   50.000 km/h
+  fuel economy    .basemag * 1e6   68.000 g/km
+  12.5 km in 15 min is 50 km/h; 850 g over 12.5 km is 68 g/km
+
+Files
+  results/main.magnitudes.svg                           written and stored

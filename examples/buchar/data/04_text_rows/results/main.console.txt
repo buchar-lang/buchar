@@ -1,0 +1,42 @@
+Example 04 - a text file read one row at a time
+========================================================================
+
+A file another tool might have written  (foreign.txt, 31 bytes)
+  header by writebytes 0 io_success, rows by writebytes 0 io_success
+  its bytes, one line each:
+    | # t  T
+    |
+    | 0 21.4
+    | 0.5 23.9
+    | 1 27.6
+
+Streaming it  (textreader; next() answers only for a row of numbers)
+    row       t       T
+  ---------------------
+      1    0.00   21.40
+      2    0.50   23.90
+      3    1.00   27.60
+  3 rows from a 5-line file - the comment and the blank line were skipped
+  status after the loop 0 io_success, at end of file: true
+
+A large file, streamed  (series.csv: k, k^2 for k = 0..1999)
+  textwriter wrote 2000 rows, 23427 bytes, status 0 io_success
+  textreader read 2000 rows, status 0 io_success, at end: true
+  quantity            streamed           exact   equal
+  ----------------------------------------------------
+  sum               2664667000      2664667000    true
+  mean               1332333.5       1332333.5    true
+  largest              3996001         3996001    true
+  running total equal to (m-1) m (2m-1) / 6 after every row m: true
+
+The same file loaded whole  (loadtxt into matrix[float, 1, 1])
+  0 io_success, shape 2000 by 2: 32000 bytes of doubles held, where the
+  stream held one row of 16; sum the same as streamed: true, largest: true
+
+The separator is part of the contract  (series.csv read as whitespace)
+  a row was produced: false, status 8 io_format - not an empty file
+
+Files
+  results/main.foreign.txt                              comment, blank, rows
+  results/main.readings.svg                             the rows read
+  results/main.stream.svg                               the running total

@@ -1,0 +1,8 @@
+# The compiled-in defaults: a ball thrown at 20 m/s under standard gravity.
+# This run's console is the `# Output:` block at the end of main.bu, apart
+# from the settings line and the Files section. The range peaks at 45
+# degrees at v^2/g = 40.79 m.
+# launch speed, meter / second
+20.0
+# gravity, meter / second^2
+9.80665
