@@ -4452,6 +4452,11 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         // a dimension rather than requiring one.
         if (name == "sqrt" && args.size() == 1)
             return dimScalar(dimPow(args.front().vec, ::bucle::sem::Rational(1, 2)));
+        // BUCHAR/2-1: the squared magnitude squares it, as the concrete check in
+        // json_hooks.cpp types it; `norm` is a magnitude and keeps it, as `abs`.
+        if (name == "abs2" && args.size() == 1)
+            return dimScalar(dimPow(args.front().vec, ::bucle::sem::Rational(2)));
+        if (name == "norm" && args.size() == 1) return args.front();
         if ((name == "abs" || name == "min" || name == "max") && !args.empty()) {
             for (std::size_t i = 1; i < args.size(); ++i)
                 requireEqual(n, args[i], args.front(),

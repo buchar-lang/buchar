@@ -1,0 +1,5 @@
+@dimcheck Magnitudes: no relation required
+@dimcheck Magnitudes: plain has dim(q)
+@dimcheck Magnitudes: euclidean has dim(q)
+@dimcheck Magnitudes: squared has dim(q)^2
+@dimcheck Magnitudes: root has dim(q)

@@ -3040,7 +3040,11 @@ static void emit_std_function(LoweringContext& C,
   using Bk = ::bucle::sem::BuiltinKind;
   switch (builtin) {
     case Bk::Abs: {
-      if (isReal) {
+      // A PhysicalQuantity is f64-represented, so it takes the real arm; the
+      // integer arm handed a double to an i64 signature, which IR verification
+      // refused.
+      if (isReal || (argTy
+          && argTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity)) {
         const std::string fn = getFn("AbsReal");
         if (fn.empty()) break;
         Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});

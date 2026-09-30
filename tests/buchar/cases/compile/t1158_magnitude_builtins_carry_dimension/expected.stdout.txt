@@ -1,0 +1,21 @@
+3 [meter]
+3 [meter]
+9 [meter^2]
+3 [meter]
+9 [meter^2]
+true
+3 [meter]
+0.5 [dimensionless]
+0.5 [dimensionless]
+0.25 [dimensionless]
+3.5
+3.5
+12.25
+4
+4
+16
+0
+5
+5
+25
+5

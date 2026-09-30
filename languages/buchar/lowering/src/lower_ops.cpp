@@ -6944,6 +6944,15 @@ static bool buchar_lower_complex_builtin(
     Context& C, const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/2-1: the real reading of `abs2` and `norm`. Defined beside the complex
+// reading it completes, and tried before the linalg dispatch for the same
+// reason: that one reads every `norm` as the vector 2-norm.
+static bool buchar_lower_real_magnitude(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns);
+
 // BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)`. Declared here for the reason the
 // linear-algebra call is: it consults helpers defined below and must be tried
 // before the generic builtin path, which would look for a runtime name it has
@@ -7318,6 +7327,8 @@ void impl_buchar_lower_call(
 
     if (buchar_lower_direct_call(C, node, argumentsField)) return;
     if (buchar_lower_complex_builtin(C, node, argumentsField)) return;
+    if (buchar_lower_real_magnitude(C, node, argumentsField, builtinFns,
+                                    pureFns)) return;
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) {
         buchar_note_linalg_result(C, node);   // 1-20
         return;
@@ -9944,6 +9955,57 @@ static bool buchar_lower_complex_builtin(
       {C.B.typeF64(), C.B.typeF64()}, &addr);
   C.val[&node] = value;
   if (addr != kNoValue) C.addr[&node] = addr;
+  return true;
+}
+
+// A real or dimensioned operand is one f64 magnitude, an integer one widened to
+// it: `abs2(x)` is `x * x`, and `norm(x)` is what `abs` of a real emits, through
+// the same runtime name the language's lowering JSON gives that arm. A quantity
+// needs no arm of its own, its dimension having been settled in semantics.
+static bool buchar_lower_real_magnitude(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns) {
+  if (!C.S) return false;
+  const auto callIt = C.S->resolvedCall.find(&node);
+  if (callIt == C.S->resolvedCall.end()) return false;
+
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK builtin = callIt->second.builtin;
+  if (builtin != BK::AbsSquared && builtin != BK::Norm) return false;
+
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.size() != 1u || !args.front()) return false;
+  const auto typeIt = C.S->resolvedType.find(args.front());
+  const ::bucle::sem::Type* argTy =
+      typeIt != C.S->resolvedType.end() ? typeIt->second : nullptr;
+  if (!argTy) return false;
+  const bool integer =
+      ::bucle::sem::helpers::isIntegerFamilyKind(argTy->kind);
+  if (!integer && argTy->kind != ::bucle::sem::TypeKind::Real
+      && argTy->kind != ::bucle::sem::TypeKind::PhysicalQuantity)
+    return false;
+
+  lower_operand_once(C, args.front());
+  const auto valueIt = C.val.find(args.front());
+  if (valueIt == C.val.end() || valueIt->second == kNoValue) return true;
+  const ValueId x = integer ? C.B.sitofp(valueIt->second) : valueIt->second;
+
+  if (builtin == BK::AbsSquared) {
+    C.val[&node] = C.B.mul_f64(x, x);
+    return true;
+  }
+
+  std::string absFn;
+  for (const auto& [key, fn] : builtinFns)
+    if (key == "AbsReal") absFn = fn;
+  if (absFn.empty()) return true;
+  C.val[&node] =
+      dynarray_rt_call(C, absFn, C.B.typeF64(), {C.B.typeF64()}, {x});
+  if (auto* fn = find_function(C.M, absFn);
+      fn && std::find(pureFns.begin(), pureFns.end(), absFn) != pureFns.end())
+    fn->isPure = true;
   return true;
 }
 

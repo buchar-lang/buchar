@@ -36,4 +36,9 @@ using SI:
 
     # sqrt takes a dimensioned argument and halves its exponents.
     print(sqrt(area));             # 4 [meter]
+
+    # abs and norm keep the dimension; abs2, the squared magnitude, squares it.
+    print(abs(dx));                # 4 [meter]
+    print(norm(dx));               # 4 [meter]
+    print(abs2(dx));               # 16 [meter^2]
 ::

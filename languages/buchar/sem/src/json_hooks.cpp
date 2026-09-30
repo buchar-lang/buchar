@@ -5092,6 +5092,14 @@ static bool buchar_is_linalg_scalar(const ::bucle::sem::Type* t) {
               || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
 }
 
+// BUCHAR/2-1: a scalar the magnitude builtins `abs2` and `norm` read, as `abs`
+// already does - every numeric kind, the narrow integers included, and a
+// quantity as the dimensioned real it is.
+static bool buchar_is_magnitude_scalar(const ::bucle::sem::Type* t) {
+    return buchar_type_is_numeric(t)
+        || (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+}
+
 static const ::bucle::sem::Type* buchar_linalg_elem(const ::bucle::sem::Type* t) {
     return (t && !t->params.empty()) ? t->params[0] : nullptr;
 }
@@ -6498,10 +6506,11 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/1-3D: `norm` is overloaded for a complex scalar, where it is the
     // same Euclidean 2-norm as `abs`. Leave that operand to the complex builtin
     // hook below; every collection form remains owned by this linalg hook.
+    // BUCHAR/2-1 widens the scalar reading to a real and a dimensioned one,
+    // which that hook owns for the same reason: `norm(x)` is `norm([x])`.
     if (bk == BK::Norm) {
         for (std::size_t i = 0; i < args.size(); ++i) {
-            const auto* t = argType(i);
-            if (t && t->kind == ::bucle::sem::TypeKind::Complex) return;
+            if (buchar_is_magnitude_scalar(argType(i))) return;
         }
     }
 
@@ -12371,15 +12380,20 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         : builtin == Bk::Tan ? "tan" : "str";
 
     bool hasComplexOperand = false;
+    bool hasMagnitudeScalar = false;
     for (const auto* value : values) {
         const auto typeIt = s.sem.resolvedType.find(value);
-        if (typeIt != s.sem.resolvedType.end() && typeIt->second
-            && typeIt->second->kind == ::bucle::sem::TypeKind::Complex) {
+        if (typeIt == s.sem.resolvedType.end() || !typeIt->second) continue;
+        if (typeIt->second->kind == ::bucle::sem::TypeKind::Complex)
             hasComplexOperand = true;
-            break;
-        }
+        if (buchar_is_magnitude_scalar(typeIt->second))
+            hasMagnitudeScalar = true;
     }
-    if (overload && !hasComplexOperand) return;
+    // BUCHAR/2-1: the linalg hook yields every scalar `norm` operand, so a real
+    // or a dimensioned one is this hook's as well as a complex one. Only the
+    // collection forms are left to that hook.
+    const bool scalarNorm = builtin == Bk::Norm && hasMagnitudeScalar;
+    if (overload && !hasComplexOperand && !scalarNorm) return;
 
     if (values.size() != 1) {
         ::bucle::sem::helpers::addDiagnostic(
@@ -12398,9 +12412,32 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         return;
     }
     if (argumentType->kind != ::bucle::sem::TypeKind::Complex) {
+        // BUCHAR/2-1: `abs2` and `norm` have a real reading beside the complex
+        // one, as `abs` does. A real magnitude is a `float` whatever domain it
+        // came from, as `norm` of an integer vector is. A quantity keeps what
+        // it measures: `norm` returns the argument's dimension, and `abs2` its
+        // square, as `sqrt` returns a half-power - `|q|^2` is not a `q`.
+        const bool magnitude = builtin == Bk::AbsSquared || builtin == Bk::Norm;
+        if (magnitude && buchar_is_magnitude_scalar(argumentType)) {
+            if (argumentType->kind != ::bucle::sem::TypeKind::PhysicalQuantity) {
+                s.sem.resolvedType[s.currentNode] =
+                    ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
+            } else if (builtin == Bk::Norm) {
+                s.sem.resolvedType[s.currentNode] = argumentType;
+            } else {
+                DimResult squared;
+                squared.vec =
+                    dimPow(argumentType->dimVec, ::bucle::sem::Rational(2));
+                s.sem.resolvedType[s.currentNode] =
+                    ensureQuantityType(s.sem, squared);
+            }
+            return;
+        }
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, values.front(),
-            std::string("'") + name + "' requires a complex argument, got '"
+            std::string("'") + name
+                + (magnitude ? "' requires a number or a physical quantity, got '"
+                             : "' requires a complex argument, got '")
                 + argumentType->name + "'");
         s.sem.resolvedType[s.currentNode] = errorType;
         return;
