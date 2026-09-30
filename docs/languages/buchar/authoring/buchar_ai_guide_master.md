@@ -932,7 +932,7 @@ A bound outside the string stops the program: `from` must be between 0 and
 
 A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
-implemented arrays, tuples, records, strings, lists, sets, and dynamic arrays.
+arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
 
 ### Module lifecycle
 
@@ -1318,6 +1318,8 @@ These report `recognised but not implemented yet`.
 - `f.status` is the *first* failure since the handle was opened or cleared, so
   a loop may check once at the end; `f.clearstatus()` is the only reset.
 - Every call on a closed handle answers `io_closed` and does nothing.
+- A handle never opened answers `io_invalid`, not `io_closed`; a socket,
+  `net_invalid`.
 
 ### Reading and writing bytes
 

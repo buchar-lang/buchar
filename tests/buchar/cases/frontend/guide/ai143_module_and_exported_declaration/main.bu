@@ -7,6 +7,8 @@
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
 module mathutil;
+var log: file = open("run.log", "write");  # opened at init, released at final
+var _spare: file;                          # never opened; reads as io_invalid
 def scale(x: int) -> int:
     return x * 4;
 ::

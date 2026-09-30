@@ -1,0 +1,111 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1154_null_handle_is_readable\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-35: a declared-but-never-opened handle is a READABLE state, not a
+# crash. `var h: file;` declares an ARC slot and nothing assigns one, so the
+# slot holds null and every member reaches a runtime door with nothing behind
+# it. Three of the five resource fragments already answered that door;
+# `bucle_io_rt.c` and `bucle_bud_rt.c` dereferenced it, and every line below
+# segfaulted before this phase.
+#
+# Null is not the same state as closed. A closed handle was opened and its
+# stream is gone - `io_closed`. A null handle was never opened at all -
+# `io_invalid` - and keeping the two apart is what lets a program tell "I
+# closed it" from "I never opened it".
+#
+# Nothing here allocates, and the case deliberately carries NO
+# `expect_heap_balance`: a handle nobody opened has no box, so the census is
+# 0/0 and a balance marker over it would assert nothing. The harness rejects
+# exactly that, and it is right to - the lifetime claim in this phase belongs
+# to t1155, which opens something. What this case proves is that each door
+# ANSWERS.
+
+def file_status() -> io_status:
+    var h: file;
+    return h.status;
+::
+
+# The properties answer their neutral value rather than touching the payload.
+def file_properties() -> bool:
+    var h: file;
+    return (h.size == -1) and (h.position == -1) and h.eof;
+::
+
+# The methods answer and forget: there is nowhere to latch a category on a
+# payload that does not exist, so a second call reports exactly what the first
+# did.
+def file_methods() -> bool:
+    var h: file;
+    let first: io_status = h.close();
+    h.clearstatus();
+    return (first == io_invalid)
+       and (h.close() == io_invalid)
+       and (h.flush() == io_invalid)
+       and (h.seek(0) == io_invalid)
+       and (h.status == io_invalid);
+::
+
+def binwriter_status() -> io_status:
+    var h: binwriter;
+    return h.status;
+::
+
+def binreader_status() -> io_status:
+    var h: binreader;
+    return h.status;
+::
+
+def binwriter_methods() -> bool:
+    var h: binwriter;
+    h.clearstatus();
+    return (h.count == 0) and (h.flush() == io_invalid)
+       and (h.close() == io_invalid);
+::
+
+def binreader_methods() -> bool:
+    var h: binreader;
+    h.clearstatus();
+    return (h.count == 0) and (h.index == 0)
+       and (h.seek(0) == io_invalid) and (h.close() == io_invalid);
+::
+
+# The two families that were already correct, carried here so the case pins one
+# convention across all five rather than only the two it repairs.
+def textwriter_status() -> io_status:
+    var h: textwriter;
+    return h.status;
+::
+
+def textreader_status() -> io_status:
+    var h: textreader;
+    return h.status;
+::
+
+# The sockets answer from their own vocabulary, which has its own "never
+# opened" word.
+def listener_status() -> net_status:
+    var h: listener;
+    return h.status;
+::
+
+def connection_status() -> net_status:
+    var h: connection;
+    return h.status;
+::
+
+print(file_status() == io_invalid);
+print(file_properties());
+print(file_methods());
+print(binwriter_status() == io_invalid);
+print(binreader_status() == io_invalid);
+print(binwriter_methods());
+print(binreader_methods());
+print(textwriter_status() == io_invalid);
+print(textreader_status() == io_invalid);
+print(listener_status() == net_invalid);
+print(connection_status() == net_invalid);

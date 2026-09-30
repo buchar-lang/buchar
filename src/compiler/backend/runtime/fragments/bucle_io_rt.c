@@ -76,6 +76,27 @@ static inline struct BucleFile* payload_of(BucleFile* f) {
   return (struct BucleFile*)f;
 }
 
+/* A NULL handle is a third state, below the two the struct above describes, and
+ * every entry point below answers it rather than dereferencing it.
+ *
+ * It is what `var f: file;` holds: the surface language declares an ARC slot and
+ * the slot is null until something assigns an open handle into it, so a program
+ * can reach every one of these doors with nothing behind it. That is not the
+ * same as a closed handle - a closed handle was opened and its stream is gone,
+ * which is BUCLE_IO_CLOSED - so it reports BUCLE_IO_INVALID, and the two stay
+ * distinguishable at the surface: io_closed means "I closed it", io_invalid
+ * means "I never opened it".
+ *
+ * There is nowhere to latch it. `status` is a field of a payload that does not
+ * exist, so a null handle answers from the return value alone and forgets the
+ * call; a property answers the same neutral value its closed branch answers.
+ *
+ * bucle_text_rt.c and buchar_net_rt.c already did exactly this. This file and
+ * bucle_bud_rt.c were the two that dereferenced instead. The guard goes BEFORE
+ * the `!f->stream` test in each door, because that test is itself a
+ * dereference.
+ */
+
 /* Latch a category. The first failure wins and is never overwritten by a later
  * one, which is the property that makes a check-once loop honest: the category
  * a program reads is the category of the failure that actually broke it, not of
@@ -167,6 +188,7 @@ BucleFile* bucle_file_open(const char* path, int64_t mode) {
  * had not arrived. */
 int64_t bucle_file_close(BucleFile* handle) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return BUCLE_IO_INVALID;
   if (!f->stream) return BUCLE_IO_CLOSED;
 
   const int failed = bucle_rt_file_close(f->stream);
@@ -181,6 +203,7 @@ int64_t bucle_file_close(BucleFile* handle) {
 
 int64_t bucle_file_flush(BucleFile* handle) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return BUCLE_IO_INVALID;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
 
   if (bucle_rt_file_flush(f->stream)) {
@@ -194,14 +217,16 @@ int64_t bucle_file_flush(BucleFile* handle) {
 /* ── the sticky status ──────────────────────────────────────────────────── */
 
 int64_t bucle_file_status(BucleFile* handle) {
-  return payload_of(handle)->status;
+  struct BucleFile* f = payload_of(handle);
+  return f ? f->status : BUCLE_IO_INVALID;
 }
 
 /* The only way to unlatch. Deliberately not folded into any other operation:
  * a status that a successful call could clear would make the check-once loop
  * unsound, which is the whole property the sticky model buys. */
 void bucle_file_clear_status(BucleFile* handle) {
-  payload_of(handle)->status = BUCLE_IO_OK;
+  struct BucleFile* f = payload_of(handle);
+  if (f) f->status = BUCLE_IO_OK;
 }
 
 /* ── position, size, and end of file ────────────────────────────────────────
@@ -213,6 +238,7 @@ void bucle_file_clear_status(BucleFile* handle) {
 
 int64_t bucle_file_position(BucleFile* handle) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return -1;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return -1; }
 
   const int64_t at = bucle_rt_file_tell(f->stream);
@@ -229,6 +255,7 @@ int64_t bucle_file_position(BucleFile* handle) {
  * position silently moved is in a worse state than one that saw an error. */
 int64_t bucle_file_size(BucleFile* handle) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return -1;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return -1; }
 
   const int64_t at = bucle_rt_file_tell(f->stream);
@@ -253,6 +280,7 @@ int64_t bucle_file_size(BucleFile* handle) {
  * no as well. Position against size answers the question a program means. */
 int64_t bucle_file_eof(BucleFile* handle) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return 1;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return 1; }
 
   const int64_t at = bucle_file_position(handle);
@@ -264,6 +292,7 @@ int64_t bucle_file_eof(BucleFile* handle) {
 
 int64_t bucle_file_seek(BucleFile* handle, int64_t offset) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return BUCLE_IO_INVALID;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (offset < 0) { latch(f, BUCLE_IO_INVALID); return BUCLE_IO_INVALID; }
 
@@ -285,6 +314,7 @@ int64_t bucle_file_seek(BucleFile* handle, int64_t offset) {
 
 int64_t bucle_file_read_bytes(BucleFile* handle, int8_t* dst, int64_t n) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return 0;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return 0; }
   if (!dst || n < 0) { latch(f, BUCLE_IO_INVALID); return 0; }
   if (n == 0) return 0;
@@ -299,6 +329,7 @@ int64_t bucle_file_read_bytes(BucleFile* handle, int8_t* dst, int64_t n) {
  * any shortfall is a failure and the category is the device's. */
 int64_t bucle_file_write_bytes(BucleFile* handle, const int8_t* src, int64_t n) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return BUCLE_IO_INVALID;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
   if (!src || n < 0) { latch(f, BUCLE_IO_INVALID); return BUCLE_IO_INVALID; }
   if (n == 0) return BUCLE_IO_OK;
@@ -329,6 +360,7 @@ int64_t bucle_file_write_bytes(BucleFile* handle, const int8_t* src, int64_t n) 
 
 int64_t bucle_file_read_raw(BucleFile* handle, int8_t* dst, int64_t n) {
   struct BucleFile* f = payload_of(handle);
+  if (!f) return 0;
   if (!f->stream) { latch(f, BUCLE_IO_CLOSED); return 0; }
   if (!dst || n < 0) { latch(f, BUCLE_IO_INVALID); return 0; }
   if (n == 0) return 0;

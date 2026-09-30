@@ -1278,6 +1278,11 @@ struct GlobalValueLowerer {
       // rejected by whichever was missed.
       case ::bucle::sem::TypeKind::SparseArray:
       case ::bucle::sem::TypeKind::SparseMatrix:
+      // BUCHAR/5-35: a resource handle is class 1 - one ARC-owning pointer,
+      // constructed by whatever opened it and released once in
+      // `<module>_final`. It is the one class-1 kind with no default
+      // construction and none wanted: see emit_init's class-1 arm.
+      case ::bucle::sem::TypeKind::Resource:
         return 1;
       case ::bucle::sem::TypeKind::FixedString:
         return 2;
@@ -1469,6 +1474,16 @@ struct GlobalValueLowerer {
     // emit nothing and leave the global zero-initialized; a class-1 global left
     // null hands its first reader a null dereference, in the module and in every
     // importer.
+    //
+    // BUCHAR/5-35: TypeKind::Resource is the exception, and it is an exception
+    // to the REASON rather than to the rule. There is no default-constructed
+    // open file, socket or stream — a handle exists because something opened
+    // it — so `emit_class1_default_value` has no resource arm, returns
+    // kNoValue, and the global stays null. Null is then not a dereference
+    // waiting to happen but the readable state "never opened": every runtime
+    // door answers it with io_invalid / net_invalid rather than touching it.
+    // Adding a resource arm here would be the defect, not the fix: it would
+    // open something nobody asked to open.
     if (d.isArcPtr()) {
       ValueId v = class1_init_value(d);
       if (v != kNoValue) C.B.store_ty(d.birType, ptr, v);

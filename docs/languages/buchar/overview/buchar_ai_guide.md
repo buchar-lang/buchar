@@ -2012,6 +2012,8 @@ import beta.shapes;              # error: same file name as module 'alpha.shapes
 
 ```buchar
 module mathutil;
+var log: file = open("run.log", "write");  # opened at init, released at final
+var _spare: file;                          # never opened; reads as io_invalid
 def scale(x: int) -> int:
     return x * 4;
 ::
@@ -2026,7 +2028,7 @@ module physics.units.si_units;   # in physics/units/si_units.bu; a different pat
 
 A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
-implemented arrays, tuples, records, strings, lists, sets, and dynamic arrays.
+arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
 
 ### Module lifecycle
 
@@ -2942,11 +2944,17 @@ var buf: dynarray[uint8, 16];
 let n := m.readbytes(ref buf);          # 0 - the handle is closed
 m.clearstatus();
 print(m.status == io_success);          # true
+
+var never: file;                        # declared, never opened
+print(never.status == io_invalid);      # true - never opened, not io_closed
+print(never.close() == io_invalid);     # true - there is nothing to close
 ```
 
 - `f.status` is the *first* failure since the handle was opened or cleared, so
   a loop may check once at the end; `f.clearstatus()` is the only reset.
 - Every call on a closed handle answers `io_closed` and does nothing.
+- A handle never opened answers `io_invalid`, not `io_closed`; a socket,
+  `net_invalid`.
 
 ### Reading and writing bytes
 
