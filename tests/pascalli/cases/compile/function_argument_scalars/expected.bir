@@ -4,7 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       %33 = const.i64 10
       %34 = const.i64 32
-      %35 = call i64 @addints(%33, %34)
+      %35 = call i64 @__bucle.src.7.addints(%33, %34)
       call void @write_i64(%35)
       call void @write_newline()
       %36 = const.cstr "hello"
@@ -13,7 +13,7 @@ module bucle-module {
       %39 = const.cstr "world"
       %40 = const.i64 5
       %41 = call ptr @pascal_string_from_literal(%39, %40)
-      %42 = call ptr @firststring(%38, %41)
+      %42 = call ptr @__bucle.src.11.firststring(%38, %41)
       call void @write_cstr(%42)
       call void @write_newline()
       arc.release(%42)
@@ -21,7 +21,7 @@ module bucle-module {
       arc.release(%38)
       %43 = const.f64 1.5
       %44 = const.f64 1.5
-      %45 = call f64 @addreals(%43, %44)
+      %45 = call f64 @__bucle.src.8.addreals(%43, %44)
       call void @write_f64(%45)
       call void @write_newline()
       %46 = const.i64 0
@@ -29,7 +29,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func addints(): i64 {
+  func __bucle.src.7.addints(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()
@@ -45,7 +45,7 @@ module bucle-module {
       %9 = load.i64(%5)
       ret.i64 %9
   }
-  func firststring(): ptr {
+  func __bucle.src.11.firststring(): ptr {
     entry:
       %10 = arg 0
       %11 = arc.retain.ptr(%10)
@@ -70,7 +70,7 @@ module bucle-module {
       %23 = load.ptr(%16)
       ret.ptr %23
   }
-  func addreals(): f64 {
+  func __bucle.src.8.addreals(): f64 {
     entry:
       %24 = arg 0
       %25 = alloca.ptr()

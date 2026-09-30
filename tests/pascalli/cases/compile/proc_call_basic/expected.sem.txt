@@ -12,19 +12,41 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=Procedure name=procedure params=[t2]
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=Procedure name=procedure params=[t2]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name printnum -> y0
-    name writeln -> y2
+    name printnum -> y10
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name writeln -> y12
   s1: kind=Routine parent=s0 owner=n3
-    name n -> y1
+    name n -> y11
   s2: kind=Block parent=s1 owner=n13
   s3: kind=Block parent=s0 owner=n19
 symbols:
-  y0: kind=Procedure name=PrintNum scope=s0 decl=n4 type=t11 mutable=false external=false
-  y1: kind=Parameter name=n scope=s1 decl=n9 type=t2 mutable=true external=false
-  y2: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=Procedure name=PrintNum scope=s0 decl=n4 type=t13 mutable=false external=false
+  y11: kind=Parameter name=n scope=s1 decl=n9 type=t2 mutable=true external=false
+  y12: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s0
@@ -58,16 +80,16 @@ facts:
     n28 pascalli::SequenceItemASTNode -> s3
     n29 pascalli::NumberASTNode -> s3
   resolvedSymbol:
-    n4 pascalli::IdentifierASTNode -> y0
-    n9 pascalli::IdentifierASTNode -> y1
-    n16 pascalli::IdentifierASTNode -> y2
-    n18 pascalli::IdentifierASTNode -> y1
-    n22 pascalli::IdentifierASTNode -> y0
-    n27 pascalli::IdentifierASTNode -> y0
+    n4 pascalli::IdentifierASTNode -> y10
+    n9 pascalli::IdentifierASTNode -> y11
+    n16 pascalli::IdentifierASTNode -> y12
+    n18 pascalli::IdentifierASTNode -> y11
+    n22 pascalli::IdentifierASTNode -> y10
+    n27 pascalli::IdentifierASTNode -> y10
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n3 pascalli::ProcedureDeclarationASTNode -> t11
-    n4 pascalli::IdentifierASTNode -> t11
+    n3 pascalli::ProcedureDeclarationASTNode -> t13
+    n4 pascalli::IdentifierASTNode -> t13
     n7 pascalli::ParamDeclarationItemASTNode -> t2
     n9 pascalli::IdentifierASTNode -> t2
     n10 pascalli::TypeSpecificationItemASTNode -> t2
@@ -75,10 +97,10 @@ facts:
     n16 pascalli::IdentifierASTNode -> t0
     n18 pascalli::IdentifierASTNode -> t2
     n21 pascalli::ProcedureCallStatementASTNode -> t1
-    n22 pascalli::IdentifierASTNode -> t11
+    n22 pascalli::IdentifierASTNode -> t13
     n24 pascalli::NumberASTNode -> t2
     n26 pascalli::ProcedureCallStatementASTNode -> t1
-    n27 pascalli::IdentifierASTNode -> t11
+    n27 pascalli::IdentifierASTNode -> t13
     n29 pascalli::NumberASTNode -> t2
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
@@ -100,4 +122,4 @@ facts:
     n24 pascalli::NumberASTNode -> Int(7)
     n29 pascalli::NumberASTNode -> Int(42)
   resolvedCall:
-    n15 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y2 runtimeIntrinsic=false
+    n15 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y12 runtimeIntrinsic=false

@@ -12006,13 +12006,13 @@ static ValueId assoc_elem_desc(Context& C, const ::bucle::sem::Type* semTy) {
   // A collection or string element takes one of the five fixed witnesses, whose
   // bodies `buchar_runtime.cpp` fills after the fragment link.
   //
-  // DECLARED BEFORE ITS ADDRESS IS TAKEN, and that is not a formality.
-  // `fn_addr` on a name the BIR module does not carry reaches bir_to_llvm's
-  // fallback, which inserts a `void()` stub so the IR stays valid; the definer
-  // then finds a function that is present and empty, asks it for two arguments
-  // it does not have, and the compiler segfaults. The three collection markers
-  // never hit this because a marker is a C symbol the fragment declares for
-  // them - which is exactly the crutch DG-1-36-D removed here.
+  // Their addresses are taken without declaring them here first. Until
+  // BUCLE/LOWER-1 that was a segfault: `fn_addr` on a name the BIR module does
+  // not carry reached bir_to_llvm's fallback, which declared `void()`, and the
+  // definer then asked that function for two arguments it did not have. The
+  // fallback now declares the name with the signature `fn_addr` was already
+  // given, so this is an ordinary external reference and the pre-declaration
+  // that used to stand here is gone. This site is the one that exercises it.
   const char* fixed = nullptr;
   switch (elem_arc_kind(semTy)) {
     case 1: fixed = "buchar_elem_witness_string";   break;
@@ -12022,10 +12022,7 @@ static ValueId assoc_elem_desc(Context& C, const ::bucle::sem::Type* semTy) {
     case 5: fixed = "buchar_elem_witness_assoc";    break;
     default: break;
   }
-  if (fixed) {
-    if (!find_function(C.M, fixed)) (void)C.B.createFunction(fixed, witnessFnTy);
-    return C.B.fn_addr(fixed, witnessPtrTy);
-  }
+  if (fixed) return C.B.fn_addr(fixed, witnessPtrTy);
 
   // An inline aggregate that owns ARC gets a witness emitted per type; anything
   // else is POD and installs nothing, which is what keeps a POD map paying

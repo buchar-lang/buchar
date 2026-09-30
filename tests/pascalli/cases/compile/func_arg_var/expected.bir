@@ -6,13 +6,13 @@ module bucle-module {
       %9 = op.ptr()
       store.ptr(%4, %9)
       %10 = load.ptr(%4)
-      call void @use(%10)
+      call void @__bucle.src.3.use(%10)
       %11 = const.i64 0
       ret.i32 %11
   }
   func pascal_strings_init(): void {
   }
-  func getanswer(): i64 {
+  func __bucle.src.9.getanswer(): i64 {
     entry:
       %1 = alloca.ptr()
       %2 = const.i64 42
@@ -20,7 +20,7 @@ module bucle-module {
       %3 = load.i64(%1)
       ret.i64 %3
   }
-  func use(): void {
+  func __bucle.src.3.use(): void {
     entry:
       %5 = arg 0
       %6 = alloca.ptr()

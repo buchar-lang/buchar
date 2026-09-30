@@ -14,7 +14,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func getanswer(): f64 {
+  func __bucle.src.9.getanswer(): f64 {
     entry:
       %1 = alloca.ptr()
       %2 = const.f64 42

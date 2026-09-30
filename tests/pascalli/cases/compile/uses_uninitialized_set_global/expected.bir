@@ -17,7 +17,7 @@ module bucle-module {
       %13 = icmp.ne.i1 %11, %12
       call void @write_bool(%13)
       call void @write_newline()
-      %14 = call i64 @seed()
+      %14 = call i64 @__bucle.src.4.seed()
       call void @write_i64(%14)
       call void @write_newline()
       %15 = const.i64 3
@@ -134,7 +134,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func seed(): i64 {
+  func __bucle.src.4.seed(): i64 {
   }
   func write_bool(): void {
   }

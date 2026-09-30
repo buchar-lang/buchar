@@ -19,7 +19,7 @@ module bucle-module {
       %18 = gep.ptr(%6, %17)
       store.i64(%18, %15)
       %19 = load.i64(%6)
-      call void @setfirst(%6)
+      call void @__bucle.src.8.setfirst(%6)
       %20 = const.i64 0
       %21 = const.i64 0
       %22 = gep.ptr(%6, %21)
@@ -37,7 +37,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func setfirst(): void {
+  func __bucle.src.8.setfirst(): void {
     entry:
       %1 = arg 0
       %2 = const.i64 42

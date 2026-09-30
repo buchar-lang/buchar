@@ -60,7 +60,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define range(i64 1, 0) i64 @caller(i64 %0) local_unnamed_addr #1 {
+define range(i64 1, 0) i64 @__bucle.src.6.caller(i64 %0) local_unnamed_addr #1 {
 entry:
   %1 = mul i64 %0, 10
   %2 = or disjoint i64 %1, 1
@@ -68,26 +68,26 @@ entry:
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define i64 @later(i64 %0) local_unnamed_addr #1 {
+define i64 @__bucle.src.5.later(i64 %0) local_unnamed_addr #1 {
 entry:
   %1 = mul i64 %0, 10
   ret i64 %1
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @bar() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.3.bar() local_unnamed_addr #1 {
 entry:
   ret i64 42
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @foo() local_unnamed_addr #1 {
+define noundef i64 @__bucle.src.3.foo() local_unnamed_addr #1 {
 entry:
   ret i64 42
 }
 
 ; Function Attrs: nofree nounwind
-define void @first() local_unnamed_addr #0 {
+define void @__bucle.src.5.first() local_unnamed_addr #0 {
 entry:
   %0 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 7)
   %putchar.i.i = tail call i32 @putchar(i32 10)
@@ -95,7 +95,7 @@ entry:
 }
 
 ; Function Attrs: nofree nounwind
-define void @second() local_unnamed_addr #0 {
+define void @__bucle.src.6.second() local_unnamed_addr #0 {
 entry:
   %0 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 7)
   %putchar.i = tail call i32 @putchar(i32 10)
@@ -333,9 +333,9 @@ attributes #13 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

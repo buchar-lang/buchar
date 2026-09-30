@@ -426,12 +426,31 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
             // LLVM: Function* is-a Value*; use it directly as the pointer result.
             llvm::Function* F = M.getFunction(I.callee);
             if (!F) {
-              // Function not yet declared; insert a stub so the IR is valid.
-              llvm::Type* ptrTy = I.ty ? lowerType(I.ty, C) : llvm::PointerType::get(C, 0);
-              (void)ptrTy;
+              // External reference whose definition arrives later in this module
+              // or from another one (a runtime fragment's symbol, an imported
+              // unit's subprogram); the linker resolves it. The signature comes
+              // from I.ty->params[0] - I.ty is the BIR Ptr the builder's
+              // `fn_addr(name, fnPtrTy)` requires, so its element is the
+              // Function type - exactly as Op::GlobalAddr below takes its
+              // pointee from the same slot.
+              //
+              // BUCLE/LOWER-1: this declared `void()` instead, discarding the
+              // type it had just computed. A definer that later fills the body
+              // read arguments off a function that had none and the compiler
+              // segfaulted, so every caller had to declare the name itself
+              // first. The signature was always here to be used.
+              llvm::FunctionType* fnTy = nullptr;
+              if (I.ty && !I.ty->params.empty())
+                fnTy = llvm::dyn_cast<llvm::FunctionType>(
+                    lowerType(I.ty->params[0], C));
+              // A malformed FnAddr type is a lowering defect the BIR verifier
+              // rejects by name. Reaching here anyway keeps the IR valid rather
+              // than dereferencing nothing.
+              if (!fnTy)
+                fnTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C),
+                                               /*isVarArg*/false);
               F = llvm::Function::Create(
-                  llvm::FunctionType::get(llvm::Type::getVoidTy(C), /*isVarArg*/false),
-                  llvm::Function::ExternalLinkage, I.callee, &M);
+                  fnTy, llvm::Function::ExternalLinkage, I.callee, &M);
             }
             putIfHasResult(I, F);
             break;

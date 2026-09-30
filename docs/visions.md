@@ -2536,3 +2536,74 @@ The price paid knowingly is readability. A BIR dump and an LLVM module now name
 a user's `trig` as `__bucle.src.4.trig`, and 20 BUCHAR deep goldens moved to say
 so. That was accepted because the alternative spends the same readability on a
 repair that is half as large.
+
+## A backend that cannot see a declaration must still not invent its shape
+
+`Op::FnAddr` takes the address of a function by name. When the name is one the
+BIR module carries, the address is that function's; when it is not - a runtime
+fragment's symbol, an imported unit's subprogram - the backend declares it and
+the linker resolves it, exactly as `Op::GlobalAddr` does for a global whose
+definition lives in another module.
+
+Until `BUCLE/LOWER-1` the two siblings disagreed about where the shape of that
+declaration comes from. `GlobalAddr` read its pointee from the instruction's own
+type. `FnAddr` computed the same thing, discarded it on the next line, and
+declared `void()`:
+
+```cpp
+llvm::Type* ptrTy = I.ty ? lowerType(I.ty, C) : llvm::PointerType::get(C, 0);
+(void)ptrTy;
+```
+
+A `void()` declaration is adequate for a name only ever handed on as an opaque
+pointer, and under opaque pointers nothing in LLVM objects to it. It is wrong for
+a name anything later *inspects*. BUCHAR's `defineElemWitnessPtr` fills the body
+of a witness the collection fragment declares, reads two arguments off it, and
+found a function with none: `bucle compile` died with SIGSEGV before writing
+anything, and a compiler that segfaults tells the author nothing about which of
+twenty-two `fn_addr` sites did it.
+
+The workaround was for every caller to declare the name itself first, which
+`assoc_elem_desc` did under nine lines of comment explaining why. That is a
+convention no mechanism held, on a core op all three languages reach.
+
+### BUCLE/LOWER-1 - what an undeclared `Op::FnAddr` means
+
+Resolved: **an external reference, declared with the signature the instruction
+already carries.**
+
+The premise that made this look like a design question was that the backend
+cannot know the signature. It always could. `bir::Builder::fn_addr(name,
+fnPtrTy)` takes a pointer to the function type, `bir_type` returns exactly that
+for a sem `Function` or `Procedure`, and all twenty-two producers in core and in
+BUCHAR build it that way. The type was in `I.ty->params[0]` at every call - the
+same slot `GlobalAddr` reads eleven lines below.
+
+Refusing an undeclared `FnAddr` in the backend was rejected for the reason SG1
+gives generally: `bir_to_llvm.cpp` translates BIR and holds no source location,
+so its refusal can name an instruction index and no program text. The case it
+would have to refuse is also legitimate - a fragment's symbol is *supposed* to be
+undeclared here - so refusing would have made the declare-first crutch permanent
+rather than removable. The defect it was proposed against is already refused
+where a diagnostic can be positioned: three `set_lower_error` sites
+(`BUCLE/CALLBIND-1`) reject taking the address of a subprogram lowering never
+declared.
+
+Hardening each definer against a zero-argument function was rejected as treating
+the symptom. It repairs the one crash shape observed and leaves the class - a
+wrong-signature declaration still miscompiles whatever *calls* it - and the guard
+would have to be repeated in five BUCHAR definers and in every one a future
+language writes.
+
+The shape the inference depends on is checked rather than trusted. The BIR
+verifier rejects an `FnAddr` whose type is not a pointer to a function type,
+naming the callee, so a producer that passed a bare function type is refused at
+the layer that can still say which instruction did it instead of reaching the
+emitter's last-resort `void()`. That last resort stays, because a verifier the
+caller bypassed is not a reason to dereference nothing.
+
+`assoc_elem_desc`'s pre-declaration is removed in the same change, which is what
+gives the new path coverage: `t957_assoc_contract` compiles an `assoc` with a
+string element, so ordinary BUCHAR source now reaches the fallback that used to
+be unreachable by construction. The emitted module is unchanged in content - the
+witness definition's position in it moved, and nothing else.

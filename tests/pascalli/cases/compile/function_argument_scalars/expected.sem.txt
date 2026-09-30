@@ -12,39 +12,61 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=Function name=function params=[t2, t2, t2]
-  t12: kind=Function name=function params=[t5, t5, t5]
-  t13: kind=Function name=function params=[t3, t3, t3]
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=Function name=function params=[t2, t2, t2]
+  t14: kind=Function name=function params=[t5, t5, t5]
+  t15: kind=Function name=function params=[t3, t3, t3]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name addints -> y0
-    name addreals -> y6
-    name firststring -> y3
-    name writeln -> y9
+    name addints -> y10
+    name addreals -> y16
+    name firststring -> y13
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name writeln -> y19
   s1: kind=Routine parent=s0 owner=n3
-    name x -> y1
-    name y -> y2
+    name x -> y11
+    name y -> y12
   s2: kind=Block parent=s1 owner=n16
   s3: kind=Routine parent=s0 owner=n24
-    name left -> y4
-    name right -> y5
+    name left -> y14
+    name right -> y15
   s4: kind=Block parent=s3 owner=n37
   s5: kind=Routine parent=s0 owner=n43
-    name increment -> y8
-    name value -> y7
+    name increment -> y18
+    name value -> y17
   s6: kind=Block parent=s5 owner=n56
   s7: kind=Block parent=s0 owner=n63
 symbols:
-  y0: kind=Function name=AddInts scope=s0 decl=n4 type=t11 mutable=false external=false
-  y1: kind=Parameter name=x scope=s1 decl=n9 type=t2 mutable=true external=false
-  y2: kind=Parameter name=y scope=s1 decl=n11 type=t2 mutable=true external=false
-  y3: kind=Function name=FirstString scope=s0 decl=n25 type=t12 mutable=false external=false
-  y4: kind=Parameter name=left scope=s3 decl=n30 type=t5 mutable=true external=false
-  y5: kind=Parameter name=right scope=s3 decl=n32 type=t5 mutable=true external=false
-  y6: kind=Function name=AddReals scope=s0 decl=n44 type=t13 mutable=false external=false
-  y7: kind=Parameter name=value scope=s5 decl=n49 type=t3 mutable=true external=false
-  y8: kind=Parameter name=increment scope=s5 decl=n51 type=t3 mutable=true external=false
-  y9: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=Function name=AddInts scope=s0 decl=n4 type=t13 mutable=false external=false
+  y11: kind=Parameter name=x scope=s1 decl=n9 type=t2 mutable=true external=false
+  y12: kind=Parameter name=y scope=s1 decl=n11 type=t2 mutable=true external=false
+  y13: kind=Function name=FirstString scope=s0 decl=n25 type=t14 mutable=false external=false
+  y14: kind=Parameter name=left scope=s3 decl=n30 type=t5 mutable=true external=false
+  y15: kind=Parameter name=right scope=s3 decl=n32 type=t5 mutable=true external=false
+  y16: kind=Function name=AddReals scope=s0 decl=n44 type=t15 mutable=false external=false
+  y17: kind=Parameter name=value scope=s5 decl=n49 type=t3 mutable=true external=false
+  y18: kind=Parameter name=increment scope=s5 decl=n51 type=t3 mutable=true external=false
+  y19: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s0
@@ -142,33 +164,33 @@ facts:
     n92 pascalli::SequenceItemASTNode -> s7
     n93 pascalli::NumberASTNode -> s7
   resolvedSymbol:
-    n4 pascalli::IdentifierASTNode -> y0
-    n9 pascalli::IdentifierASTNode -> y1
-    n11 pascalli::IdentifierASTNode -> y2
-    n19 pascalli::IdentifierASTNode -> y0
-    n21 pascalli::IdentifierASTNode -> y1
-    n22 pascalli::IdentifierASTNode -> y2
-    n25 pascalli::IdentifierASTNode -> y3
-    n30 pascalli::IdentifierASTNode -> y4
-    n32 pascalli::IdentifierASTNode -> y5
-    n40 pascalli::IdentifierASTNode -> y3
-    n41 pascalli::IdentifierASTNode -> y4
-    n44 pascalli::IdentifierASTNode -> y6
-    n49 pascalli::IdentifierASTNode -> y7
-    n51 pascalli::IdentifierASTNode -> y8
-    n59 pascalli::IdentifierASTNode -> y6
-    n61 pascalli::IdentifierASTNode -> y7
-    n62 pascalli::IdentifierASTNode -> y8
-    n66 pascalli::IdentifierASTNode -> y9
-    n69 pascalli::IdentifierASTNode -> y0
-    n76 pascalli::IdentifierASTNode -> y9
-    n79 pascalli::IdentifierASTNode -> y3
-    n86 pascalli::IdentifierASTNode -> y9
-    n89 pascalli::IdentifierASTNode -> y6
+    n4 pascalli::IdentifierASTNode -> y10
+    n9 pascalli::IdentifierASTNode -> y11
+    n11 pascalli::IdentifierASTNode -> y12
+    n19 pascalli::IdentifierASTNode -> y10
+    n21 pascalli::IdentifierASTNode -> y11
+    n22 pascalli::IdentifierASTNode -> y12
+    n25 pascalli::IdentifierASTNode -> y13
+    n30 pascalli::IdentifierASTNode -> y14
+    n32 pascalli::IdentifierASTNode -> y15
+    n40 pascalli::IdentifierASTNode -> y13
+    n41 pascalli::IdentifierASTNode -> y14
+    n44 pascalli::IdentifierASTNode -> y16
+    n49 pascalli::IdentifierASTNode -> y17
+    n51 pascalli::IdentifierASTNode -> y18
+    n59 pascalli::IdentifierASTNode -> y16
+    n61 pascalli::IdentifierASTNode -> y17
+    n62 pascalli::IdentifierASTNode -> y18
+    n66 pascalli::IdentifierASTNode -> y19
+    n69 pascalli::IdentifierASTNode -> y10
+    n76 pascalli::IdentifierASTNode -> y19
+    n79 pascalli::IdentifierASTNode -> y13
+    n86 pascalli::IdentifierASTNode -> y19
+    n89 pascalli::IdentifierASTNode -> y16
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n3 pascalli::FunctionDeclarationASTNode -> t11
-    n4 pascalli::IdentifierASTNode -> t11
+    n3 pascalli::FunctionDeclarationASTNode -> t13
+    n4 pascalli::IdentifierASTNode -> t13
     n7 pascalli::ParamDeclarationItemASTNode -> t2
     n9 pascalli::IdentifierASTNode -> t2
     n11 pascalli::IdentifierASTNode -> t2
@@ -178,8 +200,8 @@ facts:
     n20 pascalli::BinaryOperatorASTNode -> t2
     n21 pascalli::IdentifierASTNode -> t2
     n22 pascalli::IdentifierASTNode -> t2
-    n24 pascalli::FunctionDeclarationASTNode -> t12
-    n25 pascalli::IdentifierASTNode -> t12
+    n24 pascalli::FunctionDeclarationASTNode -> t14
+    n25 pascalli::IdentifierASTNode -> t14
     n28 pascalli::ParamDeclarationItemASTNode -> t5
     n30 pascalli::IdentifierASTNode -> t5
     n32 pascalli::IdentifierASTNode -> t5
@@ -187,8 +209,8 @@ facts:
     n34 pascalli::TypeSpecificationItemASTNode -> t5
     n40 pascalli::IdentifierASTNode -> t0
     n41 pascalli::IdentifierASTNode -> t5
-    n43 pascalli::FunctionDeclarationASTNode -> t13
-    n44 pascalli::IdentifierASTNode -> t13
+    n43 pascalli::FunctionDeclarationASTNode -> t15
+    n44 pascalli::IdentifierASTNode -> t15
     n47 pascalli::ParamDeclarationItemASTNode -> t3
     n49 pascalli::IdentifierASTNode -> t3
     n51 pascalli::IdentifierASTNode -> t3
@@ -275,6 +297,6 @@ facts:
     n91 pascalli::NumberASTNode -> Real(1.500000)
     n93 pascalli::NumberASTNode -> Real(1.500000)
   resolvedCall:
-    n65 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y9 runtimeIntrinsic=false
-    n75 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y9 runtimeIntrinsic=false
-    n85 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y9 runtimeIntrinsic=false
+    n65 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false
+    n75 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false
+    n85 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false

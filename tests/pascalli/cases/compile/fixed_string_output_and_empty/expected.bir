@@ -14,7 +14,7 @@ module bucle-module {
       arc.release(%10)
       call void @bucle_fixed_string_print(%1)
       call void @write_newline()
-      call void @inspect(%1)
+      call void @__bucle.src.7.inspect(%1)
       call void @bucle_fixed_string_print(%2)
       call void @write_newline()
       %14 = call ptr @bucle_fixed_string_data(%2)
@@ -26,7 +26,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func inspect(): void {
+  func __bucle.src.7.inspect(): void {
     entry:
       %3 = arg 0
       %4 = alloca.ptr()

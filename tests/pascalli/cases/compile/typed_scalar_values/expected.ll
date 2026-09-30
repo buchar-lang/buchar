@@ -9,10 +9,10 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@x = local_unnamed_addr global i64 0
-@z = local_unnamed_addr global i64 0
-@y = local_unnamed_addr global double 0.000000e+00
-@flag = local_unnamed_addr global i1 false
+@__bucle.src.1.x = local_unnamed_addr global i64 0
+@__bucle.src.1.z = local_unnamed_addr global i64 0
+@__bucle.src.1.y = local_unnamed_addr global double 0.000000e+00
+@__bucle.src.4.flag = local_unnamed_addr global i1 false
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -57,19 +57,19 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store i64 42, ptr @x, align 8
-  store double 3.140000e+00, ptr @y, align 8
-  store i64 43, ptr @z, align 8
-  store i1 true, ptr @flag, align 1
+  store i64 42, ptr @__bucle.src.1.x, align 8
+  store double 3.140000e+00, ptr @__bucle.src.1.y, align 8
+  store i64 43, ptr @__bucle.src.1.z, align 8
+  store i1 true, ptr @__bucle.src.4.flag, align 1
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 42)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = load double, ptr @y, align 8
+  %7 = load double, ptr @__bucle.src.1.y, align 8
   %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.f64, double %7)
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  %9 = load i64, ptr @z, align 8
+  %9 = load i64, ptr @__bucle.src.1.z, align 8
   %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %9)
   %putchar.i2 = tail call i32 @putchar(i32 10)
-  %11 = load i1, ptr @flag, align 1
+  %11 = load i1, ptr @__bucle.src.4.flag, align 1
   %12 = select i1 %11, ptr @.str.true, ptr @.str.false
   %13 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %12)
   %putchar.i3 = tail call i32 @putchar(i32 10)
@@ -321,9 +321,9 @@ attributes #12 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

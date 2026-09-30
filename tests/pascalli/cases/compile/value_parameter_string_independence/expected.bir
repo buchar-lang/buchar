@@ -12,7 +12,7 @@ module bucle-module {
       store.ptr(%16, %20)
       arc.release(%19)
       %22 = load.ptr(%16)
-      %23 = call ptr @clobber(%22)
+      %23 = call ptr @__bucle.src.7.clobber(%22)
       call void @write_cstr(%23)
       call void @write_newline()
       arc.release(%23)
@@ -27,7 +27,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func clobber(): ptr {
+  func __bucle.src.7.clobber(): ptr {
     entry:
       %1 = arg 0
       %2 = arc.retain.ptr(%1)

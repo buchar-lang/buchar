@@ -9,8 +9,8 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@s = local_unnamed_addr global ptr null
-@t = local_unnamed_addr global ptr null
+@__bucle.src.1.s = local_unnamed_addr global ptr null
+@__bucle.src.1.t = local_unnamed_addr global ptr null
 @.str.lit.3 = private unnamed_addr constant [6 x i8] c"hello\00", align 1
 @.str.lit.11 = private unnamed_addr constant [7 x i8] c" world\00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
@@ -60,7 +60,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %rc.i = load i64, ptr %hdr.i, align 4
   %7 = add i64 %rc.i, 1
   store i64 %7, ptr %hdr.i, align 4
-  %8 = load ptr, ptr @s, align 8
+  %8 = load ptr, ptr @__bucle.src.1.s, align 8
   %9 = icmp eq ptr %8, null
   br i1 %9, label %bucle_arc_release.exit, label %do_release.i
 
@@ -101,7 +101,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %pascal_strings_init.exit, %do_release.i, %skip_dtor.i
-  store ptr %6, ptr @s, align 8
+  store ptr %6, ptr @__bucle.src.1.s, align 8
   %rc.i5 = load i64, ptr %hdr.i, align 4
   %rc1.i6 = add i64 %rc.i5, -1
   store i64 %rc1.i6, ptr %hdr.i, align 4
@@ -137,7 +137,7 @@ skip_dtor.i10:                                    ; preds = %call_dtor.i18, %rea
   br label %bucle_arc_release.exit19
 
 bucle_arc_release.exit19:                         ; preds = %bucle_arc_release.exit, %skip_dtor.i10
-  %20 = load ptr, ptr @s, align 8
+  %20 = load ptr, ptr @__bucle.src.1.s, align 8
   %21 = icmp eq ptr %20, null
   br i1 %21, label %bucle_arc_retain.exit, label %do_retain.i
 
@@ -149,7 +149,7 @@ do_retain.i:                                      ; preds = %bucle_arc_release.e
   br label %bucle_arc_retain.exit
 
 bucle_arc_retain.exit:                            ; preds = %bucle_arc_release.exit19, %do_retain.i
-  %23 = load ptr, ptr @t, align 8
+  %23 = load ptr, ptr @__bucle.src.1.t, align 8
   %24 = icmp eq ptr %23, null
   br i1 %24, label %bucle_arc_release.exit38, label %do_release.i22
 
@@ -190,11 +190,11 @@ skip_dtor.i29:                                    ; preds = %call_dtor.i37, %rea
   br label %bucle_arc_release.exit38
 
 bucle_arc_release.exit38:                         ; preds = %bucle_arc_retain.exit, %do_release.i22, %skip_dtor.i29
-  store ptr %20, ptr @t, align 8
+  store ptr %20, ptr @__bucle.src.1.t, align 8
   %30 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.11, i64 6)
-  %31 = load ptr, ptr @s, align 8
+  %31 = load ptr, ptr @__bucle.src.1.s, align 8
   %32 = tail call ptr @pascal_string_ensure(ptr %31)
-  store ptr %32, ptr @s, align 8
+  store ptr %32, ptr @__bucle.src.1.s, align 8
   %33 = load i64, ptr %30, align 8, !tbaa !14
   %34 = icmp eq i64 %33, 0
   br i1 %34, label %pascal_string_insert.exit, label %35
@@ -294,7 +294,7 @@ skip_dtor.i46:                                    ; preds = %call_dtor.i54, %rea
   br label %bucle_arc_release.exit55
 
 bucle_arc_release.exit55:                         ; preds = %pascal_string_insert.exit, %skip_dtor.i46
-  %74 = load ptr, ptr @s, align 8
+  %74 = load ptr, ptr @__bucle.src.1.s, align 8
   %75 = icmp eq ptr %74, null
   br i1 %75, label %write_cstr.exit, label %76
 
@@ -307,7 +307,7 @@ write_cstr.exit:                                  ; preds = %bucle_arc_release.e
   %79 = phi ptr [ %78, %76 ], [ @kPascalEmptyStringData, %bucle_arc_release.exit55 ]
   %80 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %79) #16
   %putchar.i = tail call i32 @putchar(i32 10)
-  %81 = load ptr, ptr @t, align 8
+  %81 = load ptr, ptr @__bucle.src.1.t, align 8
   %82 = icmp eq ptr %81, null
   br i1 %82, label %write_cstr.exit56, label %83
 
@@ -320,7 +320,7 @@ write_cstr.exit56:                                ; preds = %write_cstr.exit, %8
   %86 = phi ptr [ %85, %83 ], [ @kPascalEmptyStringData, %write_cstr.exit ]
   %87 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %86) #16
   %putchar.i57 = tail call i32 @putchar(i32 10)
-  %88 = load ptr, ptr @s, align 8
+  %88 = load ptr, ptr @__bucle.src.1.s, align 8
   %89 = icmp eq ptr %88, null
   br i1 %89, label %bucle_arc_release.exit74, label %do_release.i58
 
@@ -361,7 +361,7 @@ skip_dtor.i65:                                    ; preds = %call_dtor.i73, %rea
   br label %bucle_arc_release.exit74
 
 bucle_arc_release.exit74:                         ; preds = %write_cstr.exit56, %do_release.i58, %skip_dtor.i65
-  %95 = load ptr, ptr @t, align 8
+  %95 = load ptr, ptr @__bucle.src.1.t, align 8
   %96 = icmp eq ptr %95, null
   br i1 %96, label %bucle_arc_release.exit91, label %do_release.i75
 
@@ -929,9 +929,9 @@ attributes #19 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

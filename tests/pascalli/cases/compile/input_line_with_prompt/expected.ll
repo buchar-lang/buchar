@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@name = local_unnamed_addr global ptr null
+@__bucle.src.4.name = local_unnamed_addr global ptr null
 @.str.lit.2 = private unnamed_addr constant [7 x i8] c"Name: \00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
@@ -112,7 +112,7 @@ bucle_arc_release.exit:                           ; preds = %pascal_strings_init
   %25 = getelementptr inbounds i8, ptr %24, i64 %20
   store i8 0, ptr %25, align 1, !tbaa !19
   store i64 %20, ptr %21, align 8, !tbaa !20
-  %26 = load ptr, ptr @name, align 8
+  %26 = load ptr, ptr @__bucle.src.4.name, align 8
   %27 = icmp eq ptr %26, null
   br i1 %27, label %bucle_arc_release.exit16, label %do_release.i
 
@@ -153,11 +153,11 @@ skip_dtor.i7:                                     ; preds = %call_dtor.i15, %rea
   br label %bucle_arc_release.exit16
 
 bucle_arc_release.exit16:                         ; preds = %bucle_arc_release.exit, %do_release.i, %skip_dtor.i7
-  store ptr %21, ptr @name, align 8
+  store ptr %21, ptr @__bucle.src.4.name, align 8
   %33 = load ptr, ptr %22, align 8, !tbaa !14
   %34 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %33) #14
   %putchar.i = tail call i32 @putchar(i32 10)
-  %35 = load ptr, ptr @name, align 8
+  %35 = load ptr, ptr @__bucle.src.4.name, align 8
   %36 = icmp eq ptr %35, null
   br i1 %36, label %bucle_arc_release.exit33, label %do_release.i17
 
@@ -581,9 +581,9 @@ attributes #16 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

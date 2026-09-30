@@ -64,7 +64,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %hdr.i.i = getelementptr i8, ptr %9, i64 -16
   %rc.i.i = load i64, ptr %hdr.i.i, align 4
   %10 = icmp eq i64 %rc.i.i, 0
-  br i1 %10, label %do_free.i.i, label %getstring.exit
+  br i1 %10, label %do_free.i.i, label %__bucle.src.9.getstring.exit
 
 do_free.i.i:                                      ; preds = %pascal_strings_init.exit
   %tidp.i.i = getelementptr i8, ptr %9, i64 -8
@@ -92,9 +92,9 @@ call_dtor.i.i:                                    ; preds = %read_dtor.i.i
 
 skip_dtor.i.i:                                    ; preds = %call_dtor.i.i, %read_dtor.i.i, %lookup_desc.i.i, %do_free.i.i
   tail call void @free(ptr %hdr.i.i)
-  br label %getstring.exit
+  br label %__bucle.src.9.getstring.exit
 
-getstring.exit:                                   ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
+__bucle.src.9.getstring.exit:                     ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
   %15 = getelementptr inbounds nuw i8, ptr %9, i64 16
   %16 = load ptr, ptr %15, align 8, !tbaa !14
   %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.bool, ptr noundef %16) #14
@@ -103,24 +103,24 @@ getstring.exit:                                   ; preds = %pascal_strings_init
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i64 @getint() local_unnamed_addr #0 {
+define noundef i64 @__bucle.src.6.getint() local_unnamed_addr #0 {
 entry:
   ret i64 99
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef double @getreal() local_unnamed_addr #0 {
+define noundef double @__bucle.src.7.getreal() local_unnamed_addr #0 {
 entry:
   ret double 2.710000e+00
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define noundef i1 @getbool() local_unnamed_addr #0 {
+define noundef i1 @__bucle.src.7.getbool() local_unnamed_addr #0 {
 entry:
   ret i1 true
 }
 
-define noundef nonnull ptr @getstring() local_unnamed_addr {
+define noundef nonnull ptr @__bucle.src.9.getstring() local_unnamed_addr {
 entry:
   %0 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.12, i64 2)
   %hdr.i = getelementptr i8, ptr %0, i64 -16
@@ -525,9 +525,9 @@ attributes #16 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

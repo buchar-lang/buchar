@@ -4,7 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       %8 = op.ptr()
       %9 = const.i64 21
-      %10 = call i64 @doublevalue(%9)
+      %10 = call i64 @__bucle.src.11.doublevalue(%9)
       store.i64(%8, %10)
       %11 = load.i64(%8)
       call void @write_i64(%11)
@@ -14,7 +14,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func doublevalue(): i64 {
+  func __bucle.src.11.doublevalue(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

@@ -9,9 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@current = local_unnamed_addr global i64 0
-@compassvalue = local_unnamed_addr global { i64 } zeroinitializer
-@visited = local_unnamed_addr global [1 x i64] zeroinitializer
+@__bucle.src.7.current = local_unnamed_addr global i64 0
+@__bucle.src.12.compassvalue = local_unnamed_addr global { i64 } zeroinitializer
+@__bucle.src.7.visited = local_unnamed_addr global [1 x i64] zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -55,30 +55,30 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store i64 1, ptr @current, align 8
-  store i64 1, ptr @compassvalue, align 8
-  store i64 3, ptr @visited, align 8
+  store i64 1, ptr @__bucle.src.7.current, align 8
+  store i64 1, ptr @__bucle.src.12.compassvalue, align 8
+  store i64 3, ptr @__bucle.src.7.visited, align 8
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 1)
   %putchar.i = tail call i32 @putchar(i32 10)
-  %7 = load i64, ptr @current, align 8
+  %7 = load i64, ptr @__bucle.src.7.current, align 8
   %8 = add i64 %7, 1
   %9 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %8)
   %putchar.i1 = tail call i32 @putchar(i32 10)
   %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
   %putchar.i2 = tail call i32 @putchar(i32 10)
-  %11 = load i64, ptr @visited, align 8
+  %11 = load i64, ptr @__bucle.src.7.visited, align 8
   %12 = and i64 %11, 2
   %.not = icmp eq i64 %12, 0
   %13 = select i1 %.not, ptr @.str.false, ptr @.str.true
   %14 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %13)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %15 = load i64, ptr @visited, align 8
+  %15 = load i64, ptr @__bucle.src.7.visited, align 8
   %16 = and i64 %15, 8
   %.not8 = icmp eq i64 %16, 0
   %17 = select i1 %.not8, ptr @.str.false, ptr @.str.true
   %18 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %17)
   %putchar.i4 = tail call i32 @putchar(i32 10)
-  %19 = load i64, ptr @compassvalue, align 8
+  %19 = load i64, ptr @__bucle.src.12.compassvalue, align 8
   %switch.selectcmp = icmp eq i64 %19, 1
   %switch.select = select i1 %switch.selectcmp, i64 20, i64 30
   %switch.selectcmp9 = icmp eq i64 %19, 0
@@ -89,7 +89,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define i64 @advance(i64 %0) local_unnamed_addr #1 {
+define i64 @__bucle.src.7.advance(i64 %0) local_unnamed_addr #1 {
 entry:
   %1 = add i64 %0, 1
   ret i64 %1
@@ -334,9 +334,9 @@ attributes #13 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

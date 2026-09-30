@@ -4,7 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       call void @b_init()
       call void @a_init()
-      call void @aproc()
+      call void @__bucle.src.5.aproc()
       %1 = const.cstr "ok"
       %2 = const.i64 2
       %3 = call ptr @pascal_string_from_literal(%1, %2)
@@ -20,9 +20,9 @@ module bucle-module {
   }
   func a_init(): void {
   }
-  func bproc(): void {
+  func __bucle.src.5.bproc(): void {
   }
-  func aproc(): void {
+  func __bucle.src.5.aproc(): void {
   }
   func pascal_string_from_literal(): ptr {
   }

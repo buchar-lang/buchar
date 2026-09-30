@@ -4,7 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       %14 = op.ptr()
       %15 = alloca.ptr()
-      call void @pick(%15)
+      call void @__bucle.src.4.pick(%15)
       %16 = sizeof.array()
       memcpy %14, %15, %16
       %17 = const.i64 0
@@ -30,7 +30,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func pick(): void {
+  func __bucle.src.4.pick(): void {
     entry:
       %1 = arg 0
       %2 = const.i64 10

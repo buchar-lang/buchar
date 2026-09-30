@@ -21,7 +21,7 @@ module bucle-module {
       %20 = load.i64(%19)
       %21 = gep.struct.struct record(%1)
       %22 = load.i64(%21)
-      %23 = call i64 @area(%20, %22)
+      %23 = call i64 @__bucle.src.4.area(%20, %22)
       call void @write_i64(%23)
       call void @write_newline()
       %24 = const.i64 0
@@ -29,7 +29,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func area(): i64 {
+  func __bucle.src.4.area(): i64 {
     entry:
       %2 = arg 0
       %3 = alloca.ptr()

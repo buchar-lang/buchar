@@ -9,9 +9,9 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@cellvalue = local_unnamed_addr global { i64, i64 } zeroinitializer
-@values = local_unnamed_addr global [3 x i64] zeroinitializer
-@chars = local_unnamed_addr global [4 x i64] zeroinitializer
+@__bucle.src.9.cellvalue = local_unnamed_addr global { i64, i64 } zeroinitializer
+@__bucle.src.6.values = local_unnamed_addr global [3 x i64] zeroinitializer
+@__bucle.src.5.chars = local_unnamed_addr global [4 x i64] zeroinitializer
 @.str.lit.147 = private unnamed_addr constant [6 x i8] c"other\00", align 1
 @.str.lit.144 = private unnamed_addr constant [6 x i8] c"queen\00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
@@ -57,31 +57,31 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store i64 81, ptr @cellvalue, align 8
-  store i64 7, ptr getelementptr inbounds nuw (i8, ptr @cellvalue, i64 8), align 8
+  store i64 81, ptr @__bucle.src.9.cellvalue, align 8
+  store i64 7, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.9.cellvalue, i64 8), align 8
   %putchar.i = tail call i32 @putchar(i32 81)
-  %6 = load i64, ptr getelementptr inbounds nuw (i8, ptr @cellvalue, i64 8), align 8
+  %6 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.9.cellvalue, i64 8), align 8
   %7 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %6)
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  store i64 97, ptr @values, align 16
-  store i64 98, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
-  store i64 99, ptr getelementptr inbounds nuw (i8, ptr @values, i64 16), align 16
+  store i64 97, ptr @__bucle.src.6.values, align 16
+  store i64 98, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 8), align 8
+  store i64 99, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 16), align 16
   %putchar.i2 = tail call i32 @putchar(i32 97)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %8 = load i64, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
+  %8 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 8), align 8
   %9 = trunc i64 %8 to i32
   %putchar.i4 = tail call i32 @putchar(i32 %9)
   %putchar.i5 = tail call i32 @putchar(i32 10)
-  %10 = load i64, ptr getelementptr inbounds nuw (i8, ptr @values, i64 16), align 16
+  %10 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 16), align 16
   %11 = trunc i64 %10 to i32
   %putchar.i6 = tail call i32 @putchar(i32 %11)
   %putchar.i7 = tail call i32 @putchar(i32 10)
-  store i64 0, ptr @chars, align 16
-  store i64 25769803776, ptr getelementptr inbounds nuw (i8, ptr @chars, i64 8), align 8
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 16 dereferenceable(16) getelementptr inbounds nuw (i8, ptr @chars, i64 16), i8 0, i64 16, i1 false)
+  store i64 0, ptr @__bucle.src.5.chars, align 16
+  store i64 25769803776, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.5.chars, i64 8), align 8
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 16 dereferenceable(16) getelementptr inbounds nuw (i8, ptr @__bucle.src.5.chars, i64 16), i8 0, i64 16, i1 false)
   %12 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.true)
   %putchar.i8 = tail call i32 @putchar(i32 10)
-  %13 = load i64, ptr getelementptr inbounds nuw (i8, ptr @chars, i64 8), align 8
+  %13 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.5.chars, i64 8), align 8
   %14 = and i64 %13, 34359738368
   %.not = icmp eq i64 %14, 0
   %15 = select i1 %.not, ptr @.str.false, ptr @.str.true
@@ -93,7 +93,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %putchar.i12 = tail call i32 @putchar(i32 10)
   %18 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull @.str.false)
   %putchar.i13 = tail call i32 @putchar(i32 10)
-  %19 = load i64, ptr @cellvalue, align 8
+  %19 = load i64, ptr @__bucle.src.9.cellvalue, align 8
   %20 = icmp eq i64 %19, 81
   br i1 %20, label %case.body2, label %case.otherwise1
 
@@ -181,14 +181,14 @@ call_dtor.i30:                                    ; preds = %read_dtor.i27
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define i64 @nextof(i64 %0) local_unnamed_addr #0 {
+define i64 @__bucle.src.6.nextof(i64 %0) local_unnamed_addr #0 {
 entry:
   %1 = add i64 %0, 1
   ret i64 %1
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none)
-define i1 @isdigit(i64 %0) local_unnamed_addr #0 {
+define i1 @__bucle.src.7.isdigit(i64 %0) local_unnamed_addr #0 {
 entry:
   %1 = add i64 %0, -48
   %spec.select = icmp ult i64 %1, 10
@@ -565,9 +565,9 @@ attributes #17 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

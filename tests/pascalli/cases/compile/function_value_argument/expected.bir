@@ -8,7 +8,7 @@ module bucle-module {
       %20 = load.ptr(%18)
       %21 = const.f64 4
       %22 = load.ptr(%18)
-      %23 = call f64 @apply(%22, %21)
+      %23 = call f64 @__bucle.src.5.apply(%22, %21)
       call void @write_f64(%23)
       call void @write_newline()
       %24 = const.i64 0
@@ -16,7 +16,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func triple(): f64 {
+  func __bucle.src.6.triple(): f64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()
@@ -29,7 +29,7 @@ module bucle-module {
       %7 = load.f64(%3)
       ret.f64 %7
   }
-  func apply(): f64 {
+  func __bucle.src.5.apply(): f64 {
     entry:
       %8 = arg 0
       %9 = alloca.ptr()

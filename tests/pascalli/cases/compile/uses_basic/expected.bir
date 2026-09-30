@@ -3,7 +3,7 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       call void @mylib_init()
-      call void @greet()
+      call void @__bucle.src.5.greet()
       %1 = const.cstr "ok"
       %2 = const.i64 2
       %3 = call ptr @pascal_string_from_literal(%1, %2)
@@ -29,9 +29,9 @@ module bucle-module {
   }
   func mylib_init(): void {
   }
-  func getval(): i64 {
+  func __bucle.src.6.getval(): i64 {
   }
-  func greet(): void {
+  func __bucle.src.5.greet(): void {
   }
   func pascal_string_from_literal(): ptr {
   }

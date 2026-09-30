@@ -4,7 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       call void @greeter_init()
       %1 = const.i64 8
-      %2 = call i64 @greet(%1)
+      %2 = call i64 @__bucle.src.5.greet(%1)
       call void @write_i64(%2)
       call void @write_newline()
       call void @greeter_final()
@@ -15,7 +15,7 @@ module bucle-module {
   }
   func greeter_init(): void {
   }
-  func greet(): i64 {
+  func __bucle.src.5.greet(): i64 {
   }
   func write_i64(): void {
   }

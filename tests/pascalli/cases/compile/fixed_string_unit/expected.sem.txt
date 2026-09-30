@@ -14,17 +14,39 @@ types:
   t10: kind=Shortint name=shortint
   t11: kind=Word name=word
   t12: kind=Longword name=longword
+  t13: kind=Enum name=TProcStatus
+  t14: kind=Record name=TProcessResult
 scopes:
   s0: kind=Unit parent=- owner=-
     name shared -> y1
     name sharedtext -> y0
   s1: kind=Global parent=- owner=n0
-    name writeln -> y2
+    name proccapture -> y10
+    name procdenied -> y8
+    name procinvalid -> y5
+    name procnotexecutable -> y7
+    name procnotfound -> y6
+    name procok -> y4
+    name procplatform -> y11
+    name procunavailable -> y9
+    name tprocessresult -> y3
+    name tprocstatus -> y2
+    name writeln -> y12
   s2: kind=Block parent=s1 owner=n5
 symbols:
   y0: kind=TypeName name=SharedText scope=- decl=? type=t0 mutable=false external=true
   y1: kind=Variable name=shared scope=- decl=? type=t0 mutable=true external=true
-  y2: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
+  y2: kind=TypeName name=TProcStatus scope=s1 decl=- type=t13 mutable=false external=false
+  y3: kind=TypeName name=TProcessResult scope=s1 decl=- type=t14 mutable=false external=false
+  y4: kind=Constant name=ProcOk scope=s1 decl=- type=t13 mutable=false external=false
+  y5: kind=Constant name=ProcInvalid scope=s1 decl=- type=t13 mutable=false external=false
+  y6: kind=Constant name=ProcNotFound scope=s1 decl=- type=t13 mutable=false external=false
+  y7: kind=Constant name=ProcNotExecutable scope=s1 decl=- type=t13 mutable=false external=false
+  y8: kind=Constant name=ProcDenied scope=s1 decl=- type=t13 mutable=false external=false
+  y9: kind=Constant name=ProcUnavailable scope=s1 decl=- type=t13 mutable=false external=false
+  y10: kind=Constant name=ProcCapture scope=s1 decl=- type=t13 mutable=false external=false
+  y11: kind=Constant name=ProcPlatform scope=s1 decl=- type=t13 mutable=false external=false
+  y12: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 pascalli::ProgramDeclarationASTNode -> s1
@@ -44,7 +66,7 @@ facts:
     n14 pascalli::IdentifierASTNode -> s2
   resolvedSymbol:
     n8 pascalli::IdentifierASTNode -> y1
-    n12 pascalli::IdentifierASTNode -> y2
+    n12 pascalli::IdentifierASTNode -> y12
     n14 pascalli::IdentifierASTNode -> y1
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t2
@@ -65,4 +87,4 @@ facts:
   constValue:
     n9 pascalli::StringASTNode -> String("unit")
   resolvedCall:
-    n11 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y2 runtimeIntrinsic=false
+    n11 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y12 runtimeIntrinsic=false

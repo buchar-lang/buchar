@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@runcount = external local_unnamed_addr global i64
+@__bucle.src.8.runcount = external local_unnamed_addr global i64
 @.str.lit.1 = private unnamed_addr constant [3 x i8] c"ok\00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
@@ -53,7 +53,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
   tail call void @mylib_init()
-  tail call void @greet()
+  tail call void @__bucle.src.5.greet()
   %6 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.1, i64 2)
   %7 = getelementptr inbounds nuw i8, ptr %6, i64 16
   %8 = load ptr, ptr %7, align 8, !tbaa !14
@@ -95,12 +95,12 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %pascal_strings_init.exit, %skip_dtor.i
-  %15 = load i64, ptr @runcount, align 8
+  %15 = load i64, ptr @__bucle.src.8.runcount, align 8
   %16 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %15)
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  %17 = load i64, ptr @runcount, align 8
+  %17 = load i64, ptr @__bucle.src.8.runcount, align 8
   %18 = add i64 %17, 1
-  store i64 %18, ptr @runcount, align 8
+  store i64 %18, ptr @__bucle.src.8.runcount, align 8
   %19 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %18)
   %putchar.i2 = tail call i32 @putchar(i32 10)
   tail call void @mylib_final()
@@ -109,7 +109,7 @@ bucle_arc_release.exit:                           ; preds = %pascal_strings_init
 
 declare void @mylib_init() local_unnamed_addr
 
-declare void @greet() local_unnamed_addr
+declare void @__bucle.src.5.greet() local_unnamed_addr
 
 ; Function Attrs: nofree nounwind
 define void @write_newline() local_unnamed_addr #0 {
@@ -462,9 +462,9 @@ attributes #15 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

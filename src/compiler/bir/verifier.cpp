@@ -151,6 +151,26 @@ VerifyResult verify(const Module& module) {
           }
         }
 
+        // BUCLE/LOWER-1: `Op::FnAddr` carries the addressed function's signature
+        // in `ty` - the builder's `fn_addr(name, fnPtrTy)` takes a Ptr whose
+        // element is the Function type, and every producer builds it that way.
+        // LLVM emission relies on that to declare a name this module has not
+        // seen with the arity it really has, so the shape is checked here rather
+        // than assumed there: a producer that passed the bare Function type, or
+        // a pointer to something else, would otherwise reach the emitter's
+        // last-resort `void()` and hand a definer a function with no arguments.
+        if (instruction.op == Op::FnAddr) {
+          if (instruction.callee.empty())
+            return fail(function, block, index, "fn_addr requires a function name");
+          if (!instruction.ty || instruction.ty->kind != TypeKind::Ptr
+              || instruction.ty->params.empty()
+              || !instruction.ty->params[0]
+              || instruction.ty->params[0]->kind != TypeKind::Function)
+            return fail(function, block, index,
+                        "fn_addr of '" + instruction.callee
+                          + "' must be typed as a pointer to a function type");
+        }
+
         if (instruction.op == Op::SizeOf) {
           if (!instruction.hasResult || instruction.id == kNoValue)
             return fail(function, block, index, "sizeof must produce a result");

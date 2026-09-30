@@ -1928,85 +1928,6 @@ bucle_arc_release.exit329:                        ; preds = %bucle_arc_release.e
   ret i64 0
 }
 
-define internal void @buchar_elem_witness_string(i64 %0, ptr captures(none) %1) {
-entry:
-  %p = load ptr, ptr %1, align 8
-  switch i64 %0, label %ret [
-    i64 0, label %copyin
-    i64 1, label %retain
-    i64 2, label %destroy
-  ]
-
-copyin:                                           ; preds = %entry
-  %2 = icmp eq ptr %p, null
-  br i1 %2, label %bucle_arc_retain.exit, label %do_retain.i
-
-do_retain.i:                                      ; preds = %copyin
-  %hdr.i = getelementptr i8, ptr %p, i64 -16
-  %rc.i = load i64, ptr %hdr.i, align 4
-  %3 = add i64 %rc.i, 1
-  store i64 %3, ptr %hdr.i, align 4
-  br label %bucle_arc_retain.exit
-
-bucle_arc_retain.exit:                            ; preds = %copyin, %do_retain.i
-  store ptr %p, ptr %1, align 8
-  br label %ret
-
-retain:                                           ; preds = %entry
-  %4 = icmp eq ptr %p, null
-  br i1 %4, label %ret, label %do_retain.i1
-
-do_retain.i1:                                     ; preds = %retain
-  %hdr.i2 = getelementptr i8, ptr %p, i64 -16
-  %rc.i3 = load i64, ptr %hdr.i2, align 4
-  %5 = add i64 %rc.i3, 1
-  store i64 %5, ptr %hdr.i2, align 4
-  br label %ret
-
-destroy:                                          ; preds = %entry
-  %6 = icmp eq ptr %p, null
-  br i1 %6, label %ret, label %do_release.i
-
-do_release.i:                                     ; preds = %destroy
-  %hdr.i5 = getelementptr i8, ptr %p, i64 -16
-  %rc.i6 = load i64, ptr %hdr.i5, align 4
-  %rc1.i = add i64 %rc.i6, -1
-  store i64 %rc1.i, ptr %hdr.i5, align 4
-  %7 = icmp eq i64 %rc1.i, 0
-  br i1 %7, label %do_free.i, label %ret
-
-do_free.i:                                        ; preds = %do_release.i
-  %tidp.i = getelementptr i8, ptr %p, i64 -8
-  %tid.i = load i32, ptr %tidp.i, align 4
-  %8 = add i32 %tid.i, -1
-  %9 = icmp ult i32 %8, 63
-  br i1 %9, label %lookup_desc.i, label %skip_dtor.i
-
-lookup_desc.i:                                    ; preds = %do_free.i
-  %idx.i = zext nneg i32 %tid.i to i64
-  %slot.i = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i
-  %desc.i = load ptr, ptr %slot.i, align 8
-  %10 = icmp eq ptr %desc.i, null
-  br i1 %10, label %skip_dtor.i, label %read_dtor.i
-
-read_dtor.i:                                      ; preds = %lookup_desc.i
-  %dtorp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 16
-  %dtor.i = load ptr, ptr %dtorp.i, align 8
-  %11 = icmp eq ptr %dtor.i, null
-  br i1 %11, label %skip_dtor.i, label %call_dtor.i
-
-call_dtor.i:                                      ; preds = %read_dtor.i
-  tail call void %dtor.i(ptr nonnull %p)
-  br label %skip_dtor.i
-
-skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
-  tail call void @free(ptr %hdr.i5)
-  br label %ret
-
-ret:                                              ; preds = %skip_dtor.i, %do_release.i, %destroy, %do_retain.i1, %retain, %bucle_arc_retain.exit, %entry
-  ret void
-}
-
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read)
 define i64 @__set_key_witness_int(i64 %0, ptr readonly captures(none) %1, ptr readonly captures(none) %2) #0 {
 entry:
@@ -2210,6 +2131,85 @@ eq:                                               ; preds = %entry
   %70 = icmp eq i32 %69, 0
   %71 = zext i1 %70 to i64
   br label %common.ret
+}
+
+define internal void @buchar_elem_witness_string(i64 %0, ptr captures(none) %1) {
+entry:
+  %p = load ptr, ptr %1, align 8
+  switch i64 %0, label %ret [
+    i64 0, label %copyin
+    i64 1, label %retain
+    i64 2, label %destroy
+  ]
+
+copyin:                                           ; preds = %entry
+  %2 = icmp eq ptr %p, null
+  br i1 %2, label %bucle_arc_retain.exit, label %do_retain.i
+
+do_retain.i:                                      ; preds = %copyin
+  %hdr.i = getelementptr i8, ptr %p, i64 -16
+  %rc.i = load i64, ptr %hdr.i, align 4
+  %3 = add i64 %rc.i, 1
+  store i64 %3, ptr %hdr.i, align 4
+  br label %bucle_arc_retain.exit
+
+bucle_arc_retain.exit:                            ; preds = %copyin, %do_retain.i
+  store ptr %p, ptr %1, align 8
+  br label %ret
+
+retain:                                           ; preds = %entry
+  %4 = icmp eq ptr %p, null
+  br i1 %4, label %ret, label %do_retain.i1
+
+do_retain.i1:                                     ; preds = %retain
+  %hdr.i2 = getelementptr i8, ptr %p, i64 -16
+  %rc.i3 = load i64, ptr %hdr.i2, align 4
+  %5 = add i64 %rc.i3, 1
+  store i64 %5, ptr %hdr.i2, align 4
+  br label %ret
+
+destroy:                                          ; preds = %entry
+  %6 = icmp eq ptr %p, null
+  br i1 %6, label %ret, label %do_release.i
+
+do_release.i:                                     ; preds = %destroy
+  %hdr.i5 = getelementptr i8, ptr %p, i64 -16
+  %rc.i6 = load i64, ptr %hdr.i5, align 4
+  %rc1.i = add i64 %rc.i6, -1
+  store i64 %rc1.i, ptr %hdr.i5, align 4
+  %7 = icmp eq i64 %rc1.i, 0
+  br i1 %7, label %do_free.i, label %ret
+
+do_free.i:                                        ; preds = %do_release.i
+  %tidp.i = getelementptr i8, ptr %p, i64 -8
+  %tid.i = load i32, ptr %tidp.i, align 4
+  %8 = add i32 %tid.i, -1
+  %9 = icmp ult i32 %8, 63
+  br i1 %9, label %lookup_desc.i, label %skip_dtor.i
+
+lookup_desc.i:                                    ; preds = %do_free.i
+  %idx.i = zext nneg i32 %tid.i to i64
+  %slot.i = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i
+  %desc.i = load ptr, ptr %slot.i, align 8
+  %10 = icmp eq ptr %desc.i, null
+  br i1 %10, label %skip_dtor.i, label %read_dtor.i
+
+read_dtor.i:                                      ; preds = %lookup_desc.i
+  %dtorp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 16
+  %dtor.i = load ptr, ptr %dtorp.i, align 8
+  %11 = icmp eq ptr %dtor.i, null
+  br i1 %11, label %skip_dtor.i, label %call_dtor.i
+
+call_dtor.i:                                      ; preds = %read_dtor.i
+  tail call void %dtor.i(ptr nonnull %p)
+  br label %skip_dtor.i
+
+skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
+  tail call void @free(ptr %hdr.i5)
+  br label %ret
+
+ret:                                              ; preds = %skip_dtor.i, %do_release.i, %destroy, %do_retain.i1, %retain, %bucle_arc_retain.exit, %entry
+  ret void
 }
 
 define void @bucle_arc_release(ptr %0) local_unnamed_addr {
@@ -3912,17 +3912,17 @@ attributes #28 = { cold noreturn nounwind }
 !llvm.module.flags = !{!17, !18, !19, !20, !21}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/buchar/runtime\\buchar_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_string_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "languages/buchar/runtime\\buchar_string_rt.c", directory: ".")
 !4 = distinct !DICompileUnit(language: DW_LANG_C11, file: !5, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!5 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_collections_rt.c", directory: "<build>")
+!5 = !DIFile(filename: "languages/buchar/runtime\\buchar_collections_rt.c", directory: ".")
 !6 = distinct !DICompileUnit(language: DW_LANG_C11, file: !7, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!7 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!7 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !8 = distinct !DICompileUnit(language: DW_LANG_C11, file: !9, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!9 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_variant_rt.c", directory: "<build>")
+!9 = !DIFile(filename: "languages/buchar/runtime\\buchar_variant_rt.c", directory: ".")
 !10 = distinct !DICompileUnit(language: DW_LANG_C11, file: !11, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!11 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_complex_rt.c", directory: "<build>")
+!11 = !DIFile(filename: "languages/buchar/runtime\\buchar_complex_rt.c", directory: ".")
 !12 = !{!"clang version 22.1.8"}
 !13 = !{!14, !14, i64 0}
 !14 = !{!"int", !15, i64 0}

@@ -48,11 +48,11 @@ module bucle-module {
       call void @write_i64(%44)
       call void @write_newline()
       %45 = load.i64(%8)
-      %46 = call i64 @advance(%45)
+      %46 = call i64 @__bucle.src.7.advance(%45)
       call void @write_i64(%46)
       call void @write_newline()
       %47 = load.i64(%8)
-      %48 = call i64 @advance(%47)
+      %48 = call i64 @__bucle.src.7.advance(%47)
       %49 = const.i64 1
       %50 = sub.i64 %48, %49
       %51 = load.i64(%8)
@@ -119,7 +119,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func advance(): i64 {
+  func __bucle.src.7.advance(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

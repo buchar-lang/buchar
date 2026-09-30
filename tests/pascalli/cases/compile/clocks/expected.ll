@@ -9,13 +9,13 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@t0 = local_unnamed_addr global double 0.000000e+00
-@t1 = local_unnamed_addr global double 0.000000e+00
-@acc = local_unnamed_addr global double 0.000000e+00
-@c0 = local_unnamed_addr global i64 0
-@c1 = local_unnamed_addr global i64 0
-@ms = local_unnamed_addr global i64 0
-@i = local_unnamed_addr global i64 0
+@__bucle.src.2.t0 = local_unnamed_addr global double 0.000000e+00
+@__bucle.src.2.t1 = local_unnamed_addr global double 0.000000e+00
+@__bucle.src.3.acc = local_unnamed_addr global double 0.000000e+00
+@__bucle.src.2.c0 = local_unnamed_addr global i64 0
+@__bucle.src.2.c1 = local_unnamed_addr global i64 0
+@__bucle.src.2.ms = local_unnamed_addr global i64 0
+@__bucle.src.1.i = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -79,9 +79,9 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %19 = select i1 %14, double 0.000000e+00, double %18
   call void @llvm.lifetime.end.p0(ptr nonnull %4) #0
   call void @llvm.lifetime.end.p0(ptr nonnull %3) #0
-  store double %19, ptr @t0, align 8
+  store double %19, ptr @__bucle.src.2.t0, align 8
   %20 = call i64 @llvm.readcyclecounter()
-  store i64 %20, ptr @c0, align 8
+  store i64 %20, ptr @__bucle.src.2.c0, align 8
   br label %for.body1
 
 for.body1:                                        ; preds = %pascal_strings_init.exit, %for.body1
@@ -95,8 +95,8 @@ for.body1:                                        ; preds = %pascal_strings_init
   br i1 %exitcond.not, label %for.exit3, label %for.body1
 
 for.exit3:                                        ; preds = %for.body1
-  store i64 200001, ptr @i, align 8
-  store double %24, ptr @acc, align 8
+  store i64 200001, ptr @__bucle.src.1.i, align 8
+  store double %24, ptr @__bucle.src.3.acc, align 8
   call void @llvm.lifetime.start.p0(ptr nonnull %1) #0
   store i64 0, ptr %1, align 8, !tbaa !16
   call void @llvm.lifetime.start.p0(ptr nonnull %2) #0
@@ -112,17 +112,17 @@ for.exit3:                                        ; preds = %for.body1
   %34 = select i1 %29, double 0.000000e+00, double %33
   call void @llvm.lifetime.end.p0(ptr nonnull %2) #0
   call void @llvm.lifetime.end.p0(ptr nonnull %1) #0
-  store double %34, ptr @t1, align 8
+  store double %34, ptr @__bucle.src.2.t1, align 8
   %35 = call i64 @llvm.readcyclecounter()
-  store i64 %35, ptr @c1, align 8
-  %36 = load double, ptr @t1, align 8
-  %37 = load double, ptr @t0, align 8
+  store i64 %35, ptr @__bucle.src.2.c1, align 8
+  %36 = load double, ptr @__bucle.src.2.t1, align 8
+  %37 = load double, ptr @__bucle.src.2.t0, align 8
   %38 = fcmp oge double %36, %37
   %39 = select i1 %38, ptr @.str.true, ptr @.str.false
   %40 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %39)
   %putchar.i = call i32 @putchar(i32 10)
-  %41 = load i64, ptr @c1, align 8
-  %42 = load i64, ptr @c0, align 8
+  %41 = load i64, ptr @__bucle.src.2.c1, align 8
+  %42 = load i64, ptr @__bucle.src.2.c0, align 8
   %43 = icmp sgt i64 %41, %42
   %44 = select i1 %43, ptr @.str.true, ptr @.str.false
   %45 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %44)
@@ -150,15 +150,15 @@ bucle_time_unix_ms.exit:                          ; preds = %for.exit3
 51:                                               ; preds = %bucle_time_unix_ms.exit, %bucle_time_unix_ms.exit.thread
   %.sink = phi i64 [ 0, %bucle_time_unix_ms.exit.thread ], [ %49, %bucle_time_unix_ms.exit ]
   %52 = phi ptr [ @.str.false, %bucle_time_unix_ms.exit.thread ], [ %spec.select, %bucle_time_unix_ms.exit ]
-  store i64 %.sink, ptr @ms, align 8
+  store i64 %.sink, ptr @__bucle.src.2.ms, align 8
   %53 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %52)
   %putchar.i2 = call i32 @putchar(i32 10)
-  %54 = load i64, ptr @ms, align 8
+  %54 = load i64, ptr @__bucle.src.2.ms, align 8
   %55 = icmp slt i64 %54, 2524608000000
   %56 = select i1 %55, ptr @.str.true, ptr @.str.false
   %57 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %56)
   %putchar.i3 = call i32 @putchar(i32 10)
-  %58 = load double, ptr @acc, align 8
+  %58 = load double, ptr @__bucle.src.3.acc, align 8
   %59 = fcmp ogt double %58, 0.000000e+00
   %60 = select i1 %59, ptr @.str.true, ptr @.str.false
   %61 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %60)
@@ -465,11 +465,11 @@ attributes #16 = { cold noreturn nounwind }
 !llvm.module.flags = !{!11, !12, !13, !14, !15}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = distinct !DICompileUnit(language: DW_LANG_C11, file: !5, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!5 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_time_rt.c", directory: "<build>")
+!5 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_time_rt.c", directory: ".")
 !6 = !{!"clang version 22.1.8"}
 !7 = !{!8, !8, i64 0}
 !8 = !{!"int", !9, i64 0}

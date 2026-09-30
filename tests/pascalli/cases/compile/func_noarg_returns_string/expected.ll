@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@s = local_unnamed_addr global ptr null
+@__bucle.src.1.s = local_unnamed_addr global ptr null
 @.str.lit.4 = private unnamed_addr constant [12 x i8] c"NoArg works\00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
@@ -56,7 +56,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %hdr.i.i = getelementptr i8, ptr %6, i64 -16
   %rc.i.i = load i64, ptr %hdr.i.i, align 4
   %7 = icmp eq i64 %rc.i.i, 0
-  br i1 %7, label %do_free.i.i, label %getmessage.exit
+  br i1 %7, label %do_free.i.i, label %__bucle.src.10.getmessage.exit
 
 do_free.i.i:                                      ; preds = %pascal_strings_init.exit
   %tidp.i.i = getelementptr i8, ptr %6, i64 -8
@@ -85,17 +85,17 @@ call_dtor.i.i:                                    ; preds = %read_dtor.i.i
 skip_dtor.i.i:                                    ; preds = %call_dtor.i.i, %read_dtor.i.i, %lookup_desc.i.i, %do_free.i.i
   tail call void @free(ptr %hdr.i.i)
   %rc.i.pre = load i64, ptr %hdr.i.i, align 4
-  br label %getmessage.exit
+  br label %__bucle.src.10.getmessage.exit
 
-getmessage.exit:                                  ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
+__bucle.src.10.getmessage.exit:                   ; preds = %pascal_strings_init.exit, %skip_dtor.i.i
   %rc.i = phi i64 [ %rc.i.i, %pascal_strings_init.exit ], [ %rc.i.pre, %skip_dtor.i.i ]
   %12 = add i64 %rc.i, 1
   store i64 %12, ptr %hdr.i.i, align 4
-  %13 = load ptr, ptr @s, align 8
+  %13 = load ptr, ptr @__bucle.src.1.s, align 8
   %14 = icmp eq ptr %13, null
   br i1 %14, label %bucle_arc_release.exit, label %do_release.i
 
-do_release.i:                                     ; preds = %getmessage.exit
+do_release.i:                                     ; preds = %__bucle.src.10.getmessage.exit
   %hdr.i3 = getelementptr i8, ptr %13, i64 -16
   %rc.i4 = load i64, ptr %hdr.i3, align 4
   %rc1.i = add i64 %rc.i4, -1
@@ -131,13 +131,13 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   tail call void @free(ptr %hdr.i3)
   br label %bucle_arc_release.exit
 
-bucle_arc_release.exit:                           ; preds = %getmessage.exit, %do_release.i, %skip_dtor.i
-  store ptr %6, ptr @s, align 8
+bucle_arc_release.exit:                           ; preds = %__bucle.src.10.getmessage.exit, %do_release.i, %skip_dtor.i
+  store ptr %6, ptr @__bucle.src.1.s, align 8
   %20 = getelementptr inbounds nuw i8, ptr %6, i64 16
   %21 = load ptr, ptr %20, align 8, !tbaa !14
   %22 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %21) #13
   %putchar.i = tail call i32 @putchar(i32 10)
-  %23 = load ptr, ptr @s, align 8
+  %23 = load ptr, ptr @__bucle.src.1.s, align 8
   %24 = icmp eq ptr %23, null
   br i1 %24, label %bucle_arc_release.exit21, label %do_release.i5
 
@@ -181,7 +181,7 @@ bucle_arc_release.exit21:                         ; preds = %bucle_arc_release.e
   ret i32 0
 }
 
-define noundef nonnull ptr @getmessage() local_unnamed_addr {
+define noundef nonnull ptr @__bucle.src.10.getmessage() local_unnamed_addr {
 entry:
   %0 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.4, i64 11)
   %hdr.i = getelementptr i8, ptr %0, i64 -16
@@ -563,9 +563,9 @@ attributes #15 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

@@ -217,7 +217,7 @@ attributes #5 = { nounwind }
 !llvm.module.flags = !{!7, !8, !9, !10, !11}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_complex_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/buchar/runtime\\buchar_complex_rt.c", directory: ".")
 !2 = !{!"clang version 22.1.8"}
 !3 = !{!4, !4, i64 0}
 !4 = !{!"int", !5, i64 0}

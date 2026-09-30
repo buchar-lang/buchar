@@ -6,13 +6,13 @@ module bucle-module {
       %2 = op.ptr()
       %6 = const.i64 3
       call void @bucle_fixed_string_copy(%1, %6, %2)
-      call void @inspect(%2)
+      call void @__bucle.src.7.inspect(%2)
       %7 = const.i64 0
       ret.i32 %7
   }
   func pascal_strings_init(): void {
   }
-  func inspect(): void {
+  func __bucle.src.7.inspect(): void {
     entry:
       %3 = arg 0
       %4 = alloca.ptr()

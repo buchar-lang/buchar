@@ -1229,7 +1229,7 @@ bucle_arc_release.exit485:                        ; preds = %buchar_variant_type
   %283 = icmp ne i64 %.sroa.0.0.copyload.i, 3
   %284 = icmp eq i64 %.sroa.3.0.copyload.i, 0
   %or.cond.i = select i1 %283, i1 true, i1 %284
-  br i1 %or.cond.i, label %echo.exit, label %do_retain.i.i.i.i
+  br i1 %or.cond.i, label %__bucle.src.4.echo.exit, label %do_retain.i.i.i.i
 
 do_retain.i.i.i.i:                                ; preds = %bucle_arc_release.exit485
   %285 = inttoptr i64 %.sroa.3.0.copyload.i to ptr
@@ -1237,21 +1237,21 @@ do_retain.i.i.i.i:                                ; preds = %bucle_arc_release.e
   %rc.i.i.i.i = load i64, ptr %hdr.i.i.i.i, align 4
   %286 = add i64 %rc.i.i.i.i, 1
   store i64 %286, ptr %hdr.i.i.i.i, align 4
-  br label %echo.exit
+  br label %__bucle.src.4.echo.exit
 
-echo.exit:                                        ; preds = %bucle_arc_release.exit485, %do_retain.i.i.i.i
+__bucle.src.4.echo.exit:                          ; preds = %bucle_arc_release.exit485, %do_retain.i.i.i.i
   call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @__bucle.src.8.returned, ptr noundef nonnull align 8 dereferenceable(24) %282, i64 24, i1 false)
   %287 = load i64, ptr @__bucle.src.8.returned, align 16, !tbaa !27
   %288 = icmp ult i64 %287, 4
   br i1 %288, label %289, label %buchar_variant_typename.exit486
 
-289:                                              ; preds = %echo.exit
+289:                                              ; preds = %__bucle.src.4.echo.exit
   %290 = getelementptr inbounds nuw ptr, ptr @switch.table.variant_type_name, i64 %287
   %291 = load ptr, ptr %290, align 8
   br label %buchar_variant_typename.exit486
 
-buchar_variant_typename.exit486:                  ; preds = %echo.exit, %289
-  %292 = phi ptr [ %291, %289 ], [ @.str.7.75, %echo.exit ]
+buchar_variant_typename.exit486:                  ; preds = %__bucle.src.4.echo.exit, %289
+  %292 = phi ptr [ %291, %289 ], [ @.str.7.75, %__bucle.src.4.echo.exit ]
   %293 = tail call i64 @strlen(ptr noundef nonnull dereferenceable(1) %292)
   %294 = tail call noundef nonnull ptr @buchar_string_from_literal(ptr noundef nonnull %292, i64 noundef %293) #1
   tail call void @buchar_variant_print_noeol(ptr nonnull @__bucle.src.8.returned)
@@ -4227,17 +4227,17 @@ attributes #25 = { allocsize(1) }
 !llvm.module.flags = !{!17, !18, !19, !20, !21}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/buchar/runtime\\buchar_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_complex_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "languages/buchar/runtime\\buchar_complex_rt.c", directory: ".")
 !4 = distinct !DICompileUnit(language: DW_LANG_C11, file: !5, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!5 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_string_rt.c", directory: "<build>")
+!5 = !DIFile(filename: "languages/buchar/runtime\\buchar_string_rt.c", directory: ".")
 !6 = distinct !DICompileUnit(language: DW_LANG_C11, file: !7, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!7 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_variant_rt.c", directory: "<build>")
+!7 = !DIFile(filename: "languages/buchar/runtime\\buchar_variant_rt.c", directory: ".")
 !8 = distinct !DICompileUnit(language: DW_LANG_C11, file: !9, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!9 = !DIFile(filename: "<repo>/languages/buchar/runtime/buchar_collections_rt.c", directory: "<build>")
+!9 = !DIFile(filename: "languages/buchar/runtime\\buchar_collections_rt.c", directory: ".")
 !10 = distinct !DICompileUnit(language: DW_LANG_C11, file: !11, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!11 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!11 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !12 = !{!"clang version 22.1.8"}
 !13 = !{!14, !14, i64 0}
 !14 = !{!"int", !15, i64 0}

@@ -57,46 +57,46 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 tailrecurse.i.i:                                  ; preds = %if.else2.i.i.i, %pascal_strings_init.exit
   %.tr.i.i = phi i64 [ 9, %pascal_strings_init.exit ], [ %7, %if.else2.i.i.i ]
   switch i64 %.tr.i.i, label %if.else2.i.i.i [
-    i64 0, label %isodd.exit
-    i64 1, label %isodd.exit.loopexit
+    i64 0, label %__bucle.src.5.isodd.exit
+    i64 1, label %__bucle.src.5.isodd.exit.loopexit
   ]
 
 if.else2.i.i.i:                                   ; preds = %tailrecurse.i.i
   %7 = add i64 %.tr.i.i, -2
   br label %tailrecurse.i.i
 
-isodd.exit.loopexit:                              ; preds = %tailrecurse.i.i
-  br label %isodd.exit
+__bucle.src.5.isodd.exit.loopexit:                ; preds = %tailrecurse.i.i
+  br label %__bucle.src.5.isodd.exit
 
-isodd.exit:                                       ; preds = %tailrecurse.i.i, %isodd.exit.loopexit
-  %.0.i1 = phi i64 [ 0, %isodd.exit.loopexit ], [ 1, %tailrecurse.i.i ]
+__bucle.src.5.isodd.exit:                         ; preds = %tailrecurse.i.i, %__bucle.src.5.isodd.exit.loopexit
+  %.0.i1 = phi i64 [ 0, %__bucle.src.5.isodd.exit.loopexit ], [ 1, %tailrecurse.i.i ]
   %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.0.i1)
   %putchar.i2 = tail call i32 @putchar(i32 10)
   br label %tailrecurse.i3
 
-tailrecurse.i3:                                   ; preds = %if.else2.i.i7, %isodd.exit
-  %.tr.i4 = phi i64 [ 7, %isodd.exit ], [ %9, %if.else2.i.i7 ]
+tailrecurse.i3:                                   ; preds = %if.else2.i.i7, %__bucle.src.5.isodd.exit
+  %.tr.i4 = phi i64 [ 7, %__bucle.src.5.isodd.exit ], [ %9, %if.else2.i.i7 ]
   switch i64 %.tr.i4, label %if.else2.i.i7 [
-    i64 0, label %iseven.exit8
-    i64 1, label %iseven.exit8.loopexit
+    i64 0, label %__bucle.src.6.iseven.exit8
+    i64 1, label %__bucle.src.6.iseven.exit8.loopexit
   ]
 
 if.else2.i.i7:                                    ; preds = %tailrecurse.i3
   %9 = add i64 %.tr.i4, -2
   br label %tailrecurse.i3
 
-iseven.exit8.loopexit:                            ; preds = %tailrecurse.i3
-  br label %iseven.exit8
+__bucle.src.6.iseven.exit8.loopexit:              ; preds = %tailrecurse.i3
+  br label %__bucle.src.6.iseven.exit8
 
-iseven.exit8:                                     ; preds = %tailrecurse.i3, %iseven.exit8.loopexit
-  %.0.i5 = phi i64 [ 0, %iseven.exit8.loopexit ], [ 1, %tailrecurse.i3 ]
+__bucle.src.6.iseven.exit8:                       ; preds = %tailrecurse.i3, %__bucle.src.6.iseven.exit8.loopexit
+  %.0.i5 = phi i64 [ 0, %__bucle.src.6.iseven.exit8.loopexit ], [ 1, %tailrecurse.i3 ]
   %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.0.i5)
   %putchar.i9 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 
 ; Function Attrs: nofree norecurse nosync nounwind memory(none)
-define range(i64 0, 2) i64 @iseven(i64 %0) local_unnamed_addr #1 {
+define range(i64 0, 2) i64 @__bucle.src.6.iseven(i64 %0) local_unnamed_addr #1 {
 entry:
   br label %tailrecurse
 
@@ -120,7 +120,7 @@ if.else2.i:                                       ; preds = %tailrecurse
 }
 
 ; Function Attrs: nofree norecurse nosync nounwind memory(none)
-define range(i64 0, 2) i64 @isodd(i64 %0) local_unnamed_addr #1 {
+define range(i64 0, 2) i64 @__bucle.src.5.isodd(i64 %0) local_unnamed_addr #1 {
 entry:
   %1 = icmp eq i64 %0, 0
   br i1 %1, label %if.merge1, label %if.else2
@@ -379,9 +379,9 @@ attributes #13 = { cold noreturn nounwind }
 !llvm.module.flags = !{!9, !10, !11, !12, !13}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime/pascalli_string_rt.c", directory: "<build>")
+!1 = !DIFile(filename: "languages/pascalli/runtime\\pascalli_string_rt.c", directory: ".")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments/bucle_oom_rt.c", directory: "<build>")
+!3 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_oom_rt.c", directory: ".")
 !4 = !{!"clang version 22.1.8"}
 !5 = !{!6, !6, i64 0}
 !6 = !{!"int", !7, i64 0}

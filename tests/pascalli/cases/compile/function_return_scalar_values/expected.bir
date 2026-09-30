@@ -2,16 +2,16 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %18 = call i64 @getint()
+      %18 = call i64 @__bucle.src.6.getint()
       call void @write_i64(%18)
       call void @write_newline()
-      %19 = call f64 @getreal()
+      %19 = call f64 @__bucle.src.7.getreal()
       call void @write_f64(%19)
       call void @write_newline()
-      %20 = call i1 @getbool()
+      %20 = call i1 @__bucle.src.7.getbool()
       call void @write_bool(%20)
       call void @write_newline()
-      %21 = call ptr @getstring()
+      %21 = call ptr @__bucle.src.9.getstring()
       call void @write_cstr(%21)
       call void @write_newline()
       %22 = const.i64 0
@@ -19,7 +19,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func getint(): i64 {
+  func __bucle.src.6.getint(): i64 {
     entry:
       %1 = alloca.ptr()
       %2 = const.i64 99
@@ -27,7 +27,7 @@ module bucle-module {
       %3 = load.i64(%1)
       ret.i64 %3
   }
-  func getreal(): f64 {
+  func __bucle.src.7.getreal(): f64 {
     entry:
       %4 = alloca.ptr()
       %5 = const.f64 2.71
@@ -35,7 +35,7 @@ module bucle-module {
       %6 = load.f64(%4)
       ret.f64 %6
   }
-  func getbool(): i1 {
+  func __bucle.src.7.getbool(): i1 {
     entry:
       %7 = alloca.ptr()
       %8 = const.i64 1
@@ -43,7 +43,7 @@ module bucle-module {
       %9 = load.i1(%7)
       ret.i1 %9
   }
-  func getstring(): ptr {
+  func __bucle.src.9.getstring(): ptr {
     entry:
       %10 = alloca.ptr()
       %11 = ptr.null.ptr()

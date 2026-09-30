@@ -10,7 +10,7 @@ module bucle-module {
       %5 = load.ptr(%4)
       op.fn() -> void(%5)
       %6 = op.ptr()
-      call void @run(%6)
+      call void @__bucle.src.3.run(%6)
       %7 = op.ptr()
       store.ptr(%1, %7)
       %8 = load.ptr(%1)
@@ -24,11 +24,11 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func getanswer(): i64 {
+  func __bucle.src.9.getanswer(): i64 {
   }
-  func run(): void {
+  func __bucle.src.3.run(): void {
   }
-  func say(): void {
+  func __bucle.src.3.say(): void {
   }
   func write_i64(): void {
   }

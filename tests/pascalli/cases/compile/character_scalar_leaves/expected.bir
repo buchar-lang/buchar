@@ -144,15 +144,15 @@ module bucle-module {
       call void @write_bool(%133)
       call void @write_newline()
       %134 = const.i64 97
-      %135 = call i64 @nextof(%134)
+      %135 = call i64 @__bucle.src.6.nextof(%134)
       call void @write_char_i64(%135)
       call void @write_newline()
       %136 = const.i64 52
-      %137 = call i1 @isdigit(%136)
+      %137 = call i1 @__bucle.src.7.isdigit(%136)
       call void @write_bool(%137)
       call void @write_newline()
       %138 = const.i64 120
-      %139 = call i1 @isdigit(%138)
+      %139 = call i1 @__bucle.src.7.isdigit(%138)
       call void @write_bool(%139)
       call void @write_newline()
       %140 = gep.struct.struct record(%21)
@@ -184,7 +184,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func nextof(): i64 {
+  func __bucle.src.6.nextof(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()
@@ -197,7 +197,7 @@ module bucle-module {
       %7 = load.i64(%3)
       ret.i64 %7
   }
-  func isdigit(): i1 {
+  func __bucle.src.7.isdigit(): i1 {
     entry:
       %8 = arg 0
       %9 = alloca.ptr()

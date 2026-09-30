@@ -2,10 +2,10 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      %17 = call i64 @usesdeclared()
+      %17 = call i64 @__bucle.src.12.usesdeclared()
       call void @write_i64(%17)
       call void @write_newline()
-      %18 = call i64 @usesundeclared()
+      %18 = call i64 @__bucle.src.14.usesundeclared()
       call void @write_i64(%18)
       call void @write_newline()
       %19 = const.i64 0
@@ -13,7 +13,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func declared(): i64 {
+  func __bucle.src.8.declared(): i64 {
     entry:
       %6 = alloca.ptr()
       %7 = const.i64 41
@@ -21,27 +21,27 @@ module bucle-module {
       %8 = load.i64(%6)
       ret.i64 %8
   }
-  func usesdeclared(): i64 {
+  func __bucle.src.12.usesdeclared(): i64 {
     entry:
       %1 = alloca.ptr()
-      %2 = call i64 @declared()
+      %2 = call i64 @__bucle.src.8.declared()
       %3 = const.i64 1
       %4 = add.i64 %2, %3
       store.i64(%1, %4)
       %5 = load.i64(%1)
       ret.i64 %5
   }
-  func usesundeclared(): i64 {
+  func __bucle.src.14.usesundeclared(): i64 {
     entry:
       %9 = alloca.ptr()
-      %10 = call i64 @undeclared()
+      %10 = call i64 @__bucle.src.10.undeclared()
       %11 = const.i64 1
       %12 = add.i64 %10, %11
       store.i64(%9, %12)
       %13 = load.i64(%9)
       ret.i64 %13
   }
-  func undeclared(): i64 {
+  func __bucle.src.10.undeclared(): i64 {
     entry:
       %14 = alloca.ptr()
       %15 = const.i64 41
