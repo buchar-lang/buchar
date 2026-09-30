@@ -1,29 +1,62 @@
-finite-difference coupled-field solver
-  settings read from configs/config_001_baseline.txt
-  scheme order    2
-  grid points     81
-  fields          2
-  parameters     a = 1.5  b = 0.75
-  damping         1
+Example 03 - two coupled fields by Newton's method on a system
+========================================================================
 
-  iteration     mean relative step     residual
-       1           0.975309       4.87529
-       2           0.136914       0.333645
-       3           0.000938155       0.00238123
-       4           5.51332e-08       1.46135e-07
-       5           7.7105e-17       3.45658e-13
+The problem  (ux = u', uxx = u'', and likewise for v)
+  uxx + a * u * v - 1 + fu(x) = 0,   0 < x < 1
+  vxx + b * (u * u + v * v) - 1 + fv(x) = 0
+  fu(x)      = 1 + pi * pi * U - a * U * V,   U, V = exact u(x), v(x)
+  fv(x)      = 3 - b * (U * U + V * V)
+  u(0)       = 0                       Dirichlet
+  u(1)       = 0                       Dirichlet
+  v(0)       = 0                       Dirichlet
+  v(1)       = 0                       Dirichlet
+  exact u(x) = sin(pi * x)             the manufactured pair
+  exact v(x) = x * (1 - x)
 
-  converged in 5 Newton iterations
+What the compiler derived  (U = {u, v}, R = {R_u, R_v})
+  dR/dU       {{a * v, a * u}, {2 * b * u, 2 * b * v}}  off-diagonal: the coupling
+  dR/dUx      {{0, 0}, {0, 0}}                          no u' or v' in the model
+  dR/dUxx     {{1, 0}, {0, 1}}                          weights both u'' stencils
+  R(exact)    {0, 0}                                    fu, fv do manufacture u, v
+  h^2 u''     {1, -2, 1}                                centred, offsets -1..1
+  Newton step:  J dU = -R,  2x2 block J_ij = dR/dU [j = i] + dR/dUxx w2_j / h^2
 
-        x          u          u exact        v          v exact
-    0     0     0     0     0
-    0.25     0.707202     0.707107     0.187513     0.1875
-    0.5     1.00014     1     0.250018     0.25
-    0.75     0.707202     0.707107     0.187513     0.1875
-    1     0     1.22465e-16     0     0
+Run settings
+  read from      configs/config_001_baseline.txt
+  scheme order   2
+  grid points    81   (h = 0.01250)
+  fields         2   (u and v, unknowns node-major)
+  parameters     a = 1.5,  b = 0.75
+  damping        1   (1 is the full Newton step)
+  iteration cap  20
 
-  largest error in u: 0.00013547
-  largest error in v: 1.84502e-05
+Newton iteration
+     k  mean rel. step   residual rms    max error   order p
+  ----------------------------------------------------------
+     1       9.753e-01      4.875e+00     7.02e-02      1.91
+     2       1.369e-01      3.336e-01     4.27e-04      1.93
+     3       9.382e-04      2.381e-03     1.35e-04
+     4       5.513e-08      1.461e-07     1.35e-04
+     5       7.711e-17      3.457e-13     1.35e-04
+  converged in 5 iterations
+  residual and errors are over both fields; p_k is measured from
+  d_k = max |U_k - U_N|, and p -> 2 is quadratic
 
-  solution written to results/config_001_baseline.solution.txt
-    columns: x  u  u exact  v  v exact
+Solution
+         x            u      exact u            v      exact v
+  ------------------------------------------------------------
+    0.0000   0.00000000   0.00000000   0.00000000   0.00000000
+    0.2500   0.70720238   0.70710678   0.18751251   0.18750000
+    0.5000   1.00013547   1.00000000   0.25001845   0.25000000
+    0.7500   0.70720238   0.70710678   0.18751251   0.18750000
+    1.0000   0.00000000   0.00000000   0.00000000   0.00000000
+  largest |error| in u: 1.355e-04
+  largest |error| in v: 1.845e-05
+
+Files
+  results/config_001_baseline.solution.txt              x, u, exact u, v, exact v
+  results/config_001_baseline.iterations_u.svg          the u iterates against exact
+  results/config_001_baseline.iterations_v.svg          the v iterates against exact
+  results/config_001_baseline.film.html                 u and v, one frame per iterate
+  results/config_001_baseline.convergence.svg           the error decrease
+  results/config_001_baseline.rate.svg                  the speed of convergence

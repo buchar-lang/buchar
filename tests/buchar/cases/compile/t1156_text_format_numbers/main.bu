@@ -1,0 +1,45 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1156_text_format_numbers\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-18: `io.text.format` spells finite numbers in a fixed shape. Each line
+# is bracketed so a stray or missing pad column is visible in the golden.
+#
+# The values are chosen at the edges of each rule: a trailing zero kept
+# (0.093750), a half rounded away from zero, a value that rounds to zero and
+# must lose its sign, a mantissa whose rounding carries into a new leading digit
+# (9.99996 -> 1.000e+01), exponents of one, two and three digits, and exact
+# powers of ten, where `log10` alone may miss the exponent by one.
+import io.text.format;
+
+def row(label: string, text: string) -> void:
+    print(fmt_left(label, 22) + "[" + text + "]");
+::
+
+row("fixed 0.09375, 6", fmt_fixed(0.09375, 6));      # 0.093750
+row("fixed -0.125, 3", fmt_fixed(-0.125, 3));        # -0.125
+row("fixed 2.5, 0", fmt_fixed(2.5, 0));              # 3
+row("fixed -1.4e-14, 3", fmt_fixed(-1.4e-14, 3));    # 0.000
+row("fixed 123456.789, 2", fmt_fixed(123456.789, 2)); # 123456.79
+row("fixed 1e30, 2", fmt_fixed(1.e30, 2));           # 1.00e+30
+row("fixed 7, -1", fmt_fixed(7., -1));               # 7
+row("sci 1.37933e-14, 3", fmt_sci(1.37933e-14, 3));  # 1.379e-14
+row("sci 6.25, 3", fmt_sci(6.25, 3));                # 6.250e+00
+row("sci -2000, 3", fmt_sci(-2000., 3));             # -2.000e+03
+row("sci 9.99996, 3", fmt_sci(9.99996, 3));          # 1.000e+01
+row("sci 0, 2", fmt_sci(0., 2));                     # 0.00e+00
+row("sci 1e-300, 2", fmt_sci(1.e-300, 2));           # 1.00e-300
+row("sci 1e300, 2", fmt_sci(1.e300, 2));             # 1.00e+300
+row("sci 1000, 3", fmt_sci(1000., 3));               # 1.000e+03
+row("sci 1e-5, 1", fmt_sci(1.e-5, 1));               # 1.0e-05
+row("sci 0.001, 0", fmt_sci(0.001, 0));              # 1e-03
+
+row("right 0.25, 8", fmt_right("0.25", 8));          # "    0.25"
+row("left ab, 4", fmt_left("ab", 4));                # "ab  "
+row("right toolong, 3", fmt_right("toolong", 3));    # whole, not cut
+row("repeat -, 5", fmt_repeat("-", 5));              # -----
+row("repeat ab, 0", fmt_repeat("ab", 0));            # empty

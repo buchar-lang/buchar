@@ -1,0 +1,195 @@
+# =============================================
+# File: languages\buchar\stdlib\io\text\format.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# format.bu - numbers as text of a chosen shape, and text padded to a column
+# Part of the BUCHAR standard library.
+# Import with: import io.text.format;
+#
+# Derivation: original. The spellings follow the C `printf` conversions `%.Nf`
+# and `%.Ne`, which are a specification rather than an implementation; no
+# implementation was a source.
+#
+# WHY THIS EXISTS. `str` on a float is six significant digits in `%g` form and
+# takes no digit count, so a column of numbers printed with it changes width
+# from row to row - `0.25`, `0.09375`, `-1.37933e-14` - and a table built from
+# it does not line up. A table that lines up needs two things `str` does not
+# give: a number of a FIXED shape, and text padded to a column.
+#
+#     fmt_fixed(x, d)     d digits after the point            0.093750
+#     fmt_sci(x, d)       one digit, d after it, an exponent  1.379e-14
+#     fmt_right(s, w)     s right-aligned in w columns        "   0.25"
+#     fmt_left(s, w)      s left-aligned in w columns         "0.25   "
+#     fmt_repeat(s, k)    s written k times - a rule          "------"
+#
+# HOW A NUMBER IS SPELLED. The digits come from `str` on INTEGERS, which is
+# exact, never from `str` on a float - the technique `io.plot.canvas`'s
+# `canvas_num` uses for the same reason. The value is scaled, rounded to an
+# integer once, and the integer is split at the point. So the last digit is
+# correctly rounded from the double, and no digit comes from a second rounding.
+#
+# WHAT IS NOT A NUMBER. A `nan` is spelled `nan` and an infinity `inf` or
+# `-inf`, by either function, so a diverged run prints a word rather than
+# garbage. A value too large to scale into an integer - fixed notation with its
+# digits past about 9e18 - is spelled in scientific notation instead of being
+# wrong, since a fixed spelling of it would need more digits than a double
+# holds anyway.
+#
+# A NEGATIVE ZERO IS ZERO. A value that rounds to zero at the chosen precision
+# is written without a sign, so `-1e-20` at three digits is `0.000`: a column
+# of converged errors should not flicker between `0.000` and `-0.000`.
+
+module io.text.format;
+
+# The largest scaled magnitude that still fits an int64 with room to round.
+let _fmt_int_limit: float = 9.0e18;
+
+def _fmt_nonfinite(value: float, ref text: string) -> bool:
+    if value != value:
+        text = "nan";
+        return true;
+    ::
+    if value > 1.7976931348623157e308:
+        text = "inf";
+        return true;
+    ::
+    if value < -1.7976931348623157e308:
+        text = "-inf";
+        return true;
+    ::
+    return false;
+::
+
+def _fmt_pow10(count: int) -> int:
+    var scale: int = 1;
+    for i in range(count):
+        scale = scale * 10;
+    ::
+    return scale;
+::
+
+# A non-negative integer with leading zeros up to `digits`.
+def _fmt_zero_pad(value: int, digits: int) -> string:
+    var s: string = str(value);
+    while s.len < digits:
+        s = "0" + s;
+    ::
+    return s;
+::
+
+# `value` with exactly `decimals` digits after the point, like `%.Nf`. A
+# `decimals` of zero or below writes no point at all.
+def fmt_fixed(value: float, decimals: int) -> string:
+    var special: string = "";
+    if _fmt_nonfinite(value, ref special):
+        return special;
+    ::
+    var d: int = decimals;
+    if d < 0:
+        d = 0;
+    ::
+    if d > 17:
+        d = 17;
+    ::
+    let scale: int = _fmt_pow10(d);
+    let magnitude: float = abs(value) * float(scale);
+    if magnitude >= _fmt_int_limit:
+        return fmt_sci(value, d);
+    ::
+    let n: int = int(round(magnitude));
+    var out: string = str(n // scale);
+    if d > 0:
+        out = out + "." + _fmt_zero_pad(n % scale, d);
+    ::
+    if (value < 0.) and (n > 0):
+        out = "-" + out;
+    ::
+    return out;
+::
+
+# `value` as one digit, a point, `digits` more digits and an exponent of at
+# least two digits, like `%.Ne`: 1.379e-14, 6.250e+00, -2.000e+03.
+def fmt_sci(value: float, digits: int) -> string:
+    var special: string = "";
+    if _fmt_nonfinite(value, ref special):
+        return special;
+    ::
+    var d: int = digits;
+    if d < 0:
+        d = 0;
+    ::
+    if d > 16:
+        d = 16;
+    ::
+    let scale: int = _fmt_pow10(d);
+    var mantissa: int = 0;
+    var exponent: int = 0;
+    let magnitude: float = abs(value);
+    if magnitude > 0.:
+        exponent = int(floor(log10(magnitude)));
+        # log10 of an exact power of ten can land one below or above it, so
+        # the exponent is corrected against the mantissa it produces rather
+        # than trusted.
+        var m: float = magnitude / (10. ^ float(exponent));
+        if m < 1.:
+            exponent = exponent - 1;
+            m = magnitude / (10. ^ float(exponent));
+        ::
+        if m >= 10.:
+            exponent = exponent + 1;
+            m = magnitude / (10. ^ float(exponent));
+        ::
+        mantissa = int(round(m * float(scale)));
+        # Rounding 9.9996 to three digits carries into a new leading digit.
+        if mantissa >= 10 * scale:
+            mantissa = mantissa // 10;
+            exponent = exponent + 1;
+        ::
+    ::
+    var out: string = str(mantissa // scale);
+    if d > 0:
+        out = out + "." + _fmt_zero_pad(mantissa % scale, d);
+    ::
+    if exponent < 0:
+        out = out + "e-" + _fmt_zero_pad(-exponent, 2);
+    else:
+        out = out + "e+" + _fmt_zero_pad(exponent, 2);
+    ::
+    if (value < 0.) and (mantissa > 0):
+        out = "-" + out;
+    ::
+    return out;
+::
+
+# `text` written `count` times; a rule under a table header is `fmt_repeat("-",
+# 40)`. A count of zero or below is the empty string.
+def fmt_repeat(text: string, count: int) -> string:
+    var out: string = "";
+    for i in range(count):
+        out = out + text;
+    ::
+    return out;
+::
+
+# `text` right-aligned in `width` columns. Text already wider than the column
+# is returned whole rather than cut, so a table grows a ragged edge instead of
+# losing a digit.
+def fmt_right(text: string, width: int) -> string:
+    if text.len >= width:
+        return text;
+    ::
+    return fmt_repeat(" ", width - text.len) + text;
+::
+
+# `text` left-aligned in `width` columns, under the same rule for a text wider
+# than the column.
+def fmt_left(text: string, width: int) -> string:
+    if text.len >= width:
+        return text;
+    ::
+    return text + fmt_repeat(" ", width - text.len);
+::

@@ -41,6 +41,10 @@ module config;
 # this is compile-time work, so this value is too.
 expr scheme_order = 2;
 
+# The initial velocity: the wave starts at rest. The initial displacement is
+# the exact solution at t = 0, sin(pi x), the first standing mode.
+expr initial_rate = 0.;
+
 # The exact standing wave.
 expr exact(x, t, c) = sin(pi*x) * cos(pi*c*t);
 
@@ -48,7 +52,20 @@ expr exact(x, t, c) = sin(pi*x) * cos(pi*c*t);
 # recognises; `c2` is the squared wave speed.
 expr space(uu, du, d2u, c2) = c2*d2u;
 
-# The mass in front of u_tt, and the damping in front of u_t. A run with
-# `damping` above zero loses energy for a PHYSICAL reason, which is the control
-# this example needs beside the numerical one.
+# The mass in front of u_tt. The damping m1 in front of u_t is a run-time
+# setting, row 5 of the settings file: a run with m1 above zero loses energy for
+# a PHYSICAL reason, which is the control this example needs beside the
+# numerical one.
 expr mass2 = 1.;
+
+# The whole equation as one residual, m2 u_tt + m1 u_t - S = 0. The solver does
+# not call this - Newmark needs S on its own, weighted across three levels - it
+# is here so the program can print the equation as it is written on paper and
+# check that the exact solution satisfies it. `utt` and `ut` are the time
+# derivatives; `m2` is a formal so the mass prints as a name.
+expr operator(utt, ut, uu, du, d2u, m2, m1, c2) =
+    m2*utt + m1*ut - space(uu, du, d2u, c2);
+
+# Both ends are held.
+expr left_value  = 0.;
+expr right_value = 0.;

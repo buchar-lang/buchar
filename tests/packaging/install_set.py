@@ -165,6 +165,9 @@ STDLIB = (
            "a running solve answers a browser over loopback. It ships because "
            "examples/buchar/pde/11 demonstrates it and the module is "
            "read-only GET over the loopback interface behind a per-run token"),
+    Member("io/text/format.bu",
+           "numbers in a fixed shape and text padded to a column; the PDE "
+           "examples print their tables through it"),
     Member("physics/units/si_units.bu",
            "the SI base and derived units; the unit system the guide uses"),
     Member("physics/units/si_prefixes.bu",

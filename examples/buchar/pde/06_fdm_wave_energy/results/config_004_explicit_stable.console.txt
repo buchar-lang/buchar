@@ -1,38 +1,66 @@
-finite-difference wave solver
-  settings read from configs/config_004_explicit_stable.txt
-  scheme order    2
-  grid points     161
-  c2              1
-  time step dt    0.005
-  steps           400
-  beta            0
-  damping m1      0
-  CFL c dt / h    0.8
+Example 06 - the wave equation by Newmark, with its energy watched
+========================================================================
 
-     step        t            energy        rel drift
-        0       0      2.46695      0
-    50     0.25     2.46705     4.12061e-05
-    100     0.5     2.46717     8.77073e-05
-    150     0.75     2.46706     4.26462e-05
-    200     1     2.46694     -3.85581e-06
-    250     1.25     2.46705     4.12045e-05
-    300     1.5     2.46717     8.77073e-05
-    350     1.75     2.46706     4.26478e-05
-    400     2     2.46694     -3.85579e-06
+The problem  (ux = u', uxx = u'', ut = du/dt, utt = d2u/dt2)
+  m2 * utt + m1 * ut - c2 * uxx = 0,   0 < x < 1
+  m2         = 1                       the mass; m1, c2 are settings
+  u(0, t)    = 0                       Dirichlet
+  u(1, t)    = 0                       Dirichlet
+  u(x, 0)    = sin(pi * x)             the first standing mode
+  ut(x, 0)   = 0                       at rest
+  exact u    = sin(pi * x) * cos(pi * c * t),   c = sqrt(c2), m1 = 0
 
-  reached t = 2 in 400 steps
+What the compiler derived
+  S           c2 * uxx                                  the space operator
+  R           m2 * (u - 2 * uold + uolder) / (dt * dt)  the Newmark row
+              + m1 * (u - uolder) / (2 * dt)            S = S(u), new level
+              - (beta * S + (1 - 2 * beta) * sold + beta * solder)
+  dR/du       m1 / (2 * dt) + m2 / dt^2                 couples u_i to itself
+  dR/duxx     -beta * c2                                weights the u'' stencil
+  R(exact)    0                                         the exact u, if m1 = 0
+  h^2 u''     {1, -2, 1}                                centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2
+  E = sum_i w_i [m2 v^2 + c2 (um')^2 + (beta - 1/4) dt^2 c2 (v')^2] / 2
+  v = (u - uold)/dt, um = (u + uold)/2, w = trapezoid weights
 
-  energy at the start       2.46695
-  energy at the end         2.46694
-  relative energy drift     -3.85579e-06
-  largest error over the grid: 6.60194e-10
+Run settings
+  read from      configs/config_004_explicit_stable.txt
+  scheme order   2
+  grid points    161   (h = 0.00625)
+  c2             1
+  time step dt   0.005
+  steps          400   (to t = 2.000)
+  beta           0   (explicit central differences)
+  damping m1     0
+  CFL c dt / h   0.800
 
-        x         computed          exact
-    0      0      0
-    0.25      0.707107      0.707107
-    0.5      1      1
-    0.75      0.707107      0.707107
-    1      1.21246e-16      1.22465e-16
+Time stepping
+    step       t      energy   rel. drift   max |u|   max error
+  -------------------------------------------------------------
+       0   0.000    2.466953     0.00e+00    1.0000    0.00e+00
+      50   0.250    2.467055     4.12e-05    0.7071    3.21e-06
+     100   0.500    2.467170     8.77e-05    0.0000    9.08e-06
+     150   0.750    2.467058     4.26e-05    0.7071    9.64e-06
+     200   1.000    2.466944    -3.86e-06    1.0000    1.65e-10
+     250   1.250    2.467055     4.12e-05    0.7071    1.61e-05
+     300   1.500    2.467170     8.77e-05    0.0000    2.73e-05
+     350   1.750    2.467058     4.26e-05    0.7071    2.25e-05
+     400   2.000    2.466944    -3.86e-06    1.0000    6.60e-10
+  reached t = 2.000 in 400 steps
 
-  solution written to results/config_004_explicit_stable.solution.txt
-    columns: x  computed  exact  error
+Solution at t = 2.000
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.70710678    0.70710678   -4.67e-10
+    0.5000    1.00000000    1.00000000   -6.60e-10
+    0.7500    0.70710678    0.70710678   -4.67e-10
+    1.0000    0.00000000    0.00000000   -1.22e-18
+  energy E(0) = 2.466953,  E(end) = 2.466944,  relative drift -3.856e-06
+  largest |error| over the grid: 6.602e-10
+
+Files
+  results/config_004_explicit_stable.solution.txt      x, computed, exact, error
+  results/config_004_explicit_stable.film.html         one frame per 5 steps
+  results/config_004_explicit_stable.levels.svg        six time levels
+  results/config_004_explicit_stable.energy.svg        the energy drift

@@ -1,28 +1,56 @@
-finite-difference parabolic solver
-  settings read from configs/config_005_tolerance_too_tight.txt
-  scheme order    2
-  grid points     321
-  diffusivity a   1
-  time step dt    0.05
-  steps           4
-  theta           0.5
-  solver tolerance 1e-12
+Example 05 - the heat equation stepped through time by Rothe's method
+========================================================================
 
-  the linear solve failed at step 1
+The problem  (ut = u_t, ux = u', uxx = u'')
+  m ut = a * uxx + f(x, t),   0 < x < 1,  t > 0,   m = 1
+  f(x, t)       = U * (-1 + a * pi * pi),   U = exact u(x, t)
+  u(0, t)       = 0                       Dirichlet
+  u(1, t)       = 0                       Dirichlet
+  u(x, 0)       = sin(pi * x)             the initial level
+  exact u(x, t) = exp(-t) * sin(pi * x)   the manufactured solution
+
+What the compiler derived
+  S           a * uxx + f                         the space side, m ut = S
+  R           m * (u - uold) / dt - (theta * S + (1 - theta) * Sold)
+              the theta row;  S, Sold = S at the new, the old level
+  dR/du       1 / dt                              the time quotient
+  dR/dux      0                                   weights the u' stencil
+  dR/duxx     -a * theta                          weights the u'' stencil
+  R(exact)    0                                   f(x, t) does manufacture u
+  h^2 u''     {1, -2, 1}                          centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2, one solve per step
+
+Run settings
+  read from      configs/config_005_tolerance_too_tight.txt
+  scheme order   2
+  grid points    321   (h = 0.00313)
+  diffusivity a  1
+  time step dt   0.05
+  steps          4   (t = 0 to 0.2000)
+  theta          0.5   (Crank-Nicolson)
+  solver tol.    1e-12
+
+Time stepping
+    step         t    max error
+  -----------------------------
+       0    0.0000     0.00e+00
+  the linear solve FAILED at step 1 of 4
     the usual cause is row 5: a relative tolerance below
     norm(A) * eps is unreachable, and 1/h^2 raises norm(A)
     as the grid refines. Try 1.e-10.
-  the run stopped after 0 of 4 steps
-  no error is reported: the solution below is the last good level
 
-        x         computed          exact
-    0      0      0
-    0.25      0.707107      0.707107
-    0.5      1      1
-    0.75      0.707107      0.707107
-    1      1.22465e-16      1.22465e-16
+Solution  (the last good level, t = 0.0000)
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.70710678    0.70710678    0.00e+00
+    0.5000    1.00000000    1.00000000    0.00e+00
+    0.7500    0.70710678    0.70710678    0.00e+00
+    1.0000    0.00000000    0.00000000    0.00e+00
+  largest |error|: not reported, no step was taken
 
-  largest error over the grid: not reported, the run failed
-
-  solution written to results/config_005_tolerance_too_tight.solution.txt
-    columns: x  computed  exact  error
+Files
+  results/config_005_tolerance_too_tight.solution.txt  x, computed, exact, error
+  results/config_005_tolerance_too_tight.film.html     the initial level only
+  results/config_005_tolerance_too_tight.levels.svg    the initial level only
+  no error figure: no step was taken

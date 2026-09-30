@@ -51,13 +51,19 @@ CONFIG-DRIVEN RUNS, AND WHY THEIR RESULTS ARE TRACKED. A solver is not
 demonstrated by one run. `examples/buchar/pde` ships a `configs/` directory per
 example, and this checker runs the built executable once per file in it:
 
-    main.exe configs/<name>.txt results/<name>.solution.txt
+    main.exe configs/<name>.txt results/<name>.solution.txt results/<name>
 
-with the working directory set to the EXAMPLE's own directory, so both paths are
+with the working directory set to the EXAMPLE's own directory, so every path is
 relative and nothing in the recorded output names a machine. The program writes
 the numeric solution itself; this checker writes what the program printed beside
 it, as `results/<name>.console.txt`, because BUCHAR text files carry numbers only
 and a program cannot put a header line in a file it writes.
+
+The third argument is a prefix, not a file. A program that draws its result
+writes each figure as `<prefix>.<figure>.svg` and a film as
+`<prefix>.film.html` (BUCHAR/7-18), so every file a config produces is named by
+that config's stem and a reader - or the web page presenting the example - finds
+them by it. A program that draws nothing ignores the argument.
 
 `results/` is part of the example and is tracked, which is the point: a reader
 studying what a solver does under a stiff parameter should not have to build and
@@ -222,10 +228,11 @@ def run_with_config(example, config):
     stem = config.stem
     relative_config = "configs/" + config.name
     relative_solution = "results/" + stem + ".solution.txt"
+    relative_prefix = "results/" + stem
     before = config.read_bytes()
 
     completed = subprocess.run(
-        [str(executable), relative_config, relative_solution],
+        [str(executable), relative_config, relative_solution, relative_prefix],
         cwd=str(example.directory), input=example.stdin,
         capture_output=True, timeout=RUN_TIMEOUT)
 
@@ -252,12 +259,11 @@ def orphaned_results(example):
     """
     if not example.results_dir.is_dir():
         return []
-    expected = set()
-    for config in example.configs:
-        expected.add(config.stem + ".solution.txt")
-        expected.add(config.stem + ".console.txt")
+    # A config owns every file its prefix names - the solution, the console,
+    # and whatever figures the program drew.
+    stems = set(config.stem for config in example.configs)
     return sorted(f.name for f in example.results_dir.iterdir()
-                  if f.is_file() and f.name not in expected)
+                  if f.is_file() and f.name.split(".", 1)[0] not in stems)
 
 
 def describe_exit(status):

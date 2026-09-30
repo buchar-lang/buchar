@@ -11,8 +11,10 @@
 #     u_tt = (kappa(x) u_x)_x + f(x, t) on [0, 4]
 #
 # Demonstrates: `fdm_outgoing_terms` - an absorbing boundary written as an
-# ordinary residual - a layered coefficient in conservative form, and the
-# energy budget that shows how much of the pulse actually left.
+# ordinary residual - a layered coefficient in conservative form whose
+# derivative the compiler works out, the energy budget that shows how much of
+# the pulse actually left, and a run drawn as a film, as time levels and as an
+# energy curve.
 #
 # WHY A BOUNDARY CONDITION CAN MENTION u_t AT ALL. Nothing in `pde.fdm` treats
 # a boundary as a special kind of object. A boundary row is an equation at one
@@ -66,11 +68,28 @@
 # on it at every tolerance. This example names `fm_gmres` with a full restart.
 # It is the same reason example 04 does.
 #
+# THE SETTINGS FILE AND THE CONFIG SET. The run-time numbers come from a text
+# file named on the command line, or from `fdm_run.txt` when no name is given;
+# a file that is not there yet is written with the defaults below, one number
+# per row. `configs/` holds one settings file per thing this example is meant
+# to show, each carrying its own explanation in `#` lines that `loadtxt` skips.
+# `tests/examples/check_examples.py` runs the built executable once per config,
+# from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>
+#
+# The second argument names the solution file, x, kappa and u at the end. The
+# third is a prefix, and every figure is named from it: `<name>.film.html`, one
+# frame every 20 steps; `<name>.levels.svg`, u at six times; and
+# `<name>.energy.svg`, the energy inside the domain against t on a decade axis.
+# Both are kept under `results/` beside what the program printed, and a re-run
+# has to reproduce them byte for byte.
+#
 #     row 0   grid points
 #     row 1   kappa on the left
 #     row 2   kappa on the right
 #     row 3   the interface position
-#     row 4   the transition wid
+#     row 4   the transition width
 #     row 5   dt
 #     row 6   number of steps
 #     row 7   beta
@@ -104,6 +123,9 @@
 
 import pde.fdm;
 import math.sparse;
+import io.plot.listplot;
+import io.plot.film;
+import io.text.format;
 import config;
 
 # A bulk row: the Newmark residual, with S at the new level passed symbolically
@@ -120,6 +142,15 @@ expr out_terms(uu, du, uold, uolder, dtv, speedv) =
 # S at one point as a NUMBER, out of column 0 of the same recipe.
 expr space_terms(uu, du, d2u, kap, dkap, fsrc) =
     fdm_model(space(uu, du, d2u, kap, dkap, fsrc));
+
+# kappa and kappa' at a point, out of ONE recipe. `fdm_model` differentiates
+# by the placeholder `uu`, so putting x in that slot makes column 0 kappa(x)
+# and column 1 dkappa/dx - the derivative `@d` works out, not a formula typed
+# in beside it. The drive is read out of column 0 the same way; going through
+# `fdm_model` is simply how a transcendental `expr` becomes a number here.
+expr kappa_terms(uu, ka, kb, xc, xw) = fdm_model(kappa_of(uu, ka, kb, xc, xw));
+expr drive_terms(uu, tt, fa, fd, ft, fw) =
+    fdm_model(drive(uu, tt, fa, fd, ft, fw));
 
 def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
            sold: float, solder: float, dtv: float, bt: float, kap: float,
@@ -141,6 +172,38 @@ def space_at(uu: float, du: float, d2u: float, kap: float, dkap: float,
     return r;
 ::
 
+def kappa_at(x: float, ka: float, kb: float, xc: float,
+             xw: float) -> vector[float, 1]:
+    var r: vector[float, 4] = kappa_terms(x, ka, kb, xc, xw);
+    return r;
+::
+
+def drive_at(x: float, tt: float, fa: float, fd: float, ft: float,
+             fw: float) -> float:
+    var r: vector[float, 4] = drive_terms(x, tt, fa, fd, ft, fw);
+    return r[0];
+::
+
+# One line of the "derived" block: a name, the text the compiler rendered for
+# it while compiling, and what it is for.
+def derived(name: string, value: string, meaning: string) -> void:
+    print("  " + fmt_left(name, 12) + fmt_left(value, 44) + meaning);
+::
+
+# A colour between a light and a dark blue, so later time levels are darker
+# and the eye reads the order without a legend.
+def hex_byte(v: int) -> string:
+    let digits: string = "0123456789abcdef";
+    return string[v // 16..v // 16](digits) + string[v % 16..v % 16](digits);
+::
+
+def ramp(t: float) -> string:
+    let r: int = int(round(158. + t * (8. - 158.)));
+    let g: int = int(round(202. + t * (48. - 202.)));
+    let b: int = int(round(225. + t * (107. - 225.)));
+    return "#" + hex_byte(r) + hex_byte(g) + hex_byte(b);
+::
+
 var settings: vector[float, 14] =
     [401., 1.0, 4.0, 1.5, 0.1, 0.0025, 2000., 0.25,
      1.0, 0.3, 0.5, 0.15, 0., 1.e-10];
@@ -150,7 +213,7 @@ let n: int = int(settings[0]);
 let kappa_left: float = settings[1];
 let kappa_right: float = settings[2];
 let interface_x: float = settings[3];
-let ramp: float = settings[4];
+let transition: float = settings[4];
 let dt: float = settings[5];
 let nsteps: int = int(settings[6]);
 let beta: float = settings[7];
@@ -170,43 +233,101 @@ let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
 let grid: vector[float, 1] = fdm_grid(0., domain_length, n);
 let h: float = grid[1] - grid[0];
 
-# kappa and kappa' at every point. The ramp is an arctangent, so the profile is
-# smooth and its derivative is in closed form:
-#
-#     kappa  = kl + (kr - kl) (1/2 + atan(z)/pi),        z = (x - x0)/w
-#     kappa' = (kr - kl) / (pi w (1 + z^2))
+# kappa and kappa' at every point, both from `kappa_of` in `config.bu`.
 var kappa: vector[float, n];
 var dkappa: vector[float, n];
 for i in range(n):
-    let z: float = (grid[i] - interface_x) / ramp;
-    kappa[i] = kappa_left
-             + (kappa_right - kappa_left) * (0.5 + atan(z)/pi);
-    dkappa[i] = (kappa_right - kappa_left) / (pi * ramp * (1. + z*z));
+    let k2: vector[float, 1] = kappa_at(grid[i], kappa_left, kappa_right,
+                                        interface_x, transition);
+    kappa[i] = k2[0];
+    dkappa[i] = k2[1];
 ::
 let speed_left: float = sqrt(kappa[0]);
 let speed_right: float = sqrt(kappa[n - 1]);
 
-print("finite-difference layered pulse with outgoing ends");
+print("Example 08 - a driven pulse leaving a layered medium through open ends");
+print(fmt_repeat("=", 72));
+print("");
+
+# THE PROBLEM, AS THE COMPILER READ IT. The right-hand sides are `@text` of the
+# `expr`s in `config.bu`. The boundary lines are the continuous conditions;
+# the rows that discretise them are printed in the next block.
+print("The problem  (ux = u', uxx = u'', ut = u_t, utt = u_tt)");
+print("  utt = (kappa u')' + f = " + @text(space(u, ux, uxx, kap, dkap, f))
+      + ",   0 < x < " + str(domain_length));
+print("  kappa(x)   = " + @text(kappa_of(x, kl, kr, x0, w)));
+print("  f(x, t)    = " + @text(drive(x, t, amp, depth, t0, dur)));
+print("  x = 0      " + fmt_left("ut - c ux = 0", 24)
+      + "outgoing, c = sqrt(kappa)");
+print("  x = " + str(domain_length) + "      " + fmt_left("ut + c ux = 0", 24)
+      + "outgoing (or ux = 0, closed)");
+print("  t = 0      " + fmt_left("u = 0,  ut = 0", 24) + "at rest");
+print("");
+
+# WHAT THE COMPILER DERIVED. kappa' is `@d[x]` of the kappa line above, and
+# the three partial derivatives of S are what the conservative form puts into
+# the matrix. The two boundary rows are `fdm_outgoing_residual` from `pde.fdm`,
+# rendered with the outward speed each end is given: -c at x = 0, +c at the
+# right. u1 and u2 are u one and two steps back. The bulk Newmark row prints
+# as `1 * (...) + 0 * (...)` - the mass and the zero damping left unsimplified
+# - so it is written out by hand in the last line instead.
+print("What the compiler derived");
+# kappa' is the one result too long for the value column, so it has its own
+# line.
+print("  dkap = @d[x] kappa = " + @text(@d[x](kappa_of(x, kl, kr, x0, w))));
+derived("dS/dux", @text(@d[ux](space(u, ux, uxx, kap, dkap, f))),
+        "the flux term's kappa'");
+derived("dS/duxx", @text(@d[uxx](space(u, ux, uxx, kap, dkap, f))),
+        "weights the u'' stencil");
+derived("R(x = 0)", @text(fdm_outgoing_residual(-c, u, u1, u2, dt, ux)),
+        "outgoing row, left");
+derived("R(x = " + str(domain_length) + ")",
+        @text(fdm_outgoing_residual(c, u, u1, u2, dt, ux)),
+        "outgoing row, right");
+derived("dR/du", @text(@d[u](fdm_outgoing_residual(c, u, u1, u2, dt, ux))),
+        "both ends");
+derived("dR/dux", @text(@d[ux](fdm_outgoing_residual(-c, u, u1, u2, dt, ux)))
+        + " left,  " + @text(@d[ux](fdm_outgoing_residual(c, u, u1, u2, dt,
+                                                            ux))) + " right",
+        "weights the end u' stencil");
+if order == 2:
+    derived("h^2 u''", @text(fd_d2_3({-1., 0., 1.})), "centred, offsets -1..1");
+    derived("h u'(0)", @text(fd_d1_3({0., 1., 2.})), "one-sided, offsets 0..2");
+else:
+    derived("h^2 u''", @text(fd_d2_5({-2., -1., 0., 1., 2.})),
+            "centred, offsets -2..2");
+    derived("h u'(0)", @text(fd_d1_5({0., 1., 2., 3., 4.})),
+            "one-sided, offsets 0..4");
+::
+print("  bulk row:  (u - 2 u1 + u2)/dt^2"
+      + " - (beta S + (1 - 2 beta) S1 + beta S2)");
+print("  matrix row i: dR/du [j = i] + dR/dux w1_j / h + dR/duxx w2_j / h^2");
+print("");
+
+print("Run settings");
 if loaded:
-    print("  settings read from " + run_file);
+    print("  read from      " + run_file);
 else:
     print("  no settings file - wrote " + run_file + " with the defaults");
 ::
-print("  scheme order   ", order);
-print("  grid points    ", n);
-print("  domain         0 to", domain_length);
-print("  kappa          ", kappa_left, "to", kappa_right,
-      "at x =", interface_x);
-print("  wave speed     ", speed_left, "to", speed_right);
-print("  time step dt   ", dt);
-print("  steps          ", nsteps);
-print("  CFL at the right", speed_right * dt / h);
+print("  scheme order   " + str(order));
+print("  grid points    " + str(n) + "   (h = " + fmt_fixed(h, 5) + ")");
+print("  kappa          " + str(kappa_left) + " to " + str(kappa_right)
+      + " at x0 = " + str(interface_x) + ",  w = " + str(transition));
+print("  wave speed     " + fmt_fixed(speed_left, 4) + " at x = 0,  "
+      + fmt_fixed(speed_right, 4) + " at x = " + str(domain_length));
+print("  time step      dt = " + str(dt) + ",  " + str(nsteps)
+      + " steps,  beta = " + str(beta));
+print("  CFL (right)    " + fmt_fixed(speed_right * dt / h, 4));
+print("  drive          amp = " + str(amplitude) + ",  depth = " + str(depth)
+      + ",  t0 = " + str(pulse_time) + ",  dur = " + str(pulse_width));
 if reflecting:
-    print("  right boundary  REFLECTING (u' = 0)");
+    print("  right end      closed, ux = 0 (reflecting)");
 else:
-    print("  right boundary  outgoing (u_t + c u' = 0)");
+    print("  right end      outgoing");
 ::
-print("  left boundary   outgoing (u_t - c u' = 0)");
+print("  linear solver  GMRES, full restart, tolerance "
+      + fmt_sci(solver_tolerance, 0));
 print("");
 
 var u: vector[float, n];
@@ -244,13 +365,25 @@ for i in range(n):
 var hist: fdm_history = fdm_history_make(n, dt, 0.);
 let primed: bool = fdm_history_prime(ref hist, u, snew, older, space_older);
 
+# EVERY FILM FRAME IS KEPT: u at every `frame_every`-th step, row 0 the start,
+# so the figures can be drawn after the run with one fixed range. The energy is
+# kept at every step.
+let frame_every: int = max(1, nsteps // 100);
+let nframes: int = nsteps // frame_every + 1;
+var frames: matrix[float, nframes, n];
+var energy_of: vector[float, nsteps + 1];
+var peak_u_of: vector[float, nsteps + 1];
+
 var energy_peak: float = 0.;
 var t_peak: float = 0.;
 let report_every: int = max(1, nsteps // 10);
 var failed: bool = false;
+var taken: int = 0;
 
-print("     step        t            energy");
-print("        0       0      0");
+print("Time stepping  (Newmark, one linear solve per step)");
+print("  " + fmt_right("step", 6) + fmt_right("t", 9) + fmt_right("energy", 13)
+      + fmt_right("max |u|", 12));
+print("  " + fmt_repeat("-", 40));
 
 for s in range(nsteps):
     let tnew: float = hist.t + hist.dt;
@@ -284,7 +417,7 @@ for s in range(nsteps):
     ::
     let rep: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
     if rep.status != ns_success:
-        print("  the linear solve failed at step", s + 1);
+        print("  the linear solve failed at step " + str(s + 1));
         print("    with a one-sided boundary row the system is nonsymmetric;");
         print("    fm_gmres with a full restart or fm_lsqr is required, and");
         print("    row 13 must stay above norm(A) * eps.");
@@ -300,22 +433,40 @@ for s in range(nsteps):
         snew[i] = sn[0];
     ::
     let advanced: bool = fdm_advance(ref hist, u, snew);
+    taken = s + 1;
 
     let energy_now: float = fdm_wave_energy(order, grid, kappa, mass2,
                               hist.uprev, hist.uprev2, dt, beta);
+    energy_of[taken] = energy_now;
+    for i in range(n):
+        peak_u_of[taken] = max(peak_u_of[taken], abs(u[i]));
+    ::
+    if (taken % frame_every) == 0:
+        for i in range(n):
+            frames[taken // frame_every, i] = u[i];
+        ::
+    ::
     if energy_now > energy_peak:
         energy_peak = energy_now;
         t_peak = hist.t;
     ::
-    if ((s + 1) % report_every) == 0:
-        print("   ", s + 1, "   ", hist.t, "   ", energy_now);
+    if (taken % report_every) == 0:
+        print("  " + fmt_right(str(taken), 6)
+              + fmt_right(fmt_fixed(hist.t, 3), 9)
+              + fmt_right(fmt_sci(energy_now, 3), 13)
+              + fmt_right(fmt_sci(peak_u_of[taken], 3), 12));
     ::
 ::
-
-print("");
 if failed:
-    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+    print("  the run stopped after " + str(hist.step) + " of " + str(nsteps)
+          + " steps");
 else:
+    print("  reached t = " + fmt_fixed(hist.t, 3) + " in " + str(hist.step)
+          + " steps");
+::
+print("");
+
+if not failed:
     let energy_end: float = fdm_wave_energy(order, grid, kappa, mass2,
                               hist.uprev, hist.uprev2, dt, beta);
     var mean_u: float = 0.;
@@ -327,19 +478,23 @@ else:
     for i in range(n):
         ripple = max(ripple, abs(u[i] - mean_u));
     ::
-    print("  reached t =", hist.t, "in", hist.step, "steps");
-    print("");
-    print("  peak energy              ", energy_peak, "at t =", t_peak);
-    print("  energy at the end        ", energy_end);
-    print("  fraction still inside    ", energy_end / energy_peak);
-    print("  uniform offset left      ", mean_u);
-    print("  wave left on top of it   ", ripple);
-    print("");
-    print("        x         kappa         u at the end");
+    print("Solution  (at t = " + fmt_fixed(hist.t, 3) + ")");
+    print("  " + fmt_right("x", 8) + fmt_right("kappa", 12)
+          + fmt_right("u", 14));
+    print("  " + fmt_repeat("-", 34));
     for k in range(5):
         let i: int = k * ((n - 1) // 4);
-        print("   ", grid[i], "    ", kappa[i], "    ", u[i]);
+        print("  " + fmt_right(fmt_fixed(grid[i], 4), 8)
+              + fmt_right(fmt_fixed(kappa[i], 6), 12)
+              + fmt_right(fmt_fixed(u[i], 8), 14));
     ::
+    print("  peak energy               " + fmt_sci(energy_peak, 3)
+          + "   at t = " + fmt_fixed(t_peak, 4));
+    print("  energy at the end         " + fmt_sci(energy_end, 3));
+    print("  fraction still inside     "
+          + fmt_sci(energy_end / energy_peak, 3));
+    print("  uniform offset left       " + fmt_sci(mean_u, 3));
+    print("  wave left on top of it    " + fmt_sci(ripple, 3));
 
     if argc() >= 2:
         var solution: matrix[float, n, 3];
@@ -350,57 +505,225 @@ else:
         ::
         let written := savetxt(argv(2), solution, "whitespace", 12);
         print("");
+        print("Files");
         if written == io_success:
-            print("  solution written to " + argv(2));
-            print("    columns: x  kappa  u");
+            print("  " + fmt_left(argv(2), 54) + "x, kappa, u at the end");
         else:
-            print("  could not write the solution to " + argv(2));
+            print("  could not write " + argv(2));
+        ::
+    ::
+
+    # THE FIGURES, named from the prefix in the third argument. The grid has
+    # 401 points, so a curve is drawn through every 8th of them with a marker
+    # on each - which also keeps the film, 101 frames of it, a few hundred
+    # kilobytes. The film's range is taken over EVERY stored frame, so the axes
+    # stand still while the pulse moves. A grey vertical line marks x0, where
+    # kappa changes, unless the medium is uniform and there is no layer.
+    if argc() >= 3:
+        let stem: string = argv(3);
+        let layered: bool = kappa_left != kappa_right;
+        var lo: float = 0.;
+        var hi: float = 0.;
+        for k in range(nframes):
+            for i in range(n):
+                lo = min(lo, frames[k, i]);
+                hi = max(hi, frames[k, i]);
+            ::
+        ::
+        let pad: float = 0.06 * (hi - lo);
+        var title: string = "utt = (kappa u')' + f,   kappa = "
+                            + str(kappa_left) + " everywhere";
+        if layered:
+            title = "utt = (kappa u')' + f,   kappa " + str(kappa_left)
+                    + " to " + str(kappa_right) + " at x0 = "
+                    + str(interface_x);
+        ::
+
+        # The subset of the grid the figures draw, end points included.
+        let stride: int = max(1, (n - 1) // 50);
+        let nf: int = (n - 2) // stride + 2;
+        var xf: vector[float, nf];
+        for j in range(nf):
+            xf[j] = grid[min(j * stride, n - 1)];
+        ::
+        let subset: string = "every " + str(stride) + "th of " + str(n)
+                             + " points";
+
+        # The film: one frame every `frame_every` steps, the start included.
+        var reel: film = film_new(plot_options(
+            width = 720., height = 440., title = title,
+            xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = domain_length,
+            ymin = lo - pad, ymax = hi + 3. * pad),
+            film_options(interval_ms = 80));
+        for k in range(nframes):
+            var frame: plot = film_plot(reel);
+            var row: vector[float, nf];
+            for j in range(nf):
+                row[j] = frames[k, min(j * stride, n - 1)];
+            ::
+            if layered:
+                plot_epilog_line(ref frame, interface_x, lo - pad,
+                                 interface_x, hi + pad, "#bbbbbb", 1.);
+            ::
+            plot_add(ref frame, xf, row,
+                     curve_style(colour = "#3b6ea5", width = 1.5,
+                                 marker = 3.),
+                     "u, " + subset);
+            plot_epilog_text(ref frame, 0.5 * domain_length, hi + 1.8 * pad,
+                             "t = " + fmt_fixed(float(k * frame_every) * dt,
+                                                3),
+                             "#222222", 13.);
+            let kept: bool = film_frame(ref reel, frame);
+        ::
+        let s1: canvas_status = film_write(reel, stem + ".film.html");
+
+        # Six time levels in one figure, darkening with time: the first six
+        # rows of the table. The range is theirs, with headroom above the
+        # curves for the six-row legend.
+        var level_frame: vector[int, 6];
+        var llo: float = 0.;
+        var lhi: float = 0.;
+        for k in range(6):
+            level_frame[k] = min(nframes - 1, int(round(float((k + 1)
+                                 * report_every) / float(frame_every))));
+            for i in range(n):
+                llo = min(llo, frames[level_frame[k], i]);
+                lhi = max(lhi, frames[level_frame[k], i]);
+            ::
+        ::
+        let lpad: float = 0.06 * (lhi - llo);
+        var p: plot = plot_new(plot_options(
+            width = 720., height = 440., title = title,
+            xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = domain_length,
+            ymin = llo - lpad, ymax = lhi + 11. * lpad));
+        if layered:
+            plot_epilog_line(ref p, interface_x, llo - lpad, interface_x,
+                             lhi + lpad, "#bbbbbb", 1.);
+        ::
+        for k in range(6):
+            let fi: int = level_frame[k];
+            var row: vector[float, nf];
+            for j in range(nf):
+                row[j] = frames[fi, min(j * stride, n - 1)];
+            ::
+            plot_add(ref p, xf, row,
+                     curve_style(colour = ramp(float(k) / 5.), width = 1.3,
+                                 marker = 3.),
+                     "t = " + fmt_fixed(float(fi * frame_every) * dt, 2));
+        ::
+        plot_epilog_text(ref p, 0.25 * domain_length, lhi + 9. * lpad,
+                         "markers at " + subset, "#666666", 12.);
+        let s2: canvas_status = plot_write_svg(p, stem + ".levels.svg");
+
+        # The energy inside the domain, on a decade axis: it rises while the
+        # drive is on, and falls as the pulse leaves. t = 0 has none, and a
+        # zero has no place on a log axis, so the curve starts one frame in.
+        # The range runs in whole decades, from below the smallest energy
+        # drawn to one decade above the peak, which leaves the legend room.
+        var te: vector[float, nframes];
+        var ev: vector[float, nframes];
+        var emin: float = energy_peak;
+        for k in range(nframes):
+            te[k] = float(k * frame_every) * dt;
+            ev[k] = energy_of[k * frame_every];
+            if ev[k] > 0.:
+                emin = min(emin, ev[k]);
+            ::
+        ::
+        let decade: float = ln(10.);
+        var q: plot = plot_new(plot_options(
+            width = 720., height = 360.,
+            title = "energy still inside [0, " + str(domain_length) + "]",
+            xlabel = "t", ylabel = "energy", xmin = 0.,
+            xmax = float(nsteps) * dt,
+            ymin = 10. ^ floor(ln(emin) / decade),
+            ymax = 10. ^ (ceil(ln(energy_peak) / decade) + 1.), logy = true));
+        plot_add(ref q, te, ev,
+                 curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
+                 "energy, every " + str(frame_every) + "th of "
+                 + str(nsteps) + " steps");
+        let s3: canvas_status = plot_write_svg(q, stem + ".energy.svg");
+
+        if film_ok(s1) and plot_ok(s2) and plot_ok(s3)
+                and (film_dropped(reel) == 0):
+            print("  " + fmt_left(stem + ".film.html", 54)
+                  + "one frame every " + str(frame_every) + " steps");
+            print("  " + fmt_left(stem + ".levels.svg", 54)
+                  + "u at six times");
+            print("  " + fmt_left(stem + ".energy.svg", 54)
+                  + "the energy against t");
+        else:
+            print("  could not write the figures under " + stem);
         ::
     ::
 ::
 
 # Output:
 #
-#   finite-difference layered pulse with outgoing ends
+#   Example 08 - a driven pulse leaving a layered medium through open ends
+#   ========================================================================
+#
+#   The problem  (ux = u', uxx = u'', ut = u_t, utt = u_tt)
+#     utt = (kappa u')' + f = kap * uxx + dkap * ux + f,   0 < x < 4
+#     kappa(x)   = kl + (kr - kl) * (0.5 + atan((x - x0) / w) / pi)
+#     f(x, t)    = amp * exp(-x / depth) * exp(-((t - t0) / dur)^2)
+#     x = 0      ut - c ux = 0           outgoing, c = sqrt(kappa)
+#     x = 4      ut + c ux = 0           outgoing (or ux = 0, closed)
+#     t = 0      u = 0,  ut = 0          at rest
+#
+#   What the compiler derived
+#     dkap = @d[x] kappa = (-kl + kr) / (((-x0 + x)^2 / w^2 + 1) * pi * w)
+#     dS/dux      dkap                                        the flux term's kappa'
+#     dS/duxx     kap                                         weights the u'' stencil
+#     R(x = 0)    (3 * u - 4 * u1 + u2) / (2 * dt) + -c * ux  outgoing row, left
+#     R(x = 4)    (3 * u - 4 * u1 + u2) / (2 * dt) + c * ux   outgoing row, right
+#     dR/du       3 / (2 * dt)                                both ends
+#     dR/dux      -c left,  c right                           weights the end u' stencil
+#     h^2 u''     {1, -2, 1}                                  centred, offsets -1..1
+#     h u'(0)     {-3 / 2, 2, -1 / 2}                         one-sided, offsets 0..2
+#     bulk row:  (u - 2 u1 + u2)/dt^2 - (beta S + (1 - 2 beta) S1 + beta S2)
+#     matrix row i: dR/du [j = i] + dR/dux w1_j / h + dR/duxx w2_j / h^2
+#
+#   Run settings
 #     no settings file - wrote fdm_run.txt with the defaults
-#     scheme order    2
-#     grid points     401
-#     domain         0 to 4
-#     kappa           1 to 4 at x = 1.5
-#     wave speed      1.03129 to 1.99043
-#     time step dt    0.0025
-#     steps           2000
-#     CFL at the right 0.497608
-#     right boundary  outgoing (u_t + c u' = 0)
-#     left boundary   outgoing (u_t - c u' = 0)
+#     scheme order   2
+#     grid points    401   (h = 0.01000)
+#     kappa          1 to 4 at x0 = 1.5,  w = 0.1
+#     wave speed     1.0313 at x = 0,  1.9904 at x = 4
+#     time step      dt = 0.0025,  2000 steps,  beta = 0.25
+#     CFL (right)    0.4976
+#     drive          amp = 1,  depth = 0.3,  t0 = 0.5,  dur = 0.15
+#     right end      outgoing
+#     linear solver  GMRES, full restart, tolerance 1e-10
 #
-#        step        t            energy
-#           0       0      0
-#       200     0.5     0.000900453
-#       400     1     0.00193276
-#       600     1.5     0.00184411
-#       800     2     0.00184178
-#      1000     2.5     0.00180257
-#      1200     3     0.000811346
-#      1400     3.5     4.424e-07
-#      1600     4     4.82761e-08
-#      1800     4.5     1.28021e-08
-#      2000     5     3.21099e-09
+#   Time stepping  (Newmark, one linear solve per step)
+#       step        t       energy     max |u|
+#     ----------------------------------------
+#        200    0.500    9.005e-04   6.762e-03
+#        400    1.000    1.933e-03   3.573e-02
+#        600    1.500    1.844e-03   3.751e-02
+#        800    2.000    1.842e-03   3.740e-02
+#       1000    2.500    1.803e-03   3.575e-02
+#       1200    3.000    8.113e-04   3.086e-02
+#       1400    3.500    4.424e-07   2.675e-02
+#       1600    4.000    4.828e-08   2.655e-02
+#       1800    4.500    1.280e-08   2.646e-02
+#       2000    5.000    3.211e-09   2.642e-02
+#     reached t = 5.000 in 2000 steps
 #
-#     reached t = 5 in 2000 steps
-#
-#     peak energy               0.00244263 at t = 0.68
-#     energy at the end         3.21099e-09
-#     fraction still inside     1.31457e-06
-#     uniform offset left       0.0263879
-#     wave left on top of it    2.78576e-05
-#
-#           x         kappa         u at the end
-#       0      1.06357      0.02639
-#       1      1.1885      0.0263815
-#       2      3.8115      0.0263825
-#       3      3.93643      0.0263905
-#       4      3.96182      0.0264158
+#   Solution  (at t = 5.000)
+#            x       kappa             u
+#     ----------------------------------
+#       0.0000    1.063568    0.02639003
+#       1.0000    1.188499    0.02638147
+#       2.0000    3.811501    0.02638247
+#       3.0000    3.936432    0.02639052
+#       4.0000    3.961823    0.02641578
+#     peak energy               2.443e-03   at t = 0.6800
+#     energy at the end         3.211e-09
+#     fraction still inside     1.315e-06
+#     uniform offset left       2.639e-02
+#     wave left on top of it    2.786e-05
 #
 # FOLLOW THE ENERGY COLUMN AS A STORY. It rises to 2.4e-3 while the drive is on,
 # peaking at t = 0.68 just after the pulse centre at t = 0.5; sits nearly flat
@@ -409,14 +732,23 @@ else:
 # The last three rows are the small reflection from the layer coming back and
 # going out through the left. Nothing tuned that timing: the pulse travels at
 # sqrt(kappa), which is 1 and then 2, and the arithmetic is the reader's to
-# check against the table.
+# check against the table. `energy.svg` draws the same story on a decade axis,
+# where the cliff is more than three decades high and the slow tail after it
+# is the reflected part leaving.
 #
-# THE LAST COLUMN IS ALMOST CONSTANT, AND THAT IS NOT A LEAK. u settles onto
-# 0.0264 everywhere, and a constant has no u_t and no u_x, so it satisfies the
-# equation and both outgoing conditions exactly while carrying no energy - which
-# is why the energy reads 3e-9 while u reads 2.6e-2. It is the net displacement
-# the drive deposited, and open ends do not hold it in place. The two reported
-# numbers separate it from the wave genuinely still inside, which is 2.8e-5.
+# THE PULSE IS IN u_t, SO u ITSELF DRAWS A STEP. The drive is a pulse in time,
+# which makes the wave a pulse of VELOCITY; the displacement it leaves behind is
+# a front moving right with a plateau behind it, and that is what the film and
+# `levels.svg` show. Past x0, where the speed doubles, the front is stretched
+# to about twice its length.
+#
+# THE u COLUMN IS ALMOST CONSTANT AT THE END, AND THAT IS NOT A LEAK. u settles
+# onto 0.0264 everywhere, and a constant has no u_t and no u_x, so it satisfies
+# the equation and both outgoing conditions exactly while carrying no energy -
+# which is why the energy reads 3e-9 while u reads 2.6e-2. It is the net
+# displacement the drive deposited, and open ends do not hold it in place. The
+# two reported numbers separate it from the wave genuinely still inside, which
+# is 2.8e-5.
 #
 # RUN CONFIG 002 NEXT. It closes the right end and changes nothing else, and 71%
 # of the energy is still inside at t = 5. That factor of half a million is what

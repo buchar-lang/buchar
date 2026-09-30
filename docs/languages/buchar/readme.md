@@ -40,6 +40,7 @@ contributors.
 - [Linear algebra](reference/linear_algebra.md)
 - [Finite differences](reference/finite_differences.md)
 - [Plotting](reference/plotting.md)
+- [Text formatting](reference/text_formatting.md)
 - [Symbolic workflows](user/symbolic_workflows.md)
 - [Performance](user/performance.md)
 - [Coming from Python, MATLAB, or Fortran](user/coming_from_python_matlab_fortran.md)

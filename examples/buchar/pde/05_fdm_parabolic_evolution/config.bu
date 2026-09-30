@@ -45,14 +45,24 @@ module config;
 # this is compile-time work, so this value is too.
 expr scheme_order = 2;
 
-# The manufactured exact solution and the source it implies.
-expr exact(x, t)      = exp(-t) * sin(pi*x);
-expr source(x, t, a)  = exp(-t) * sin(pi*x) * (-1. + a*pi*pi);
+# The manufactured exact solution and the source it implies. The source is
+# written in terms of U = u_exact(x, t) so the program can print it in the form
+# it was manufactured in, rather than with the exponential and sine expanded.
+expr exact(x, t)        = exp(-t) * sin(pi*x);
+expr source_of(U, a)    = U * (-1. + a*pi*pi);
+expr source(x, t, a)    = source_of(exact(x, t), a);
 
 # S, the space side. `uu`, `du` and `d2u` are the placeholder names
-# `pde.fdm` recognises; the rest are ordinary parameters.
-expr space(uu, du, d2u, x, t, a) = a*d2u + source(x, t, a);
+# `pde.fdm` recognises; the rest are ordinary parameters. The operator is kept
+# apart from the source only so the program can print the equation with f as a
+# name.
+expr operator(uu, du, d2u, a)    = a*d2u;
+expr space(uu, du, d2u, x, t, a) = operator(uu, du, d2u, a) + source(x, t, a);
 
 # The mass in front of u_t. One here; a material problem puts rho c_p here and
 # nothing else changes.
 expr mass = 1.;
+
+# Both ends are held at zero, which the exact solution satisfies for every t.
+expr left_value  = 0.;
+expr right_value = 0.;

@@ -1,23 +1,57 @@
-finite-difference parabolic solver
-  settings read from configs/config_003_implicit_euler.txt
-  scheme order    2
-  grid points     321
-  diffusivity a   1
-  time step dt    0.05
-  steps           4
-  theta           1
-  solver tolerance 1e-10
+Example 05 - the heat equation stepped through time by Rothe's method
+========================================================================
 
-  reached t = 0.2 in 4 steps
+The problem  (ut = u_t, ux = u', uxx = u'')
+  m ut = a * uxx + f(x, t),   0 < x < 1,  t > 0,   m = 1
+  f(x, t)       = U * (-1 + a * pi * pi),   U = exact u(x, t)
+  u(0, t)       = 0                       Dirichlet
+  u(1, t)       = 0                       Dirichlet
+  u(x, 0)       = sin(pi * x)             the initial level
+  exact u(x, t) = exp(-t) * sin(pi * x)   the manufactured solution
 
-        x         computed          exact
-    0      0      0
-    0.25      0.58019      0.57893
-    0.5      0.820512      0.818731
-    0.75      0.58019      0.57893
-    1      1.05896e-16      1.00266e-16
+What the compiler derived
+  S           a * uxx + f                         the space side, m ut = S
+  R           m * (u - uold) / dt - (theta * S + (1 - theta) * Sold)
+              the theta row;  S, Sold = S at the new, the old level
+  dR/du       1 / dt                              the time quotient
+  dR/dux      0                                   weights the u' stencil
+  dR/duxx     -a * theta                          weights the u'' stencil
+  R(exact)    0                                   f(x, t) does manufacture u
+  h^2 u''     {1, -2, 1}                          centred, offsets -1..1
+  matrix row i: dR/du [j = i] + dR/duxx w2_j / h^2, one solve per step
 
-  largest error over the grid: 0.00178116
+Run settings
+  read from      configs/config_003_implicit_euler.txt
+  scheme order   2
+  grid points    321   (h = 0.00313)
+  diffusivity a  1
+  time step dt   0.05
+  steps          4   (t = 0 to 0.2000)
+  theta          1   (implicit Euler)
+  solver tol.    1e-10
 
-  solution written to results/config_003_implicit_euler.solution.txt
-    columns: x  computed  exact  error
+Time stepping
+    step         t    max error
+  -----------------------------
+       0    0.0000     0.00e+00
+       1    0.0500     8.12e-04
+       2    0.1000     1.32e-03
+       3    0.1500     1.62e-03
+       4    0.2000     1.78e-03
+  reached t = 0.2000 in 4 steps, one linear solve each
+
+Solution  (t = 0.2000)
+         x      computed         exact       error
+  ------------------------------------------------
+    0.0000    0.00000000    0.00000000    0.00e+00
+    0.2500    0.58018954    0.57893007    1.26e-03
+    0.5000    0.82051191    0.81873075    1.78e-03
+    0.7500    0.58018954    0.57893007    1.26e-03
+    1.0000    0.00000000    0.00000000    5.63e-18
+  largest |error| over the grid at t = 0.2000: 1.781e-03
+
+Files
+  results/config_003_implicit_euler.solution.txt       x, computed, exact, error
+  results/config_003_implicit_euler.film.html          one frame per level
+  results/config_003_implicit_euler.levels.svg         levels against exact
+  results/config_003_implicit_euler.error.svg          the error over time

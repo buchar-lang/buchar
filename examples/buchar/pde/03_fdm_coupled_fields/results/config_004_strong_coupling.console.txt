@@ -1,31 +1,64 @@
-finite-difference coupled-field solver
-  settings read from configs/config_004_strong_coupling.txt
-  scheme order    2
-  grid points     81
-  fields          2
-  parameters     a = 20  b = 0.75
-  damping         1
+Example 03 - two coupled fields by Newton's method on a system
+========================================================================
 
-  iteration     mean relative step     residual
-       1           0.975309       2.99313
-       2           0.269245       0.897857
-       3           0.0796488       0.14284
-       4           0.0100363       0.016069
-       5           0.000170547       0.000257927
-       6           4.91813e-08       7.46855e-08
-       7           1.3284e-16       3.536e-13
+The problem  (ux = u', uxx = u'', and likewise for v)
+  uxx + a * u * v - 1 + fu(x) = 0,   0 < x < 1
+  vxx + b * (u * u + v * v) - 1 + fv(x) = 0
+  fu(x)      = 1 + pi * pi * U - a * U * V,   U, V = exact u(x), v(x)
+  fv(x)      = 3 - b * (U * U + V * V)
+  u(0)       = 0                       Dirichlet
+  u(1)       = 0                       Dirichlet
+  v(0)       = 0                       Dirichlet
+  v(1)       = 0                       Dirichlet
+  exact u(x) = sin(pi * x)             the manufactured pair
+  exact v(x) = x * (1 - x)
 
-  converged in 7 Newton iterations
+What the compiler derived  (U = {u, v}, R = {R_u, R_v})
+  dR/dU       {{a * v, a * u}, {2 * b * u, 2 * b * v}}  off-diagonal: the coupling
+  dR/dUx      {{0, 0}, {0, 0}}                          no u' or v' in the model
+  dR/dUxx     {{1, 0}, {0, 1}}                          weights both u'' stencils
+  R(exact)    {0, 0}                                    fu, fv do manufacture u, v
+  h^2 u''     {1, -2, 1}                                centred, offsets -1..1
+  Newton step:  J dU = -R,  2x2 block J_ij = dR/dU [j = i] + dR/dUxx w2_j / h^2
 
-        x          u          u exact        v          v exact
-    0     0     0     0     0
-    0.25     0.707381     0.707107     0.187536     0.1875
-    0.5     1.0004     1     0.250054     0.25
-    0.75     0.707381     0.707107     0.187536     0.1875
-    1     0     1.22465e-16     0     0
+Run settings
+  read from      configs/config_004_strong_coupling.txt
+  scheme order   2
+  grid points    81   (h = 0.01250)
+  fields         2   (u and v, unknowns node-major)
+  parameters     a = 20,  b = 0.75
+  damping        1   (1 is the full Newton step)
+  iteration cap  40
 
-  largest error in u: 0.000398646
-  largest error in v: 5.38093e-05
+Newton iteration
+     k  mean rel. step   residual rms    max error   order p
+  ----------------------------------------------------------
+     1       9.753e-01      2.993e+00     4.48e-01      1.75
+     2       2.692e-01      8.979e-01     1.10e-01      1.52
+     3       7.965e-02      1.428e-01     1.27e-02      1.92
+     4       1.004e-02      1.607e-02     1.82e-04      1.99
+     5       1.705e-04      2.579e-04     3.99e-04
+     6       4.918e-08      7.469e-08     3.99e-04
+     7       1.328e-16      3.536e-13     3.99e-04
+  converged in 7 iterations
+  residual and errors are over both fields; p_k is measured from
+  d_k = max |U_k - U_N|, and p -> 2 is quadratic
 
-  solution written to results/config_004_strong_coupling.solution.txt
-    columns: x  u  u exact  v  v exact
+Solution
+         x            u      exact u            v      exact v
+  ------------------------------------------------------------
+    0.0000   0.00000000   0.00000000   0.00000000   0.00000000
+    0.2500   0.70738090   0.70710678   0.18753639   0.18750000
+    0.5000   1.00039865   1.00000000   0.25005381   0.25000000
+    0.7500   0.70738090   0.70710678   0.18753639   0.18750000
+    1.0000   0.00000000   0.00000000   0.00000000   0.00000000
+  largest |error| in u: 3.986e-04
+  largest |error| in v: 5.381e-05
+
+Files
+  results/config_004_strong_coupling.solution.txt       x, u, exact u, v, exact v
+  results/config_004_strong_coupling.iterations_u.svg   the u iterates against exact
+  results/config_004_strong_coupling.iterations_v.svg   the v iterates against exact
+  results/config_004_strong_coupling.film.html          u and v, one frame per iterate
+  results/config_004_strong_coupling.convergence.svg    the error decrease
+  results/config_004_strong_coupling.rate.svg           the speed of convergence

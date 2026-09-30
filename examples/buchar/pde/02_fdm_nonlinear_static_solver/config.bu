@@ -33,16 +33,21 @@ module config;
 # this is compile-time work, so this value is too.
 expr scheme_order = 2;
 
-expr cube(t)          = t*t*t;
+expr cube(t)          = t^3;
 expr nonlinearity(uu, b) = b*cube(uu);
 
 expr exact(x)         = 0.5*x - 0.5*x*x;
-expr source(x, a, b)  = a + 1. - exact(x) - nonlinearity(exact(x), b);
+# The source is written in terms of U = u_exact(x) so the program can print it
+# in the form it was manufactured in, rather than with the quadratic expanded.
+expr source_of(U, a, b) = a + 1. - U - nonlinearity(U, b);
+expr source(x, a, b)  = source_of(exact(x), a, b);
 
 # The equation, as a residual that must vanish. `uu`, `du` and `d2u` are the
-# placeholders `pde.fdm` recognises.
+# placeholders `pde.fdm` recognises. The operator is kept apart from the source
+# only so the program can print the equation with f(x) as a name.
+expr operator(uu, du, d2u, a, b) = a*d2u + uu + nonlinearity(uu, b) - 1.;
 expr equation(uu, du, d2u, x, a, b) =
-    a*d2u + uu + nonlinearity(uu, b) - 1. + source(x, a, b);
+    operator(uu, du, d2u, a, b) + source(x, a, b);
 
 expr left_value  = 0.;
 expr right_value = 0.;

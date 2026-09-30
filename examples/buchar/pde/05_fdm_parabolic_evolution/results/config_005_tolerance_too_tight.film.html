@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>u_t = a u_xx + f(x, t),   theta = 0.5,  dt = 0.05   (solve failed at step 1)</title>
+</head>
+<body style="margin:0;padding:16px;background:#f4f4f4;font-family:sans-serif">
+<div style="display:flex;gap:12px;align-items:center;margin:0 0 12px 0;font:13px sans-serif">
+<button id="bucharplay" style="font:13px sans-serif;padding:4px 14px;cursor:pointer">play</button>
+<input id="bucharslider" type="range" min="0" max="0" value="0" style="flex:1;cursor:pointer">
+<span id="bucharlabel" style="min-width:96px;text-align:right">1 / 1</span>
+</div>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<g id="bucharunder">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="72" y1="40" x2="72" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="134.4" y1="40" x2="134.4" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="196.8" y1="40" x2="196.8" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="259.2" y1="40" x2="259.2" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="321.6" y1="40" x2="321.6" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="384" y1="40" x2="384" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="446.4" y1="40" x2="446.4" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="508.8" y1="40" x2="508.8" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="571.2" y1="40" x2="571.2" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="633.6" y1="40" x2="633.6" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="696" y1="40" x2="696" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="367.35" x2="696" y2="367.35" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="311.87" x2="696" y2="311.87" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="256.39" x2="696" y2="256.39" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="200.9" x2="696" y2="200.9" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="145.42" x2="696" y2="145.42" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="89.94" x2="696" y2="89.94" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="72" y1="384" x2="72" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="72" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0</text>
+<line x1="134.4" y1="384" x2="134.4" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="134.4" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.1</text>
+<line x1="196.8" y1="384" x2="196.8" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="196.8" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.2</text>
+<line x1="259.2" y1="384" x2="259.2" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="259.2" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.3</text>
+<line x1="321.6" y1="384" x2="321.6" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="321.6" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.4</text>
+<line x1="384" y1="384" x2="384" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="384" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.5</text>
+<line x1="446.4" y1="384" x2="446.4" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="446.4" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.6</text>
+<line x1="508.8" y1="384" x2="508.8" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="508.8" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.7</text>
+<line x1="571.2" y1="384" x2="571.2" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="571.2" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.8</text>
+<line x1="633.6" y1="384" x2="633.6" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="633.6" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">0.9</text>
+<line x1="696" y1="384" x2="696" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="696" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1</text>
+<line x1="67" y1="367.35" x2="72" y2="367.35" stroke="#333333" stroke-width="1"/>
+<text x="63" y="371.55" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="311.87" x2="72" y2="311.87" stroke="#333333" stroke-width="1"/>
+<text x="63" y="316.07" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.2</text>
+<line x1="67" y1="256.39" x2="72" y2="256.39" stroke="#333333" stroke-width="1"/>
+<text x="63" y="260.59" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.4</text>
+<line x1="67" y1="200.9" x2="72" y2="200.9" stroke="#333333" stroke-width="1"/>
+<text x="63" y="205.1" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.6</text>
+<line x1="67" y1="145.42" x2="72" y2="145.42" stroke="#333333" stroke-width="1"/>
+<text x="63" y="149.62" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0.8</text>
+<line x1="67" y1="89.94" x2="72" y2="89.94" stroke="#333333" stroke-width="1"/>
+<text x="63" y="94.14" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">u_t = a u_xx + f(x, t),   theta = 0.5,  dt = 0.05   (solve failed at step 1)</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">x</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">u(x, t)</text>
+</g>
+<g id="bucharf0">
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="72,367.35 87.6,345.59 103.2,323.96 118.8,302.59 134.4,281.63 150,261.19 165.6,241.41 181.2,222.4 196.8,204.29 212.4,187.19 228,171.19 243.6,156.4 259.2,142.92 274.8,130.82 290.4,120.17 306,111.05 321.6,103.51 337.2,97.6 352.8,93.35 368.4,90.79 384,89.94 399.6,90.79 415.2,93.35 430.8,97.6 446.4,103.51 462,111.05 477.6,120.17 493.2,130.82 508.8,142.92 524.4,156.4 540,171.19 555.6,187.19 571.2,204.29 586.8,222.4 602.4,241.41 618,261.19 633.6,281.63 649.2,302.59 664.8,323.96 680.4,345.59 696,367.35 "/>
+<circle cx="72" cy="367.35" r="3.5" fill="#3b6ea5"/>
+<circle cx="87.6" cy="345.59" r="3.5" fill="#3b6ea5"/>
+<circle cx="103.2" cy="323.96" r="3.5" fill="#3b6ea5"/>
+<circle cx="118.8" cy="302.59" r="3.5" fill="#3b6ea5"/>
+<circle cx="134.4" cy="281.63" r="3.5" fill="#3b6ea5"/>
+<circle cx="150" cy="261.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="165.6" cy="241.41" r="3.5" fill="#3b6ea5"/>
+<circle cx="181.2" cy="222.4" r="3.5" fill="#3b6ea5"/>
+<circle cx="196.8" cy="204.29" r="3.5" fill="#3b6ea5"/>
+<circle cx="212.4" cy="187.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="228" cy="171.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="243.6" cy="156.4" r="3.5" fill="#3b6ea5"/>
+<circle cx="259.2" cy="142.92" r="3.5" fill="#3b6ea5"/>
+<circle cx="274.8" cy="130.82" r="3.5" fill="#3b6ea5"/>
+<circle cx="290.4" cy="120.17" r="3.5" fill="#3b6ea5"/>
+<circle cx="306" cy="111.05" r="3.5" fill="#3b6ea5"/>
+<circle cx="321.6" cy="103.51" r="3.5" fill="#3b6ea5"/>
+<circle cx="337.2" cy="97.6" r="3.5" fill="#3b6ea5"/>
+<circle cx="352.8" cy="93.35" r="3.5" fill="#3b6ea5"/>
+<circle cx="368.4" cy="90.79" r="3.5" fill="#3b6ea5"/>
+<circle cx="384" cy="89.94" r="3.5" fill="#3b6ea5"/>
+<circle cx="399.6" cy="90.79" r="3.5" fill="#3b6ea5"/>
+<circle cx="415.2" cy="93.35" r="3.5" fill="#3b6ea5"/>
+<circle cx="430.8" cy="97.6" r="3.5" fill="#3b6ea5"/>
+<circle cx="446.4" cy="103.51" r="3.5" fill="#3b6ea5"/>
+<circle cx="462" cy="111.05" r="3.5" fill="#3b6ea5"/>
+<circle cx="477.6" cy="120.17" r="3.5" fill="#3b6ea5"/>
+<circle cx="493.2" cy="130.82" r="3.5" fill="#3b6ea5"/>
+<circle cx="508.8" cy="142.92" r="3.5" fill="#3b6ea5"/>
+<circle cx="524.4" cy="156.4" r="3.5" fill="#3b6ea5"/>
+<circle cx="540" cy="171.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="555.6" cy="187.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="571.2" cy="204.29" r="3.5" fill="#3b6ea5"/>
+<circle cx="586.8" cy="222.4" r="3.5" fill="#3b6ea5"/>
+<circle cx="602.4" cy="241.41" r="3.5" fill="#3b6ea5"/>
+<circle cx="618" cy="261.19" r="3.5" fill="#3b6ea5"/>
+<circle cx="633.6" cy="281.63" r="3.5" fill="#3b6ea5"/>
+<circle cx="649.2" cy="302.59" r="3.5" fill="#3b6ea5"/>
+<circle cx="664.8" cy="323.96" r="3.5" fill="#3b6ea5"/>
+<circle cx="680.4" cy="345.59" r="3.5" fill="#3b6ea5"/>
+<circle cx="696" cy="367.35" r="3.5" fill="#3b6ea5"/>
+<polyline fill="none" stroke="#c0392b" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7,4" points="72,367.35 78.24,358.64 84.48,349.94 90.72,341.25 96.96,332.58 103.2,323.96 109.44,315.37 115.68,306.84 121.92,298.36 128.16,289.96 134.4,281.63 140.64,273.38 146.88,265.23 153.12,257.18 159.36,249.24 165.6,241.41 171.84,233.71 178.08,226.14 184.32,218.71 190.56,211.42 196.8,204.29 203.04,197.32 209.28,190.52 215.52,183.89 221.76,177.45 228,171.19 234.24,165.12 240.48,159.26 246.72,153.6 252.96,148.15 259.2,142.92 265.44,137.91 271.68,133.12 277.92,128.57 284.16,124.25 290.4,120.17 296.64,116.34 302.88,112.75 309.12,109.42 315.36,106.34 321.6,103.51 327.84,100.95 334.08,98.65 340.32,96.62 346.56,94.85 352.8,93.35 359.04,92.12 365.28,91.17 371.52,90.48 377.76,90.07 384,89.94 390.24,90.07 396.48,90.48 402.72,91.17 408.96,92.12 415.2,93.35 421.44,94.85 427.68,96.62 433.92,98.65 440.16,100.95 446.4,103.51 452.64,106.34 458.88,109.42 465.12,112.75 471.36,116.34 477.6,120.17 483.84,124.25 490.08,128.57 496.32,133.12 502.56,137.91 508.8,142.92 515.04,148.15 521.28,153.6 527.52,159.26 533.76,165.12 540,171.19 546.24,177.45 552.48,183.89 558.72,190.52 564.96,197.32 571.2,204.29 577.44,211.42 583.68,218.71 589.92,226.14 596.16,233.71 602.4,241.41 608.64,249.24 614.88,257.18 621.12,265.23 627.36,273.38 633.6,281.63 639.84,289.96 646.08,298.36 652.32,306.84 658.56,315.37 664.8,323.96 671.04,332.58 677.28,341.25 683.52,349.94 689.76,358.64 696,367.35 "/>
+<text x="384" y="59.97" fill="#222222" font-size="13" font-family="sans-serif" text-anchor="middle">initial level,  t = 0</text>
+</g>
+</g>
+<g id="bucharover">
+<rect x="462.58" y="50" width="223.42" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="470.58" y1="64" x2="488.58" y2="64" stroke="#3b6ea5" stroke-width="1.5"/>
+<circle cx="479.58" cy="64" r="3.5" fill="#3b6ea5"/>
+<text x="492.58" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">computed (every 8th of 321 points)</text>
+<line x1="470.58" y1="82" x2="488.58" y2="82" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="7,4"/>
+<text x="492.58" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">exact</text>
+</g>
+</svg>
+<script>
+(function(){
+var n = 1;
+var ms = 400;
+var replay = true;
+var i = 0, timer = null, g = [];
+for (var k = 0; k < n; k++) {
+  g.push(document.getElementById('bucharf' + k));
+}
+var slider = document.getElementById('bucharslider');
+var label = document.getElementById('bucharlabel');
+var button = document.getElementById('bucharplay');
+function show(k) {
+  if (g[i]) { g[i].style.display = 'none'; }
+  i = k;
+  if (g[i]) { g[i].style.display = ''; }
+  slider.value = i;
+  label.textContent = (i + 1) + ' / ' + n;
+}
+function stop() {
+  if (timer !== null) { clearInterval(timer); timer = null; }
+  button.textContent = 'play';
+}
+function step() {
+  if (i + 1 >= n) {
+    if (replay) { show(0); } else { stop(); }
+  } else { show(i + 1); }
+}
+function start() {
+  if (timer !== null) { return; }
+  if (i + 1 >= n) { show(0); }
+  button.textContent = 'pause';
+  timer = setInterval(step, ms);
+}
+button.onclick = function() {
+  if (timer === null) { start(); } else { stop(); }
+};
+slider.oninput = function() {
+  stop(); show(parseInt(slider.value, 10));
+};
+document.onkeydown = function(e) {
+  if (e.key === ' ') { e.preventDefault(); button.onclick(); }
+  if (e.key === 'ArrowRight') { stop(); show(Math.min(i + 1, n - 1)); }
+  if (e.key === 'ArrowLeft') { stop(); show(Math.max(i - 1, 0)); }
+};
+show(0);
+})();
+</script>
+</body>
+</html>
