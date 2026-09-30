@@ -1399,6 +1399,96 @@ apart is worse than one that honestly declines to answer. With both repairs
 the lane passes - fourteen checks on a Windows Sandbox 10.0.19041 with
 networking disabled.
 
+### DG-INSTALL-4-A - what S7 delivers before a trusted identity exists
+
+Resolved (2026-09-30): **the publication half now, proved at development
+trust.** `BUCHAR/INSTALL-4` builds the SHA-256 manifest, the winget manifest
+and one release driver, `src/scripts/windows/packaging/release.py`, and proves
+all three against the self-signed development identity. Swapping in a
+purchased identity is `OTHER/SIGN-2`'s and changes a configured thumbprint,
+not code.
+
+The gate existed because S7's queue entry was stale in both directions.
+`OTHER/SIGN-1B` had already built the signing mechanics S7 names, so what S7
+had left was smaller than its entry claimed; and the one input nothing could
+supply - a publicly trusted certificate - is deliberately bought only once a
+beta-tested installer exists, because a certificate lives at most 460 days and
+earns reputation only from downloads.
+
+Rejected: **park S7 until the certificate exists.** Nothing is built and the
+release path grows at its end, where the certificate's clock is already
+running. Rejected: **the two generators without a driver.** Smaller, and it
+leaves a six-step sequence with an ordering trap as a comment - which is how
+the trap in DG-INSTALL-4-D shipped.
+
+**The driver inherits DG-SIGN-1-F rather than restating it.** Publishable is
+computed - signatures verified at `release`, every step passed, a clean
+commit - and recorded in the release record. A winget manifest carries no
+trust field, so one for an unpublishable record is written only on request and
+under `winget-unpublishable/`: the directory name is the only label it can
+carry.
+
+### DG-INSTALL-4-B - how the winget manifest is made
+
+Resolved (2026-09-30): **generated, never tracked**, as winget-pkgs' three-file
+form under `out/package/winget/manifests/p/PavelMokry/Buchar/<version>/`, with
+`PackageIdentifier` `PavelMokry.Buchar` (the maintainer's choice, matching
+`CPACK_PACKAGE_VENDOR`), `InstallerType: inno`, `Scope: user`, and
+`ProductCode` `<AppId>_is1` - the uninstall key Inno writes, which is how
+winget recognises an installation it did not perform.
+
+Every value is read from something that already states it. The installer's
+hash comes from the release record, which hashed the file it had just built;
+the AppId comes from `CPackConfig.cmake`. The one value nothing here can know
+is the download URL, because no host exists yet (`DOCS/WEB-1`), so it is a
+required argument and is checked to end in the file the record hashed.
+
+Rejected: **a tracked template edited per release.** It is a copy of three
+facts every release changes, and a stale hash is precisely what winget reports
+to a user as a tampered download.
+
+### DG-INSTALL-4-C - which tree a release is cut from
+
+Resolved (2026-09-30): **named on the command line and recorded.**
+`release.py --build stable|dev` is mandatory, like the harness's, and the
+release record carries the preset, the commit, whether the worktree was
+dirty, and the trust level. A Dev release is permitted and labelled.
+
+This is the answer to the constraint `BUCHAR/INSTALL-3` left: both presets
+install to one default prefix, so an image does not say which tree staged it.
+Rejected: **the preset in the default prefix**,
+`out/install/<preset>/<version>/`, which moves a path every checker, page and
+log names to fix something a record answers. Rejected: **Stable only**, which
+would decide by tooling a question - may a release come from Dev - that is the
+maintainer's at release time rather than this phase's.
+
+### DG-INSTALL-4-D - where the shipped payload is signed
+
+Resolved (2026-09-30): **inside CPack, per generator.** A
+`CPACK_PRE_BUILD_SCRIPTS` hook, `cpack_sign_payload.cmake`, calls
+`sign_image.ps1` on each generator's staging directory after staging and
+before compression, behind the same `BUCHAR_SIGN_THUMBPRINT` opt-in as Inno's
+`SignTool`.
+
+**The gate was raised by a defect, measured.** `OTHER/SIGN-1B` documented the
+sequence `cmake --install → sign_image.ps1 → cpack` and proved it with a
+signature check over the installed image. But CPack does not package that
+image: it re-runs the install rules from the build tree into
+`_CPack_Packages/<generator>/`, so what was signed never reached either
+package. The directory ISCC compiled from held a **NotSigned** `buchar.exe`
+and `libsuperlu.dll` - a signed installer over an unsigned payload, which is
+`DG-SIGN-1-C`'s rejected option C2 arrived at exactly as `sign_image.ps1`'s own
+header warned. The check passed because it was pointed at the file that was
+signed rather than the file that shipped, so the driver now verifies the
+extracted archive and ISCC's staging directory.
+
+Rejected: **sign `bin/Release` in the build tree before `cpack`.** It works,
+and it edits `out/build/`, which repository policy forbids, and leaves
+publisher-signed binaries in a development tree. Rejected: **package the signed
+image** through `CPACK_INSTALLED_DIRECTORIES`, which drops CPack's
+per-component install - the mechanism the installer's optional components are
+built on.
+
 ### DG-SIGN-1-A - the signing identity (interim resolution)
 
 **Interim, 2026-09-29: a self-signed development identity, and the gate stays

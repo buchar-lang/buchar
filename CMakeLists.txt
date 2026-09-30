@@ -2667,6 +2667,18 @@ if(BUCHAR_SIGN_THUMBPRINT)
   # machine where this publisher was already trusted. Inno generates it, so
   # only Inno can sign it.
   set(CPACK_INNOSETUP_SETUP_SignedUninstaller "yes")
+  # BUCHAR/INSTALL-4, DG-INSTALL-4-D: the payload. CPack stages its own copy
+  # of the install rules' output per generator, so an image signed after
+  # `cmake --install` never reaches either package; the files that ship are
+  # signed where CPack staged them, before it compresses them. The CPACK_
+  # prefix is what carries a value into CPackConfig.cmake for the hook.
+  set(CPACK_PRE_BUILD_SCRIPTS
+      "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/cpack_sign_payload.cmake")
+  set(CPACK_BUCHAR_SIGN_SCRIPT
+      "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/sign_image.ps1")
+  set(CPACK_BUCHAR_SIGN_THUMBPRINT     "${BUCHAR_SIGN_THUMBPRINT}")
+  set(CPACK_BUCHAR_SIGN_TIMESTAMP_URL  "${BUCHAR_SIGN_TIMESTAMP_URL}")
+  set(CPACK_BUCHAR_SIGNTOOL            "${BUCHAR_SIGNTOOL}")
   message(STATUS
     "BUCHAR installer signing: ${BUCHAR_SIGN_THUMBPRINT} via ${BUCHAR_SIGNTOOL}")
 else()
