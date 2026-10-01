@@ -3,7 +3,7 @@
 
 # BUCHAR/7-20B - licence notices in plot output, CC-BY-4.0 for example results
 
-**Commit:** pending (2026-10-01)
+**Commit:** `b362098f` (2026-10-01)
 
 Follows [BUCHAR/7-20](buchar-7-20.md). `check_license_headers.py` failed on
 47 untagged files under `examples/buchar/**/results/`: 40 HTML pages and films,
