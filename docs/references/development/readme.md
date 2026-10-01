@@ -17,6 +17,9 @@ agent sessions.
 * [`debugging_pipeline_failures.md`](./debugging_pipeline_failures.md)
 * [`regeneration_workflow.md`](./regeneration_workflow.md)
 * [`validation_commands.md`](./validation_commands.md)
+* [`python_tooling_reference.md`](./python_tooling_reference.md) — every
+  tracked Python script: purpose, switches, when to run it, and whether that
+  is mandatory
 * [`language_ai_guide_authoring.md`](./language_ai_guide_authoring.md)
 * [`work_tracking_contract.md`](./work_tracking_contract.md)
 * [`logs/`](./logs/) — one file per completed phase, `<part>-<code>.md`
