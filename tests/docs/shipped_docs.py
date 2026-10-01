@@ -58,6 +58,19 @@ RENDERED_PAGES = (
     "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
+    "docs/languages/buchar/examples/basic/03_machin_pi.md",
+    "docs/languages/buchar/examples/physics/04_projectile.md",
+    "docs/languages/buchar/examples/math/01_newton_raphson.md",
+    "docs/languages/buchar/examples/symbolic/01_differentiate.md",
+    "docs/languages/buchar/examples/data/05_plot_a_solution.md",
+    "docs/languages/buchar/examples/pde/05_fdm_parabolic_evolution.md",
+)
+
+# DG-WEB-1-M: every example page ships for one reason, stated once.
+_EXAMPLE_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-01: the example's purpose, source, "
+    "console and figures beside the reading copy it describes; generated "
+    "from a master under docs/languages/buchar/authoring/examples/"
 )
 
 REASON = {
@@ -106,6 +119,8 @@ REASON = {
         "DG-INSTALL-1-E's E1: a how-to nobody can read is not a route. Its "
         "Part 3, the pack build, was split out - a physicist installing a "
         "compiler does not build LLVM to get a sparse solver",
+    **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/examples/")},
 }
 
 
@@ -166,6 +181,20 @@ def example_sources() -> list[Path]:
     found: list[Path] = []
     for bundle in EXAMPLE_BUNDLES:
         found.extend(sorted((root / bundle).rglob("*.bu")))
+    return found
+
+
+def example_files() -> list[Path]:
+    """Every file the examples component ships: whole bundle directories.
+
+    A page may link an example's results as well as its source - an example
+    page embeds its figures - and the image carries both, because
+    `install_set.py` installs each bundle as a directory.
+    """
+    root = ROOT / EXAMPLE_ROOT
+    found: list[Path] = []
+    for bundle in EXAMPLE_BUNDLES:
+        found.extend(sorted(p for p in (root / bundle).rglob("*") if p.is_file()))
     return found
 
 

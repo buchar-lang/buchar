@@ -89,6 +89,11 @@ NAV_GROUPS = (
                    "finite_differences")),
     ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
     ("Going further", ("enable_external_direct_solvers", "compiler-output")),
+    # DG-WEB-1-N: six first, one per bundle. A flat group stops serving at the
+    # full set of example pages, which is when it gains a generated index.
+    ("Examples", ("03_machin_pi", "04_projectile", "01_newton_raphson",
+                  "01_differentiate", "05_plot_a_solution",
+                  "05_fdm_parabolic_evolution")),
 )
 
 # A page whose own H1 is written for a repository reader, or whose file name
@@ -290,7 +295,8 @@ def rewrite(target: str, key: str, link_map: dict[str, str]) -> str:
     elif rel in ASSET_MAP:                     # an image we copy
         destination = ASSET_MAP[rel]
     elif rel in shipped_example_keys():
-        # A shipped example source, left exactly as written. DG-INSTALL-1-B's
+        # A shipped example file - its source, or a result an example page
+        # shows (DG-WEB-1-M) - left exactly as written. DG-INSTALL-1-B's
         # flat layout puts `docs/` and `examples/` side by side at the image
         # root, which is their relationship in the repository too, and the
         # render strips only the `docs/` segment - so the number of `../`
@@ -306,12 +312,12 @@ def rewrite(target: str, key: str, link_map: dict[str, str]) -> str:
 
 
 def shipped_example_keys() -> frozenset[str]:
-    """Example sources the image carries, cached for the whole render."""
+    """Example files the image carries, cached for the whole render."""
     global _EXAMPLE_KEYS
     if _EXAMPLE_KEYS is None:
         _EXAMPLE_KEYS = frozenset(
             p.relative_to(ROOT).as_posix()
-            for p in shipped_docs.example_sources())
+            for p in shipped_docs.example_files())
     return _EXAMPLE_KEYS
 
 
@@ -590,11 +596,13 @@ def build_bundle(version: str) -> str:
 
 
 def version_string() -> str:
-    for line in (ROOT / "CMakeLists.txt").read_text(encoding="utf-8").splitlines():
-        match = re.search(r"project\s*\([^)]*VERSION\s+([0-9.]+)", line)
-        if match:
-            return match.group(1)
-    return "development"
+    # DG-REPRO-B: `project(... VERSION)` is the one hand-set version. The call
+    # spans several lines in CMakeLists.txt, so it is matched across them; read
+    # a line at a time, it never matched, and every page said "development".
+    text = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    match = re.search(r"^project\s*\([^)]*?\bVERSION\s+([0-9.]+)", text,
+                      flags=re.MULTILINE)
+    return match.group(1) if match else "development"
 
 
 def show(path: Path) -> str:
