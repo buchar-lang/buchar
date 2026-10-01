@@ -3,7 +3,7 @@
 
 # BUCHAR/7-20 - presentable examples outside `pde/`: narrated console, figures, configs
 
-**Commit:** pending (2026-09-30)
+**Commit:** `207aa44a` (2026-09-30)
 
 `examples/buchar/basic/`, `data/`, `math/`, `physics/` and `symbolic/` - 34
 examples - now meet the `BUCHAR/7-18` presentation standard for the *Examples*
