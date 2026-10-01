@@ -68,6 +68,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 type float_fn = def(float) -> float;
 
 # The two integrands, stated symbolically so `@d` can read them.
@@ -244,7 +250,8 @@ if argc() >= 1:
         title = "|computed - exact| against n:  measured markers, dashed"
                 + " predictions",
         xlabel = "intervals n", ylabel = "|error|", logx = true, logy = true,
-        xmin = 1.5, xmax = 1400., ymin = 1.e-17, ymax = 10.));
+        xmin = 1.5, xmax = 1400., ymin = 1.e-17, ymax = 10.,
+        copyright = figure_copyright, licence = figure_licence));
     for j in range(4):
         var ms: vector[float, levels];
         var ps: vector[float, levels];
@@ -289,7 +296,8 @@ if argc() >= 1:
         title = "|measured - predicted| / |measured|",
         xlabel = "intervals n", ylabel = "relative gap",
         logx = true, logy = true, xmin = 1.5, xmax = 700.,
-        ymin = 1.e-12, ymax = 1.e3));
+        ymin = 1.e-12, ymax = 1.e3,
+        copyright = figure_copyright, licence = figure_licence));
     for j in range(4):
         if coefficient[j] != 0.0:
             var gs: vector[float, levels];

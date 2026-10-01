@@ -46,6 +46,12 @@
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 def arctan_to_accuracy(x: float, required_error: float) -> tuple[float, int]:
     var sum: float = 0.0;
     var k: int = 0;
@@ -258,7 +264,8 @@ if argc() >= 3:
         width = 720., height = 440.,
         title = "the error of n terms,  |pi_n - pi|",
         xlabel = "terms n", ylabel = "|error|", logx = true, logy = true,
-        xmin = 0.5, xmax = 2.0 * n_max, ymin = 1.e-16, ymax = 10.));
+        xmin = 0.5, xmax = 2.0 * n_max, ymin = 1.e-16, ymax = 10.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, gx, gy,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "slope -1");
@@ -287,7 +294,8 @@ if argc() >= 3:
         width = 720., height = 360.,
         title = "Machin: a geometric decrease is a straight line on a log axis",
         xlabel = "terms n in each series", ylabel = "|error|", logy = true,
-        xmin = 0.5, xmax = 12.5, ymin = 1.e-16, ymax = 1.));
+        xmin = 0.5, xmax = 12.5, ymin = 1.e-16, ymax = 1.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, mx, mg,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "ratio 1/25 per term");

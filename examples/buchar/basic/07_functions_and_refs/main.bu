@@ -29,6 +29,12 @@
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # `_into` writes a destination supplied separately; `_inplace` transforms one
 # of its own operands. Both spell `ref` on the argument they write.
 def scale_inplace(ref values: array[float, 6], factor: float) -> void:
@@ -155,7 +161,8 @@ if argc() >= 1:
         title = "scale_inplace(ref samples, 1 / " + fmt_fixed(extreme, 0)
                 + "): the caller's array, changed",
         xlabel = "index", ylabel = "sample", xmin = -0.5, xmax = 5.5,
-        ymin = -9., ymax = 9., xticks = 6));
+        ymin = -9., ymax = 9., xticks = 6,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, gx, gp,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "the range [-1, 1]");
@@ -192,7 +199,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "two functions passed as values, and the samples given to them",
         xlabel = "x", ylabel = "f(x)", xmin = -1.05, xmax = 1.05,
-        ymin = -0.6, ymax = 1.7));
+        ymin = -0.6, ymax = 1.7,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, xs, sq,
              curve_style(colour = "#3b6ea5", width = 1.5), "squared(x)");
     plot_add(ref q, xs, hv,

@@ -48,6 +48,12 @@ import io.plot.listplot;
 import io.plot.film;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The row: the theta-scheme residual and its three partial derivatives.
 expr row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a) =
     fdm_theta_terms(mass, uu, uold, dtv,
@@ -121,7 +127,9 @@ var reel: film = film_new(plot_options(
     xlabel = "x",
     ylabel = "u(x, t)",
     xmin = 0., xmax = 1.,
-    ymin = -0.05, ymax = 1.05), film_options(interval_ms = 60));
+    ymin = -0.05, ymax = 1.05,
+    copyright = figure_copyright, licence = figure_licence),
+    film_options(interval_ms = 60));
 
 # The initial level is a frame too: a film that started at step 1 would not
 # show the condition the run started from.

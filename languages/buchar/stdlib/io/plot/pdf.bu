@@ -286,6 +286,21 @@ def _pdf_pad(value: int, digits: int) -> string:
     return out;
 ::
 
+# One comment line. A PDF comment runs from `%` to the end of the line, so a
+# line break inside the text becomes a space rather than the start of a token.
+def _pdf_comment(ref s: sink, tag: string, text: string) -> void:
+    var out: string = "";
+    for ch in text:
+        match ord(ch):
+            case 10, 13:
+                out = out + " ";
+            else:
+                out = out + ch;
+        ::
+    ::
+    canvas_put_line(ref s, "%" + tag + " " + out);
+::
+
 # The whole document: five objects, a cross-reference table addressing each by
 # byte offset, and a trailer pointing at the table.
 #
@@ -293,12 +308,28 @@ def _pdf_pad(value: int, digits: int) -> string:
 # be written before the stream it measures and a stream is not a string.
 def pdf_document(ref s: sink, width: float, height: float,
                  d: list[graphic]) -> void:
+    pdf_document_with_notice(ref s, width, height, d, "", "");
+::
+
+# The same document with the two SPDX tags as comments straight after the
+# header line, which must stay first. An empty value writes nothing. Every
+# offset is measured from the sink, so the lines move nothing the
+# cross-reference table points at.
+def pdf_document_with_notice(ref s: sink, width: float, height: float,
+                             d: list[graphic], copyright: string,
+                             licence: string) -> void:
     var c: sink = canvas_sink();
     _pdf_content(ref c, height, d);
     let content_len: int = canvas_offset(c);
 
     var offsets: list[int];
     canvas_put_line(ref s, "%PDF-1.4");
+    if copyright.len > 0:
+        _pdf_comment(ref s, "SPDX-FileCopyrightText:", copyright);
+    ::
+    if licence.len > 0:
+        _pdf_comment(ref s, "SPDX-License-Identifier:", licence);
+    ::
 
     offsets.append(canvas_offset(s));
     canvas_put_line(ref s, "1 0 obj");

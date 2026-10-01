@@ -74,6 +74,12 @@ import io.plot.listplot;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The model in the one form `pde.fdm` asks for: the residual and its three
 # partial derivatives, as a listing the compiler fills in. This is the only
 # place the two files meet, and it is the whole of the plumbing.
@@ -265,7 +271,8 @@ if argc() >= 3:
     var p: plot = plot_new(plot_options(
         width = 720., height = 440.,
         title = "a u'' + u - 1 + f(x) = 0,   u(0) = 0,   u'(1) = -1/2",
-        xlabel = "x", ylabel = "u(x)", xmin = 0., xmax = 1.));
+        xlabel = "x", ylabel = "u(x)", xmin = 0., xmax = 1.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, grid, u,
              curve_style(colour = "#3b6ea5", width = 1.5, marker = 3.5),
              "computed, " + str(n) + " points");
@@ -288,7 +295,8 @@ if argc() >= 3:
         width = 720., height = 320.,
         title = "pointwise error, computed - exact",
         xlabel = "x", ylabel = "error / " + fmt_sci(err_unit, 0),
-        xmin = 0., xmax = 1., legend = false));
+        xmin = 0., xmax = 1., legend = false,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, grid, err,
              curve_style(colour = "#3b6ea5", width = 1.2, marker = 3.), "");
     let s2: canvas_status = plot_write_svg(q, stem + ".error.svg");

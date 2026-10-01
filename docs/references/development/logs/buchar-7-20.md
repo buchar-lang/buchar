@@ -10,7 +10,7 @@ examples - now meet the `BUCHAR/7-18` presentation standard for the *Examples*
 section of the BUCHAR web pages: an aligned console that says what is computed
 and what checks it, figures of accuracy, error and convergence, and `configs/`
 where a run-time parameter is the subject. Specification:
-[buchar-7-20.md](../../phases/buchar-7-20.md).
+[buchar-7-20.spec.md](buchar-7-20.spec.md).
 
 ## Resolved gates (maintainer, 2026-09-30)
 

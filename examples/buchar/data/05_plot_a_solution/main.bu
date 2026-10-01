@@ -44,6 +44,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 let steps: int = 200;
 let damping: float = 0.35;
 let omega: float = 3.;
@@ -102,7 +108,8 @@ var p: plot = plot_new(plot_options(
     xmin = 0.,
     xmax = 10.,
     ymin = -1.1,
-    ymax = 1.1));
+    ymax = 1.1,
+    copyright = figure_copyright, licence = figure_licence));
 
 # A style record carries everything about one curve. An empty colour takes the
 # next palette entry, so two curves differ without either naming a colour.
@@ -124,7 +131,8 @@ var scaled: plot = plot_new(plot_options(
     height = 340.,
     title = "the same data, autoscaled",
     xlabel = "t",
-    ylabel = "u(t)"));
+    ylabel = "u(t)",
+    copyright = figure_copyright, licence = figure_licence));
 plot_add(ref scaled, t, u, curve_style(), "u(t)");
 
 # A logarithmic axis suits the envelope, which is a straight line under one.
@@ -136,7 +144,8 @@ var decay: plot = plot_new(plot_options(
     title = "envelope on a logarithmic axis",
     xlabel = "t",
     ylabel = "exp(-a t)",
-    logy = true));
+    logy = true,
+    copyright = figure_copyright, licence = figure_licence));
 plot_add(ref decay, t, envelope, curve_style(colour = "#2e8b57"), "envelope");
 
 # The window each plot will be drawn in, asked of the function that draws it.

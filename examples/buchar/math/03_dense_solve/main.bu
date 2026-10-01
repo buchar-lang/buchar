@@ -95,6 +95,12 @@ import math.linalg;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # A = L L^T, L lower triangular, computed a row at a time: each entry is its
 # own matrix entry minus the dot product of the two partial rows above it. The
 # diagonal takes a square root, which is where positive definiteness is needed
@@ -393,7 +399,8 @@ def solution_figure(title: string, x: vector[float, 1],
     var p: plot = plot_new(plot_options(
         width = 720., height = 440., title = title,
         xlabel = "node i", ylabel = "x_i",
-        xmin = 0., xmax = float(n + 1)));
+        xmin = 0., xmax = float(n + 1),
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, every(node_axis(n), stride), every(x, stride),
              curve_style(colour = "#3b6ea5", width = 1.5, marker = 3.5),
              label);
@@ -425,7 +432,8 @@ def component_figure(title: string, ylabel: string, first: vector[float, 1],
         width = 720., height = 340., title = title,
         xlabel = "node i", ylabel = ylabel + " / " + fmt_sci(scale, 0),
         xmin = 0., xmax = float(n + 1),
-        ymin = lo - 0.05 * (hi - lo), ymax = hi + 0.45 * (hi - lo)));
+        ymin = lo - 0.05 * (hi - lo), ymax = hi + 0.45 * (hi - lo),
+        copyright = figure_copyright, licence = figure_licence));
     var s: string = "";
     if stride > 1:
         s = ", 1 node in " + str(stride);

@@ -65,6 +65,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 expr f(x) = x^2. * sin(x);
 
 # `@d[x](f)` differentiates the whole of `f` with its formals left free, which
@@ -208,7 +214,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "f(x) = x^2 sin(x) and the derivatives @d took",
         xlabel = "x", ylabel = "value", xmin = 0., xmax = 6.,
-        ymin = -30., ymax = 60.));
+        ymin = -30., ymax = 60.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, xs, y0, curve_style(colour = "#3b6ea5", width = 1.8), "f");
     plot_add(ref p, xs, y1, curve_style(colour = "#2e8b57", width = 1.5),
              "f' = @d[x](f)");
@@ -237,7 +244,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "central difference at x = 0.5:  |error| against h",
         xlabel = "h", ylabel = "|error|", logx = true, logy = true,
-        ymin = 1.e-14, ymax = 1.));
+        ymin = 1.e-14, ymax = 1.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, hs, lead,
              curve_style(colour = "#c0392b", width = 1.5, dash = "7,4"),
              "h^2 f'''(0.5)/6, predicted by @d[x:3]");

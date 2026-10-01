@@ -128,6 +128,12 @@ import io.plot.film;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # A bulk row: the Newmark residual, with S at the new level passed symbolically
 # so the Jacobian carries kappa and kappa'.
 expr row_terms(uu, du, d2u, uold, uolder, sold, solder, dtv, bt,
@@ -553,7 +559,8 @@ if not failed:
         var reel: film = film_new(plot_options(
             width = 720., height = 440., title = title,
             xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = domain_length,
-            ymin = lo - pad, ymax = hi + 3. * pad),
+            ymin = lo - pad, ymax = hi + 3. * pad,
+            copyright = figure_copyright, licence = figure_licence),
             film_options(interval_ms = 80));
         for k in range(nframes):
             var frame: plot = film_plot(reel);
@@ -595,7 +602,8 @@ if not failed:
         var p: plot = plot_new(plot_options(
             width = 720., height = 440., title = title,
             xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = domain_length,
-            ymin = llo - lpad, ymax = lhi + 11. * lpad));
+            ymin = llo - lpad, ymax = lhi + 11. * lpad,
+            copyright = figure_copyright, licence = figure_licence));
         if layered:
             plot_epilog_line(ref p, interface_x, llo - lpad, interface_x,
                              lhi + lpad, "#bbbbbb", 1.);
@@ -637,7 +645,8 @@ if not failed:
             xlabel = "t", ylabel = "energy", xmin = 0.,
             xmax = float(nsteps) * dt,
             ymin = 10. ^ floor(ln(emin) / decade),
-            ymax = 10. ^ (ceil(ln(energy_peak) / decade) + 1.), logy = true));
+            ymax = 10. ^ (ceil(ln(energy_peak) / decade) + 1.), logy = true,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref q, te, ev,
                  curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
                  "energy, every " + str(frame_every) + "th of "

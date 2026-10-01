@@ -1508,6 +1508,7 @@ set(_BUCLE_LICENCE_FILES
   "LICENSES/LLVM-exception.txt"         "LLVM-exception.txt"
   "LICENSES/MIT.txt"                    "MIT.txt"
   "LICENSES/LicenseRef-BUCHAR-marks.txt" "LicenseRef-BUCHAR-marks.txt"
+  "LICENSES/CC-BY-4.0.txt"              "CC-BY-4.0.txt"
   "third_party/nlohmann/licence.mit"    "nlohmann-json.licence.mit"
   "third_party/cxxopts/licence.mit"     "cxxopts.licence.mit"
 )

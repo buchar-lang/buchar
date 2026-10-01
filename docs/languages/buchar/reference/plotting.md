@@ -94,6 +94,7 @@ itself. The shorter of the two vectors decides how many points are drawn.
 | `font_size` | `12.` | Tick and label text. |
 | `background`, `panel` | `"#ffffff"` | The page and the plot area. |
 | `axis_colour`, `grid_colour`, `text_colour` | `"#333333"`, `"#dddddd"`, `"#222222"` | |
+| `copyright`, `licence` | `""` | The terms the written document states, as the SPDX tags `SPDX-FileCopyrightText` and `SPDX-License-Identifier`. Empty writes no tag. |
 
 **A range whose two bounds are equal is taken from the data and padded**, so
 the extremes do not sit on the frame. An explicit range **crops**: data outside
@@ -149,6 +150,26 @@ default 800 x 500 plot is a 11.1 x 6.9 inch figure.
 matches Helvetica.** A PDF has no `text-anchor`, so `io.plot.pdf` measures
 labels itself with the exact Adobe metric; the SVG asks for `sans-serif` and
 lets the renderer measure whatever that machine has.
+
+**A document states its terms when the options carry them.** Every writer
+(SVG, HTML, the film page and PDF) puts `copyright` and `licence` near the top
+of the file as the two SPDX tags, in the format's own comment syntax: an XML
+comment before the SVG root or after the HTML doctype, and a `%` line after
+the PDF header. A licence identifier such as `"CC-BY-4.0"` names the terms
+without restating them. No licence is assumed, because a figure belongs to
+whoever wrote the program that drew it.
+
+```buchar
+var p: plot = plot_new(plot_options(title = "decay",
+    copyright = "2026 A. Author", licence = "CC-BY-4.0"));
+# the SVG then begins:
+# <!-- SPDX-FileCopyrightText: 2026 A. Author -->
+# <!-- SPDX-License-Identifier: CC-BY-4.0 -->
+```
+
+`svg_notice(ref s, copyright, licence)` writes the two comments into a sink,
+for a page that is assembled by hand. `pdf_document_with_notice` is
+`pdf_document` with the two values as its last parameters.
 
 **`plot_write_html_refresh` is how a running solve is watched today.** A solve
 that rewrites the same file every few steps is watched by a page that reloads

@@ -49,6 +49,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # A second system of base dimensions. `centimeter`, `gram` and `second` are its
 # base units - inside `using CGS:` they are what a bare number means.
 basedim CGS = centimeter gram second;
@@ -186,7 +192,8 @@ using SI:
             xlabel = "dimension", ylabel = "CGS magnitude of 1 SI unit",
             logy = true, legend = false,
             xmin = 0.4, xmax = 8.6, ymin = bottom, ymax = 1.e10,
-            xticks = 8));
+            xticks = 8,
+            copyright = figure_copyright, licence = figure_licence));
         bar(ref p, 1., bottom, factors[0], "100", "length");
         bar(ref p, 2., bottom, factors[1], "1000", "mass");
         bar(ref p, 3., bottom, factors[2], "1", "time");

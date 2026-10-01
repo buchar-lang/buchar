@@ -59,6 +59,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # One line of the "derived" block: what was asked for, then the text the
 # compiler rendered with `@text` while compiling.
 def derived(name: string, value: string, meaning: string) -> void:
@@ -193,7 +199,8 @@ if argc() >= 1:
         width = 720., height = 360.,
         title = "C(6, k), the array the compiler built",
         xlabel = "k", ylabel = "C(6, k)", xmin = -0.7, xmax = 6.7,
-        ymin = 0., ymax = 23., legend = false));
+        ymin = 0., ymax = 23., legend = false,
+        copyright = figure_copyright, licence = figure_licence));
     for k in range(7):
         let v: float = float(binomial[k]);
         plot_epilog_rect(ref p, float(k) - 0.35, 0., float(k) + 0.35, v,
@@ -222,7 +229,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "(1 + x)^6 = sum of C(6, k) x^k",
         xlabel = "x", ylabel = "y", xmin = -2., xmax = 1., logy = true,
-        ymin = 1.e-13, ymax = 1.e5));
+        ymin = 1.e-13, ymax = 1.e5,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, grid, direct_curve,
              curve_style(colour = "#c0392b", width = 1.5, dash = "7,4"),
              "(1 + x)^6, direct");
@@ -238,7 +246,8 @@ if argc() >= 1:
         width = 720., height = 360.,
         title = "|table - direct| / (1 + x)^6",
         xlabel = "x", ylabel = "relative difference", logy = true,
-        xmin = -2., xmax = 1., ymin = 1.e-17, ymax = 1., legend = false));
+        xmin = -2., xmax = 1., ymin = 1.e-17, ymax = 1., legend = false,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref r, grid, relative,
              curve_style(colour = "#3b6ea5", width = 1.2, marker = 2.5), "");
     plot_epilog_line(ref r, -1., 1.e-17, -1., 1., "#999999", 1.);

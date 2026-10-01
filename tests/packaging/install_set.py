@@ -466,7 +466,7 @@ COMPONENTS = (
         name="licenses",
         title="Licences and notices",
         destination="licenses",
-        reason="OTHER/LICENCE-5: the eleven files NOTICE promises a "
+        reason="OTHER/LICENCE-5: the twelve files NOTICE promises a "
                "distribution carries. 'buchar licence' resolves them "
                "exe-relative and prints a presence table",
         authority="cmake",

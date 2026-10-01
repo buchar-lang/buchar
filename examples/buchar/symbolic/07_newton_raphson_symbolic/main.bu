@@ -64,6 +64,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 type float_fn = def(float) -> float;
 
 # Three functions, each written the way it is most readable. Not one derivative
@@ -264,7 +270,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "Newton on x^3 - 2x - 5 from x = 2:  error per step",
         xlabel = "step k", ylabel = "|x_k - r|", logy = true,
-        xmin = 0., xmax = 15., ymin = 1.e-17, ymax = 1.));
+        xmin = 0., xmax = 15., ymin = 1.e-17, ymax = 1.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, ks, predicted,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "e_0 x 0.0984^k, the predicted linear rate");
@@ -315,7 +322,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "speed of convergence:  e_k+1 against e_k",
         xlabel = "e_k", ylabel = "e_k+1", logx = true, logy = true,
-        xmin = 1.e-16, xmax = 1., ymin = 1.e-18, ymax = 1.e5));
+        xmin = 1.e-16, xmax = 1., ymin = 1.e-18, ymax = 1.e5,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref o, gx, g2,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "slope 2:  0.5630 e_k^2, predicted");

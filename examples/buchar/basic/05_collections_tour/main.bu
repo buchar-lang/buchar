@@ -25,6 +25,12 @@
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 print("Example 05 - one operation on each of the five collection types");
 print(fmt_repeat("=", 72));
 print("");
@@ -128,7 +134,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "for value at index in readings where value > 12.0",
         xlabel = "index", ylabel = "readings[index]",
-        xmin = -0.5, xmax = 4.5, ymin = 5., ymax = 30., xticks = 5));
+        xmin = -0.5, xmax = 4.5, ymin = 5., ymax = 30., xticks = 5,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, tx, ty,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "the filter, value > 12.0");
@@ -160,7 +167,8 @@ if argc() >= 1:
         width = 720., height = 320.,
         title = "trace.resize(5): three elements, then five",
         xlabel = "index", ylabel = "trace[index]",
-        xmin = -0.5, xmax = 4.5, ymin = 0., ymax = 8., xticks = 5));
+        xmin = -0.5, xmax = 4.5, ymin = 0., ymax = 8., xticks = 5,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, ox, oy,
              curve_style(colour = "#3b6ea5", width = 0., marker = 5.),
              "held before resize");

@@ -20,6 +20,12 @@ it can be read without building anything:
 Run with no arguments, an example prints the same console and draws nothing;
 the trailing `# Output:` comment in `main.bu` is that console.
 
+Everything under `results/` is licensed CC-BY-4.0, so a figure may be reused
+with attribution. The programs and their configs are Apache-2.0 WITH
+LLVM-exception, as COPYRIGHT states. Each SVG, HTML page and PDF carries the
+two SPDX tags itself, because every example sets `copyright` and `licence` in
+the `plot_options` it draws with.
+
 ## Basic programs
 
 - `01_hello` - the smallest program and `print`.

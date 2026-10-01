@@ -118,6 +118,12 @@ import io.plot.film;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The row: the Newmark residual and its three partial derivatives. S at the new
 # level is passed SYMBOLICALLY so `fdm_model` differentiates through it; the
 # two stored levels are numbers, because history is data.
@@ -657,7 +663,8 @@ if argc() >= 3:
     var reel: film = film_new(plot_options(
         width = 720., height = 440., title = title,
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = lo - pad, ymax = hi + 3. * pad),
+        ymin = lo - pad, ymax = hi + 3. * pad,
+        copyright = figure_copyright, licence = figure_licence),
         film_options(interval_ms = 80));
     for s in range(taken + 1):
         if ((s % every_frame) == 0) or (s == taken):
@@ -720,7 +727,8 @@ if argc() >= 3:
     var p: plot = plot_new(plot_options(
         width = 720., height = 440., title = level_title,
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = level_lo, ymax = level_hi));
+        ymin = level_lo, ymax = level_hi,
+        copyright = figure_copyright, licence = figure_licence));
     var last_drawn: int = -1;
     for j in range(6):
         var s: int = min(taken, int(round(float(j) * span / 5. / dt)));
@@ -781,7 +789,8 @@ if argc() >= 3:
                     + " steps)";
     ::
     let t_end: float = time_of[taken];
-    var q: plot = plot_new(plot_options(width = 720., height = 360.));
+    var q: plot = plot_new(plot_options(width = 720., height = 360.,
+        copyright = figure_copyright, licence = figure_licence));
     if not finished:
         var e_growth: vector[float, count];
         for k in range(count):
@@ -792,7 +801,8 @@ if argc() >= 3:
             title = "growth of the unstable run",
             xlabel = "t", ylabel = "relative size", logy = true,
             xmin = 0., xmax = t_end, ymin = 0.1,
-            ymax = 1000. * max(e_growth[count - 1], gs[count - 1])));
+            ymax = 1000. * max(e_growth[count - 1], gs[count - 1]),
+            copyright = figure_copyright, licence = figure_licence));
         var lx: vector[float, 2] = [0., t_end];
         var ly: vector[float, 2] = [peak_limit / peak0, peak_limit / peak0];
         plot_add(ref q, lx, ly,
@@ -811,7 +821,8 @@ if argc() >= 3:
                 title = "relative energy drift  (E - E(0)) / E(0)"
                         + mark_note,
                 xlabel = "t", ylabel = "relative drift",
-                xmin = 0., xmax = t_end, legend = false));
+                xmin = 0., xmax = t_end, legend = false,
+                copyright = figure_copyright, licence = figure_licence));
             var lx: vector[float, 2] = [0., t_end];
             var ly: vector[float, 2] = [0., 0.];
             plot_add(ref q, lx, ly,
@@ -832,7 +843,8 @@ if argc() >= 3:
                 title = "the energy of the damped run",
                 xlabel = "t", ylabel = "energy E",
                 xmin = 0., xmax = t_end, ymin = 0.,
-                ymax = 1.15 * energy0));
+                ymax = 1.15 * energy0,
+                copyright = figure_copyright, licence = figure_licence));
             plot_add(ref q, fs, fe,
                      curve_style(colour = "#999999", width = 1., dash = "3,3"),
                      "E(0) exp(-m1 t), one mode");

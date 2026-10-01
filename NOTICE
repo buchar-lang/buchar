@@ -9,7 +9,8 @@ The source in this repository is licensed as COPYRIGHT describes: the code,
 the tests, the examples and the documentation under Apache-2.0 WITH
 LLVM-exception (LICENSE), the editor integrations under MIT
 (editors/LICENSE), the marks under LicenseRef-BUCHAR-marks (graphics/LICENSE
-and TRADEMARKS.md).
+and TRADEMARKS.md), and what each example program writes under its results/
+directory - figures, films and data - under CC-BY-4.0.
 
 This file is about something narrower and easier to get wrong: what is inside
 a *built* `bucle.exe`, `buchar.exe`, `pascalli.exe` or `bubas.exe`, and what
@@ -97,7 +98,8 @@ executable plus these two directories:
       COPYRIGHT                     the copyright and licence map
       TRADEMARKS.md                 what may be done with the marks
       Apache-2.0.txt, LLVM-exception.txt, MIT.txt,
-      LicenseRef-BUCHAR-marks.txt   the SPDX texts the tags refer to
+      LicenseRef-BUCHAR-marks.txt,
+      CC-BY-4.0.txt                 the SPDX texts the tags refer to
       nlohmann-json.licence.mit, cxxopts.licence.mit
 
   lib/targets/x86_64-windows-ucrt/

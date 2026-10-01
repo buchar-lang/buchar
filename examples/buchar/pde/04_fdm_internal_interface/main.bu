@@ -83,6 +83,12 @@ import io.plot.listplot;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 expr {bulk_res(u0, u1, q0, q1, s0, s1), bulk_ju(u0, u1, q0, q1, s0, s1),
       bulk_jdu(u0, u1, q0, q1, s0, s1), bulk_jd2u(u0, u1, q0, q1, s0, s1)} =
     fdm_model_system(bulk(u0, u1, q0, q1, s0, s1),
@@ -574,7 +580,8 @@ if argc() >= 3:
         title = "u'' = 0,  w'' = 0,  two layers joined at xm = " + str(join_x)
                 + ":  kl = " + str(settings[1]) + ",  kr = " + str(settings[2]),
         xlabel = "x", ylabel = "u(x),  w(x)", xmin = 0., xmax = 1.,
-        ymin = lo - pad, ymax = hi + 8. * pad));
+        ymin = lo - pad, ymax = hi + 8. * pad,
+        copyright = figure_copyright, licence = figure_licence));
     plot_epilog_line(ref p, join_x, lo - pad, join_x, hi + 1.2 * pad,
                      "#999999", 1.);
     plot_epilog_text(ref p, join_x, hi + 2. * pad,
@@ -626,7 +633,8 @@ if argc() >= 3:
         title = "pointwise error, computed - exact",
         xlabel = "x", ylabel = "error / " + fmt_sci(err_unit, 0),
         xmin = 0., xmax = 1.,
-        ymin = elo - 0.08 * espan, ymax = ehi + 0.45 * espan));
+        ymin = elo - 0.08 * espan, ymax = ehi + 0.45 * espan,
+        copyright = figure_copyright, licence = figure_licence));
     plot_epilog_line(ref q, join_x, elo - 0.08 * espan, join_x,
                      ehi + 0.45 * espan, "#999999", 1.);
     plot_add(ref q, grid, eu,

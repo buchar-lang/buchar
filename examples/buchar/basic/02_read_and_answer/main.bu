@@ -31,6 +31,12 @@
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 let newline: char = chr(10);
 
 print("Example 02 - reading three answers and replying to them");
@@ -102,7 +108,8 @@ if argc() >= 1:
         title = "a slice of " + fmt_fixed(degrees, 1)
                 + " degrees for " + name + ",  the whole pizza dashed",
         xmin = -1.25, xmax = 1.25, ymin = -1.25, ymax = 1.25,
-        xticks = 5, yticks = 5, grid = false, legend = false));
+        xticks = 5, yticks = 5, grid = false, legend = false,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, cx, cy,
              curve_style(colour = "#999999", width = 1., dash = "3,3"), "");
     plot_add(ref p, sx, sy,

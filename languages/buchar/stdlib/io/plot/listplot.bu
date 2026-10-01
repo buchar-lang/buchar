@@ -89,6 +89,13 @@ type plot_options = record:
     axis_colour: string = "#333333";
     grid_colour: string = "#dddddd";
     text_colour: string = "#222222";
+    # The terms the written document states, as the two SPDX tags: a
+    # copyright text such as "2025 A. Author" and a licence identifier such as
+    # "CC-BY-4.0". Every writer puts them in its own comment syntax near the
+    # top of the file; empty writes no tag. The figure is the author's, so no
+    # licence is assumed for them.
+    copyright: string = "";
+    licence: string = "";
 ::
 
 type series = record:
@@ -643,6 +650,7 @@ def plot_display_list(p: plot) -> list[graphic]:
 # A standalone vector document. This is the artefact that goes into a paper.
 def plot_write_svg(p: plot, path: string) -> canvas_status:
     var s: sink = canvas_sink();
+    svg_notice(ref s, p.options.copyright, p.options.licence);
     svg_document(ref s, p.options.width, p.options.height,
                  plot_display_list(p));
     return canvas_write(ref s, path);
@@ -654,8 +662,9 @@ def plot_write_svg(p: plot, path: string) -> canvas_status:
 # inch figure.
 def plot_write_pdf(p: plot, path: string) -> canvas_status:
     var s: sink = canvas_sink();
-    pdf_document(ref s, p.options.width, p.options.height,
-                 plot_display_list(p));
+    pdf_document_with_notice(ref s, p.options.width, p.options.height,
+                             plot_display_list(p), p.options.copyright,
+                             p.options.licence);
     return canvas_write(ref s, path);
 ::
 
@@ -668,6 +677,7 @@ def plot_write_html_refresh(p: plot, path: string,
     var s: sink = canvas_sink();
     let o: plot_options = p.options;
     canvas_put_line(ref s, "<!DOCTYPE html>");
+    svg_notice(ref s, o.copyright, o.licence);
     canvas_put_line(ref s, "<html lang=" + canvas_dq + "en" + canvas_dq
                     + ">");
     canvas_put_line(ref s, "<head>");

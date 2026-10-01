@@ -70,6 +70,12 @@
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 type float_fn = def(float) -> float;
 
 def cubic(x: float) -> float:
@@ -415,7 +421,8 @@ def tangent_figure(fn: float_fn, iterates: list[float], title: string,
     var p: plot = plot_new(plot_options(
         width = 720., height = 440., title = title,
         xlabel = "x", ylabel = "f(x)", xmin = lo, xmax = hi,
-        ymin = y_lo - 0.05 * span, ymax = y_hi + 0.3 * span));
+        ymin = y_lo - 0.05 * span, ymax = y_hi + 0.3 * span,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, xs, ys, curve_style(colour = "#2e8b57", width = 1.6),
              curve_label);
     var axis_x: vector[float, 2] = [lo, hi];
@@ -454,7 +461,8 @@ if argc() >= 3:
         width = 720., height = 440.,
         title = "error decrease,  e_k = |x_k - root|",
         xlabel = "step k", ylabel = "e_k", logy = true,
-        xticks = max(2, min(8, longest))));
+        xticks = max(2, min(8, longest)),
+        copyright = figure_copyright, licence = figure_licence));
     add_errors(ref c, cubic_iterates, cubic_root, "#3b6ea5",
                "x^3 - 2x - 5 = 0");
     add_errors(ref c, cosine_iterates, dottie_root, "#2e8b57", "cos(x) = x");
@@ -502,7 +510,8 @@ if argc() >= 3:
         title = "speed of convergence:  e_k+1 against e_k",
         xlabel = "e_k", ylabel = "e_k+1", logx = true, logy = true,
         xmin = x_lo / 10., xmax = x_hi * 10.,
-        ymin = y_lo / 10., ymax = y_hi * 1.e4));
+        ymin = y_lo / 10., ymax = y_hi * 1.e4,
+        copyright = figure_copyright, licence = figure_licence));
     if cb.len > 0:
         let xl: float = cb[cb.len - 1];
         let yl: float = ca[cb.len - 1];

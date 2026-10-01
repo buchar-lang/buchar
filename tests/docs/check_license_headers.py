@@ -33,10 +33,10 @@ Three rules over every file Git tracks:
    the next time the file is edited.
 
 2. The identifier is the one its directory takes, from LICENCE_MAP:
-   `editors/` is MIT, `graphics/` is LicenseRef-BUCHAR-marks, and everything
-   else is Apache-2.0 WITH LLVM-exception. A correct tag in the wrong directory
-   is the failure this rule exists for, and it is the one a human eye slides
-   over.
+   `editors/` is MIT, `graphics/` is LicenseRef-BUCHAR-marks, what an example
+   writes under its `results/` is CC-BY-4.0, and everything else is
+   Apache-2.0 WITH LLVM-exception. A correct tag in the wrong directory is the
+   failure this rule exists for, and it is the one a human eye slides over.
 
 3. Everything not named by EXEMPTIONS must carry a header. That is the direction
    that matters, and it is why this file holds an allowlist rather than a
@@ -87,6 +87,19 @@ LICENCE_MAP = (
     ("graphics/", "LicenseRef-BUCHAR-marks"),
     ("", "Apache-2.0 WITH LLVM-exception"),
 )
+
+# DG-LICENCE-I. What an example program writes under its own `results/` - the
+# figures, films, documents and data the project web presents - is CC-BY-4.0,
+# while the program beside it stays under the source licence. That directory
+# sits one level below each example rather than at a fixed prefix, so it is a
+# path segment, tested before LICENCE_MAP.
+RESULTS_PREFIX = "examples/"
+RESULTS_SEGMENT = "/results/"
+RESULTS_LICENCE = "CC-BY-4.0"
+
+# Results the example writes as data and reads back, or demonstrates as bytes.
+# A comment line would change the data the example is about.
+RESULTS_DATA_EXTENSIONS = (".csv", ".bud")
 
 # Files under tests/ whose bytes are the contract. A header prepended to one of
 # these changes what the harness compares, so the corpus is covered by
@@ -142,8 +155,15 @@ def tracked_files(root):
     return sorted(set(path for path in listing.split("\0") if path))
 
 
+def is_example_result(path):
+    """True for a file an example program wrote under its `results/`."""
+    return path.startswith(RESULTS_PREFIX) and RESULTS_SEGMENT in path
+
+
 def expected_identifier(path):
-    """The licence this path's directory takes, per DG-LICENCE-D and -E."""
+    """The licence this path's directory takes, per DG-LICENCE-D, -E and -I."""
+    if is_example_result(path):
+        return RESULTS_LICENCE
     for prefix, identifier in LICENCE_MAP:
         if path.startswith(prefix):
             return identifier
@@ -205,7 +225,15 @@ def exemption(path):
                 "read as data by the example that ships with it, or its expected "
                 "console output")
 
-    if extension in BINARY_EXTENSIONS:
+    if is_example_result(path) and extension in RESULTS_DATA_EXTENSIONS:
+        return ("example-data",
+                "data an example writes and reads back; COPYRIGHT states its "
+                "licence, because a comment line would change the data")
+
+    # An SVG is XML text, not a binary. One that `io.plot` writes for an
+    # example carries its tags, so only a figure drawn by hand stays exempt.
+    if extension in BINARY_EXTENSIONS and not (
+            extension == ".svg" and is_example_result(path)):
         return ("binary",
                 "no comment syntax a reader would see; the statement in its "
                 "directory covers it")

@@ -80,6 +80,12 @@ import io.plot.film;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The residual pair and its three blocks of partial derivatives, produced from
 # the residual pair alone. Four names for four results, bound as a group.
 expr {model_res(u0, u1, q0, q1, s0, s1, x, pa, pb),
@@ -500,7 +506,8 @@ if argc() >= 3:
             width = 720., height = 440.,
             title = name + ": the Newton iterates,   " + params_text,
             xlabel = xlabel, ylabel = name + "(x)", xmin = 0., xmax = 1.,
-            ymin = lo - pad, ymax = hi + pad));
+            ymin = lo - pad, ymax = hi + pad,
+            copyright = figure_copyright, licence = figure_licence));
         var last_drawn: int = 0;
         for j in range(7):
             var k: int = int(round(float(taken) ^ (float(j) / 6.)));
@@ -558,7 +565,8 @@ if argc() >= 3:
         width = 720., height = 440.,
         title = "the coupled pair u, v per iterate,   " + params_text,
         xlabel = "x", ylabel = "u(x), v(x)", xmin = 0., xmax = 1.,
-        ymin = film_lo - film_pad, ymax = film_hi + 3. * film_pad),
+        ymin = film_lo - film_pad, ymax = film_hi + 3. * film_pad,
+        copyright = figure_copyright, licence = figure_licence),
         film_options(interval_ms = 400));
     for k in range(taken + 1):
         var frame: plot = film_plot(reel);
@@ -611,7 +619,8 @@ if argc() >= 3:
     var c: plot = plot_new(plot_options(
         width = 720., height = 440.,
         title = "convergence of the Newton iteration, both fields",
-        xlabel = "iteration k", ylabel = "size", logy = true));
+        xlabel = "iteration k", ylabel = "size", logy = true,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref c, ks, sv,
              curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
              "mean relative step");
@@ -669,7 +678,8 @@ if argc() >= 3:
                 + "  d_k = max |U_k - U_N|",
         xlabel = "d_k", ylabel = "d_k+1", logx = true, logy = true,
         xmin = x_lo / 10., xmax = x_hi * 10.,
-        ymin = y_lo / 10., ymax = y_hi * 1.e4));
+        ymin = y_lo / 10., ymax = y_hi * 1.e4,
+        copyright = figure_copyright, licence = figure_licence));
     if before.len > 0:
         let xl: float = bx[before.len - 1];
         let yl: float = ay[before.len - 1];

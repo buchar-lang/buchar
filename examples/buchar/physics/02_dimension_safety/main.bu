@@ -45,6 +45,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # One row of the arguments table.
 def argument_row(name: string, value: string, dimension: string,
                  base: string) -> void:
@@ -160,7 +166,8 @@ using SI:
             title = "P = mechanical(f, v) = f * v, one expr at every speed",
             xlabel = "speed v  (meter / second)",
             ylabel = "power  (kilowatt)",
-            xmin = 0., xmax = 12., ymin = 0., ymax = 40.));
+            xmin = 0., xmax = 12., ymin = 0., ymax = 40.,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref p, vs, pt,
                  curve_style(colour = "#3b6ea5", width = 1.5, marker = 3.5),
                  "f = thrust, 2.4 kN");
