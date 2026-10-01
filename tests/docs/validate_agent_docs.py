@@ -409,6 +409,24 @@ for language, guide_name in guide_names.items():
             + ", ".join(missing_spellings)
         )
 
+# Example pages (DG-WEB-1-K) ship and publish to a reader with no repository,
+# so their prose obeys AG3 as a guide's does. The AG4 phrase list is a guide's
+# alone: an example page may explain why a program is written as it is, which
+# is rationale about the example rather than a roadmap for the language. Fenced
+# blocks - the example's own source and output - are its program, not prose.
+for page in sorted((ROOT / "docs" / "languages").glob("*/examples/**/*.md")):
+    prose = guide_prose(page.read_text(encoding="utf-8"))
+    for pattern, label in GUIDE_BANNED_PATTERNS:
+        match = pattern.search(prose)
+        if match:
+            fail(f"{page.relative_to(ROOT)} contains a {label}: {match.group(0)}")
+    for dependency in ("tests/", "local/playground"):
+        if dependency in prose:
+            fail(
+                f"{page.relative_to(ROOT)} contains repository-dependent "
+                f"guidance: {dependency}"
+            )
+
 router = ROOT / "docs" / "references" / "development" / "agent_session_bootstrap_router.md"
 if not router.is_file():
     fail("missing agent session bootstrap router")

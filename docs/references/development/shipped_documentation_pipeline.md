@@ -136,6 +136,8 @@ which is what keeps a documentation change checkable by anyone.
 | --- | --- |
 | Fix a defect in a shipped page | the Markdown under `docs/` — never the HTML, which is regenerated |
 | Fix a page generated from a master | the master under `docs/languages/buchar/authoring/`, then run `render_snippet_docs.py` |
+| Write or fix an example page | its master under `docs/languages/buchar/authoring/examples/<bundle>/`, then run `render_snippet_docs.py`; a new page also joins `DG-INSTALL-1-H` and `shipped_docs.py`, and the *Examples* group in `NAV_GROUPS` |
+| Hand the corpus to the website | `src/scripts/windows/packaging/web_export.py --build <dev\|stable>`, which renders it again into `out/web-export/<version>/` beside the examples, the release record and the identity |
 | Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |
 | Change how a page looks | `docs/authoring/docs.css` or `docs/authoring/page.html` |
 | Change what an agent is told | `docs/authoring/for-ai/AGENTS.md`; `CLAUDE.md` is generated from it |

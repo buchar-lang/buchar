@@ -1,0 +1,234 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Write the website export for one BUCHAR version (DOCS/WEB-1 E4).
+
+The website is developed in its own repository (DG-WEB-1-I) and receives what
+this one produces only through this folder (DG-WEB-1-J):
+
+    out/web-export/<version>/
+      docs/           BUCLE/HELP-1's corpus, rendered by this command
+      examples/       examples/buchar/<the shipped bundles>, sources and results
+      release/        <name>-release.json, <name>-SHA256SUMS.txt, and the
+                      winget manifest - only when a release record is named
+      identity/       graphics/web/*, and licenses/ as the build stages it
+      manifest.json   version, commit, dirty, trust, publishable, and the
+                      SHA-256 and size of every other file
+
+`docs/` and `examples/` sit side by side, as they do in the install image, so a
+rendered page reaches an example's figures with the same relative steps there
+and on the site.
+
+**The corpus is rendered here, not copied.** `render_html_docs.py --check`
+renders to memory and compares with nothing, so copying `out/docs/html/` could
+export a corpus older than the pages beside it. Rendering into the export is the
+one generator writing a second destination, which is what DG-HELP-1-K asks.
+
+**One export describes one tree.** A release record names the commit it was cut
+from; when it is not the commit being exported, the documentation and the
+release would describe two different trees, and the export is refused.
+
+**Publishable is carried, never decided here (DG-SIGN-1-F).** It is the release
+record's own verdict. With no record there is nothing to download, so the
+export says `publishable: false` and `trust: none`, and `release/` is absent.
+An unpublishable winget manifest is never exported.
+
+Run, after building the preset and rendering once with the documentation
+environment (docs/references/development/documentation_toolchain_setup.md):
+
+    python src/scripts/windows/packaging/web_export.py --build stable
+    python src/scripts/windows/packaging/web_export.py --build stable \\
+        --release-record <package-dir>/<name>-release.json
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release  # noqa: E402
+
+ROOT = release.ROOT
+sys.path.insert(0, str(ROOT / "tests" / "docs"))
+import shipped_docs  # noqa: E402
+
+FORMAT = 1
+DEFAULT_OUT = ROOT / "out" / "web-export"
+DEFAULT_DOCS_PYTHON = ROOT / "out" / "venv-docs" / "Scripts" / "python.exe"
+RENDERER = ROOT / "tests" / "docs" / "render_html_docs.py"
+IDENTITY_SOURCE = ROOT / "graphics" / "web"
+
+
+def fail(message: str) -> int:
+    print(f"error: {message}", file=sys.stderr)
+    return 2
+
+
+def release_files(record_path: Path, record: dict) -> list[tuple[Path, str]]:
+    """The release record, its checksums, and its publishable winget manifest."""
+    stem = record_path.name.removesuffix("-release.json")
+    files = [(record_path, record_path.name)]
+    sums = record_path.with_name(f"{stem}-SHA256SUMS.txt")
+    if not sums.is_file():
+        raise FileNotFoundError(f"{release.shown(sums)} is missing beside the record")
+    files.append((sums, sums.name))
+    winget = record_path.parent / "winget"
+    if record["publishable"] and winget.is_dir():
+        for path in sorted(winget.rglob("*.yaml")):
+            if record["version"] in path.parts:
+                files.append((path, path.relative_to(record_path.parent).as_posix()))
+    return files
+
+
+def file_entries(root: Path) -> dict[str, dict[str, object]]:
+    return {
+        path.relative_to(root).as_posix(): {
+            "sha256": release.sha256(path),
+            "size": path.stat().st_size,
+        }
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and path.relative_to(root).as_posix() != "manifest.json"
+    }
+
+
+def swap_into_place(partial: Path, target: Path) -> None:
+    """Rename the finished export over the old one, waiting out brief locks.
+
+    On Windows a folder just written or just removed is routinely held open for
+    a moment - by an indexer, a scanner, an editor - and the rename is refused
+    with access denied. The export is complete in `partial` by then, so waiting
+    and retrying is correct; a lock that outlasts the wait is reported.
+    """
+    for attempt in range(20):
+        try:
+            if target.exists():
+                shutil.rmtree(target)
+            partial.rename(target)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.5)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--build", choices=sorted(release.PRESETS), required=True,
+                        help="the release tree whose version and licence set "
+                             "are exported")
+    parser.add_argument("--release-record", type=Path,
+                        help="a <name>-release.json written by release.py")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
+                        help="where <version>/ is written "
+                             "(default out/web-export)")
+    parser.add_argument("--replace", action="store_true",
+                        help="replace an existing export of this version; "
+                             "refused outside out/ and local/")
+    parser.add_argument("--docs-python", type=Path, default=DEFAULT_DOCS_PYTHON,
+                        help="the documentation environment's interpreter")
+    args = parser.parse_args()
+
+    preset = release.PRESETS[args.build]
+    build = ROOT / "out" / "build" / f"{preset}-win"
+    if not (build / "CPackConfig.cmake").is_file():
+        return fail(f"{release.shown(build)} has no CPackConfig.cmake; configure "
+                    f"and build the {preset} preset first")
+    config = release.cpack_config(build)
+    version = config["CPACK_PACKAGE_VERSION"]
+    licences = build / "bin" / "Release" / "licenses"
+    if not licences.is_dir():
+        return fail(f"{release.shown(licences)} does not exist; build the "
+                    f"{preset} preset first")
+    if not args.docs_python.is_file():
+        return fail(f"{release.shown(args.docs_python)} does not exist; set up "
+                    f"the documentation environment first")
+
+    commit = release.git("rev-parse", "HEAD")
+    dirty = bool(release.git("status", "--porcelain"))
+    trust, publishable = "none", False
+    files_from_release: list[tuple[Path, str]] = []
+    if args.release_record:
+        record_path = args.release_record.resolve()
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        if record["version"] != version:
+            return fail(f"the record is version {record['version']}, the "
+                        f"{preset} tree is {version}")
+        if record["commit"] != commit:
+            return fail(f"the record was cut from {record['commit']}, not "
+                        f"{commit}; an export describes one tree")
+        dirty, trust, publishable = (record["worktree_dirty"], record["trust"],
+                                     record["publishable"])
+        try:
+            files_from_release = release_files(record_path, record)
+        except FileNotFoundError as error:
+            return fail(str(error))
+
+    out = args.out.resolve()
+    target = out / version
+    partial = out / f"{version}.partial"
+    if target.exists():
+        if not args.replace:
+            return fail(f"{release.shown(target)} exists; pass --replace")
+        if not any(root in target.parents
+                   for root in (ROOT / "out", ROOT / "local")):
+            return fail(f"--replace removes directories under out/ or local/ "
+                        f"only, not {target}")
+    if partial.exists():
+        shutil.rmtree(partial)
+    partial.mkdir(parents=True)
+
+    rendered = subprocess.run(
+        [str(args.docs_python), str(RENDERER), "--out", str(partial / "docs")],
+        cwd=ROOT)
+    if rendered.returncode != 0:
+        return fail("the documentation render failed; nothing was exported")
+
+    for bundle in shipped_docs.EXAMPLE_BUNDLES:
+        shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT / bundle,
+                        partial / shipped_docs.EXAMPLE_ROOT / bundle)
+    for source, name in files_from_release:
+        destination = partial / "release" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    for source in sorted(IDENTITY_SOURCE.iterdir()):
+        if source.is_file():
+            (partial / "identity").mkdir(exist_ok=True)
+            shutil.copyfile(source, partial / "identity" / source.name)
+    shutil.copytree(licences, partial / "identity" / "licenses")
+
+    manifest = {
+        "format": FORMAT,
+        "product": config.get("CPACK_PACKAGE_NAME", "buchar"),
+        "version": version,
+        "commit": commit,
+        "dirty": dirty,
+        "trust": trust,
+        "publishable": publishable,
+        "files": file_entries(partial),
+    }
+    (partial / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    try:
+        swap_into_place(partial, target)
+    except PermissionError as error:
+        return fail(f"the export is complete in {release.shown(partial)} but "
+                    f"could not replace {release.shown(target)}: {error}")
+
+    print(f"export:      {release.shown(target)}")
+    print(f"version:     {version}")
+    print(f"commit:      {commit}{' (worktree dirty)' if dirty else ''}")
+    print(f"trust:       {trust}")
+    print(f"publishable: {str(publishable).lower()}")
+    print(f"files:       {len(manifest['files'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

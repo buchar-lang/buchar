@@ -1752,6 +1752,144 @@ KSyntaxHighlighting provide no comparable native hook; and **TypeScript with a
 bundler**, because this thin process adapter gains no proportionate benefit
 from generated code and a dependency supply chain.
 
+## The website publishes what the compiler produces and owns only its own words
+
+`DOCS/WEB-1` was raised as one phase for the whole public site. The gates below,
+resolved with the maintainer on 2026-10-01, split it along a line the tree
+already draws: everything a site would show *about the compiler* is already a
+derived, checked artefact of this repository, and everything else is editorial
+writing this repository has no source for. Measured before deciding:
+
+- The rendered corpus is self-contained static HTML - `out/docs/html/`, 2.4 MB,
+  no `<script>` in any page - and carries the `bucle:shell-*` injection points
+  `DG-HELP-1-K` provided for exactly this.
+- `release.py` writes `<name>-release.json`, `<name>-SHA256SUMS.txt` and the
+  winget manifest, which are the download page's data.
+- The examples carry their own results, 444 tracked files under CC-BY-4.0
+  (`DG-LICENCE-I`), and every one of the 45 `main.bu` files opens with a
+  `# Demonstrates:` header.
+- No text in `docs/` or `README.md` addresses students, teachers, engineers or
+  industry. The purpose and audience pages are new writing, not a rendering.
+- Free GitHub Pages serves only public repositories, and `origin` is private
+  until `OTHER/IP-1`.
+
+### DG-WEB-1-I - where the site is developed
+
+Resolved: **(C) a split.** This repository produces everything that states a
+fact about the compiler or changes with a release; a separate site repository
+holds the authored pages, the site shell, news and deployment.
+
+The deciding requirement is the maintainer's: the compiler's development record
+- `docs/todo.md`, the phase logs, the phase index - must not carry the site's
+development. The evidence then removed the case for the alternative rather than
+weighing against it: the built site has to leave this repository anyway, because
+the HTML is never committed here, and free hosting needs a public repository
+this one will not be before `OTHER/IP-1`.
+
+Rejected: **(A) everything in this repository**, which puts templates, landing
+drafts, news and deployment phases into the compiler's record and rules out free
+hosting before publication. Rejected: **(B) a separate project consuming raw
+inputs**, which copies the marks, the licence texts and the example results into
+a second tree where they drift, and invites a second renderer. Rejected: **(D) a
+submodule or subtree**, whose pin moves are ref-writing operations no agent may
+perform, and which every worktree would have to initialise separately.
+
+What the split does not change: the landing page's claims are checked against
+`docs/languages/buchar/user/current_limits.md` by reading, under any of the four.
+No tool performs that check, and the export carries the page's Markdown so the
+site repository can read it.
+
+### DG-WEB-1-J - how the site receives the compiler's artefacts
+
+Resolved: **an export folder**, `out/web-export/<version>/`, written per release
+and never committed, with a manifest naming the version, the commit and the hash
+of every file it holds.
+
+Rejected: **the site build reading a tagged checkout of this repository**. It
+needs no new script here, but the site's build then has to know this
+repository's layout and breaks without warning when that changes; the export is
+the one place the layout is stated. Chosen on complexity as well: the export
+copies files that already exist.
+
+### DG-WEB-1-A - hosting and domain
+
+Resolved at the level of the class: **a free static host behind a project
+domain** - `A2`, widened from "a forge's static pages" to include a static host
+that is not a forge. The host itself and the domain name stay open and belong to
+the site repository; the domain keeps its registration lead time.
+
+Every artefact is static, so nothing needs a server. GitHub Pages allows a 1 GB
+site with a soft 100 GB monthly transfer; Cloudflare Pages allows 20,000 files
+and 25 MiB per file on its free plan; one version of the site is about 13 MB.
+**The installer does not go on the site**: `buchar.exe` alone is 92,985,064
+bytes, over the 25 MiB per-file limit, and where a release is downloaded from is
+`DG-SIGN-1-D`'s channel, not this gate's.
+
+Rejected: **(A1) a host's default domain**, an address that cannot survive
+moving hosts. Rejected: **(A3) a server of the maintainer's own**, including a
+home computer - infrastructure to run, and a download page that is down
+whenever the machine is. Rejected: **a paid shared host with a database CMS**,
+which keeps editorial content in a database outside Git, brings plugins to
+patch, and ships analytics defaults that must be audited against the phase's
+no-tracking constraint. A Git-backed browser editor over the site repository
+remains available if editing in a browser comes to matter.
+
+### DG-WEB-1-K, -L, -M, -N - example pages
+
+Resolved: every published example gets a page generated from an authoring
+master, the way `buchar_ai_guide.md` is generated - what the example is for,
+what it demonstrates, its highlighted source, its console output, and selected
+figures with captions. A brief paper per example.
+
+**-K: extend `render_snippet_docs.py` with an example source kind**, rather than
+writing a second renderer: one master format and one staleness gate, already
+wired into `validate_agent_docs.py`. The cost is stated where it is paid. The
+renderer accepts only active harness cases under `tests/`, and the examples are
+deliberately not cases - `DG-EX-C` gives them no goldens, and
+`check_examples.py` asserts only that each compiles and exits zero. The tool
+therefore gains a second validation contract beside its first, and must keep
+the two apart: an example snippet is never evidence of a compiler outcome.
+Rejected: **a sibling renderer**, two master formats and two staleness gates.
+
+**-L: masters in the documentation tree**, as
+`docs/languages/buchar/authoring/examples/<bundle>/<nn>_master.md` generating
+`docs/languages/buchar/examples/<bundle>/<nn>.md`, mirroring the AI guide. The
+renderer's master discovery is non-recursive today and has to widen. Rejected:
+**masters beside each example**, because `install_set.py` installs example
+directories whole, so the master would ship.
+
+**-M: the pages ship in the installer as well as on the site.** They join the
+shipped set - `DG-INSTALL-1-H` amended first, then `shipped_docs.py` - so
+`BUCLE/HELP-1` renders them for both destinations and the Markdown copy reaches
+an agent working in a user's own project. A page joins once it exists:
+`shipped_docs.py` refuses a member absent from the tree.
+
+**-N: one example per bundle first**, six pages, proving the format before the
+remaining 39 are written. The six are the ones that prove the most of it: each
+has several runs and several figures, and one has films - `basic/03_machin_pi`,
+`physics/04_projectile`, `math/01_newton_raphson`, `symbolic/01_differentiate`,
+`data/05_plot_a_solution`, `pde/05_fdm_parabolic_evolution`. Rejected: **the
+first example of each bundle**, which reads as a progression but includes
+`basic/01_hello`, one console line and no figure, so it proves nothing.
+
+**-K's form: the header binds the example.** A master's `snippet-doc` header
+names one example folder, and `example-source`, `example-console` and
+`example-figure` take paths relative to it - so the renderer refuses any file
+outside that example, and one master describes one example by construction.
+Rejected: **extending the `snippet` directive** with an `example` outcome and
+repository-relative paths on every line, which mixes the two validation
+contracts in one directive and ties a page to no example in particular.
+
+**-J's command: `src/scripts/windows/packaging/web_export.py`, beside
+`release.py`.** A standalone command run after a release, writing the manifest
+`buchar-lang`'s importer asks for. Before any release it still exports - the
+documentation, the examples and the identity - with no `release/` and
+`publishable: false`, so the site has a real export to build against. Rejected:
+**a step inside `release.py`**, which cannot be forgotten but leaves no export
+until a release is cut. Rejected: **beside the renderer in `tests/docs/`**,
+which keeps documentation tooling together but puts release data in a
+documentation tool.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

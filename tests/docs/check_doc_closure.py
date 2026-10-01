@@ -263,7 +263,7 @@ def check(pages: list[str] | None = None) -> list[Finding]:
     in_set = set(shipped_docs.rendered_page_keys())
     anchors = {key: headings(ROOT / key) for key in keys}
     shipped_examples = {p.relative_to(ROOT).as_posix()
-                        for p in shipped_docs.example_sources()}
+                        for p in shipped_docs.example_files()}
     findings: list[Finding] = []
 
     for key in keys:

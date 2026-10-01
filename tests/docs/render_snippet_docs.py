@@ -21,12 +21,37 @@ when a displayed fragment spans distinct declaration and statement positions.
 The renderer is deliberately independent of a compiler build.  It proves that
 the source belongs to an active harness case and that the case markers agree
 with the declared outcome; the language harness proves the outcome itself.
+
+EXAMPLE PAGES (DG-WEB-1-K, -L). A master below
+``docs/languages/<language>/authoring/examples/<bundle>/`` describes one
+example program, which its header names once::
+
+    <!-- snippet-doc {"output":"../../../examples/<bundle>/<name>.md",
+                      "example":"examples/<language>/<bundle>/<name>"} -->
+
+(one line in a real master), and draws on that example alone::
+
+    <!-- example-source {} -->
+    <!-- example-source {"file":"<module>.bu"} -->
+    <!-- example-console {"file":"results/<run>.console.txt"} -->
+    <!-- example-figure {"file":"results/<run>.<plot>.svg","caption":"..."} -->
+
+An example is not a harness case and carries a different contract: DG-EX-C
+gives it no golden, and ``tests/examples/check_examples.py`` proves only that it
+compiles and exits zero. So an example snippet is evidence of nothing about a
+compiler outcome, and the two source kinds never mix: ``snippet`` refuses a
+source outside ``tests/``, and ``example-*`` refuses a file outside the one
+example its header names. An SVG figure is embedded; an HTML film or a PDF is
+linked, because neither renders inline. Figures are numbered in page order.
+``example-source`` shows the main program unless ``file`` names another source
+of the same language inside the example - a module the program imports.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import sys
@@ -35,8 +60,16 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AUTHORING_ROOT = ROOT / "docs" / "languages"
 MASTER_GLOB = "*/authoring/*_master.md"
+EXAMPLE_MASTER_GLOB = "*/authoring/examples/*/*_master.md"
 HEADER_RE = re.compile(r"^<!-- snippet-doc (?P<json>\{.*\}) -->$")
 DIRECTIVE_RE = re.compile(r"^<!-- snippet (?P<json>\{.*\}) -->$")
+EXAMPLE_DIRECTIVE_RE = re.compile(
+    r"^<!-- example-(?P<kind>source|console|figure) (?P<json>\{.*\}) -->$"
+)
+FIGURE_LINK_TEXT = {
+    ".html": "Open the page",
+    ".pdf": "Open the PDF",
+}
 OUTCOMES = {
     "frontend-pass",
     "compile-pass",
@@ -167,9 +200,11 @@ def _region_text(source: pathlib.Path, lines: list[str], comment: str,
     return "\n".join(lines[starts[0] + 1:ends[0]]).rstrip("\n")
 
 
-def _source_text(source: pathlib.Path, regions: list[str] | None) -> str:
+def _source_text(source: pathlib.Path, regions: list[str] | None,
+                 comment: str | None = None) -> str:
     text = source.read_text(encoding="utf-8")
-    _, _, comment = _source_language(source)
+    if comment is None:
+        _, _, comment = _source_language(source)
     lines = text.splitlines()
     if regions is None:
         return "\n".join(_strip_banner(text.splitlines(), comment)).rstrip("\n")
@@ -255,33 +290,181 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
     return f"```{fence}\n{code}\n```"
 
 
+def _master_language(master: pathlib.Path) -> str:
+    """The language whose authoring tree holds `master`."""
+    try:
+        return master.resolve().relative_to(AUTHORING_ROOT).parts[0]
+    except (ValueError, IndexError):
+        raise RenderError(f"{master}: master is not below docs/languages/")
+
+
+def _is_example_master(master: pathlib.Path) -> bool:
+    relative = master.resolve().relative_to(AUTHORING_ROOT).parts
+    return len(relative) > 2 and relative[1:3] == ("authoring", "examples")
+
+
+def _example_program(value: str, master: pathlib.Path,
+                     line: int) -> tuple[pathlib.Path, pathlib.Path]:
+    """The example folder a header names, and the program inside it.
+
+    An example lives at `examples/<language>/.../<name>/main.<suffix>`, and the
+    language is the master's own: a BUCHAR page cannot describe a PASCALLI
+    program, because its fences would be highlighted as the wrong language.
+    """
+    language = _master_language(master)
+    folder = (ROOT / value).resolve()
+    if not _inside(folder, ROOT / "examples" / language) or not folder.is_dir():
+        raise RenderError(
+            f"{master}:{line}: example must be an existing folder below "
+            f"examples/{language}/"
+        )
+    programs = [
+        folder / f"main{suffix}"
+        for suffix, (owner, _, _) in LANGUAGE_BY_SUFFIX.items()
+        if owner == language and (folder / f"main{suffix}").is_file()
+    ]
+    if len(programs) != 1:
+        raise RenderError(
+            f"{master}:{line}: {value} holds no main program for {language}"
+        )
+    return folder, programs[0]
+
+
+def _example_file(folder: pathlib.Path, data: dict[str, str],
+                  suffixes: set[str], master: pathlib.Path, line: int) -> pathlib.Path:
+    """A file inside the header's example, of one of the accepted suffixes."""
+    if "file" not in data:
+        raise RenderError(f"{master}:{line}: directive needs file")
+    path = (folder / data["file"]).resolve()
+    if not _inside(path, folder):
+        raise RenderError(
+            f"{master}:{line}: {data['file']} is outside the example the "
+            f"header names"
+        )
+    if path.suffix not in suffixes:
+        raise RenderError(
+            f"{master}:{line}: {data['file']} is not one of "
+            f"{', '.join(sorted(suffixes))}"
+        )
+    if not path.is_file():
+        raise RenderError(f"{master}:{line}: {data['file']} does not exist")
+    return path
+
+
+def _render_example(kind: str, data: dict[str, str], example: tuple[pathlib.Path, pathlib.Path],
+                    output: pathlib.Path, figure: int,
+                    master: pathlib.Path, line: int) -> str:
+    folder, program = example
+    allowed = {
+        "source": {"file", "region", "regions"},
+        "console": {"file"},
+        "figure": {"file", "caption"},
+    }[kind]
+    unexpected = set(data) - allowed
+    if unexpected:
+        raise RenderError(
+            f"{master}:{line}: example-{kind} supports only "
+            f"{sorted(allowed)}; unexpected={sorted(unexpected)}"
+        )
+
+    if kind == "source":
+        if "region" in data and "regions" in data:
+            raise RenderError(
+                f"{master}:{line}: example-source cannot use both region and regions"
+            )
+        regions = None
+        if "region" in data:
+            regions = [data["region"]]
+        elif "regions" in data:
+            regions = data["regions"].split()
+        source = (_example_file(folder, data, {program.suffix}, master, line)
+                  if "file" in data else program)
+        _, fence, comment = LANGUAGE_BY_SUFFIX[program.suffix]
+        code = _source_text(source, regions, comment)
+        if not code:
+            raise RenderError(f"{master}:{line}: example source is empty")
+        return f"```{fence}\n{code}\n```"
+
+    if kind == "console":
+        path = _example_file(folder, data, {".txt"}, master, line)
+        text = path.read_text(encoding="utf-8").rstrip("\n")
+        if not text:
+            raise RenderError(f"{master}:{line}: {data['file']} is empty")
+        return f"```text\n{text}\n```"
+
+    caption = data.get("caption", "").strip()
+    if not caption:
+        raise RenderError(f"{master}:{line}: example-figure needs a caption")
+    if "[" in caption or "]" in caption:
+        raise RenderError(
+            f"{master}:{line}: a caption is image alt text and cannot hold brackets"
+        )
+    path = _example_file(folder, data, {".svg"} | set(FIGURE_LINK_TEXT), master, line)
+    target = pathlib.PurePath(os.path.relpath(path, output.parent)).as_posix()
+    if path.suffix == ".svg":
+        return f"![{caption}]({target})\n\n*Figure {figure}.* {caption}"
+    return (f"*Figure {figure}.* {caption} "
+            f"[{FIGURE_LINK_TEXT[path.suffix]}]({target}).")
+
+
 def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     text = master.read_text(encoding="utf-8")
     lines = text.splitlines()
-    headers: list[tuple[int, re.Match[str]]] = []
+    headers = [
+        (line_number, header)
+        for line_number, line in enumerate(lines, 1)
+        if (header := HEADER_RE.fullmatch(line))
+    ]
+    if len(headers) != 1:
+        raise RenderError(f"{master}: expected exactly one snippet-doc header")
+    header_line, header_match = headers[0]
+    header = _json(header_match, master, header_line)
+    example_master = _is_example_master(master)
+    expected = {"output", "example"} if example_master else {"output"}
+    if set(header) != expected:
+        raise RenderError(
+            f"{master}:{header_line}: header needs exactly {sorted(expected)}"
+        )
+    output = (master.parent / header["output"]).resolve()
+    docs_root = ROOT / "docs" / "languages"
+    if not _inside(output, docs_root) or output == master:
+        raise RenderError(f"{master}:{header_line}: output must stay under docs/languages")
+    examples_root = docs_root / _master_language(master) / "examples"
+    if _inside(output, examples_root) != example_master:
+        raise RenderError(
+            f"{master}:{header_line}: an example page, and only an example "
+            f"page, renders below {examples_root.relative_to(ROOT).as_posix()}/"
+        )
+    example = (_example_program(header["example"], master, header_line)
+               if example_master else None)
+
     rendered: list[str] = []
+    figures = 0
     for line_number, line in enumerate(lines, 1):
-        header = HEADER_RE.fullmatch(line)
-        if header:
-            headers.append((line_number, header))
+        if line_number == header_line:
             continue
         directive = DIRECTIVE_RE.fullmatch(line)
         if directive:
             rendered.append(_render_snippet(
                 _json(directive, master, line_number), master, line_number
             ))
-        else:
-            rendered.append(line)
-    if len(headers) != 1:
-        raise RenderError(f"{master}: expected exactly one snippet-doc header")
-    header_line, header_match = headers[0]
-    header = _json(header_match, master, header_line)
-    if set(header) != {"output"}:
-        raise RenderError(f"{master}:{header_line}: header needs only output")
-    output = (master.parent / header["output"]).resolve()
-    docs_root = ROOT / "docs" / "languages"
-    if not _inside(output, docs_root) or output == master:
-        raise RenderError(f"{master}:{header_line}: output must stay under docs/languages")
+            continue
+        example_directive = EXAMPLE_DIRECTIVE_RE.fullmatch(line)
+        if example_directive:
+            if example is None:
+                raise RenderError(
+                    f"{master}:{line_number}: example directives need an "
+                    f"example master"
+                )
+            kind = example_directive.group("kind")
+            if kind == "figure":
+                figures += 1
+            rendered.append(_render_example(
+                kind, _json(example_directive, master, line_number), example,
+                output, figures, master, line_number
+            ))
+            continue
+        rendered.append(line)
     result = "\n".join(rendered).rstrip("\n") + "\n"
     if result.startswith("# "):
         first_newline = result.index("\n") + 1
@@ -292,7 +475,8 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
 
 
 def masters() -> list[pathlib.Path]:
-    return sorted(AUTHORING_ROOT.glob(MASTER_GLOB))
+    return (sorted(AUTHORING_ROOT.glob(MASTER_GLOB))
+            + sorted(AUTHORING_ROOT.glob(EXAMPLE_MASTER_GLOB)))
 
 
 def run(check: bool) -> int:
@@ -325,11 +509,72 @@ def run(check: bool) -> int:
     return 1 if failures else 0
 
 
+def self_test() -> int:
+    """Negative controls for the example source kind, run rather than assumed.
+
+    Each asserts that a defect is *refused*. A renderer that silently accepted
+    a figure from another example, or an example as a harness snippet, would
+    pass every real master and still be wrong.
+    """
+    master = AUTHORING_ROOT / "buchar" / "authoring" / "examples" / "basic" / "self_test_master.md"
+    output = AUTHORING_ROOT / "buchar" / "examples" / "basic" / "self_test.md"
+    hello = "examples/buchar/basic/01_hello"
+    failures: list[str] = []
+
+    def refused(label: str, action) -> None:
+        try:
+            action()
+        except RenderError:
+            return
+        failures.append(f"not refused: {label}")
+
+    def accepted(label: str, action) -> None:
+        try:
+            action()
+        except RenderError as error:
+            failures.append(f"refused: {label}: {error}")
+
+    example = _example_program(hello, master, 1)
+    render = lambda kind, data: _render_example(kind, data, example, output, 1, master, 1)
+
+    accepted("the example's own source", lambda: render("source", {}))
+    accepted("the example's own console", lambda: render("console", {"file": "results/main.console.txt"}))
+    refused("a source of another language",
+            lambda: render("source", {"file": "results/main.console.txt"}))
+    refused("an example outside examples/buchar/",
+            lambda: _example_program("tests/buchar", master, 1))
+    refused("a folder with no main program",
+            lambda: _example_program("examples/buchar/basic", master, 1))
+    refused("a console file from another example",
+            lambda: render("console", {"file": "../02_read_and_answer/results/main.console.txt"}))
+    refused("a console file that does not exist",
+            lambda: render("console", {"file": "results/absent.console.txt"}))
+    refused("a figure with no caption",
+            lambda: render("figure", {"file": "results/main.console.txt"}))
+    refused("a figure that is not an SVG, film or PDF",
+            lambda: render("figure", {"file": "results/main.console.txt", "caption": "text"}))
+    refused("an unknown directive field",
+            lambda: render("console", {"file": "results/main.console.txt", "lines": "1-2"}))
+    refused("an example as a harness snippet",
+            lambda: _render_snippet({"source": f"{hello}/main.bu",
+                                     "outcome": "compile-pass"}, master, 1))
+
+    for failure in failures:
+        print(f"ERROR: {failure}", file=sys.stderr)
+    if not failures:
+        print("render_snippet_docs self-test: every control behaved")
+    return 1 if failures else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true",
                         help="report stale outputs without writing")
+    parser.add_argument("--self-test", action="store_true",
+                        help="run the example source kind's negative controls")
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
     return run(args.check)
 
 
