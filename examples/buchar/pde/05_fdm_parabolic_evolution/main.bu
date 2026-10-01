@@ -102,6 +102,12 @@ import io.plot.film;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The row: the theta-scheme residual and its three partial derivatives. S at
 # the NEW level is passed symbolically, so `fdm_model` differentiates through
 # it and the Jacobian carries the -theta dS/du'' that makes the step implicit.
@@ -457,7 +463,8 @@ if argc() >= 3:
     var reel: film = film_new(plot_options(
         width = 720., height = 440., title = title,
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = lo - pad, ymax = hi + 3. * pad),
+        ymin = lo - pad, ymax = hi + 3. * pad,
+        copyright = figure_copyright, licence = figure_licence),
         film_options(interval_ms = 400));
     for s in range(taken + 1):
         if (s % max(frame_every, 1) == 0) or (s == taken):
@@ -497,7 +504,8 @@ if argc() >= 3:
     var p: plot = plot_new(plot_options(
         width = 720., height = 440., title = title,
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = lo - pad, ymax = hi + pad));
+        ymin = lo - pad, ymax = hi + pad,
+        copyright = figure_copyright, licence = figure_licence));
     var count: int = taken + 1;
     if count > 7:
         count = 6;
@@ -560,7 +568,8 @@ if argc() >= 3:
             title = "largest |computed - exact| over the grid",
             xlabel = "t", ylabel = "max error", xmin = 0.,
             xmax = time_of[taken], logy = true, legend = false,
-            ymin = 10. ^ floor(log10(e_lo)), ymax = 10. ^ ceil(log10(e_hi))));
+            ymin = 10. ^ floor(log10(e_lo)), ymax = 10. ^ ceil(log10(e_hi)),
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref q, ts, es,
                  curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
                  "");

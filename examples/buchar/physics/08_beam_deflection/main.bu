@@ -72,6 +72,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 def rectangular_second_moment(breadth: quantity[meter],
                               depth: quantity[meter]) -> quantity[meter^4]:
     return breadth * depth^3 / 12.0;
@@ -284,7 +290,8 @@ using SI:
             xlabel = "distance from the wall x  (meter)",
             ylabel = "deflection w  (millimetre, downward)",
             xmin = -0.04 * l, xmax = 1.08 * l,
-            ymin = -1.2 * deepest, ymax = 0.35 * deepest));
+            ymin = -1.2 * deepest, ymax = 0.35 * deepest,
+            copyright = figure_copyright, licence = figure_licence));
         plot_epilog_line(ref p, -0.02 * l, -1.2 * deepest, -0.02 * l,
                          0.35 * deepest, "#777777", 6.);
         var zx: vector[float, 2] = [0., 1.08 * l];
@@ -337,7 +344,8 @@ using SI:
             logx = true, logy = true,
             xmin = 0.2 * l, xmax = 5. * l,
             ymin = sag.mag[millimeter] * 0.004,
-            ymax = sag.mag[millimeter] * 2.e4));
+            ymax = sag.mag[millimeter] * 2.e4,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref q, gx, gy,
                  curve_style(colour = "#999999", width = 1., dash = "3,3"),
                  "slope 3");

@@ -27,6 +27,12 @@ import io.text.format;
 import io.plot.canvas;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 type quality = enum[q_good, q_suspect, q_bad];
 
 type measurement = record:
@@ -174,7 +180,8 @@ if argc() >= 1:
         title = "readings by record, tinted by quality",
         xlabel = "index in readings", ylabel = "celsius",
         xmin = -0.6, xmax = 3.6, ymin = -55., ymax = 65., xticks = 4,
-        legend = false));
+        legend = false,
+        copyright = figure_copyright, licence = figure_licence));
     plot_epilog_line(ref p, -0.6, 0., 3.6, 0., "#333333", 1.);
     for reading at index in readings:
         let x: float = float(index);

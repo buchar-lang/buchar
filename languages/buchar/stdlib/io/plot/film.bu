@@ -219,6 +219,7 @@ def _film_page(ref s: sink, fl: film) -> void:
     ::
 
     canvas_put_line(ref s, "<!DOCTYPE html>");
+    svg_notice(ref s, o.copyright, o.licence);
     canvas_put_line(ref s, "<html" + _attr("lang", "en") + ">");
     canvas_put_line(ref s, "<head>");
     canvas_put_line(ref s, "<meta" + _attr("charset", "utf-8") + ">");

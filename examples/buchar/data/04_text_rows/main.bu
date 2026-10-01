@@ -66,6 +66,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # A status as its ordinal and its name, so a table says what the number means.
 def status_text(s: io_status) -> string:
     let names: array[string, 9] = ["io_success", "io_not_found",
@@ -302,7 +308,8 @@ if argc() >= 1:
         width = 720., height = 320.,
         title = "foreign.txt, the rows textreader delivered",
         xlabel = "t", ylabel = "T", xmin = -0.1, xmax = 1.1,
-        ymin = 20., ymax = 31.));
+        ymin = 20., ymax = 31.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, got_t, got_temp,
              curve_style(colour = "#3b6ea5", width = 1.5, marker = 4.),
              "3 rows of 5 lines");
@@ -325,7 +332,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "series.csv streamed: running total of the second column",
         xlabel = "rows read m", ylabel = "running total / 1e9",
-        xmin = 0., xmax = 2000., ymin = 0., ymax = 3.2));
+        xmin = 0., xmax = 2000., ymin = 0., ymax = 3.2,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, rows_at, scaled,
              curve_style(colour = "#3b6ea5", width = 1.2, marker = 3.5),
              "streamed, every 100th row");

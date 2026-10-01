@@ -77,6 +77,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The library has no milliampere, so the program declares one. `milli` comes
 # from the SI prefixes the unit library imports, and a declared unit is an
 # ordinary unit from here on: `.mag[milliampere]` reads a current in it.
@@ -229,7 +235,8 @@ using SI:
             title = "V(t) = V0 (1 - exp(-t / RC)),   tau = RC = "
                     + fmt_fixed(t_tau, 3) + " s",
             xlabel = "time t  (second)", ylabel = "V  (volt)",
-            xmin = 0., xmax = 5.25 * t_tau, ymin = 0., ymax = 1.5 * v0));
+            xmin = 0., xmax = 5.25 * t_tau, ymin = 0., ymax = 1.5 * v0,
+            copyright = figure_copyright, licence = figure_licence));
         var hx: vector[float, 2] = [0., 5.25 * t_tau];
         var hy: vector[float, 2] = [v0, v0];
         plot_add(ref p, hx, hy,
@@ -268,7 +275,8 @@ using SI:
             width = 720., height = 340.,
             title = "left to charge:  (V0 - V) / V0 = exp(-t / tau)",
             xlabel = "t / tau", ylabel = "(V0 - V) / V0", logy = true,
-            xmin = 0., xmax = 5.25, ymin = 1.e-3, ymax = 2.));
+            xmin = 0., xmax = 5.25, ymin = 1.e-3, ymax = 2.,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref q, xs, gaps,
                  curve_style(colour = "#3b6ea5", width = 1.5, marker = 4.),
                  "sampled");

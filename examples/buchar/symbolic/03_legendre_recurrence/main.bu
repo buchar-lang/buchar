@@ -58,6 +58,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The recipe. `n` arrives as a compile-time number, so `(2n + 1)` and `(n + 1)`
 # are folded during the replay and never appear in the program. A `derive` body
 # admits `expr` bindings and nothing else - no `let`, no `var`, no statement -
@@ -224,7 +230,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "Legendre polynomials from Bonnet's recurrence",
         xlabel = "x", ylabel = "P_n(x)", xmin = -1., xmax = 1.,
-        ymin = -1.1, ymax = 2.3));
+        ymin = -1.1, ymax = 2.3,
+        copyright = figure_copyright, licence = figure_licence));
     for n in range(6):
         var ys: vector[float, fine];
         for i in range(fine):
@@ -253,7 +260,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "Simpson's error in integral(-1,1) P_n^2 dx",
         xlabel = "panels", ylabel = "|Simpson - 2/(2n+1)|",
-        logx = true, logy = true, ymin = 1.e-17, ymax = 10.));
+        logx = true, logy = true, ymin = 1.e-17, ymax = 10.,
+        copyright = figure_copyright, licence = figure_licence));
     for n in range(4):
         var es: vector[float, levels];
         for k in range(levels):

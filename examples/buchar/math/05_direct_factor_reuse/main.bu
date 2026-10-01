@@ -78,6 +78,12 @@ import io.text.format;
 import io.plot.listplot;
 import io.plot.film;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 let nodes: int = 9;
 let spacing: float = 0.1;
 let final_time: float = 0.1;
@@ -337,7 +343,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "midpoint amplitude, backward Euler against exact in time",
         xlabel = "t", ylabel = "u(0.5, t)", xmin = 0., xmax = final_time,
-        ymin = 0.3, ymax = 1.05));
+        ymin = 0.3, ymax = 1.05,
+        copyright = figure_copyright, licence = figure_licence));
     let fine: int = 201;
     var ts: vector[float, fine];
     var es: vector[float, fine];
@@ -369,7 +376,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "u(x, t), dt = 0.0025, at t = 0, 0.025, 0.05, 0.075, 0.1",
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = 0., ymax = 1.25));
+        ymin = 0., ymax = 1.25,
+        copyright = figure_copyright, licence = figure_licence));
     var ramp: list[string] = ["#666666", "#3b6ea5", "#2e8b57", "#cc6600",
                               "#7d3c98"];
     for j in range(5):
@@ -400,7 +408,8 @@ if argc() >= 1:
         title = "error at t = 0.1 against the time step",
         xlabel = "dt", ylabel = "|amplitude - exp(-lambda t)|",
         logx = true, logy = true, xmin = 0.001, xmax = 0.02,
-        ymin = 1.e-3, ymax = 1.e-1));
+        ymin = 1.e-3, ymax = 1.e-1,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref o, gx, gy,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "slope 1, first order");
@@ -415,7 +424,8 @@ if argc() >= 1:
         width = 720., height = 340.,
         title = "relresidual of each of the " + str(solves) + " solves",
         xlabel = "solve", ylabel = "||b - A u|| / ||b||", logy = true,
-        xmin = 0., xmax = float(solves + 1), ymin = 1.e-18, ymax = 1.e-13));
+        xmin = 0., xmax = float(solves + 1), ymin = 1.e-18, ymax = 1.e-13,
+        copyright = figure_copyright, licence = figure_licence));
     var first: int = 1;
     step_dt = 0.01;
     for trial in range(3):
@@ -453,7 +463,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "u_t = u_xx, backward Euler, dt = 0.0025",
         xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-        ymin = 0., ymax = 1.2),
+        ymin = 0., ymax = 1.2,
+        copyright = figure_copyright, licence = figure_licence),
         film_options(interval_ms = 150));
     let sampled: int = 51;
     for k in range(finest.dimensions(0)):

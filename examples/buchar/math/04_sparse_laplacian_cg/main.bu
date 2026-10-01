@@ -100,6 +100,12 @@ import math.sparse;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # Interior grid point (i, j) is unknown i*side + j. A neighbour outside the
 # grid is a boundary value of zero, so it contributes to the diagonal and to no
 # off-diagonal entry, which is exactly why the stencil is the matrix.
@@ -622,7 +628,8 @@ if argc() >= 3:
                 + ",  coefficient jump 1 to " + fmt_fixed(contrast, 0),
         xlabel = "iteration k", ylabel = "||r_k|| / ||b||", logy = true,
         xmin = 0., xmax = float(longest), ymin = 1.e-16, ymax = 1.e4,
-        yticks = 10));
+        yticks = 10,
+        copyright = figure_copyright, licence = figure_licence));
     add_tolerance(ref c, longest);
     add_history(ref c, uniform_history, "#cc6600",
                 "plain CG, uniform coefficient");
@@ -654,7 +661,8 @@ if argc() >= 3:
                 + fmt_fixed(contrast, 0),
         xlabel = "grid side n", ylabel = "steps to 1e-10",
         logx = true, logy = true, xmin = 5., xmax = 100.,
-        ymin = 5., ymax = 1.e7));
+        ymin = 5., ymax = 1.e7,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref s, gx, gy,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "slope 1, steps ~ n");
@@ -717,7 +725,8 @@ if argc() >= 3:
                 + ",  n = " + str(grid) + ",  jump 1 to "
                 + fmt_fixed(contrast, 0) + " above y = 0.5",
         xlabel = "y", ylabel = "u(x, y)", xmin = 0., xmax = 1.,
-        ymin = 0., ymax = 0.1));
+        ymin = 0., ymax = 0.1,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref o, py, pu,
              curve_style(colour = "#3b6ea5", width = 1.5, marker = 3.5),
              "h^2 x, uniform coefficient");

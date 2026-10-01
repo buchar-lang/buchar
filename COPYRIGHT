@@ -31,7 +31,8 @@ Which licence governs which directory
                     the generated products submitted from those inputs
     providers/      the adapter sources that bind an external direct solver
     tests/          the harness, the checkers, and every test case and golden
-    examples/       the example programs
+    examples/       the example programs and their configs, but not the
+                    results/ they write
     benchmarks/     the benchmark programs
     docs/           the documentation, the language guides, and the
                     development record
@@ -47,6 +48,15 @@ Which licence governs which directory
 
     graphics/       the BUCHAR and BUCLE marks and every artefact derived
                     from them
+
+  CC-BY-4.0                             LICENSES/CC-BY-4.0.txt
+
+    examples/**/results/
+                    what each example program writes when it is run for
+                    presentation - the figures, films, documents, consoles
+                    and data the project web shows - which may be reused
+                    with attribution. The program beside them stays under
+                    the first licence above.
 
   other authors                         the licence file beside each item
 
@@ -120,6 +130,13 @@ Three conventions are deliberate:
   covered by the statement in their directory. So is the agent safety
   configuration under .claude/, which this repository's own policy forbids
   editing for any reason but an explicit request.
+
+  An example's results state their own terms where their format allows it.
+  BUCHAR's plot writers put the two tags into every SVG, HTML page and PDF an
+  example asks them to, because a figure copied onto a web page leaves its
+  directory behind. A console transcript, a solution table and a data file
+  the example reads back carry no tag, because a comment line would change
+  the output or the data being demonstrated. This document covers them.
 
   tests/docs/check_license_headers.py enforces all of the above. It holds the
   exempt categories as an allowlist with a reason on each, so a file kind

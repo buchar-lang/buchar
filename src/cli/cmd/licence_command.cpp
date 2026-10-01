@@ -51,6 +51,7 @@ const char* const kStagedNotices[] = {
   "licenses/LLVM-exception.txt",
   "licenses/MIT.txt",
   "licenses/LicenseRef-BUCHAR-marks.txt",
+  "licenses/CC-BY-4.0.txt",
   "licenses/nlohmann-json.licence.mit",
   "licenses/cxxopts.licence.mit",
   "lib/targets/x86_64-windows-ucrt/LICENSE.TXT",
@@ -62,7 +63,8 @@ const char* const kSummary = R"(BUCHAR / BUCLE - licensing summary
 
 This compiler                            Apache-2.0 WITH LLVM-exception
     Copyright (c) 2025-2026 Pavel Mokry. The editor integrations are MIT;
-    the marks are reserved - see TRADEMARKS.md. COPYRIGHT is the map.
+    the marks are reserved - see TRADEMARKS.md. What the examples write
+    under results/ is CC-BY-4.0. COPYRIGHT is the map.
 
 A program you compile with it            no obligation from this project
     The LLVM Exception waives Apache-2.0 sections 4(a), 4(b) and 4(d) for

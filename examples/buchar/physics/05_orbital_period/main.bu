@@ -57,6 +57,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The Sun's standard gravitational parameter, G times the solar mass. It is
 # known far more precisely than either factor separately, which is why tables
 # publish the product.
@@ -188,7 +194,8 @@ if argc() >= 1:
         title = "Kepler's third law:  T = 2 pi sqrt(a^3 / GM)",
         xlabel = "semi-major axis a  (astronomical unit)",
         ylabel = "period T  (year)", logx = true, logy = true,
-        xmin = 0.2, xmax = 60., ymin = 0.05, ymax = 5000.));
+        xmin = 0.2, xmax = 60., ymin = 0.05, ymax = 5000.,
+        copyright = figure_copyright, licence = figure_licence));
     var gx: vector[float, 2] = [0.2, 60.];
     var gy: vector[float, 2] = [0.2 ^ 1.5, 60. ^ 1.5];
     plot_add(ref p, gx, gy,
@@ -208,7 +215,8 @@ if argc() >= 1:
         title = "computed period minus published period",
         xlabel = "semi-major axis a  (astronomical unit)",
         ylabel = "difference  (percent)", logx = true,
-        xmin = 0.2, xmax = 60., ymin = -0.06, ymax = 0.12));
+        xmin = 0.2, xmax = 60., ymin = -0.06, ymax = 0.12,
+        copyright = figure_copyright, licence = figure_licence));
     var zx: vector[float, 2] = [0.2, 60.];
     var zy: vector[float, 2] = [0., 0.];
     plot_add(ref q, zx, zy,

@@ -2329,6 +2329,47 @@ repository that does not exist yet while leaving the open tree unsublicensable,
 which is the half the commercial plan needs. Nothing about this decision
 prevents it later for a separate product repository.
 
+### DG-LICENCE-I - the example results
+
+Resolved (2026-10-01, `BUCHAR/7-20B`): **what an example program writes under
+its `results/` is CC-BY-4.0, and BUCHAR's plot writers state it inside each
+file when the program asks them to.** The program, its configs and everything
+else under `examples/` stay under the source licence.
+
+The results are made for one purpose: the *Examples* section of the project
+web, where a figure, film or PDF is looked at, copied into a slide, or put into
+a paper by someone who never sees the directory it came from. Apache-2.0 can
+govern an image, but its conditions are written for software. Section 4 asks a
+redistributor to carry the licence text and the NOTICE, which nobody does for
+a figure in a slide. CC-BY-4.0 is the licence written for this case: reuse,
+adaptation and redistribution with attribution, which is all the project asks
+of a figure. The SPDX identifier is registered, and Creative Commons' legal
+code is in `LICENSES/` beside the other texts.
+
+The terms travel inside the file because a figure is copied without its
+directory. `io.plot.listplot`'s `plot_options` carries `copyright` and
+`licence`, and the SVG, HTML, film and PDF writers each turn them into the two
+SPDX tags in their own comment syntax. Both are empty by default, and an empty
+field writes nothing. The library states no licence of its own, because a
+figure belongs to whoever wrote the program that drew it, for the same reason
+`docs/legal/compiler-output.md` leaves compiled output unencumbered. A
+console, a solution table, or a `.csv` or `.bud` the example reads back carries
+no tag, because a comment line would change the output it demonstrates.
+COPYRIGHT covers those.
+
+Rejected: **one generic `notice` list of comment lines.** It is more general,
+but it hands the correctness of the SPDX spelling to every caller, and a
+checker can then no longer tell a statement from a remark. Rejected: **new
+writer entry points that take a notice.** They leave the options record alone
+and double the surface a caller chooses between. Rejected: **exempting
+`results/` and stating the licence only in COPYRIGHT.** It costs nothing and
+leaves exactly the copied figure, the case this decision is for, with no
+statement. Rejected: **stamping the files after the run in the example
+checker.** The tracked file would no longer be what the program writes. And
+rejected, for the licence itself: **Apache-2.0 WITH LLVM-exception**, the
+directory's existing licence. It would have needed no new text, but it asks
+for a NOTICE no reuser of a figure carries.
+
 ---
 
 ## A compiler binary can name itself and does not name its builder

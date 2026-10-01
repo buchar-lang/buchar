@@ -66,6 +66,11 @@ VERBATIM_MARKERS = {
     ),
     f"{LICENCE_DIR_REL}/nlohmann-json.licence.mit": ("Niels Lohmann",),
     f"{LICENCE_DIR_REL}/cxxopts.licence.mit": ("Jarryd Beck",),
+    # Creative Commons' own legal code, which governs the example results.
+    f"{LICENCE_DIR_REL}/CC-BY-4.0.txt": (
+        "Attribution 4.0 International",
+        "Section 8 -- Interpretation.",
+    ),
 }
 
 # Question 2/3. Every member of the staged sysroot, mapped to the component

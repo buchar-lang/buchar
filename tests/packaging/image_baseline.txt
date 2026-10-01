@@ -691,6 +691,7 @@ lib/targets/x86_64-windows-ucrt/lib/libuser32.a
 lib/targets/x86_64-windows-ucrt/lib/libws2_32.a
 lib/targets/x86_64-windows-ucrt/toolchain.json
 licenses/Apache-2.0.txt
+licenses/CC-BY-4.0.txt
 licenses/COPYRIGHT
 licenses/LICENSE
 licenses/LLVM-exception.txt

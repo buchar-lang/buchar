@@ -1,4 +1,6 @@
 %PDF-1.4
+%SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+%SPDX-License-Identifier: CC-BY-4.0
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -766,13 +768,13 @@ endobj
 xref
 0 6
 0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000247 00000 n 
-0000010460 00000 n 
+0000000092 00000 n 
+0000000141 00000 n 
+0000000198 00000 n 
+0000000330 00000 n 
+0000010543 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-10557
+10640
 %%EOF

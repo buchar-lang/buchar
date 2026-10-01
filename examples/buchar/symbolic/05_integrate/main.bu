@@ -52,6 +52,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # One row of the "derived" block: the integrand, the antiderivative, and the
 # verdict of differentiating it back. The texts are what `@text` rendered while
 # compiling; the comparison is made here, at run time.
@@ -204,7 +210,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "F(x) - F(0): @integrate dashed, the trapezoid as markers",
         xlabel = "x", ylabel = "integral from 0 to x",
-        xmin = 0., xmax = 2., ymin = -0.5, ymax = 14.));
+        xmin = 0., xmax = 2., ymin = -0.5, ymax = 14.,
+        copyright = figure_copyright, licence = figure_licence));
     let stride: int = 10;
     let marks: int = (points - 1) // stride + 1;
     for j in range(4):
@@ -234,7 +241,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "|trapezoid - (F(x) - F(0))|,  h = 0.01",
         xlabel = "x", ylabel = "|difference|", logy = true,
-        xmin = 0., xmax = 2., ymin = 1.e-17, ymax = 10.));
+        xmin = 0., xmax = 2., ymin = 1.e-17, ymax = 10.,
+        copyright = figure_copyright, licence = figure_licence));
     for j in range(4):
         var es: vector[float, points];
         for r in range(points):

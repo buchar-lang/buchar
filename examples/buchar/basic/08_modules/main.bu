@@ -31,6 +31,12 @@ import stats as summary;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 var readings: array[float, 8] =
     [20.5, 21.0, 20.75, 22.25, 21.5, 20.0, 23.0, 21.25];
 
@@ -113,7 +119,8 @@ if argc() >= 1:
         title = "the readings, with the mean and stddev from module stats",
         xlabel = "index", ylabel = "reading",
         xmin = -0.5, xmax = float(count) - 0.5, ymin = 19.5, ymax = 24.5,
-        xticks = 8));
+        xticks = 8,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, gx, gu,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "mean +- one stddev, " + fmt_fixed(spread, 4));

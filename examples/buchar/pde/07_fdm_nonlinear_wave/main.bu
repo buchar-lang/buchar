@@ -111,6 +111,12 @@ import io.plot.film;
 import io.text.format;
 import config;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # The row: the Newmark residual and its three partial derivatives. S at the new
 # level is passed SYMBOLICALLY so `fdm_model` differentiates through it, which
 # is where the Newton Jacobian comes from; the two stored levels are numbers.
@@ -703,7 +709,8 @@ if (not failed) and (not diverged):
         var reel: film = film_new(plot_options(
             width = 720., height = 440., title = title,
             xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-            ymin = lo - pad, ymax = hi + 3. * pad),
+            ymin = lo - pad, ymax = hi + 3. * pad,
+            copyright = figure_copyright, licence = figure_licence),
             film_options(interval_ms = 80));
         for f in range(frames):
             var frame: plot = film_plot(reel);
@@ -737,7 +744,8 @@ if (not failed) and (not diverged):
         var p: plot = plot_new(plot_options(
             width = 720., height = 440., title = title,
             xlabel = "x", ylabel = "u(x, t)", xmin = 0., xmax = 1.,
-            ymin = lo - pad, ymax = hi + 5. * pad));
+            ymin = lo - pad, ymax = hi + 5. * pad,
+            copyright = figure_copyright, licence = figure_licence));
         for j in range(nlevels):
             var row: vector[float, kept];
             for i in range(kept):
@@ -799,7 +807,8 @@ if (not failed) and (not diverged):
             title = mtitle,
             xlabel = "t", ylabel = "u(0.5, t)", xmin = 0.,
             xmax = time_of[nsteps],
-            ymin = -amplitude - mpad, ymax = amplitude + 6. * mpad));
+            ymin = -amplitude - mpad, ymax = amplitude + 6. * mpad,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref m, mt, mu,
                  curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
                  steps_label);
@@ -821,7 +830,8 @@ if (not failed) and (not diverged):
             width = 720., height = 360.,
             title = "relative energy drift  (E(t) - E(0)) / E(0)",
             xlabel = "t", ylabel = "drift", xmin = 0.,
-            xmax = time_of[nsteps], legend = false));
+            xmax = time_of[nsteps], legend = false,
+            copyright = figure_copyright, licence = figure_licence));
         plot_add(ref q, mt, md,
                  curve_style(colour = "#3b6ea5", width = 1.3, marker = 3.),
                  steps_label);
@@ -848,7 +858,8 @@ if (not failed) and (not diverged):
             title = "Newton convergence inside a time step",
             xlabel = "Newton iteration k", ylabel = "rms of the update du",
             logy = true, xmin = 0., xmax = float(deepest) + 1.,
-            ymin = ylo / 100., ymax = yhi * 1000., xticks = deepest + 1));
+            ymin = ylo / 100., ymax = yhi * 1000., xticks = deepest + 1,
+            copyright = figure_copyright, licence = figure_licence));
         var gk: vector[float, 2] = [0., float(deepest) + 1.];
         var gt: vector[float, 2] = [tol_line, tol_line];
         plot_add(ref r, gk, gt,

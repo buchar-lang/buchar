@@ -58,6 +58,12 @@
 import io.plot.listplot;
 import io.text.format;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 type measurement = record:
     station: string = "";
     reading: float = 0.0;
@@ -268,7 +274,8 @@ if argc() >= 1:
         width = 720., height = 440.,
         title = "file size of n samples, savebin against savetxt",
         xlabel = "samples n", ylabel = "bytes",
-        xmin = 0., xmax = 100., ymin = 0., ymax = 2500.));
+        xmin = 0., xmax = 100., ymin = 0., ymax = 2500.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref p, n_of, txt_size,
              curve_style(colour = "#cc6600", width = 1.5, marker = 3.5),
              "savetxt, 17 digits");
@@ -286,7 +293,8 @@ if argc() >= 1:
         width = 720., height = 340.,
         title = "the 100 samples, saved and reloaded from samples.bud",
         xlabel = "sample k", ylabel = "value",
-        xmin = 0., xmax = 100.));
+        xmin = 0., xmax = 100.,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, ks, sample,
              curve_style(colour = "#c0392b", width = 1.5, dash = "7,4"),
              "saved");

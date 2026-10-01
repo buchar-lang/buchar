@@ -83,6 +83,46 @@ def svg_end(ref s: sink) -> void:
     canvas_put_line(ref s, "</svg>");
 ::
 
+# Text that cannot end the comment it sits in. XML forbids `--` inside a
+# comment, so a space separates two hyphens; a line break becomes a space,
+# because a tag is read as one line.
+def _svg_comment_text(text: string) -> string:
+    var out: string = "";
+    var after_hyphen: bool = false;
+    for ch in text:
+        match ord(ch):
+            case 10, 13:
+                out = out + " ";
+                after_hyphen = false;
+            case 45:
+                if after_hyphen:
+                    out = out + " ";
+                ::
+                out = out + ch;
+                after_hyphen = true;
+            else:
+                out = out + ch;
+                after_hyphen = false;
+        ::
+    ::
+    return out;
+::
+
+# The two SPDX tags, one comment each, for a document whose author states its
+# terms. An empty value writes nothing, so a caller that states no terms gets
+# the same bytes as before the notice existed. XML is the syntax an SVG and an
+# HTML page share, so the HTML writers call this too.
+def svg_notice(ref s: sink, copyright: string, licence: string) -> void:
+    if copyright.len > 0:
+        canvas_put_line(ref s, "<!-- SPDX-FileCopyrightText: "
+                        + _svg_comment_text(copyright) + " -->");
+    ::
+    if licence.len > 0:
+        canvas_put_line(ref s, "<!-- SPDX-License-Identifier: "
+                        + _svg_comment_text(licence) + " -->");
+    ::
+::
+
 def svg_group_begin(ref s: sink, label: string) -> void:
     svg_group_begin_styled(ref s, label, "");
 ::

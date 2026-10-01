@@ -63,6 +63,12 @@ import physics.units.si_units;
 import io.text.format;
 import io.plot.listplot;
 
+# The terms every figure this program writes states. An example's results
+# are CC-BY-4.0 (see COPYRIGHT), and `plot_options` carries the two SPDX
+# tags into each file it writes.
+let figure_copyright: string = "2025-2026 Pavel Mokry";
+let figure_licence: string = "CC-BY-4.0";
+
 # Radiant flux per unit area. The SI has no named unit for it, so this program
 # names the dimension itself.
 dim irradiance = watt / meter^2;
@@ -295,7 +301,8 @@ if argc() >= 1:
         xlabel = "wavelength  (micrometre)",
         ylabel = "exitance  (W / m^2 per micrometre)",
         logx = true, logy = true,
-        xmin = 0.05, xmax = 500., ymin = floor_y, ymax = 1.e12));
+        xmin = 0.05, xmax = 500., ymin = floor_y, ymax = 1.e12,
+        copyright = figure_copyright, licence = figure_licence));
     let sun_peak: float = peak_um[3];
     let sun_value: float = peak_value[3];
     var wx: vector[float, 2] = [0.1, 500.];
@@ -356,7 +363,8 @@ if argc() >= 1:
         title = "Stefan-Boltzmann:  the integral of each spectrum is sigma T^4",
         xlabel = "temperature T  (kelvin)", ylabel = "j  (W / m^2)",
         logx = true, logy = true,
-        xmin = 50., xmax = 15000., ymin = 0.1, ymax = 1.e13));
+        xmin = 50., xmax = 15000., ymin = 0.1, ymax = 1.e13,
+        copyright = figure_copyright, licence = figure_licence));
     plot_add(ref q, fx, fy,
              curve_style(colour = "#c0392b", width = 1.5, dash = "7,4"),
              "sigma T^4, slope 4");
