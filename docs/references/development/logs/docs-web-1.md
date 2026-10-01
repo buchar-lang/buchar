@@ -3,7 +3,7 @@
 
 # DOCS/WEB-1 - split the website from the compiler, ship example pages, and export the site's inputs
 
-**Commit:** pending (2026-10-01)
+**Commit:** `904eccb3` (2026-10-01)
 
 Specification: `docs/references/development/logs/docs-web-1.spec.md`.
 
