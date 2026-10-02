@@ -89,12 +89,37 @@ NAV_GROUPS = (
                    "finite_differences")),
     ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
     ("Going further", ("enable_external_direct_solvers", "compiler-output")),
-    # DG-WEB-1-N: six first, one per bundle. A flat group stops serving at the
-    # full set of example pages, which is when it gains a generated index.
-    ("Examples", ("03_machin_pi", "04_projectile", "01_newton_raphson",
-                  "01_differentiate", "05_plot_a_solution",
-                  "05_fdm_parabolic_evolution")),
 )
+
+# The example pages are not named in NAV_GROUPS. A flat group served the six
+# DG-WEB-1-N proved the format with and does not serve one page per published
+# example, so the sidebar lists the bundles and the pages are reached through
+# a generated examples index - built from the set it lists, as the
+# documentation index is, so it cannot dangle or miss a page.
+EXAMPLES_PREFIX = "docs/languages/buchar/examples/"
+EXAMPLES_INDEX = "languages/buchar/examples/index.html"
+
+# Bundle titles and one-line summaries, in shipped_docs.EXAMPLE_BUNDLES order.
+EXAMPLE_BUNDLE_TITLES = {
+    "basic": ("Basic programs",
+              "The language itself: input, loops, records, collections, "
+              "matching, functions and modules."),
+    "physics": ("Physics",
+                "Quantities whose dimensions the compiler checks, from a car "
+                "trip to a bending beam."),
+    "math": ("Mathematics",
+             "Accuracy and its rate: root finding, quadrature, dense and "
+             "sparse linear solves."),
+    "symbolic": ("Symbolic computation",
+                 "Derivatives, series, integrals and tables the compiler "
+                 "works out, checked at run time."),
+    "data": ("Data",
+             "Text and binary files written, read back and compared, and "
+             "computed data plotted."),
+    "pde": ("Partial differential equations",
+            "Finite-difference models the compiler differentiates, steady "
+            "and evolving in time."),
+}
 
 # A page whose own H1 is written for a repository reader, or whose file name
 # reads better than its title in a navigation list.
@@ -359,7 +384,10 @@ def strip_inline(text: str) -> str:
     return re.sub(r"[*_]{1,3}([^*_]+)[*_]{1,3}", r"\1", text).strip()
 
 
-def render_nav(titles: dict[str, str], current: str) -> str:
+def render_nav(titles: dict[str, str], current: str,
+               here: str | None = None) -> str:
+    # `here` is the output path of a generated page with no source key - the
+    # examples index - so its links can climb back to the root.
     keys = list(titles)
     listed = set()
     blocks = []
@@ -369,25 +397,68 @@ def render_nav(titles: dict[str, str], current: str) -> str:
             for key in keys:
                 if Path(key).stem == stem:
                     listed.add(key)
-                    items.append(nav_item(key, titles, current))
+                    items.append(nav_item(key, titles, current, here))
         if items:
             blocks.append(f"<h2>{label}</h2>\n<ul>\n"
                           + "\n".join(items) + "\n</ul>")
+    examples = [k for k in keys if is_example_page(k)]
+    if examples:
+        listed.update(examples)
+        blocks.append(render_example_nav(examples, current, here))
     rest = [k for k in keys if k not in listed]
     if rest:
         blocks.append("<h2>More</h2>\n<ul>\n"
-                      + "\n".join(nav_item(k, titles, current) for k in rest)
+                      + "\n".join(nav_item(k, titles, current, here)
+                                  for k in rest)
                       + "\n</ul>")
     return "\n".join(blocks)
 
 
-def nav_item(key: str, titles: dict[str, str], current: str) -> str:
+def nav_prefix(current: str, here: str | None) -> str:
     # `index.html` and `all.html` sit at the output root and have no source
     # page, so they pass an empty `current` and need no upward prefix.
-    prefix = prefix_to_root(out_path(current)) if current else ""
+    if here is not None:
+        return prefix_to_root(here)
+    return prefix_to_root(out_path(current)) if current else ""
+
+
+def nav_item(key: str, titles: dict[str, str], current: str,
+             here: str | None = None) -> str:
+    prefix = nav_prefix(current, here)
     mark = ' aria-current="page"' if key == current else ""
     return (f'<li><a href="{prefix}{out_path(key)}"{mark}>'
             f'{html.escape(titles[key])}</a></li>')
+
+
+def is_example_page(key: str) -> bool:
+    return key.startswith(EXAMPLES_PREFIX)
+
+
+def example_bundle(key: str) -> str:
+    return key[len(EXAMPLES_PREFIX):].split("/", 1)[0]
+
+
+def render_example_nav(examples: list[str], current: str,
+                       here: str | None) -> str:
+    """The Examples group: the index, then one entry per bundle.
+
+    An example page marks its own bundle, so a reader can see where in the set
+    they are without the sidebar listing every page.
+    """
+    prefix = nav_prefix(current, here)
+    index_mark = ' aria-current="page"' if here == EXAMPLES_INDEX else ""
+    items = [f'<li><a href="{prefix}{EXAMPLES_INDEX}"{index_mark}>'
+             f'All examples</a></li>']
+    present = {example_bundle(k) for k in examples}
+    mine = example_bundle(current) if is_example_page(current) else None
+    for bundle in shipped_docs.EXAMPLE_BUNDLES:
+        if bundle not in present:
+            continue
+        mark = ' aria-current="true"' if bundle == mine else ""
+        items.append(f'<li><a href="{prefix}{EXAMPLES_INDEX}#{bundle}"{mark}>'
+                     f'{html.escape(EXAMPLE_BUNDLE_TITLES[bundle][0])}'
+                     f'</a></li>')
+    return "<h2>Examples</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
 
 
 def first_paragraph(source: str) -> str:
@@ -461,6 +532,9 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
         )
 
     files["index.html"] = build_index(template, titles, sources, version)
+    if any(is_example_page(k) for k in keys):
+        files[EXAMPLES_INDEX] = build_examples_index(template, titles,
+                                                     sources, version)
     files["all.html"] = build_all(template, titles, bodies, version)
     if BASE == "docs/":
         files.update(markdown_payload(version))
@@ -480,6 +554,17 @@ def build_index(template: str, titles: dict[str, str],
                 f'{html.escape(titles[key])}</a>'
                 f'<p>{html.escape(shipped_docs.REASON.get(key, ""))}</p></li>')
         cards.append("</ul>")
+    bundles = example_bundles(titles)
+    if bundles:
+        cards.append("<h2>Examples</h2>")
+        cards.append('<ul class="card-grid">')
+        for bundle, pages in bundles:
+            name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
+            cards.append(
+                f'<li class="card"><a href="{EXAMPLES_INDEX}#{bundle}">'
+                f'{html.escape(name)}</a>'
+                f'<p>{html.escape(summary)} {len(pages)} programs.</p></li>')
+        cards.append("</ul>")
     content = ("<h1>BUCHAR documentation</h1>\n"
                "<p>Everything in this release, rendered from the same pages "
                "the repository authors.</p>\n" + "\n".join(cards))
@@ -489,6 +574,80 @@ def build_index(template: str, titles: dict[str, str],
                             "computing language.",
                 ROOT="", NAV=render_nav(titles, ""), TOC="",
                 CONTENT=content, VERSION=html.escape(version))
+
+
+def example_bundles(titles: dict[str, str]) -> list[tuple[str, list[str]]]:
+    """The example pages grouped by bundle, in the shipped set's order."""
+    grouped = []
+    for bundle in shipped_docs.EXAMPLE_BUNDLES:
+        pages = [k for k in titles
+                 if is_example_page(k) and example_bundle(k) == bundle]
+        if pages:
+            grouped.append((bundle, pages))
+    return grouped
+
+
+def lead_sentence(source: str) -> str:
+    """The first sentence of a page's first paragraph, inline markup removed.
+
+    `first_paragraph` stops at the end of a source line, which serves a meta
+    description and cuts an index card off mid-clause. It also reads through
+    `strip_code`, which blanks inline code; a card keeps it as plain text,
+    because an example page's opening often names a construct in backticks.
+    The opening paragraph precedes every fence, so none needs skipping.
+    """
+    paragraph: list[str] = []
+    for line in source.splitlines():
+        text = line.strip()
+        if not text:
+            if paragraph:
+                break
+            continue
+        if text.startswith(("#", "<", "|", "-", "*", ">")):
+            if paragraph:
+                break
+            continue
+        paragraph.append(text)
+    # Not `strip_inline`: its emphasis rule reads the underscores of `P_2 to
+    # P_5` as one emphasised span, and a card is plain text anyway.
+    joined = re.sub(r"`([^`]*)`", r"\1", " ".join(paragraph))
+    joined = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", joined)
+    joined = re.sub(r"\*{1,3}([^*]+)\*{1,3}", r"\1", joined).strip()
+    match = re.match(r"(.+?[.?!])(\s|$)", joined)
+    return match.group(1) if match else joined
+
+
+def build_examples_index(template: str, titles: dict[str, str],
+                         sources: dict[str, str], version: str) -> str:
+    """One card per example page, grouped by bundle (DOCS/EXAMPLES-1)."""
+    base = EXAMPLES_INDEX.rsplit("/", 1)[0] + "/"
+    outline = []
+    parts = ["<h1>BUCHAR examples</h1>",
+             "<p>Every example program in this release has a page: what it "
+             "computes and why, its source, and the console output and "
+             "figures it produced. The programs themselves are in the "
+             "<code>examples/buchar</code> folder beside this documentation."
+             "</p>"]
+    for bundle, pages in example_bundles(titles):
+        name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
+        outline.append((2, bundle, name))
+        parts.append(f'<h2 id="{bundle}">{html.escape(name)}</h2>')
+        parts.append(f"<p>{html.escape(summary)}</p>")
+        parts.append('<ul class="card-grid">')
+        for key in pages:
+            parts.append(
+                f'<li class="card"><a href="{out_path(key)[len(base):]}">'
+                f'{html.escape(titles[key])}</a>'
+                f'<p>{html.escape(lead_sentence(sources[key]))}</p></li>')
+        parts.append("</ul>")
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="examples", TITLE="BUCHAR examples",
+                DESCRIPTION="Every BUCHAR example program, explained, with "
+                            "its source, output and figures.",
+                ROOT=prefix_to_root(EXAMPLES_INDEX),
+                NAV=render_nav(titles, "", EXAMPLES_INDEX),
+                TOC=render_toc(outline), CONTENT="\n".join(parts),
+                VERSION=html.escape(version))
 
 
 def build_all(template: str, titles: dict[str, str],
@@ -737,6 +896,19 @@ def self_test() -> int:
          and 'id="constructs--tables"' in files["all.html"]),
         ("all.html rewrites same-page links to the namespaced ids",
          'href="#constructs--tables"' in files["all.html"]),
+        # The fixture corpus has no example pages, so the examples index is
+        # checked through its two parts directly.
+        ("an index card keeps inline code and underscores, ends at a sentence",
+         lead_sentence("<!-- c -->\n# T\n\nThe `P_2` to `P_5` [run](a.md) "
+                       "ends.\nThen more.\n") == "The P_2 to P_5 run ends."),
+        ("the Examples group links each bundle into the examples index",
+         'href="../../../languages/buchar/examples/index.html#math"'
+         in render_example_nav([EXAMPLES_PREFIX + "math/x.md"], "",
+                               EXAMPLES_INDEX)),
+        ("the examples index marks itself current in its own sidebar",
+         'index.html" aria-current="page">All examples'
+         in render_example_nav([EXAMPLES_PREFIX + "math/x.md"], "",
+                               EXAMPLES_INDEX)),
     ]
 
     failures = [name for name, ok in checks if not ok]

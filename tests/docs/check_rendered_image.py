@@ -24,9 +24,16 @@ it in the repository. Pointed at `out/docs/html` alone those links resolve to
 nothing, correctly - there is no `examples/` beside it. `--stage` builds the
 sibling layout in a temporary directory and checks there.
 
+`--preview` builds the same layout in `out/docs/preview/`, checks it, and keeps
+it, so a person can open `out/docs/preview/docs/index.html` and see the figures
+the install image will show. It is a reading copy for review: rebuilt from the
+render on every run, untracked, and read by nothing - the installer and the
+web export never look at it.
+
 Run:
 
     python tests/docs/check_rendered_image.py --stage
+    python tests/docs/check_rendered_image.py --preview
     python tests/docs/check_rendered_image.py --root <installed image>/docs
 """
 
@@ -42,6 +49,7 @@ import shipped_docs
 
 ROOT = shipped_docs.repo_root()
 DEFAULT_RENDER = ROOT / "out" / "docs" / "html"
+DEFAULT_PREVIEW = ROOT / "out" / "docs" / "preview"
 
 REFERENCE = re.compile(r'\b(?:href|src|srcset)="([^"]+)"')
 ELEMENT_ID = re.compile(r'\sid="([^"]+)"')
@@ -198,14 +206,23 @@ def check_markdown(docs_root: Path) -> list[str]:
     return problems
 
 
-def stage(render: Path) -> Path:
-    """Build the image's sibling layout in a temporary directory.
+def stage(render: Path, into: Path | None = None) -> Path:
+    """Build the image's sibling layout, in a temporary directory or `into`.
 
     Only what a rendered page can reach is staged: the documentation tree and
     the examples the reading copy carries. Anything else in the image is
     BUCHAR/INSTALL-2 S2's to place and nothing here links it.
+
+    `into` is the preview directory. It is replaced whole, so a page or a
+    figure that left the render cannot survive in the preview.
     """
-    area = Path(tempfile.mkdtemp(prefix="bucle-docs-", dir=ROOT / "out"))
+    if into is None:
+        area = Path(tempfile.mkdtemp(prefix="bucle-docs-", dir=ROOT / "out"))
+    else:
+        area = into
+        if area.exists():
+            shutil.rmtree(area)
+        area.mkdir(parents=True)
     shutil.copytree(render, area / "docs")
     (area / "examples").mkdir()
     shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT,
@@ -220,22 +237,39 @@ def main() -> int:
     parser.add_argument("--stage", action="store_true",
                         help="stage the image layout from the render output "
                              "and check that")
+    parser.add_argument("--preview", action="store_true",
+                        help="stage the image layout into out/docs/preview, "
+                             "check it, and keep it for reading in a browser")
     parser.add_argument("--render", type=Path, default=DEFAULT_RENDER,
                         help="render output to stage (default: out/docs/html)")
     args = parser.parse_args()
 
-    if not args.root and not args.stage:
-        parser.error("pass --stage, or --root <image>/docs")
+    modes = [name for name, on in (("--root", args.root is not None),
+                                   ("--stage", args.stage),
+                                   ("--preview", args.preview)) if on]
+    if len(modes) != 1:
+        parser.error("pass exactly one of --stage, --preview, or "
+                     "--root <image>/docs")
 
     area = None
     try:
-        if args.stage:
+        if args.stage or args.preview:
             if not args.render.is_dir():
                 print(f"ERROR: {args.render} does not exist. Run "
                       f"render_html_docs.py first.")
                 return 1
-            area = stage(args.render)
-            docs_root = area / "docs"
+            if args.preview:
+                try:
+                    stage(args.render, DEFAULT_PREVIEW)
+                except OSError as error:
+                    print(f"ERROR: could not rebuild {DEFAULT_PREVIEW} "
+                          f"({error.strerror}). Close whatever holds a file "
+                          f"in it and run again.")
+                    return 1
+                docs_root = DEFAULT_PREVIEW / "docs"
+            else:
+                area = stage(args.render)
+                docs_root = area / "docs"
         else:
             docs_root = args.root
 
@@ -250,6 +284,8 @@ def main() -> int:
         print(f"\nFAIL: {len(problems)} defect(s) in the rendered tree")
         return 1
     print("OK: every reference and anchor in the rendered tree resolves")
+    if args.preview:
+        print(f"Preview: open {DEFAULT_PREVIEW / 'docs' / 'index.html'}")
     return 0
 
 

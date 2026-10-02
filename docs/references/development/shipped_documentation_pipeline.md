@@ -69,6 +69,7 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | --- | --- | --- |
 | `*.html` mirroring `docs/` | The corpus, styled, with a sidebar, per-page contents and highlighted BUCHAR | a person, in a browser |
 | `index.html` | A generated index, built from the shipped set | a person |
+| `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Examples* group lists the bundles and links into it | a person |
 | `all.html` | Every page in one document | a person using the browser's find |
 | `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
 | `for-ai/buchar-for-ai.md` | The corpus as one Markdown file, Python comparison first | an AI agent, dropped into a user's repository |
@@ -136,7 +137,8 @@ which is what keeps a documentation change checkable by anyone.
 | --- | --- |
 | Fix a defect in a shipped page | the Markdown under `docs/` — never the HTML, which is regenerated |
 | Fix a page generated from a master | the master under `docs/languages/buchar/authoring/`, then run `render_snippet_docs.py` |
-| Write or fix an example page | its master under `docs/languages/buchar/authoring/examples/<bundle>/`, then run `render_snippet_docs.py`; a new page also joins `DG-INSTALL-1-H` and `shipped_docs.py`, and the *Examples* group in `NAV_GROUPS` |
+| Write or fix an example page | its master under `docs/languages/buchar/authoring/examples/<bundle>/`, then run `render_snippet_docs.py`; a new page also joins `shipped_docs.py`, under the `DG-INSTALL-1-H` row that covers every example page, and reaches the sidebar through the generated examples index with no `NAV_GROUPS` entry |
+| Read the render with its figures, as the image will show it | `python tests/docs/check_rendered_image.py --preview` after rendering, then open `out/docs/preview/docs/index.html`; `out/docs/html` alone has no `examples/` beside it, so its figure links resolve only in the image layout |
 | Hand the corpus to the website | `src/scripts/windows/packaging/web_export.py --build <dev\|stable>`, which renders it again into `out/web-export/<version>/` beside the examples, the release record and the identity |
 | Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |
 | Change how a page looks | `docs/authoring/docs.css` or `docs/authoring/page.html` |
