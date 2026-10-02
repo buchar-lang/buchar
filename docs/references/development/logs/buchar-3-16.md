@@ -3,7 +3,7 @@
 
 # BUCHAR/3-16 - one meaning for `^` and `sqrt`, inside and outside `expr`
 
-**Commit:** `pending` (2026-10-02)
+**Commit:** `8089a105` (2026-10-02)
 
 Specification: [buchar-3-16.spec.md](buchar-3-16.spec.md). Semantics, the
 Symbolic VM and two lowering sites each decided what an exponent or a `/`
