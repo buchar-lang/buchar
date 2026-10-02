@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-5 - installer-from-scratch guide, and installed examples a user can find
 
-**Commit:** `pending` (2026-10-02)
+**Commit:** `73409d90` (2026-10-02)
 
 The first end-to-end run of the release pipeline from a source checkout to a
 hand install in Windows Sandbox. It produced a step-by-step guide to that path,
