@@ -69,6 +69,7 @@ docs/languages/buchar/examples/physics/05_orbital_period.html
 docs/languages/buchar/examples/physics/06_rc_circuit.html
 docs/languages/buchar/examples/physics/07_blackbody.html
 docs/languages/buchar/examples/physics/08_beam_deflection.html
+docs/languages/buchar/examples/physics/09_mars_climate_orbiter.html
 docs/languages/buchar/examples/symbolic/01_differentiate.html
 docs/languages/buchar/examples/symbolic/02_taylor_series.html
 docs/languages/buchar/examples/symbolic/03_legendre_recurrence.html
@@ -131,6 +132,7 @@ docs/markdown/languages/buchar/examples/physics/05_orbital_period.md
 docs/markdown/languages/buchar/examples/physics/06_rc_circuit.md
 docs/markdown/languages/buchar/examples/physics/07_blackbody.md
 docs/markdown/languages/buchar/examples/physics/08_beam_deflection.md
+docs/markdown/languages/buchar/examples/physics/09_mars_climate_orbiter.md
 docs/markdown/languages/buchar/examples/symbolic/01_differentiate.md
 docs/markdown/languages/buchar/examples/symbolic/02_taylor_series.md
 docs/markdown/languages/buchar/examples/symbolic/03_legendre_recurrence.md
@@ -708,6 +710,14 @@ examples/buchar/physics/08_beam_deflection/results/config_003_long_span.console.
 examples/buchar/physics/08_beam_deflection/results/config_003_long_span.deflection.svg
 examples/buchar/physics/08_beam_deflection/results/config_003_long_span.solution.txt
 examples/buchar/physics/08_beam_deflection/results/config_003_long_span.span.svg
+examples/buchar/physics/09_mars_climate_orbiter/main.bu
+examples/buchar/physics/09_mars_climate_orbiter/navigation.bu
+examples/buchar/physics/09_mars_climate_orbiter/results/main.amd_1999.txt
+examples/buchar/physics/09_mars_climate_orbiter/results/main.amd_sis.txt
+examples/buchar/physics/09_mars_climate_orbiter/results/main.approach.svg
+examples/buchar/physics/09_mars_climate_orbiter/results/main.console.txt
+examples/buchar/physics/09_mars_climate_orbiter/results/main.periapsis.svg
+examples/buchar/physics/09_mars_climate_orbiter/sm_forces.bu
 examples/buchar/symbolic/01_differentiate/main.bu
 examples/buchar/symbolic/01_differentiate/results/main.console.txt
 examples/buchar/symbolic/01_differentiate/results/main.derivatives.svg

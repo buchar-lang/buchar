@@ -1,0 +1,162 @@
+# =============================================
+# File: examples\buchar\physics\09_mars_climate_orbiter\navigation.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The navigation software, imported by `main.bu` beside it.
+#
+# Navigation worked in SI, and so does this module: it imports the SI system
+# and nothing else, and every quantity in it is measured against `SI`. It reads
+# the AMD file the way the interface specification said to read it - every row
+# a number of newton seconds - and that line is correct. What it cannot do is
+# know which program wrote the number.
+#
+# THE MODEL. Navigation aims every trajectory correction at a 226 km periapsis,
+# using its own model of the small forces. Whatever impulse that model leaves
+# out, it cannot correct. An unmodelled velocity change dv, picked up on day t
+# of a cruise ending on day T, moves the arrival point by dv * (T - t) - the
+# first-order drift, with the Sun's and Mars's pull on the difference left out.
+# The model takes that drift to lie along the B-plane aim, towards the planet.
+#
+# The B-plane aim b is how far the incoming asymptote passes from the centre of
+# Mars, and a hyperbola with excess speed v_inf around a planet of
+# gravitational parameter gm reaches its periapsis radius r_p at
+#
+#     l   = gm / v_inf^2
+#     r_p = l * (sqrt(1 + (b / l)^2) - 1)
+#
+# and conversely b = r_p * sqrt(1 + 2 l / r_p). `l` is a length, `b / l` is
+# dimensionless, and both functions below are checked to return a metre.
+
+module navigation;
+
+import physics.units.si_units;
+
+# The unit the unmodelled velocity change is reported in.
+unit millimeter_per_second = millimeter / second;
+
+let cruise_days: float = 286.;
+let target_altitude_km: float = 226.;
+let survival_altitude_km: float = 85.;
+
+# The four numbers navigation needs. The spacecraft's mass is its launch mass,
+# Mars's gravitational parameter and mean radius are published values, and the
+# excess speed is assumed for the model - the fit to the 1999 outcome absorbs
+# it. A module's top-level storage cannot hold a quantity yet, so each is a
+# private function returning one.
+def _spacecraft_mass() -> quantity[kilogram]:
+    let mass: quantity[kilogram] = 638.;
+    return mass;
+::
+
+def _mars_gm() -> quantity[meter^3 / second^2]:
+    let gm: quantity[meter^3 / second^2] = 4.282837e13;
+    return gm;
+::
+
+def _mars_radius() -> quantity[meter]:
+    let radius: quantity[meter] = 3389.5e3;
+    return radius;
+::
+
+def _arrival_speed() -> quantity[meter / second]:
+    let v_inf: quantity[meter / second] = 2.65e3;
+    return v_inf;
+::
+
+# The periapsis radius a hyperbola reaches from B-plane aim `b`.
+def _periapsis_radius(b: quantity[meter]) -> quantity[meter]:
+    let v_inf: quantity[meter / second] = _arrival_speed();
+    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
+    let ratio := b / l;
+    return l * (sqrt(1. + ratio * ratio) - 1.);
+::
+
+# The B-plane aim that reaches periapsis radius `r_p`.
+def _aim_for(r_p: quantity[meter]) -> quantity[meter]:
+    let v_inf: quantity[meter / second] = _arrival_speed();
+    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
+    return r_p * sqrt(1. + 2. * l / r_p);
+::
+
+# The velocity change, in mm/s, navigation infers from one row of the AMD file.
+def delta_v_of_row(row: float) -> float:
+    var dv_mm_s: float = 0.;
+    using SI:
+        let mass: kilogram = _spacecraft_mass();
+        let impulse: newton * second = row;
+        let dv: meter / second = impulse / mass;
+        dv_mm_s = dv.mag[millimeter_per_second];
+    ::
+    return dv_mm_s;
+::
+
+# The arrival as it happens, given what navigation believed each desaturation
+# delivered and what it actually delivered. Only the events with index a
+# multiple of `stride`, fired by `upto_day`, are counted, so the same function
+# draws the arrival as it stood on any day of the cruise and at another
+# desaturation rate. Returns the unmodelled velocity change in mm/s, the
+# B-plane miss in km and the periapsis altitude in km.
+def arrival(believed: vector[float, 1], delivered: vector[float, 1],
+            days: vector[float, 1], count: int, stride: int,
+            upto_day: float) -> tuple[float, float, float]:
+    var unmodelled_mm_s: float = 0.;
+    var miss_km: float = 0.;
+    var altitude_km: float = 0.;
+    using SI:
+        let mass: kilogram = _spacecraft_mass();
+        let cruise: second = cruise_days in day;
+        let target: meter = target_altitude_km in kilometer;
+        let aim: meter = _aim_for(_mars_radius() + target);
+        var miss: meter = 0.;
+        var unmodelled_total: meter / second = 0.;
+        for k in range(count):
+            if (k % stride == 0) and (days[k] <= upto_day):
+                # The interface specification says newton seconds, so both
+                # rows are read as newton seconds. The bug is not on this line.
+                let modelled: newton * second = believed[k];
+                let actual: newton * second = delivered[k];
+                let unmodelled: meter / second = (actual - modelled) / mass;
+                let fired: second = days[k] in day;
+                miss = miss + unmodelled * (cruise - fired);
+                unmodelled_total = unmodelled_total + unmodelled;
+            ::
+        ::
+        let r_p: meter = _periapsis_radius(aim - miss);
+        unmodelled_mm_s = unmodelled_total.mag[millimeter_per_second];
+        miss_km = miss.mag[kilometer];
+        altitude_km = (r_p - _mars_radius()).mag[kilometer];
+    ::
+    return unmodelled_mm_s, miss_km, altitude_km;
+::
+
+# The approach hyperbola reaching periapsis altitude `altitude_km`, sampled into
+# `xs` and `ys` in kilometres from the centre of Mars. Each is drawn from true
+# anomaly -1.2 to 1.2 rad, then turned so that its incoming asymptote is
+# parallel to the planned one's: both arrive from the same direction, and the
+# lower one simply passes closer.
+def approach_track(altitude_km: float, ref xs: vector[float, 1],
+                   ref ys: vector[float, 1]) -> void:
+    using SI:
+        let gm: meter^3 / second^2 = _mars_gm();
+        let v_inf: meter / second = _arrival_speed();
+        let altitude: meter = altitude_km in kilometer;
+        let target: meter = target_altitude_km in kilometer;
+        let r_p: meter = _mars_radius() + altitude;
+        let r_planned: meter = _mars_radius() + target;
+        let ecc := 1. + r_p * v_inf * v_inf / gm;
+        let ecc_planned := 1. + r_planned * v_inf * v_inf / gm;
+        let turn: float = acos(-1. / ecc) - acos(-1. / ecc_planned);
+        let semi_latus: meter = r_p * (1. + ecc);
+        let n: int = xs.dimensions(0);
+        for k in range(n):
+            let nu: float = -1.2 + 2.4 * float(k) / float(n - 1);
+            let r: meter = semi_latus / (1. + ecc * cos(nu));
+            xs[k] = r.mag[kilometer] * cos(nu + turn);
+            ys[k] = r.mag[kilometer] * sin(nu + turn);
+        ::
+    ::
+::

@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:31:15: error: type mismatch: cannot initialize 'quantity[kilogram*meter*second^-1]' from 'quantity[foot*second^-1*slug]'
+row.impulse = from_ground;
+--------------^
+<repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:33:45: error: type mismatch: cannot initialize 'quantity[kilogram*meter*second^-1]' from 'quantity[foot*second^-1*slug]'
+let read_as_si: quantity[newton * second] = from_ground;
+--------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:28:20: error: argument 1 to 'apply_desaturation': cannot pass 'quantity[foot*second^-1*slug]' where 'quantity[kilogram*meter*second^-1]' is expected
+apply_desaturation(from_ground);
+-------------------^

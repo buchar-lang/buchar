@@ -53,6 +53,8 @@ passed as values; and the module's mean and spread over its readings.
 - `06_rc_circuit` - a dimensionless exponential in a sampled model.
 - `07_blackbody` - a fourth-power physical law.
 - `08_beam_deflection` - several dimensions in one engineering formula.
+- `09_mars_climate_orbiter` - two modules in two unit systems, and `rebase` at
+  the file between them.
 
 Each console opens with what the type checker derived - the dimension a
 product reduced to, such as ohm times farad to second - before the numbers.
@@ -60,7 +62,9 @@ product reduced to, such as ohm times farad to second - before the numbers.
 values, the load and section. The figures are the trajectories and the range
 against the angle, Kepler's third law on decade axes, the charging curve
 against its closed form, the blackbody spectra with Wien's peak, and the bent
-beam.
+beam. `09` reproduces the 1999 loss of Mars Climate Orbiter from a file of
+impulses written in pound-force seconds and read as newton seconds, and draws
+the arrival altitude day by day and the two approaches past Mars.
 
 ## Mathematics
 

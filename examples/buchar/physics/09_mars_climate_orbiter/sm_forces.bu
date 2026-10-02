@@ -1,0 +1,125 @@
+# =============================================
+# File: examples\buchar\physics\09_mars_climate_orbiter\sm_forces.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The ground software of the spacecraft team, imported by `main.bu` beside it.
+#
+# In 1999 this program was SM_FORCES ("small forces"). It modelled the push the
+# thrusters left behind each time they unloaded the reaction wheels - an angular
+# momentum desaturation, AMD - and wrote one impulse per event into the AMD
+# file, which the navigation team read. Its engineers worked in US customary
+# units, and so does this module: everything below is measured against
+# `GravFPS`, the gravitational foot-pound-second system, whose base units are
+# the foot, the slug and the second and whose coherent force is the pound-force.
+#
+# Inside `using GravFPS:` an impulse is a `pound_force * second`, and the
+# compiler holds it as `foot second^-1 slug`. It is not interchangeable with a
+# `newton * second`: the two have the same physical dimension but are measured
+# against different base units, so handing one where the other is declared is a
+# compile error, not a silent factor of 4.45.
+#
+# The interface agreement - the Software Interface Specification - required the
+# AMD file in newton seconds. The two writers below differ in exactly one
+# block, and that block is the whole story of the example.
+
+module sm_forces;
+
+import physics.units.conv.grav_fps_si_conv;
+import io.text.format;
+
+# The desaturation schedule: one event every two days of the 286-day cruise.
+let amd_count: int = 142;
+let amd_interval_days: float = 2.;
+
+# The cruise day on which event `k` (counted from 0) fired.
+def amd_fired_on(k: int) -> float:
+    return amd_interval_days * float(k + 1);
+::
+
+# The net impulse one desaturation leaves on the trajectory: the part of the
+# thrusters' push that does not cancel, as a thrust held for an on-time. Both
+# numbers are a model, not flight data, and the on-time is the one number this
+# example is fitted with - chosen so that the 1999 run arrives where the
+# investigation board placed the spacecraft.
+def _desaturation_impulse() -> quantity[pound_force * second]:
+    let net_thrust: quantity[pound_force] = 0.1;
+    let on_time: quantity[second] = 0.23;
+    return net_thrust * on_time;
+::
+
+# THE AMD FILE AS IT WAS WRITTEN. `.basemag` is the magnitude in the base units
+# of the system in force where it is read, and here that is GravFPS - so every
+# row is a number of pound-force seconds. Nothing in the row says so.
+def small_forces_1999(ref rows: vector[float, 1]) -> void:
+    using GravFPS:
+        let impulse: pound_force * second = _desaturation_impulse();
+        for k in range(amd_count):
+            rows[k] = impulse.basemag;
+        ::
+    ::
+::
+
+# THE AMD FILE AS THE SPECIFICATION REQUIRED IT. The same impulse, the same
+# loop, inside `rebase SI:`. In that block the quantity is stored in SI and
+# `.basemag` reads newton seconds; the factor comes from the bridge module's
+# rules for the foot and the slug, so nobody typed 4.44822 and nobody can
+# mistype it. On the way out of the block the impulse is carried back to GravFPS
+# untouched, so the rest of the ground software never noticed.
+def small_forces_sis(ref rows: vector[float, 1]) -> void:
+    using GravFPS:
+        let impulse: pound_force * second = _desaturation_impulse();
+        rebase SI:
+            for k in range(amd_count):
+                rows[k] = impulse.basemag;
+            ::
+        ::
+    ::
+::
+
+# One row of the review table: the leading columns, then `print` appends the
+# quantity itself, so its unit is the one in force where the row is printed.
+def _review_cells(label: string, magnitude: float) -> string:
+    return "  " + fmt_left(label, 30) + fmt_right(fmt_fixed(magnitude, 6), 10)
+           + "   ";
+::
+
+# What a review of the ground software would have printed. `show SI:` reads the
+# same storage in SI without changing it - a second pair of eyes that costs one
+# block. The last rows read one foot, one slug and one pound-force second in
+# SI, and the third is the product of the first two: a pound-force second is a
+# foot slug per second, and the second maps onto itself.
+def review() -> void:
+    using GravFPS:
+        let net_thrust: pound_force = 0.1;
+        let on_time: second = 0.23;
+        let impulse: pound_force * second = _desaturation_impulse();
+        let one_foot: foot = 1.;
+        let one_slug: slug = 1.;
+        let one_lbf_s: pound_force * second = 1.;
+
+        print("  " + fmt_left("", 30) + fmt_right(".basemag", 10)
+              + "   as printed");
+        print("  " + fmt_repeat("-", 76));
+        print(_review_cells("net thrust", net_thrust.basemag), net_thrust);
+        print(_review_cells("on-time", on_time.basemag), on_time);
+        print(_review_cells("impulse = thrust * on-time", impulse.basemag),
+              impulse);
+        show SI:
+            print(_review_cells("the impulse, read in show SI:",
+                                impulse.basemag), impulse);
+            print(_review_cells("1 foot, read in SI", one_foot.basemag),
+                  one_foot);
+            print(_review_cells("1 slug, read in SI", one_slug.basemag),
+                  one_slug);
+            print(_review_cells("1 lbf s, read in SI", one_lbf_s.basemag),
+                  one_lbf_s);
+            print("  " + fmt_left("foot rule * slug rule", 30)
+                  + fmt_right(fmt_fixed(one_foot.basemag * one_slug.basemag,
+                                        6), 10));
+        ::
+    ::
+::
