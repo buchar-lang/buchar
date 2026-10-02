@@ -902,6 +902,8 @@ A bound outside the string stops the program: `from` must be between 0 and
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai135_dimensions_in_mathematical_functions/main.bu","outcome":"frontend-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai136_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai136_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai268_dimensions_in_mathematical_functions/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai269_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 ### Quantity metadata and views
 

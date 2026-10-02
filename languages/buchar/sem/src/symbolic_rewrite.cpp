@@ -433,7 +433,7 @@ void accumulate(Poly& p, const Monomial& m, const Real& c) {
 
 double exponentOf(const Monomial& m, const Atom& atom) {
     const auto it = m.find(atom);
-    return (it == m.end()) ? 0.0 : it->second;
+    return (it == m.end()) ? 0.0 : it->second.value;
 }
 
 // The variable to nest on: the one carrying the highest power, ties broken by
@@ -444,7 +444,8 @@ bool chooseNestingAtom(const Poly& p, Atom& out, int& degree) {
     double best = 0.0;
     for (const auto& [monomial, coefficient] : p.terms) {
         (void)coefficient;
-        for (const auto& [atom, exponent] : monomial) {
+        for (const auto& [atom, exact] : monomial) {
+            const double exponent = exact.value;
             if (!isIntegerValue(exponent) || exponent < 2.0) continue;
             if (!found || exponent > best ||
                 (exponent == best && atom.key < out.key)) {

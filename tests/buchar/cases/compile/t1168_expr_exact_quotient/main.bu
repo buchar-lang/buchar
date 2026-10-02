@@ -1,0 +1,64 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1168_expr_exact_quotient\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D5): `/` in an `expr` body is the VM's exact division.
+#
+# The VM reads `1/2` as the fraction one half - `@text`, `@d` and `@simplify` all
+# did - while the expansion evaluated the body's formal-free `(1/2)` through the
+# ordinary truncating integer operator. `energy(2., 3.)` printed 0 while its own
+# derivative printed 6. The expansion now divides as the VM does. Outside an
+# `expr` body `/` on two `int` operands still truncates.
+
+basedim SI = meter kilogram second;
+
+let num: int = 7;
+let den: int = 2;
+
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x)  = @d[x](energy(k, x));
+expr blend(x)     = (1/2 + 1/3)*x;
+expr scaled(x)    = (num/den)*x;
+
+# Five and six: a frame, and a `using` block inside it.
+def frame_values() -> void:
+    let spring: float = 2.;
+    let pos: float = 3.;
+    let stiffness: quantity[kilogram / second^2] = 2.;
+    let stretch: quantity[meter] = 3.;
+    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+    print(energy(stiffness, stretch), force(stiffness, stretch));
+    using SI:
+        print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+        print(energy(stiffness, stretch), force(stiffness, stretch));
+    ::
+::
+
+let spring: float = 2.;
+let pos: float = 3.;
+let stiffness: quantity[kilogram / second^2] = 2.;
+let stretch: quantity[meter] = 3.;
+
+# One: straight-line top level.
+print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);   # 9 6 5 7 3
+print(energy(stiffness, stretch), force(stiffness, stretch));   # 9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+
+# Two to four: a top-level `if`, `for` and `using`.
+if pos > 0.:
+    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+    print(energy(stiffness, stretch), force(stiffness, stretch));
+::
+for i in range(1):
+    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+    print(energy(stiffness, stretch), force(stiffness, stretch));
+::
+using SI:
+    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+    print(energy(stiffness, stretch), force(stiffness, stretch));
+::
+
+frame_values();

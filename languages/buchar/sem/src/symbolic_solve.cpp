@@ -519,7 +519,7 @@ bool linearRow(const TermPtr& equation, const std::vector<std::string>& unknowns
             }
             factors.push_back(exponent == 1.0
                 ? atom.term
-                : makePow(atom.term, makeNum(exponent)));
+                : makePow(atom.term, makeReal(exponent)));
         }
 
         const TermPtr part = (factors.size() == 1) ? factors.front()

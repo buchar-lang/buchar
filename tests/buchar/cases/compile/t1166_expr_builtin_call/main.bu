@@ -1,0 +1,77 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1166_expr_builtin_call\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D4): an `expr` body may call a math builtin on a formal.
+#
+# Body inference had no call rule and the expansion no call arm, so `sqrt(x)` in
+# a body was either uninferable or reached the formal `x` as if it were storage.
+# A call to a builtin with a dimension rule now types under the same rule it has
+# outside an `expr`, and lowers on the substituted arguments.
+
+basedim SI = meter kilogram second;
+
+expr root(x)         = sqrt(x);
+expr magnitude(x)    = abs(x);
+expr inv_root(x)     = 1. / sqrt(x);
+expr hypotenuse(x, y) = sqrt(x^2 + y^2);
+expr bearing(x, y)   = atan2(y, x);
+expr smaller(x, y)   = min(x, y);
+expr growth(x, y)    = exp(x / y);
+expr squared(x)      = abs2(x);
+expr length(x)       = norm(x);
+
+# Five and six: a frame, and a `using` block inside it.
+def frame_values() -> void:
+    let v: float = 16.;
+    let area: quantity[meter^2] = 16.;
+    let dx: quantity[meter] = -4.;
+    let dy: quantity[meter] = 3.;
+    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+    print(squared(dx), length(dx));
+    using SI:
+        print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+        print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+        print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+        print(squared(dx), length(dx));
+    ::
+::
+
+let v: float = 16.;
+let area: quantity[meter^2] = 16.;
+let dx: quantity[meter] = -4.;
+let dy: quantity[meter] = 3.;
+
+# One: straight-line top level.
+print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));   # 4 16 0.25 5
+print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));   # 4 [meter] 4 [meter] 0.25 [meter^-1] 5 [meter]
+print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));   # 2.49809 -4 [meter] 2.71828
+print(squared(dx), length(dx));   # 16 [meter^2] 4 [meter]
+
+# Two to four: a top-level `if`, `for` and `using`.
+if v > 0.:
+    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+    print(squared(dx), length(dx));
+::
+for i in range(1):
+    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+    print(squared(dx), length(dx));
+::
+using SI:
+    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+    print(squared(dx), length(dx));
+::
+
+frame_values();

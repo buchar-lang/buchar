@@ -727,6 +727,11 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // JSON-driven passes below will stamp on the program's own AST.
   auto bridgeResolvedType     = std::move(sem.resolvedType);
   auto bridgeResolvedSymbol   = std::move(sem.resolvedSymbol);
+  // BUCHAR/3-16: the exact exponent of a power node in such a body, and the
+  // builtin binding of a call in one, for the same two consumers and the same
+  // reason.
+  auto bridgePowerExponent    = std::move(sem.powerExponent);
+  auto bridgeResolvedCall     = std::move(sem.resolvedCall);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimVectors       = std::move(sem.dimVectors);
   auto bridgeDimScales        = std::move(sem.dimScales);
@@ -781,6 +786,8 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.constValue      = std::move(bridgeConstValue);
   sem.resolvedType    = std::move(bridgeResolvedType);
   sem.resolvedSymbol  = std::move(bridgeResolvedSymbol);
+  sem.powerExponent   = std::move(bridgePowerExponent);
+  sem.resolvedCall    = std::move(bridgeResolvedCall);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimVectors      = std::move(bridgeDimVectors);
   sem.dimScales       = std::move(bridgeDimScales);

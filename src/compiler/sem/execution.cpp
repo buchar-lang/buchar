@@ -177,6 +177,12 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     // than a merge — the same reasoning as `constValue` above.
     result.sem.resolvedType       = std::move(pre.resolvedType);
     result.sem.resolvedSymbol     = std::move(pre.resolvedSymbol);
+    // BUCHAR/3-16: the exact exponent of each power node in those bodies, which
+    // both consumers read instead of the exponent's folded `constValue`, and the
+    // builtin binding of each call in them, which decides whether the body may
+    // make that call at all.
+    result.sem.powerExponent      = std::move(pre.powerExponent);
+    result.sem.resolvedCall       = std::move(pre.resolvedCall);
   }
 
   // Populate literal type names BEFORE interpretSemanticPackage so the

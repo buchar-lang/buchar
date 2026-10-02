@@ -1428,6 +1428,51 @@ static std::string buchar_binary_operator(const ::bucle::ast::BaseASTNode* node)
     return oper;
 }
 
+// BUCHAR/3-16 (DG-3-16-A): the one reading of a power's exponent.
+//
+// Three recognisers used to answer "what is this exponent?": tryExtractRational
+// here, for the dimension, and two lowering sites, for the value, each reading
+// the exponent's folded `constValue`. Wherever they differed the result was a
+// right dimension on a wrong number - `x^(3/2)` in an `expr` body computed
+// `x^1` under meter^3, and `area^(-(1/2))` computed `area^0`. This hook is now
+// the only caller of tryExtractRational for a power node: it records the exact
+// exponent in `sem.powerExponent`, which the quantity algebra, `expr` body
+// inference and both lowering sites read. It runs for every base type, because
+// a plain `float` base needs the exact value as much as a quantity does.
+//
+// DG-3-16-D: an integer base under a fractional exponent is a `float`. The
+// exponent is known here, so the type is decidable, and a truncated root - the
+// `int` the operator table's join answered for `k^(1/2)` - is never what was
+// meant. An integer exponent keeps the table's answer.
+void hook_buchar_power_exponent(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (buchar_binary_operator(s.currentNode) != "^") return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    if (!buchar_binary_operands(s.currentNode, lhsNode, rhsNode)) return;
+
+    ::bucle::sem::Rational expR;
+    if (!tryExtractRational(rhsNode, s.sem, expR)) return;
+    s.sem.powerExponent[s.currentNode] = expR;
+    if (expR.is_integer()) return;
+
+    auto lhsTy = s.sem.resolvedType.find(lhsNode);
+    if (lhsTy != s.sem.resolvedType.end() && lhsTy->second
+        && ::bucle::sem::helpers::isIntegerFamilyKind(lhsTy->second->kind))
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
+}
+
+// The exact exponent hook_buchar_power_exponent recorded for a power node.
+static bool buchar_power_exponent_of(const ::bucle::sem::Context& sem,
+                                     const ::bucle::ast::BaseASTNode* powerNode,
+                                     ::bucle::sem::Rational& out) {
+    auto it = sem.powerExponent.find(powerNode);
+    if (it == sem.powerExponent.end()) return false;
+    out = it->second;
+    return true;
+}
+
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
@@ -1526,7 +1571,7 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
         } else if (lhsIsQ) {
             // Dimensioned base: exponent must reduce to a compile-time rational.
             ::bucle::sem::Rational expR(1);
-            if (tryExtractRational(rhsNode, s.sem, expR)) {
+            if (buchar_power_exponent_of(s.sem, s.currentNode, expR)) {
                 result = dimPow(lv, expR);
             } else {
                 s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
@@ -6508,9 +6553,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     // hook below; every collection form remains owned by this linalg hook.
     // BUCHAR/2-1 widens the scalar reading to a real and a dimensioned one,
     // which that hook owns for the same reason: `norm(x)` is `norm([x])`.
+    // BUCHAR/3-16: so is an `expr` formal, which is typed per call site.
     if (bk == BK::Norm) {
         for (std::size_t i = 0; i < args.size(); ++i) {
             if (buchar_is_magnitude_scalar(argType(i))) return;
+            if (argType(i)
+                && argType(i)->kind == ::bucle::sem::TypeKind::SymbolicExpr)
+                return;
         }
     }
 
@@ -12329,6 +12378,21 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         argument = next;
     }
 
+    // BUCHAR/3-16 (DG-3-16-C): an `expr` formal has no type until a call site
+    // supplies one, and body inference then applies this builtin's rule under
+    // it. Deciding here would refuse `abs2(x)` before any actual exists.
+    if (buchar_symbolic_body_builtin(builtin)) {
+        for (const auto* value : values) {
+            const auto typeIt = s.sem.resolvedType.find(value);
+            if (typeIt != s.sem.resolvedType.end() && typeIt->second
+                && typeIt->second->kind == ::bucle::sem::TypeKind::SymbolicExpr) {
+                s.sem.resolvedType[s.currentNode] =
+                    getOrCreateSymbolicExprType(s.sem);
+                return;
+            }
+        }
+    }
+
     const auto* errorType =
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
     if (constructor && values.size() != 2) {
@@ -12505,8 +12569,9 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
         // of `expr_var`. Post-order guarantees the inputs: the arguments are
         // typed (children), and the declaration is analysed (a forward call is
         // already rejected by the use-before-declaration check).
+        std::string why;
         const ::bucle::sem::Type* inferred =
-            buchar_infer_symbolic_call_type(*s.currentNode, s.sem);
+            buchar_infer_symbolic_call_type(*s.currentNode, s.sem, &why);
         if (inferred) {
             s.sem.resolvedType[s.currentNode] = inferred;
             return;
@@ -12552,7 +12617,14 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
             // What is computed here is a TYPE; for a dimensionless body it is
             // `float`. The two conditions that can still reach this point are
             // distinguished, because they need different repairs.
-            if (!buchar_symbolic_body_is_analysed(*sym, s.sem)) {
+            if (!why.empty()) {
+                // BUCHAR/3-16: the body calls a builtin whose dimension rule
+                // these arguments break. It is reported here, at the call that
+                // supplied them, because the body is not wrong in itself.
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "symbolic expression '" + calleeName
+                    + "' cannot take these arguments: " + why});
+            } else if (!buchar_symbolic_body_is_analysed(*sym, s.sem)) {
                 s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
                     "the body of symbolic expression '" + calleeName
                     + "' has not been analysed, so its type cannot be determined "
@@ -12851,16 +12923,99 @@ static bool buchar_symbolic_body_is_analysed(const ::bucle::sem::Symbol& sym,
     return seen;
 }
 
+// BUCHAR/3-16 (DG-3-16-C): the builtins an `expr` body may call - exactly the
+// ones with a dimension rule. Lowering's call arm admits the same kinds; a call
+// to anything else leaves the body uninferable, as it always did.
+bool buchar_symbolic_body_builtin(::bucle::sem::BuiltinKind builtin) {
+    using Bk = ::bucle::sem::BuiltinKind;
+    switch (builtin) {
+        case Bk::Sqrt: case Bk::Abs: case Bk::Norm: case Bk::AbsSquared:
+        case Bk::Min: case Bk::Max: case Bk::Atan2:
+        case Bk::Sin: case Bk::Cos: case Bk::Tan:
+        case Bk::Asin: case Bk::Acos: case Bk::Atan:
+        case Bk::Exp: case Bk::Ln: case Bk::Log2: case Bk::Log10:
+        case Bk::Expm1: case Bk::Log1p:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// The type of such a call under its arguments' inferred types, by the rules a
+// call outside an `expr` is held to: the dimensionless set and the
+// equal-dimension rule by the two shared predicates, `sqrt` halving and `abs2`
+// doubling the exponents, `abs` and `norm` keeping them. A dimensionless result
+// is `float`, as the numeric join below answers for every other dimensionless
+// body: the expansion computes it in f64. A violated rule returns null with the
+// rule's own message in `why`, which the call site reports in preference to the
+// generic "no compile-time type rule", because here there is one and it failed.
+//
+// `min` and `max` are held to the equal-dimension rule the guide and
+// `@dimcheck` state for them.
+static const ::bucle::sem::Type* buchar_symbolic_builtin_type(
+    ::bucle::sem::Context& sem, ::bucle::sem::BuiltinKind builtin,
+    const std::string& name,
+    const std::vector<const ::bucle::sem::Type*>& args, std::string* why) {
+    using Bk = ::bucle::sem::BuiltinKind;
+    const auto isQ = [](const ::bucle::sem::Type* t) {
+        return t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+    };
+    const auto dimOf = [&isQ](const ::bucle::sem::Type* t) {
+        return isQ(t) ? t->dimVec : DimVector{};
+    };
+    const auto fail = [why](const std::string& message)
+                      -> const ::bucle::sem::Type* {
+        if (why && why->empty()) *why = message;
+        return nullptr;
+    };
+    const ::bucle::sem::Type* floatTy =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+
+    if (mathFnsRequiringDimensionless().count(name)) {
+        if (args.size() != 1) return nullptr;
+        if (!dimOf(args[0]).empty())
+            return fail("argument to '" + name + "' must be dimensionless; "
+                        "quantity [" + dimStr(dimOf(args[0])) + "] is not allowed");
+        return floatTy;
+    }
+    if (mathFnRequiresEqualDimensions(name) || builtin == Bk::Min
+        || builtin == Bk::Max) {
+        if (args.size() != 2) return nullptr;
+        const DimVector lhs = dimOf(args[0]);
+        const DimVector rhs = dimOf(args[1]);
+        if (!dimEq(lhs, rhs))
+            return fail("arguments to '" + name + "' must have the same dimension"
+                        + std::string(builtin == Bk::Atan2
+                               ? ", because only their ratio has to cancel"
+                               : "")
+                        + "; got " + dimStr(lhs) + " and " + dimStr(rhs));
+        if (builtin == Bk::Atan2) return floatTy;
+        if (isQ(args[0])) return args[0];
+        return isQ(args[1]) ? args[1] : floatTy;
+    }
+    if (args.size() != 1) return nullptr;
+    if (!isQ(args[0])) return floatTy;
+    if (builtin == Bk::Sqrt)
+        return ensureQuantityType(sem,
+            dimPow(args[0]->dimVec, ::bucle::sem::Rational(1, 2)));
+    if (builtin == Bk::AbsSquared)
+        return ensureQuantityType(sem,
+            dimPow(args[0]->dimVec, ::bucle::sem::Rational(2)));
+    return args[0];   // abs, norm
+}
+
 // SEX-3b: Recursive body dimension inference with formal-to-actual substitution.
 // Computes the physical quantity type that the body expression evaluates to when
 // each formal parameter is replaced by the corresponding actual argument type.
-// Returns nullptr when the type cannot be determined statically.
+// Returns nullptr when the type cannot be determined statically; when the
+// reason is a builtin's dimension rule, that rule's message is left in `why`.
 static const ::bucle::sem::Type*
 inferSymbolicBodyType(
     const ::bucle::ast::BaseASTNode& node,
     const std::unordered_map<const ::bucle::sem::Symbol*,
                              const ::bucle::sem::Type*>& substMap,
-    ::bucle::sem::Context& sem)
+    ::bucle::sem::Context& sem,
+    std::string* why = nullptr)
 {
     // Formal parameter substitution: if this node resolves to a formal symbol,
     // return the corresponding actual type.
@@ -12882,9 +13037,9 @@ inferSymbolicBodyType(
         node.getField("RHS", rhsNode);
 
         const ::bucle::sem::Type* lhsTy = lhsNode
-            ? inferSymbolicBodyType(*lhsNode, substMap, sem) : nullptr;
+            ? inferSymbolicBodyType(*lhsNode, substMap, sem, why) : nullptr;
         const ::bucle::sem::Type* rhsTy = rhsNode
-            ? inferSymbolicBodyType(*rhsNode, substMap, sem) : nullptr;
+            ? inferSymbolicBodyType(*rhsNode, substMap, sem, why) : nullptr;
 
         // SymbolicExpr contamination: unresolved formal or nested symbolic call.
         const bool lhsSym = lhsTy && lhsTy->kind == ::bucle::sem::TypeKind::SymbolicExpr;
@@ -12906,7 +13061,7 @@ inferSymbolicBodyType(
                 return ensureQuantityType(sem, dimDiv(lv, rv));
             if (op == "^" && lhsIsQ && !rhsIsQ) {
                 ::bucle::sem::Rational expR(1);
-                if (tryExtractRational(rhsNode, sem, expR))
+                if (buchar_power_exponent_of(sem, &node, expR))
                     return ensureQuantityType(sem, dimPow(lv, expR));
                 return getOrCreateSymbolicExprType(sem);
             }
@@ -12971,7 +13126,8 @@ inferSymbolicBodyType(
         const ::bucle::ast::BaseASTNode* operand = nullptr;
         node.getField("OPERAND", operand);
         if (operand) {
-            const ::bucle::sem::Type* opTy = inferSymbolicBodyType(*operand, substMap, sem);
+            const ::bucle::sem::Type* opTy =
+                inferSymbolicBodyType(*operand, substMap, sem, why);
             if (opTy && opTy->kind == ::bucle::sem::TypeKind::SymbolicExpr)
                 return getOrCreateSymbolicExprType(sem);
             // BUCHAR/1-6: same rule as the binary case — unary minus on a
@@ -12986,6 +13142,33 @@ inferSymbolicBodyType(
                          || opTy->kind == ::bucle::sem::TypeKind::Real))
                 return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
             if (opTy) return opTy;
+        }
+    }
+
+    // BUCHAR/3-16 (DG-3-16-C): a call to a builtin with a dimension rule, typed
+    // under its arguments' inferred types. A complex or an uninferable argument
+    // leaves the body uninferable: the expansion computes these calls in f64.
+    if (fwd_nmatch(node, "CallASTNode")) {
+        auto callIt = sem.resolvedCall.find(&node);
+        if (callIt != sem.resolvedCall.end()
+            && buchar_symbolic_body_builtin(callIt->second.builtin)) {
+            std::vector<const ::bucle::sem::Type*> argTypes;
+            for (const auto* value : buchar_call_args(fwd_child(node, "ARGS"))) {
+                const ::bucle::sem::Type* t =
+                    value ? inferSymbolicBodyType(*value, substMap, sem, why)
+                          : nullptr;
+                if (!t || (t->kind != ::bucle::sem::TypeKind::Integer
+                           && t->kind != ::bucle::sem::TypeKind::Real
+                           && t->kind != ::bucle::sem::TypeKind::PhysicalQuantity))
+                    return getOrCreateSymbolicExprType(sem);
+                argTypes.push_back(t);
+            }
+            std::string name;
+            if (const auto* callee = fwd_child(node, "CALLEE"))
+                callee->getField("name", name);
+            const ::bucle::sem::Type* t = buchar_symbolic_builtin_type(
+                sem, callIt->second.builtin, name, argTypes, why);
+            return t ? t : getOrCreateSymbolicExprType(sem);
         }
     }
 
@@ -13042,7 +13225,8 @@ static bool buchar_callee_is_symbolic_expression(
 }
 
 const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
-    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem) {
+    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem,
+    std::string* why) {
     if (!fwd_nmatch(callNode, "CallASTNode")) return nullptr;
 
     const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
@@ -13120,7 +13304,7 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     }
 
     const ::bucle::sem::Type* inferred =
-        inferSymbolicBodyType(*bodyNode, substMap, sem);
+        inferSymbolicBodyType(*bodyNode, substMap, sem, why);
     if (!inferred || inferred->kind == ::bucle::sem::TypeKind::SymbolicExpr)
         return nullptr;
     return inferred;
@@ -15170,6 +15354,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_primitive_as_dim",
         &hook_buchar_resolve_primitive_as_dim);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_power_exponent",
+        &hook_buchar_power_exponent);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_binary_op",
         &hook_buchar_quantity_binary_op);

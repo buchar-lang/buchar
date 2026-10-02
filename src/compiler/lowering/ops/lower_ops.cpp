@@ -2551,9 +2551,22 @@ void impl_emit_binary_op(LoweringContext& C,
     // When the exponent is a (p/q) BinaryOpASTNode, integer division would give
     // the wrong runtime value (e.g. 1/2 = 0).  Detect the pattern and emit the
     // exact double at compile time.  For plain integer literals do the same.
+    //
+    // BUCHAR/3-16 (DG-3-16-A): a language that records the exact exponent of
+    // this power node in `powerExponent` has already decided it, with the
+    // same reading that typed the node's dimension. That decision comes first,
+    // and the readings below are for a language that records none: they see
+    // `p/q` and a folded integer only, so `-(1/2)` would read as 0.
     double expDouble = 1.0;
     bool   expKnown  = false;
-    if (rhsNode && C.S) {
+    if (C.S) {
+      auto pe = C.S->powerExponent.find(&node);
+      if (pe != C.S->powerExponent.end()) {
+        expDouble = pe->second.to_double();
+        expKnown  = true;
+      }
+    }
+    if (!expKnown && rhsNode && C.S) {
       if (node_type_is(*rhsNode, "BinaryOpASTNode")) {
         std::string rhsOp;
         rhsNode->getField("op", rhsOp);
@@ -2584,9 +2597,19 @@ void impl_emit_binary_op(LoweringContext& C,
         }
       }
     }
+    // Each operand is converted by its OWN type (BUCHAR/3-16, D3). `fp` says
+    // whether the RESULT is real, which is true for `y^n` while its `int`
+    // exponent is still an i64, and for `2^0.5` while its base is - and either
+    // reached bucle_math_pow(double, double) unconverted and failed IR
+    // verification. An operand whose type is unknown keeps the result's rule.
+    const auto asF64 = [&C, fp](ValueId v, const ::bucle::sem::Type* t) {
+      if (!t) return fp ? v : C.B.sitofp(v);
+      return ::bucle::sem::helpers::isIntegerFamilyKind(t->kind) ? C.B.sitofp(v)
+                                                                 : v;
+    };
     // If the exponent is a compile-time double, emit a direct pow call.
     if (L != kNoValue && expKnown) {
-      ValueId baseF64 = fp ? L : C.B.sitofp(L);
+      ValueId baseF64 = asF64(L, lTy);
       ValueId expF64  = C.B.const_f64(expDouble);
       auto* powFn = ensure_fn(C, "bucle_math_pow", C.B.typeF64(),
                                  {C.B.typeF64(), C.B.typeF64()});
@@ -2597,8 +2620,8 @@ void impl_emit_binary_op(LoweringContext& C,
     }
     // General case: both operands available, cast to f64 and call pow.
     if (L != kNoValue && R != kNoValue) {
-      ValueId baseF64 = fp ? L : C.B.sitofp(L);
-      ValueId expF64  = fp ? R : C.B.sitofp(R);
+      ValueId baseF64 = asF64(L, lTy);
+      ValueId expF64  = asF64(R, rTy);
       auto* powFn = ensure_fn(C, "bucle_math_pow", C.B.typeF64(),
                                  {C.B.typeF64(), C.B.typeF64()});
       ValueId res = C.B.call_v(*powFn, std::vector<ValueId>{baseF64, expF64}, C.B.typeF64());

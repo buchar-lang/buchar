@@ -702,9 +702,12 @@ void splitQuotient(const TermPtr& t,
     const std::vector<TermPtr>& factors = (t->kind == TermKind::Mul) ? t->args : single;
     for (const auto& f : factors) {
         if (f->kind == TermKind::Pow && isNum(f->args[1]) && f->args[1]->number < 0.0) {
-            const double e = -f->args[1]->number;
-            denominator.push_back(e == 1.0 ? f->args[0]
-                                           : makePow(f->args[0], makeNum(e)));
+            // Negated exactly (BUCHAR/3-16): `x^(-1/2)` is `1 / x^(1/2)`.
+            Real e;
+            realValue(f->args[1], e);
+            e = negReal(e);
+            denominator.push_back(e.value == 1.0 ? f->args[0]
+                                                 : makePow(f->args[0], makeReal(e)));
         } else {
             numerator.push_back(f);
         }
@@ -857,17 +860,20 @@ void splitExactQuotient(const TermPtr& t, std::vector<TermPtr>& numerator,
 // Decompose a denominator factor into base and positive exponent. Every factor
 // splitQuotient produces is either a bare base or `base^e` with e a positive
 // number — it only moves a factor whose exponent is numeric and negative — so
-// the exponent here is always known.
-std::pair<std::string, double> denominatorFactor(const TermPtr& f, TermPtr& base) {
+// the exponent here is always known. It is exact when the power's was
+// (BUCHAR/3-16).
+std::pair<std::string, Real> denominatorFactor(const TermPtr& f, TermPtr& base) {
     auto [b, exponent] = splitPower(f);
     base = b;
-    return { canonicalKey(b), isNum(exponent) ? exponent->number : 1.0 };
+    Real e(1.0);
+    if (isNum(exponent)) realValue(exponent, e);
+    return { canonicalKey(b), e };
 }
 
 // Rebuild `base^e`, dropping the exponent when it is 1 so the term reads the
 // way the rest of the engine writes it.
-TermPtr poweredFactor(const TermPtr& base, double e) {
-    return (e == 1.0) ? base : makePow(base, makeNum(e));
+TermPtr poweredFactor(const TermPtr& base, const Real& e) {
+    return (e.value == 1.0) ? base : makePow(base, makeReal(e));
 }
 
 // The common-denominator combination for one flat sum. Returns nullptr when no
@@ -879,10 +885,10 @@ TermPtr combineOverCommonDenominator(const std::vector<TermPtr>& summands) {
     // function of the terms and not of the order they were met in — the same
     // requirement sortCanonically exists for.
     std::map<std::string, TermPtr> bases;
-    std::map<std::string, double>  lcm;
+    std::map<std::string, Real>    lcm;
 
     std::vector<std::vector<TermPtr>>      numerators;
-    std::vector<std::map<std::string, double>> exponents;
+    std::vector<std::map<std::string, Real>> exponents;
     bool anyDenominator = false;
 
     for (const auto& s : summands) {
@@ -890,19 +896,19 @@ TermPtr combineOverCommonDenominator(const std::vector<TermPtr>& summands) {
         std::vector<TermPtr> denominator;
         splitQuotient(s, numerator, denominator);
 
-        std::map<std::string, double> mine;
+        std::map<std::string, Real> mine;
         for (const auto& f : denominator) {
             TermPtr base;
             const auto [key, e] = denominatorFactor(f, base);
-            mine[key] += e;
+            mine[key] = addReal(mine[key], e);
             bases.emplace(key, base);
         }
         // Fold into the LCM only after this summand's own factors are totalled,
         // so a repeated base contributes its sum here and its maximum there.
         for (const auto& [key, e] : mine) {
             const auto it = lcm.find(key);
-            if (it == lcm.end()) lcm.emplace(key, e);
-            else                 it->second = std::max(it->second, e);
+            if (it == lcm.end())               lcm.emplace(key, e);
+            else if (it->second.value < e.value) it->second = e;
         }
 
         if (!denominator.empty()) anyDenominator = true;
@@ -924,8 +930,9 @@ TermPtr combineOverCommonDenominator(const std::vector<TermPtr>& summands) {
         std::vector<TermPtr> factors = numerators[i];
         for (const auto& [key, e] : lcm) {
             const auto it = exponents[i].find(key);
-            const double missing = e - ((it == exponents[i].end()) ? 0.0 : it->second);
-            if (missing == 0.0) continue;
+            const Real missing = addReal(
+                e, negReal((it == exponents[i].end()) ? Real(0.0) : it->second));
+            if (missing.value == 0.0) continue;
             factors.push_back(poweredFactor(bases.at(key), missing));
         }
         scaled.push_back(quotientSide(std::move(factors)));
@@ -1969,13 +1976,15 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     if (isUndefined(base)) return base;
     if (isUndefined(exponent)) return exponent;
 
-    // An exponent is never an exact fraction (BUCHAR/3-15, DG-3-15-B). A Poly
-    // monomial's exponents are doubles and add as doubles; an exponent that
-    // simplify kept exact would round differently from the same exponent summed
-    // in the polynomial view, and the two would stop agreeing about which powers
-    // are alike. Rounded here, both paths add the same doubles they added
-    // before exact rationals existed. Only coefficients and constants are exact.
-    if (isFraction(exponent)) exponent = makeNum(exponent->number);
+    // An exact fractional exponent stays exact (BUCHAR/3-16, DG-3-15-B
+    // reopened). It used to be rounded here so that this path and the
+    // polynomial view, whose exponents were doubles, added the same doubles.
+    // The agreement is still the rule; the polynomial view now keeps exact
+    // exponents too, so both paths add the same exact rationals. Rounding lost
+    // the one fact the language's dimension rule depends on: `x^(1/2)` admits a
+    // dimensioned `x` and `x^0.5` does not, and after a rounding simplify the
+    // two were the same term, so `@d` of `x^(3/2)` came back refused for a
+    // quantity.
 
     if (isNumValue(exponent, 0.0)) return makeNum(1.0);
     if (isNumValue(exponent, 1.0)) return base;
@@ -2415,8 +2424,12 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             if (!referencesSymbol(base, var)) return makeNum(0.0);
             const TermPtr dbase = differentiate(base, var, error);
             if (!dbase) return nullptr;
-            return makeMul({ makeNum(exponent->number),
-                             makePow(base, makeNum(exponent->number - 1.0)),
+            // Exact arithmetic on an exact exponent (BUCHAR/3-16): `x^(3/2)`
+            // differentiates to `3/2 * x^(1/2)`, and `x^0.5` to `0.5 * x^-0.5`.
+            Real e;
+            realValue(exponent, e);
+            return makeMul({ makeReal(e),
+                             makePow(base, makeReal(addReal(e, Real(-1.0)))),
                              dbase });
         }
 
@@ -2550,10 +2563,13 @@ TermPtr valueAt(const TermPtr& t, const std::string& var, const TermPtr& point) 
 
 // Split a denominator factor into its base and positive exponent: `x^3` → (x, 3),
 // a bare `x` → (x, 1). splitQuotient has already made the exponent positive.
-std::pair<TermPtr, double> denominatorPower(const TermPtr& f) {
-    if (f->kind == TermKind::Pow && isNum(f->args[1]))
-        return { f->args[0], f->args[1]->number };
-    return { f, 1.0 };
+std::pair<TermPtr, Real> denominatorPower(const TermPtr& f) {
+    if (f->kind == TermKind::Pow && isNum(f->args[1])) {
+        Real e;
+        realValue(f->args[1], e);
+        return { f->args[0], e };
+    }
+    return { f, Real(1.0) };
 }
 
 // Write `t` as a single numerator over a single denominator.
@@ -2586,8 +2602,8 @@ void asQuotient(const TermPtr& t, TermPtr& num, TermPtr& den) {
 
     // Each summand's numerator, and its denominator as base → exponent.
     std::vector<TermPtr> numerators;
-    std::vector<std::map<std::string, std::pair<TermPtr, double>>> denominators;
-    std::map<std::string, std::pair<TermPtr, double>> common;
+    std::vector<std::map<std::string, std::pair<TermPtr, Real>>> denominators;
+    std::map<std::string, std::pair<TermPtr, Real>> common;
 
     for (const auto& summand : t->args) {
         std::vector<TermPtr> n;
@@ -2595,17 +2611,18 @@ void asQuotient(const TermPtr& t, TermPtr& num, TermPtr& den) {
         splitQuotient(summand, n, d);
         numerators.push_back(productOf(n));
 
-        std::map<std::string, std::pair<TermPtr, double>> powers;
+        std::map<std::string, std::pair<TermPtr, Real>> powers;
         for (const auto& f : d) {
             const auto [base, exponent] = denominatorPower(f);
             const std::string key = canonicalKey(base);
             auto it = powers.find(key);
             if (it == powers.end()) powers.emplace(key, std::make_pair(base, exponent));
-            else it->second.second += exponent;
+            else it->second.second = addReal(it->second.second, exponent);
 
             auto c = common.find(key);
             if (c == common.end()) common.emplace(key, std::make_pair(base, exponent));
-            else c->second.second = std::max(c->second.second, powers.at(key).second);
+            else if (c->second.second.value < powers.at(key).second.value)
+                c->second.second = powers.at(key).second;
         }
         denominators.push_back(std::move(powers));
     }
@@ -2619,9 +2636,9 @@ void asQuotient(const TermPtr& t, TermPtr& num, TermPtr& den) {
     std::vector<TermPtr> denFactors;
     for (const auto& [key, entry] : common) {
         (void)key;
-        denFactors.push_back(entry.second == 1.0
+        denFactors.push_back(entry.second.value == 1.0
             ? entry.first
-            : makePow(entry.first, makeNum(entry.second)));
+            : makePow(entry.first, makeReal(entry.second)));
     }
     den = simplify(productOf(denFactors));
 
@@ -2632,11 +2649,13 @@ void asQuotient(const TermPtr& t, TermPtr& num, TermPtr& den) {
         std::vector<TermPtr> factors{ numerators[i] };
         for (const auto& [key, entry] : common) {
             const auto it = denominators[i].find(key);
-            const double have = (it == denominators[i].end()) ? 0.0 : it->second.second;
-            const double need = entry.second - have;
-            if (need <= 0.0) continue;
-            factors.push_back(need == 1.0 ? entry.first
-                                          : makePow(entry.first, makeNum(need)));
+            const Real have =
+                (it == denominators[i].end()) ? Real(0.0) : it->second.second;
+            const Real need = addReal(entry.second, negReal(have));
+            if (need.value <= 0.0) continue;
+            factors.push_back(need.value == 1.0
+                                  ? entry.first
+                                  : makePow(entry.first, makeReal(need)));
         }
         scaled.push_back(productOf(factors));
     }

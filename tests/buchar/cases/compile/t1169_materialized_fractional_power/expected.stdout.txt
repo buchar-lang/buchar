@@ -1,0 +1,12 @@
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+64 6 0.1875
+64 [meter^3] 6 [meter] 0.1875 [meter^-1]

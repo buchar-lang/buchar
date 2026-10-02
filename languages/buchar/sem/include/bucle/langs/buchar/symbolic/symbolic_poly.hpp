@@ -58,12 +58,22 @@ inline bool operator<(const Atom& a, const Atom& b) {
     return a.key < b.key;
 }
 
+// An exponent is a Real since BUCHAR/3-16 (DG-3-15-B reopened), so it carries
+// its exactness as a coefficient does: `x^(1/3) * x^(1/3)` is the exact
+// `x^(2/3)` here, as it is in simplify. Two exponents are alike, and order, by
+// VALUE - the double an exact exponent rounds to - which is the identity the
+// view always used, so an exponent's exactness never decides which monomials
+// combine. These comparisons exist for that one purpose.
+inline bool operator<(const Real& a, const Real& b) { return a.value < b.value; }
+inline bool operator==(const Real& a, const Real& b) { return a.value == b.value; }
+inline bool operator!=(const Real& a, const Real& b) { return !(a == b); }
+
 // A product of atoms: atom → exponent. A zero exponent is erased rather than
 // stored, so `x * x^-1` leaves no trace and the empty monomial is the constant
 // one. Ordering is by atom key, so it is a function of the content alone —
 // dynamic and hardcoded mode must synthesise byte-identical trees (rule P6),
 // which rules out anything keyed on pointers or insertion order.
-using Monomial = std::map<Atom, double>;
+using Monomial = std::map<Atom, Real>;
 
 // A sum of monomials: monomial → coefficient. A coefficient that reaches zero is
 // erased, and that single line is where cancellation actually happens. The empty
@@ -72,8 +82,8 @@ using Monomial = std::map<Atom, double>;
 // A coefficient is a Real since BUCHAR/3-15, so it carries its exactness: the
 // canonical form of `x/3 + x/6` is the exact `x/2`, and a residual built from an
 // exact solution cancels to an empty map rather than to a coefficient one ULP
-// off zero. Exponents stay `double` (DG-3-15-B); simplify never hands this view
-// an exact fractional exponent, so both paths add the same doubles.
+// off zero. Exponents are exact too since BUCHAR/3-16, so this view and
+// simplify add the same exact rationals.
 struct Poly {
     std::map<Monomial, Real> terms;
 };

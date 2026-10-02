@@ -1,0 +1,62 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1165_mixed_int_float_power\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D3): a power whose operands differ in kind converts each one.
+#
+# The general power path converted both operands by whether the RESULT was real,
+# so a `float` base with an `int` exponent - or an `int` base with a `float` one -
+# handed an `i64` to `bucle_math_pow(double, double)`, and LLVM refused the
+# module. Every `y^n` with a run-time `int` exponent failed that way. A negative
+# integer constant on a quantity is pinned beside them.
+
+basedim SI = meter kilogram second;
+
+# Five and six: a frame, and a `using` block inside it.
+def frame_values() -> void:
+    let y: float = 2.;
+    let n: int = 3;
+    let m: int = 9;
+    let area: quantity[meter^2] = 16.;
+    print(y^n, y^(-1), y^-1, y^(-n));
+    print(m^0.5, n^y, 2^0.5);
+    print(area^(-1), area^-1);
+    using SI:
+        print(y^n, y^(-1), y^-1, y^(-n));
+        print(m^0.5, n^y, 2^0.5);
+        print(area^(-1), area^-1);
+    ::
+::
+
+let y: float = 2.;
+let n: int = 3;
+let m: int = 9;
+let area: quantity[meter^2] = 16.;
+
+# One: straight-line top level.
+print(y^n, y^(-1), y^-1, y^(-n));   # 8 0.5 0.5 0.125
+print(m^0.5, n^y, 2^0.5);   # 3 9 1.41421
+print(area^(-1), area^-1);   # 0.0625 [meter^-2] 0.0625 [meter^-2]
+
+# Two to four: a top-level `if`, `for` and `using`.
+if n > 0:
+    print(y^n, y^(-1), y^-1, y^(-n));
+    print(m^0.5, n^y, 2^0.5);
+    print(area^(-1), area^-1);
+::
+for i in range(1):
+    print(y^n, y^(-1), y^-1, y^(-n));
+    print(m^0.5, n^y, 2^0.5);
+    print(area^(-1), area^-1);
+::
+using SI:
+    print(y^n, y^(-1), y^-1, y^(-n));
+    print(m^0.5, n^y, 2^0.5);
+    print(area^(-1), area^-1);
+::
+
+frame_values();

@@ -1274,6 +1274,19 @@ never an exact fraction. `Poly` monomial exponents are doubles, and an exponent
 kept exact on one path would round differently from the same exponent summed on
 the other, so the two paths would stop agreeing about which powers are alike.
 
+The exponent rule was reopened by BUCHAR/3-16, and an exponent is now exact on
+the same terms as any other number. The agreement it protected still holds:
+`Poly` monomial exponents became `Real`s, so `simplify` and the polynomial view
+both add exact rationals. Two exponents are alike, and order, by their rounded
+value, which is the identity the view always used. Rounding had cost the one
+fact the language's dimension rule depends on. A dimensioned base admits
+`x^(1/2)` and refuses `x^0.5`, and after a rounding `simplify` the two were the
+same term, so `@d` of `x^(3/2)` came back as `1.5 * x^0.5` and was refused for
+a quantity. The derivative is now `3 * x^(1 / 2) / 2`. Keeping the VM's
+double exponents and recovering `p/q` from the double at materialisation was
+rejected: it would admit the derivative of `x^0.5` on a quantity while
+refusing `x^0.5` itself.
+
 `@text` and `@latex` spell a fraction as one: `x^3 / 3`, `-1 / (3 * h)`,
 `\frac{x}{3}`. `@numerator` and `@denominator` partition it the same way, so
 `x / 2.` has the denominator `2`. That lifts the old "a numeric divisor is
@@ -1298,6 +1311,49 @@ executable is bit-identical, and only BIR shows the division. As a consequence,
 an inspected literal quotient reads as its value, so `@text(2./4.)` is `1 / 2`.
 A new `NumberLiteralASTNode` field was rejected: it would change the canonical
 AST contract for a fact that only the VM uses.
+
+An exponent is the exception (BUCHAR/3-16). It materialises with integer
+lexemes, as `p / q` or `n`, because that is the form the power rule admits on
+a dimensioned base, and the VM reads it back as the same fraction. Written as
+`p. / q.`, it would be a real expression that no exponent reader recognises.
+
+### DG-3-16 — one meaning for `^` and `sqrt`, inside and outside `expr`
+
+Semantics, the Symbolic VM and two lowering sites each decided what an exponent
+or a `/` meant. The type came from one reading and the value from another, so
+`x^(3/2)` in an `expr` body computed `x^1` under a meter^3 dimension. Parity
+could not see this, because both modes agreed on every wrong answer.
+
+- **DG-3-16-A, where the exact exponent lives: a language-neutral
+  `sem::Context::powerExponent`** — an exact `Rational` per power node. The
+  BUCHAR `^` typing writes it for every base type, and the quantity algebra,
+  `expr` body inference and both lowering sites read it. It is the only caller
+  of the recogniser. Like the other facts the module bridge stamps on an
+  imported body, it crosses the dynamic pipeline's two hand-offs, `execution.cpp`
+  and the interpreter reset, and so does `resolvedCall`. Overwriting the
+  exponent's `constValue` with a real was rejected, because an `int`-typed
+  node would then carry a real constant. A second copy of the recogniser in
+  core lowering was rejected, because duplication caused the defect.
+- **DG-3-16-B, `/` in an `expr` body: exact, as the VM means it.** The
+  expansion lowers a formal-free subtree whose `/` would truncate structurally,
+  with real division, so `(1/2)*k*x^2` agrees with its own `@text` and `@d`.
+  The walk follows only operator operands and admitted builtin arguments, so a
+  subscript `xs[n/2]` stays an integer index. Outside an `expr` body, integer
+  `/` still truncates. Truncating inside the body was rejected, because it would
+  change the meaning of every `(1/2)` the corpus writes. Refusing an integer
+  quotient there was rejected, because it breaks those same programs.
+- **DG-3-16-C, which calls an `expr` body may contain: the math builtins with a
+  dimension rule** — the dimensionless set, `atan2`, `min`, `max`, `abs`,
+  `sqrt`, `norm` and `abs2`. Body inference types each call under the actuals'
+  types by the same two shared predicates. A violated rule is reported at the
+  call that supplied the actual, with the rule's own message. `min` and `max`
+  are held to the equal-dimension rule that the guide states, and lowering
+  emits each call in f64 under the language's own runtime names. User `def`
+  calls are left to a phase of their own, because they bring overload and `ref`
+  questions with them.
+- **DG-3-16-D, an `int` base under a fractional exponent: `float`.**
+  `k^(1/2)` is 1.41421. An integer exponent keeps `int`. Refusing the power was
+  rejected: the exponent is known at compile time, so the type is decidable.
 
 ## Collections, ownership, and numerical types
 

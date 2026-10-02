@@ -67,7 +67,7 @@ Monomial multiplyMonomials(const Monomial& a, const Monomial& b) {
             out.emplace(atom, exponent);
             continue;
         }
-        it->second += exponent;
+        it->second = addReal(it->second, exponent);
         if (it->second == 0.0) out.erase(it);
     }
     return out;
@@ -145,20 +145,20 @@ Poly atomPoly(const TermPtr& raw) {
 //   - a fractional exponent applies only to a lone atom with unit coefficient,
 //     which is exactly simplifyPow's `(b^p)^q → b^(p*q)`.
 // `(2*x)^0.5` satisfies neither and stays an atom.
-bool raiseMonomial(const Monomial& m, const Real& coeff, double n, Poly& out) {
-    const bool licensed = isIntegerValue(n)
+bool raiseMonomial(const Monomial& m, const Real& coeff, const Real& n, Poly& out) {
+    const bool licensed = isIntegerValue(n.value)
                        || (m.size() <= 1 && coeff.value == 1.0);
     if (!licensed) return false;
 
     // A coefficient that leaves the reals declines through the same channel an
     // unlicensed exponent uses, so the caller falls back to an atom (3-2T):
     // `(1e200*x)^2` stays a power instead of becoming `inf * x^2`.
-    const Real raised = powReal(coeff, n);
+    const Real raised = powReal(coeff, n.value);
     if (!std::isfinite(raised.value)) return false;
 
     Monomial scaled;
     for (const auto& [atom, exponent] : m) {
-        const double e = exponent * n;
+        const Real e = mulReal(exponent, n);
         if (e != 0.0) scaled.emplace(atom, e);
     }
     Poly p;
@@ -173,6 +173,8 @@ Poly powerPoly(const TermPtr& t) {
 
     // A symbolic exponent puts the whole power outside the polynomial view.
     if (exponent->kind != TermKind::Num) return atomPoly(t);
+    Real exact;
+    realValue(exponent, exact);
     const double n = exponent->number;
 
     // Matching simplifyPow, which does not ask whether the base could be zero.
@@ -188,7 +190,7 @@ Poly powerPoly(const TermPtr& t) {
     if (bp.terms.size() == 1) {
         const auto& [m, coeff] = *bp.terms.begin();
         Poly raised;
-        if (raiseMonomial(m, coeff, n, raised)) return raised;
+        if (raiseMonomial(m, coeff, exact, raised)) return raised;
         return atomPoly(t);
     }
 
@@ -295,9 +297,9 @@ Atom symbolAtom(const std::string& name) {
     return Atom{ s, canonicalKey(s) };
 }
 
-double exponentOf(const Monomial& m, const Atom& atom) {
+Real exponentOf(const Monomial& m, const Atom& atom) {
     const auto it = m.find(atom);
-    return (it == m.end()) ? 0.0 : it->second;
+    return (it == m.end()) ? Real(0.0) : it->second;
 }
 
 // Rebuild the `x^n * y^m` part of a monomial as ordinary factors.
@@ -306,7 +308,7 @@ std::vector<TermPtr> powerFactors(const Monomial& m) {
     factors.reserve(m.size());
     for (const auto& [atom, exponent] : m)
         factors.push_back(exponent == 1.0 ? atom.term
-                                          : makePow(atom.term, makeNum(exponent)));
+                                          : makePow(atom.term, makeReal(exponent)));
     return factors;
 }
 
@@ -423,7 +425,7 @@ TermPtr fromPoly(const Poly& p) {
         for (const auto& [atom, exponent] : monomial)
             factors.push_back(exponent == 1.0
                                   ? atom.term
-                                  : makePow(atom.term, makeNum(exponent)));
+                                  : makePow(atom.term, makeReal(exponent)));
 
         if (factors.empty()) {
             summands.push_back(makeReal(coeff));     // the constant summand
@@ -611,13 +613,13 @@ bool asVarPoly(const TermPtr& t, const std::string& var, VarPoly& out) {
 
         for (const auto& [atom, exponent] : monomial) {
             if (atom.key == varKey) {
-                degree = exponent;
+                degree = exponent.value;
                 continue;
             }
             if (referencesSymbol(atom.term, var)) return false;
             factors.push_back(exponent == 1.0
                 ? atom.term
-                : makePow(atom.term, makeNum(exponent)));
+                : makePow(atom.term, makeReal(exponent)));
         }
 
         const TermPtr part = (factors.size() == 1) ? factors.front()
@@ -726,7 +728,8 @@ Monomial commonMonomial(const Poly& p) {
          it != p.terms.end() && !least.empty(); ++it) {
         Monomial next;
         for (const auto& [atom, exponent] : least) {
-            const double shared = std::min(exponent, exponentOf(it->first, atom));
+            const Real other = exponentOf(it->first, atom);
+            const Real shared = (other < exponent) ? other : exponent;
             if (shared != 0.0) next.emplace(atom, shared);
         }
         least = std::move(next);
@@ -742,7 +745,8 @@ Poly divideByMonomial(const Poly& p, const Monomial& divisor) {
     for (const auto& [monomial, coefficient] : p.terms) {
         Monomial rest = monomial;
         for (const auto& [atom, exponent] : divisor) {
-            const double remaining = exponentOf(monomial, atom) - exponent;
+            const Real remaining =
+                addReal(exponentOf(monomial, atom), negReal(exponent));
             rest.erase(atom);
             if (remaining != 0.0) rest.emplace(atom, remaining);
         }
@@ -761,7 +765,7 @@ double totalDegree(const Poly& p) {
         double degree = 0.0;
         for (const auto& [atom, exponent] : monomial) {
             (void)atom;
-            degree += exponent;
+            degree += exponent.value;
         }
         best = std::max(best, degree);
     }
@@ -1062,7 +1066,7 @@ bool univariateCoefficients(const Poly& p, Atom& variable,
         if (monomial.empty()) continue;
 
         const Atom& atom = monomial.begin()->first;
-        const double exponent = monomial.begin()->second;
+        const double exponent = monomial.begin()->second.value;
         if (!isIntegerValue(exponent) || exponent < 1.0 ||
             exponent > static_cast<double>(kMaxFactorDegree))
             return false;
@@ -1080,7 +1084,7 @@ bool univariateCoefficients(const Poly& p, Atom& variable,
     for (const auto& [monomial, coefficient] : p.terms) {
         const std::size_t power =
             monomial.empty() ? 0u
-                             : static_cast<std::size_t>(monomial.begin()->second);
+                             : static_cast<std::size_t>(monomial.begin()->second.value);
         out[power] = static_cast<long long>(coefficient.value);
     }
     return true;
@@ -1149,7 +1153,7 @@ bool nthRootOfMonomial(const Monomial& m, double coefficient, int k,
 
     Monomial out;
     for (const auto& [atom, exponent] : m) {
-        const double reduced = exponent / static_cast<double>(k);
+        const double reduced = exponent.value / static_cast<double>(k);
         if (!isIntegerValue(reduced) || reduced < 1.0) return false;
         out.emplace(atom, reduced);
     }
@@ -1248,7 +1252,7 @@ bool collectFactors(const Poly& p, int depth, std::vector<TermPtr>& out) {
     if (!common.empty()) {
         for (const auto& [atom, exponent] : common)
             out.push_back(exponent == 1.0 ? atom.term
-                                          : makePow(atom.term, makeNum(exponent)));
+                                          : makePow(atom.term, makeReal(exponent)));
         work = divideByMonomial(work, common);
         found = true;
     }
