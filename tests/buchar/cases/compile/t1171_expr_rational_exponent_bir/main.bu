@@ -1,0 +1,17 @@
+# =============================================
+# File: testsuchar\cases\compile\t1171_expr_rational_exponent_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D1), deep: the exact exponent reaches the power kernel.
+#
+# The BIR golden pins the expansion of `x^(3/2)`: one `bucle_math_pow` call on a
+# `double` base and the constant 1.5, where the folded exponent 1 used to be.
+
+expr root_cubed(x) = x^(3/2);
+
+let v: float = 16.;
+print(root_cubed(v));   # 64

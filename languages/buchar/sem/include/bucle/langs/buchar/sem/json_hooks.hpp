@@ -9,6 +9,7 @@
 #ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP
 
+#include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 
 #include <string>
@@ -88,6 +89,10 @@ void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s);
 // Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1 desugaring).
 // Overrides the result if the name is in sem.dimVectors; no-op otherwise.
 void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
+
+// Record the exact exponent of a power node in sem.powerExponent (BUCHAR/3-16),
+// and type an integer base under a fractional exponent as `float`.
+void hook_buchar_power_exponent(::bucle::sem::SemOpState& s);
 
 // Check dimension arithmetic for BinaryOpASTNode when operands are quantities.
 // Overrides the result type set by apply_binary_operator_typing if needed.
@@ -383,9 +388,16 @@ void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s);
 //
 // `callNode` must be a CallASTNode whose callee resolves to a symbolic
 // declaration. Returns nullptr when no concrete type can be determined — an
-// underdetermined operand is the caller's to diagnose, not to guess at.
+// underdetermined operand is the caller's to diagnose, not to guess at. When the
+// cause is a builtin's dimension rule in the body (BUCHAR/3-16), the rule's
+// message is left in `why`, if given.
 const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
-    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem);
+    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem,
+    std::string* why = nullptr);
+
+// The builtins an `expr` body may call (BUCHAR/3-16, DG-3-16-C): exactly those
+// with a dimension rule. Semantics types them and lowering expands them.
+bool buchar_symbolic_body_builtin(::bucle::sem::BuiltinKind builtin);
 
 // BUCHAR-3-2A: the unit label for a physical quantity type, following the same
 // policy as the `.unit` dot-specifier — named dim, then the first dim declared

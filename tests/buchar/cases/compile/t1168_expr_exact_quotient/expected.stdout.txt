@@ -1,0 +1,12 @@
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+9 6 5 7 3
+9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]

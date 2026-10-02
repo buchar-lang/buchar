@@ -168,6 +168,15 @@ struct Context {
   std::unordered_map<const bucle::ast::BaseASTNode*, const Symbol*> resolvedSymbol;
   std::unordered_map<const bucle::ast::BaseASTNode*, const Type*> resolvedType;
   std::unordered_map<const bucle::ast::BaseASTNode*, ConstValue> constValue;
+  // The exact exponent of a power node, keyed by the power node itself
+  // (BUCHAR/3-16, DG-3-16-A). A language's typing records it wherever the
+  // exponent is a compile-time rational, and lowering reads it before any
+  // reading of its own, so the dimension a power is typed with and the value it
+  // computes come from one decision. `constValue` of the exponent cannot carry
+  // it: `1/2` is an `int` expression whose folded value is 0. Saved/restored
+  // across interpretSemanticPackage's reset, because a retained module's `expr`
+  // bodies are typed by a bridge pass (rule P2).
+  std::unordered_map<const bucle::ast::BaseASTNode*, Rational> powerExponent;
   std::unordered_map<const bucle::ast::BaseASTNode*, CallBinding> resolvedCall;
   std::unordered_map<const bucle::ast::BaseASTNode*, ValueCategory> valueCategory;
   std::unordered_map<const bucle::ast::BaseASTNode*, IterationInfo> iterationInfo;

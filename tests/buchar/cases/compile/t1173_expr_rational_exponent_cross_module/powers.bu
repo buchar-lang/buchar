@@ -1,0 +1,14 @@
+# =============================================
+# File: testsuchar\cases\compile\t1173_expr_rational_exponent_cross_module\powers.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module powers;
+
+expr root_cubed(x) = x^(3/2);
+expr inv_root(x)   = x^(-1/2);
+expr energy(k, x)  = (1/2)*k*x^2;
+expr root(x)       = sqrt(x);

@@ -7,6 +7,7 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/lowering/lower_ops.hpp>
+#include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/module_path.hpp>
 
 #include <bucle/compiler/lowering/ops/lower_ops.hpp>
@@ -6665,6 +6666,53 @@ static bool subtree_references_formal(
   return scan.found;
 }
 
+// True when the arithmetic spine of a subtree holds a `/` that ordinary lowering
+// would truncate: one typed as an integer (BUCHAR/3-16, DG-3-16-B).
+//
+// An `expr` body is the Symbolic VM's algebra, and the VM reads `1/2` as the
+// fraction one half - `@text`, `@d` and `@simplify` all do. Ordinary code reads
+// it as 0. A formal-free subtree used to be handed to the generic lowering
+// whole, so `(1/2)*k*x^2` evaluated to 0 while its own derivative was exact. A
+// subtree this answers true for is expanded structurally instead, whose `/` is
+// real division.
+//
+// The walk follows only what the structural expansion itself expands - the
+// operands of a binary or unary operator and the arguments of a builtin call
+// its call arm emits - so anything else keeps its ordinary meaning: a
+// subscript `xs[n/2]` is still an integer index.
+static bool subtree_has_truncating_quotient(
+    Context& C, const ::bucle::ast::BaseASTNode& node) {
+  if (!C.S) return false;
+  if (node_type_is(node, "BinaryOpASTNode")) {
+    std::string op;
+    node.getField("op", op);
+    if (op == "/") {
+      auto it = C.S->resolvedType.find(&node);
+      if (it != C.S->resolvedType.end() && it->second
+          && ::bucle::sem::helpers::isIntegerFamilyKind(it->second->kind))
+        return true;
+    }
+    const auto* lhs = child_field(node, "LHS");
+    const auto* rhs = child_field(node, "RHS");
+    return (lhs && subtree_has_truncating_quotient(C, *lhs))
+        || (rhs && subtree_has_truncating_quotient(C, *rhs));
+  }
+  if (node_type_is(node, "UnaryOpASTNode")) {
+    const auto* operand = child_field(node, "OPERAND");
+    return operand && subtree_has_truncating_quotient(C, *operand);
+  }
+  if (node_type_is(node, "CallASTNode")) {
+    auto callIt = C.S->resolvedCall.find(&node);
+    if (callIt == C.S->resolvedCall.end()
+        || !::bucle::langs::buchar::sem::buchar_symbolic_body_builtin(
+               callIt->second.builtin))
+      return false;
+    for (const auto* arg : collect_sequence_items(child_field(node, "ARGS")))
+      if (arg && subtree_has_truncating_quotient(C, *arg)) return true;
+  }
+  return false;
+}
+
 // The complex sem type carried by a node, or null. Read from resolvedType, so
 // it answers only for a node that is NOT formal-contaminated — which is exactly
 // the set of nodes whose value the generic path produces.
@@ -6677,10 +6725,61 @@ static const ::bucle::sem::Type* symbolic_complex_type(
                                                                : nullptr;
 }
 
+// The Tier-B builtin runtime names the language's call op carries (BUCHAR/3-16).
+// The expansion's call arm emits a builtin under the same names
+// `impl_emit_call` would, so one call means one runtime function whether or not
+// it stands in an `expr` body.
+struct SymbolicBuiltinNames {
+  const std::vector<std::pair<std::string, std::string>>& fns;
+  const std::vector<std::string>& pure;
+};
+
+// One f64 builtin call on already-expanded f64 arguments (BUCHAR/3-16,
+// DG-3-16-C). The domain is f64 by construction: the expansion computes in
+// f64, and body inference answers `float` for every dimensionless call, so
+// `abs` and `min` take their real arms here whatever an argument's own type
+// was. Returns kNoValue for a builtin the arm does not emit, or a missing name.
+static ValueId buchar_symbolic_builtin_call(
+    Context& C, ::bucle::sem::BuiltinKind builtin,
+    const std::vector<ValueId>& args, const SymbolicBuiltinNames& names) {
+  using BK = ::bucle::sem::BuiltinKind;
+  if (args.empty()) return kNoValue;
+  // abs2 is the square, as buchar_lower_real_magnitude emits it; norm of a
+  // scalar is its absolute value.
+  if (builtin == BK::AbsSquared)
+    return args.size() == 1 ? C.B.mul_f64(args[0], args[0]) : kNoValue;
+  const char* key =
+        builtin == BK::Sqrt  ? "Sqrt"  : builtin == BK::Abs   ? "AbsReal"
+      : builtin == BK::Norm  ? "AbsReal" : builtin == BK::Min ? "Min"
+      : builtin == BK::Max   ? "Max"   : builtin == BK::Atan2 ? "Atan2"
+      : builtin == BK::Sin   ? "Sin"   : builtin == BK::Cos   ? "Cos"
+      : builtin == BK::Tan   ? "Tan"   : builtin == BK::Asin  ? "Asin"
+      : builtin == BK::Acos  ? "Acos"  : builtin == BK::Atan  ? "Atan"
+      : builtin == BK::Exp   ? "Exp"   : builtin == BK::Ln    ? "Ln"
+      : builtin == BK::Log2  ? "Log2"  : builtin == BK::Log10 ? "Log10"
+      : builtin == BK::Expm1 ? "Expm1" : builtin == BK::Log1p ? "Log1p"
+      : nullptr;
+  if (!key) return kNoValue;
+  const bool binary =
+      builtin == BK::Min || builtin == BK::Max || builtin == BK::Atan2;
+  if (args.size() != (binary ? 2u : 1u)) return kNoValue;
+  std::string fn;
+  for (const auto& [k, name] : names.fns)
+    if (k == key) fn = name;
+  if (fn.empty()) return kNoValue;
+  std::vector<::bucle::bir::Type*> params(args.size(), C.B.typeF64());
+  const ValueId out = dynarray_rt_call(C, fn, C.B.typeF64(), params, args);
+  if (auto* f = find_function(C.M, fn);
+      f && std::find(names.pure.begin(), names.pure.end(), fn) != names.pure.end())
+    f->isPure = true;
+  return out;
+}
+
 static SymbolicValue lower_symbolic_body_with_subst(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
-    const std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue>& substMap) {
+    const std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue>& substMap,
+    const SymbolicBuiltinNames& names) {
 
   // 1. Formal-parameter substitution: a node resolving to a formal symbol is
   //    replaced by the corresponding already-lowered actual argument value,
@@ -6703,7 +6802,12 @@ static SymbolicValue lower_symbolic_body_with_subst(
   //    is not contaminated. `I` in an `expr` body arrives through this branch,
   //    which is how a body that never mentions a complex FORMAL can still be a
   //    complex body.
-  if (!subtree_references_formal(C, node, substMap)) {
+  //
+  //    A subtree whose `/` the generic path would truncate is the exception
+  //    (BUCHAR/3-16, DG-3-16-B): it is expanded below, where `/` is the VM's
+  //    exact division, exactly as a formal-containing subtree is.
+  if (!subtree_references_formal(C, node, substMap)
+      && !subtree_has_truncating_quotient(C, node)) {
     if (C.lowerExprCallback) C.lowerExprCallback(&node);
     auto vit = C.val.find(&node);
     SymbolicValue out;
@@ -6721,21 +6825,32 @@ static SymbolicValue lower_symbolic_body_with_subst(
     const auto* rhs = child_field(node, "RHS");
     SymbolicValue L;
     if (lhs) {
-      L = lower_symbolic_body_with_subst(C, *lhs, substMap);
+      L = lower_symbolic_body_with_subst(C, *lhs, substMap, names);
       if (!L.cplx) L.v = coerce_to_f64(C, lhs, L.v);
     }
 
     if (op == "^") {
       // Constant non-negative integer exponent → repeated multiplication
       // (dependency-free, exact). Other exponents → pow(base, exp).
+      //
+      // BUCHAR/3-16 (DG-3-16-A): the exponent is semantics' decision, read from
+      // `powerExponent` - the reading that typed this node's dimension. The
+      // exponent's folded `constValue` is NOT that decision: `3/2` folds to 1
+      // and `1/2` to 0, which is how `x^(3/2)` used to compute `x^1` under a
+      // meter^3 dimension.
       bool known = false;
       long long n = 0;
-      if (rhs && C.S) {
-        auto cit = C.S->constValue.find(rhs);
-        if (cit != C.S->constValue.end() &&
-            cit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
-          n = cit->second.intValue;
-          known = true;
+      bool exactKnown = false;
+      double exact = 0.0;
+      if (C.S) {
+        auto pe = C.S->powerExponent.find(&node);
+        if (pe != C.S->powerExponent.end()) {
+          exactKnown = true;
+          exact = pe->second.to_double();
+          if (pe->second.is_integer()) {
+            n = pe->second.num;
+            known = true;
+          }
         }
       }
       if (L.v == kNoValue) return {};
@@ -6754,8 +6869,10 @@ static SymbolicValue lower_symbolic_body_with_subst(
         return { acc, nullptr };
       }
       SymbolicValue R;
-      if (rhs) {
-        R = lower_symbolic_body_with_subst(C, *rhs, substMap);
+      if (exactKnown) {
+        R.v = C.B.const_f64(exact);
+      } else if (rhs) {
+        R = lower_symbolic_body_with_subst(C, *rhs, substMap, names);
         if (!R.cplx) R.v = coerce_to_f64(C, rhs, R.v);
       }
       // A complex EXPONENT has no expansion here and none in semantics either;
@@ -6763,17 +6880,21 @@ static SymbolicValue lower_symbolic_body_with_subst(
       // silent real answer.
       if (R.cplx) return {};
       if (R.v == kNoValue) return L;
-      ::bucle::bir::Function* powFn = find_function(C.M, "pow");
+      // bucle_math_pow, the kernel core `^` lowering calls, and not the bare
+      // libm `pow` (BUCLE/RUNTIME-7): one power operator, one runtime symbol,
+      // whether or not the power stands in an `expr` body.
+      ::bucle::bir::Function* powFn = find_function(C.M, "bucle_math_pow");
       if (!powFn)
         powFn = &C.B.createFunction(
-            "pow", C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()}));
+            "bucle_math_pow",
+            C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()}));
       return { C.B.call_v(*powFn, std::vector<ValueId>{L.v, R.v}, C.B.typeF64()),
                nullptr };
     }
 
     SymbolicValue R;
     if (rhs) {
-      R = lower_symbolic_body_with_subst(C, *rhs, substMap);
+      R = lower_symbolic_body_with_subst(C, *rhs, substMap, names);
       if (!R.cplx) R.v = coerce_to_f64(C, rhs, R.v);
     }
     if (L.v == kNoValue || R.v == kNoValue) return (L.v != kNoValue) ? L : R;
@@ -6798,7 +6919,7 @@ static SymbolicValue lower_symbolic_body_with_subst(
     const auto* operand = child_field(node, "OPERAND");
     SymbolicValue v;
     if (operand) {
-      v = lower_symbolic_body_with_subst(C, *operand, substMap);
+      v = lower_symbolic_body_with_subst(C, *operand, substMap, names);
       if (!v.cplx) v.v = coerce_to_f64(C, operand, v.v);
     }
     if (op == "-" && v.v != kNoValue) {
@@ -6806,6 +6927,31 @@ static SymbolicValue lower_symbolic_body_with_subst(
       return { C.B.sub_f64(C.B.const_f64(0.0), v.v), nullptr };
     }
     return v;
+  }
+
+  // BUCHAR/3-16 (DG-3-16-C): a builtin with a dimension rule, emitted on its
+  // substituted arguments. The generic call lowering cannot take this node: it
+  // would reach a formal as if it were storage, and it chooses a domain from
+  // the arguments' own types, which for a formal is `expr_var`. Semantics typed
+  // the call under the actuals by the same admission rule, and reported a
+  // complex argument uninferable, so a complex operand is unreachable here.
+  if (node_type_is(node, "CallASTNode") && C.S) {
+    auto callIt = C.S->resolvedCall.find(&node);
+    if (callIt != C.S->resolvedCall.end()
+        && ::bucle::langs::buchar::sem::buchar_symbolic_body_builtin(
+               callIt->second.builtin)) {
+      std::vector<ValueId> args;
+      for (const auto* arg : collect_sequence_items(child_field(node, "ARGS"))) {
+        if (!arg) return {};
+        SymbolicValue a = lower_symbolic_body_with_subst(C, *arg, substMap, names);
+        if (a.cplx || a.v == kNoValue) return {};
+        args.push_back(coerce_to_f64(C, arg, a.v));
+      }
+      const ValueId out =
+          buchar_symbolic_builtin_call(C, callIt->second.builtin, args, names);
+      if (out == kNoValue) return {};
+      return { out, nullptr };
+    }
   }
 
   // 4. Fallback — delegate to the generic lowering path.
@@ -6823,7 +6969,8 @@ static void lower_symbolic_call(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& calleeField,
     const std::string& argumentsField,
-    const ::bucle::sem::Symbol* calleeSym) {
+    const ::bucle::sem::Symbol* calleeSym,
+    const SymbolicBuiltinNames& names) {
 
   // Locate the declaration node carrying FORMALS and BODY.
   //
@@ -6902,7 +7049,8 @@ static void lower_symbolic_call(
     }
   }
 
-  const SymbolicValue result = lower_symbolic_body_with_subst(C, *bodyNode, substMap);
+  const SymbolicValue result =
+      lower_symbolic_body_with_subst(C, *bodyNode, substMap, names);
   if (result.v != kNoValue) C.val[&node] = result.v;
 }
 
@@ -7351,7 +7499,8 @@ void impl_buchar_lower_call(
                     return;
                 }
                 if (kind == ::bucle::sem::TypeKind::Expression) {
-                    lower_symbolic_call(C, node, calleeField, argumentsField, sit->second);
+                    lower_symbolic_call(C, node, calleeField, argumentsField,
+                                        sit->second, {builtinFns, pureFns});
                     return;
                 }
             }

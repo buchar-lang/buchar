@@ -695,6 +695,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       hook_buchar_integer_binary_op(_s);
       hook_buchar_integer_promotion_warn(_s);
+      hook_buchar_power_exponent(_s);
       hook_buchar_quantity_binary_op(_s);
       hook_buchar_linalg_binary_op(_s);
       hook_buchar_string_binary_op(_s);

@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1169_materialized_fractional_power\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D6): a fractional power the VM writes back is still a rational.
+#
+# `@d` of `x^(3/2)` is `(3/2) * x^(1/2)`. The VM materialised that exponent as
+# `1. / 2.`, real literals, which semantics cannot read as a rational: the
+# derivative evaluated for a `float` and was refused for a quantity. An exponent
+# is now written in the contract's integer `p / q` form; a factor keeps its real
+# form.
+
+basedim SI = meter kilogram second;
+
+expr g(x)   = x^(3/2);
+expr dg(x)  = @d[x](g(x));
+expr ddg(x) = @d[x](dg(x));
+
+# Five and six: a frame, and a `using` block inside it.
+def frame_values() -> void:
+    let v: float = 16.;
+    let area: quantity[meter^2] = 16.;
+    print(g(v), dg(v), ddg(v));
+    print(g(area), dg(area), ddg(area));
+    using SI:
+        print(g(v), dg(v), ddg(v));
+        print(g(area), dg(area), ddg(area));
+    ::
+::
+
+let v: float = 16.;
+let area: quantity[meter^2] = 16.;
+
+# One: straight-line top level.
+print(g(v), dg(v), ddg(v));   # 64 6 0.1875
+print(g(area), dg(area), ddg(area));   # 64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+
+# Two to four: a top-level `if`, `for` and `using`.
+if v > 0.:
+    print(g(v), dg(v), ddg(v));
+    print(g(area), dg(area), ddg(area));
+::
+for i in range(1):
+    print(g(v), dg(v), ddg(v));
+    print(g(area), dg(area), ddg(area));
+::
+using SI:
+    print(g(v), dg(v), ddg(v));
+    print(g(area), dg(area), ddg(area));
+::
+
+frame_values();

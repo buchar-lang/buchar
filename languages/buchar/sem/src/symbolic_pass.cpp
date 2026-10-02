@@ -1713,7 +1713,29 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
             if (isNum(t->args[1]) && t->args[1]->number < 0.0)
                 return mulToAst(t, S);
             return makeBinaryNode("^", astFromTerm(t->args[0], S),
-                                  astFromTerm(t->args[1], S), S);
+                                  exponentAst(t->args[1]), S);
+        }
+
+        // BUCHAR/3-16 (D6): a numeric exponent is written in the contract's
+        // form, with INTEGER lexemes - `p / q` for a fraction, `n` for an
+        // integer - because that is the form a power on a dimensioned base
+        // admits, and semantics reads it back as the exact rational. onNum's
+        // `p. / q.` keeps a factor exact, but as an exponent it is a real
+        // expression no recogniser reads, so `@d` of `x^(3/2)` evaluated for a
+        // `float` and was refused for a quantity. termFromAst reads `p / q` back
+        // as the same fraction, so the round trip is unchanged. Only a positive
+        // exponent arrives: a negative one became a division above.
+        std::unique_ptr<BaseASTNode> exponentAst(const TermPtr& e) const {
+            if (!isNum(e)) return astFromTerm(e, S);
+            Synth E = S;
+            E.realLiterals = false;
+            if (e->hasRatio)
+                return makeBinaryNode(
+                    "/", makeNumberNode(static_cast<double>(e->ratio.num), E),
+                    makeNumberNode(static_cast<double>(e->ratio.den), E), E);
+            if (std::floor(e->number) == e->number && std::fabs(e->number) < 1e9)
+                return makeNumberNode(e->number, E);
+            return astFromTerm(e, S);
         }
 
         std::unique_ptr<BaseASTNode> onCall(const TermPtr& t) const {

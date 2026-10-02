@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1163_expr_rational_exponent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-16 (D1): a rational exponent in an `expr` body keeps its value.
+#
+# Semantics typed `x^(p/q)` with the exact rational, while the body's expansion
+# read the exponent's folded integer: `3/2` became 1 and `1/2` became 0. The
+# dimension stayed right, so `root_cubed(area)` printed `16 [meter^3]` - the value
+# of `area^1` under the dimension of `area^(3/2)`. One authority now answers what
+# the exponent is, and both the type and the value read it.
+
+basedim SI = meter kilogram second;
+
+expr root(x)       = x^(1/2);
+expr root_cubed(x) = x^(3/2);
+expr inv_root(x)   = x^(-1/2);
+
+# Five and six: a frame, and a `using` block inside it.
+def frame_values() -> void:
+    let v: float = 16.;
+    let area: quantity[meter^2] = 16.;
+    print(root(v), root_cubed(v), inv_root(v));
+    print(root(area), root_cubed(area), inv_root(area));
+    using SI:
+        print(root(v), root_cubed(v), inv_root(v));
+        print(root(area), root_cubed(area), inv_root(area));
+    ::
+::
+
+let v: float = 16.;
+let area: quantity[meter^2] = 16.;
+
+# One: straight-line top level.
+print(root(v), root_cubed(v), inv_root(v));   # 4 64 0.25
+print(root(area), root_cubed(area), inv_root(area));   # 4 [meter] 64 [meter^3] 0.25 [meter^-1]
+
+# Two to four: a top-level `if`, `for` and `using`.
+if v > 0.:
+    print(root(v), root_cubed(v), inv_root(v));
+    print(root(area), root_cubed(area), inv_root(area));
+::
+for i in range(1):
+    print(root(v), root_cubed(v), inv_root(v));
+    print(root(area), root_cubed(area), inv_root(area));
+::
+using SI:
+    print(root(v), root_cubed(v), inv_root(v));
+    print(root(area), root_cubed(area), inv_root(area));
+::
+
+frame_values();

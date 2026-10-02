@@ -3359,6 +3359,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_power_exponent"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_quantity_binary_op"
               }
             },

@@ -1952,6 +1952,29 @@ using SI:
 ```buchar
     print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
 ```
+```buchar
+basedim SI = meter kilogram second;
+dim time = second;
+
+# An `expr` body follows the same rules, under the dimension of each argument.
+expr root(x)       = sqrt(x);
+expr root_cubed(x) = x^(3/2);
+expr growth(x, y)  = exp(x / y);
+expr energy(k, x)  = (1/2)*k*x^2;    # 1/2 is the fraction one half
+
+using SI:
+    let area: meter^2 = 16.;
+    let tau:  time    = 2.;
+    let t:    time    = 1.;
+    print(root(area));             # 4 [meter]
+    print(root_cubed(area));       # 64 [meter^3]
+    print(growth(t, tau));         # 1.64872
+    print(energy(2., 3.));         # 9
+::
+```
+```buchar
+    print(growth(t));              # error: argument to 'exp' must be dimensionless
+```
 
 ### Quantity metadata and views
 

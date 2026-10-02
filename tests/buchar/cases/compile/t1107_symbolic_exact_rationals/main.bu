@@ -36,8 +36,8 @@ print(third == 1./3.);
 print(@text(@simplify(0.1 + 1./3.)));
 print(@text(@simplify(sqrt(4.)/3.)));
 
-# 5. An exponent stays a double, so the polynomial view and simplify agree
-# about which powers are alike.
+# 5. An exponent is exact too (BUCHAR/3-16), and the polynomial view keeps it
+# exact as simplify does, so the two still agree about which powers are alike.
 print(@text(@simplify(x^(1./3.))));
 
 # 6. A fraction outside the exact range falls back to floating point.
