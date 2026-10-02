@@ -12,11 +12,16 @@ of what a two-body law leaves out.
 
 ## What it demonstrates
 
-- A square root of a dimensioned quantity. `sqrt` halves the exponent of every
-  base unit in its argument, so a second^2 comes back as a second; `(...)^(1/2)`
-  does the same, with a rational exponent rather than a float.
+- A fractional power of a dimensioned quantity. `(...)^(1/2)` halves the
+  exponent of every base unit in its argument, so a second^2 comes back as a
+  second; the exponent is the rational one half rather than the float 0.5, and
+  `sqrt` does the same.
+- The law written once, as an `expr`, and used twice: evaluated through a
+  dimension-checked `def`, and differentiated while compiling.
 - A dimension check worth more than the answer: the return annotation of
   `orbital_period` is what proves the formula was transcribed correctly.
+- `@d` and `@simplify` deriving the law's two exponents, exactly: 3/2 in the
+  axis and -1/2 in the gravitational parameter.
 - One dimensioned function reused for a correction by scaling the argument it is
   given, rather than by writing a second formula.
 - `.baseunit` of unannotated `:=` bindings, printing the dimensions the compiler
@@ -25,8 +30,14 @@ of what a two-body law leaves out.
 ## The law, and the check that matters
 
 ```text
-T = 2 pi sqrt(a^3 / GM)
+T = 2 pi (a^3 / GM)^(1/2)
 ```
+
+The program writes it once, as
+`expr kepler_period(a, gm) = 2 * pi * (a^3 / gm)^(1/2);`. An `expr` carries no
+annotation; its dimension is worked out under whatever it is called with.
+`orbital_period` is the `def` that calls it with a length and a gravitational
+parameter and declares that the result is a time.
 
 `a^3` is a volume and `GM` is meter^3/second^2, so the quotient is a second^2 and
 its square root a time. Type `a^2` instead, and the return annotation refuses it
@@ -44,13 +55,25 @@ The trigonometric and exponential builtins insist on a dimensionless argument,
 because the sine of a length means nothing. A square root of a dimensioned
 quantity means something, and it is allowed.
 
+## The exponents, derived
+
+The same `expr` is differentiated rather than evaluated. `axis_exponent` is the
+logarithmic derivative `a / T` times `@d[a]` of `kepler_period`, and `@simplify`
+reduces it to exactly `3 / 2`; `mass_exponent`, its counterpart in `gm`, reduces
+to `-1 / 2`. Neither has an `a` or a `GM` left in it, which is what makes the
+law a power law: a 1% longer axis gives a 1.5% longer period for every orbit,
+and a 1% larger gravitational parameter a 0.5% shorter one. The first exponent
+is the slope of the straight line on the figure below, which is drawn with it;
+the second sizes the planet's own mass correction.
+
 ## The planet's own mass
 
 `gm_sun` is the Sun's gravitational parameter alone, but two bodies orbit their
 common centre, and the period is set by G times the sum of their masses. That
 sum is `gm_sun * (1 + m/M)` - still a meter^3/second^2 - so the same
 `orbital_period` computes the two-body period when handed it, and the dimension
-check covers the correction too.
+check covers the correction too. By the exponent -1/2, the correction shortens
+the period by half of m/M.
 
 ## The data
 
@@ -83,9 +106,9 @@ Earth's axis is one astronomical unit to six digits.
 
 Read the last two columns together. With the Sun alone, Jupiter's period is
 0.050% long; with `G (M + m)` it is within 0.002%, like the four inner planets.
-Jupiter is a thousandth of a solar mass, and the period goes as the inverse
-square root of the total, so the correction is half a thousandth - exactly the
-gap it closes. For Saturn, Uranus and Neptune the correction is too small to
+Jupiter is a thousandth of a solar mass, and the period goes as the total to
+the power -1/2, the exponent derived above, so the correction is half a
+thousandth - exactly the gap it closes. For Saturn, Uranus and Neptune the correction is too small to
 matter and a few hundredths of a percent remain. Those orbits are pulled by the
 other planets, Saturn's most of all by Jupiter, and a two-body law has no term
 for it.

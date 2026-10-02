@@ -45,6 +45,8 @@ lowest survivable altitude was about 85 km.
   on the way out the quantity is carried back to GravFPS.
 - A program that imports two modules and passes only numbers between them, as
   the two 1999 programs did.
+- Navigation's hyperbola as an `expr` with `sqrt` in it, evaluated on
+  quantities inside a `def` and differentiated with `@d` while compiling.
 
 ## Same dimension, different type
 
@@ -107,8 +109,12 @@ l   = gm / v_inf^2
 r_p = l (sqrt(1 + (b / l)^2) - 1)
 ```
 
-where gm is Mars's gravitational parameter and v_inf the excess speed. Both
-functions in `navigation.bu` are checked to return a metre.
+where gm is Mars's gravitational parameter and v_inf the excess speed.
+`navigation.bu` writes this formula and its inverse once each, as an `expr` that
+carries no annotation, and the two functions calling them are checked to return
+a metre. The compiler also differentiates the first in b with `@d`: the
+derivative is dimensionless, the kilometres of periapsis one kilometre of miss
+costs.
 
 The model is first-order. No gravity acts on the difference between the two
 trajectories, and the drift is taken to point at the planet. The net impulse of
@@ -266,8 +272,15 @@ The navigation software, `navigation.bu`:
 #     l   = gm / v_inf^2
 #     r_p = l * (sqrt(1 + (b / l)^2) - 1)
 #
-# and conversely b = r_p * sqrt(1 + 2 l / r_p). `l` is a length, `b / l` is
-# dimensionless, and both functions below are checked to return a metre.
+# and conversely b = r_p * sqrt(1 + 2 l / r_p). Each is written once below, as
+# an `expr`: it carries no annotation, and its dimension is worked out under
+# the arguments it is given. `l` is a length and `b / l` is dimensionless, and
+# the two functions that call the formulas are checked to return a metre.
+#
+# THE SENSITIVITY. `@d` differentiates the first formula in b while compiling,
+# and the derivative, dimensionless, is how many kilometres of periapsis one
+# kilometre of B-plane miss costs. Evaluated at the planned aim, it turns the
+# miss into the altitude lost without solving the hyperbola again.
 
 module navigation;
 
@@ -305,19 +318,43 @@ def _arrival_speed() -> quantity[meter / second]:
     return v_inf;
 ::
 
+# The hyperbola past Mars, both ways round, and the periapsis radius's
+# derivative in the aim.
+expr _periapsis_from_aim(b, l) = l * (sqrt(1 + (b / l)^2) - 1);
+expr _aim_from_periapsis(r_p, l) = r_p * sqrt(1 + 2 * l / r_p);
+expr _periapsis_slope(b, l) = @simplify(@d[b](_periapsis_from_aim(b, l)));
+
 # The periapsis radius a hyperbola reaches from B-plane aim `b`.
 def _periapsis_radius(b: quantity[meter]) -> quantity[meter]:
     let v_inf: quantity[meter / second] = _arrival_speed();
     let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    let ratio := b / l;
-    return l * (sqrt(1. + ratio * ratio) - 1.);
+    return _periapsis_from_aim(b, l);
 ::
 
 # The B-plane aim that reaches periapsis radius `r_p`.
 def _aim_for(r_p: quantity[meter]) -> quantity[meter]:
     let v_inf: quantity[meter / second] = _arrival_speed();
     let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return r_p * sqrt(1. + 2. * l / r_p);
+    return _aim_from_periapsis(r_p, l);
+::
+
+# The derivative navigation's model is linear in, as the compiler wrote it.
+def periapsis_slope_formula() -> string:
+    return @text(_periapsis_slope(b, l));
+::
+
+# Kilometres of periapsis lost per kilometre of B-plane miss, at the planned
+# aim.
+def periapsis_slope() -> float:
+    var slope: float = 0.;
+    using SI:
+        let v_inf: meter / second = _arrival_speed();
+        let l: meter = _mars_gm() / (v_inf * v_inf);
+        let target: meter = target_altitude_km in kilometer;
+        let at_aim := _periapsis_slope(_aim_for(_mars_radius() + target), l);
+        slope = at_aim.basemag;
+    ::
+    return slope;
 ::
 
 # The velocity change, in mm/s, navigation infers from one row of the AMD file.
@@ -473,7 +510,11 @@ The program that runs the cruise and passes the AMD file between them:
 # drift is taken to point at the planet - and the per-event impulse is the one
 # number fitted, so that the 1999 file reproduces the board's 57 km. The rest
 # follows: the same bug at the planned desaturation rate costs 15 km, which is
-# why it could hide, and the rebased file costs nothing.
+# why it could hide, and the rebased file costs nothing. Navigation writes the
+# hyperbola as an `expr`, and the compiler differentiates it in the aim: at
+# the planned aim each kilometre of miss costs 0.778 km of periapsis, which
+# turns the 1999 miss into the board's "about 170 km lower" without solving
+# the hyperbola again.
 #
 # THE FIGURES. Run with one argument, a prefix, and the program also writes
 # both AMD files as `<prefix>.amd_1999.txt` and `<prefix>.amd_sis.txt` - open
@@ -581,6 +622,7 @@ print("");
 let whole_cruise: float = cruise_days;
 var dv: float = 0.;
 var miss: float = 0.;
+var miss_1999: float = 0.;
 var altitude_1999: float = 0.;
 var altitude_sis: float = 0.;
 var altitude_planned: float = 0.;
@@ -593,9 +635,9 @@ print("  " + fmt_left("AMD file", 32) + fmt_right("unmodelled dv", 14)
       + fmt_right("B-plane miss", 15) + fmt_right("periapsis", 12)
       + "   outcome");
 print("  " + fmt_repeat("-", 86));
-dv, miss, altitude_1999 = arrival(file_1999, file_sis, days, amd_count, 1,
-                                  whole_cruise);
-arrival_row("written in 1999", dv, miss, altitude_1999);
+dv, miss_1999, altitude_1999 = arrival(file_1999, file_sis, days, amd_count,
+                                       1, whole_cruise);
+arrival_row("written in 1999", dv, miss_1999, altitude_1999);
 dv, miss, altitude_sis = arrival(file_sis, file_sis, days, amd_count, 1,
                                  whole_cruise);
 arrival_row("written in rebase SI:", dv, miss, altitude_sis);
@@ -603,6 +645,18 @@ dv, miss, altitude_planned = arrival(file_1999, file_sis, days, amd_count, 12,
                                      whole_cruise);
 arrival_row("1999, at the planned AMD rate", dv, miss, altitude_planned);
 print("  the investigation board placed the real arrival near 57 km");
+print("");
+
+# The same loss to first order: navigation's periapsis formula differentiated
+# in the aim by the compiler, evaluated at the planned aim, times the miss.
+let slope: float = periapsis_slope();
+print("To first order  (navigation's periapsis formula, differentiated by @d)");
+print("  dr_p/db = " + periapsis_slope_formula());
+print("  at the aim, " + fmt_fixed(slope, 3)
+      + " km of periapsis per km of B-plane miss");
+print("  " + fmt_fixed(miss_1999, 1) + " km of miss loses "
+      + fmt_fixed(slope * miss_1999, 1) + " km to first order, "
+      + fmt_fixed(target_altitude_km - altitude_1999, 1) + " km in full");
 
 # THE FILES, named from the prefix in the first argument.
 if argc() >= 1:
@@ -782,6 +836,11 @@ if argc() >= 1:
 #     1999, at the planned AMD rate        1.49 mm/s        19.6 km    210.8 km   survives
 #     the investigation board placed the real arrival near 57 km
 #
+#   To first order  (navigation's periapsis formula, differentiated by @d)
+#     dr_p/db = b / (sqrt(b * b / (l * l) + 1) * l)
+#     at the aim, 0.778 km of periapsis per km of B-plane miss
+#     218.1 km of miss loses 169.8 km to first order, 168.8 km in full
+#
 # The first table is the ground software checking itself. Its impulse is a
 # pound-force second, held as foot second^-1 slug, and `show SI:` reads the
 # same storage as 0.102309 newton seconds without moving it. The last three
@@ -796,6 +855,12 @@ if argc() >= 1:
 # aim 218 km towards the planet, and the hyperbola past Mars turns that into a
 # periapsis of 57 km. One twelfth as many desaturations - the rate the cruise
 # was planned for - would have cost 15 km, which a later correction absorbs.
+#
+# The last table checks that answer a second way. The compiler differentiates
+# navigation's periapsis formula in the aim, and at the planned aim the
+# derivative is 0.778: 218.1 km of miss times 0.778 is 169.8 km lower, against
+# 168.8 km from the full hyperbola - the board's "about 170 km". The two differ
+# by a kilometre because the slope eases as the aim falls.
 ```
 
 ## Running it
@@ -853,6 +918,11 @@ Arrival at Mars, 23 September 1999  (the model)
   1999, at the planned AMD rate        1.49 mm/s        19.6 km    210.8 km   survives
   the investigation board placed the real arrival near 57 km
 
+To first order  (navigation's periapsis formula, differentiated by @d)
+  dr_p/db = b / (sqrt(b * b / (l * l) + 1) * l)
+  at the aim, 0.778 km of periapsis per km of B-plane miss
+  218.1 km of miss loses 169.8 km to first order, 168.8 km in full
+
 Files
   results/main.amd_1999.txt               the AMD file as written in 1999
   results/main.amd_sis.txt                the AMD file written inside rebase SI:
@@ -871,6 +941,11 @@ drifting for the rest of the cruise, moves the aim 218 km towards the planet,
 and the hyperbola turns that into a periapsis of 57 km. One twelfth as many
 desaturations, the rate the cruise was planned for, would have cost 15 km,
 which a later correction absorbs.
+
+The last table checks that answer a second way. At the planned aim the derivative
+is 0.778, so 218.1 km of miss is 169.8 km lower to first order, against 168.8 km
+from the full hyperbola - the board's "about 170 km". The two differ by a
+kilometre because the slope eases as the aim falls.
 
 The run also writes both AMD files, `results/main.amd_1999.txt` and
 `results/main.amd_sis.txt`. Each holds one number per line, and neither says

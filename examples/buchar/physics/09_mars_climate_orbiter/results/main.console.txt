@@ -41,6 +41,11 @@ Arrival at Mars, 23 September 1999  (the model)
   1999, at the planned AMD rate        1.49 mm/s        19.6 km    210.8 km   survives
   the investigation board placed the real arrival near 57 km
 
+To first order  (navigation's periapsis formula, differentiated by @d)
+  dr_p/db = b / (sqrt(b * b / (l * l) + 1) * l)
+  at the aim, 0.778 km of periapsis per km of B-plane miss
+  218.1 km of miss loses 169.8 km to first order, 168.8 km in full
+
 Files
   results/main.amd_1999.txt               the AMD file as written in 1999
   results/main.amd_sis.txt                the AMD file written inside rebase SI:

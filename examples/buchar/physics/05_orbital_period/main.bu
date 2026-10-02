@@ -8,16 +8,32 @@
 
 # Kepler's third law: how long a planet takes to go round the Sun.
 #
-# Demonstrates: a fractional exponent on a dimensioned quantity, a check that
-# is worth more than the answer, and one dimensioned function reused for a
-# correction by scaling the argument it was given.
+# Demonstrates: a fractional exponent on a dimensioned quantity, written once
+# as an `expr`; a check that is worth more than the answer; the compiler
+# differentiating that one expression to find the law's two exponents; and one
+# dimensioned function reused for a correction by scaling the argument it was
+# given.
 #
-#     T = 2 * pi * sqrt(a^3 / GM)
+#     T = 2 * pi * (a^3 / GM)^(1/2)
+#
+# ONE FORMULA, TWO USES. `kepler_period` is an `expr`: it has no annotation,
+# and its dimension is worked out under whatever it is called with. The
+# program both evaluates it, through `orbital_period`, and differentiates it,
+# so the numbers in the table and the exponents derived from them cannot come
+# from two transcriptions that disagree.
+#
+# `(...)^(1/2)` takes a dimensioned argument and halves the exponent of every
+# base unit in it, so a second^2 comes back as a second. The exponent is the
+# rational number one half, not the float 0.5, which is what lets the
+# dimension be halved exactly; `sqrt(...)` says the same thing. The
+# trigonometric and exponential builtins are the ones that insist on a
+# dimensionless argument, because there is no meaning to the sine of a length;
+# a square root has one.
 #
 # THE DIMENSION CHECK IS THE PROOF THE FORMULA WAS TRANSCRIBED CORRECTLY. `a^3`
 # is a volume, `GM` is meter^3/second^2, so the quotient is a second^2 and its
-# square root is a time. Type `a^2` instead and the return annotation refuses
-# it before the program runs:
+# square root is a time. Type `a^2` instead and the return annotation of
+# `orbital_period` refuses it before the program runs:
 #
 #     error: type mismatch: cannot initialize 'second' from
 #     'quantity[meter^(-1/2)*second]'
@@ -26,19 +42,20 @@
 # set of orbital numbers for which a mistyped exponent gives an answer that
 # merely looks a little off; it gives a compile error instead.
 #
-# `sqrt` takes a dimensioned argument and halves the exponent of every base
-# unit in it, so a second^2 comes back as a second. `(...)^(1/2)` says exactly
-# the same thing - the exponent is a rational number, not a float, and BUCHAR
-# does the same halving. The trigonometric and exponential builtins are the
-# ones that insist on a dimensionless argument, because there is no meaning to
-# the sine of a length; a square root has one.
+# THE EXPONENTS. `@d` differentiates `kepler_period` and `@simplify` reduces
+# (a / T) dT/da to exactly 3/2 and (GM / T) dT/dGM to exactly -1/2. Each is a
+# number with no `a` or `GM` left in it, which is what makes the law a power
+# law: the period goes as a^(3/2) and as GM^(-1/2) at every size of orbit. The
+# first is the slope of the straight line on the figure, which is drawn with
+# it; the second says how much the planet's own mass moves the period.
 #
 # THE PLANET'S OWN MASS. `gm_sun` is the Sun's gravitational parameter alone,
 # but two bodies orbit their common centre, and the period is set by G times
 # the SUM of the masses. That sum is `gm_sun * (1 + m/M)`, still a
 # meter^3/second^2, so the same `orbital_period` computes the two-body period
 # when handed it - the correction needs no second formula, and the dimension
-# check covers it too.
+# check covers it too. By the exponent -1/2, it shortens the period by half of
+# m/M.
 #
 # THE DATA. Semi-major axes are the J2000 mean orbital elements of JPL's
 # "Keplerian Elements for Approximate Positions of the Major Planets"
@@ -68,10 +85,21 @@ let figure_licence: string = "CC-BY-4.0";
 # publish the product.
 let gm_sun: quantity[meter^3/second^2] = 1.32712440018e20;
 
+# Kepler's third law, the one place it is written.
+expr kepler_period(a, gm) = 2 * pi * (a^3 / gm)^(1/2);
+
+# Its logarithmic derivatives: the relative change of the period per relative
+# change of the axis, and of the gravitational parameter.
+expr axis_exponent(a, gm) =
+    @simplify(a / kepler_period(a, gm) * @d[a](kepler_period(a, gm)));
+expr mass_exponent(a, gm) =
+    @simplify(gm / kepler_period(a, gm) * @d[gm](kepler_period(a, gm)));
+
+# The law with its dimensions checked: the formula must give a time.
 def orbital_period(semi_major: quantity[meter],
                    gravitational_parameter: quantity[meter^3/second^2])
         -> quantity[second]:
-    return 2.0 * pi * sqrt(semi_major^3 / gravitational_parameter);
+    return kepler_period(semi_major, gravitational_parameter);
 ::
 
 let names: array[string, 8] =
@@ -93,8 +121,8 @@ let mass_ratios: array[float, 8] =
      19412.26];
 
 # One row of the "derived" table.
-def derived_row(expression: string, base: string, meaning: string) -> void:
-    print("  " + fmt_left(expression, 28) + fmt_left(base, 20) + meaning);
+def derived_row(expression: string, result: string, meaning: string) -> void:
+    print("  " + fmt_left(expression, 28) + fmt_left(result, 20) + meaning);
 ::
 
 # A deviation in percent, signed, three decimals.
@@ -112,8 +140,8 @@ print(fmt_repeat("=", 72));
 print("");
 
 print("The law");
-print("  T = 2 pi sqrt(a^3 / GM),   GM = " + fmt_sci(gm_sun.basemag, 11)
-      + " m^3/s^2 (the Sun)");
+print("  T  = " + @text(kepler_period(a, GM)));
+print("  GM = " + fmt_sci(gm_sun.basemag, 11) + " m^3/s^2 (the Sun)");
 print("");
 
 var t_years: vector[float, 8];
@@ -129,13 +157,22 @@ using SI:
     # Each piece of the formula, bound with `:=` so nothing is annotated and
     # `.baseunit` is what the compiler reduced it to.
     let quotient := earth^3 / gm_sun;
-    let root := 2.0 * pi * sqrt(earth^3 / gm_sun);
+    let root := kepler_period(earth, gm_sun);
     let kepler := earth_period^2 / earth^3;
     print("What the compiler derived  (.baseunit, nothing annotated)");
     derived_row(@text(a^3 / GM), quotient.baseunit, "a time squared");
-    derived_row(@text(2 * pi * sqrt(a^3 / GM)), root.baseunit,
+    derived_row(@text(kepler_period(a, GM)), root.baseunit,
                 "so the period is a time");
     derived_row(@text(T^2 / a^3), kepler.baseunit, "Kepler's constant");
+    print("");
+
+    # The exponents need no numbers at all: they are derived while compiling,
+    # and each comes out exact.
+    print("The exponents it derived  (@d, then @simplify)");
+    derived_row("(a / T) dT/da", @text(axis_exponent(a, GM)),
+                "1% in a is 1.5% in T");
+    derived_row("(GM / T) dT/dGM", @text(mass_exponent(a, GM)),
+                "1% in GM is -0.5% in T");
     print("");
 
     print("The planets  (period from a alone, against the published one)");
@@ -182,7 +219,9 @@ using SI:
 # THE FIGURES, named from the prefix in the first argument. On decade axes
 # T = a^(3/2) is a straight line of slope 3/2, and in astronomical units and
 # years its constant is 1 to five digits, so the guide is drawn as exactly
-# that line rather than fitted to the points.
+# that line rather than fitted to the points. Its slope is `axis_exponent`,
+# the one the compiler derived; any `a` and `GM` evaluate it, because none is
+# left in it.
 if argc() >= 1:
     let stem: string = argv(1);
     var xs: vector[float, 8];
@@ -197,7 +236,8 @@ if argc() >= 1:
         xmin = 0.2, xmax = 60., ymin = 0.05, ymax = 5000.,
         copyright = figure_copyright, licence = figure_licence));
     var gx: vector[float, 2] = [0.2, 60.];
-    var gy: vector[float, 2] = [0.2 ^ 1.5, 60. ^ 1.5];
+    let slope: float = axis_exponent(1., 1.);
+    var gy: vector[float, 2] = [0.2 ^ slope, 60. ^ slope];
     plot_add(ref p, gx, gy,
              curve_style(colour = "#999999", width = 1., dash = "3,3"),
              "T = a^(3/2), slope 3/2");
@@ -248,12 +288,17 @@ if argc() >= 1:
 #   ========================================================================
 #
 #   The law
-#     T = 2 pi sqrt(a^3 / GM),   GM = 1.32712440018e+20 m^3/s^2 (the Sun)
+#     T  = 2 * pi * (a^3 / GM)^(1 / 2)
+#     GM = 1.32712440018e+20 m^3/s^2 (the Sun)
 #
 #   What the compiler derived  (.baseunit, nothing annotated)
 #     a^3 / GM                    second^2            a time squared
-#     2 * pi * sqrt(a^3 / GM)     second              so the period is a time
+#     2 * pi * (a^3 / GM)^(1 / 2) second              so the period is a time
 #     T^2 / a^3                   meter^-3 second^2   Kepler's constant
+#
+#   The exponents it derived  (@d, then @simplify)
+#     (a / T) dT/da               3 / 2               1% in a is 1.5% in T
+#     (GM / T) dT/dGM             -1 / 2              1% in GM is -0.5% in T
 #
 #   The planets  (period from a alone, against the published one)
 #     planet        a (AU)    T (day)  T (year)  published  Sun alone  two-body
@@ -281,12 +326,13 @@ if argc() >= 1:
 #
 # READ THE TWO LAST COLUMNS TOGETHER. With the Sun alone, Jupiter's period is
 # 0.050% long; with G (M + m) it is within 0.002%, like the four inner planets.
-# Jupiter is a thousandth of a solar mass and the correction is half of that,
-# which is exactly the gap it closes. For Saturn, Uranus and Neptune the
-# correction is too small to matter and a gap of a few hundredths of a percent
-# remains: those orbits are pulled by the other planets, Saturn's most of all
-# by Jupiter, and a two-body law has no term for it. So the table shows both
-# what Kepler's law gets right and the size of what it leaves out.
+# Jupiter is a thousandth of a solar mass, and by the exponent -1/2 the
+# correction is half of that, which is exactly the gap it closes. For Saturn,
+# Uranus and Neptune the correction is too small to matter and a gap of a few
+# hundredths of a percent remains: those orbits are pulled by the other
+# planets, Saturn's most of all by Jupiter, and a two-body law has no term for
+# it. So the table shows both what Kepler's law gets right and the size of
+# what it leaves out.
 #
 # The last three lines are Kepler's constant computed two ways and then from
 # theory: T^2/a^3 is the same for Earth and Jupiter, and equals 4*pi^2/GM to

@@ -45,6 +45,8 @@ lowest survivable altitude was about 85 km.
   on the way out the quantity is carried back to GravFPS.
 - A program that imports two modules and passes only numbers between them, as
   the two 1999 programs did.
+- Navigation's hyperbola as an `expr` with `sqrt` in it, evaluated on
+  quantities inside a `def` and differentiated with `@d` while compiling.
 
 ## Same dimension, different type
 
@@ -107,8 +109,12 @@ l   = gm / v_inf^2
 r_p = l (sqrt(1 + (b / l)^2) - 1)
 ```
 
-where gm is Mars's gravitational parameter and v_inf the excess speed. Both
-functions in `navigation.bu` are checked to return a metre.
+where gm is Mars's gravitational parameter and v_inf the excess speed.
+`navigation.bu` writes this formula and its inverse once each, as an `expr` that
+carries no annotation, and the two functions calling them are checked to return
+a metre. The compiler also differentiates the first in b with `@d`: the
+derivative is dimensionless, the kilometres of periapsis one kilometre of miss
+costs.
 
 The model is first-order. No gravity acts on the difference between the two
 trajectories, and the drift is taken to point at the planet. The net impulse of
@@ -155,6 +161,11 @@ drifting for the rest of the cruise, moves the aim 218 km towards the planet,
 and the hyperbola turns that into a periapsis of 57 km. One twelfth as many
 desaturations, the rate the cruise was planned for, would have cost 15 km,
 which a later correction absorbs.
+
+The last table checks that answer a second way. At the planned aim the derivative
+is 0.778, so 218.1 km of miss is 169.8 km lower to first order, against 168.8 km
+from the full hyperbola - the board's "about 170 km". The two differ by a
+kilometre because the slope eases as the aim falls.
 
 The run also writes both AMD files, `results/main.amd_1999.txt` and
 `results/main.amd_sis.txt`. Each holds one number per line, and neither says
