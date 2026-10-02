@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1175_alias_call_not_function_argument\main.bu:20:15: error: argument 1 to 'apply': cannot pass 'float' where 'function' is expected
+print(apply(g.twice(1.), 3.));
+--------------^

@@ -166,6 +166,18 @@ static bool buchar_is_value_symbol_kind(::bucle::sem::SymbolKind kind) {
         || kind == ::bucle::sem::SymbolKind::Builtin;
 }
 
+// BUCHAR/1-46: an alias-qualified call `g.f(x)` is a MemberExprASTNode that
+// carries the callee's Function symbol on itself (see
+// hook_buchar_resolve_member_expr_type), so the symbol alone cannot tell it
+// from the bare reference `g.f`. Its `()` bracket can: such a node is a call,
+// typed by its result, never a function value.
+static bool buchar_is_member_call(const ::bucle::ast::BaseASTNode* node) {
+    if (!node || !fwd_nmatch(*node, "MemberExprASTNode")) return false;
+    std::string bracketKind;
+    node->getFieldStr("bracket_kind", bracketKind);
+    return bracketKind == "()";
+}
+
 static bool buchar_node_is_member_object(
     const ::bucle::ast::BaseASTNode& root,
     const ::bucle::ast::BaseASTNode* target) {
@@ -405,7 +417,8 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             // type annotation (e.g. `let f: def(float)->float = sin`).
             auto vsit = s.sem.resolvedSymbol.find(valueNode);
             if (vsit != s.sem.resolvedSymbol.end() && vsit->second &&
-                vsit->second->kind == ::bucle::sem::SymbolKind::Function) {
+                vsit->second->kind == ::bucle::sem::SymbolKind::Function &&
+                !buchar_is_member_call(valueNode)) {
                 std::string fnName;
                 valueNode->getFieldStr("name", fnName);
                 ::bucle::sem::helpers::addDiagnostic(s.sem, valueNode,
@@ -558,7 +571,8 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         // checking rather than the return type assigned by set_type_and_category.
         auto vsit = s.sem.resolvedSymbol.find(valueNode);
         if (vsit != s.sem.resolvedSymbol.end() && vsit->second &&
-            vsit->second->kind == ::bucle::sem::SymbolKind::Function)
+            vsit->second->kind == ::bucle::sem::SymbolKind::Function &&
+            !buchar_is_member_call(valueNode))
             valueType = vsit->second->declaredType;
         // BUCHAR/1-13: a narrow declared type answers a constant initializer by
         // range rather than by the generic narrowing rule.
@@ -10808,7 +10822,8 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
     auto valueSymbolIt = s.sem.resolvedSymbol.find(valueNode);
     if (valueSymbolIt != s.sem.resolvedSymbol.end() && valueSymbolIt->second
-        && valueSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function)
+        && valueSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function
+        && !buchar_is_member_call(valueNode))
         valueType = valueSymbolIt->second->declaredType;
     // BUCHAR/1-13: an assignment of a constant to a narrow target is checked by
     // range too, so `a = 99;` on an `int8` stays legal and `a = 200;` does not.
@@ -12846,7 +12861,8 @@ static void buchar_validate_resolved_call_arguments(
             auto argSymIt = s.sem.resolvedSymbol.find(value);
             if (argSymIt != s.sem.resolvedSymbol.end() && argSymIt->second &&
                 (argSymIt->second->kind == ::bucle::sem::SymbolKind::Function ||
-                 argSymIt->second->kind == ::bucle::sem::SymbolKind::Procedure))
+                 argSymIt->second->kind == ::bucle::sem::SymbolKind::Procedure) &&
+                !buchar_is_member_call(value))
                 continue;
         }
         const std::string expectedName = paramTy ? paramTy->name : "<unknown>";
