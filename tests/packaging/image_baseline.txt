@@ -31,6 +31,12 @@ docs/for-ai/index.md
 docs/howto/enable_external_direct_solvers.html
 docs/index.html
 docs/languages/buchar/buchar_style_contract.html
+docs/languages/buchar/examples/basic/03_machin_pi.html
+docs/languages/buchar/examples/data/05_plot_a_solution.html
+docs/languages/buchar/examples/math/01_newton_raphson.html
+docs/languages/buchar/examples/pde/05_fdm_parabolic_evolution.html
+docs/languages/buchar/examples/physics/04_projectile.html
+docs/languages/buchar/examples/symbolic/01_differentiate.html
 docs/languages/buchar/overview/buchar_ai_guide.html
 docs/languages/buchar/reference/builtins.html
 docs/languages/buchar/reference/finite_differences.html
@@ -48,6 +54,12 @@ docs/markdown/cli/licence.md
 docs/markdown/editors/installed_editor_support.md
 docs/markdown/howto/enable_external_direct_solvers.md
 docs/markdown/languages/buchar/buchar_style_contract.md
+docs/markdown/languages/buchar/examples/basic/03_machin_pi.md
+docs/markdown/languages/buchar/examples/data/05_plot_a_solution.md
+docs/markdown/languages/buchar/examples/math/01_newton_raphson.md
+docs/markdown/languages/buchar/examples/pde/05_fdm_parabolic_evolution.md
+docs/markdown/languages/buchar/examples/physics/04_projectile.md
+docs/markdown/languages/buchar/examples/symbolic/01_differentiate.md
 docs/markdown/languages/buchar/overview/buchar_ai_guide.md
 docs/markdown/languages/buchar/reference/builtins.md
 docs/markdown/languages/buchar/reference/finite_differences.md

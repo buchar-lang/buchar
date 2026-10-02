@@ -58,7 +58,6 @@ import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-AUTHORING_ROOT = ROOT / "docs" / "languages"
 MASTER_GLOB = "*/authoring/*_master.md"
 EXAMPLE_MASTER_GLOB = "*/authoring/examples/*/*_master.md"
 HEADER_RE = re.compile(r"^<!-- snippet-doc (?P<json>\{.*\}) -->$")
@@ -290,16 +289,26 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
     return f"```{fence}\n{code}\n```"
 
 
+def _authoring_root() -> pathlib.Path:
+    """`docs/languages/`, derived from `ROOT` when called rather than at import.
+
+    The unit tests move the repository by patching `ROOT` alone, so a path
+    fixed at import would still name the real tree and refuse every master
+    they write.
+    """
+    return ROOT / "docs" / "languages"
+
+
 def _master_language(master: pathlib.Path) -> str:
     """The language whose authoring tree holds `master`."""
     try:
-        return master.resolve().relative_to(AUTHORING_ROOT).parts[0]
+        return master.resolve().relative_to(_authoring_root().resolve()).parts[0]
     except (ValueError, IndexError):
         raise RenderError(f"{master}: master is not below docs/languages/")
 
 
 def _is_example_master(master: pathlib.Path) -> bool:
-    relative = master.resolve().relative_to(AUTHORING_ROOT).parts
+    relative = master.resolve().relative_to(_authoring_root().resolve()).parts
     return len(relative) > 2 and relative[1:3] == ("authoring", "examples")
 
 
@@ -426,7 +435,7 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             f"{master}:{header_line}: header needs exactly {sorted(expected)}"
         )
     output = (master.parent / header["output"]).resolve()
-    docs_root = ROOT / "docs" / "languages"
+    docs_root = _authoring_root()
     if not _inside(output, docs_root) or output == master:
         raise RenderError(f"{master}:{header_line}: output must stay under docs/languages")
     examples_root = docs_root / _master_language(master) / "examples"
@@ -475,8 +484,9 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
 
 
 def masters() -> list[pathlib.Path]:
-    return (sorted(AUTHORING_ROOT.glob(MASTER_GLOB))
-            + sorted(AUTHORING_ROOT.glob(EXAMPLE_MASTER_GLOB)))
+    authoring_root = _authoring_root()
+    return (sorted(authoring_root.glob(MASTER_GLOB))
+            + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB)))
 
 
 def run(check: bool) -> int:
@@ -516,8 +526,8 @@ def self_test() -> int:
     a figure from another example, or an example as a harness snippet, would
     pass every real master and still be wrong.
     """
-    master = AUTHORING_ROOT / "buchar" / "authoring" / "examples" / "basic" / "self_test_master.md"
-    output = AUTHORING_ROOT / "buchar" / "examples" / "basic" / "self_test.md"
+    master = _authoring_root() / "buchar" / "authoring" / "examples" / "basic" / "self_test_master.md"
+    output = _authoring_root() / "buchar" / "examples" / "basic" / "self_test.md"
     hello = "examples/buchar/basic/01_hello"
     failures: list[str] = []
 

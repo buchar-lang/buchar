@@ -10,10 +10,19 @@ the normal command-line entry point.
 
 ## Find the installed files
 
-An installation places the compiler beside its `languages/` directory. The
-BUCHAR standard library is below `languages/buchar/stdlib`; keep that relative
-layout intact. The documentation and examples may be installed beside those
-directories by the distribution package.
+The Windows installer puts BUCHAR in `%LOCALAPPDATA%\Programs\Buchar` unless
+you chose another folder during setup. A zip archive installs wherever you
+extract it. Either way, everything sits beside `buchar.exe`:
+
+| Folder | Contents |
+| --- | --- |
+| `languages\buchar\stdlib` | the standard library; keep it beside the compiler |
+| `docs` | this documentation |
+| `examples\buchar` | complete example programs, one folder each |
+
+`%LOCALAPPDATA%` is inside a hidden folder, so the installer adds two Start-menu
+entries in the **BUCHAR** group: **BUCHAR examples** and **BUCHAR installation
+folder**.
 
 Verify the compiler by asking a command for help:
 
@@ -45,6 +54,21 @@ buchar compile --emit exe -O 2 -o build hello.bu
 See the [BUCHAR CLI reference](../../../cli/buchar.md) for every cut-compiler
 command and option.
 
+## Run an example
+
+Copy the examples before you run them. An example writes its results beside
+itself, and the installed copy is the reference you can return to:
+
+```powershell
+Copy-Item "$env:LOCALAPPDATA\Programs\Buchar\examples\buchar" "$HOME\Documents\BUCHAR examples" -Recurse
+cd "$HOME\Documents\BUCHAR examples\physics\05_orbital_period"
+buchar run main.bu
+```
+
+If you installed somewhere else, start the copy from that folder's
+`examples\buchar`. Each example folder holds a `main.bu`, and the `results`
+folder beside it shows the output it produced when it was published.
+
 ## Use the standard library
 
 BUCHAR modules use dotted import names. For example, the installed
@@ -70,8 +94,9 @@ buchar run model.bu
 - [Builtin lookup](../reference/builtins.md) - signatures and failure rules.
 - [Diagnostics and pitfalls](diagnostics_and_pitfalls.md) - common refusals and
   their repairs.
-- Examples - the `examples/` folder beside the compiler holds complete
-  programs grouped by the question they answer.
+- Examples - the `examples\buchar` folder beside the compiler holds complete
+  programs grouped by the question they answer; see
+  [Run an example](#run-an-example).
 - [Performance](performance.md) - choosing optimization and measuring a model.
 - [Coming from Python, MATLAB, or Fortran](coming_from_python_matlab_fortran.md)
   - the five differences that most often surprise experienced numerical users.

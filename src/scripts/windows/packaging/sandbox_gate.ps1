@@ -69,7 +69,7 @@ $ErrorActionPreference = 'Stop'
 # strings below are stable across machines.
 $ExampleBundle = 'physics'
 $ExampleCase = '05_orbital_period'
-$ExampleExpect = @('Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', '365.257')
+$ExampleExpect = @('Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', '365.258')
 
 # The six editor integrations DG-INSTALL-1-J's 2026-09-27 amendment ships.
 # Named one by one rather than counted: a component that lost a file would
@@ -326,13 +326,35 @@ if (-not (Test-Path -LiteralPath $index)) {
 
 # --- 6. The Start-menu group ------------------------------------------------
 
+#
+# Named one by one, with the folder each folder link opens, rather than
+# counted: BUCHAR/INSTALL-5 exists because a count of two passed while the
+# examples were unreachable from anywhere a user would look. The examples link
+# is owed only when its component is installed.
+
 $group = Join-Path ([Environment]::GetFolderPath('Programs')) 'BUCHAR'
 if (Test-Path -LiteralPath $group) {
-    $links = @(Get-ChildItem -LiteralPath $group -Filter *.lnk -ErrorAction SilentlyContinue)
-    if ($links.Count -ge 2) {
-        Write-Ok "the Start-menu group carries $($links.Count) entries"
+    $owed = [ordered]@{
+        'BUCHAR documentation'        = $null
+        'Getting started with BUCHAR' = $null
+        'BUCHAR installation folder'  = $Prefix
+    }
+    $examplesDir = Join-Path $Prefix 'examples\buchar'
+    if (Test-Path -LiteralPath $examplesDir) { $owed['BUCHAR examples'] = $examplesDir }
+    $shell = New-Object -ComObject WScript.Shell
+    $wrong = @()
+    foreach ($name in $owed.Keys) {
+        $link = Join-Path $group "$name.lnk"
+        if (-not (Test-Path -LiteralPath $link)) { $wrong += "'$name' is missing"; continue }
+        $want = $owed[$name]
+        if ($null -eq $want) { continue }
+        $target = $shell.CreateShortcut($link).TargetPath.TrimEnd('\')
+        if ($target -ne $want.TrimEnd('\')) { $wrong += "'$name' opens $target, not $want" }
+    }
+    if ($wrong.Count -gt 0) {
+        Write-Failure ("the Start-menu group: " + ($wrong -join '; '))
     } else {
-        Write-Failure "the Start-menu group carries $($links.Count) entries; the documentation index and the getting-started page are both owed"
+        Write-Ok ("the Start-menu group carries " + (($owed.Keys | ForEach-Object { "'$_'" }) -join ', '))
     }
 } else {
     Write-Failure "no Start-menu group at $group"

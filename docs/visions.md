@@ -1489,6 +1489,34 @@ image** through `CPACK_INSTALLED_DIRECTORIES`, which drops CPack's
 per-component install - the mechanism the installer's optional components are
 built on.
 
+### DG-INSTALL-5-A - how a user finds the installed examples
+
+Resolved (2026-10-02): **say where they are, link them, and offer them** - the
+getting-started page names the default install directory and the
+copy-before-running step, the Start-menu group gains *BUCHAR examples* and
+*BUCHAR installation folder*, and the finish page offers to open the examples
+folder. A `buchar examples <dir>` command that copies them out is scheduled as
+`BUCHAR/INSTALL-6`, behind its own gate.
+
+**The gate was raised by a hand install, not by a check.** A Windows Sandbox
+install worked end to end and the examples were nowhere a user would look:
+`%LOCALAPPDATA%` is hidden, the Start menu reached the documentation only, and
+the getting-started page said "the `examples/` folder beside the compiler"
+without saying where the compiler was. The clean-machine gate passed the whole
+time, because it knows the install path and asserted that the examples
+*exist*, never that they can be *found* - and it counted Start-menu links
+rather than naming them, so two links passed while the one a reader needed was
+missing. The gate now names each entry and the folder it opens.
+
+Rejected: **install the examples under `Documents`**, which makes them visible
+and writable at once. It breaks `DG-INSTALL-1-B`'s flat layout, and with it
+every relative link from a shipped page into `examples/buchar/`, which
+`DG-INSTALL-1-I` forbids a packaging step to rewrite. Rejected: **the CLI
+command alone**, which is the most robust answer - it finds the examples from
+the executable, so it serves the zip and a custom directory too - and the
+slowest, because it changes the CLI contract; it is scheduled rather than
+rejected outright, and the installer-side fix does not wait for it.
+
 ### DG-SIGN-1-A - the signing identity (interim resolution)
 
 **Interim, 2026-09-29: a self-signed development identity, and the gate stays
