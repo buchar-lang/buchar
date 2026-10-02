@@ -3,7 +3,7 @@
 
 # DOCS/EXAMPLES-2 - Mars Climate Orbiter case study
 
-**Commit:** `pending` (2026-10-02)
+**Commit:** `ee1b6dce` (2026-10-02)
 
 ## What was built
 
