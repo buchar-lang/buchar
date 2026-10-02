@@ -3,7 +3,7 @@
 
 # DOCS/EXAMPLES-2B - examples 05 and 09 on exact `expr` powers and calls
 
-**Commit:** `pending` (2026-10-02)
+**Commit:** `bf97f824` (2026-10-02)
 
 ## What was built
 
