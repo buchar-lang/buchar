@@ -4,10 +4,13 @@
 ; BUCHAR/INSTALL-3 S5 - the installer's declarative half.
 ;
 ; CPack's Inno Setup generator includes this file at the top of the script it
-; writes from tests/packaging/install_set.py's components. It adds the four
-; sections that generator has no model for, and nothing else: the components,
-; their titles, their REQUIRED flags, the [Files] entries and the Start-menu
-; links all come from CMake and must not be restated here.
+; writes from tests/packaging/install_set.py's components. It adds what that
+; generator has no model for, and nothing else: the components, their titles,
+; their REQUIRED flags, the [Files] entries and the documentation links all
+; come from CMake and must not be restated here. The [Icons] below are the
+; exception: CPACK_INNOSETUP_MENU_LINKS names installed files and takes each
+; link's component from its file, while these two name folders - one that must
+; follow the examples component explicitly, and {app}, which belongs to none.
 ;
 ; Two macros reach this file from CMakeLists.txt through
 ; CPACK_INNOSETUP_DEFINE_<macro>:
@@ -62,6 +65,23 @@ Filename: "{cmd}"; \
   StatusMsg: "Installing the BUCHAR extension into Visual Studio Code..."; \
   Flags: runhidden waituntilterminated; \
   Tasks: vscode
+
+; BUCHAR/INSTALL-5. The installation lives under the hidden AppData tree, so
+; the finish page offers the one folder a new user goes looking for. Skipped
+; in a silent install, which keeps the clean-machine gate unattended.
+Filename: "{app}\examples\buchar"; \
+  Description: "Open the BUCHAR examples folder"; \
+  Flags: postinstall shellexec skipifsilent nowait; \
+  Components: examples
+
+[Icons]
+; BUCHAR/INSTALL-5. Without these the Start menu reaches the documentation and
+; nothing else, and the installation directory is invisible in Explorer. The
+; examples link follows its component, so declining the examples leaves no
+; link to a folder that is not there. Inno removes both on uninstall.
+Name: "{group}\BUCHAR examples"; Filename: "{app}\examples\buchar"; \
+  Components: examples
+Name: "{group}\BUCHAR installation folder"; Filename: "{app}"
 
 [UninstallDelete]
 ; The providers directory is the one place the installation grows after Setup

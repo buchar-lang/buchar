@@ -191,7 +191,7 @@ entries are all generated from `install_set.py`. What is authored sits in
 
 | File | What it holds |
 | --- | --- |
-| `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[UninstallDelete]` — included at the top of the generated script |
+| `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[Icons]` for the two folder links, `[UninstallDelete]` — included at the top of the generated script |
 | `buchar_setup_code.pas` | `PATH`, the default component selection, the oneMKL step, the uninstall side |
 | `cpack_project_config.cmake` | the one setting that differs between the archive and the installer: the file name |
 | `sandbox_gate.ps1`, `sandbox_bootstrap.ps1` | S6's assertions, and what Windows Sandbox runs at logon |
