@@ -1,0 +1,48 @@
+Example 09 - Mars Climate Orbiter: one impulse, two systems of units
+==============================================================================
+
+Denver - one desaturation, as the ground software holds it
+  (sm_forces.bu, written in `using GravFPS:`)
+                                  .basemag   as printed
+  ----------------------------------------------------------------------------
+  net thrust                      0.100000    0.1 [pound_force]
+  on-time                         0.230000    0.23 [second]
+  impulse = thrust * on-time      0.023000    0.023 [foot*second^-1*slug]
+  the impulse, read in show SI:   0.102309    0.102309 [meter*kilogram*second^-1]
+  1 foot, read in SI              0.304800    0.3048 [meter]
+  1 slug, read in SI             14.593903    14.5939 [kilogram]
+  1 lbf s, read in SI             4.448222    4.44822 [meter*kilogram*second^-1]
+  foot rule * slug rule           4.448222
+
+The AMD file  (one number per desaturation, and no unit anywhere in it)
+  event   day   written in 1999  written in rebase SI:      ratio
+  ---------------------------------------------------------------
+      1     2          0.023000               0.102309   4.448222
+      2     4          0.023000               0.102309   4.448222
+      3     6          0.023000               0.102309   4.448222
+    ...
+    142   284          0.023000               0.102309   4.448222
+  all 142 rows in one ratio, 4.448222 = one lbf s in N s
+
+Pasadena - navigation reads every row as newton seconds
+  (navigation.bu, written in `using SI:`)
+  row                              read as    velocity change
+  -----------------------------------------------------------
+  written in 1999             0.023000 N s      0.036050 mm/s
+  written in rebase SI:       0.102309 N s      0.160359 mm/s
+  the thrusters delivered the second; the 1999 file credited the first
+
+Arrival at Mars, 23 September 1999  (the model)
+  aimed at a 226 km periapsis; the lowest survivable was about 85 km
+  AMD file                         unmodelled dv   B-plane miss   periapsis   outcome
+  --------------------------------------------------------------------------------------
+  written in 1999                     17.65 mm/s       218.1 km     57.2 km   lost
+  written in rebase SI:                0.00 mm/s         0.0 km    226.0 km   on target
+  1999, at the planned AMD rate        1.49 mm/s        19.6 km    210.8 km   survives
+  the investigation board placed the real arrival near 57 km
+
+Files
+  results/main.amd_1999.txt               the AMD file as written in 1999
+  results/main.amd_sis.txt                the AMD file written inside rebase SI:
+  results/main.periapsis.svg              the arrival altitude, day by day
+  results/main.approach.svg               the two approaches past Mars

@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1162_grav_fps_si_impulse_rebase\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# A GravFPS impulse read and rebased in SI through the standard bridge. The
+# factor 4.44822 is the foot rule times the slug rule; no source names it.
+# `.basemag` follows the system in force: pound-force seconds outside the block,
+# newton seconds inside `show SI:` and `rebase SI:`. The value leaves `rebase`
+# carried back to GravFPS. Pinned for
+# examples/buchar/physics/09_mars_climate_orbiter, whose AMD file is written
+# with exactly this `.basemag` inside `rebase SI:`.
+
+import physics.units.conv.grav_fps_si_conv;
+
+def written_rows(ref rows: vector[float, 1]) -> void:
+    using GravFPS:
+        let impulse: pound_force * second = 0.023;
+        rows[0] = impulse.basemag;
+        rebase SI:
+            rows[1] = impulse.basemag;
+        ::
+        rows[2] = impulse.basemag;
+    ::
+::
+
+using GravFPS:
+    var impulse: pound_force * second = 10.;
+    print(impulse);
+    show SI:
+        print(impulse);
+    ::
+    rebase SI:
+        print(impulse);
+        impulse = 2. * impulse;
+        print(impulse);
+    ::
+    print(impulse);
+::
+
+var rows: vector[float, 3];
+written_rows(ref rows);
+print(rows[0]);
+print(rows[1]);
+print(rows[2]);

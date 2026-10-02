@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# A pound-force second is refused where a newton second is declared, although
+# both are an impulse: the two are measured against different base units, so a
+# quantity carries its system and the mismatch is a type error, never a silent
+# factor of 4.45. Pinned for examples/buchar/physics/09_mars_climate_orbiter,
+# whose header quotes the first diagnostic.
+#
+# Refused at a call argument, at a record field, and at a declaration.
+
+import physics.units.conv.grav_fps_si_conv;
+
+type amd_record = record:
+    impulse: quantity[newton * second];
+::
+
+def apply_desaturation(impulse: quantity[newton * second]) -> void:
+    print(impulse);
+::
+
+let from_ground: quantity[pound_force * second] = 0.023;
+apply_desaturation(from_ground);
+
+var row: amd_record;
+row.impulse = from_ground;
+
+let read_as_si: quantity[newton * second] = from_ground;

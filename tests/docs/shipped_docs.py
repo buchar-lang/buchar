@@ -74,6 +74,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/examples/physics/06_rc_circuit.md",
     "docs/languages/buchar/examples/physics/07_blackbody.md",
     "docs/languages/buchar/examples/physics/08_beam_deflection.md",
+    "docs/languages/buchar/examples/physics/09_mars_climate_orbiter.md",
     "docs/languages/buchar/examples/math/01_newton_raphson.md",
     "docs/languages/buchar/examples/math/02_quadrature_compare.md",
     "docs/languages/buchar/examples/math/03_dense_solve.md",
