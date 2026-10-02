@@ -28,8 +28,15 @@
 #     l   = gm / v_inf^2
 #     r_p = l * (sqrt(1 + (b / l)^2) - 1)
 #
-# and conversely b = r_p * sqrt(1 + 2 l / r_p). `l` is a length, `b / l` is
-# dimensionless, and both functions below are checked to return a metre.
+# and conversely b = r_p * sqrt(1 + 2 l / r_p). Each is written once below, as
+# an `expr`: it carries no annotation, and its dimension is worked out under
+# the arguments it is given. `l` is a length and `b / l` is dimensionless, and
+# the two functions that call the formulas are checked to return a metre.
+#
+# THE SENSITIVITY. `@d` differentiates the first formula in b while compiling,
+# and the derivative, dimensionless, is how many kilometres of periapsis one
+# kilometre of B-plane miss costs. Evaluated at the planned aim, it turns the
+# miss into the altitude lost without solving the hyperbola again.
 
 module navigation;
 
@@ -67,19 +74,43 @@ def _arrival_speed() -> quantity[meter / second]:
     return v_inf;
 ::
 
+# The hyperbola past Mars, both ways round, and the periapsis radius's
+# derivative in the aim.
+expr _periapsis_from_aim(b, l) = l * (sqrt(1 + (b / l)^2) - 1);
+expr _aim_from_periapsis(r_p, l) = r_p * sqrt(1 + 2 * l / r_p);
+expr _periapsis_slope(b, l) = @simplify(@d[b](_periapsis_from_aim(b, l)));
+
 # The periapsis radius a hyperbola reaches from B-plane aim `b`.
 def _periapsis_radius(b: quantity[meter]) -> quantity[meter]:
     let v_inf: quantity[meter / second] = _arrival_speed();
     let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    let ratio := b / l;
-    return l * (sqrt(1. + ratio * ratio) - 1.);
+    return _periapsis_from_aim(b, l);
 ::
 
 # The B-plane aim that reaches periapsis radius `r_p`.
 def _aim_for(r_p: quantity[meter]) -> quantity[meter]:
     let v_inf: quantity[meter / second] = _arrival_speed();
     let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return r_p * sqrt(1. + 2. * l / r_p);
+    return _aim_from_periapsis(r_p, l);
+::
+
+# The derivative navigation's model is linear in, as the compiler wrote it.
+def periapsis_slope_formula() -> string:
+    return @text(_periapsis_slope(b, l));
+::
+
+# Kilometres of periapsis lost per kilometre of B-plane miss, at the planned
+# aim.
+def periapsis_slope() -> float:
+    var slope: float = 0.;
+    using SI:
+        let v_inf: meter / second = _arrival_speed();
+        let l: meter = _mars_gm() / (v_inf * v_inf);
+        let target: meter = target_altitude_km in kilometer;
+        let at_aim := _periapsis_slope(_aim_for(_mars_radius() + target), l);
+        slope = at_aim.basemag;
+    ::
+    return slope;
 ::
 
 # The velocity change, in mm/s, navigation infers from one row of the AMD file.

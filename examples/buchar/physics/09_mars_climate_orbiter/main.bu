@@ -76,7 +76,11 @@
 # drift is taken to point at the planet - and the per-event impulse is the one
 # number fitted, so that the 1999 file reproduces the board's 57 km. The rest
 # follows: the same bug at the planned desaturation rate costs 15 km, which is
-# why it could hide, and the rebased file costs nothing.
+# why it could hide, and the rebased file costs nothing. Navigation writes the
+# hyperbola as an `expr`, and the compiler differentiates it in the aim: at
+# the planned aim each kilometre of miss costs 0.778 km of periapsis, which
+# turns the 1999 miss into the board's "about 170 km lower" without solving
+# the hyperbola again.
 #
 # THE FIGURES. Run with one argument, a prefix, and the program also writes
 # both AMD files as `<prefix>.amd_1999.txt` and `<prefix>.amd_sis.txt` - open
@@ -184,6 +188,7 @@ print("");
 let whole_cruise: float = cruise_days;
 var dv: float = 0.;
 var miss: float = 0.;
+var miss_1999: float = 0.;
 var altitude_1999: float = 0.;
 var altitude_sis: float = 0.;
 var altitude_planned: float = 0.;
@@ -196,9 +201,9 @@ print("  " + fmt_left("AMD file", 32) + fmt_right("unmodelled dv", 14)
       + fmt_right("B-plane miss", 15) + fmt_right("periapsis", 12)
       + "   outcome");
 print("  " + fmt_repeat("-", 86));
-dv, miss, altitude_1999 = arrival(file_1999, file_sis, days, amd_count, 1,
-                                  whole_cruise);
-arrival_row("written in 1999", dv, miss, altitude_1999);
+dv, miss_1999, altitude_1999 = arrival(file_1999, file_sis, days, amd_count,
+                                       1, whole_cruise);
+arrival_row("written in 1999", dv, miss_1999, altitude_1999);
 dv, miss, altitude_sis = arrival(file_sis, file_sis, days, amd_count, 1,
                                  whole_cruise);
 arrival_row("written in rebase SI:", dv, miss, altitude_sis);
@@ -206,6 +211,18 @@ dv, miss, altitude_planned = arrival(file_1999, file_sis, days, amd_count, 12,
                                      whole_cruise);
 arrival_row("1999, at the planned AMD rate", dv, miss, altitude_planned);
 print("  the investigation board placed the real arrival near 57 km");
+print("");
+
+# The same loss to first order: navigation's periapsis formula differentiated
+# in the aim by the compiler, evaluated at the planned aim, times the miss.
+let slope: float = periapsis_slope();
+print("To first order  (navigation's periapsis formula, differentiated by @d)");
+print("  dr_p/db = " + periapsis_slope_formula());
+print("  at the aim, " + fmt_fixed(slope, 3)
+      + " km of periapsis per km of B-plane miss");
+print("  " + fmt_fixed(miss_1999, 1) + " km of miss loses "
+      + fmt_fixed(slope * miss_1999, 1) + " km to first order, "
+      + fmt_fixed(target_altitude_km - altitude_1999, 1) + " km in full");
 
 # THE FILES, named from the prefix in the first argument.
 if argc() >= 1:
@@ -385,6 +402,11 @@ if argc() >= 1:
 #     1999, at the planned AMD rate        1.49 mm/s        19.6 km    210.8 km   survives
 #     the investigation board placed the real arrival near 57 km
 #
+#   To first order  (navigation's periapsis formula, differentiated by @d)
+#     dr_p/db = b / (sqrt(b * b / (l * l) + 1) * l)
+#     at the aim, 0.778 km of periapsis per km of B-plane miss
+#     218.1 km of miss loses 169.8 km to first order, 168.8 km in full
+#
 # The first table is the ground software checking itself. Its impulse is a
 # pound-force second, held as foot second^-1 slug, and `show SI:` reads the
 # same storage as 0.102309 newton seconds without moving it. The last three
@@ -399,3 +421,9 @@ if argc() >= 1:
 # aim 218 km towards the planet, and the hyperbola past Mars turns that into a
 # periapsis of 57 km. One twelfth as many desaturations - the rate the cruise
 # was planned for - would have cost 15 km, which a later correction absorbs.
+#
+# The last table checks that answer a second way. The compiler differentiates
+# navigation's periapsis formula in the aim, and at the planned aim the
+# derivative is 0.778: 218.1 km of miss times 0.778 is 169.8 km lower, against
+# 168.8 km from the full hyperbola - the board's "about 170 km". The two differ
+# by a kilometre because the slope eases as the aim falls.

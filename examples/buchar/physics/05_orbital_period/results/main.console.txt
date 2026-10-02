@@ -2,12 +2,17 @@ Example 05 - Kepler's third law: the periods of the eight planets
 ========================================================================
 
 The law
-  T = 2 pi sqrt(a^3 / GM),   GM = 1.32712440018e+20 m^3/s^2 (the Sun)
+  T  = 2 * pi * (a^3 / GM)^(1 / 2)
+  GM = 1.32712440018e+20 m^3/s^2 (the Sun)
 
 What the compiler derived  (.baseunit, nothing annotated)
   a^3 / GM                    second^2            a time squared
-  2 * pi * sqrt(a^3 / GM)     second              so the period is a time
+  2 * pi * (a^3 / GM)^(1 / 2) second              so the period is a time
   T^2 / a^3                   meter^-3 second^2   Kepler's constant
+
+The exponents it derived  (@d, then @simplify)
+  (a / T) dT/da               3 / 2               1% in a is 1.5% in T
+  (GM / T) dT/dGM             -1 / 2              1% in GM is -0.5% in T
 
 The planets  (period from a alone, against the published one)
   planet        a (AU)    T (day)  T (year)  published  Sun alone  two-body

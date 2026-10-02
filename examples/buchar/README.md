@@ -49,12 +49,13 @@ passed as values; and the module's mean and spread over its readings.
 - `02_dimension_safety` - inferred dimensions of symbolic expressions.
 - `03_si_to_cgs` - conversion rules, `show`, and `rebase`.
 - `04_projectile` - a dimensioned function and an angle as a scalar.
-- `05_orbital_period` - fractional powers and dimensional checking.
+- `05_orbital_period` - a fractional power in an `expr`, dimensional checking,
+  and the law's exponents derived with `@d`.
 - `06_rc_circuit` - a dimensionless exponential in a sampled model.
 - `07_blackbody` - a fourth-power physical law.
 - `08_beam_deflection` - several dimensions in one engineering formula.
-- `09_mars_climate_orbiter` - two modules in two unit systems, and `rebase` at
-  the file between them.
+- `09_mars_climate_orbiter` - two modules in two unit systems, `rebase` at
+  the file between them, and the arrival differentiated with `@d`.
 
 Each console opens with what the type checker derived - the dimension a
 product reduced to, such as ohm times farad to second - before the numbers.
