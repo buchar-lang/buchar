@@ -1,0 +1,41 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1174_alias_call_binding_value\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-46: an alias-qualified call standing alone as the value of a binding
+# or an assignment is typed by the function's result, exactly as it is as an
+# operand. A bare `g.twice` remains a function value.
+
+import scale as g;
+
+let a: float = g.twice(1.);
+let b := g.twice(2.);
+var c: float = 0.;
+c = g.twice(3.);
+print(a);
+print(b);
+print(c);
+
+for k in range(1):
+    let u: float = g.twice(4.);
+    let v := g.twice(5.);
+    var w: float = 0.;
+    w = g.twice(6.);
+    print(u + v + w);
+::
+
+def go() -> float:
+    let p: float = g.twice(7.);
+    let q := g.twice(p);
+    var r: float = 0.;
+    r = g.twice(q);
+    return r;
+::
+print(go());
+
+let h: def(float) -> float = g.twice;
+print(h(10.));
