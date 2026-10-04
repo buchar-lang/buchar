@@ -3,7 +3,7 @@
 
 # DOCS/WEB-2 - the installer routine also produces, imports and proves the website export
 
-**Commit:** pending (2026-10-05)
+**Commit:** `2161d7fb` (2026-10-05)
 
 ## What went wrong
 
