@@ -37,8 +37,8 @@ agent sessions.
   the packaging machine's Python environment for the HTML render; needed only
   to cut a release, and by nothing else in the tree
 * [`installer_from_scratch.md`](./installer_from_scratch.md) — from a source
-  checkout to a built installer, step by step, then testing it on a fresh
-  system
+  checkout to a built installer and the website export, step by step, then
+  testing it on a fresh system
 * [`windows_sandbox_setup.md`](./windows_sandbox_setup.md) — enabling Windows
   Sandbox, running the clean-machine installer gate, and installing by hand
 * [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)
