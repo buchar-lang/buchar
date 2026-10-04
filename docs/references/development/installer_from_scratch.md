@@ -3,32 +3,44 @@
 
 # Building the installer from scratch and testing it on a fresh system
 
-This page takes you from a source checkout to a BUCHAR installer, then installs
-it in Windows Sandbox to check that both the installer and the compiler work on
-a machine with nothing else installed. Each step names the command from the
-[Python Tooling Reference](python_tooling_reference.md) and says what you should see.
+This page takes you from a source checkout to a BUCHAR installer and to the
+website export, then installs the installer in Windows Sandbox to check that
+both the installer and the compiler work on a machine with nothing else
+installed. Each step names the command from the
+[Python Tooling Reference](python_tooling_reference.md) and says what you
+should see.
 
-Run every command in PowerShell from the root of your worktree. These
-instructions use the **Stable** tree. It compiles from the submitted
-`languages/<lang>/` sources and needs no `bucle gen` step first. To cut from
-Dev instead, put `dev` wherever `stable` appears and regenerate first, as
-`AGENTS.md` describes.
+Run every command in PowerShell from the root of the worktree you release
+from (step 1). These instructions use the **Stable** tree. It compiles from the
+submitted `languages/<lang>/` sources and needs no `bucle gen` step first. To
+cut from Dev instead, put `dev` wherever `stable` appears and regenerate first,
+as `AGENTS.md` describes.
 
 ## The pipeline at a glance
 
 ```
-1  prerequisites        once per machine
-2  release inputs       HTML docs, VS Code .vsix, Pulsar package, SuperLU pack
+0  prerequisites        once per machine
+1  choose the commit    the worktree is clean and holds every change to ship
+2  provider packs       SuperLU (and optionally oneMKL); they reconfigure Stable
 3  build                cmake configure + build (Stable)
-4  check inputs         install_set.py lists nothing missing
-5  cut the release      release.py: stage -> audit -> package -> record
-6  test in Sandbox      automated gate, then by hand
+4  freshness gates      submitted sources, example results, pages match the tree
+5  release inputs       HTML docs, VS Code .vsix, Pulsar package
+6  check inputs         install_set.py lists nothing missing
+7  cut the release      release.py: stage -> audit -> package -> record
+8  export for the web   web_export.py, bound to the release record
+9  import into the site buchar-lang: import_export.py, build_site.py
+10 prove it is current  check_release_current.py: everything is HEAD, clean
+11 test in Sandbox      automated gate, then by hand
 ```
 
-`release.py` is the one command that turns a build into an installer. Steps 1
-to 4 make sure it has everything it needs, and step 6 tests the result.
+Every output of this pipeline is a **copy** of the tree at one moment: the
+image, the installer, `out/docs/html/`, `out/web-export/<version>/`, and
+`buchar-lang`'s `imports/<version>/`. None of them updates itself, and none of
+the commands checks that an existing copy is current - `install_set.py` reports
+a *missing* input, never a stale one. So every step below runs every time, in
+this order, and step 10's checker proves the result.
 
-## Step 1 - prerequisites (once per machine)
+## Step 0 - prerequisites (once per machine)
 
 | Tool | Why | Check |
 | --- | --- | --- |
@@ -38,10 +50,10 @@ to 4 make sure it has everything it needs, and step 6 tests the result.
 | Inno Setup **6** at `C:\Program Files (x86)\Inno Setup 6\` | compiles the installer. CMake pins this path, and 7.x is not validated | `Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"` |
 | Internet access | the SuperLU script downloads SuperLU once | |
 | Windows Sandbox | the fresh-system test | see [Windows Sandbox Setup](windows_sandbox_setup.md), steps 1-3 |
+| A `buchar-lang` checkout | receives the web export (step 9) | its own `README.md` |
 
-When this page was written, `ISCC.exe` was **not** at that path on this
-machine. Install Inno Setup 6 before step 5, or `cpack` cannot build the
-`-setup.exe`.
+Without `ISCC.exe` at that path, `cpack` cannot build the `-setup.exe` in
+step 7.
 
 Create the documentation renderer's Python environment once:
 
@@ -53,25 +65,34 @@ out\venv-docs\Scripts\python.exe -m pip install -r tests/docs/requirements-docs.
 
 **Optional: a truly clean start.** Everything the pipeline produces is
 untracked and lives under `out/`. To discard earlier results, delete
-`out\build\llvm-mingw-release-stable-win`, `out\install` and `out\package`
-before you begin. Nothing tracked is lost, but the next build is a full one.
+`out\build\llvm-mingw-release-stable-win`, `out\install`, `out\package`,
+`out\docs\html` and `out\web-export` before you begin. Nothing tracked is lost,
+but the next build is a full one.
 
-## Step 2 - produce the release inputs
+## Step 1 - choose the commit you release
 
-The installer carries four things the compiler build does not produce. If one
-is missing, the install step stops and names it. A fifth, the oneMKL adapter,
-is optional.
+A release, and the export cut beside it, describe exactly one commit: the
+`HEAD` of the worktree you run them in. A change that is not committed and
+merged into that worktree's branch is not in the release, however recently you
+made it. Release from a worktree whose branch carries the merge - the
+integration worktree, or the canonical checkout once `main` has moved (see
+[Git Pipeline](git_pipeline.md)) - never from a phase worktree. Find them with
+`git worktree list`.
 
 ```powershell
-# HTML documentation -> out/docs/html/
-out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
+git worktree list                         # pick the worktree, then cd into it
+git status --short                        # must print nothing
+git log --oneline -1                      # the commit you are about to ship
+git log --oneline -5 -- examples docs     # your latest content change is listed
+```
 
-# VS Code extension -> out/vsix/buchar-language-bu-<version>.vsix
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
+If `git status --short` prints anything, stop. A dirty tree makes the release
+record and the export say `dirty`, and the published content would be a state
+no commit can reproduce.
 
-# Pulsar grammar package -> out/editors/pulsar/language-buchar/
-powershell -File src/scripts/windows/editors/pulsar/build_package.ps1
+## Step 2 - provider packs
 
+```powershell
 # SuperLU direct-solver pack -> out/package/buchar-release/providers/
 powershell -File src/scripts/windows/providers/build_superlu_provider.ps1 -Build stable -Application buchar-release
 
@@ -83,27 +104,24 @@ cmake --preset llvm-mingw-release-stable "-DBUCHAR_ONEMKL_ROOT=C:/Program Files 
 cmake --build out/build/llvm-mingw-release-stable-win --target buchar_direct_onemkl
 ```
 
-To confirm the adapter builds and solves before you package it, run
-`python tests/providers/check_onemkl_provider.py --onemkl-root "C:\Program Files (x86)\Intel\oneAPI\mkl\latest"`.
-It works in its own scratch tree and needs no build tree.
-
-**The oneMKL root is stored in the CMake cache.** Every later
-`cmake --preset llvm-mingw-release-stable` keeps it, including the one the
-SuperLU script runs and the one in step 3, so the adapter keeps building and
-shipping. To build without it again, configure with `-DBUCHAR_ONEMKL_ROOT=`.
-
-Without oneMKL the image simply lacks
-`providers/onemkl/buchar_direct_onemkl_v1.dll`, and the audit reports a
-`[skip]` rather than a failure. **But never re-record the image baseline from
-an image built without oneMKL.** `--write-baseline` writes what it sees, so it
-would delete that line from `tests/packaging/image_baseline.txt`, and a release
-built with oneMKL would then fail its audit.
-
 The SuperLU script is the slow one, and it is the only one that uses the
 network. It downloads and builds SuperLU under `local/providers/superlu/`. It
 also reconfigures the Stable preset with `BUCHAR_SUPERLU_ROOT` and builds the
 adapter. That is why it comes before the full build in step 3. Re-runs can
 skip the download with `-SkipFetch -SkipSuperluBuild`.
+
+To confirm the oneMKL adapter builds and solves before you package it, run
+`python tests/providers/check_onemkl_provider.py --onemkl-root "C:\Program Files (x86)\Intel\oneAPI\mkl\latest"`.
+It works in its own scratch tree and needs no build tree.
+
+**The oneMKL root is stored in the CMake cache.** Every later
+`cmake --preset llvm-mingw-release-stable` keeps it, including the one in
+step 3, so the adapter keeps building and shipping. To build without it again,
+configure with `-DBUCHAR_ONEMKL_ROOT=`.
+
+Without oneMKL the image simply lacks
+`providers/onemkl/buchar_direct_onemkl_v1.dll`, and the audit reports a
+`[skip]` rather than a failure.
 
 ## Step 3 - build the compiler
 
@@ -122,28 +140,62 @@ against the tree you just built:
 python tests/harness/test.py run buchar compile --strategy hardcoded --jobs auto --build stable --show-progress
 ```
 
-## Step 3.2 - Stage a new image
+## Step 4 - freshness gates
+
+Three kinds of shipped content are committed copies of something else: the
+submitted language sources Stable compiles from, the examples' recorded
+`results/`, and the example pages generated from those results. Each is only
+as current as the last time someone regenerated and committed it. These
+commands prove all three match the tree and the compiler you just built:
 
 ```powershell
-python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
+python tests/harness/test.py idempotence --build stable
+python tests/examples/check_examples.py --build stable
+python tests/docs/render_snippet_docs.py --check   # silent when every page is current
+git status --short                        # must still print nothing
 ```
 
-## Step 3.5 - re-record the baseline from the image you already staged (OPTIONAL):
+- `test.py idempotence` runs `bucle gen` and `bucle submit` for every
+  language. On a current tree the submit rewrites `languages/<lang>/` byte for
+  byte. A merged phase that changed a grammar or a language JSON without
+  submitting leaves its generated files changed here. **The command prints
+  `OK` either way**, because it checks that generation is repeatable, not that
+  the commit was current. `git status` gives the verdict.
+- `check_examples.py` compiles and runs every example and rewrites its
+  `results/`. On a current tree it rewrites them byte for byte.
+- `render_snippet_docs.py --check` reports a generated page that differs from
+  what its master and the result files it quotes produce now.
 
+If any of them leaves a change or reports a stale page, the commit you chose
+in step 1 does not hold current content. Do not release it. The fix belongs in
+a phase that commits the regenerated files, and the release restarts at step 1
+on the commit that carries them. The changed files are in your release
+worktree; they are the fix that phase commits, not something to release.
+
+## Step 5 - produce the release inputs
+
+The installer carries three things the compiler build does not produce, besides
+the SuperLU pack from step 2. If one is missing, the install step stops and
+names it. **Run all three every time**, even when the output already exists:
+each overwrites the previous one, and none of the later steps notices an old
+one.
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/0.1.0 --write-baseline
+# HTML documentation -> out/docs/html/
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
+
+# VS Code extension -> out/vsix/buchar-language-bu-<version>.vsix
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
+
+# Pulsar grammar package -> out/editors/pulsar/language-buchar/
+powershell -File src/scripts/windows/editors/pulsar/build_package.ps1
 ```
 
-Check that the diff is exactly those 12 lines and nothing else:
+The documentation render comes after step 4 so that it renders the pages step 4
+proved current. The image installs whatever `out/docs/html/` holds when
+step 7 runs.
 
-
-```powershell
-git diff --stat tests/packaging/image_baseline.txt   # expect: 12 insertions(+), 0 deletions
-git diff tests/packaging/image_baseline.txt
-```
-
-## Step 4 - confirm nothing is missing
+## Step 6 - confirm nothing is missing
 
 ```powershell
 python tests/packaging/install_set.py
@@ -151,9 +203,9 @@ python tests/packaging/install_set.py
 
 This prints the components and their sizes. **There must be no `missing:`
 lines at the bottom.** Each `missing:` line names the command that produces
-the missing input, which is always one of the commands in step 2.
+the missing input, which is always one of the commands in steps 2 and 5.
 
-## Step 5 - cut the release
+## Step 7 - cut the release
 
 ```powershell
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
@@ -161,8 +213,17 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 
 `--trust none` means *unsigned*. That is correct for a local test build: the
 Stable tree has no `BUCHAR_SIGN_THUMBPRINT`, and `release.py` refuses any other
-trust level for it. If an earlier image is still in `out/install/<version>/`,
-add `--replace-image`.
+trust level for it. `--replace-image` removes the image an earlier run left in
+`out/install/<version>/`; without it, a re-run refuses to stage over that
+image.
+
+The header it prints names the `version:` and the `commit:`. The commit must be
+the one step 1 showed, with no `(worktree dirty)` after it. Keep the version
+for the next steps:
+
+```powershell
+$v = "0.1.0"                               # the version release.py printed
+```
 
 It runs these steps in order and stops at the first failure:
 
@@ -175,16 +236,120 @@ It runs these steps in order and stops at the first failure:
 | record | checksums and a release record | `...-SHA256SUMS.txt`, `...-release.json` |
 
 The final line reads `N checks, 0 failed, ...`. The record says
-*not publishable*, which is correct for an unsigned build or a dirty
-worktree, and it does not stop you testing.
+*not publishable*, which is correct for an unsigned build, and it does not
+stop you testing.
 
-If **audit** fails with paths that differ from `image_baseline.txt`, the image
-contents have changed since the baseline was recorded. Read the diff; do not
-re-record the baseline just to make it pass.
+### If the audit fails on `image_baseline.txt`
 
-## Step 6 - test on a fresh system
+The image contents differ from `tests/packaging/image_baseline.txt`. Read the
+difference first. A path a merged phase added on purpose (a new example, a new
+page) means that phase did not re-record the baseline, and the fix is a commit,
+not a release step. Do not re-record the baseline just to make the audit pass.
 
-### 6a - the automated gate
+When you have confirmed every difference is intended, re-record it from the
+image you just staged, review the diff, and commit it in a phase before you
+release again from step 1:
+
+```powershell
+python tests/packaging/check_install_image.py --image out/install/$v --write-baseline
+git diff tests/packaging/image_baseline.txt
+```
+
+**Never re-record the baseline from an image built without oneMKL.**
+`--write-baseline` writes what it sees, so it would delete the oneMKL line from
+`image_baseline.txt`, and a release built with oneMKL would then fail its
+audit.
+
+## Step 8 - export for the website
+
+The website, in the separate `buchar-lang` repository, receives this
+repository's documentation, examples, release record and identity only through
+one folder, `out/web-export/<version>/`. `release.py` does not write it; this
+command does:
+
+```powershell
+python src/scripts/windows/packaging/web_export.py --build stable `
+    --release-record out/package/buchar-$v-win-x64-release.json --replace
+```
+
+What it does, and why each switch matters:
+
+- It **renders the documentation again** into the export rather than copying
+  `out/docs/html/`, and copies the example bundles straight from `examples/`.
+  So the export holds the tree as it is now, not as an earlier render left it.
+- `--release-record` binds the export to the release from step 7. The export
+  is refused when the record was cut from another commit, so the image and
+  the export cannot describe two different trees. It also carries the
+  checksums into the export's `release/`.
+- `--replace` replaces an earlier export of the same version. Without it the
+  command refuses, and the old export stays exactly as it was.
+
+It ends by printing `export:`, `version:`, `commit:`, `trust:`,
+`publishable:` and `files:`. The commit must again be the one from step 1,
+with no `(worktree dirty)`.
+
+## Step 9 - import into `buchar-lang`
+
+The import happens in the `buchar-lang` repository, under its own policy; its
+`README.md` is the authority for these commands. Run them from the root of the
+`buchar-lang` worktree you build the site in, naming the export folder of the
+`buchar` worktree you released from:
+
+```powershell
+python tools/import/import_export.py <buchar-worktree>\out\web-export\$v --replace
+python tools/import/import_export.py --verify $v
+out\venv-site\Scripts\python.exe tools/build/build_site.py --unpinned $v
+```
+
+`--replace` is needed whenever `imports/<version>/` already exists, which it
+does after the first import of a version: without it the import refuses and
+the site keeps building from the old one. The import prints `commit:`, which
+must be the commit from step 1, and `--verify` ends with
+`verified: every file matches the manifest`.
+
+`--unpinned` builds the imported version as a development build. Pinning an
+import in `site.json` for publication is `buchar-lang`'s own release routine,
+not part of this page.
+
+## Step 10 - prove every artefact is current
+
+Steps 7 to 9 each print the commit they were made from. This command checks
+all of them against `HEAD` at once, and the files themselves against what each
+step recorded. From the `buchar` worktree:
+
+```powershell
+python tests/packaging/check_release_current.py --build stable --site <buchar-lang-worktree>
+```
+
+It ends with `N checks, 0 failed, 0 skipped` and exits 0 only when:
+
+- the worktree is still clean, so no step 4 gate left a change;
+- the release record was cut from `HEAD` on a clean tree with this preset, and
+  the zip and installer on disk are the ones it records;
+- the export was made from `HEAD` on a clean tree, matches its own manifest,
+  carries this release record, and its example bundles equal `examples/` as
+  the worktree holds them now;
+- the site's import is this export, byte for byte in its manifest, and matches
+  that manifest.
+
+Then the installer, the export and the site's import were all made from the
+same clean commit, and step 4 proved that commit's content current. A failure
+names the first step to redo. For example, an export left from an earlier
+commit reports the commit it came from and, first, every example file it lacks.
+Without `--site` the import check reports `[skip]`, which is not a pass.
+
+To see one change with your own eyes as well, list it in each copy. For a
+new example, for instance:
+
+```powershell
+Get-ChildItem out/install/$v/examples/buchar/<bundle> -Name
+Get-ChildItem out/web-export/$v/examples/buchar/<bundle> -Name
+Get-ChildItem <buchar-lang-worktree>\imports\$v\examples\buchar\<bundle> -Name
+```
+
+## Step 11 - test on a fresh system
+
+### 11a - the automated gate
 
 ```powershell
 python tests/packaging/check_sandbox_install.py
@@ -196,7 +361,7 @@ example, checks the docs, uninstalls, and checks that nothing is left behind.
 Expect `[ok] clean-machine lane: OK: 14 checks`. The first launch takes
 several minutes.
 
-### 6b - by hand
+### 11b - by hand
 
 Follow *Installing by hand in Sandbox* in
 [windows_sandbox_setup.md](windows_sandbox_setup.md). It maps `out\package\` onto
@@ -227,12 +392,19 @@ Then open `$prefix\docs\index.html` in Edge, and finish by uninstalling from
 
 ## When you change something and go again
 
-| You changed | Redo from |
-| --- | --- |
-| compiler or language source | step 3 (Dev: regenerate first) |
-| a shipped documentation page | step 2, docs line only, then step 5 |
-| VS Code extension or Pulsar grammar | step 2, that line, then step 5 |
-| `tests/packaging/install_set.py` | step 3 (the configure matters), then step 5 |
-| the installer scripts under `src/scripts/windows/packaging/` | step 3, then step 5 |
+Every change reaches the installer and the website only through a commit, so
+every row starts at step 1 on the commit that carries it. The rows say which
+steps you may skip because their output cannot have changed.
 
-Every re-run of step 5 needs `--replace-image`.
+| You changed | Run |
+| --- | --- |
+| compiler or language source | steps 1, 3 (Dev: regenerate first), then 4 to 10 |
+| an example, or a page generated from a master | steps 1, 3, then 4 to 10 |
+| a shipped documentation page | steps 1, 4 to 10 |
+| VS Code extension or Pulsar grammar | steps 1, 5 to 10 (a new installer has new checksums, which the export carries) |
+| `tests/packaging/install_set.py` | steps 1, 3 (the configure matters), then 4 to 10 |
+| the installer scripts under `src/scripts/windows/packaging/` | steps 1, 3, then 4 to 10 |
+
+When in doubt, run every step: none of them is harmful to repeat. Then run
+step 11 again on the new installer. Every re-run of step 7 needs
+`--replace-image`, of step 8 `--replace`, and of the step 9 import `--replace`.
