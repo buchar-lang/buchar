@@ -2538,6 +2538,226 @@ for a NOTICE no reuser of a figure carries.
 
 ---
 
+## A signature identifies the publisher; it does not buy silence
+
+`DG-INSTALL-1-G` chose an Authenticode-signed image and left the certificate
+class open. `OTHER/SIGN-1` takes the remainder, and all five of its gates
+resolved on 2026-09-25. Its G1 stage verified every programme term the phase
+had been written against, and that verification is the reason they resolve the
+way they do — three of those terms had expired, and two of the options on the
+table turned out not to exist as described. The dated findings are
+`docs/references/phases/other-sign-1-g1-findings.md` and the procurement paths
+are `docs/references/phases/other-sign-1-g2-identity.md`; what follows is the
+rationale, and those pages are the evidence.
+
+**The order mattered.** The phase specified verification before acquisition
+because the wrong certificate class is discovered late and cannot be exchanged.
+It was written expecting to confirm what it believed; it instead falsified
+enough of it to change two decisions. That is the argument for the stage
+existing, and it is worth carrying to the next phase that must act on terms set
+by somebody else.
+
+**The one fact that reorganised this phase.** Extended validation no longer
+carries immediate SmartScreen reputation. Microsoft removed that behaviour in
+2024, and an EV-signed file now accrues reputation on the same terms as an
+OV-signed one. Every published argument for paying EV's premium rested on it,
+including this repository's own at `DG-INSTALL-1-G`. What survives is the
+half that mattered more: reputation attaches to the certificate rather than to
+the file hash, so a signature still carries across releases and across the
+installer, the compiler and the viewer alike. Signing remains necessary. It is
+the *class* of certificate that stopped buying anything, not the signature.
+
+So the phase's deliverable is stated more narrowly than when it was written.
+A signature makes the publisher identifiable and the artefact verifiable. It
+does not promise a silent first run under any option, and a release note that
+implies otherwise is wrong on the current facts rather than merely optimistic.
+
+### DG-SIGN-1-A - the signing identity
+
+Resolved (2026-09-25): **a standard certificate issued to Pavel Mokry as a
+natural person.** The publisher Windows names is the copyright holder
+`DG-LICENCE-A` already resolved to, and the project acquires no second legal
+identity in order to publish a compiler.
+
+The decision was the maintainer's to take and the phase withheld a
+recommendation throughout, so what is recorded here is the option set it was
+taken over and why the others were set aside - not an argument for the outcome.
+G1 and G2 between them changed that set substantially: of the three options the
+gate was written with, one was eliminated outright and one lost its entire
+rationale, and two candidates the gate never had were added.
+
+**What the choice costs, stated plainly.** Reputation must be built, so early
+users of the first release will still see a SmartScreen warning. After G1/F1
+that is true of every option, which is what made this a choice about identity
+rather than about the download. The publisher shown is a personal name, which
+is accurate: one natural person holds the copyright and signs the release.
+
+What G1 settled is the option set it is taken over, which had two errors.
+**A3, a managed signing service, is eliminated.** Azure Artifact Signing admits
+individuals from the United States and Canada only, and admits organisations
+only with three or more years of verifiable operating history. The maintainer
+is a natural person in the EU with no entity, so both doors are shut, and a
+company formed for this release would fail the history test by construction for
+three years. The option was worth verifying precisely because its price was an
+order of magnitude below a certificate; it is recorded as closed so it is not
+reconsidered from the same assumption.
+
+Rejected: **A2, forming a legal entity and then buying EV.** It lost its
+engineering argument with the fact above and became a choice about what the
+project is — an entity, its liabilities, its procurement standing, and the
+commercial position `DG-LICENCE-B` reserved — carrying weeks of validation and
+no download benefit over A1. `DG-LICENCE-A` kept the path to a company open
+deliberately, and this decision does not close it: economic rights still move
+in one contract, and a company formed later can buy its own certificate. What
+is rejected is forming one *in order to sign*, which was the only reason this
+phase had to propose it.
+
+Rejected: **an EV certificate to a natural person under the CA/Browser Forum's
+sole-proprietor procedures**, which at least one CA issues with no registered
+entity. This option the gate never had, and after the reputation change it
+differs from a standard individual certificate in label rather than in effect —
+at roughly twice the price, weeks instead of days, and needing an attestation
+from a notary, accountant, or attorney. The one thing EV still uniquely buys is
+kernel-mode driver signing, and this project signs no drivers.
+
+Rejected, and this is the one worth recording at length: **an open-source
+code-signing certificate.** G2 found it, the gate never had it, and it is
+issued to a natural person at roughly a fifth of a standard certificate's
+price — around EUR 29 a year against EUR 100-240 — while being publicly trusted
+and accruing SmartScreen reputation like any other. For a project of this shape
+it is the obvious choice, and it was rejected for two conditions that are not
+obvious.
+
+It names the publisher `Open Source Developer` rather than a personal name
+alone. That satisfies the objective that the publisher not be *unknown*, so it
+is not disqualifying — but the publisher string is the one thing this phase
+exists to establish, and it is not a neutral choice of what the publisher is
+called.
+
+The condition that decided it is that the certificate is **revoked if the
+issuer determines it has signed commercially distributed software.**
+`DG-LICENCE-B` set the publication scope with named components reserved for
+commercial terms and `DG-LICENCE-H` chose a contribution regime that keeps a
+commercial tree sublicensable. Taking this certificate would settle, for a
+recurring saving of roughly EUR 100 a year, a question the project twice took
+care to leave open. It is a licensing decision wearing a price tag, and that is
+the wrong place to take one.
+
+The asymmetry finished it. Revocation is not expiry: it destroys the publisher
+identity and every reputation accrued against it, which is the asset
+`DG-INSTALL-1-G` chose signing to build. The saving is small, recurring, and
+recoverable at any time by switching; the loss is sudden, total, and triggered
+by a determination the project does not make. Nothing prevents adopting this
+certificate later if the commercial reservation is ever given up.
+
+### DG-SIGN-1-B - key custody
+
+Resolved (2026-09-25): **the key lives on hardware the maintainer holds, and
+signing is a manual release step on the maintainer's machine.**
+
+The argument was that a key no automation can reach cannot be used by a
+compromised automation, and that this matches a pipeline in which every
+ref-writing and publishing act is already the maintainer's. G1 found the
+CA/Browser Forum reached the same conclusion for the same reason and made it
+mandatory: since June 2023 the private key of every publicly trusted
+code-signing certificate must be generated and held on certified hardware. The
+decision is therefore partly not ours to take.
+
+Rejected: **a cloud key with a CI identity permitted to sign.** A CI that can
+sign can sign anything it builds, including a change nobody reviewed, which is
+a materially larger surface than this project has. G1 adds that the option is
+not freely available either — it requires selecting a cloud-signing product at
+purchase time, so it is a property of the identity rather than a later
+deployment choice.
+
+**Within B1, the key sits on a physical token or card the maintainer holds**
+(2026-09-25), rather than in a CA-operated HSM released by a one-time code.
+Both satisfy the hardware mandate and neither is reachable by a compromised
+automation, so the choice was which failure to own: a physical object that can
+be lost or destroyed, ending that certificate, or a dependency on a service and
+an account that can be locked or unavailable at release time. The first is the
+maintainer's own to prevent and fails only when the maintainer fails; the
+second can fail on a release day for reasons nobody here controls. It is also
+the literal reading of B1 — "hardware held by the maintainer" — and the option
+that most plainly cannot sign without someone physically present.
+
+The cost is accepted rather than mitigated: there is no backup of the key,
+because a backup is a second copy of the publisher's identity, and the property
+that makes the key safe is the one that makes it unrecoverable.
+
+### DG-SIGN-1-C - what is signed
+
+Resolved (2026-09-25): **every shipped PE** — `buchar.exe`, `bu_help.exe`, the
+installer, and the uninstaller the installer generates.
+
+A user who inspects any file sees one publisher, and reputation accrues across
+all of them rather than against the installer alone. The cost is one signing
+invocation per artefact, and `DG-INSTALL-1-D`'s Inno Setup generator signs the
+uninstaller through its own `SignTool` directive, so the count is lower than
+the artefact list suggests.
+
+Rejected: **the installer only.** It leaves two executables unsigned on disk
+after installation, which is where a security tool and a curious user both
+look, and an unsigned uninstaller is an unsigned executable the user runs later
+on a machine where the publisher was already trusted.
+
+### DG-SIGN-1-D - the download path
+
+Resolved (2026-09-25): **a direct download with a published SHA-256, plus a
+winget manifest.**
+
+It covers both populations — the reader who clicks a link and the one who types
+an install command — and winget is the path that avoids the browser download
+warning entirely, which holds whatever `DG-SIGN-1-A` resolves to. G1 established
+that the two halves are one piece of work and that neither waits on the
+certificate: a `winget-pkgs` installer manifest requires `InstallerSha256`, the
+same hash the download page publishes, and imposes no signing requirement on an
+`exe` installer. `SignatureSha256` applies to `appx` and `msix` packages, which
+this project does not produce.
+
+Rejected: **adding Scoop or Chocolatey**, which is more manifests to keep
+current at every release and two more places a stale version can persist;
+and **direct download only**, which leaves nothing for a user who prefers a
+package manager.
+
+### DG-SIGN-1-E - anti-malware false positives
+
+Resolved (2026-09-25): **submit each release to Microsoft and to a multi-engine
+scan before announcing it, and publish a route for a user who hits a
+detection.**
+
+A statically linked compiler that writes object files and links executables is
+a plausible heuristic match, and a detection found after announcement is found
+by a user. The cost is about an hour per release.
+
+Rejected: **react when reported.** G1 removed what made it defensible. The
+documented channel is the Microsoft Security Intelligence portal, submitting as
+a software developer; there is no self-service publisher-reputation reset, and
+Microsoft states it operates no known-list or false-positive-prevention
+programme. So reacting late appeals through the same portal, with no published
+turnaround and no faster lane. It does not shorten the wait; it moves the wait
+to after users have met the detection.
+
+### What these gates do not settle
+
+Two obligations follow from them and belong to whoever owns the release
+calendar rather than to any phase here.
+
+**Renewal is now frequent enough to need tracking.** CA/Browser Forum ballot
+CSC-31 cut the maximum validity of a code-signing certificate to 460 days for
+certificates issued from 1 March 2026, down from 39 months. A renewal therefore
+falls inside the supported life of a single release rather than once across
+several, and there are credible reports of publisher reputation resetting when
+a certificate is renewed. Nothing in this repository tracks that date.
+
+**Reputation is less durable than the model assumes.** Alongside renewal
+resets, publishers have seen warnings return after a CA migrated subscribers to
+a new intermediate. Neither behaviour is documented and neither is one this
+project can plan around, which is the concrete reason the release note states
+what the signature does and stays silent about what Windows will do with it.
+
+---
+
 ## A compiler binary can name itself and does not name its builder
 
 Two properties a release is the first thing to test. A binary that carries the
