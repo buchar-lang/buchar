@@ -3,7 +3,7 @@
 
 # DOCS/SIGN-2 - one signing record after two parallel phases, and the purchase prepared
 
-**Commit:** pending (2026-10-05)
+**Commit:** `a32b11ce` (2026-10-05)
 
 `OTHER/SIGN-1` (2026-09-25) and `OTHER/SIGN-1B` (2026-09-30) took one subject
 from opposite ends without knowing about each other. `SIGN-1` decided and
