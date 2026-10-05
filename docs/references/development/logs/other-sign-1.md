@@ -3,7 +3,7 @@
 
 # OTHER/SIGN-1 - signing decisions, verified terms, and the verification check
 
-**Commit:** pending (2026-09-25)
+**Commit:** `46eec537` (2026-09-25)
 
 Resolved all five signing decision gates, verified every external programme
 term the phase had been written against, and built and proved the verification
