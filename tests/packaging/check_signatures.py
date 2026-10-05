@@ -11,9 +11,17 @@ claim verifiable rather than intended, the same discipline
 **Two trust levels, declared rather than inferred (DG-SIGN-1-F).** A release is
 signed by a publicly trusted certificate; a development build is signed by a
 self-signed one so that the whole signing path can be built and proved before
-an identity is bought. Both levels assert that a file is signed, carries an
-RFC 3161 countersignature, and was signed by the expected subject. Only
-`release` additionally requires the chain to terminate in a trusted root.
+an identity is bought. Both levels assert that a file is signed, is unmodified
+since it was signed, carries an RFC 3161 countersignature, and was signed by
+the expected certificate. Only `release` additionally requires the chain to
+terminate in a trusted root.
+
+**The certificate is pinned by thumbprint; the subject is for the reader.** A
+subject is a string anyone may put in a certificate, while a thumbprint
+identifies one, so `--thumbprint` is the identity assertion and `--subject`
+puts the publisher's name in the failure message. `release.py` passes the
+thumbprint the build signed with. Both assertions came from `OTHER/SIGN-1`'s
+own checker, which this one replaced.
 
 The level is an argument, `release` is the default, and it is recorded in the
 manifest this writes - so a development-signed artefact cannot be published as
@@ -263,9 +271,22 @@ def shipped_pes(image: Path | None, installer: Path | None) -> list[Path]:
 
 
 def check_one(report: Report, path: Path, label: str, facts: dict,
-              signed_by: dict | None, subject: str | None) -> bool:
+              signed_by: dict | None, subject: str | None,
+              thumbprint: str | None) -> bool:
     if not facts["signed"]:
         report.fail(f"{label}: carries no Authenticode signature at all")
+        return False
+
+    # The PE's own bytes say a signature is present; only Windows recomputes
+    # the hash it covers. `HashMismatch` is the one status that means the file
+    # changed after signing, and it is a defect at every trust level - unlike
+    # `NotTrusted`, which a development build reports by design.
+    if signed_by is None:
+        report.skip(f"{label}: integrity not asserted - "
+                    f"Get-AuthenticodeSignature returned nothing for it")
+    elif signed_by.get("Status") == "HashMismatch":
+        report.fail(f"{label}: modified after it was signed - the "
+                    f"signature no longer matches the file's contents")
         return False
 
     if facts["rfc3161"]:
@@ -282,6 +303,14 @@ def check_one(report: Report, path: Path, label: str, facts: dict,
         report.fail(f"{label}: signed but carries no timestamp of any kind, "
                     f"so the signature dies with the certificate")
         return False
+
+    if thumbprint is not None:
+        actual = (signed_by or {}).get("Thumbprint", "").upper()
+        if actual != thumbprint:
+            report.fail(f"{label}: signed by certificate {actual or '(none)'}, "
+                        f"expected {thumbprint}")
+            return False
+        report.ok(f"{label}: signed by the pinned certificate {thumbprint}")
 
     if subject is None:
         return True
@@ -341,7 +370,8 @@ def check_chain(report: Report, paths: list[Path], trust: str) -> None:
 
 
 def write_manifest(report: Report, manifest: Path, trust: str,
-                   paths: list[Path], subject: str | None) -> None:
+                   paths: list[Path], subject: str | None,
+                   thumbprint: str | None) -> None:
     """Record what was asserted, so publication can refuse a development build.
 
     This is the half of DG-SIGN-1-F that makes the trust level more than a
@@ -352,6 +382,7 @@ def write_manifest(report: Report, manifest: Path, trust: str,
     record = {
         "trust": trust,
         "expected_subject": subject,
+        "expected_thumbprint": thumbprint,
         "files": sorted(p.name for p in paths),
         "checks": report.checks,
         "failures": len(report.failures),
@@ -379,9 +410,14 @@ def main() -> int:
                              "so a forgotten flag fails rather than passes")
     parser.add_argument("--subject",
                         help="text the signer's subject must contain")
+    parser.add_argument("--thumbprint",
+                        help="SHA-1 thumbprint the signer's certificate must "
+                             "have; release.py passes the one it signed with")
     parser.add_argument("--manifest", type=Path,
                         help="where to record what was asserted")
     args = parser.parse_args()
+    thumbprint = (args.thumbprint.replace(" ", "").upper()
+                  if args.thumbprint else None)
 
     image = args.image.resolve() if args.image else None
     installer = args.installer.resolve() if args.installer else None
@@ -401,6 +437,7 @@ def main() -> int:
         return 2
 
     print(f"trust:    {args.trust}")
+    print(f"pinned:   {thumbprint or '(no thumbprint given)'}")
     print(f"files:    {len(paths)}")
     print()
 
@@ -411,14 +448,15 @@ def main() -> int:
             str(path.relative_to(image)) if image and image in path.parents
             else path.name)
         check_one(report, path, label, signature_facts(path),
-                  subjects.get(str(path)), args.subject)
+                  subjects.get(str(path)), args.subject, thumbprint)
 
     check_chain(report, paths, args.trust)
 
     manifest = args.manifest or (
         (installer.parent if installer else image.parent)
         / "signatures.json")
-    write_manifest(report, manifest, args.trust, paths, args.subject)
+    write_manifest(report, manifest, args.trust, paths, args.subject,
+                   thumbprint)
 
     print()
     for message in report.skips:

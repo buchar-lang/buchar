@@ -139,10 +139,12 @@ def sha256(path: Path) -> str:
 
 
 def verify(report: Report, label: str, trust: str, subject: str | None,
-           manifest: Path, image: Path, installer: Path | None = None) -> None:
+           thumbprint: str, manifest: Path, image: Path,
+           installer: Path | None = None) -> None:
     command = [sys.executable,
                str(ROOT / "tests/packaging/check_signatures.py"),
                "--image", str(image), "--trust", trust,
+               "--thumbprint", thumbprint,
                "--manifest", str(manifest)]
     if installer is not None:
         command += ["--installer", str(installer)]
@@ -263,10 +265,12 @@ def main() -> int:
                         / "INNOSETUP" / f"{name}-setup")
         zip_record = package_dir / f"{name}-signatures-zip.json"
         setup_record = package_dir / f"{name}-signatures-setup.json"
+        thumbprint = config["CPACK_BUCHAR_SIGN_THUMBPRINT"]
         verify(report, "verify archive payload", args.trust, args.subject,
-               zip_record, extracted)
+               thumbprint, zip_record, extracted)
         verify(report, "verify installer and its payload", args.trust,
-               args.subject, setup_record, inno_payload, installer)
+               args.subject, thumbprint, setup_record, inno_payload,
+               installer)
         signature_records = [zip_record.name, setup_record.name]
     else:
         report.skip("verify: the build is unsigned by configuration "
