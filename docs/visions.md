@@ -1517,19 +1517,18 @@ the executable, so it serves the zip and a custom directory too - and the
 slowest, because it changes the CLI contract; it is scheduled rather than
 rejected outright, and the installer-side fix does not wait for it.
 
-### DG-SIGN-1-A - the signing identity (interim resolution)
+### Signing before the identity exists - the development certificate
 
-**Interim, 2026-09-29: a self-signed development identity, and the gate stays
-open.** The maintainer's decision is to sign with a certificate this
-repository issues itself until the installer toolchain, `OTHER/IP-1` and
-`DOCS/WEB-1` are landed and working, and to buy an identity once they are.
+**Recorded 2026-09-29 by `OTHER/SIGN-1B` as an interim resolution of
+`DG-SIGN-1-A`, without knowing that `OTHER/SIGN-1` had resolved that gate on
+2026-09-25.** The resolution is under *A signature identifies the publisher*
+below, and it is the only one. The two agree in effect: `SIGN-1` deferred the
+purchase until an installer worth signing exists, and `SIGN-1B` used the
+interval to build and prove the mechanical half against a certificate this
+repository issues itself. What follows is the rationale for that interval.
 
-This is not a fourth option beside A1, A2 and A3 - it is a decision to **defer
-the gate and build G3 anyway**, and it reorders the stage table rather than
-answering the question. G1 (verify the terms) and G2 (obtain the identity)
-move behind G3 (the mechanical half), which is the only stage that was ever
-blocked on an identity rather than on calendar time. A1/A2/A3 remain open and
-remain the maintainer's.
+G3 (the mechanical half) was the only stage ever blocked on an identity rather
+than on calendar time, so it was built first, and the purchase follows it.
 
 **Why it is worth doing in this order.** Everything G3 builds - the signing
 step, Inno's `SignTool` directive, the signed uninstaller, the verification
@@ -1551,25 +1550,19 @@ below exists to make impossible rather than merely inadvisable. The
 development certificate's own subject says
 `not for distribution` for the same reason.
 
-**DG-SIGN-1-C is amended by measurement while it is here.** That gate says
-three artefacts - `buchar.exe`, the installer, the uninstaller. It was written
-before `BUCHAR/INSTALL-2` shipped the provider adapters, and the image now
-carries `buchar_direct_superlu_v1.dll`, `buchar_direct_onemkl_v1.dll` and
-`libsuperlu.dll`. All three are this project's build output and all three are
-code a user runs, so C1's reasoning covers them unchanged: the set is **six**,
-not three.
-
 ### DG-SIGN-1-F - how the check tells a development signature from a release one
 
 **Resolved (2026-09-29): two declared trust levels, `release` by default.**
 `tests/packaging/check_signatures.py` takes `--trust release|development`.
-Both levels require a signature, an RFC 3161 countersignature and the expected
-subject; only `release` additionally requires the chain to terminate in a
-publicly trusted root. The level is recorded in the manifest the check writes,
-so publication can refuse a development build rather than re-derive whether it
-should.
+Both levels require a signature over unmodified contents, an RFC 3161
+countersignature, the pinned certificate thumbprint and the expected subject;
+only `release` additionally requires the chain to terminate in a publicly
+trusted root. The level is recorded in the manifest the check writes, so
+publication can refuse a development build rather than re-derive whether it
+should. The integrity and thumbprint assertions came from `OTHER/SIGN-1`'s own
+checker when `DOCS/SIGN-2` merged the two into this one.
 
-The gate exists because `DG-SIGN-1-A`'s interim resolution creates a state the
+The gate exists because signing with a development identity creates a state the
 original specification had no word for: correctly signed, deliberately
 untrusted. `signtool verify` cannot describe it - a self-signed certificate
 fails with `0x800B0109` before it reports anything else, so every other
@@ -2700,6 +2693,14 @@ Rejected: **the installer only.** It leaves two executables unsigned on disk
 after installation, which is where a security tool and a curious user both
 look, and an unsigned uninstaller is an unsigned executable the user runs later
 on a machine where the publisher was already trusted.
+
+**Amended by measurement (2026-09-29, `OTHER/SIGN-1B`): the set is six.**
+`bu_help.exe` left the image with `DG-INSTALL-1-I`'s reversal, and
+`BUCHAR/INSTALL-2` added `buchar_direct_superlu_v1.dll`,
+`buchar_direct_onemkl_v1.dll` and `libsuperlu.dll`. All three are this
+project's build output and code a user runs, so the reasoning above covers them
+unchanged: `buchar.exe`, the three libraries, the installer and its
+uninstaller.
 
 ### DG-SIGN-1-D - the download path
 
