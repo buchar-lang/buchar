@@ -1517,6 +1517,42 @@ the executable, so it serves the zip and a custom directory too - and the
 slowest, because it changes the CLI contract; it is scheduled rather than
 rejected outright, and the installer-side fix does not wait for it.
 
+### DG-INSTALL-7-A - how the icons reach Windows
+
+Resolved (2026-10-06, `BUCHAR/INSTALL-7`): **embed every BUCHAR icon in
+`buchar.exe`, let a language state its own resources, and register the file
+types for their icons only.** `buchar.exe` carries its program icon at
+resource ID 1 and the `.bu`, `.buex` and `.bud` icons at 2-4; a cut CLI links
+`languages/<L>/tools/<L>/<L>.rc` when its language provides one, and `bucle.exe`
+takes `src/platform/windows/bucle.rc`. Setup's default-on *File types* task
+writes three ProgIDs under `HKCU\Software\Classes` whose `DefaultIcon` is
+`"<app>\buchar.exe",-<ID>`, with a type name and no verb.
+
+**The gap was planned and then dropped.** `BUCLE/GRAPHICS-1` produced the icon
+families and left their wiring to `BUCHAR/INSTALL-1`; no INSTALL phase picked it
+up, because the installer's only icon was its own `SetupIconFile` and every
+check asserted files and registry values it already wrote. `UninstallDisplayIcon`
+had pointed at a `buchar.exe` with no icon in it since `BUCHAR/INSTALL-3`.
+
+**One more resource object, not a second manifest.** The UTF-8 manifest is
+shared by every CLI and the icons are not, so each program gets its own
+resource object beside the shared one. That two `.rsrc` sections link into one
+resource tree was measured with the presets' toolchain before anything relied
+on it.
+
+**An extension is claimed only if nobody owns it.** Inno can delete a value on
+uninstall but cannot restore the one it overwrote, so the claim on `.bu`,
+`.buex` or `.bud` is written only when this account has no owner for it or the
+owner is already BUCHAR. The ProgIDs are BUCHAR's own and are always written.
+
+Rejected: **install the `.ico` files** and point `DefaultIcon` at them - kept as
+the fallback had the link failed, and otherwise a fourth kind of content for the
+image audit to track for no gain. Rejected: **a resource-only DLL**, which is
+the same as embedding with one more file to sign. Rejected: **name `buchar` in
+the cut-CLI loop**, which LA1 forbids. Rejected for now: **an open verb** -
+editing in VS Code depends on a `code` shim whose location varies, and running
+a `.bu` on double-click executes code a user may only have meant to read.
+
 ### Signing before the identity exists - the development certificate
 
 **Recorded 2026-09-29 by `OTHER/SIGN-1B` as an interim resolution of

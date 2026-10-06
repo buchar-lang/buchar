@@ -1,0 +1,25 @@
+/* =============================================
+   File: languages\buchar\tools\buchar\buchar.rc
+   =============================================
+   This file is part of the Buchar and Bucle Project.
+   SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+   SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+   BUCHAR's Universal Computational Hammer for Analysis and Research
+
+   BUCHAR/INSTALL-7. The icons buchar.exe carries: its own, and the three
+   file-type icons the installer registers for .bu, .buex and .bud.
+
+   ID 1 is the program icon, because Explorer shows the icon group with the
+   lowest ID. IDs 2-4 are the file types, and their numbers are a contract:
+   src/scripts/windows/packaging/buchar_setup.iss names each one as
+   "buchar.exe",-<ID>. A negative index selects a resource by ID rather than
+   by position, so adding an icon cannot shift the others - but changing an ID
+   here without changing it there would. A file type can never take ID 1:
+   ExtractIconEx reads an index of -1 as "count the icons", so ",-1" selects
+   nothing - measured, with -2..-4 resolving beside it. The .ico files resolve in
+   graphics/icons/, which bucle_add_win_resource puts on the include path. */
+
+1 ICON "buchar.ico"
+2 ICON "buchar_bu.ico"
+3 ICON "buchar_buex.ico"
+4 ICON "buchar_bud.ico"

@@ -38,6 +38,13 @@ Name: "vscode"; \
   GroupDescription: "Editor:"; \
   Components: vscode; Check: VsCodeOnPath
 
+; BUCHAR/INSTALL-7. Checked by default: the icons are the visible half of
+; installing a language, and the registration is per-user and removed by the
+; uninstaller. The [Registry] section below is all of it.
+Name: "fileassoc"; \
+  Description: "Show BUCHAR icons for .bu, .buex and .bud files"; \
+  GroupDescription: "File types:"
+
 ; DG-INSTALL-1-E as amended 2026-09-28. Unchecked by default and hidden unless
 ; a COMPLETE oneMKL is on this machine - "is Intel installed" is not a
 ; sufficient probe, because a set missing its baseline CPU kernel segfaults on
@@ -82,6 +89,56 @@ Filename: "{app}\examples\buchar"; \
 Name: "{group}\BUCHAR examples"; Filename: "{app}\examples\buchar"; \
   Components: examples
 Name: "{group}\BUCHAR installation folder"; Filename: "{app}"
+
+[Registry]
+; BUCHAR/INSTALL-7. One ProgID per BUCHAR file type, each with a type name and
+; an icon, under HKCU\Software\Classes - per-user, like every other write this
+; installer makes (DG-INSTALL-1-C). No ProgID has an open verb: what opens a
+; BUCHAR file is the user's choice, which Windows asks for once and remembers.
+;
+; Each icon is ",-<ID>": a negative index selects buchar.exe's icon resource by
+; ID rather than by position. The IDs are the ones
+; languages/buchar/tools/buchar/buchar.rc gives them, and the two must agree.
+;
+; The extension's own default value - the claim - is written only when
+; ExtensionUnclaimed allows it, so Setup never takes over a file type another
+; program on this account already owns. The ProgIDs are always written: they
+; are BUCHAR's own names and harm nothing unclaimed. Inno removes the ProgIDs
+; whole and the claim by value on uninstall, and drops the extension key only
+; if nothing else is left in it.
+
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Source"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR source"; Flags: uninsdeletekey; \
+  Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Source\DefaultIcon"; \
+  ValueType: string; ValueName: ""; ValueData: """{app}\buchar.exe"",-2"; \
+  Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\.bu"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR.Source"; \
+  Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc; \
+  Check: ExtensionUnclaimed('.bu', 'BUCHAR.Source')
+
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Expression"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR saved symbolic expression"; \
+  Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Expression\DefaultIcon"; \
+  ValueType: string; ValueName: ""; ValueData: """{app}\buchar.exe"",-3"; \
+  Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\.buex"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR.Expression"; \
+  Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc; \
+  Check: ExtensionUnclaimed('.buex', 'BUCHAR.Expression')
+
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Data"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR binary data"; Flags: uninsdeletekey; \
+  Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\BUCHAR.Data\DefaultIcon"; \
+  ValueType: string; ValueName: ""; ValueData: """{app}\buchar.exe"",-4"; \
+  Tasks: fileassoc
+Root: HKCU; Subkey: "Software\Classes\.bud"; ValueType: string; \
+  ValueName: ""; ValueData: "BUCHAR.Data"; \
+  Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc; \
+  Check: ExtensionUnclaimed('.bud', 'BUCHAR.Data')
 
 [UninstallDelete]
 ; The providers directory is the one place the installation grows after Setup

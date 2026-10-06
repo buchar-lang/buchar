@@ -301,6 +301,41 @@ function(bucle_add_win_manifest TARGET)
   endif()
 endfunction()
 
+# BUCHAR/INSTALL-7: give one executable its icons. RC_FILE is the target's own
+# resource script, compiled by the same custom-command route as the manifest
+# and for the same reason. It is a second resource object rather than an edit
+# to bucle_utf8.rc because the manifest is shared and the icons are not:
+# bucle.exe and buchar.exe show different marks. lld merges the two .rsrc
+# sections into one resource tree - measured with the presets' toolchain, the
+# manifest and every icon group surviving side by side - so neither script
+# restates the other. The script names its .ico files bare; they resolve in
+# graphics/icons/, the one place build_icons.ps1 writes them.
+function(bucle_add_win_resource TARGET RC_FILE)
+  if(NOT (WIN32 AND CMAKE_RC_COMPILER))
+    return()
+  endif()
+  set(_obj "${CMAKE_CURRENT_BINARY_DIR}/gen/${TARGET}_resources.o")
+  get_filename_component(_rc_dir "${RC_FILE}" DIRECTORY)
+  file(GLOB _icons "${CMAKE_SOURCE_DIR}/graphics/icons/*.ico")
+  add_custom_command(
+    OUTPUT  "${_obj}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+            "${CMAKE_CURRENT_BINARY_DIR}/gen"
+    COMMAND "${CMAKE_RC_COMPILER}"
+            --include-dir "${_rc_dir}"
+            --include-dir "${CMAKE_SOURCE_DIR}/graphics/icons"
+            -O coff
+            -i "${RC_FILE}"
+            -o "${_obj}"
+    DEPENDS "${RC_FILE}" ${_icons}
+    COMMENT "Compiling the Windows resources of ${TARGET}"
+    VERBATIM)
+  set_source_files_properties("${_obj}" PROPERTIES
+    EXTERNAL_OBJECT TRUE
+    GENERATED TRUE)
+  target_sources(${TARGET} PRIVATE "${_obj}")
+endfunction()
+
 add_compile_definitions(
   NOMINMAX
   _CRT_SECURE_NO_WARNINGS
@@ -1835,6 +1870,12 @@ function(bucle_add_cut_cli L)
     ${_CUT_CMD_SRCS}
   )
   bucle_add_win_manifest(${L})
+  # BUCHAR/INSTALL-7: a language that ships Windows resources - its program
+  # icon and the icons of its file types - states them in its own tree, so
+  # this loop names no language.
+  if(EXISTS "${_STABLE_ROOT}/tools/${L}/${L}.rc")
+    bucle_add_win_resource(${L} "${_STABLE_ROOT}/tools/${L}/${L}.rc")
+  endif()
   # Ensure the provider registrar object is linked into this CLI
   if(TARGET bucle_lang_${L}_provider_adapter)
     target_sources(${L} PRIVATE $<TARGET_OBJECTS:bucle_lang_${L}_provider_adapter>)
@@ -2047,6 +2088,7 @@ if(BUCLE_BUILD_TOOLS)
     $<TARGET_OBJECTS:cmd_fmt>
   )
   bucle_add_win_manifest(bucle)
+  bucle_add_win_resource(bucle "${BUCLE_SRC_DIR}/platform/windows/bucle.rc")
   target_include_directories(bucle PRIVATE ${BUCLE_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into bucle
   if(TARGET bucle_lang_buchar_provider_adapter)
@@ -2580,6 +2622,11 @@ set(CPACK_INNOSETUP_SETUP_PrivilegesRequired "lowest")
 # afterwards without a sign-out. The registration itself is in the [Code]
 # file, in both directions, so the two halves sit together.
 set(CPACK_INNOSETUP_SETUP_ChangesEnvironment "yes")
+# BUCHAR/INSTALL-7, the same broadcast for the file types: Inno calls
+# SHChangeNotify(SHCNE_ASSOCCHANGED) at the end of install and uninstall, so
+# Explorer redraws .bu, .buex and .bud with the icons the [Registry] section
+# registered - or without them - instead of serving its icon cache.
+set(CPACK_INNOSETUP_SETUP_ChangesAssociations "yes")
 # The installer's file name is set per generator, in the project config file
 # below, because CPack derives both Inno's OutputBaseFilename and the file it
 # copies out afterwards from CPACK_PACKAGE_FILE_NAME. Setting the directive

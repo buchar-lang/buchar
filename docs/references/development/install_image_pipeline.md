@@ -191,8 +191,8 @@ entries are all generated from `install_set.py`. What is authored sits in
 
 | File | What it holds |
 | --- | --- |
-| `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[Icons]` for the two folder links, `[UninstallDelete]` — included at the top of the generated script |
-| `buchar_setup_code.pas` | `PATH`, the default component selection, the oneMKL step, the uninstall side |
+| `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[Icons]` for the two folder links, `[Registry]` for the `.bu`/`.buex`/`.bud` file types, `[UninstallDelete]` — included at the top of the generated script |
+| `buchar_setup_code.pas` | `PATH`, the default component selection, the oneMKL step, the file-type claim check, the uninstall side |
 | `cpack_project_config.cmake` | the one setting that differs between the archive and the installer: the file name |
 | `sandbox_gate.ps1`, `sandbox_bootstrap.ps1` | S6's assertions, and what Windows Sandbox runs at logon |
 
@@ -234,11 +234,12 @@ python tests/packaging/check_sandbox_install.py --host-lane --onemkl
 ```
 
 Two lanes over one body of assertions (`DG-INSTALL-3-B`): a Windows Sandbox
-lane, which is the clean-machine run — 14 checks, since the oneMKL step has no
+lane, which is the clean-machine run — 16 checks, since the oneMKL step has no
 SDK to stage from there — and an opt-in host lane against a throwaway prefix
-under `local/tmp/`, 16 checks with `--onemkl`. The host lane writes
-`HKCU\Environment` and a Start-menu group and asserts the uninstall removes
-both, which is why it is not the default.
+under `local/tmp/`, 18 checks with `--onemkl`. The host lane writes
+`HKCU\Environment`, the `.bu`/`.buex`/`.bud` file types under
+`HKCU\Software\Classes` and a Start-menu group and asserts the uninstall
+removes all three, which is why it is not the default.
 
 **Where Sandbox is not installed the first lane reports a visible skip**, and
 when neither lane runs the checker prints a skip rather than a pass — *nothing

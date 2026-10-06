@@ -153,6 +153,27 @@ begin
   end;
 end;
 
+// --- File types (BUCHAR/INSTALL-7) ------------------------------------------
+
+function ExtensionUnclaimed(const Extension, ProgId: String): Boolean;
+var
+  Current: String;
+begin
+  // An extension's default value names the program that owns it, and Inno
+  // cannot put back a value it overwrote: uninsdeletevalue deletes. So Setup
+  // claims an extension only when this account has no owner for it yet, or
+  // when the owner is already BUCHAR - which is what an upgrade sees. An entry
+  // whose Check fails is never processed, so the uninstaller then leaves the
+  // other program's claim alone too. HKCU only: a machine-wide owner under
+  // HKLM is shadowed for this account while BUCHAR is installed and comes
+  // back when it is removed, which is what per-user means.
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Classes\' + Extension,
+                             '', Current) then
+    Result := True
+  else
+    Result := (Current = '') or (CompareText(Current, ProgId) = 0);
+end;
+
 // --- The oneMKL direct-solver step ------------------------------------------
 //
 // DG-INSTALL-1-E as amended. What this must NOT do is as load-bearing as what
