@@ -356,9 +356,9 @@ python tests/packaging/check_sandbox_install.py
 ```
 
 This uses the newest `out/package/buchar-*-setup.exe`. It opens Windows
-Sandbox, installs silently, checks the layout and PATH, compiles and runs an
-example, checks the docs, uninstalls, and checks that nothing is left behind.
-Expect `[ok] clean-machine lane: OK: 14 checks`. The first launch takes
+Sandbox, installs silently, checks the layout, PATH and file types, compiles
+and runs an example, checks the docs, uninstalls, and checks that nothing is
+left behind. Expect `[ok] clean-machine lane: OK: 16 checks`. The first launch takes
 several minutes.
 
 ### 11b - by hand

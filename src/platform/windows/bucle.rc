@@ -1,0 +1,18 @@
+/* =============================================
+   File: src\platform\windows\bucle.rc
+   =============================================
+   This file is part of the Buchar and Bucle Project.
+   SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+   SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+   BUCLE's Unified Chassis for Language Engineering
+
+   BUCHAR/INSTALL-7. The icon Explorer shows for bucle.exe: the bare BUCLE
+   mark, which docs/graphics.md reserves for a program. Explorer takes the
+   icon group with the lowest ID, so the program icon is 1.
+
+   The UTF-8 manifest is not here. It is shared by every shipped CLI and lives
+   in bucle_utf8.rc; this script carries only what is bucle.exe's own. The
+   .ico resolves in graphics/icons/, which bucle_add_win_resource puts on the
+   include path. */
+
+1 ICON "bucle.ico"

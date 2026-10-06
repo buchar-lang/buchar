@@ -107,14 +107,30 @@ invisible, so the family mark would vanish on the file kind users meet most.
 
 ## Registering the icons in Windows
 
-Two integrations consume these files, and both belong to `BUCHAR/INSTALL-1`
-rather than to this page:
+Two integrations consume these files (`BUCHAR/INSTALL-7`):
 
-1. **The executable icon** - an `ICON` entry in the Windows resource compiled
-   into `buchar.exe`, beside the existing UTF-8 manifest resource.
-2. **File associations** for `.bu`, `.buex`, and `.bud` - registry entries
-   written by the installer, which is also where the decision to claim those
-   file types is made.
+1. **The executable icons.** Each program has its own resource script,
+   compiled into a second resource object beside the shared UTF-8 manifest:
+   `src/platform/windows/bucle.rc` for `bucle.exe`, and
+   `languages/buchar/tools/buchar/buchar.rc` for `buchar.exe`. A cut CLI
+   receives `languages/<L>/tools/<L>/<L>.rc` when its language provides one.
+   The scripts name the `.ico` files bare and find them in `graphics/icons/`.
+   `buchar.exe` carries all four BUCHAR icons:
 
-Until then the icons are artefacts on disk: correct, reviewable, and not yet
-wired to anything.
+   | Resource ID | Icon | Used for |
+   | --- | --- | --- |
+   | 1 | `buchar.ico` | the program itself - Explorer shows the lowest ID |
+   | 2 | `buchar_bu.ico` | `.bu` |
+   | 3 | `buchar_buex.ico` | `.buex` |
+   | 4 | `buchar_bud.ico` | `.bud` |
+
+2. **The file types.** The installer's default-on *File types* task registers
+   `BUCHAR.Source`, `BUCHAR.Expression` and `BUCHAR.Data` under
+   `HKCU\Software\Classes`, each with a type name and a `DefaultIcon` of
+   `"<install dir>\buchar.exe",-<ID>`. A negative index selects by resource ID,
+   so the table above is a contract with `buchar_setup.iss`. An extension is
+   claimed only when no other program on the account already owns it, and no
+   type has an open verb: the user chooses what opens a BUCHAR file.
+
+Changing an icon is therefore: change the master, run the script, rebuild.
+Adding a file type adds a resource ID here and three `[Registry]` lines there.

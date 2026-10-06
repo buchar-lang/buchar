@@ -24,9 +24,9 @@ last.
 **The host lane** (`--host-lane`) runs the same script against a throwaway
 prefix under `local/tmp/`. It proves less, because the machine is not clean -
 but it runs where Sandbox is not installed, and an installer nobody has ever
-run is not a deliverable. It writes `HKCU\\Environment` and a Start-menu group
-during the run and removes both again, which is why it is opt-in rather than
-the default.
+run is not a deliverable. It writes `HKCU\\Environment`, the file types under
+`HKCU\\Software\\Classes` and a Start-menu group during the run and removes
+all three again, which is why it is opt-in rather than the default.
 
 **When Windows Sandbox is absent this reports a visible skip, not a pass and
 not a failure.** A lane that cannot run is a skip; that is the repository's
@@ -203,8 +203,9 @@ def host_lane(report: Report, installer: Path, keep: bool,
 
     prefix = PROBE / "Buchar"
     print(f"host lane: installing to {prefix}")
-    print("           this writes HKCU\\Environment and a Start-menu group,")
-    print("           and asserts that the uninstall removes both.")
+    print("           this writes HKCU\\Environment, the .bu/.buex/.bud file")
+    print("           types and a Start-menu group, and asserts that the")
+    print("           uninstall removes all three.")
     print()
 
     arguments = [
@@ -212,7 +213,7 @@ def host_lane(report: Report, installer: Path, keep: bool,
         "-Prefix", str(prefix),
         "-WorkDir", str(PROBE / "work"),
         "-LogDir", str(PROBE / "logs"),
-        "-Tasks", "addtopath",
+        "-Tasks", "addtopath,fileassoc",
     ]
     if keep:
         arguments.append("-KeepInstall")

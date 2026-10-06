@@ -42,9 +42,9 @@ param(
     [string] $WorkDir = "$env:TEMP\buchar-s6-work",
 
     # The Inno Setup task list. Empty means "no optional task at all"; the
-    # default registers PATH, because the PATH round trip is half of what the
-    # residue assertion is for.
-    [string] $Tasks = "addtopath",
+    # default registers PATH and the file types, because those two registry
+    # round trips are most of what the residue assertion is for.
+    [string] $Tasks = "addtopath,fileassoc",
 
     # Also select the optional direct-solver step, and assert what it staged.
     # Off by default because it only means anything on a machine that has an
@@ -132,6 +132,25 @@ function Test-PathEntry([string] $Value, [string] $Entry) {
     return $padded.Contains(';' + $Entry.ToLowerInvariant() + ';')
 }
 
+# BUCHAR/INSTALL-7. The file types the fileassoc task registers: extension,
+# ProgID, and the icon resource ID buchar.rc gives it. A third reading of the
+# table rather than an import of it, for the reason $OneMklRequired is one.
+$FileTypes = @(
+    @{ Extension = '.bu';   ProgId = 'BUCHAR.Source';     IconId = 2 },
+    @{ Extension = '.buex'; ProgId = 'BUCHAR.Expression'; IconId = 3 },
+    @{ Extension = '.bud';  ProgId = 'BUCHAR.Data';       IconId = 4 }
+)
+
+function Get-ClassDefault([string] $Name) {
+    # HKCU only, for Get-UserPath's reason: HKCR merges in HKLM, and a
+    # machine-wide value would answer for an installer that wrote nothing.
+    $key = "HKCU:\Software\Classes\$Name"
+    if (-not (Test-Path -LiteralPath $key)) { return $null }
+    $item = Get-ItemProperty -LiteralPath $key -Name '(default)' -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return $null }
+    return [string] $item.'(default)'
+}
+
 function Invoke-Silently([string] $FilePath, [string[]] $Arguments,
                          [int] $TimeoutSeconds = 900) {
     $process = Start-Process -FilePath $FilePath -ArgumentList $Arguments `
@@ -180,6 +199,13 @@ if (Test-Path -LiteralPath $WorkDir) {
 }
 
 $pathBefore = Get-UserPath
+# Who owns each extension before Setup runs. On a clean machine nobody does;
+# on a development host another program may, and the installer must then
+# leave that claim alone in both directions.
+$claimsBefore = @{}
+foreach ($type in $FileTypes) {
+    $claimsBefore[$type.Extension] = Get-ClassDefault $type.Extension
+}
 $installLog = Join-Path $LogDir 'install.log'
 
 # --- 1. Install -------------------------------------------------------------
@@ -358,6 +384,41 @@ if (Test-Path -LiteralPath $group) {
     }
 } else {
     Write-Failure "no Start-menu group at $group"
+}
+
+# --- 6b. The file types -----------------------------------------------------
+#
+# BUCHAR/INSTALL-7. Each ProgID names its type and points at buchar.exe's own
+# icon by resource ID, and each extension is claimed unless something else
+# owned it first. That the icon resource exists is the build's business; that
+# the path in DefaultIcon is the installed exe is this gate's.
+
+if ($Tasks -match 'fileassoc') {
+    $wrong = @()
+    foreach ($type in $FileTypes) {
+        $ext = $type.Extension
+        $progId = $type.ProgId
+        if ([string]::IsNullOrEmpty((Get-ClassDefault $progId))) {
+            $wrong += "$progId has no type name"
+        }
+        $icon = Get-ClassDefault "$progId\DefaultIcon"
+        $want = '"' + $exe + '",-' + $type.IconId
+        if ($icon -ne $want) { $wrong += "$progId\DefaultIcon is '$icon', not '$want'" }
+        $claim = Get-ClassDefault $ext
+        $before = $claimsBefore[$ext]
+        if ([string]::IsNullOrEmpty($before) -or $before -eq $progId) {
+            if ($claim -ne $progId) { $wrong += "$ext names '$claim', not $progId" }
+        } elseif ($claim -ne $before) {
+            $wrong += "$ext belonged to '$before' and Setup replaced it with '$claim'"
+        }
+    }
+    if ($wrong.Count -gt 0) {
+        Write-Failure ("the file types: " + ($wrong -join '; '))
+    } else {
+        Write-Ok "the .bu, .buex and .bud types are registered with buchar.exe's icons"
+    }
+} else {
+    Write-Skipped "file types: the fileassoc task was not selected"
 }
 
 # --- 7. The editor integrations ---------------------------------------------
@@ -541,6 +602,25 @@ if ($KeepInstall) {
             Write-Failure "the Start-menu group $group survives the uninstall"
         } else {
             Write-Ok "the Start-menu group is gone"
+        }
+
+        # Every ProgID gone, and every extension back to whoever owned it
+        # before - nobody, on a clean machine.
+        $wrong = @()
+        foreach ($type in $FileTypes) {
+            if (Test-Path -LiteralPath "HKCU:\Software\Classes\$($type.ProgId)") {
+                $wrong += "$($type.ProgId) survives"
+            }
+            $claim = Get-ClassDefault $type.Extension
+            $before = $claimsBefore[$type.Extension]
+            if ($claim -ne $before) {
+                $wrong += "$($type.Extension) names '$claim', not '$before' as before the install"
+            }
+        }
+        if ($wrong.Count -gt 0) {
+            Write-Failure ("the file types after the uninstall: " + ($wrong -join '; '))
+        } else {
+            Write-Ok "the file-type registrations are gone"
         }
     }
 }

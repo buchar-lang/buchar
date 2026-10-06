@@ -105,7 +105,7 @@ It stages two folders under `out/package/sandbox/`, writes a `.wsb`, launches
 Sandbox, and waits. A window opens and drives itself. Expect, eventually:
 
 ```
-[ok] clean-machine lane: OK: 14 checks over the installed product - the
+[ok] clean-machine lane: OK: 16 checks over the installed product - the
      installer installs, compiles, runs, uninstalls and leaves no residue in
      Windows Sandbox
 ```
@@ -203,6 +203,9 @@ left over from the gate, before launching another.
      **More info -> Run anyway**.
    - Tick **Add BUCHAR to my PATH** if you want to run `buchar` from any shell.
      The VS Code task is hidden, because the sandbox has no `code`.
+   - **Show BUCHAR icons for .bu, .buex and .bud files** is ticked by default.
+     With it, those files show the BUCHAR file icons in Explorer, and
+     `buchar.exe` shows its own icon either way.
    - To keep the installer log, run it from PowerShell instead:
      `& "$HOME\Desktop\package\buchar-<version>-win-x64-setup.exe" /LOG="$HOME\Desktop\out\install.log"`
    - The finish page offers **Open the BUCHAR examples folder**, ticked by
@@ -235,7 +238,7 @@ keep has to be copied into `Desktop\out` first.
 dynamic base image. Later launches are much faster. A slow first run is not a
 hang.
 
-**14 checks in Sandbox, 16 on the host.** The difference is the oneMKL
+**16 checks in Sandbox, 18 on the host.** The difference is the oneMKL
 direct-solver step: a clean machine has no Intel SDK to stage from, so that
 lane correctly reports a skip there.
 
