@@ -468,6 +468,33 @@ matching the existing rule for a variable used before its declaration and
 keeping SG1: the alternative, keeping the follow-up repair for it, left a call
 whose result reached LLVM untyped.
 
+### DG-1-49 — a value with no printed form
+
+`print` lowering selects a writer by the argument's kind and hands any kind it
+does not recognise to the integer writer. A tuple, record, array, collection,
+view or sparse value reached LLVM as an aggregate passed where an `i64` was
+declared and failed IR verification; a function value or a `void` call compiled
+and printed nothing.
+
+**Resolved: refused in semantics, with no printed form defined.**
+`hook_buchar_validate_print_builtin` checks each argument against an allowlist
+of the kinds lowering writes - integers of every width, `float`, `bool`,
+strings, `char`, enumerations, quantities, `complex` and `variant` - and reports
+any other at the argument. An allowlist rather than a denylist, so a kind added
+later is refused until it is given a printed form instead of silently taking
+the integer writer. An argument whose own subtree is already diagnosed is not
+reported again, which places the check in `fixup_recursive_call_types`, after
+routine-call argument checking.
+
+Defining a printed form was rejected for now. A tuple or record could be
+expanded at compile time from the existing scalar writers, but the format is
+language policy with its own questions - separators, quoting a string inside an
+aggregate, nesting - and the per-kind dispatch is core lowering, so it would
+need a new Tier-B hook or a change every language's lowering reads. The
+collections add run-time loops, ordering for `set` and `assoc`, and the layout
+and truncation of large or multi-dimensional arrays. That is a design phase of
+its own. When it comes, the rejection is the place it replaces, kind by kind.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

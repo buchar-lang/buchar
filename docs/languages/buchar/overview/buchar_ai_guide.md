@@ -1438,6 +1438,26 @@ let line: string = input();
 let named: string = input("name: ");
 ```
 
+`print` writes integers, `float`, `bool`, strings, `char`, enumerations (as
+their ordinal), quantities, `complex` and `variant`, separated by one space and
+followed by a newline. A tuple, record, array, collection, view or function
+value has no printed form; print its parts.
+
+```buchar
+let pair := (3, 4);
+var xs: list[int] = [10, 20, 30];
+
+let (left, right) := pair;
+print(left, right);                     # 3 4
+for x in xs:
+    print(x);                           # 10, then 20, then 30
+::
+```
+```buchar
+let pair := (3, 4);
+print(pair);          # error: 'print' cannot print a value of type 'tuple'
+```
+
 ### Conversions
 
 ```buchar

@@ -1,0 +1,53 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:42:7: error: 'print' cannot print a value of type 'tuple'
+print(t);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:43:7: error: 'print' cannot print a value of type 'Point'
+print(p);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:44:7: error: 'print' cannot print a value of type 'array<int>[3]'
+print(a);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:45:7: error: 'print' cannot print a value of type 'dynarray<int>[2]'
+print(d);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:46:7: error: 'print' cannot print a value of type 'dynarray<float>[3]'
+print(v);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:47:7: error: 'print' cannot print a value of type 'view<int>[2]'
+print(row);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:48:7: error: 'print' cannot print a value of type 'list<int>'
+print(l);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:49:7: error: 'print' cannot print a value of type 'set<int>'
+print(s);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:50:7: error: 'print' cannot print a value of type 'assoc<int,string>'
+print(m);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:51:7: error: 'print' cannot print a value of type 'sparsearray<float>[4,4]'
+print(k);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:52:7: error: 'print' cannot print a value of type 'dynarray<int>[2]'
+print(hook);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:53:7: error: 'print' cannot print a value of type 'tuple'
+print(holder);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:54:7: error: 'print' cannot print a value of type 'function'
+print(f);
+------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:55:14: error: 'print' cannot print a value of type 'void'
+print(nothing());
+-------------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:58:14: error: 'print' cannot print a value of type 'tuple'
+print("t =", t, 5);
+-------------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:63:21: error: 'print' cannot print a value of type 'tuple'
+    print(later_pair());
+--------------------^
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:70:7: error: unknown identifier 'undefined_name'
+print(undefined_name);
+------^
