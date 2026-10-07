@@ -10,12 +10,15 @@
 
 #include <llvm/Analysis/CGSCCPassManager.h>
 #include <llvm/Analysis/LoopAnalysisManager.h>
+#include <llvm/IR/Function.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/PassManager.h>
 #include <llvm/Pass.h>
 #include <llvm/Passes/OptimizationLevel.h>
 #include <llvm/Passes/PassBuilder.h>
+#include <llvm/Support/CodeGen.h>
 
+#include <cstdint>
 #include <optional>
 
 namespace bucle::llvmutil {
@@ -64,6 +67,19 @@ void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel) {
   // to instruction selection, which does have the TargetMachine.
   llvm::ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(*level);
   MPM.run(M, MAM);
+}
+
+void requireUnwindTables(llvm::Module& M) {
+  // The module flag is what Function::createWithDefaultAttr reads, so a
+  // function a pass creates after this point carries the attribute too. Set
+  // rather than added: Module::setUwtable adds, and a module that linked a
+  // clang fragment already carries the flag, which a second copy makes invalid.
+  M.setModuleFlag(llvm::Module::Max, "uwtable",
+                  static_cast<uint32_t>(llvm::UWTableKind::Async));
+  for (llvm::Function& F : M) {
+    if (F.isDeclaration()) continue;
+    F.setUWTableKind(llvm::UWTableKind::Async);
+  }
 }
 
 void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin) {

@@ -31,6 +31,15 @@ namespace bucle::llvmutil {
 // unsound.
 void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel);
 
+// BUCLE/UNWIND-1: request an asynchronous unwind table for every function the
+// module defines, and for any function a pass synthesizes later, as clang's
+// MinGW target does. Windows x64 needs a `.pdata` entry for every function that
+// allocates stack or calls; without `uwtable`, LLVM omits one for any function
+// it infers `nounwind`, and no debugger, profiler or WER can walk the stack
+// through it. Called before the middle end, so `--emit ll` shows it and the
+// inliner's attribute merge sees it, on both the emission and the JIT path.
+void requireUnwindTables(llvm::Module& M);
+
 // BUCLE/RUNTIME-14: the pre-link half of link-time optimization. Selected by
 // OptLevel exactly as above, but the ThinLTO or full-LTO pre-link pipeline runs
 // instead of the per-module one, deferring the whole-program work to the link;

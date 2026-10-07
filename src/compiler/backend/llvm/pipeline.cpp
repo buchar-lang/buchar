@@ -489,6 +489,7 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
   }
 
   if (!setHostModuleLayout(M, opt.opt, opt.cpuNative)) return false;
+  requireUnwindTables(M);
 
   // BUCLE/RUNTIME-14: a program object for an LTO link. It runs the pre-link
   // pipeline rather than the per-module one - which defers the work the link

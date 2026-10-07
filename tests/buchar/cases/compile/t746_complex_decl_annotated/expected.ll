@@ -8,27 +8,27 @@ target triple = "x86_64-w64-windows-gnu"
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
   store double 1.000000e+00, ptr @__bucle.src.1.z, align 8
   store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
   store double 5.000000e-01, ptr @__bucle.src.1.n, align 8
   store double -2.500000e-01, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.000000e+00) #3
-  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #3
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.000000e+00) #4
+  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #4
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i13 = tail call i32 @putchar(i32 10)
   %.unpack = load double, ptr @__bucle.src.1.n, align 8
   %.unpack12 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.n, i64 8), align 8
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %.unpack) #3
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.unpack12) #3
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %.unpack) #4
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.unpack12) #4
   %putchar.i14 = tail call i32 @putchar(i32 105)
   %putchar.i15 = tail call i32 @putchar(i32 10)
   ret i64 0
 }
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define void @write_newline() local_unnamed_addr #0 {
 entry:
   %putchar = tail call i32 @putchar(i32 10)
@@ -37,8 +37,8 @@ entry:
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_complex_noeol(double noundef %0, double noundef %1) local_unnamed_addr #1 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #3
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #3
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #4
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #4
   %putchar = tail call i32 @putchar(i32 105)
   ret void
 }
@@ -47,12 +47,13 @@ define dso_local void @buchar_print_complex_noeol(double noundef %0, double noun
 declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #2
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #0
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #3
 
-attributes #0 = { nofree nounwind }
+attributes #0 = { nofree nounwind uwtable }
 attributes #1 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #3 = { nounwind }
+attributes #3 = { nofree nounwind }
+attributes #4 = { nounwind }
 
 !llvm.dbg.cu = !{!0}
 !llvm.ident = !{!2}

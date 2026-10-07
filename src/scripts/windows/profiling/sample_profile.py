@@ -26,9 +26,10 @@ WHAT IT REPORTS.
 READING IT HONESTLY.
 
 * Self time needs no stack walk and is the reliable figure.
-* Callers above a BUCHAR function are lost when that function has no unwind
-  entry, which most do until `BUCLE/UNWIND-1` is fixed: BUCLE emits no
-  `uwtable`, so LLVM gives a function it infers `nounwind` no `.pdata`. Such a
+* Callers above a function are lost when that function has no unwind entry.
+  Since `BUCLE/UNWIND-1` every function BUCLE emits that calls or reserves
+  stack has one, so a residual gap lies in code it did not emit - a program
+  built by an older compiler, or the heap internals under `realloc`. Such a
   sample still counts in self time; the gap in its stack reads
   `<caller lost>`, and the frames the walk recovers above it still count.
 * A DLL frame is named by the nearest exported symbol at or below it. Internal
