@@ -1,0 +1,64 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1176_tuple_record_dynarray_element\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-47: a `dynarray` stored into a tuple element or a record field.
+#
+# Both stored a borrowed dynarray's pointer without copying it in, so the
+# aggregate and the source both owned one block. Returned from a function, the
+# local was released under the tuple that held it and the caller read freed
+# memory - visible in an `--emit exe` build, hidden by the JIT. Bound in place,
+# the aggregate aliased its source, so writing the source rewrote it.
+# `expect_heap_balance` names the second release in either shape.
+
+type Box = record:
+    d: dynarray[int, 1];
+    n: int;
+::
+
+def pair(v: int) -> tuple[dynarray[int, 1], int]:
+    var r: dynarray[int, 1];
+    r[0] = v;
+    return r, 1;
+::
+
+def boxed(v: int) -> Box:
+    var r: dynarray[int, 1];
+    r[0] = v;
+    return Box(d = r, n = 2);
+::
+
+def from_param(p: dynarray[int, 1]) -> tuple[dynarray[int, 1], int]:
+    return p, 4;
+::
+
+var a: dynarray[int, 1];
+var x: int = 0;
+a, x = pair(5);
+print(a[0], x, a.dimensions(0));    # 5 1 1
+
+var bx: Box = boxed(8);
+print(bx.d[0], bx.n);               # 8 2
+
+# A tuple literal over a variable owns its own copy.
+var q: dynarray[int, 1];
+q[0] = 7;
+var t: tuple[dynarray[int, 1], int] = (q, 3);
+q[0] = 9;
+var b: dynarray[int, 1];
+b, x = t;
+print(b[0], x, q[0]);               # 7 3 9
+
+# So does a record constructed from one.
+var bq: Box = Box(d = q, n = 6);
+q[0] = 11;
+print(bq.d[0], bq.n, q[0]);         # 9 6 11
+
+# A parameter is borrowed: the caller's array is left alone.
+a, x = from_param(q);
+a[0] = 13;
+print(a[0], x, q[0]);               # 13 4 11
