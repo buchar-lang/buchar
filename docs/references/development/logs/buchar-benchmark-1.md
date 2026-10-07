@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-1 - cross-language Chudnovsky pi benchmark
 
-**Commit:** pending (2026-10-07)
+**Commit:** `f00a1158` (2026-10-07)
 
 The first benchmark of a second kind. `benchmarks/buchar/` asks how fast BUCHAR
 does something; `benchmarks/cross_language/` asks how fast BUCHAR runs a program
