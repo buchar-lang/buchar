@@ -68,6 +68,24 @@ bool load_rule(const Json& source, SemanticRule& out) {
   return true;
 }
 
+bool load_deferred_child_fields(const Json& source,
+                                const char* key,
+                                std::vector<SemanticDeferredChildFields>& out) {
+  out.clear();
+  const auto deferIt = source.find(key);
+  if (deferIt == source.end()) return true;
+  if (!deferIt->is_array()) return false;
+  for (const auto& entryJson : *deferIt) {
+    if (!entryJson.is_object()) return false;
+    SemanticDeferredChildFields entry;
+    entry.nodeType = entryJson.value("nodeType", "");
+    entry.fields = string_array(entryJson.value("fields", Json::array()));
+    if (entry.nodeType.empty() || entry.fields.empty()) return false;
+    out.push_back(std::move(entry));
+  }
+  return true;
+}
+
 bool load_traversal(const Json& source, SemanticTraversal& out) {
   if (!source.is_object()) return false;
   out.strategy = source.value("strategy", "");
@@ -80,20 +98,11 @@ bool load_traversal(const Json& source, SemanticTraversal& out) {
     if (!load_operand(rootJson, root)) return false;
     out.roots.push_back(std::move(root));
   }
-  out.deferChildFieldsUntilAfterProcess.clear();
-  const auto deferIt = source.find("deferChildFieldsUntilAfterProcess");
-  if (deferIt != source.end()) {
-    if (!deferIt->is_array()) return false;
-    for (const auto& entryJson : *deferIt) {
-      if (!entryJson.is_object()) return false;
-      SemanticDeferredChildFields entry;
-      entry.nodeType = entryJson.value("nodeType", "");
-      entry.fields = string_array(entryJson.value("fields", Json::array()));
-      if (entry.nodeType.empty() || entry.fields.empty()) return false;
-      out.deferChildFieldsUntilAfterProcess.push_back(std::move(entry));
-    }
-  }
-  return true;
+  if (!load_deferred_child_fields(source, "deferChildFieldsUntilAfterProcess",
+                                  out.deferChildFieldsUntilAfterProcess))
+    return false;
+  return load_deferred_child_fields(source, "deferChildFieldsUntilAfterWalk",
+                                    out.deferChildFieldsUntilAfterWalk);
 }
 
 bool load_pass(const Json& source, SemanticPass& out) {

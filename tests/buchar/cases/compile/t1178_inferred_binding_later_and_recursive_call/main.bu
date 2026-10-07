@@ -1,0 +1,41 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1178_inferred_binding_later_and_recursive_call\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-48: a binding inferred from a call to a function defined later in
+# the file, or from a function's own recursive call, takes the callee's result
+# type rather than an integer.
+
+def doubled(n: int) -> float:
+    let base := quarter(n);
+    return base * 2.;
+::
+
+def quarter(n: int) -> float:
+    return 0.25 * n;
+::
+
+def half_sum(n: int) -> float:
+    if n <= 0:
+        return 0.;
+    ::
+    let previous := half_sum(n - 1);
+    return previous + 0.5;
+::
+
+def greeting() -> string:
+    let who := subject();
+    return "hello " + who;
+::
+
+def subject() -> string:
+    return "world";
+::
+
+print(doubled(5));
+print(half_sum(3));
+print(greeting());

@@ -152,6 +152,14 @@ be a literal or a value of a different fixed capacity.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai021_tuple_return_and_unpacking/main.bu","outcome":"frontend-pass"} -->
 
+### Functions defined later
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai270_functions_defined_later/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai271_functions_defined_later/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+
+A function body may call any function of its file, itself included. Top-level
+code runs in order and calls only functions defined above it.
+
 ### Function type and function value
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai022_function_type_and_function_value/main.bu","outcome":"frontend-pass"} -->

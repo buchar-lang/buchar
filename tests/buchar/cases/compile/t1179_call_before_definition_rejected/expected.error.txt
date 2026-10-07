@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1179_call_before_definition_rejected\main.bu:13:10: error: 'later' is called before its definition; define it above this use
+let x := later(3);
+---------^

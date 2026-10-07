@@ -223,6 +223,35 @@ bool validate_rule(const SemanticPackage& package,
   return true;
 }
 
+bool validate_deferred_child_fields(
+    const SemanticTraversal& traversal,
+    const std::vector<SemanticDeferredChildFields>& entries,
+    const std::string& key,
+    std::string* err) {
+  if (!entries.empty() && traversal.order != "postorder") {
+    if (err) *err = key + " is only valid for postorder traversal.";
+    return false;
+  }
+  for (const auto& entry : entries) {
+    if (entry.nodeType.empty()) {
+      if (err) *err = "Deferred child entry must define nodeType.";
+      return false;
+    }
+    if (entry.fields.empty()) {
+      if (err) *err =
+          "Deferred child entry must define at least one child field.";
+      return false;
+    }
+    for (const auto& field : entry.fields) {
+      if (field.empty()) {
+        if (err) *err = "Deferred child field name must not be empty.";
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 bool validateSemanticPackage(const SemanticPackage& package,
@@ -259,27 +288,21 @@ bool validateSemanticPackage(const SemanticPackage& package,
         return false;
       }
     }
-    if (!pass.traversal.deferChildFieldsUntilAfterProcess.empty()
-        && pass.traversal.order != "postorder") {
-      if (err) *err =
-          "deferChildFieldsUntilAfterProcess is only valid for postorder traversal.";
+    if (!validate_deferred_child_fields(
+            pass.traversal, pass.traversal.deferChildFieldsUntilAfterProcess,
+            "deferChildFieldsUntilAfterProcess", err))
       return false;
-    }
-    for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterProcess) {
-      if (entry.nodeType.empty()) {
-        if (err) *err = "Deferred child entry must define nodeType.";
+    if (!validate_deferred_child_fields(
+            pass.traversal, pass.traversal.deferChildFieldsUntilAfterWalk,
+            "deferChildFieldsUntilAfterWalk", err))
+      return false;
+    for (const auto& walkEntry : pass.traversal.deferChildFieldsUntilAfterWalk) {
+      for (const auto& processEntry : pass.traversal.deferChildFieldsUntilAfterProcess) {
+        if (walkEntry.nodeType != processEntry.nodeType) continue;
+        if (err) *err = "Node type " + walkEntry.nodeType
+            + " appears in both deferChildFieldsUntilAfterProcess and "
+              "deferChildFieldsUntilAfterWalk.";
         return false;
-      }
-      if (entry.fields.empty()) {
-        if (err) *err =
-            "Deferred child entry must define at least one child field.";
-        return false;
-      }
-      for (const auto& field : entry.fields) {
-        if (field.empty()) {
-          if (err) *err = "Deferred child field name must not be empty.";
-          return false;
-        }
       }
     }
   }

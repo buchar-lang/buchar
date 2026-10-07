@@ -2120,6 +2120,14 @@
             ]
           }
         ],
+        "deferChildFieldsUntilAfterWalk": [
+          {
+            "nodeType": "DefFunctionDeclASTNode",
+            "fields": [
+              "BODY"
+            ]
+          }
+        ],
         "roots": [
           {
             "kind": "root"
@@ -3433,6 +3441,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_reject_call_before_definition"
+              }
+            },
+            {
               "op": "set_type_from_builtin_call_table",
               "args": {
                 "argumentsField": "ARGS",
@@ -3973,50 +3987,6 @@
           ]
         },
         {
-          "name": "def_function_returns_check",
-          "control": "continue",
-          "match": {
-            "all": [
-              {
-                "op": "match_node_type",
-                "args": {
-                  "nodeType": "DefFunctionDeclASTNode"
-                }
-              }
-            ]
-          },
-          "steps": [
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_buchar_check_function_returns"
-              }
-            }
-          ]
-        },
-        {
-          "name": "def_function_frame_storage_check",
-          "control": "continue",
-          "match": {
-            "all": [
-              {
-                "op": "match_node_type",
-                "args": {
-                  "nodeType": "DefFunctionDeclASTNode"
-                }
-              }
-            ]
-          },
-          "steps": [
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_buchar_check_frame_storage"
-              }
-            }
-          ]
-        },
-        {
           "name": "program_frame_storage_check",
           "control": "continue",
           "match": {
@@ -4171,6 +4141,50 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_call_arguments"
+              }
+            }
+          ]
+        },
+        {
+          "name": "def_function_returns_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_function_returns"
+              }
+            }
+          ]
+        },
+        {
+          "name": "def_function_frame_storage_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_frame_storage"
               }
             }
           ]

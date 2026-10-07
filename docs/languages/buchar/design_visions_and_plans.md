@@ -429,6 +429,45 @@ and runtime signature. The symmetric numeric join matches ordinary arithmetic
 and gives semantics enough information to select lowering without making LLVM
 verification a language diagnostic.
 
+### DG-1-48-A and DG-1-48-B — signatures before bodies, and a call ahead of its callee
+
+`resolve_types` was one postorder walk, so a function's body was typed before
+its own `Function` type was assembled, and before the type of any function
+defined later. Such a call was typed `error`; `fixup_recursive_call_types`
+repaired the call node afterwards, but nothing already typed from it. A tuple
+unpack reported *requires a tuple value*, and an inferred `let h := f(n - 1)`
+kept `error`, which lowering read as `i64`: a recursive `float` function
+returned the wrong number with no diagnostic.
+
+**DG-1-48-A — the scope of the repair. Resolved: every function signature is
+typed before any body.** Two narrower repairs were rejected. Deferring only the
+tuple unpack to the follow-up pass fixed the assignment form alone; a declaring
+unpack's targets are used by the rest of the body, which is typed before the
+follow-up, so that form would have had to be refused. Typing a recursive call
+from the enclosing function's already-resolved `RETURN_TYPE` fixed recursion
+but left a call to a later function as it was. A separate signature pass was
+rejected too: a signature depends on what precedes it in the same walk - a
+static extent's constant, a record or alias - so it cannot run ahead of it.
+
+The mechanism is a core traversal option, `deferChildFieldsUntilAfterWalk`,
+the sibling of `deferChildFieldsUntilAfterProcess`. `resolve_types` lists
+`DefFunctionDeclASTNode.BODY` under it, so every body is walked after the main
+walk, first queued first, and every signature - with every top-level
+declaration it depends on - is typed in source order before any body. The two
+checks that read a typed body, `check_function_returns` and the function arm of
+`check_frame_storage`, moved to `fixup_recursive_call_types`, where the
+function node is visited after its body. A rule-level "after deferred fields"
+phase would have kept them in place, at the cost of a second core concept.
+
+**DG-1-48-B — a call that still precedes its callee's signature. Resolved:
+rejected at the call.** With bodies deferred, the only such call stands in
+top-level code, or earlier in an enclosing body than a nested definition, ahead
+of the callee. Top-level code runs in source order, so no deferral can reach
+it. `hook_buchar_reject_call_before_definition` reports it where it is written,
+matching the existing rule for a variable used before its declaration and
+keeping SG1: the alternative, keeping the follow-up repair for it, left a call
+whose result reached LLVM untyped.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

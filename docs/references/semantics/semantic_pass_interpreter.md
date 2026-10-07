@@ -90,6 +90,12 @@ For each pass:
 * `preorder` executes matching rules before child traversal
 * `postorder` executes matching rules after child traversal
 
+A postorder pass may reorder named child fields of a matching node:
+`deferChildFieldsUntilAfterProcess` walks them right after the node's rules run,
+and `deferChildFieldsUntilAfterWalk` queues them and walks the queue, first
+queued first, once the walk from the root completes. See the
+[Semantic Package Reference](semantic_package_reference.md#traversal-model).
+
 Children are collected from AST field descriptors whose role is `Child` or
 whose role is `Auto` with a child getter.
 

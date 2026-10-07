@@ -317,6 +317,37 @@ var r: int = 0;
 q, r = divmod(17, 5);
 ```
 
+### Functions defined later
+
+```buchar
+def area_sum(n: int) -> float:
+    return square(n) + square(n + 1);    # square is defined below
+::
+
+def square(n: int) -> float:
+    return 1. * n * n;
+::
+
+def fib_pair(n: int) -> tuple[int, int]:
+    if n <= 1:
+        return 1, 0;
+    ::
+    let (a, b) := fib_pair(n - 1);       # a function may unpack its own call
+    return a + b, a;
+::
+
+print(area_sum(2));                      # 13
+let (f, g) := fib_pair(10);
+print(f);                                # 55
+print(g);                                # 34
+```
+```buchar
+let x := later(3);    # error: 'later' is called before its definition; define it above this use
+```
+
+A function body may call any function of its file, itself included. Top-level
+code runs in order and calls only functions defined above it.
+
 ### Function type and function value
 
 ```buchar
