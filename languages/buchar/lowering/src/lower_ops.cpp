@@ -1312,22 +1312,32 @@ struct GlobalValueLowerer {
   // of sem's constValue side table (populated for number/bool literals — see
   // buchar_sem.json's number_literal/bool_literal typing rules; string
   // literals are deliberately absent, which keeps strings out of this path).
+  //
+  // BUCHAR/6-2: the storage type is tested by kind and width, never by pointer.
+  // BIR does not intern its types - every `C.B.typeI64()` appends a fresh one -
+  // so the pointer comparisons this used to make could not hold, and no global,
+  // module or program, was ever folded. A narrow integer declines: its storage
+  // is narrower than the I64 initializer kind.
   bool fold_const_init(const ::bucle::ast::BaseASTNode* valueNode,
                        ::bucle::bir::Type* scalarBirType,
                        ::bucle::bir::GlobalInit& out) {
-    if (!valueNode || !C.S) return false;
+    if (!valueNode || !C.S || !scalarBirType) return false;
     auto it = C.S->constValue.find(valueNode);
     if (it == C.S->constValue.end()) return false;
     const auto& cv = it->second;
     using CK = ::bucle::sem::ConstValue::Kind;
     using GK = ::bucle::bir::GlobalInitKind;
-    if (cv.kind == CK::Int && scalarBirType == C.B.typeI64()) {
+    using TK = ::bucle::bir::TypeKind;
+    const auto is = [&](TK kind, unsigned bits) {
+      return scalarBirType->kind == kind && scalarBirType->bits == bits;
+    };
+    if (cv.kind == CK::Int && is(TK::I, 64)) {
       out.kind = GK::I64; out.i64Value = cv.intValue; return true;
     }
-    if (cv.kind == CK::Real && scalarBirType == C.B.typeF64()) {
+    if (cv.kind == CK::Real && is(TK::F, 64)) {
       out.kind = GK::F64; out.f64Value = cv.realValue; return true;
     }
-    if (cv.kind == CK::Bool && scalarBirType == C.B.typeI1()) {
+    if (cv.kind == CK::Bool && is(TK::I, 1)) {
       out.kind = GK::Bool; out.boolValue = cv.boolValue; return true;
     }
     return false;
@@ -1383,13 +1393,17 @@ struct GlobalValueLowerer {
     }
 
     ::bucle::bir::GlobalInit init;
-    // A program never folds an initializer into a static initializer: its
-    // declaration is lowered in place by impl_buchar_lower_value_decl, which owns
-    // every per-type and per-initializer-form rule (ARC retain on a borrowed read,
-    // whole-static-array copy, record field defaults, …). Folding would make the
-    // global `isConstant` and then have that path store into it. The global starts
-    // zero/null and the declaration writes it, exactly as an alloca would be.
-    bool folded = isModule && !isArcPtr && !isFixed && !isValueComposite
+    // A program's declaration is lowered in place by impl_buchar_lower_value_decl,
+    // which owns every per-type and per-initializer-form rule (ARC retain on a
+    // borrowed read, whole-static-array copy, record field defaults, …), so its
+    // global starts zero/null and the declaration writes it, exactly as an alloca
+    // would be. The one exception is an immutable scalar whose value sem folded:
+    // BUCHAR/6-2 makes it a constant global with that value, as a module's is, and
+    // the declaration paths store nothing into it (folded_constant_global). A
+    // `let BASE: int = 1000000000;` stored by `main` was a writable global every
+    // use had to reload, so `t % BASE` stayed a hardware divide.
+    bool folded = (isModule || !sym->isMutable)
+               && !isArcPtr && !isFixed && !isValueComposite
                && fold_const_init(valueNode, birType, init);
     if (folded && srcScale != 1.0) {
       using GK = ::bucle::bir::GlobalInitKind;
@@ -2077,6 +2091,15 @@ static ValueId promoted_slot(Context& C, const ::bucle::sem::Symbol* sym) {
   return it != C.slots.end() ? it->second : kNoValue;
 }
 
+// BUCHAR/6-2: a promoted top-level `let` whose initializer GlobalValueLowerer
+// folded into a constant global already holds its value, so its declaration
+// lowers nothing - no initializer, and above all no store into read-only storage.
+static bool folded_constant_global(Context& C, const ::bucle::sem::Symbol* sym) {
+  if (!sym) return false;
+  auto it = C.symToGlobal.find(sym);
+  return it != C.symToGlobal.end() && it->second && it->second->isConst;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_value_decl
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2368,6 +2391,7 @@ void impl_buchar_lower_value_decl(
   if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(slotType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
+  if (folded_constant_global(C, sym)) return;
 
   // 5-22: hoist a null-init for an ARC `string` slot so an unassigned slot on any
   // path — an untaken if/else/case branch, or an early return before a later decl
@@ -2593,6 +2617,7 @@ void impl_buchar_lower_grouped_value_decl(
     if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(
         birType, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     C.slots[sym] = slot;
+    if (folded_constant_global(C, sym)) continue;
     // 5-22: hoisted null-init so an untaken-branch / pre-decl string slot reads null.
     if (semType && semType->kind == ::bucle::sem::TypeKind::String)
       C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),

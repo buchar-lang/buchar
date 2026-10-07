@@ -1,0 +1,54 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1177_program_let_literal_constant\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-2: a top-level `let` of a literal is a constant global.
+#
+# Each literal `let` below - int, float, bool, and both names of a grouped
+# declaration - is a `constant` global holding its value, and `main` stores
+# nothing into it. A `def` reading one therefore sees the value itself:
+# `t % BASE` and `t // BASE` divide by the immediate 1000000000, which the
+# backend turns into a multiply, where a writable global zeroed and stored by
+# `main` forced a load and a hardware divide.
+#
+# The two declarations that are not literal constants keep their store: `var
+# carry` because it is mutable, and `let LIMBS` because its initializer is a
+# call.
+#
+# The .ll golden is the observation that matters here; the printed values only
+# show the program still computes the same answers.
+
+let BASE: int = 1000000000;
+let HALF: float = 0.5;
+let VERBOSE: bool = true;
+let LOW, HIGH: int = 7, 11;
+var carry: int = 3;
+
+def limb_count() -> int:
+    return 4;
+::
+
+let LIMBS: int = limb_count();
+
+def split(t: int) -> int:
+    return t % BASE + t // BASE;
+::
+
+def scaled(x: float) -> float:
+    return x * HALF;
+::
+
+def span() -> int:
+    return HIGH - LOW;
+::
+
+print(split(1234567890123));    # 567891357
+print(scaled(9.));              # 4.5
+print(VERBOSE);                 # true
+print(span());                  # 4
+carry = carry + LIMBS;
+print(carry);                   # 7
