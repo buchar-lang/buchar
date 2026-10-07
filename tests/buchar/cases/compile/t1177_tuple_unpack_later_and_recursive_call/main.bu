@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1177_tuple_unpack_later_and_recursive_call\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-48: a tuple unpack of a call to a function defined later in the
+# file, or of a function's own recursive call, takes the callee's element
+# types - in the assignment form and in the declaring form.
+
+def spread(n: int) -> float:
+    var lo, hi: float = 0., 0.;
+    lo, hi = bounds(n);
+    let (width, mid) := bounds(n + 1);
+    return hi - lo + width * mid;
+::
+
+def bounds(n: int) -> tuple[float, float]:
+    return 0.5 * n, 1.5 * n;
+::
+
+def fib_pair(n: int) -> tuple[int, int]:
+    if n <= 1:
+        return 1, 0;
+    ::
+    var a, b: int = 0, 0;
+    a, b = fib_pair(n - 1);
+    return a + b, a;
+::
+
+def halve(n: int) -> tuple[float, int]:
+    if n <= 1:
+        return 1.5, 1;
+    ::
+    let (value, depth) := halve(n - 1);
+    return value / 2., depth + 1;
+::
+
+print(spread(4));
+var f, g: int = 0, 0;
+f, g = fib_pair(10);
+print(f);
+print(g);
+let (v, d) := halve(4);
+print(v);
+print(d);

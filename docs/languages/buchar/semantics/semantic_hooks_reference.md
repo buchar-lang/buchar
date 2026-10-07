@@ -162,7 +162,7 @@ feasible to replace them with proper generated output.
 | `hook_buchar_resolve_def_type_spec` | `resolve_types` | `DefTypeSpecASTNode` | Resolves `def(P,...)->R` function-type annotation to a `TypeKind::Function` sem type via `ensureRoutineType`; stores in `resolvedType[node]` |
 | `hook_buchar_validate_typed_call` | `resolve_types` | `CallASTNode` | Post-type-resolution callability check for Variable/Parameter callees: emits `'name' is not callable` when `declaredType` is known and is not Function/Procedure (see note below) |
 | `hook_buchar_check_forward_refs` | `check_forward_refs` | `ProgramASTNode` | Walks the program tree preorder and stamps `declOrder` on Variable symbols; reports an error when a reference resolves to a Variable whose `declOrder` is not yet set (forward reference) or is currently being initialized (self-reference) |
-| `hook_buchar_check_function_returns` | `resolve_types` | `DefFunctionDeclASTNode` | Reports a missing-`return` error when the declared return type is not `void` and some reachable execution path through BODY has no `return` |
+| `hook_buchar_check_function_returns` | `fixup_recursive_call_types` | `DefFunctionDeclASTNode` | Reports a missing-`return` error when the declared return type is not `void` and some reachable execution path through BODY has no `return` |
 | `hook_buchar_check_return_type` | `resolve_types` | `ReturnASTNode` | Validates return statement legality and type against the enclosing function's declared return type |
 | `hook_buchar_math_fn_dimensionless_check` | `resolve_types` | `CallASTNode` | Enforces dimensionless arguments for transcendental math functions; for `sqrt`, overrides the return type to `q^(1/2)` when the argument is a physical quantity |
 
@@ -176,12 +176,13 @@ directly when auditing coverage.
 | --- | --- | --- | --- |
 | `hook_buchar_apply_source_unit` | `resolve_types` | `LetValueDeclASTNode`, `VarValueDeclASTNode` | Apply `in UNIT` source-unit typing and scale facts. |
 | `hook_buchar_check_cross_frame_read` | `fixup_recursive_call_types` | `IdentifierASTNode` | Reject a read or write of a value that lives in another routine's frame. A file's top-level values have program lifetime and are reachable; which *types* can be stored statically is a lowering decision, not a scope rule. |
-| `hook_buchar_check_frame_storage` | `resolve_types` | function/program roots | Validate aggregate/fixed-string frame-storage limits. |
+| `hook_buchar_check_frame_storage` | `resolve_types` (program root), `fixup_recursive_call_types` (function roots, after their deferred bodies are typed) | function/program roots | Validate aggregate/fixed-string frame-storage limits. |
 | `hook_buchar_validate_assignment_target` | `resolve_types` | assignment and augmented assignment | Validate direct and aggregate assignment-target mutability, including fixed writable references and specialised immutable-storage diagnostics. |
 | `hook_buchar_declare_for_var_int_type` | `collect_decls` | `ForASTNode` | Declare the loop variable with integer type. |
 | `hook_buchar_declare_show` | `collect_decls` | `ShowDeclASTNode` | Register display-only unit-system scope state. |
 | `hook_buchar_declare_unit` | `collect_decls` | `UnitDeclASTNode` | Declare a unit name, dimension, and scale metadata. |
-| `hook_buchar_fixup_call_return_type` | `fixup_recursive_call_types` | `CallASTNode` | Repair recursive call result types after function types are known. |
+| `hook_buchar_fixup_call_return_type` | `fixup_recursive_call_types` | `CallASTNode` | Repair the result type of a call rejected by `hook_buchar_reject_call_before_definition`, so later checks see the callee's result rather than `error`. |
+| `hook_buchar_reject_call_before_definition` | `resolve_types` | `CallASTNode` | Reject a call to an in-file function whose signature is not yet typed: one in top-level code, or earlier in an enclosing body, ahead of the callee's definition. Function bodies are typed after every signature. |
 | `hook_buchar_propagate_let_const_value` | `resolve_types` | `LetValueDeclASTNode` | Preserve compile-time constant values for immutable declarations. |
 | `hook_buchar_record_binary_op` | `resolve_types` | `BinaryOpASTNode` | Type supported record equality/inequality. |
 | `hook_buchar_reject_bare_array` | `resolve_types` | array type/constructor | Reject ambiguous bare `array` dynamic-storage forms. |

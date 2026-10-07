@@ -57,6 +57,10 @@ struct SemanticTraversal {
   std::vector<SemanticOperand> roots;
   bool visitChildren = true;
   std::vector<SemanticDeferredChildFields> deferChildFieldsUntilAfterProcess;
+  // Child fields queued when their parent is reached and walked only after the
+  // whole tree has been walked, first queued first; a queued walk may queue
+  // more. Postorder only. A node type may appear in one deferral list only.
+  std::vector<SemanticDeferredChildFields> deferChildFieldsUntilAfterWalk;
 };
 
 struct SemanticPass {

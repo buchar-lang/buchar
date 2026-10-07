@@ -691,15 +691,48 @@ void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_reject_call_before_definition  (BUCHAR/1-48)
+//
+// resolve_types queues every function BODY until after its main walk
+// (deferChildFieldsUntilAfterWalk), so each in-file function's Function type is
+// assembled before any body is typed: a recursive call, and a call from one body
+// to a function defined later, both find their callee's signature. The one call
+// that still reaches set_type_from_callee_return_type ahead of that signature
+// stands in top-level code, or earlier in an enclosing body, before the callee's
+// definition. Its result would be typed `error`, and every consumer typed from it
+// - an inferred declaration, a tuple unpack, an operator - would carry that type
+// into lowering, so the call is rejected here, where it is written.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_reject_call_before_definition(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto it = s.sem.resolvedSymbol.find(calleeNode);
+    if (it == s.sem.resolvedSymbol.end() || !it->second) return;
+    const ::bucle::sem::Symbol* callee = it->second;
+    // An imported function's signature is injected before this pass, or its
+    // absence is reported by module resolution.
+    if (callee->kind != ::bucle::sem::SymbolKind::Function || callee->isExternal
+        || callee->declaredType)
+        return;
+    std::string name;
+    calleeNode->getFieldStr("name", name);
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, calleeNode,
+        "'" + name + "' is called before its definition; define it above this use");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_fixup_call_return_type  (FS-7/REC)
 //
-// resolve_types is a single postorder pass: a function's body (and any call in
-// it) is visited before the function node, so a self-recursive or forward call
-// is typed by set_type_from_callee_return_type before the callee's Function
-// declaredType is assembled — yielding `error` (which, for scalar returns, was
-// harmlessly defaulted to i64 in lowering, but for a fixed-string return skips
-// the sret ABI and miscompiles). This hook runs in a follow-up pass once every
-// function declaredType is ready and repairs only such unresolved call types.
+// A call typed before its callee's Function declaredType is assembled yields
+// `error` (which, for scalar returns, was harmlessly defaulted to i64 in
+// lowering, but for a fixed-string return skips the sret ABI and miscompiles).
+// Since BUCHAR/1-48 the only such call is one rejected by
+// hook_buchar_reject_call_before_definition; this hook runs in a follow-up pass
+// once every function declaredType is ready and repairs its type, so the checks
+// that follow see the callee's result rather than a cascade of `error`.
 // ─────────────────────────────────────────────────────────────────────────────
 void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -15317,6 +15350,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_def_fn_type",
         &hook_buchar_resolve_def_fn_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_reject_call_before_definition",
+        &hook_buchar_reject_call_before_definition);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_fixup_call_return_type",
         &hook_buchar_fixup_call_return_type);

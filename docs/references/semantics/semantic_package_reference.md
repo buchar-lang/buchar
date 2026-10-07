@@ -105,6 +105,13 @@ struct SemanticTraversal {
   std::string order;
   std::vector<SemanticOperand> roots;
   bool visitChildren = true;
+  std::vector<SemanticDeferredChildFields> deferChildFieldsUntilAfterProcess;
+  std::vector<SemanticDeferredChildFields> deferChildFieldsUntilAfterWalk;
+};
+
+struct SemanticDeferredChildFields {
+  std::string nodeType;
+  std::vector<std::string> fields;
 };
 ```
 
@@ -115,9 +122,29 @@ Current supported validation values:
 | `strategy` | `walk` |
 | `order` | `preorder`, `postorder` |
 | `roots[*].kind` | `root` |
+| `deferChildFieldsUntilAfterProcess` | postorder only; entries of `nodeType` plus non-empty `fields` |
+| `deferChildFieldsUntilAfterWalk` | postorder only; same entries; a node type may not appear in both lists |
 
 The interpreter walks AST child descriptors unconditionally. `visitChildren` is
 loaded but is not currently used to suppress traversal.
+
+The two deferral lists reorder a postorder walk without skipping anything:
+
+* `deferChildFieldsUntilAfterProcess` walks the named child fields of a matching
+  node *after* that node's rules run, instead of before. BUCHAR uses it so a
+  `for` loop's variable is typed before its `WHERE` and `BODY`.
+* `deferChildFieldsUntilAfterWalk` queues the named child fields of a matching
+  node, runs the node's rules, and walks the queued subtrees only after the
+  whole tree has been walked, first queued first, each under the scope it would
+  have had. A queued walk may queue more. BUCHAR lists
+  `DefFunctionDeclASTNode.BODY` in `resolve_types`, so every function signature
+  is typed before any body; a rule that needs the deferred subtree typed belongs
+  in a later pass.
+
+Both are part of the pass contract in both modes: the interpreter applies them
+to the loaded package, and the hardcoded emitter generates the same order into
+the pass's walk. A pass without `deferChildFieldsUntilAfterWalk` generates the
+walk it always did.
 
 ## Rule Model
 

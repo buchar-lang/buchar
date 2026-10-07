@@ -598,13 +598,21 @@ bool field_is_deferred(const std::vector<std::string>& fields, const std::string
 
 const std::vector<std::string>* deferred_fields_for(
     const SemanticPass& pass,
+    const std::vector<SemanticDeferredChildFields>& entries,
     const ::bucle::ast::BaseASTNode& node) {
   if (pass.traversal.order != "postorder") return nullptr;
-  for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterProcess) {
+  for (const auto& entry : entries) {
     if (node_type_matches(node, entry.nodeType)) return &entry.fields;
   }
   return nullptr;
 }
+
+// A child subtree queued by deferChildFieldsUntilAfterWalk, with the scope it
+// would have been walked under.
+struct AfterWalkEntry {
+  const ::bucle::ast::BaseASTNode* node = nullptr;
+  const Scope* enclosingScope = nullptr;
+};
 
 bool execute_rules_for_node(const SemanticPass& pass, SemOpState& state, std::string& err) {
   if (pass.rules.empty()) { err = "Pass has no rules array."; return false; }
@@ -624,6 +632,7 @@ bool walk_pass(const SemanticPass& pass,
                Context& sem,
                const SemanticPackage& package,
                const Scope* enclosingScope,
+               std::vector<AfterWalkEntry>& afterWalk,
                std::string& err) {
   const std::string order = pass.traversal.order.empty() ? "preorder" : pass.traversal.order;
   if (enclosingScope && sem.owningScope.find(&node) == sem.owningScope.end())
@@ -638,26 +647,45 @@ bool walk_pass(const SemanticPass& pass,
   auto it = sem.owningScope.find(&node);
   if (it != sem.owningScope.end()) childScope = it->second;
 
-  if (const auto* deferredFields = deferred_fields_for(pass, node)) {
+  if (const auto* deferredFields = deferred_fields_for(
+          pass, pass.traversal.deferChildFieldsUntilAfterProcess, node)) {
     std::vector<ChildEdge> children;
     collect_child_edges(node, children);
     for (const auto& child : children) {
       if (!child.node || field_is_deferred(*deferredFields, child.fieldName)) continue;
-      if (!walk_pass(pass, *child.node, sem, package, childScope, err)) return false;
+      if (!walk_pass(pass, *child.node, sem, package, childScope, afterWalk, err))
+        return false;
     }
     if (!execute_rules_for_node(pass, state, err)) return false;
     for (const auto& child : children) {
       if (!child.node || !field_is_deferred(*deferredFields, child.fieldName)) continue;
-      if (!walk_pass(pass, *child.node, sem, package, childScope, err)) return false;
+      if (!walk_pass(pass, *child.node, sem, package, childScope, afterWalk, err))
+        return false;
     }
     return true;
+  }
+
+  if (const auto* queuedFields = deferred_fields_for(
+          pass, pass.traversal.deferChildFieldsUntilAfterWalk, node)) {
+    std::vector<ChildEdge> children;
+    collect_child_edges(node, children);
+    for (const auto& child : children) {
+      if (!child.node) continue;
+      if (field_is_deferred(*queuedFields, child.fieldName)) {
+        afterWalk.push_back({child.node, childScope});
+        continue;
+      }
+      if (!walk_pass(pass, *child.node, sem, package, childScope, afterWalk, err))
+        return false;
+    }
+    return execute_rules_for_node(pass, state, err);
   }
 
   std::vector<const ::bucle::ast::BaseASTNode*> children;
   collect_child_nodes(node, children);
   for (const auto* child : children) {
     if (!child) continue;
-    if (!walk_pass(pass, *child, sem, package, childScope, err)) return false;
+    if (!walk_pass(pass, *child, sem, package, childScope, afterWalk, err)) return false;
   }
 
   if (order == "postorder")
@@ -682,7 +710,16 @@ bool executeSemanticPassOrder(const SemanticPackage& package,
   if (executionOrder.empty()) { return true; } // no passes — language has no semantic analysis
   for (const SemanticPass* pass : executionOrder) {
     if (!pass) { err = "Invalid semantic pass entry."; return false; }
-    if (!walk_pass(*pass, root, sem, package, nullptr, err)) return false;
+    std::vector<AfterWalkEntry> afterWalk;
+    if (!walk_pass(*pass, root, sem, package, nullptr, afterWalk, err)) return false;
+    // First queued, first walked; an entry may queue more, so index rather
+    // than iterate, and copy the entry before the walk can reallocate.
+    for (std::size_t i = 0; i < afterWalk.size(); ++i) {
+      const AfterWalkEntry entry = afterWalk[i];
+      if (!walk_pass(*pass, *entry.node, sem, package, entry.enclosingScope,
+                     afterWalk, err))
+        return false;
+    }
   }
   return true;
 }

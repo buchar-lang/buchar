@@ -1,0 +1,28 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai270_functions_defined_later\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+def area_sum(n: int) -> float:
+    return square(n) + square(n + 1);    # square is defined below
+::
+
+def square(n: int) -> float:
+    return 1. * n * n;
+::
+
+def fib_pair(n: int) -> tuple[int, int]:
+    if n <= 1:
+        return 1, 0;
+    ::
+    let (a, b) := fib_pair(n - 1);       # a function may unpack its own call
+    return a + b, a;
+::
+
+print(area_sum(2));                      # 13
+let (f, g) := fib_pair(10);
+print(f);                                # 55
+print(g);                                # 34

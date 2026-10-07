@@ -328,13 +328,17 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s);
 // Reports "not callable" for variables whose declared type is not a Function type.
 void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 
-// FS-7/REC: Repair a call's return type that failed to resolve during the
-// postorder resolve_types pass. A self-recursive or forward call is resolved
-// while traversing the callee's body, before the callee's own Function
-// declaredType is assembled (postorder visits a function node after its body),
-// so set_type_from_callee_return_type yields `error`. Run in a follow-up pass
-// (after resolve_types) so every function declaredType is ready: when the call's
-// type is missing/error and the callee is a Function, set the call type to the
+// BUCHAR/1-48: Reject a call to an in-file function whose Function declaredType
+// is not yet assembled when the call is typed. resolve_types walks every function
+// body after its main walk, so this is a call standing in top-level code, or
+// earlier in an enclosing body, ahead of the callee's definition.
+void hook_buchar_reject_call_before_definition(::bucle::sem::SemOpState& s);
+
+// FS-7/REC: Repair a call's return type that failed to resolve during
+// resolve_types - since BUCHAR/1-48 only a call already rejected by
+// hook_buchar_reject_call_before_definition. Run in a follow-up pass (after
+// resolve_types) so every function declaredType is ready: when the call's type
+// is missing/error and the callee is a Function, set the call type to the
 // callee's return type. Never clobbers an already-resolved call type.
 void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s);
 

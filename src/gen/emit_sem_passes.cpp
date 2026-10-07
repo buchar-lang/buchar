@@ -179,6 +179,14 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
       os << "      pass.traversal.deferChildFieldsUntilAfterProcess.push_back(std::move(entry));\n";
       os << "    }\n";
     }
+    for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterWalk) {
+      os << "    {\n";
+      os << "      ::bucle::sem::SemanticDeferredChildFields entry;\n";
+      os << "      entry.nodeType = " << ::bucle::gen::cxx_string_literal(entry.nodeType) << ";\n";
+      os << "      entry.fields = " << emit_vector_string(entry.fields) << ";\n";
+      os << "      pass.traversal.deferChildFieldsUntilAfterWalk.push_back(std::move(entry));\n";
+      os << "    }\n";
+    }
     for (const auto& root : pass.traversal.roots) {
       os << "    {\n";
       os << "      ::bucle::sem::SemanticOperand operand;\n";
@@ -783,11 +791,21 @@ void emit_pass_walk_fn(std::ostringstream& os,
   const std::string fnId = pass_fn_id(package.language, pass.name);
   const std::string order = pass.traversal.order.empty() ? "preorder" : pass.traversal.order;
   const bool preorder = (order != "postorder");
+  // A pass that queues child fields for after the walk threads the queue
+  // through every recursive call; every other pass keeps the plain signature.
+  const bool queues = !preorder && !pass.traversal.deferChildFieldsUntilAfterWalk.empty();
+  const std::string queueArg = queues ? ", _after" : "";
 
   os << "static bool " << fnId << "_walk(\n";
   os << "    const ::bucle::ast::BaseASTNode& node,\n";
   os << "    ::bucle::sem::Context& sem,\n";
-  os << "    const ::bucle::sem::Scope* encl) {\n";
+  if (queues) {
+    os << "    const ::bucle::sem::Scope* encl,\n";
+    os << "    std::vector<std::pair<const ::bucle::ast::BaseASTNode*,\n";
+    os << "                          const ::bucle::sem::Scope*>>& _after) {\n";
+  } else {
+    os << "    const ::bucle::sem::Scope* encl) {\n";
+  }
   os << "  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())\n";
   os << "    sem.owningScope[&node] = encl;\n";
 
@@ -809,12 +827,33 @@ void emit_pass_walk_fn(std::ostringstream& os,
       os << "    collect_child_edges(node, _edges);\n";
       os << "    for (const auto& c : _edges)\n";
       os << "      if (c.node && !field_in_list(_deferred_fields_" << i << ", c.fieldName) && !"
-         << fnId << "_walk(*c.node, sem, childScope)) return false;\n";
+         << fnId << "_walk(*c.node, sem, childScope" << queueArg << ")) return false;\n";
       os << "    if (!" << fnId << "_process(node, sem, encl)) return false;\n";
       os << "    for (const auto& c : _edges)\n";
       os << "      if (c.node && field_in_list(_deferred_fields_" << i << ", c.fieldName) && !"
-         << fnId << "_walk(*c.node, sem, childScope)) return false;\n";
+         << fnId << "_walk(*c.node, sem, childScope" << queueArg << ")) return false;\n";
       os << "    return true;\n";
+      os << "  }\n";
+    }
+  }
+
+  if (queues) {
+    for (std::size_t i = 0; i < pass.traversal.deferChildFieldsUntilAfterWalk.size(); ++i) {
+      const auto& entry = pass.traversal.deferChildFieldsUntilAfterWalk[i];
+      os << "  if (nmatch(node, " << ::bucle::gen::cxx_string_literal(entry.nodeType) << ")) {\n";
+      os << "    static const std::vector<std::string> _after_walk_fields_" << i
+         << " = " << emit_vector_string(entry.fields) << ";\n";
+      os << "    std::vector<SemChildEdge> _edges;\n";
+      os << "    collect_child_edges(node, _edges);\n";
+      os << "    for (const auto& c : _edges) {\n";
+      os << "      if (!c.node) continue;\n";
+      os << "      if (field_in_list(_after_walk_fields_" << i << ", c.fieldName)) {\n";
+      os << "        _after.emplace_back(c.node, childScope);\n";
+      os << "        continue;\n";
+      os << "      }\n";
+      os << "      if (!" << fnId << "_walk(*c.node, sem, childScope, _after)) return false;\n";
+      os << "    }\n";
+      os << "    return " << fnId << "_process(node, sem, encl);\n";
       os << "  }\n";
     }
   }
@@ -822,7 +861,7 @@ void emit_pass_walk_fn(std::ostringstream& os,
   os << "  std::vector<const ::bucle::ast::BaseASTNode*> _ch;\n";
   os << "  collect_children(node, _ch);\n";
   os << "  for (const auto* c : _ch)\n";
-  os << "    if (c && !" << fnId << "_walk(*c, sem, childScope)) return false;\n";
+  os << "    if (c && !" << fnId << "_walk(*c, sem, childScope" << queueArg << ")) return false;\n";
 
   if (!preorder) {
     os << "  if (!" << fnId << "_process(node, sem, encl)) return false;\n";
@@ -850,7 +889,21 @@ void emit_pass_class(std::ostringstream& os,
   os << "    const auto& pkg = get_" << package.language << "_semantic_package();\n";
   os << "    for (const auto& bt : pkg.builtinTypes)\n";
   os << "      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);\n";
-  os << "    return " << fnId << "_walk(root, sem, nullptr);\n";
+  if (pass.traversal.order == "postorder"
+      && !pass.traversal.deferChildFieldsUntilAfterWalk.empty()) {
+    // First queued, first walked; an entry may queue more, so index rather
+    // than iterate, and copy the entry before the walk can reallocate.
+    os << "    std::vector<std::pair<const ::bucle::ast::BaseASTNode*,\n";
+    os << "                          const ::bucle::sem::Scope*>> _after;\n";
+    os << "    if (!" << fnId << "_walk(root, sem, nullptr, _after)) return false;\n";
+    os << "    for (std::size_t i = 0; i < _after.size(); ++i) {\n";
+    os << "      const auto entry = _after[i];\n";
+    os << "      if (!" << fnId << "_walk(*entry.first, sem, entry.second, _after)) return false;\n";
+    os << "    }\n";
+    os << "    return true;\n";
+  } else {
+    os << "    return " << fnId << "_walk(root, sem, nullptr);\n";
+  }
   os << "  }\n";
   os << "};\n\n";
 }
@@ -877,6 +930,13 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
   os << "#include <memory>\n";
   os << "#include <string>\n";
   os << "#include <unordered_set>\n";
+  for (const auto& pass : package.passes) {
+    if (pass.traversal.order != "postorder"
+        || pass.traversal.deferChildFieldsUntilAfterWalk.empty())
+      continue;
+    os << "#include <utility>\n";
+    break;
+  }
   os << "#include <vector>\n\n";
 
   os << "namespace " << package.cppNamespace << " {\n";

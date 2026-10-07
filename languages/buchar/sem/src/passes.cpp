@@ -22,6 +22,7 @@
 #include <memory>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace bucle::langs::buchar::sem {
@@ -708,6 +709,7 @@ static bool buchar_resolve_types_process(
   // rule: call_type
   if (nmatch(node, "CallASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
+      hook_buchar_reject_call_before_definition(_s);
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
       hook_buchar_narrow_cast_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
@@ -802,14 +804,6 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ReturnASTNode")) {
       hook_buchar_check_return_type(_s);
   }
-  // rule: def_function_returns_check
-  if (nmatch(node, "DefFunctionDeclASTNode")) {
-      hook_buchar_check_function_returns(_s);
-  }
-  // rule: def_function_frame_storage_check
-  if (nmatch(node, "DefFunctionDeclASTNode")) {
-      hook_buchar_check_frame_storage(_s);
-  }
   // rule: program_frame_storage_check
   if (nmatch(node, "ProgramASTNode")) {
       hook_buchar_check_frame_storage(_s);
@@ -833,7 +827,9 @@ static bool buchar_resolve_types_process(
 static bool buchar_resolve_types_walk(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
-    const ::bucle::sem::Scope* encl) {
+    const ::bucle::sem::Scope* encl,
+    std::vector<std::pair<const ::bucle::ast::BaseASTNode*,
+                          const ::bucle::sem::Scope*>>& _after) {
   if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
     sem.owningScope[&node] = encl;
   const ::bucle::sem::Scope* childScope = encl;
@@ -844,10 +840,10 @@ static bool buchar_resolve_types_walk(
     std::vector<SemChildEdge> _edges;
     collect_child_edges(node, _edges);
     for (const auto& c : _edges)
-      if (c.node && !field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+      if (c.node && !field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope, _after)) return false;
     if (!buchar_resolve_types_process(node, sem, encl)) return false;
     for (const auto& c : _edges)
-      if (c.node && field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+      if (c.node && field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope, _after)) return false;
     return true;
   }
   if (nmatch(node, "TypeCaseItemASTNode")) {
@@ -855,16 +851,30 @@ static bool buchar_resolve_types_walk(
     std::vector<SemChildEdge> _edges;
     collect_child_edges(node, _edges);
     for (const auto& c : _edges)
-      if (c.node && !field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+      if (c.node && !field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope, _after)) return false;
     if (!buchar_resolve_types_process(node, sem, encl)) return false;
     for (const auto& c : _edges)
-      if (c.node && field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+      if (c.node && field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope, _after)) return false;
     return true;
+  }
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+    static const std::vector<std::string> _after_walk_fields_0 = {"BODY"};
+    std::vector<SemChildEdge> _edges;
+    collect_child_edges(node, _edges);
+    for (const auto& c : _edges) {
+      if (!c.node) continue;
+      if (field_in_list(_after_walk_fields_0, c.fieldName)) {
+        _after.emplace_back(c.node, childScope);
+        continue;
+      }
+      if (!buchar_resolve_types_walk(*c.node, sem, childScope, _after)) return false;
+    }
+    return buchar_resolve_types_process(node, sem, encl);
   }
   std::vector<const ::bucle::ast::BaseASTNode*> _ch;
   collect_children(node, _ch);
   for (const auto* c : _ch)
-    if (c && !buchar_resolve_types_walk(*c, sem, childScope)) return false;
+    if (c && !buchar_resolve_types_walk(*c, sem, childScope, _after)) return false;
   if (!buchar_resolve_types_process(node, sem, encl)) return false;
   return true;
 }
@@ -880,6 +890,14 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_fixup_call_return_type(_s);
       hook_buchar_validate_call_arguments(_s);
+  }
+  // rule: def_function_returns_check
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      hook_buchar_check_function_returns(_s);
+  }
+  // rule: def_function_frame_storage_check
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      hook_buchar_check_frame_storage(_s);
   }
   // rule: foreach_where_bool_check
   if (nmatch(node, "ForASTNode")) {
@@ -1014,7 +1032,14 @@ public:
     const auto& pkg = get_buchar_semantic_package();
     for (const auto& bt : pkg.builtinTypes)
       ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
-    return buchar_resolve_types_walk(root, sem, nullptr);
+    std::vector<std::pair<const ::bucle::ast::BaseASTNode*,
+                          const ::bucle::sem::Scope*>> _after;
+    if (!buchar_resolve_types_walk(root, sem, nullptr, _after)) return false;
+    for (std::size_t i = 0; i < _after.size(); ++i) {
+      const auto entry = _after[i];
+      if (!buchar_resolve_types_walk(*entry.first, sem, entry.second, _after)) return false;
+    }
+    return true;
   }
 };
 

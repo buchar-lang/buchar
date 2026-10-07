@@ -79,6 +79,11 @@ Parameters have three ownership modes:
 A call must match parameter count, parameter modes, types, ranks, dimensions,
 and result use. Tuple results may be unpacked directly into a tuple declaration.
 
+A function body may call any function of its file, wherever that function is
+defined, including itself. Top-level code runs in source order: there, and
+earlier in an enclosing body than a nested definition, a call ahead of its
+callee's definition is a compile-time error at the call.
+
 ## 5. Scalar and aggregate types
 
 ### 5.1 Scalars
