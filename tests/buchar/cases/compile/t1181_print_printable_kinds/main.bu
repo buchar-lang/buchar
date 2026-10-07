@@ -1,0 +1,72 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1181_print_printable_kinds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-49: every kind with a printed form still prints once `print`
+# refuses the ones without - the allowlist's other half. An element or a field
+# of an aggregate prints, because it is a value of a printable kind.
+
+type Direction = enum[North, East, South, West];
+type Whole = int;
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+let i: int = 42;
+let narrow: int8 = -5;
+let wide: uint64 = 7;
+let r: float = 2.5;
+let b: bool = true;
+let text: string = "hello";
+var name: string[32] = "alpha";
+let c: char = 'A';
+var h: Direction = South;
+var z: complex = complex(1., 2.);
+var observation: variant = 2.5;
+let w: Whole = 3;
+
+print(i);                   # 42
+print(narrow);              # -5
+print(wide);                # 7
+print(r);                   # 2.5
+print(b);                   # true
+print(text);                # hello
+print(name);                # alpha
+print(c);                   # A
+print(h);                   # 2
+print(z);                   # 1+2i
+print(observation);         # 2.5
+print(w);                   # 3
+
+var value: int = 5;
+using SI:
+    let force: quantity[newton] = 5.;
+    print(force);           # 5 [newton]
+::
+
+var hook: ref[int] = ref value;
+var zr: ref[complex] = ref z;
+print(hook, zr);            # 5 1+2i
+
+let (first, second) := (3, 4);
+let p: Point = Point(x=1.0, y=2.0);
+var d: dynarray[int, 2] = [1, 2];
+var l: list[int] = [10, 20, 30];
+print(first, second);       # 3 4
+print(p.x, p.y);            # 1 2
+print(d[1], l[2], l.len);   # 2 30 3
+
+def report(x: int) -> void:
+    print("x =", x, twice(x));
+::
+def twice(x: int) -> int:
+    return 2 * x;
+::
+report(4);                  # x = 4 8

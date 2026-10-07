@@ -681,6 +681,14 @@ Operators: `and`, `or`, `not`.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai100_output_and_input/main.bu","outcome":"frontend-pass"} -->
 
+`print` writes integers, `float`, `bool`, strings, `char`, enumerations (as
+their ordinal), quantities, `complex` and `variant`, separated by one space and
+followed by a newline. A tuple, record, array, collection, view or function
+value has no printed form; print its parts.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai272_printing_aggregates/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai273_printing_aggregates/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+
 ### Conversions
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai101_conversions/main.bu","outcome":"frontend-pass"} -->

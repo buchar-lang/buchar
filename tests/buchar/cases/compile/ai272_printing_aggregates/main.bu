@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai272_printing_aggregates\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let pair := (3, 4);
+var xs: list[int] = [10, 20, 30];
+
+let (left, right) := pair;
+print(left, right);                     # 3 4
+for x in xs:
+    print(x);                           # 10, then 20, then 30
+::

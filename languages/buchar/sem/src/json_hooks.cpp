@@ -12101,6 +12101,70 @@ void hook_buchar_validate_argument_builtin(::bucle::sem::SemOpState& s) {
         "'argv' requires an 'int' index, got '" + type->name + "'");
 }
 
+// BUCHAR/1-49: `print` accepts only a value with a printed form.
+//
+// Lowering selects a writer by the argument's kind and hands every kind it
+// does not recognise to the integer writer. A tuple, a record, an array, a
+// collection or a view therefore reached LLVM as an aggregate passed where an
+// `i64` was declared and stopped at IR verification - an SG1 violation - while
+// a function value or a `void` call compiled and printed nothing at all.
+//
+// The list is an allowlist on purpose: a kind added later is refused here
+// until somebody gives it a printed form, instead of silently taking the
+// integer writer. Each entry is a kind lowering already writes.
+//
+// An argument whose own subtree already carries a diagnostic is not reported
+// again: `print(run_process(n))` has one mistake, and its author should read
+// one message about it, not a second about the type the mistake produced. That
+// is why the hook runs in `fixup_recursive_call_types`, after
+// `hook_buchar_validate_call_arguments`: a routine call's argument errors and
+// a recursive call's final result type both exist only from there on.
+static bool buchar_subtree_diagnosed(const ::bucle::sem::Context& sem,
+                                     const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return false;
+    if (buchar_already_diagnosed_at(sem, node)) return true;
+    std::vector<const ::bucle::ast::BaseASTNode*> children;
+    fwd_collect_children(*node, children);
+    for (const auto* child : children)
+        if (buchar_subtree_diagnosed(sem, child)) return true;
+    return false;
+}
+
+void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::Print) return;
+
+    using Tk = ::bucle::sem::TypeKind;
+    for (const auto* value : buchar_call_args(fwd_child(*s.currentNode, "ARGS"))) {
+        const ::bucle::sem::Type* type = buchar_resolved_type(s.sem, value);
+        if (!type) continue;
+        switch (type->kind) {
+            case Tk::Error:
+            case Tk::Integer:
+            // `uint8` .. `uint64` are `Longword`, see `builtin_type_kind`.
+            case Tk::Longword:
+            case Tk::Real:
+            case Tk::Boolean:
+            case Tk::String:
+            case Tk::FixedString:
+            case Tk::Char:
+            case Tk::Enum:
+            case Tk::PhysicalQuantity:
+            case Tk::Complex:
+            case Tk::TaggedUnion:
+                continue;
+            default:
+                break;
+        }
+        if (buchar_subtree_diagnosed(s.sem, value)) continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, value,
+            "'print' cannot print a value of type '" + type->name + "'");
+    }
+}
+
 // BUCHAR/1-26: fixed-signature value builtins are checked where both operand
 // types and source locations are available. Lowering may then select a runtime
 // signature and insert representation conversions without deciding language
@@ -15384,6 +15448,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_argument_builtin",
         &hook_buchar_validate_argument_builtin);
+    // BUCHAR/1-49, and registered for the same P1 reason.
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_print_builtin",
+        &hook_buchar_validate_print_builtin);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);

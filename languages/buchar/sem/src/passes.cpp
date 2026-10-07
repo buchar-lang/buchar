@@ -890,6 +890,7 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_fixup_call_return_type(_s);
       hook_buchar_validate_call_arguments(_s);
+      hook_buchar_validate_print_builtin(_s);
   }
   // rule: def_function_returns_check
   if (nmatch(node, "DefFunctionDeclASTNode")) {

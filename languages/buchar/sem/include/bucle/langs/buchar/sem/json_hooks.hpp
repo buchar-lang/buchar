@@ -282,6 +282,8 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s);
 // BUCLE/CMDLN-ARGS-1: `argc()` takes no arguments and `argv(i)` one `int`.
 void hook_buchar_validate_argument_builtin(::bucle::sem::SemOpState& s);
+// BUCHAR/1-49: every `print` argument is a kind with a printed form.
+void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s);
 
 // BUCHAR-RET step 2: missing-`return` reachability check. Called postorder on
 // DefFunctionDeclASTNode; reports an error when the declared return type is
