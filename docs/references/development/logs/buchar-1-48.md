@@ -3,7 +3,7 @@
 
 # BUCHAR/1-48 - function signatures are typed before any function body
 
-**Commit:** pending (2026-10-07)
+**Commit:** `d1b35e52` (2026-10-07)
 
 `f, k = helper(3);` inside a `def` that precedes `helper`, and a function
 unpacking its own recursive call, failed with *tuple unpack declaration
