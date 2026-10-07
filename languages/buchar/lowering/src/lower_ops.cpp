@@ -616,8 +616,9 @@ static ValueId buchar_inline_aggregate_source_address(
 // so the new variable independently owns it (value semantics) and scope-exit
 // release cannot double-free a still-live reference. Owned rvalues and non-ARC
 // values pass through unchanged. (Records/tuples/static arrays copy via the
-// per-type witness; dynarray via impl_dynarray_value_from_init — this closes the
-// remaining `string`/`list` value-decl cases for cross-type consistency.)
+// per-type witness; a dynarray DECLARATION via impl_dynarray_value_from_init —
+// this closes the remaining `string`/`list` value-decl cases for cross-type
+// consistency, and a dynarray stored into a tuple or record field.)
 static ValueId copyin_arc_decl_value(Context& C,
                                      const ::bucle::ast::BaseASTNode* valNode,
                                      const ::bucle::sem::Type* semType,
@@ -646,8 +647,15 @@ static ValueId copyin_arc_decl_value(Context& C,
   // ownership was left as it was. `var alias: file = f;` therefore stored the
   // pointer without retaining it, and the two names released one block at scope
   // exit: an over-release --heaptrc reports and a double close underneath it.
+  //
+  // BUCHAR/1-47: DynArray joins it too. Declarations route a dynarray through
+  // impl_dynarray_value_from_init and never reach here, but the tuple-literal
+  // element and record-constructor field arms do, and they stored a borrowed
+  // dynarray unretained. `return r, 1` then released the local under the tuple
+  // that held it - the caller read freed memory - and `(q, 3)` aliased `q`.
   if ((semType->kind != K::String && semType->kind != K::List
        && semType->kind != K::HashSet && semType->kind != K::HashMap
+       && semType->kind != K::DynArray
        && semType->kind != K::SparseArray
        && semType->kind != K::SparseMatrix
        && semType->kind != K::Resource)
@@ -667,6 +675,7 @@ static ValueId copyin_arc_decl_value(Context& C,
   const char* cloneFn =
       (semType->kind == K::HashSet)      ? "buchar_set_clone"
     : (semType->kind == K::HashMap)      ? "buchar_assoc_clone"
+    : (semType->kind == K::DynArray)     ? "buchar_dynarray_clone"
     : (semType->kind == K::SparseArray)  ? "buchar_sparsearray_clone"
     : (semType->kind == K::SparseMatrix) ? "buchar_sparsematrix_clone"
                                          : "buchar_list_clone";
