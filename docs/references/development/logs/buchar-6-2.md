@@ -3,7 +3,7 @@
 
 # BUCHAR/6-2 - a top-level `let` of a literal is a constant global
 
-**Commit:** pending (2026-10-07)
+**Commit:** `34838d62` (2026-10-07)
 
 `let BASE: int = 1000000000;` lowered to `global i64 0` stored by `main`, so
 `t % BASE` and `t // BASE` in a `def` loaded the global and stayed hardware
