@@ -2488,6 +2488,17 @@ repository that does not exist yet while leaving the open tree unsublicensable,
 which is the half the commercial plan needs. Nothing about this decision
 prevents it later for a separate product repository.
 
+Amended (2026-10-06, `OTHER/LICENCE-8`, at the maintainer's request): **the
+contributor chooses the covered scope at signature** - every contribution
+(Option A), or only the contributions named in a schedule and extended by a
+signed supplement (Option B). This does not reopen the rejected size
+threshold. That option failed because a reviewer judged coverage per pull
+request and the tree could end up with uncovered files. Here the scope is fixed
+in writing before review, and the agreement binds the maintainer not to merge
+material outside it, so every accepted contribution is still covered. Option B
+serves the contributor - typically an organisation - who will license one
+delivered feature but not a standing future.
+
 ### DG-LICENCE-I - the example results
 
 Resolved (2026-10-01, `BUCHAR/7-20B`): **what an example program writes under

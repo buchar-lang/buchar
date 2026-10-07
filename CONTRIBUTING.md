@@ -141,8 +141,11 @@ Read plainly, that means:
   employment, on your employer's equipment, or in your employer's field of
   business. If you are unsure which applies, it is the corporate one.
 
-Sign once; it covers everything you contribute afterwards. The procedure is at
-the top of each document.
+Sign once. The agreement covers either everything you contribute or only the
+contributions you name in its first schedule - a single feature, for
+instance - and a named list is extended later by a one-page supplement rather
+than by signing again. How to complete each form is at the top of the
+document.
 
 **Both documents are drafts pending review by a qualified lawyer.** They are
 published in this state deliberately, so that the terms are visible and can be
