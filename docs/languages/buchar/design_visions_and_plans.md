@@ -2855,6 +2855,25 @@ can still return `ns_success` with an answer that is not a number. Whether every
 Krylov solver must validate what it hands back is a `math.sparse` question over
 thirteen functions and is left open rather than answered in passing here.
 
+## Cross-language benchmarks - DG-BENCHMARK-1-A
+
+**What a cross-language benchmark compares. Resolved (BUCHAR/BENCHMARK-1): the
+same program in every language, plus a labelled reference row.** Published
+Chudnovsky pi benchmarks for C, Rust and Go call GMP, so they time GMP; BUCHAR
+has no arbitrary-precision integer and would be setting hand-written code
+against hand-tuned assembly. Each lane under `benchmarks/cross_language/`
+therefore runs one algorithm over one hand-written data structure - for pi, a
+base-10^9 bignum - so the figure measures code generation. A tuned library
+(Python's `int`) may run beside the lanes as a reference row and as the source
+of truth for correctness, but is never ranked with them, and no third-party
+library was added to supply one. The rejected alternative, each language at its
+best library, would have answered a question about libraries.
+
+A lane is written the way a programmer would write it. It routes around a BUCHAR
+defect only when the natural form would not compile or would compute the wrong
+answer, and says so in its source; a defect that only costs time is left in
+place, recorded as open work, and visible in the figures.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
