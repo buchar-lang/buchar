@@ -109,6 +109,21 @@ could fail a run.
    end, and the call site between them is covered by the first program that
    needs a library.
 
+5. Every emitted function that is not a frameless leaf has an unwind entry.
+
+   BUCLE/UNWIND-1. Windows x64 requires a `.pdata` entry for every function
+   that calls, saves a register, or reserves stack; only a leaf that does none
+   of these may go without one, because the unwinder then finds the return
+   address at `[rsp]`. LLVM emits an entry for a function only when it carries
+   `uwtable` or may throw, so until `requireUnwindTables` (opt_pipeline.cpp)
+   stamped every module, a function LLVM inferred `nounwind` had none - and a
+   debugger, a profiler or WER lost every caller above it. The check reads the
+   objects check 2 disassembles: a function that calls, pushes, or writes
+   `%rsp` needs an entry, and `llvm-readobj --unwind` says whether it has one.
+   It asks the object rather than the IR, because the `.ll` goldens show only
+   that the attribute was stamped, not that every module reaching the code
+   generator was stamped.
+
 Checks 1 and 2 share one walk over the compile corpus, and they share it with
 `harvest_runtime_abi.py` by importing its `SUITES` table rather than restating
 it, so a language added there is audited here without a second edit. What they
@@ -211,6 +226,17 @@ _ASM_PREFIXES = {
 # EVEX admits no REX, and a lock prefix with it is invalid.
 _SEGMENT_PREFIX_BYTES = {0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65}
 _EVEX_BYTE = 0x62
+
+# Check 5. Disassembly is grouped under "Disassembly of section <name>:" and
+# then "<address> <<symbol>>:", with addresses counted from each section's
+# start - so a function is identified by its section and address together, a
+# comdat function sitting at offset 0 of its own section like `main` does.
+_SECTION_HEAD = re.compile(r"^Disassembly of section (.+):$")
+_FUNCTION_HEAD = re.compile(r"^([0-9a-f]+) <(.+)>:$")
+# `StartAddress: main (0x0)`, or `.text +0xD0 (0x18)` when the entry is written
+# against the section symbol; the parenthesised value is the entry's own offset
+# within .pdata, not the function's.
+_UNWIND_START = re.compile(r"^\s*StartAddress:\s*(\S+)(?:\s+\+0x([0-9A-Fa-f]+))?\s")
 
 # A case whose point is a diagnostic produces no program and is expected to
 # produce none. The first two markers are exactly the pair the suites classify
@@ -327,15 +353,38 @@ def _mnemonic(rest: str) -> str:
     return first
 
 
+def _needs_unwind_entry(mnemonic: str, rest: str) -> bool:
+    """Whether this instruction disqualifies its function as a frameless leaf.
+
+    A call, a push, or any write to %rsp - AT&T syntax puts the destination
+    last, and a trailing `# 0x...` is objdump's address comment.
+    """
+    if mnemonic.startswith(("call", "push")):
+        return True
+    return rest.split("#")[0].rstrip().endswith("%rsp")
+
+
 def scan_object(objdump: str, obj: pathlib.Path):
-    """(mnemonic counter, EVEX-encoded instruction samples) for one object."""
+    """(mnemonic counter, EVEX-encoded instruction samples, functions) for one
+    object; `functions` maps (section, address) to [name, needs an entry]."""
     result = subprocess.run([objdump, "-d", str(obj)],
                             capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(f"llvm-objdump failed on {obj}: {result.stderr.strip()}")
     mnemonics = collections.Counter()
     evex = []
+    functions = {}
+    section, current = "", None
     for line in result.stdout.splitlines():
+        heading = _SECTION_HEAD.match(line)
+        if heading:
+            section, current = heading.group(1), None
+            continue
+        function = _FUNCTION_HEAD.match(line)
+        if function:
+            current = (section, int(function.group(1), 16))
+            functions[current] = [function.group(2), False]
+            continue
         head, tab, rest = line.partition("\t")
         if not tab:
             continue
@@ -346,6 +395,8 @@ def scan_object(objdump: str, obj: pathlib.Path):
         if not mnemonic:
             continue
         mnemonics[mnemonic] += 1
+        if current is not None and _needs_unwind_entry(mnemonic, rest):
+            functions[current][1] = True
         for byte in match.group(1).split():
             value = int(byte, 16)
             if value in _SEGMENT_PREFIX_BYTES:
@@ -353,7 +404,30 @@ def scan_object(objdump: str, obj: pathlib.Path):
             if value == _EVEX_BYTE:
                 evex.append(mnemonic)
             break
-    return mnemonics, evex
+    return mnemonics, evex, functions
+
+
+def unwind_gaps(readobj: str, obj: pathlib.Path, functions: dict):
+    """(functions needing an unwind entry, the names of those without one)."""
+    result = subprocess.run([readobj, "--unwind", str(obj)],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(f"llvm-readobj failed on {obj}: {result.stderr.strip()}")
+    by_name = {name: key for key, (name, _needs) in functions.items()}
+    covered = set()
+    for line in result.stdout.splitlines():
+        start = _UNWIND_START.match(line)
+        if not start:
+            continue
+        symbol, offset = start.group(1), int(start.group(2) or "0", 16)
+        if symbol in by_name:
+            section, address = by_name[symbol]
+            covered.add((section, address + offset))
+        else:
+            covered.add((symbol, offset))
+    needing = [(key, name) for key, (name, needs) in functions.items() if needs]
+    return len(needing), sorted(name for key, name in needing
+                                if key not in covered)
 
 
 def link_recipe(output: str) -> list:
@@ -435,14 +509,19 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
         recipe = link_recipe(built.stdout + built.stderr)
         mnemonics = collections.Counter()
         evex = []
+        unwind_needed, unwound = 0, []
         scanned = (lto_machine_code(tools, recipe, out_dir)
                    if lto else sorted(out_dir.glob("*.obj")))
         for obj in scanned:
-            found, wide = scan_object(objdump, obj)
+            found, wide, functions = scan_object(objdump, obj)
             mnemonics.update(found)
             evex += [f"{obj.name}:{m}" for m in wide]
+            needed, missing = unwind_gaps(readobj, obj, functions)
+            unwind_needed += needed
+            unwound += [f"{obj.name}:{name}" for name in missing]
         return {"language": language, "case": case, "built": True,
                 "dlls": dlls, "mnemonics": mnemonics, "evex": evex,
+                "unwind_needed": unwind_needed, "unwind_gaps": unwound,
                 "libraries": set(_recipe_libraries(recipe))}
     finally:
         if not keep:
@@ -709,6 +788,29 @@ def check_cpu_baseline(results: list, mnemonics: collections.Counter) -> list:
     return failures
 
 
+def check_unwind_tables(results: list) -> list:
+    """Check 5: every function that is not a frameless leaf has a .pdata entry."""
+    failures = []
+    built = [row for row in results if row["built"]]
+    gapped = [row for row in built if row["unwind_gaps"]]
+    for row in gapped[:5]:
+        found = row["unwind_gaps"]
+        failures.append(
+            f"{row['language']}/{row['case']}: {len(found)} functions that "
+            f"call, push or move %rsp have no .pdata entry "
+            f"({', '.join(found[:4])}{', ...' if len(found) > 4 else ''}) - "
+            f"Windows x64 cannot unwind through them; does every module still "
+            f"pass through requireUnwindTables (opt_pipeline.cpp)?")
+    if len(gapped) > 5:
+        failures.append(f"... and {len(gapped) - 5} further cases with "
+                        f"functions lacking an unwind entry")
+    if not gapped:
+        print(f"[ok] unwind tables: all "
+              f"{sum(row['unwind_needed'] for row in built)} emitted functions "
+              f"that call or reserve stack have a .pdata entry")
+    return failures
+
+
 def check_coverage(results: list) -> list:
     """Every case that produced no program was expected to produce none."""
     lost = [row for row in results
@@ -870,6 +972,7 @@ def main() -> int:
     failures += check_link_recipe(compiler, args.keep)
     failures += check_imports(results)
     failures += check_cpu_baseline(results, mnemonics)
+    failures += check_unwind_tables(results)
     failures += check_coverage(results)
 
     if not args.keep and OUT_ROOT.exists():
@@ -881,7 +984,8 @@ def main() -> int:
             print("FAIL: " + failure)
         return 1
     print("\nthe emitted program's target holds: UCRT imports, x86-64-v3 "
-          "instructions, and a link line carrying only what was asked for")
+          "instructions, unwind tables, and a link line carrying only what was "
+          "asked for")
     return 0
 
 

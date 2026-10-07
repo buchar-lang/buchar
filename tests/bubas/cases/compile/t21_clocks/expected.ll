@@ -19,7 +19,7 @@ $bucle_arc_count = comdat any
 @str = private unnamed_addr constant [2 x i8] c"'\00", align 1
 @str.33 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
-; Function Attrs: nounwind
+; Function Attrs: nounwind uwtable
 define noundef i32 @main() local_unnamed_addr #0 {
 entry:
   %0 = alloca i64, align 8
@@ -27,7 +27,7 @@ entry:
   %2 = alloca i64, align 8
   %3 = alloca i64, align 8
   %4 = alloca i64, align 8
-  tail call void @srand(i32 noundef 42) #0
+  tail call void @srand(i32 noundef 42) #14
   br label %sm_dispatch
 
 sm_dispatch:                                      ; preds = %sm_dispatch.backedge, %entry
@@ -101,12 +101,12 @@ common.ret:                                       ; preds = %sm_check150
   ret i32 0
 
 sm_line10:                                        ; preds = %sm_dispatch
-  call void @llvm.lifetime.start.p0(ptr nonnull %3) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %3) #14
   store i64 0, ptr %3, align 8, !tbaa !18
-  call void @llvm.lifetime.start.p0(ptr nonnull %4) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %4) #14
   store i64 0, ptr %4, align 8, !tbaa !18
-  %20 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %3) #0
-  %21 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %4) #0
+  %20 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %3) #14
+  %21 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %4) #14
   %22 = load i64, ptr %4, align 8, !tbaa !18
   %23 = icmp eq i64 %22, 0
   %24 = load i64, ptr %3, align 8
@@ -114,8 +114,8 @@ sm_line10:                                        ; preds = %sm_dispatch
   %26 = sitofp i64 %22 to double
   %27 = fdiv double %25, %26
   %28 = select i1 %23, double 0.000000e+00, double %27
-  call void @llvm.lifetime.end.p0(ptr nonnull %4) #0
-  call void @llvm.lifetime.end.p0(ptr nonnull %3) #0
+  call void @llvm.lifetime.end.p0(ptr nonnull %4) #14
+  call void @llvm.lifetime.end.p0(ptr nonnull %3) #14
   br label %sm_dispatch.backedge
 
 sm_dispatch.backedge:                             ; preds = %sm_line10, %sm_line20, %sm_line50, %sm_line70, %sm_line80, %bucle_time_unix_ms.exit, %sm_line90, %sm_line100, %sm_line110, %sm_line130, %sm_line140, %sm_line150, %sm_check30, %sm_check40, %sm_line60
@@ -158,12 +158,12 @@ sm_line60:                                        ; preds = %sm_check60
   br label %sm_dispatch.backedge
 
 sm_line70:                                        ; preds = %sm_check70
-  call void @llvm.lifetime.start.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %1) #14
   store i64 0, ptr %1, align 8, !tbaa !18
-  call void @llvm.lifetime.start.p0(ptr nonnull %2) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %2) #14
   store i64 0, ptr %2, align 8, !tbaa !18
-  %35 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #0
-  %36 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #0
+  %35 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #14
+  %36 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #14
   %37 = load i64, ptr %2, align 8, !tbaa !18
   %38 = icmp eq i64 %37, 0
   %39 = load i64, ptr %1, align 8
@@ -171,8 +171,8 @@ sm_line70:                                        ; preds = %sm_check70
   %41 = sitofp i64 %37 to double
   %42 = fdiv double %40, %41
   %43 = select i1 %38, double 0.000000e+00, double %42
-  call void @llvm.lifetime.end.p0(ptr nonnull %2) #0
-  call void @llvm.lifetime.end.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.end.p0(ptr nonnull %2) #14
+  call void @llvm.lifetime.end.p0(ptr nonnull %1) #14
   br label %sm_dispatch.backedge
 
 sm_line80:                                        ; preds = %sm_check80
@@ -183,7 +183,7 @@ sm_line80:                                        ; preds = %sm_check80
 sm_line90:                                        ; preds = %sm_check90
   %46 = fcmp ult double %.058, %.062
   %.056 = select i1 %46, double 0.000000e+00, double 1.000000e+00
-  %47 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.056) #0
+  %47 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.056) #14
   %putchar.i = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 
@@ -191,21 +191,21 @@ sm_line100:                                       ; preds = %sm_check100
   %48 = fsub double %.058, %.062
   %49 = fcmp ult double %48, 0.000000e+00
   %.055 = select i1 %49, double 0.000000e+00, double 1.000000e+00
-  %50 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.055) #0
+  %50 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.055) #14
   %putchar.i66 = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 
 sm_line110:                                       ; preds = %sm_check110
   %51 = fcmp ogt double %.057, %.061
   %.054 = select i1 %51, double 1.000000e+00, double 0.000000e+00
-  %52 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.054) #0
+  %52 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.054) #14
   %putchar.i67 = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 
 sm_line120:                                       ; preds = %sm_check120
-  call void @llvm.lifetime.start.p0(ptr nonnull %0) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %0) #14
   store i64 0, ptr %0, align 8, !tbaa !18
-  call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %0) #0
+  call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %0) #14
   %53 = load i64, ptr %0, align 8, !tbaa !18
   %54 = icmp ult i64 %53, 116444736000000000
   br i1 %54, label %bucle_time_unix_ms.exit, label %55
@@ -218,34 +218,34 @@ sm_line120:                                       ; preds = %sm_check120
 
 bucle_time_unix_ms.exit:                          ; preds = %sm_line120, %55
   %59 = phi double [ %58, %55 ], [ 0.000000e+00, %sm_line120 ]
-  call void @llvm.lifetime.end.p0(ptr nonnull %0) #0
+  call void @llvm.lifetime.end.p0(ptr nonnull %0) #14
   br label %sm_dispatch.backedge
 
 sm_line130:                                       ; preds = %sm_check130
   %60 = fcmp ogt double %.053, 1.700000e+12
   %.052 = select i1 %60, double 1.000000e+00, double 0.000000e+00
-  %61 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.052) #0
+  %61 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.052) #14
   %putchar.i68 = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 
 sm_line140:                                       ; preds = %sm_check140
   %62 = fcmp olt double %.053, 0x42825E72E7800000
   %.051 = select i1 %62, double 1.000000e+00, double 0.000000e+00
-  %63 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.051) #0
+  %63 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.051) #14
   %putchar.i69 = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 
 sm_line150:                                       ; preds = %sm_check150
   %64 = fcmp ogt double %.060, 0.000000e+00
   %.0 = select i1 %64, double 1.000000e+00, double 0.000000e+00
-  %65 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.0) #0
+  %65 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %.0) #14
   %putchar.i70 = call i32 @putchar(i32 10)
   br label %sm_dispatch.backedge
 }
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @bubas_print_number(double noundef %0) local_unnamed_addr #1 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %0) #0
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %0) #14
   ret void
 }
 
@@ -266,7 +266,7 @@ define dso_local void @bubas_print_tab() local_unnamed_addr #1 {
 
 ; Function Attrs: nounwind uwtable
 define dso_local void @bubas_rng_init() local_unnamed_addr #3 {
-  tail call void @srand(i32 noundef 42) #0
+  tail call void @srand(i32 noundef 42) #14
   ret void
 }
 
@@ -281,8 +281,8 @@ declare void @llvm.lifetime.end.p0(ptr captures(none)) #5
 ; Function Attrs: nofree noreturn
 declare dso_local void @exit(i32 noundef) local_unnamed_addr #6
 
-; Function Attrs: nofree nounwind
-define dso_local range(i32 0, 64) i32 @bucle_arc_register_type(ptr noundef %0) local_unnamed_addr #2 {
+; Function Attrs: nofree nounwind uwtable
+define dso_local range(i32 0, 64) i32 @bucle_arc_register_type(ptr noundef %0) local_unnamed_addr #7 {
 entry:
   %count = load i32, ptr @bucle_arc_count, align 4
   %1 = icmp ugt i32 %count, 63
@@ -302,8 +302,8 @@ register:                                         ; preds = %entry
   ret i32 %count
 }
 
-; Function Attrs: mustprogress nofree nounwind willreturn memory(readwrite, argmem: read, target_mem0: none, target_mem1: none)
-define dso_local noalias noundef ptr @bucle_arc_alloc(i32 noundef %0) local_unnamed_addr #7 {
+; Function Attrs: mustprogress nofree nounwind willreturn memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) uwtable
+define dso_local noalias noundef ptr @bucle_arc_alloc(i32 noundef %0) local_unnamed_addr #8 {
 entry:
   %count = load i32, ptr @bucle_arc_count, align 4
   %1 = icmp eq i32 %0, 0
@@ -341,33 +341,33 @@ init:                                             ; preds = %alloc
 }
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #8
+declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #9
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @bubas_print_string(ptr noundef readonly captures(none) %0) local_unnamed_addr #1 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
   %3 = load ptr, ptr %2, align 8, !tbaa !20
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %3) #0
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %3) #14
   ret void
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #9 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.16) #0
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %0) #0
+define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #10 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.16) #14
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %0) #14
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
-  tail call void @exit(i32 noundef 1) #13
+  tail call void @exit(i32 noundef 1) #15
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #9 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.2.18) #0
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %0) #0
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.3.19) #0
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.22, i64 noundef %1) #0
+define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #10 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.2.18) #14
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef %0) #14
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.21, ptr noundef nonnull @.str.3.19) #14
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.22, i64 noundef %1) #14
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.33)
-  tail call void @exit(i32 noundef 1) #13
+  tail call void @exit(i32 noundef 1) #15
   unreachable
 }
 
@@ -375,12 +375,12 @@ define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) loc
 define dso_local double @bucle_time_monotonic_seconds() local_unnamed_addr #3 {
   %1 = alloca i64, align 8
   %2 = alloca i64, align 8
-  call void @llvm.lifetime.start.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %1) #14
   store i64 0, ptr %1, align 8, !tbaa !18
-  call void @llvm.lifetime.start.p0(ptr nonnull %2) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %2) #14
   store i64 0, ptr %2, align 8, !tbaa !18
-  %3 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #0
-  %4 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #0
+  %3 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #14
+  %4 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #14
   %5 = load i64, ptr %2, align 8, !tbaa !18
   %6 = icmp eq i64 %5, 0
   %7 = load i64, ptr %1, align 8
@@ -388,8 +388,8 @@ define dso_local double @bucle_time_monotonic_seconds() local_unnamed_addr #3 {
   %9 = sitofp i64 %5 to double
   %10 = fdiv double %8, %9
   %11 = select i1 %6, double 0.000000e+00, double %10
-  call void @llvm.lifetime.end.p0(ptr nonnull %2) #0
-  call void @llvm.lifetime.end.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.end.p0(ptr nonnull %2) #14
+  call void @llvm.lifetime.end.p0(ptr nonnull %1) #14
   ret double %11
 }
 
@@ -398,20 +398,20 @@ declare dso_local i32 @QueryPerformanceCounter(ptr noundef) local_unnamed_addr #
 declare dso_local i32 @QueryPerformanceFrequency(ptr noundef) local_unnamed_addr #4
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn uwtable
-define dso_local i64 @bucle_time_cycles() local_unnamed_addr #10 {
+define dso_local i64 @bucle_time_cycles() local_unnamed_addr #11 {
   %1 = tail call i64 @llvm.readcyclecounter()
   ret i64 %1
 }
 
 ; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn
-declare i64 @llvm.readcyclecounter() #11
+declare i64 @llvm.readcyclecounter() #12
 
 ; Function Attrs: nounwind uwtable
 define dso_local range(i64 0, 1833029933770956) i64 @bucle_time_unix_ms() local_unnamed_addr #3 {
   %1 = alloca i64, align 8
-  call void @llvm.lifetime.start.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.start.p0(ptr nonnull %1) #14
   store i64 0, ptr %1, align 8, !tbaa !18
-  call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %1) #0
+  call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %1) #14
   %2 = load i64, ptr %1, align 8, !tbaa !18
   %3 = icmp ult i64 %2, 116444736000000000
   br i1 %3, label %7, label %4
@@ -423,32 +423,34 @@ define dso_local range(i64 0, 1833029933770956) i64 @bucle_time_unix_ms() local_
 
 7:                                                ; preds = %0, %4
   %8 = phi i64 [ %6, %4 ], [ 0, %0 ]
-  call void @llvm.lifetime.end.p0(ptr nonnull %1) #0
+  call void @llvm.lifetime.end.p0(ptr nonnull %1) #14
   ret i64 %8
 }
 
 declare dso_local void @GetSystemTimePreciseAsFileTime(ptr noundef) local_unnamed_addr #4
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #12
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #13
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #12
+declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #13
 
-attributes #0 = { nounwind }
+attributes #0 = { nounwind uwtable }
 attributes #1 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #3 = { nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #4 = { "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #5 = { mustprogress nocallback nofree nosync nounwind willreturn memory(argmem: readwrite) }
 attributes #6 = { nofree noreturn "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #7 = { mustprogress nofree nounwind willreturn memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #8 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #9 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #10 = { mustprogress nofree norecurse nosync nounwind willreturn uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #11 = { mustprogress nocallback nofree nosync nounwind willreturn }
-attributes #12 = { nofree nounwind }
-attributes #13 = { cold noreturn nounwind }
+attributes #7 = { nofree nounwind uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #8 = { mustprogress nofree nounwind willreturn memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #9 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #10 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #11 = { mustprogress nofree norecurse nosync nounwind willreturn uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #12 = { mustprogress nocallback nofree nosync nounwind willreturn }
+attributes #13 = { nofree nounwind }
+attributes #14 = { nounwind }
+attributes #15 = { cold noreturn nounwind }
 
 !llvm.dbg.cu = !{!0, !2, !4, !6}
 !llvm.ident = !{!8}

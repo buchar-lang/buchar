@@ -510,6 +510,7 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
     input.module->setDataLayout(jit->getDataLayout());
     // Same middle end as ahead-of-time emission, run after the data layout is
     // in place, so `bucle run` and `bucle compile` optimise identically.
+    requireUnwindTables(*input.module);
     runMiddleEndPipeline(*input.module, optLevel);
     llvm::orc::ThreadSafeModule module(std::move(input.module),
                                        std::move(input.context));

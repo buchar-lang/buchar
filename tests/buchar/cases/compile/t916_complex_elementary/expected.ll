@@ -7,48 +7,48 @@ target triple = "x86_64-w64-windows-gnu"
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
   store double 3.000000e+00, ptr @__bucle.src.1.z, align 8
   store double 4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
-  %0 = tail call double @hypot(double noundef 3.000000e+00, double noundef 4.000000e+00) #9
+  %0 = tail call double @hypot(double noundef 3.000000e+00, double noundef 4.000000e+00) #10
   %1 = fadd double %0, 3.000000e+00
   %2 = fmul double %1, 5.000000e-01
   %3 = tail call double @llvm.sqrt.f64(double %2)
   %4 = fmul double %3, 2.000000e+00
   %5 = fdiv double 4.000000e+00, %4
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %3) #10
-  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %5) #10
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %3) #11
+  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %5) #11
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i145 = tail call i32 @putchar(i32 10)
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.000000e+00) #10
-  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0.000000e+00) #10
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.000000e+00) #11
+  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0.000000e+00) #11
   %putchar.i146 = tail call i32 @putchar(i32 105)
   %putchar.i147 = tail call i32 @putchar(i32 10)
-  %10 = tail call double @hypot(double noundef 1.000000e+00, double noundef 0.000000e+00) #9
-  %11 = tail call double @log(double noundef %10) #10
+  %10 = tail call double @hypot(double noundef 1.000000e+00, double noundef 0.000000e+00) #10
+  %11 = tail call double @log(double noundef %10) #11
   %12 = tail call double @llvm.atan2.f64(double 0.000000e+00, double 1.000000e+00)
-  %13 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %11) #10
-  %14 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %12) #10
+  %13 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %11) #11
+  %14 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %12) #11
   %putchar.i148 = tail call i32 @putchar(i32 105)
   %putchar.i149 = tail call i32 @putchar(i32 10)
-  %15 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0.000000e+00) #10
-  %16 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0x3FF2CD9FC44EB982) #10
+  %15 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0.000000e+00) #11
+  %16 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0x3FF2CD9FC44EB982) #11
   %putchar.i150 = tail call i32 @putchar(i32 105)
   %putchar.i151 = tail call i32 @putchar(i32 10)
-  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0x3FF8B07551D9F550) #10
-  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef -0.000000e+00) #10
+  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0x3FF8B07551D9F550) #11
+  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef -0.000000e+00) #11
   %putchar.i152 = tail call i32 @putchar(i32 105)
   %putchar.i153 = tail call i32 @putchar(i32 10)
-  %19 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0.000000e+00) #10
-  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0x3FE85EFAB514F394) #10
+  %19 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 0.000000e+00) #11
+  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 0x3FE85EFAB514F394) #11
   %putchar.i154 = tail call i32 @putchar(i32 105)
   %putchar.i155 = tail call i32 @putchar(i32 10)
   ret i64 0
 }
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define void @write_newline() local_unnamed_addr #0 {
 entry:
   %putchar = tail call i32 @putchar(i32 10)
@@ -57,8 +57,8 @@ entry:
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_complex_noeol(double noundef %0, double noundef %1) local_unnamed_addr #1 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #10
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #10
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #11
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #11
   %putchar = tail call i32 @putchar(i32 105)
   ret void
 }
@@ -132,7 +132,7 @@ define dso_local void @buchar_complex_sqrt(double noundef %0, double noundef %1,
   br label %49
 
 31:                                               ; preds = %21
-  %32 = tail call double @hypot(double noundef %0, double noundef %1) #9
+  %32 = tail call double @hypot(double noundef %0, double noundef %1) #10
   %33 = fcmp ult double %0, 0.000000e+00
   br i1 %33, label %41, label %34
 
@@ -174,11 +174,11 @@ declare double @llvm.fabs.f64(double) #6
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(argmem: write, errnomem: write) uwtable
 define dso_local void @buchar_complex_exp(double noundef %0, double noundef %1, ptr noundef writeonly captures(none) initializes((0, 16)) %2) local_unnamed_addr #7 {
-  %4 = tail call double @exp(double noundef %0) #10
-  %5 = tail call double @cos(double noundef %1) #10
+  %4 = tail call double @exp(double noundef %0) #11
+  %5 = tail call double @cos(double noundef %1) #11
   %6 = fmul double %4, %5
   store double %6, ptr %2, align 8, !tbaa !12
-  %7 = tail call double @sin(double noundef %1) #10
+  %7 = tail call double @sin(double noundef %1) #11
   %8 = fmul double %4, %7
   %9 = getelementptr inbounds nuw i8, ptr %2, i64 8
   store double %8, ptr %9, align 8, !tbaa !12
@@ -196,8 +196,8 @@ declare dso_local double @sin(double noundef) local_unnamed_addr #8
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(argmem: write, errnomem: write) uwtable
 define dso_local void @buchar_complex_ln(double noundef %0, double noundef %1, ptr noundef writeonly captures(none) initializes((0, 16)) %2) local_unnamed_addr #7 {
-  %4 = tail call double @hypot(double noundef %0, double noundef %1) #9
-  %5 = tail call double @log(double noundef %4) #10
+  %4 = tail call double @hypot(double noundef %0, double noundef %1) #10
+  %5 = tail call double @log(double noundef %4) #11
   store double %5, ptr %2, align 8, !tbaa !12
   %6 = tail call double @llvm.atan2.f64(double %1, double %0)
   %7 = getelementptr inbounds nuw i8, ptr %2, i64 8
@@ -210,11 +210,11 @@ declare dso_local double @log(double noundef) local_unnamed_addr #8
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(argmem: write, errnomem: write) uwtable
 define dso_local void @buchar_complex_sin(double noundef %0, double noundef %1, ptr noundef writeonly captures(none) initializes((0, 16)) %2) local_unnamed_addr #7 {
-  %4 = tail call double @sin(double noundef %0) #10
+  %4 = tail call double @sin(double noundef %0) #11
   %5 = tail call double @llvm.cosh.f64(double %1)
   %6 = fmul double %5, %4
   store double %6, ptr %2, align 8, !tbaa !12
-  %7 = tail call double @cos(double noundef %0) #10
+  %7 = tail call double @cos(double noundef %0) #11
   %8 = tail call double @llvm.sinh.f64(double %1)
   %9 = fmul double %8, %7
   %10 = getelementptr inbounds nuw i8, ptr %2, i64 8
@@ -230,11 +230,11 @@ declare double @llvm.sinh.f64(double) #3
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(argmem: write, errnomem: write) uwtable
 define dso_local void @buchar_complex_cos(double noundef %0, double noundef %1, ptr noundef writeonly captures(none) initializes((0, 16)) %2) local_unnamed_addr #7 {
-  %4 = tail call double @cos(double noundef %0) #10
+  %4 = tail call double @cos(double noundef %0) #11
   %5 = tail call double @llvm.cosh.f64(double %1)
   %6 = fmul double %5, %4
   store double %6, ptr %2, align 8, !tbaa !12
-  %7 = tail call double @sin(double noundef %0) #10
+  %7 = tail call double @sin(double noundef %0) #11
   %8 = tail call double @llvm.sinh.f64(double %1)
   %9 = fneg double %8
   %10 = fmul double %7, %9
@@ -251,18 +251,18 @@ define dso_local void @buchar_complex_tan(double noundef %0, double noundef %1, 
   br i1 %5, label %7, label %12
 
 7:                                                ; preds = %3
-  %8 = tail call double @sin(double noundef %6) #10
+  %8 = tail call double @sin(double noundef %6) #11
   %9 = insertelement <2 x double> poison, double %8, i64 0
   %10 = insertelement <2 x double> %9, double %1, i64 1
   %11 = tail call <2 x double> @llvm.copysign.v2f64(<2 x double> <double 0.000000e+00, double 1.000000e+00>, <2 x double> %10)
   br label %24
 
 12:                                               ; preds = %3
-  %13 = tail call double @cos(double noundef %6) #10
+  %13 = tail call double @cos(double noundef %6) #11
   %14 = fmul double %1, 2.000000e+00
   %15 = tail call double @llvm.cosh.f64(double %14)
   %16 = fadd double %15, %13
-  %17 = tail call double @sin(double noundef %6) #10
+  %17 = tail call double @sin(double noundef %6) #11
   %18 = tail call double @llvm.sinh.f64(double %14)
   %19 = insertelement <2 x double> poison, double %17, i64 0
   %20 = insertelement <2 x double> %19, double %18, i64 1
@@ -281,9 +281,9 @@ define dso_local void @buchar_complex_tan(double noundef %0, double noundef %1, 
 declare <2 x double> @llvm.copysign.v2f64(<2 x double>, <2 x double>) #6
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #0
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #9
 
-attributes #0 = { nofree nounwind }
+attributes #0 = { nofree nounwind uwtable }
 attributes #1 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #3 = { mustprogress nocallback nofree nosync nounwind speculatable willreturn memory(none) }
@@ -292,8 +292,9 @@ attributes #5 = { mustprogress nofree norecurse nosync nounwind willreturn memor
 attributes #6 = { mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
 attributes #7 = { mustprogress nofree norecurse nounwind willreturn memory(argmem: write, errnomem: write) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #8 = { mustprogress nocallback nofree nounwind willreturn memory(errnomem: write) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #9 = { nounwind willreturn memory(none) }
-attributes #10 = { nounwind }
+attributes #9 = { nofree nounwind }
+attributes #10 = { nounwind willreturn memory(none) }
+attributes #11 = { nounwind }
 
 !llvm.dbg.cu = !{!0}
 !llvm.ident = !{!2}
