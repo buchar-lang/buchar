@@ -51,7 +51,8 @@ Usage:
     python tests/runtime/harvest_runtime_abi.py --write-baseline
 
 Writes DIR/inventory.json. Emitted IR goes under local/tmp/ per repository
-artifact policy and is removed afterwards unless --keep-ir is given.
+artifact policy and is removed afterwards unless --keep-ir is given, together
+with whatever a `compile_cwd` case wrote into its compiler directory.
 """
 
 import argparse
@@ -67,6 +68,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 sys.path.insert(0, str(ROOT / "tests" / "harness"))
 import bucle_locator  # noqa: E402  (needs the path above)
+# BUCLE/ABI-3: the harness's own marker, imported rather than restated, so one
+# file in a case directory decides where that case is compiled from for both.
+from bucle_harness.languages.buchar import COMPILE_CWD_MARKER  # noqa: E402
 
 DEFAULT_OUT = ROOT / "local" / "tmp" / "runtime_abi"
 BASELINE = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
@@ -225,7 +229,28 @@ def parse_module(text: str):
         yield kind, name, sig, ("internal" in pre.split())
 
 
-def emit_ir(compiler: pathlib.Path, ir_dir: pathlib.Path):
+def compile_cwd(src: pathlib.Path, cwd_dir: pathlib.Path, lang: str):
+    """The directory a case is compiled from: ROOT, unless it is marked.
+
+    BUCLE/ABI-3. `@save`, `@snapshot` and `@log` resolve a relative `file=`
+    against the compiler's working directory, so a case naming a bare
+    `force.buex` - `ai175_snapshot_save_load` - wrote it into the repository
+    root on every harvest. The harness's `compile_cwd` marker already names
+    such a case, and the harvest honours the same marker rather than moving
+    every case: `t485_load_fixture` reads a committed fixture through a
+    repository-relative path, and a scratch directory would turn it into one
+    more silent "did not compile" in the corpus this audit reads.
+    check_program_target.py compiles the same corpus and imports this.
+    """
+    if not (src.parent / COMPILE_CWD_MARKER).exists():
+        return ROOT
+    directory = cwd_dir / lang / src.parent.name
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def emit_ir(compiler: pathlib.Path, ir_dir: pathlib.Path,
+            cwd_dir: pathlib.Path):
     ok = failed = 0
     for lang, glob, srcname in SUITES:
         for src in sorted(ROOT.glob(glob)):
@@ -233,7 +258,8 @@ def emit_ir(compiler: pathlib.Path, ir_dir: pathlib.Path):
             out = ir_dir / lang / case
             cmd = [str(compiler), "compile", "--language", lang, "-O", "0",
                    "--emit", "ll", "--output-dir", str(out), str(src)]
-            done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+            done = subprocess.run(cmd, cwd=compile_cwd(src, cwd_dir, lang),
+                                  capture_output=True, text=True)
             if done.returncode == 0 and (out / "main.ll").exists():
                 ok += 1
             else:
@@ -330,13 +356,15 @@ def main() -> int:
     if not out_dir.is_absolute():
         out_dir = (ROOT / out_dir).resolve()
     ir_dir = out_dir / "ir"
-    if ir_dir.exists():
-        shutil.rmtree(ir_dir)
+    cwd_dir = out_dir / "cwd"
+    for scratch in (ir_dir, cwd_dir):
+        if scratch.exists():
+            shutil.rmtree(scratch)
     ir_dir.mkdir(parents=True, exist_ok=True)
 
     compiler = find_compiler()
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
-    ok, failed = emit_ir(compiler, ir_dir)
+    ok, failed = emit_ir(compiler, ir_dir, cwd_dir)
     print(f"emitted IR for {ok} cases ({failed} did not compile - expected for "
           f"error-diagnostic cases)")
 
@@ -367,6 +395,7 @@ def main() -> int:
 
     if not args.keep_ir:
         shutil.rmtree(ir_dir, ignore_errors=True)
+        shutil.rmtree(cwd_dir, ignore_errors=True)
     try:
         shown = inventory.relative_to(ROOT).as_posix()
     except ValueError:
