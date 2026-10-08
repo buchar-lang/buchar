@@ -3,7 +3,7 @@
 
 # BUCHAR/7-21 - the physics examples declare their quantities inside `using`
 
-**Commit:** pending (2026-10-08)
+**Commit:** `22ff728a` (2026-10-08)
 
 First of the three phases under DG-1-50-A, which settled that a quantity
 variable or constant is declared only inside a `using <system>:` block. This
