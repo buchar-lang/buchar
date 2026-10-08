@@ -60,8 +60,10 @@ units, so they are different types. Handing one where the other is declared:
 def apply_desaturation(impulse: quantity[newton * second]) -> void:
     print(impulse);
 ::
-let from_ground: quantity[pound_force * second] = 0.023;
-apply_desaturation(from_ground);
+using GravFPS:
+    let from_ground: quantity[pound_force * second] = 0.023;
+    apply_desaturation(from_ground);
+::
 ```
 
 is refused before anything runs:

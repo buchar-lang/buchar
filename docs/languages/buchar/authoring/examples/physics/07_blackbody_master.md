@@ -47,19 +47,12 @@ none of which carries a kelvin to the fourth.
 
 ## Constants are passed in
 
-`sigma` is a top-level declaration, but a function cannot read a top-level
-constant whose type is a dimensioned quantity:
-
-```text
-error: 'sigma' has a type that cannot be given program-lifetime storage
-... so it stays a local of the frame that declares it and cannot be read
-here; pass it as a parameter
-```
-
-A `float` constant is readable from inside a function; a dimensioned one is
-not, and the compiler says what to do about it. So `radiated` takes the constant
-as its first parameter, and `exitance` takes `h`, `c` and `k`. It is worth
-knowing before writing a file full of physical constants.
+Like every quantity, `sigma` is declared inside the `using SI:` block, which is
+what says that its watts and kelvins are SI's. A function cannot be declared
+inside that block, so it cannot see the constant either: `radiated` takes it as
+its first parameter, and `exitance` takes `h`, `c` and `k`. A `float` declared
+at the top level is readable from inside a function; a quantity never is, so a
+file full of physical constants hands them to its functions.
 
 ## The program
 

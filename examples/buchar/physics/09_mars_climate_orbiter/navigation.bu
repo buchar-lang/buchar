@@ -52,26 +52,28 @@ let survival_altitude_km: float = 85.;
 # The four numbers navigation needs. The spacecraft's mass is its launch mass,
 # Mars's gravitational parameter and mean radius are published values, and the
 # excess speed is assumed for the model - the fit to the 1999 outcome absorbs
-# it. A module's top-level storage cannot hold a quantity yet, so each is a
-# private function returning one.
+# it. A quantity is declared only inside a `using` block and a module's top
+# level is not one, so each is a private function returning one: the declared
+# return type is what gives the bare number its unit.
 def _spacecraft_mass() -> quantity[kilogram]:
-    let mass: quantity[kilogram] = 638.;
-    return mass;
+    return 638.;
 ::
 
 def _mars_gm() -> quantity[meter^3 / second^2]:
-    let gm: quantity[meter^3 / second^2] = 4.282837e13;
-    return gm;
+    return 4.282837e13;
 ::
 
 def _mars_radius() -> quantity[meter]:
-    let radius: quantity[meter] = 3389.5e3;
-    return radius;
+    return 3389.5e3;
 ::
 
 def _arrival_speed() -> quantity[meter / second]:
-    let v_inf: quantity[meter / second] = 2.65e3;
-    return v_inf;
+    return 2.65e3;
+::
+
+# The length every hyperbola past Mars is scaled by, l = gm / v_inf^2.
+def _hyperbola_scale() -> quantity[meter]:
+    return _mars_gm() / (_arrival_speed() * _arrival_speed());
 ::
 
 # The hyperbola past Mars, both ways round, and the periapsis radius's
@@ -82,16 +84,12 @@ expr _periapsis_slope(b, l) = @simplify(@d[b](_periapsis_from_aim(b, l)));
 
 # The periapsis radius a hyperbola reaches from B-plane aim `b`.
 def _periapsis_radius(b: quantity[meter]) -> quantity[meter]:
-    let v_inf: quantity[meter / second] = _arrival_speed();
-    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return _periapsis_from_aim(b, l);
+    return _periapsis_from_aim(b, _hyperbola_scale());
 ::
 
 # The B-plane aim that reaches periapsis radius `r_p`.
 def _aim_for(r_p: quantity[meter]) -> quantity[meter]:
-    let v_inf: quantity[meter / second] = _arrival_speed();
-    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return _aim_from_periapsis(r_p, l);
+    return _aim_from_periapsis(r_p, _hyperbola_scale());
 ::
 
 # The derivative navigation's model is linear in, as the compiler wrote it.

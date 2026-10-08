@@ -80,11 +80,6 @@ import io.plot.listplot;
 let figure_copyright: string = "2025-2026 Pavel Mokry";
 let figure_licence: string = "CC-BY-4.0";
 
-# The Sun's standard gravitational parameter, G times the solar mass. It is
-# known far more precisely than either factor separately, which is why tables
-# publish the product.
-let gm_sun: quantity[meter^3/second^2] = 1.32712440018e20;
-
 # Kepler's third law, the one place it is written.
 expr kepler_period(a, gm) = 2 * pi * (a^3 / gm)^(1/2);
 
@@ -139,16 +134,21 @@ print("Example 05 - Kepler's third law: the periods of the eight planets");
 print(fmt_repeat("=", 72));
 print("");
 
-print("The law");
-print("  T  = " + @text(kepler_period(a, GM)));
-print("  GM = " + fmt_sci(gm_sun.basemag, 11) + " m^3/s^2 (the Sun)");
-print("");
-
 var t_years: vector[float, 8];
 var alone_dev: vector[float, 8];
 var pair_dev: vector[float, 8];
 
 using SI:
+    # The Sun's standard gravitational parameter, G times the solar mass. It is
+    # known far more precisely than either factor separately, which is why
+    # tables publish the product.
+    let gm_sun: quantity[meter^3/second^2] = 1.32712440018e20;
+
+    print("The law");
+    print("  T  = " + @text(kepler_period(a, GM)));
+    print("  GM = " + fmt_sci(gm_sun.basemag, 11) + " m^3/s^2 (the Sun)");
+    print("");
+
     let earth: length = axes[2] in astronomical_unit;
     let earth_period: time = orbital_period(earth, gm_sun);
     let jupiter: length = axes[4] in astronomical_unit;

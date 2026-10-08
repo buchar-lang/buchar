@@ -117,9 +117,6 @@ import io.plot.listplot;
 let figure_copyright: string = "2025-2026 Pavel Mokry";
 let figure_licence: string = "CC-BY-4.0";
 
-# Standard gravity, exact by definition since 1901.
-let standard_gravity: quantity[meter/second^2] = 9.80665;
-
 def flight_range(speed: quantity[meter/second],
                  theta: float,
                  gravity: quantity[meter/second^2]) -> quantity[meter]:
@@ -163,6 +160,9 @@ print(fmt_repeat("=", 72));
 print("");
 
 using SI:
+    # Standard gravity, exact by definition since 1901.
+    let standard_gravity: quantity[meter/second^2] = 9.80665;
+
     let muzzle: length / time = settings[0] in meter / second;
     let gravity: quantity[meter/second^2] = settings[1] in meter / second^2;
 

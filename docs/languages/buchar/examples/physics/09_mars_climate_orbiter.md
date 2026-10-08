@@ -60,8 +60,10 @@ units, so they are different types. Handing one where the other is declared:
 def apply_desaturation(impulse: quantity[newton * second]) -> void:
     print(impulse);
 ::
-let from_ground: quantity[pound_force * second] = 0.023;
-apply_desaturation(from_ground);
+using GravFPS:
+    let from_ground: quantity[pound_force * second] = 0.023;
+    apply_desaturation(from_ground);
+::
 ```
 
 is refused before anything runs:
@@ -166,11 +168,19 @@ def amd_fired_on(k: int) -> float:
 # thrusters' push that does not cancel, as a thrust held for an on-time. Both
 # numbers are a model, not flight data, and the on-time is the one number this
 # example is fitted with - chosen so that the 1999 run arrives where the
-# investigation board placed the spacecraft.
+# investigation board placed the spacecraft. A quantity is declared only inside
+# a `using` block, so each number is a private function whose return type gives
+# it its unit.
+def _net_thrust() -> quantity[pound_force]:
+    return 0.1;
+::
+
+def _on_time() -> quantity[second]:
+    return 0.23;
+::
+
 def _desaturation_impulse() -> quantity[pound_force * second]:
-    let net_thrust: quantity[pound_force] = 0.1;
-    let on_time: quantity[second] = 0.23;
-    return net_thrust * on_time;
+    return _net_thrust() * _on_time();
 ::
 
 # THE AMD FILE AS IT WAS WRITTEN. `.basemag` is the magnitude in the base units
@@ -296,26 +306,28 @@ let survival_altitude_km: float = 85.;
 # The four numbers navigation needs. The spacecraft's mass is its launch mass,
 # Mars's gravitational parameter and mean radius are published values, and the
 # excess speed is assumed for the model - the fit to the 1999 outcome absorbs
-# it. A module's top-level storage cannot hold a quantity yet, so each is a
-# private function returning one.
+# it. A quantity is declared only inside a `using` block and a module's top
+# level is not one, so each is a private function returning one: the declared
+# return type is what gives the bare number its unit.
 def _spacecraft_mass() -> quantity[kilogram]:
-    let mass: quantity[kilogram] = 638.;
-    return mass;
+    return 638.;
 ::
 
 def _mars_gm() -> quantity[meter^3 / second^2]:
-    let gm: quantity[meter^3 / second^2] = 4.282837e13;
-    return gm;
+    return 4.282837e13;
 ::
 
 def _mars_radius() -> quantity[meter]:
-    let radius: quantity[meter] = 3389.5e3;
-    return radius;
+    return 3389.5e3;
 ::
 
 def _arrival_speed() -> quantity[meter / second]:
-    let v_inf: quantity[meter / second] = 2.65e3;
-    return v_inf;
+    return 2.65e3;
+::
+
+# The length every hyperbola past Mars is scaled by, l = gm / v_inf^2.
+def _hyperbola_scale() -> quantity[meter]:
+    return _mars_gm() / (_arrival_speed() * _arrival_speed());
 ::
 
 # The hyperbola past Mars, both ways round, and the periapsis radius's
@@ -326,16 +338,12 @@ expr _periapsis_slope(b, l) = @simplify(@d[b](_periapsis_from_aim(b, l)));
 
 # The periapsis radius a hyperbola reaches from B-plane aim `b`.
 def _periapsis_radius(b: quantity[meter]) -> quantity[meter]:
-    let v_inf: quantity[meter / second] = _arrival_speed();
-    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return _periapsis_from_aim(b, l);
+    return _periapsis_from_aim(b, _hyperbola_scale());
 ::
 
 # The B-plane aim that reaches periapsis radius `r_p`.
 def _aim_for(r_p: quantity[meter]) -> quantity[meter]:
-    let v_inf: quantity[meter / second] = _arrival_speed();
-    let l: quantity[meter] = _mars_gm() / (v_inf * v_inf);
-    return _aim_from_periapsis(r_p, l);
+    return _aim_from_periapsis(r_p, _hyperbola_scale());
 ::
 
 # The derivative navigation's model is linear in, as the compiler wrote it.
@@ -474,8 +482,10 @@ The program that runs the cruise and passes the AMD file between them:
 # other is declared,
 #
 #     def apply_desaturation(impulse: quantity[newton * second]) -> void
-#     let from_ground: quantity[pound_force * second] = 0.023;
-#     apply_desaturation(from_ground);
+#     using GravFPS:
+#         let from_ground: quantity[pound_force * second] = 0.023;
+#         apply_desaturation(from_ground);
+#     ::
 #
 # is refused before anything runs, with
 #
