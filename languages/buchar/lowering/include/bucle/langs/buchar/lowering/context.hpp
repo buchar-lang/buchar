@@ -11,10 +11,13 @@
 
 #include <bucle/compiler/lowering/context.hpp>
 #include <bucle/compiler/bir/types.hpp>
+#include <bucle/compiler/bir/value.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
 
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace bucle::langs::buchar::lowering {
 
@@ -44,6 +47,21 @@ struct Context : public ::bucle::lower::LoweringContext {
     // replacement is ever allocated. With compile-time extents the same duplicate
     // is merely leaked, which is why it went unnoticed since 1-12 (D4/D5).
     std::unordered_set<const ::bucle::ast::BaseASTNode*> assignOwnedCollectionLiterals;
+
+    // BUCHAR/6-3: a dynarray header a loop read once, on entry, because nothing
+    // in the loop can change it - the flat store and one extent per axis. An
+    // element access inside the loop addresses through these instead of
+    // re-reading the header, which every element store would otherwise force.
+    // `fn` is the function the values belong to; they are used nowhere else.
+    struct HoistedDynArray {
+        const ::bucle::bir::Function* fn = nullptr;
+        ::bucle::bir::ValueId data = ::bucle::bir::kNoValue;
+        std::vector<::bucle::bir::ValueId> extents;
+    };
+
+    // One frame per enclosing loop that hoisted anything, innermost last.
+    std::vector<std::unordered_map<const ::bucle::sem::Symbol*, HoistedDynArray>>
+        hoistedDynArrays;
 };
 
 // Map a BUCHAR type name to its BIR type.

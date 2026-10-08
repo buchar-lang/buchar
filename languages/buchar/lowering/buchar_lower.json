@@ -63,6 +63,10 @@
       "kind": "stmt"
     },
     {
+      "name": "buchar_lower_while",
+      "kind": "stmt"
+    },
+    {
       "name": "buchar_lower_for_in",
       "kind": "stmt"
     },
@@ -444,9 +448,7 @@
               "assoc": "buchar_assoc_clone",
               "sparsearray": "buchar_sparsearray_clone",
               "sparsematrix": "buchar_sparsematrix_clone",
-              "dynarray_new": "buchar_dynarray_new",
-              "dynarray_set_extent": "buchar_dynarray_set_extent",
-              "dynarray_commit": "buchar_dynarray_commit",
+              "dynarray_new_shaped": "buchar_dynarray_new_shaped",
               "dynarray_flat_addr": "buchar_dynarray_flat_addr",
               "dynarray_len": "buchar_dynarray_len",
               "dynarray_dimension_or": "buchar_dynarray_dimension_or",
@@ -479,7 +481,7 @@
       "mode": "stmt",
       "steps": [
         {
-          "op": "lower_while",
+          "op": "buchar_lower_while",
           "args": {
             "conditionField": "COND",
             "bodyField": "BODY"
@@ -625,9 +627,7 @@
               "assoc": "buchar_assoc_clone",
               "sparsearray": "buchar_sparsearray_clone",
               "sparsematrix": "buchar_sparsematrix_clone",
-              "dynarray_new": "buchar_dynarray_new",
-              "dynarray_set_extent": "buchar_dynarray_set_extent",
-              "dynarray_commit": "buchar_dynarray_commit",
+              "dynarray_new_shaped": "buchar_dynarray_new_shaped",
               "dynarray_flat_addr": "buchar_dynarray_flat_addr",
               "dynarray_len": "buchar_dynarray_len",
               "dynarray_dimension_or": "buchar_dynarray_dimension_or",

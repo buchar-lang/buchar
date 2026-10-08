@@ -2045,8 +2045,7 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
   // literal, so `var d: dynarray[list[int], 2] = [x, y];` copies `x` and `y`
   // rather than aliasing them. A dynarray element reuses `buchar_dynarray_clone`
   // above, so only the list and set names are added here.
-  return {"buchar_dynarray_new", "buchar_dynarray_set_extent",
-          "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
+  return {"buchar_dynarray_new_shaped", "buchar_dynarray_flat_addr",
           "buchar_dynarray_clone",
           "buchar_dynarray_len", "buchar_collection_convert_length_error",
           "buchar_list_clone", "buchar_set_clone", "buchar_assoc_clone"};
@@ -8210,7 +8209,6 @@ static ValueId buchar_linalg_alloc_result(
   if (!resTy || extents.empty()) return kNoValue;
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* i64Ty  = C.B.typeI64();
-  auto* voidTy = C.B.typeVoid();
 
   const ::bucle::sem::Type* elemSemTy =
       resTy->params.empty() ? nullptr : resTy->params[0];
@@ -8222,15 +8220,16 @@ static ValueId buchar_linalg_alloc_result(
   ValueId elemSize = C.B.size_of_ty(
       elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI64());
 
-  const ValueId arr = dynarray_rt_call(
-      C, "buchar_dynarray_new", ptrTy, {i64Ty, i64Ty},
-      {C.B.const_i64(static_cast<long long>(extents.size())), elemSize});
-  for (std::size_t i = 0; i < extents.size(); ++i)
-    dynarray_rt_call(C, "buchar_dynarray_set_extent", voidTy,
-                     {ptrTy, i64Ty, i64Ty},
-                     {arr, C.B.const_i64(static_cast<long long>(i)), extents[i]});
-  dynarray_rt_call(C, "buchar_dynarray_commit", voidTy, {ptrTy}, {arr});
-  return arr;
+  const long long rank = static_cast<long long>(extents.size());
+  ValueId shape = C.B.alloca_array_const(i64Ty, rank,
+                                         &C.currentFn->blocks.front(),
+                                         C.allocaInsertIdx);
+  for (long long i = 0; i < rank; ++i)
+    C.B.store_ty(i64Ty, C.B.gep(i64Ty, shape, C.B.const_i64(i)),
+                 extents[static_cast<std::size_t>(i)]);
+  return dynarray_rt_call(C, "buchar_dynarray_new_shaped", ptrTy,
+                          {i64Ty, i64Ty, ptrTy},
+                          {C.B.const_i64(rank), elemSize, shape});
 }
 
 // Emit the linear-algebra arm for `node` when either operand is a collection.
@@ -10938,6 +10937,243 @@ static void buchar_bind_foreach_indices(
   }
 }
 
+// ── BUCHAR/6-3: loop-entry dynarray header hoisting (DG-6-3) ────────────────
+//
+// `a[i]` addresses through the header - store pointer, extents, element size -
+// and an element store may alias any of it, so inside a loop every access read
+// the header again after every store, and kept a bounds check LLVM could not
+// fold. A loop whose header CANNOT change instead reads it once, on entry, and
+// its accesses take buchar_dynarray_atK, which reads no memory.
+//
+// "Cannot change" is decided here from the loop's own syntax, and every rule
+// answers "change possible" when unsure, which costs only the old code:
+//
+//   - every node is of a kind known to touch no header; anything else - a `ref`,
+//     a `with`, a constructor, an operator form this list does not name - makes
+//     the loop unstable;
+//   - a call is a builtin whose every argument is header-inert (below). A user
+//     function cannot be allowed at all: a by-value dynarray argument SHARES
+//     the caller's handle, so the callee can resize it, and it can reach any
+//     global without being handed anything;
+//   - a method call is `.dimensions`, the one that only reads;
+//   - an assignment writes a header-inert target. A whole-dynarray assignment
+//     replaces the variable's handle, and a hoisted one would then be stale.
+//
+// A hoisted array is a plain name, declared outside the loop, holding a dynarray
+// of the rank its subscripts use. Its values are emitted where the loop
+// statement starts, which dominates every block of the loop.
+
+// A value of this kind holds no collection, so writing one, or handing one to a
+// builtin, cannot reach a dynarray header.
+static bool buchar_header_inert_type(const ::bucle::sem::Type* ty) {
+  if (!ty) return false;
+  switch (ty->kind) {
+    case ::bucle::sem::TypeKind::Integer:
+    case ::bucle::sem::TypeKind::Real:
+    case ::bucle::sem::TypeKind::Boolean:
+    case ::bucle::sem::TypeKind::String:
+    case ::bucle::sem::TypeKind::FixedString:
+    case ::bucle::sem::TypeKind::Enum:
+    case ::bucle::sem::TypeKind::Char:
+    case ::bucle::sem::TypeKind::Byte:
+    case ::bucle::sem::TypeKind::Shortint:
+    case ::bucle::sem::TypeKind::Word:
+    case ::bucle::sem::TypeKind::Longword:
+    case ::bucle::sem::TypeKind::Subrange:
+    case ::bucle::sem::TypeKind::PhysicalQuantity:
+    case ::bucle::sem::TypeKind::Complex:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static const ::bucle::sem::Type* buchar_node_sem_type(
+    const Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (const auto* ty = resolved_type(C, node)) return ty;
+  const auto* sym = resolved_symbol(C, node);
+  return sym ? sym->declaredType : nullptr;
+}
+
+// The dynarray symbol `a` of a subscript `a[i, ...]` written on a plain name,
+// with a `ref` parameter's type unwrapped to its referent; null otherwise.
+static const ::bucle::sem::Symbol* buchar_subscripted_dynarray(
+    const Context& C, const ::bucle::ast::BaseASTNode* objNode,
+    std::size_t rank) {
+  if (!objNode || !node_type_is(*objNode, "IdentifierASTNode")) return nullptr;
+  const auto* sym = resolved_symbol(C, objNode);
+  if (!sym || !sym->declaredType) return nullptr;
+  const ::bucle::sem::Type* ty = sym->declaredType;
+  if (ty->kind == ::bucle::sem::TypeKind::Reference && !ty->params.empty())
+    ty = ty->params[0];
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::DynArray) return nullptr;
+  if (rank < 1 || rank > 4 || static_cast<long long>(rank) != ty->dynArrayRank)
+    return nullptr;
+  return sym;
+}
+
+namespace {
+
+struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
+  using Action = ::bucle::ast::BaseASTNode::VisitCtl::Action;
+  const Context* C = nullptr;
+  bool stable = true;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> inside;
+  std::unordered_set<const ::bucle::sem::Symbol*> boundInside;
+  // First subscripted name per symbol, in source order, with its rank.
+  std::vector<std::pair<const ::bucle::ast::BaseASTNode*, std::size_t>> names;
+  std::unordered_set<const ::bucle::sem::Symbol*> seen;
+
+  Action unstable() {
+    stable = false;
+    return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+  }
+
+  Action pre(const ::bucle::ast::BaseASTNode& n, int) override {
+    using VisitCtl = ::bucle::ast::BaseASTNode::VisitCtl;
+    inside.insert(&n);
+    static const char* const kInert[] = {
+        "SequenceItemASTNode", "NumberLiteralASTNode", "StringLiteralASTNode",
+        "CharLiteralASTNode",  "BoolLiteralASTNode",   "IdentifierASTNode",
+        "UnaryOpASTNode",      "BinaryOpASTNode",      "ArgItemASTNode",
+        "ArrayLiteralASTNode", "IfASTNode",            "WhileASTNode",
+        "StmtItemASTNode",     "LoopControlASTNode",   "ReturnASTNode",
+        "MatchASTNode",        "CaseItemASTNode",      "LetValueDeclASTNode",
+        "VarValueDeclASTNode"};
+    for (const char* kind : kInert)
+      if (node_type_is(n, kind)) return VisitCtl::Continue;
+    // A type spelling evaluates nothing but its extent expressions, which a
+    // declaration lowers and which this walk would see as ordinary operands -
+    // but it holds none a loop could hoist through, so it is skipped whole.
+    if (node_type_is(n, "TypeASTNode")) return VisitCtl::SkipChildren;
+
+    if (node_type_is(n, "ForASTNode")) {
+      // The loop variable and `at` locators are rebound every iteration.
+      if (const auto* s = resolved_symbol(*C, child_field(n, "NAME")))
+        boundInside.insert(s);
+      for (const auto* item : collect_sequence_items(child_field(n, "INDICES")))
+        if (const auto* s = resolved_symbol(*C, item)) boundInside.insert(s);
+      return VisitCtl::Continue;
+    }
+    if (node_type_is(n, "SubscriptASTNode")) {
+      const auto* obj = child_field(n, "OBJECT");
+      const std::size_t rank =
+          collect_sequence_items(child_field(n, "INDICES")).size();
+      const auto* sym = buchar_subscripted_dynarray(*C, obj, rank);
+      if (sym && seen.insert(sym).second) names.emplace_back(obj, rank);
+      return VisitCtl::Continue;
+    }
+    if (node_type_is(n, "AssignmentASTNode")
+        || node_type_is(n, "AugAssignASTNode")) {
+      if (!buchar_header_inert_type(
+              buchar_node_sem_type(*C, child_field(n, "TARGET"))))
+        return unstable();
+      return VisitCtl::Continue;
+    }
+    if (node_type_is(n, "CallASTNode")) {
+      const auto* callee = child_field(n, "CALLEE");
+      const auto* sym = resolved_symbol(*C, callee);
+      std::string name;
+      if (callee) callee->getFieldStr("name", name);
+      const bool builtin = sym ? sym->kind == ::bucle::sem::SymbolKind::Builtin
+                               : name == "range";
+      if (!builtin) return unstable();
+      for (const auto* arg : collect_sequence_items(child_field(n, "ARGS")))
+        if (!buchar_header_inert_type(buchar_node_sem_type(*C, arg)))
+          return unstable();
+      return VisitCtl::Continue;
+    }
+    if (node_type_is(n, "MemberExprASTNode")) {
+      std::string bracket, member;
+      n.getFieldStr("bracket_kind", bracket);
+      n.getFieldStr("member_name", member);
+      if (bracket == "()" && member != "dimensions") return unstable();
+      return VisitCtl::Continue;
+    }
+    return unstable();
+  }
+};
+
+} // namespace
+
+// Hoist the header of every dynarray `loop` subscripts, when nothing in `loop`
+// can change one. True when a frame was pushed onto C.hoistedDynArrays.
+static bool buchar_hoist_loop_dynarrays(Context& C,
+                                        const ::bucle::ast::BaseASTNode& loop) {
+  if (!C.S || !C.currentFn) return false;
+  LoopHeaderScan scan;
+  scan.C = &C;
+  loop.traverse(scan);
+  if (!scan.stable || scan.names.empty()) return false;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  std::unordered_map<const ::bucle::sem::Symbol*, Context::HoistedDynArray> frame;
+  for (const auto& [obj, rank] : scan.names) {
+    const auto* sym = resolved_symbol(C, obj);
+    if (!sym || scan.boundInside.count(sym) || !C.slots.count(sym)) continue;
+    if (sym->declNode && scan.inside.count(sym->declNode)) continue;
+    bool enclosing = false;
+    for (const auto& outer : C.hoistedDynArrays)
+      if (outer.count(sym)) enclosing = true;
+    if (enclosing) continue;   // an enclosing loop's values already dominate
+    ValueId arr = load_dynarray_ptr(C, obj);
+    if (arr == kNoValue) continue;
+    Context::HoistedDynArray h;
+    h.fn = C.currentFn;
+    h.data = dynarray_rt_call(C, "buchar_dynarray_data", ptrTy, {ptrTy}, {arr});
+    for (std::size_t k = 0; k < rank; ++k)
+      h.extents.push_back(dynarray_rt_call(
+          C, "buchar_dynarray_dimension_or", i64Ty, {ptrTy, i64Ty, i64Ty},
+          {arr, C.B.const_i64(static_cast<long long>(k)), C.B.const_i64(0)}));
+    frame.emplace(sym, std::move(h));
+  }
+  if (frame.empty()) return false;
+  C.hoistedDynArrays.push_back(std::move(frame));
+  return true;
+}
+
+// The hoisted header of the rank-`rank` dynarray `objNode` names, if a loop
+// being lowered in the current function hoisted it.
+static const Context::HoistedDynArray* buchar_hoisted_dynarray(
+    const Context& C, const ::bucle::ast::BaseASTNode* objNode,
+    std::size_t rank) {
+  if (C.hoistedDynArrays.empty()) return nullptr;
+  const auto* sym = buchar_subscripted_dynarray(C, objNode, rank);
+  if (!sym) return nullptr;
+  for (auto it = C.hoistedDynArrays.rbegin(); it != C.hoistedDynArrays.rend();
+       ++it) {
+    auto hit = it->find(sym);
+    if (hit != it->end() && hit->second.fn == C.currentFn) return &hit->second;
+  }
+  return nullptr;
+}
+
+// The hoist frame of one loop statement, popped when its lowering returns.
+namespace {
+struct LoopHoistFrame {
+  Context& C;
+  const bool pushed;
+  LoopHoistFrame(Context& ctx, const ::bucle::ast::BaseASTNode& loop)
+      : C(ctx), pushed(buchar_hoist_loop_dynarrays(ctx, loop)) {}
+  ~LoopHoistFrame() {
+    if (pushed) C.hoistedDynArrays.pop_back();
+  }
+  LoopHoistFrame(const LoopHoistFrame&) = delete;
+  LoopHoistFrame& operator=(const LoopHoistFrame&) = delete;
+};
+} // namespace
+
+// WhileASTNode (BUCHAR/6-3): the core loop, inside this language's hoist frame.
+void impl_buchar_lower_while(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& conditionField,
+    const std::string& bodyField) {
+  const LoopHoistFrame hoist(C, node);
+  ::bucle::lower::ops::impl_lower_while(C, node, conditionField, bodyField);
+}
+
 void impl_buchar_lower_for_in(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -10945,6 +11181,7 @@ void impl_buchar_lower_for_in(
     const std::string& rangeField,
     const std::string& bodyField) {
   if (!C.S || !C.currentFn) return;
+  const LoopHoistFrame hoist(C, node);
 
   const ::bucle::ast::BaseASTNode* rangeNode = child_field(node, rangeField);
   const ::bucle::sem::IterationInfo* info = nullptr;
@@ -13354,7 +13591,9 @@ static void buchar_lower_subscript_impl(
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();
     const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
-    ValueId arr = load_dynarray_ptr(C, objNode);
+    const auto* hoisted = buchar_hoisted_dynarray(
+        C, objNode, collect_sequence_items(idxNode).size());
+    ValueId arr = hoisted ? hoisted->data : load_dynarray_ptr(C, objNode);
     if (arr == kNoValue) return;
     lower_operand_items_once(C, idxNode);
     auto idxItems = collect_sequence_items(idxNode);
@@ -13369,8 +13608,20 @@ static void buchar_lower_subscript_impl(
       callArgs.push_back(iit->second);
       paramTys.push_back(i64Ty);
     }
+    // BUCHAR/6-3: inside a loop that hoisted this array's header, the store
+    // and extents are the loop-entry values and the element size is the static
+    // one, so the access reads nothing the loop's stores could clobber.
+    if (hoisted) {
+      for (ValueId extent : hoisted->extents) {
+        callArgs.push_back(extent);
+        paramTys.push_back(i64Ty);
+      }
+      callArgs.push_back(C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
+      paramTys.push_back(i64Ty);
+    }
     const std::string addrFn =
-        "buchar_dynarray_addr" + std::to_string(idxItems.size());
+        (hoisted ? "buchar_dynarray_at" : "buchar_dynarray_addr")
+        + std::to_string(idxItems.size());
     ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     C.addr[&node] = elemAddr;
     // An inline-aggregate element (static array, record, ...) is stored by value

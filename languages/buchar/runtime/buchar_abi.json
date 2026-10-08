@@ -24,7 +24,7 @@
   "domains": {
     "string": "ARC string, 14 symbols. Converted by RUNTIME-5 into languages/buchar/runtime/buchar_string_rt.c, together with everything else that reads a BucharString payload: the whole closure is one fragment, because alloc reaches strings_init, strings_init publishes the descriptor that names arc_destructor, and every producer reaches alloc.",
     "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 41 symbols. Converted by RUNTIME-5 into two fragments: buchar_complex_rt.c is the complex numeric closure, which a program without complex arithmetic never links, and buchar_rt.c is the rest - nothing in it knows a payload. The symbols that print, parse, or produce a string went to buchar_string_rt.c with the layout.",
-    "dynarray": "Fixed-rank heap array, 26 symbols. Converted by RUNTIME-6 into languages/buchar/runtime/buchar_collections_rt.c together with list and set: the element-witness markers make the three one cycle in the call graph, so no cut through them leaves independently linkable fragments. buchar_dynarray_addr4 joins the inventory with the conversion - it has been emitted since 5-3, and RUNTIME-0 harvested only the arities the corpus reached.",
+    "dynarray": "Fixed-rank heap array, 30 symbols. Converted by RUNTIME-6 into languages/buchar/runtime/buchar_collections_rt.c together with list and set: the element-witness markers make the three one cycle in the call graph, so no cut through them leaves independently linkable fragments. buchar_dynarray_addr4 joins the inventory with the conversion - it has been emitted since 5-3, and RUNTIME-0 harvested only the arities the corpus reached.",
     "list": "Growable 1-D collection, 25 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and set.",
     "set": "Open-addressing hash set, 17 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and list. The two markers RUNTIME-0 filed under elem-arc are here now: a marker writes the container's elemDesc field, so it belongs with the layout rather than with the witness it installs.",
     "assoc": "Open-addressing associative collection with separate state, hash, key, and value arrays. BUCHAR owns its policy and runtime layout; core sees only the neutral HashMap type.",
@@ -764,6 +764,182 @@
       "doc": "str(complex): the a+bi or a-bi %g form as a new ARC string."
     },
     {
+      "name": "dynarray_data",
+      "legacyName": "buchar_dynarray_data",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. The flat store a loop hoists, or null for a null array; read once on loop entry when the loop body cannot change the header."
+    },
+    {
+      "name": "dynarray_at1",
+      "legacyName": "buchar_dynarray_at1",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "i0",
+          "type": "i64"
+        },
+        {
+          "name": "n0",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Bounds-checked rank-1 element address from a hoisted store and extent; reads no memory, so an element store in the loop cannot force a reload."
+    },
+    {
+      "name": "dynarray_at2",
+      "legacyName": "buchar_dynarray_at2",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "i0",
+          "type": "i64"
+        },
+        {
+          "name": "i1",
+          "type": "i64"
+        },
+        {
+          "name": "n0",
+          "type": "i64"
+        },
+        {
+          "name": "n1",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Rank-2 form of dynarray_at1."
+    },
+    {
+      "name": "dynarray_at3",
+      "legacyName": "buchar_dynarray_at3",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "i0",
+          "type": "i64"
+        },
+        {
+          "name": "i1",
+          "type": "i64"
+        },
+        {
+          "name": "i2",
+          "type": "i64"
+        },
+        {
+          "name": "n0",
+          "type": "i64"
+        },
+        {
+          "name": "n1",
+          "type": "i64"
+        },
+        {
+          "name": "n2",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Rank-3 form of dynarray_at1."
+    },
+    {
+      "name": "dynarray_at4",
+      "legacyName": "buchar_dynarray_at4",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "i0",
+          "type": "i64"
+        },
+        {
+          "name": "i1",
+          "type": "i64"
+        },
+        {
+          "name": "i2",
+          "type": "i64"
+        },
+        {
+          "name": "i3",
+          "type": "i64"
+        },
+        {
+          "name": "n0",
+          "type": "i64"
+        },
+        {
+          "name": "n1",
+          "type": "i64"
+        },
+        {
+          "name": "n2",
+          "type": "i64"
+        },
+        {
+          "name": "n3",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Rank-4 form of dynarray_at1."
+    },
+    {
       "name": "dynarray_addr1",
       "legacyName": "buchar_dynarray_addr1",
       "domain": "dynarray",
@@ -866,22 +1042,6 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "Independent deep copy (DG-5-N): the shape vector and the flat store are copied and each element is copied in, which is a retain for a string element and a deep clone for a value collection."
-    },
-    {
-      "name": "dynarray_commit",
-      "legacyName": "buchar_dynarray_commit",
-      "domain": "dynarray",
-      "visibility": "abi",
-      "returns": "void",
-      "params": [
-        {
-          "name": "self",
-          "type": "handle:BucharDynArray"
-        }
-      ],
-      "state": "arc-typeid",
-      "provenance": "ir",
-      "doc": "Size and zero the flat store from the extents already set, and record the product as the capacity."
     },
     {
       "name": "dynarray_dimension",
@@ -1079,6 +1239,30 @@
       "doc": "Allocate an empty ARC dynarray of the given rank: shape zero-filled, capacity 0, no backing store and no element witness."
     },
     {
+      "name": "dynarray_new_shaped",
+      "legacyName": "buchar_dynarray_new_shaped",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "shape",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Allocate an ARC dynarray with its extents known - a caller-owned run of `rank` int64 values - and its zero-filled flat store in the same allocation; capacity is the extent product and there is no element witness. Replaces the new / set_extent / commit sequence at every construction whose extents are known."
+    },
+    {
       "name": "dynarray_oob",
       "legacyName": "buchar_dynarray_oob",
       "domain": "dynarray",
@@ -1096,7 +1280,7 @@
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Report a dynarray index out of range and terminate. Reached only from the four addressing entry points, so the fragment link internalizes it."
+      "doc": "Report a dynarray index out of range and terminate. Reached only from the addressing entry points, so the fragment link internalizes it."
     },
     {
       "name": "dynarray_resize_nd",
@@ -1169,30 +1353,6 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "BUCHAR/1-18B. The reshape thunk bucle_bud_load calls back into when a destination has a dynamic extent. The container is BUCLE's and must not know what a BucharDynArray is, and reconstructing a value sized by the file means resizing one - so the reader hands the shape across the boundary and the language answers with the address to fill. Returns 0 on success, non-zero to refuse. Dense only: a sparse destination needs its component buffers sized together and gets a thunk of its own, so a non-zero index count is refused here rather than half-honoured. Passed to the container as an opaque pointer, the convention the element witnesses already use."
-    },
-    {
-      "name": "dynarray_set_extent",
-      "legacyName": "buchar_dynarray_set_extent",
-      "domain": "dynarray",
-      "visibility": "abi",
-      "returns": "void",
-      "params": [
-        {
-          "name": "self",
-          "type": "handle:BucharDynArray"
-        },
-        {
-          "name": "axis",
-          "type": "i64"
-        },
-        {
-          "name": "extent",
-          "type": "i64"
-        }
-      ],
-      "state": "arc-typeid",
-      "provenance": "ir",
-      "doc": "Write one axis extent, before the store is committed."
     },
     {
       "name": "elem_witness_dynarray",

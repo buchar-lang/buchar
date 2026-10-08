@@ -43,8 +43,7 @@
  *
  * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
  * including where that is looser than a fresh implementation would be:
- * `buchar_dynarray_commit` frees the old buffer without releasing the ARC
- * elements in it, `buchar_dynarray_resize` neither retains what it keeps nor
+ * `buchar_dynarray_resize` neither retains what it keeps nor
  * releases what it drops, `buchar_list_pop_last` and `buchar_list_pop_at` move
  * ownership to the out-parameter without balancing it, and `buchar_set_remove`
  * never shrinks. Each is a BUCHAR language decision recorded against its own
@@ -68,13 +67,18 @@
  * guarded dispatchers no-op on null, which is what keeps a POD collection
  * paying nothing for the discipline. */
 
+/* BUCHAR/6-3: one allocation. The extents follow the fixed fields, and an array
+ * created with its shape known keeps its initial flat store in the same block,
+ * after them - `data` then points at dynarray_inline_data(self). A resize moves
+ * the store out of line and leaves the inline bytes unused; only an out-of-line
+ * store is freed on its own (dynarray_free_store). */
 struct BucharDynArray {
   void*    data;      /* flat row-major store, cap * elemSize bytes, or null */
-  int64_t* shape;     /* rank extents; product(shape) is the live count      */
   int64_t  rank;      /* compile-time rank, >= 1                             */
   int64_t  cap;       /* allocated element slots, >= product(shape)          */
   int64_t  elemSize;
   void*    elemDesc;
+  int64_t  shape[];   /* rank extents; product(shape) is the live count      */
 };
 
 struct BucharList {
@@ -213,34 +217,52 @@ void buchar_dynarray_init(void) {
   kBucharDynArrayTypeId = bucle_arc_register_type((void*)&kBucharDynArrayDesc);
 }
 
+/* Where the inline store starts: after the extents, rounded up to 16 so an
+ * element is aligned at least as well as the calloc'd buffer it replaces. */
+static int64_t dynarray_inline_offset(int64_t rank) {
+  const int64_t end = (int64_t)sizeof(struct BucharDynArray) + rank * 8;
+  return (end + 15) & ~(int64_t)15;
+}
+
+static void* dynarray_inline_data(struct BucharDynArray* self) {
+  return (char*)self + dynarray_inline_offset(self->rank);
+}
+
+/* Free the flat store unless it lives in the object itself. */
+static void dynarray_free_store(struct BucharDynArray* self) {
+  if (self->data != dynarray_inline_data(self))
+    bucle_rt_free(self->data);   /* free(NULL) is a no-op for an empty array */
+}
+
 /* The BucleArcTypeDesc::destructor slot. `cap` rather than product(shape) is
- * the element count to release: commit and resize_nd both leave them equal, and
- * `cap` is the extent the buffer actually has. */
+ * the element count to release: new_shaped and resize_nd both leave them equal,
+ * and `cap` is the extent the buffer actually has. */
 void buchar_dynarray_arc_destructor(void* payload) {
   struct BucharDynArray* self = (struct BucharDynArray*)payload;
   buchar_arc_elems_release_n(self->elemDesc, self->data, self->cap,
                              self->elemSize);
-  bucle_rt_free(self->data);   /* free(NULL) is a no-op for an empty array */
-  bucle_rt_free(self->shape);
+  dynarray_free_store(self);
 }
 
-BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
+/* The header and `inline_bytes` of store after the extents, zero-filled, as one
+ * ARC object. */
+static struct BucharDynArray* dynarray_alloc(int64_t rank, int64_t elem_size,
+                                             int64_t inline_bytes) {
   buchar_dynarray_init();
-  struct BucharDynArray* self =
-      bucle_arc_alloc_checked(kBucharDynArrayTypeId, "dynarray");
-  self->data     = 0;
-  self->shape    = bucle_rt_alloc_zeroed_checked(rank, sizeof(int64_t),
-                                                 "dynarray");
+  const int64_t offset = dynarray_inline_offset(rank);
+  if (inline_bytes > INT64_MAX - offset)
+    bucle_rt_extent_error("dynarray", inline_bytes);
+  struct BucharDynArray* self = bucle_arc_alloc_zeroed_checked(
+      kBucharDynArrayTypeId, offset + inline_bytes, "dynarray");
   self->rank     = rank;
-  self->cap      = 0;
   self->elemSize = elem_size;
-  self->elemDesc = 0;
-  return (BucharDynArray*)self;
+  return self;
 }
 
-void buchar_dynarray_set_extent(BucharDynArray* self, int64_t axis,
-                                int64_t extent) {
-  self->shape[axis] = extent;
+/* Rank only: every extent 0 and no store, for a value whose extents arrive
+ * later through resize_nd. */
+BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
+  return (BucharDynArray*)dynarray_alloc(rank, elem_size, 0);
 }
 
 static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
@@ -249,16 +271,22 @@ static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
   return product;
 }
 
-/* Declaration-time allocation: the extents have been set, so the flat store can
- * be sized. Deliberately does not release what the old buffer held - a commit
- * follows a fresh construction, and the paths that replace a populated array
- * are clone and resize_nd. */
-void buchar_dynarray_commit(BucharDynArray* self) {
-  const int64_t product = dynarray_product_of_shape(self);
-  bucle_rt_free(self->data);
-  self->data = bucle_rt_alloc_zeroed_checked(product, (size_t)self->elemSize,
-                                             "dynarray");
+/* Declaration-time construction with the extents known, so the zeroed flat
+ * store is sized and placed in the same allocation. The extent product is
+ * checked exactly as the separate store's allocation checked it. */
+BucharDynArray* buchar_dynarray_new_shaped(int64_t rank, int64_t elem_size,
+                                           void* shape) {
+  const int64_t* extents = (const int64_t*)shape;
+  int64_t product = 1;
+  for (int64_t axis = 0; axis < rank; ++axis) product *= extents[axis];
+  const size_t bytes = bucle_rt_bytes_checked(product, (size_t)elem_size,
+                                              "dynarray");
+  struct BucharDynArray* self =
+      dynarray_alloc(rank, elem_size, (int64_t)bytes);
+  for (int64_t axis = 0; axis < rank; ++axis) self->shape[axis] = extents[axis];
+  self->data = dynarray_inline_data(self);
   self->cap  = product;
+  return (BucharDynArray*)self;
 }
 
 int64_t buchar_dynarray_len(BucharDynArray* self) {
@@ -290,8 +318,8 @@ int64_t buchar_dynarray_dimension_or(BucharDynArray* self, int64_t axis,
  * Also dead - no lowering site emits a call to it, the same as the rank-1
  * `resize` above - and the reason to touch it here is that it is the one place
  * that breaks the invariant the ARC destructor reads. That destructor releases
- * `cap` elements rather than product(shape), "because commit and resize_nd both
- * leave them equal"; this doubles `cap` past the live length and `realloc` does
+ * `cap` elements rather than product(shape), "because new_shaped and resize_nd
+ * both leave them equal"; this doubles `cap` past the live length and `realloc` does
  * not zero what it adds, so the slots in between held whatever the allocator had
  * there and the destructor released them as ARC pointers. Zeroing the added
  * capacity makes each of those a null handle, which every ARC dispatcher
@@ -303,9 +331,18 @@ void buchar_dynarray_append(BucharDynArray* self, void* element) {
   if (length >= self->cap) {
     const int64_t capacity = self->cap < 4 ? 4 : self->cap * 2;
     const int64_t added    = capacity - self->cap;
-    self->data = bucle_rt_realloc_checked(self->data, capacity,
-                                          (size_t)self->elemSize,
-                                          "dynarray.append");
+    if (self->data == dynarray_inline_data(self)) {
+      /* BUCHAR/6-3: an inline store is part of the object and cannot be
+       * reallocated; it moves out of line with the same bytes. */
+      void* moved = bucle_rt_alloc_n_checked(capacity, (size_t)self->elemSize,
+                                             "dynarray.append");
+      bucle_rt_copy(moved, self->data, (size_t)(self->cap * self->elemSize));
+      self->data = moved;
+    } else {
+      self->data = bucle_rt_realloc_checked(self->data, capacity,
+                                            (size_t)self->elemSize,
+                                            "dynarray.append");
+    }
     bucle_rt_zero((char*)self->data + self->cap * self->elemSize,
                   (size_t)(added * self->elemSize));
     self->cap  = capacity;
@@ -394,6 +431,63 @@ void* buchar_dynarray_flat_addr(BucharDynArray* self, int64_t flat) {
   return (char*)self->data + flat * self->elemSize;
 }
 
+/* BUCHAR/6-3 - the two halves of an element access that a loop hoists.
+ *
+ * A loop whose body cannot change an array's header reads its store with
+ * buchar_dynarray_data and its extents with buchar_dynarray_dimension_or once,
+ * before the loop, and each access then takes an at-helper. Those read no
+ * memory: an element store may alias anything, so a header read left inside the
+ * loop would be repeated after every store, which is the whole defect. The
+ * bounds check stays, against the hoisted extents, with addrK's order and
+ * diagnostic.
+ *
+ * Null-safe, as dimension_or is: the loads run on loop entry even when the body
+ * never does. */
+void* buchar_dynarray_data(BucharDynArray* self) {
+  return self ? self->data : 0;
+}
+
+static void* dynarray_at(void* data, const int64_t* index, const int64_t* bound,
+                         int64_t axes, int64_t elem_size) {
+  int64_t flat = 0;
+  for (int64_t axis = 0; axis < axes; ++axis) {
+    if (index[axis] < 0 || index[axis] >= bound[axis])
+      buchar_dynarray_oob(index[axis], bound[axis]);
+    flat = flat * bound[axis] + index[axis];
+  }
+  return (char*)data + flat * elem_size;
+}
+
+void* buchar_dynarray_at1(void* data, int64_t i0, int64_t n0,
+                          int64_t elem_size) {
+  const int64_t index[1] = { i0 };
+  const int64_t bound[1] = { n0 };
+  return dynarray_at(data, index, bound, 1, elem_size);
+}
+
+void* buchar_dynarray_at2(void* data, int64_t i0, int64_t i1, int64_t n0,
+                          int64_t n1, int64_t elem_size) {
+  const int64_t index[2] = { i0, i1 };
+  const int64_t bound[2] = { n0, n1 };
+  return dynarray_at(data, index, bound, 2, elem_size);
+}
+
+void* buchar_dynarray_at3(void* data, int64_t i0, int64_t i1, int64_t i2,
+                          int64_t n0, int64_t n1, int64_t n2,
+                          int64_t elem_size) {
+  const int64_t index[3] = { i0, i1, i2 };
+  const int64_t bound[3] = { n0, n1, n2 };
+  return dynarray_at(data, index, bound, 3, elem_size);
+}
+
+void* buchar_dynarray_at4(void* data, int64_t i0, int64_t i1, int64_t i2,
+                          int64_t i3, int64_t n0, int64_t n1, int64_t n2,
+                          int64_t n3, int64_t elem_size) {
+  const int64_t index[4] = { i0, i1, i2, i3 };
+  const int64_t bound[4] = { n0, n1, n2, n3 };
+  return dynarray_at(data, index, bound, 4, elem_size);
+}
+
 /* BUCHAR/1-18B - the reshape thunk a `.bud` load calls back into.
  *
  * WHY A CALLBACK AT ALL. The container is BUCLE's and must not know what a
@@ -446,21 +540,22 @@ int64_t buchar_bud_reshape_dynarray(BucharDynArray* owner, const int64_t* shape,
 /* Value semantics (DG-5-N): `var b = a` must not alias, so the clone copies the
  * shape vector and the flat store and then copies each element *in*, which is a
  * retain for a shared-immutable string and a deep clone for a value collection.
- * A no-op when elemDesc is null. */
+ * A no-op when elemDesc is null. Since BUCHAR/6-3 the copy is one allocation,
+ * its store inline, whatever the source's store was. */
 BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
   struct BucharDynArray* src = (struct BucharDynArray*)source;
+  const size_t bytes = bucle_rt_bytes_checked(src->cap, (size_t)src->elemSize,
+                                              "dynarray.clone");
   struct BucharDynArray* self =
-      (struct BucharDynArray*)buchar_dynarray_new(src->rank, src->elemSize);
+      dynarray_alloc(src->rank, src->elemSize, (int64_t)bytes);
   self->elemDesc = src->elemDesc;    /* borrowed, as everywhere else */
   bucle_rt_copy(self->shape, src->shape, (size_t)(src->rank * 8));
-  self->cap = src->cap;
+  self->data = dynarray_inline_data(self);
+  self->cap  = src->cap;
   if (src->cap > 0) {
-    const size_t bytes = (size_t)(src->cap * src->elemSize);
-    void* data = bucle_rt_alloc_n_checked(src->cap, (size_t)src->elemSize,
-                                          "dynarray.clone");
-    bucle_rt_copy(data, src->data, bytes);
-    self->data = data;
-    buchar_arc_elems_copyin_n(src->elemDesc, data, src->cap, src->elemSize);
+    bucle_rt_copy(self->data, src->data, (size_t)(src->cap * src->elemSize));
+    buchar_arc_elems_copyin_n(src->elemDesc, self->data, src->cap,
+                              src->elemSize);
   }
   return (BucharDynArray*)self;
 }
@@ -482,7 +577,7 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
  *
  * WHY A THUNK. That walk is `construct_arc_value_at`, which emits BIR: what a
  * `list[int]` element needs is `buchar_list_new(4)` and what a
- * `dynarray[int, 2]` element needs is a new-set_extent-commit sequence, and
+ * `dynarray[int, 2]` element needs is a new_shaped call with its extents, and
  * neither the element size nor the extents are anywhere on this payload -
  * `elemDesc` is a witness over a slot, not a description of a type. So the
  * language emits the constructor per element type at lowering and passes its
@@ -546,7 +641,7 @@ void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape,
   }
 
   buchar_arc_elems_release_n(elem_desc, old_data, old_cap, elem_size);
-  bucle_rt_free(old_data);
+  dynarray_free_store(self);
 
   self->data = new_data;
   self->cap  = new_total;

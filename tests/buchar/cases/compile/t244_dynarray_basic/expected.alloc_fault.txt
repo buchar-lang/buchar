@@ -1,4 +1,2 @@
-allocations 3
+allocations 1
 N=1 trapped runtime error: out of memory in 'dynarray'
-N=2 trapped runtime error: out of memory in 'dynarray'
-N=3 trapped runtime error: out of memory in 'dynarray'

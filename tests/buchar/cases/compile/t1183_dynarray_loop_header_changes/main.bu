@@ -1,0 +1,93 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1183_dynarray_loop_header_changes\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-3: loops whose body CAN change a dynarray's header, so the header
+# must be read at every access, as before. Every loop indexes past the extent
+# the array had on loop entry: a header read once on entry would stop the
+# program with an index out of range, so each line printed below is evidence
+# that the loop was not hoisted.
+
+# A resize in the loop itself.
+def grow_in_loop() -> void:
+    var a: dynarray[int, 2];
+    a[0] = 1;
+    a[1] = 2;
+    for i in range(3):
+        a.resize(a.dimensions(0) + 1);
+        a[i + 2] = 10 * (i + 1);
+    ::
+    print(a[4]);
+::
+
+# A whole-array assignment replaces the handle the loop indexes.
+def replace_in_loop() -> void:
+    var b: dynarray[int, 1];
+    b[0] = 5;
+    var c: dynarray[int, 3];
+    c[2] = 7;
+    var total: int = 0;
+    var i: int = 0;
+    while i < 3:
+        if i == 1:
+            b = c;
+        ::
+        total += b[i];
+        i += 1;
+    ::
+    print(total);
+::
+
+# A `ref` callee grows the caller's array.
+def push(ref x: dynarray[int, 1], v: int) -> void:
+    x.resize(x.dimensions(0) + 1);
+    x[x.dimensions(0) - 1] = v;
+::
+
+def push_in_loop() -> void:
+    var acc: dynarray[int, 1];
+    for i in range(4):
+        push(ref acc, i * i);
+        print(acc[i + 1]);
+    ::
+::
+
+# A callee grows a global the loop reads through a parameter that holds the
+# same array.
+var G: dynarray[int, 1];
+
+def grow_global() -> void:
+    G.resize(G.dimensions(0) + 1);
+    G[G.dimensions(0) - 1] = G.dimensions(0);
+::
+
+def read_through(a: dynarray[int, 1]) -> void:
+    for i in range(3):
+        grow_global();
+        print(a[i + 1]);
+    ::
+::
+
+# The outer loop resizes, so only the inner loop - entered after each resize -
+# may read the header once.
+def nested() -> void:
+    var g: dynarray[int, 1];
+    for round in range(3):
+        g.resize(round + 2);
+        for j in range(g.dimensions(0)):
+            g[j] = g[j] + j;
+        ::
+    ::
+    print(g[3]);
+::
+
+grow_in_loop();
+replace_in_loop();
+push_in_loop();
+G[0] = 1;
+read_through(G);
+nested();

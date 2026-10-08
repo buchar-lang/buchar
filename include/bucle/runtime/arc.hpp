@@ -70,6 +70,13 @@ std::uint32_t bucle_arc_register_type(const BucleArcTypeDesc* desc);
 // Returns null if type_id is out of range or malloc fails.
 void* bucle_arc_alloc(std::uint32_t type_id);
 
+// Allocate a zero-filled ARC-managed object whose payload is `payload_size`
+// bytes rather than the descriptor's payloadSize, for a payload with a
+// variable-length tail. Returns the payload pointer; refcount = 1.
+// Returns null if type_id is out of range, payload_size is negative or too
+// large for the header to be added, or calloc fails.
+void* bucle_arc_alloc_zeroed(std::uint32_t type_id, std::int64_t payload_size);
+
 // Increment the reference count of userPtr.
 // Null-safe: if userPtr is null, returns null immediately.
 // Returns userPtr for assignment chaining.

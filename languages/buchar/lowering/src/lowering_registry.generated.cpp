@@ -58,6 +58,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_stmt_sequence",
         "buchar_lower_seq_item_decl",
         "buchar_lower_noop",
+        "buchar_lower_while",
         "buchar_lower_for_in",
         "buchar_lower_aug_assign",
         "buchar_lower_tuple_unpack",

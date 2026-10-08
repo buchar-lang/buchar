@@ -2940,6 +2940,52 @@ defect only when the natural form would not compile or would compute the wrong
 answer, and says so in its source; a defect that only costs time is left in
 place, recorded as open work, and visible in the figures.
 
+## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
+
+**DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):
+the language hoists it, and alias facts in core follow as `6-5`.** An element
+store carries no alias information, so it may overwrite the header; every
+`a[i]` in a loop therefore re-read the store pointer, extent and element size
+and kept its bounds check. Hand-annotating the optimized IR showed what LLVM
+needs to hoist the header itself: element accesses with TBAA disjoint from the
+header's fields *and* a handle known nonnull, aligned and dereferenceable.
+Either alone leaves every load in the loop.
+
+- **(A) Alias facts in core, LLVM hoists.** BIR `Load`/`Store` would carry an
+  alias class and pointer facts would reach parameters and loads. General -
+  lists, records and loops of any shape would benefit - but a change to the
+  shared IR, and unsound for the commonest case as it stands: an `int` element
+  tagged compatibly with C's `int64_t` still aliases the header's integer
+  fields, and a tag private to BUCHAR is wrong wherever an inlined C runtime
+  body reads elements through a typed lvalue, as the linear-algebra fragment
+  reads `double`.
+- **(B) Lowering hoists, chosen.** A loop whose syntax cannot change any header
+  reads each subscripted array's store and extents once on entry, and each
+  access becomes `buchar_dynarray_atK`, which reads no memory. "Cannot change"
+  is an allowlist: no user call, since a by-value dynarray argument shares the
+  caller's handle and a callee reaches every global; no method but
+  `.dimensions`; no assignment to anything but a header-inert value; and any
+  node kind not on the list stops the analysis. Language-only, no TBAA
+  soundness question, and parity holds by construction because both pipelines
+  run the same Tier-C code. A missed mutation path would read a stale header,
+  which is why every rule answers "unstable" when unsure and costs only the old
+  code when it does.
+
+(B) covers the measured loops now; (A) is kept as `6-5` for the loops (B)'s
+rule must refuse.
+
+**DG-6-3-B - how many allocations a `dynarray` is. Resolved (BUCHAR/6-3): one.**
+The header, its extents and - when the extents are known at creation - its
+initial flat store share one ARC allocation, through a language-neutral sized
+door, `bucle_arc_alloc_zeroed`. The store moves out of line the first time a
+`resize` replaces it, and its inline bytes then stay unused until the array is
+freed: memory traded for an allocation on the path every value takes. The
+alternatives were three allocations, as before, and two - header with extents,
+store separate - which cost the same new door for half the saving. Creation
+became one `new_shaped` call carrying the extents, replacing core's
+`new` / `set_extent` / `commit` protocol, because a store cannot join an
+allocation that already exists.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

@@ -193,7 +193,7 @@ public:
 
   void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_assign(C_, node, "TARGET", "VALUE", "",
-        {{"assoc", "buchar_assoc_clone"}, {"dynarray", "buchar_dynarray_clone"}, {"dynarray_commit", "buchar_dynarray_commit"}, {"dynarray_dimension_or", "buchar_dynarray_dimension_or"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_len", "buchar_dynarray_len"}, {"dynarray_length_error", "buchar_collection_convert_length_error"}, {"dynarray_mark_assoc", "buchar_dynarray_mark_assoc"}, {"dynarray_mark_dynarray", "buchar_dynarray_mark_dynarray"}, {"dynarray_mark_list", "buchar_dynarray_mark_list"}, {"dynarray_mark_set", "buchar_dynarray_mark_set"}, {"dynarray_mark_string", "buchar_dynarray_mark_string"}, {"dynarray_mark_witness", "buchar_dynarray_mark_witness"}, {"dynarray_new", "buchar_dynarray_new"}, {"dynarray_set_extent", "buchar_dynarray_set_extent"}, {"list", "buchar_list_clone"}, {"set", "buchar_set_clone"}, {"sparsearray", "buchar_sparsearray_clone"}, {"sparsematrix", "buchar_sparsematrix_clone"}});
+        {{"assoc", "buchar_assoc_clone"}, {"dynarray", "buchar_dynarray_clone"}, {"dynarray_dimension_or", "buchar_dynarray_dimension_or"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_len", "buchar_dynarray_len"}, {"dynarray_length_error", "buchar_collection_convert_length_error"}, {"dynarray_mark_assoc", "buchar_dynarray_mark_assoc"}, {"dynarray_mark_dynarray", "buchar_dynarray_mark_dynarray"}, {"dynarray_mark_list", "buchar_dynarray_mark_list"}, {"dynarray_mark_set", "buchar_dynarray_mark_set"}, {"dynarray_mark_string", "buchar_dynarray_mark_string"}, {"dynarray_mark_witness", "buchar_dynarray_mark_witness"}, {"dynarray_new_shaped", "buchar_dynarray_new_shaped"}, {"list", "buchar_list_clone"}, {"set", "buchar_set_clone"}, {"sparsearray", "buchar_sparsearray_clone"}, {"sparsematrix", "buchar_sparsematrix_clone"}});
   }
 
   void exec_AssocConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -206,7 +206,7 @@ public:
 
   void exec_AugAssignASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_aug_assign(C_, node, "op", "TARGET", "VALUE", "",
-        {{"assoc", "buchar_assoc_clone"}, {"dynarray", "buchar_dynarray_clone"}, {"dynarray_commit", "buchar_dynarray_commit"}, {"dynarray_dimension_or", "buchar_dynarray_dimension_or"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_len", "buchar_dynarray_len"}, {"dynarray_length_error", "buchar_collection_convert_length_error"}, {"dynarray_mark_assoc", "buchar_dynarray_mark_assoc"}, {"dynarray_mark_dynarray", "buchar_dynarray_mark_dynarray"}, {"dynarray_mark_list", "buchar_dynarray_mark_list"}, {"dynarray_mark_set", "buchar_dynarray_mark_set"}, {"dynarray_mark_string", "buchar_dynarray_mark_string"}, {"dynarray_mark_witness", "buchar_dynarray_mark_witness"}, {"dynarray_new", "buchar_dynarray_new"}, {"dynarray_set_extent", "buchar_dynarray_set_extent"}, {"list", "buchar_list_clone"}, {"set", "buchar_set_clone"}, {"sparsearray", "buchar_sparsearray_clone"}, {"sparsematrix", "buchar_sparsematrix_clone"}});
+        {{"assoc", "buchar_assoc_clone"}, {"dynarray", "buchar_dynarray_clone"}, {"dynarray_dimension_or", "buchar_dynarray_dimension_or"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_len", "buchar_dynarray_len"}, {"dynarray_length_error", "buchar_collection_convert_length_error"}, {"dynarray_mark_assoc", "buchar_dynarray_mark_assoc"}, {"dynarray_mark_dynarray", "buchar_dynarray_mark_dynarray"}, {"dynarray_mark_list", "buchar_dynarray_mark_list"}, {"dynarray_mark_set", "buchar_dynarray_mark_set"}, {"dynarray_mark_string", "buchar_dynarray_mark_string"}, {"dynarray_mark_witness", "buchar_dynarray_mark_witness"}, {"dynarray_new_shaped", "buchar_dynarray_new_shaped"}, {"list", "buchar_list_clone"}, {"set", "buchar_set_clone"}, {"sparsearray", "buchar_sparsearray_clone"}, {"sparsematrix", "buchar_sparsematrix_clone"}});
   }
 
   void exec_BasedimDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -429,7 +429,7 @@ public:
   }
 
   void exec_WhileASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_while(C_, node, "COND", "BODY");
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_while(C_, node, "COND", "BODY");
   }
 
   void exec_WithASTNode(const ::bucle::ast::BaseASTNode& node) {

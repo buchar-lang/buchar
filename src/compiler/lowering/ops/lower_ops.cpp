@@ -5743,40 +5743,41 @@ std::string impl_ensure_bud_witness(LoweringContext& C,
     const DynArrayRuntimeFns& fns,
     const std::vector<::bucle::bir::ValueId>* runtimeExtents) {
   if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
-  if (fns.newFn.empty() || fns.commitFn.empty()) return kNoValue;
+  if (fns.newShapedFn.empty()) return kNoValue;
   const ::bucle::sem::Type* elemSemTy =
       semTy->params.empty() ? nullptr : semTy->params[0];
   const long long rank = semTy->dynArrayRank >= 1 ? semTy->dynArrayRank : 1;
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* i64Ty  = C.B.typeI64();
-  auto* voidTy = C.B.typeVoid();
   // Inline element storage size (the byte stride used by the addr helpers).
   Type* elemBir = elemSemTy ? bir_type_inline(C, elemSemTy) : C.B.typeI8();
   ValueId elemSize = C.B.size_of_ty(elemBir);
-  Function* newF = ensure_fn(C, fns.newFn, ptrTy, {i64Ty, i64Ty});
-  ValueId arr = C.B.call(*newF, {C.B.const_i64(rank), elemSize}, ptrTy);
   const long long ndims = static_cast<long long>(semTy->arrayDims.size());
   // 5-19: per-axis extent. A runtime extent (arrayDims[i] < 0 sentinel) is taken
   // from `runtimeExtents` when the language supplies one; otherwise a negative
   // sentinel is clamped to 0 (a defensive default — a runtime-extent dynarray
   // reaching here without an override, e.g. an as-yet-unsupported module global,
   // allocates empty rather than passing a negative length to the runtime).
+  // BUCHAR/6-3: the extents are handed over as one run with the allocation, so
+  // the language can size the backing buffer into the same block; an axis past
+  // `ndims` stays 0, as the zeroed extent it used to be left at.
   const bool haveRuntime =
       runtimeExtents && static_cast<long long>(runtimeExtents->size()) == rank;
-  if (!fns.setExtentFn.empty()) {
-    Function* setF = ensure_fn(C, fns.setExtentFn, voidTy, {ptrTy, i64Ty, i64Ty});
-    for (long long i = 0; i < rank && i < ndims; ++i) {
-      ValueId extent;
-      if (haveRuntime && semTy->arrayDims[i] < 0)
-        extent = (*runtimeExtents)[i];
-      else
-        extent = C.B.const_i64(semTy->arrayDims[i] < 0 ? 0 : semTy->arrayDims[i]);
-      (void)C.B.call(*setF, {arr, C.B.const_i64(i), extent}, voidTy);
-    }
+  ValueId extents = C.B.alloca_array_const(i64Ty, rank,
+                                           &C.currentFn->blocks.front(),
+                                           C.allocaInsertIdx);
+  for (long long i = 0; i < rank; ++i) {
+    ValueId extent;
+    if (i >= ndims)
+      extent = C.B.const_i64(0);
+    else if (haveRuntime && semTy->arrayDims[i] < 0)
+      extent = (*runtimeExtents)[i];
+    else
+      extent = C.B.const_i64(semTy->arrayDims[i] < 0 ? 0 : semTy->arrayDims[i]);
+    C.B.store_ty(i64Ty, C.B.gep(i64Ty, extents, C.B.const_i64(i)), extent);
   }
-  Function* commitF = ensure_fn(C, fns.commitFn, voidTy, {ptrTy});
-  (void)C.B.call(*commitF, {arr}, voidTy);
-  return arr;
+  Function* newF = ensure_fn(C, fns.newShapedFn, ptrTy, {i64Ty, i64Ty, ptrTy});
+  return C.B.call(*newF, {C.B.const_i64(rank), elemSize, extents}, ptrTy);
 }
 
 void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
@@ -6396,13 +6397,11 @@ void impl_assign_value_at(LoweringContext& C,
   // (collectionCloneFns, extended with the dynarray init helpers); when absent
   // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
-    std::string cloneFn, newFn, setExtentFn, commitFn, flatAddrFn;
+    std::string cloneFn, newShapedFn, flatAddrFn;
     std::string lenFn, lengthErrorFn, dimensionOrFn;
     for (const auto& [k, fn] : collectionCloneFns) {
       if (k == "dynarray") cloneFn = fn;
-      else if (k == "dynarray_new") newFn = fn;
-      else if (k == "dynarray_set_extent") setExtentFn = fn;
-      else if (k == "dynarray_commit") commitFn = fn;
+      else if (k == "dynarray_new_shaped") newShapedFn = fn;
       else if (k == "dynarray_flat_addr") flatAddrFn = fn;
       else if (k == "dynarray_len") lenFn = fn;
       else if (k == "dynarray_dimension_or") dimensionOrFn = fn;
@@ -6413,9 +6412,7 @@ void impl_assign_value_at(LoweringContext& C,
       fns.cloneFn = cloneFn;
       // The init helpers (present for BUCHAR) enable the array-literal RHS path;
       // absent, only the borrowed-clone / owned-move paths are exercised.
-      fns.newFn = newFn;
-      fns.setExtentFn = setExtentFn;
-      fns.commitFn = commitFn;
+      fns.newShapedFn = newShapedFn;
       fns.flatAddrFn = flatAddrFn;
       // BUCHAR/1-12 (DG-INIT-B): the literal count is only known against the
       // allocated length at run time. These two names arm the length guard, which

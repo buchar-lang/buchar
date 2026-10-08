@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1184_dynarray_loop_hoist_out_of_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-3: an access a loop hoisted is still bounds-checked, against the
+# extent read on loop entry, and stops the program with the same diagnostic.
+def sum_one_past(a: dynarray[int, 1]) -> int:
+    var s: int = 0;
+    for i in range(a.dimensions(0) + 1):
+        s += a[i];
+    ::
+    return s;
+::
+
+let a: dynarray[int, 3] = [1, 2, 3];
+print(a[2]);
+print(sum_one_past(a));
+print("unreachable");

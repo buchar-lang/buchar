@@ -112,6 +112,14 @@ void impl_buchar_lower_show(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& bodyField);
 
+// WhileASTNode (BUCHAR/6-3): the core while loop, with the dynarray headers its
+// body cannot change read once on entry.
+void impl_buchar_lower_while(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& conditionField,
+    const std::string& bodyField);
+
 // ForASTNode: lower either integer range iteration or collection foreach using
 // semantic IterationInfo. Ordinary collection loops borrow original element
 // storage; sparse stored-entry iteration copies each value.
