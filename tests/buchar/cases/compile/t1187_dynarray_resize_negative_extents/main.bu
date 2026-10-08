@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1187_dynarray_resize_negative_extents\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-4: A NEGATIVE EXTENT IS REFUSED EVEN WHEN THE COUNT IS POSITIVE.
+#
+# `resize` used to test only the product of its extents, so two negative ones
+# multiplied into a count that passed and the copy then walked a negative
+# overlap. Each extent is now checked on its own, before anything moves.
+
+def shrink_by(n: int) -> int:
+    return 0 - n;
+::
+
+var g: dynarray[int, 2, 3];
+g[1, 2] = 5;
+print(g[1, 2]);                     # 5
+g.resize(shrink_by(2), shrink_by(3));
+print(g[0, 0]);

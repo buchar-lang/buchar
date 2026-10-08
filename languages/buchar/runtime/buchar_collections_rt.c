@@ -69,9 +69,13 @@
 
 /* BUCHAR/6-3: one allocation. The extents follow the fixed fields, and an array
  * created with its shape known keeps its initial flat store in the same block,
- * after them - `data` then points at dynarray_inline_data(self). A resize moves
- * the store out of line and leaves the inline bytes unused; only an out-of-line
- * store is freed on its own (dynarray_free_store). */
+ * after them - `data` then points at dynarray_inline_data(self). A resize that
+ * outgrows the store moves it out of line and leaves the inline bytes unused;
+ * only an out-of-line store is freed on its own (dynarray_free_store).
+ *
+ * BUCHAR/6-4: slots [product(shape), cap) are spare capacity. They own nothing
+ * and their bytes are unspecified, so everything that walks elements - the
+ * destructor, clone, hash and equality - counts product(shape), never `cap`. */
 struct BucharDynArray {
   void*    data;      /* flat row-major store, cap * elemSize bytes, or null */
   int64_t  rank;      /* compile-time rank, >= 1                             */
@@ -228,19 +232,24 @@ static void* dynarray_inline_data(struct BucharDynArray* self) {
   return (char*)self + dynarray_inline_offset(self->rank);
 }
 
+static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
+  int64_t product = 1;
+  for (int64_t axis = 0; axis < self->rank; ++axis) product *= self->shape[axis];
+  return product;
+}
+
 /* Free the flat store unless it lives in the object itself. */
 static void dynarray_free_store(struct BucharDynArray* self) {
   if (self->data != dynarray_inline_data(self))
     bucle_rt_free(self->data);   /* free(NULL) is a no-op for an empty array */
 }
 
-/* The BucleArcTypeDesc::destructor slot. `cap` rather than product(shape) is
- * the element count to release: new_shaped and resize_nd both leave them equal,
- * and `cap` is the extent the buffer actually has. */
+/* The BucleArcTypeDesc::destructor slot. It releases the live elements only:
+ * since BUCHAR/6-4 a resize can leave spare slots past them that own nothing. */
 void buchar_dynarray_arc_destructor(void* payload) {
   struct BucharDynArray* self = (struct BucharDynArray*)payload;
-  buchar_arc_elems_release_n(self->elemDesc, self->data, self->cap,
-                             self->elemSize);
+  buchar_arc_elems_release_n(self->elemDesc, self->data,
+                             dynarray_product_of_shape(self), self->elemSize);
   dynarray_free_store(self);
 }
 
@@ -263,12 +272,6 @@ static struct BucharDynArray* dynarray_alloc(int64_t rank, int64_t elem_size,
  * later through resize_nd. */
 BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
   return (BucharDynArray*)dynarray_alloc(rank, elem_size, 0);
-}
-
-static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
-  int64_t product = 1;
-  for (int64_t axis = 0; axis < self->rank; ++axis) product *= self->shape[axis];
-  return product;
 }
 
 /* Declaration-time construction with the extents known, so the zeroed flat
@@ -316,16 +319,10 @@ int64_t buchar_dynarray_dimension_or(BucharDynArray* self, int64_t axis,
  * owned value rather than a borrowed one.
  *
  * Also dead - no lowering site emits a call to it, the same as the rank-1
- * `resize` above - and the reason to touch it here is that it is the one place
- * that breaks the invariant the ARC destructor reads. That destructor releases
- * `cap` elements rather than product(shape), "because new_shaped and resize_nd
- * both leave them equal"; this doubles `cap` past the live length and `realloc` does
- * not zero what it adds, so the slots in between held whatever the allocator had
- * there and the destructor released them as ARC pointers. Zeroing the added
- * capacity makes each of those a null handle, which every ARC dispatcher
- * no-ops on - a weaker guarantee than 1-33's construction, and the right one
- * here, since a slot above the live length is not readable from BUCHAR and needs
- * no value, only a safe one. */
+ * `resize` below. It zeroes the capacity it adds because the ARC destructor once
+ * released `cap` elements rather than product(shape); since BUCHAR/6-4 the
+ * destructor counts live elements and spare slots own nothing, so the zeroing
+ * is now only tidiness. */
 void buchar_dynarray_append(BucharDynArray* self, void* element) {
   const int64_t length = self->shape[0];
   if (length >= self->cap) {
@@ -541,21 +538,22 @@ int64_t buchar_bud_reshape_dynarray(BucharDynArray* owner, const int64_t* shape,
  * shape vector and the flat store and then copies each element *in*, which is a
  * retain for a shared-immutable string and a deep clone for a value collection.
  * A no-op when elemDesc is null. Since BUCHAR/6-3 the copy is one allocation,
- * its store inline, whatever the source's store was. */
+ * its store inline, whatever the source's store was; since BUCHAR/6-4 it holds
+ * the live elements alone, without the source's spare capacity. */
 BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
   struct BucharDynArray* src = (struct BucharDynArray*)source;
-  const size_t bytes = bucle_rt_bytes_checked(src->cap, (size_t)src->elemSize,
+  const int64_t live = dynarray_product_of_shape(src);
+  const size_t bytes = bucle_rt_bytes_checked(live, (size_t)src->elemSize,
                                               "dynarray.clone");
   struct BucharDynArray* self =
       dynarray_alloc(src->rank, src->elemSize, (int64_t)bytes);
   self->elemDesc = src->elemDesc;    /* borrowed, as everywhere else */
   bucle_rt_copy(self->shape, src->shape, (size_t)(src->rank * 8));
   self->data = dynarray_inline_data(self);
-  self->cap  = src->cap;
-  if (src->cap > 0) {
-    bucle_rt_copy(self->data, src->data, (size_t)(src->cap * src->elemSize));
-    buchar_arc_elems_copyin_n(src->elemDesc, self->data, src->cap,
-                              src->elemSize);
+  self->cap  = live;
+  if (live > 0) {
+    bucle_rt_copy(self->data, src->data, (size_t)(live * src->elemSize));
+    buchar_arc_elems_copyin_n(src->elemDesc, self->data, live, src->elemSize);
   }
   return (BucharDynArray*)self;
 }
@@ -563,10 +561,6 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
 /* Per-axis resize at unchanged rank: the overlapping block is preserved by
  * multi-index position, newly exposed regions are constructed and shrunk
  * regions dropped.
- *
- * The element balance is a move rather than a copy: each survivor is retained
- * as it lands in the new buffer and then every old element is released, so
- * ownership transfers and only the dropped ones are actually freed.
  *
  * BUCHAR/1-33 (DG-1-33-A). A newly exposed slot used to be left as the zero the
  * allocator gave it, which for an ARC element is a null handle, and the first
@@ -588,94 +582,204 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
  *
  * `construct` is null for a POD element - there is nothing to build - and for
  * the three callers that overwrite every slot immediately afterwards: the `.bud`
- * dense load, its reshape thunk below, and the text-substrate reader. A null
- * leaves the zero-fill exactly as it was, so those paths are byte-identical. */
-void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape,
-                               void* construct) {
-  const int64_t* new_shape = (const int64_t*)shape;
-  const int64_t  rank      = self->rank;
-  const int64_t  elem_size = self->elemSize;
-  void*          old_data  = self->data;
-  void*          elem_desc = self->elemDesc;
-  const int64_t  old_cap   = self->cap;
+ * dense load, its reshape thunk above, and the text-substrate reader. A null
+ * leaves the zero-fill exactly as it was, so those paths are byte-identical.
+ *
+ * BUCHAR/6-4. Two paths, chosen by which axes change. When only the leading
+ * axis does - every rank-1 resize, an unchanged shape, and adding or removing
+ * whole rows - the survivors are a prefix of the flat store before and after,
+ * so the store stays where it is: a shrink releases the dropped tail in place,
+ * a growth within `cap` zeroes and constructs the new tail, and only a growth
+ * past `cap` moves the store, to half again its capacity. Repeated growth by one
+ * is therefore amortised constant rather than a copy of the array each time.
+ * Any other change moves rows, and takes the general path. A negative extent is
+ * refused per axis before either runs; two of them used to multiply into a
+ * count that passed. */
 
-  int64_t* overlap    = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
-  int64_t* old_stride = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
-  int64_t* new_stride = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
-
-  int64_t new_total = 1;
-  int64_t overlap_total = 1;
+/* Fail on a negative extent; otherwise the element count of `extents`. */
+static int64_t dynarray_checked_count(const int64_t* extents, int64_t rank) {
+  int64_t count = 1;
   for (int64_t axis = 0; axis < rank; ++axis) {
+    if (extents[axis] < 0)
+      bucle_rt_extent_error("dynarray.resize", extents[axis]);
+    count *= extents[axis];
+  }
+  return count;
+}
+
+/* Give the store room for `needed` elements, keeping its `live` ones. An inline
+ * store is part of the object and cannot be reallocated, so it moves out of line
+ * with the same bytes and the inline block is left unused, never freed on its
+ * own. The spare slots this adds are not initialised: they own nothing, and the
+ * growth that exposes one zeroes it first. */
+static void dynarray_grow_store(struct BucharDynArray* self, int64_t live,
+                                int64_t needed) {
+  int64_t capacity = self->cap + self->cap / 2;
+  if (capacity < needed) capacity = needed;
+  const size_t elem_size = (size_t)self->elemSize;
+  if (self->data == dynarray_inline_data(self)) {
+    void* moved =
+        bucle_rt_alloc_n_checked(capacity, elem_size, "dynarray.resize");
+    bucle_rt_copy(moved, self->data, (size_t)live * elem_size);
+    self->data = moved;
+  } else {
+    self->data = bucle_rt_realloc_checked(self->data, capacity, elem_size,
+                                          "dynarray.resize");
+  }
+  self->cap = capacity;
+}
+
+/* Only the leading axis changes, so the flat prefix [0, min(old, new)) holds
+ * every survivor at its own offset and nothing moves. The shape is published
+ * before the dropped tail is released and before the new tail is constructed,
+ * for the general path's reason: a constructor that takes the out-of-memory
+ * door must leave a consistent array behind. */
+static void dynarray_resize_leading(struct BucharDynArray* self,
+                                    const int64_t* new_shape, int64_t new_live,
+                                    void* construct) {
+  const int64_t old_live  = dynarray_product_of_shape(self);
+  const int64_t elem_size = self->elemSize;
+  if (new_live > self->cap) dynarray_grow_store(self, old_live, new_live);
+  char* const tail = (char*)self->data
+                     + (new_live < old_live ? new_live : old_live) * elem_size;
+  if (new_live > old_live)
+    bucle_rt_zero(tail, (size_t)((new_live - old_live) * elem_size));
+  for (int64_t axis = 0; axis < self->rank; ++axis)
+    self->shape[axis] = new_shape[axis];
+
+  if (new_live < old_live) {
+    buchar_arc_elems_release_n(self->elemDesc, tail, old_live - new_live,
+                               elem_size);
+    return;
+  }
+  if (!construct) return;
+  const BucharElemConstructFn build = (BucharElemConstructFn)construct;
+  for (int64_t k = 0; k < new_live - old_live; ++k)
+    build(tail + k * elem_size);
+}
+
+/* Is `row` of the new shape inside the kept block? `kept` holds min(old, new)
+ * for each axis but the last; the row is decoded by the new shape's extents. */
+static int dynarray_row_is_kept(int64_t row, const int64_t* new_shape,
+                                const int64_t* kept, int64_t last) {
+  for (int64_t axis = last - 1; axis >= 0; --axis) {
+    if (row % new_shape[axis] >= kept[axis]) return 0;
+    row /= new_shape[axis];
+  }
+  return 1;
+}
+
+/* Room for the kept extents of every axis but the last without allocating,
+ * up to this rank; a higher one takes the checked heap door. */
+#define BUCHAR_DYNARRAY_INLINE_AXES 8
+
+/* An axis past the leading one changes, so rows move and the store is rebuilt
+ * at exactly the new count. The walk is by rows - every axis but the last - and
+ * each kept row is one copy of its overlapping run, so a row index is decoded
+ * once per row rather than once per element.
+ *
+ * The element balance is a move rather than a copy: each survivor is retained
+ * as it lands in the new buffer and then every old element is released, so
+ * ownership transfers and only the dropped ones are actually freed. A POD
+ * element skips both loops, which would only call dispatchers that no-op. */
+static void dynarray_resize_general(struct BucharDynArray* self,
+                                    const int64_t* new_shape, int64_t new_live,
+                                    void* construct) {
+  const int64_t rank      = self->rank;
+  const int64_t last      = rank - 1;
+  const int64_t elem_size = self->elemSize;
+  void* const   elem_desc = self->elemDesc;
+  const int64_t old_live  = dynarray_product_of_shape(self);
+  char* const   old_data  = (char*)self->data;
+
+  int64_t  kept_inline[BUCHAR_DYNARRAY_INLINE_AXES];
+  int64_t* kept = last <= BUCHAR_DYNARRAY_INLINE_AXES
+      ? kept_inline
+      : bucle_rt_alloc_n_checked(last, 8, "dynarray.resize");
+  int64_t kept_rows = 1;
+  int64_t new_rows  = 1;
+  for (int64_t axis = 0; axis < last; ++axis) {
     const int64_t old_extent = self->shape[axis];
     const int64_t new_extent = new_shape[axis];
-    const int64_t both = old_extent < new_extent ? old_extent : new_extent;
-    overlap[axis]  = both;
-    new_total     *= new_extent;
-    overlap_total *= both;
+    kept[axis] = old_extent < new_extent ? old_extent : new_extent;
+    kept_rows *= kept[axis];
+    new_rows  *= new_extent;
   }
-  int64_t accumulated_old = 1;
-  int64_t accumulated_new = 1;
-  for (int64_t axis = rank - 1; axis >= 0; --axis) {
-    old_stride[axis] = accumulated_old;
-    new_stride[axis] = accumulated_new;
-    accumulated_old *= self->shape[axis];
-    accumulated_new *= new_shape[axis];
-  }
+  const int64_t old_run  = self->shape[last];
+  const int64_t new_run  = new_shape[last];
+  const int64_t kept_run = old_run < new_run ? old_run : new_run;
 
-  void* new_data = bucle_rt_alloc_zeroed_checked(new_total, (size_t)elem_size,
-                                                 "dynarray.resize");
-  for (int64_t k = 0; k < overlap_total; ++k) {
-    int64_t remainder  = k;
+  char* const new_data = bucle_rt_alloc_zeroed_checked(
+      new_live, (size_t)elem_size, "dynarray.resize");
+  const int64_t copy_rows = kept_run > 0 ? kept_rows : 0;
+  for (int64_t row = 0; row < copy_rows; ++row) {
+    int64_t remainder  = row;
     int64_t old_offset = 0;
     int64_t new_offset = 0;
-    for (int64_t axis = rank - 1; axis >= 0; --axis) {
-      const int64_t coordinate = remainder % overlap[axis];
-      remainder  /= overlap[axis];
-      old_offset += coordinate * old_stride[axis];
-      new_offset += coordinate * new_stride[axis];
+    int64_t old_stride = old_run;
+    int64_t new_stride = new_run;
+    for (int64_t axis = last - 1; axis >= 0; --axis) {
+      const int64_t coordinate = remainder % kept[axis];
+      remainder  /= kept[axis];
+      old_offset += coordinate * old_stride;
+      new_offset += coordinate * new_stride;
+      old_stride *= self->shape[axis];
+      new_stride *= new_shape[axis];
     }
-    char* destination = (char*)new_data + new_offset * elem_size;
-    bucle_rt_copy(destination, (char*)old_data + old_offset * elem_size,
-                  (size_t)elem_size);
-    buchar_arc_elem_retain(elem_desc, destination);
+    char* const destination = new_data + new_offset * elem_size;
+    bucle_rt_copy(destination, old_data + old_offset * elem_size,
+                  (size_t)(kept_run * elem_size));
+    if (elem_desc)
+      for (int64_t k = 0; k < kept_run; ++k)
+        buchar_arc_elem_retain(elem_desc, destination + k * elem_size);
   }
 
-  buchar_arc_elems_release_n(elem_desc, old_data, old_cap, elem_size);
+  if (elem_desc)
+    buchar_arc_elems_release_n(elem_desc, old_data, old_live, elem_size);
   dynarray_free_store(self);
 
   self->data = new_data;
-  self->cap  = new_total;
+  self->cap  = new_live;
   for (int64_t axis = 0; axis < rank; ++axis)
     self->shape[axis] = new_shape[axis];
 
-  /* Every slot the survivor loop above did not write, which is every multi-index
-   * with at least one coordinate outside the overlap block. For rank 1 that is
-   * the tail [overlap[0], new_extent); for a higher rank it is an L-shaped
-   * region, which is why this is an index test over the whole new buffer rather
-   * than a range. The decomposition is `new_stride`'s, so it reads the same
-   * addresses the survivor loop wrote and cannot construct over one of them.
+  /* Every slot the survivor walk did not write: the tail of a kept row, and
+   * the whole of a row outside the kept block - an L-shaped region for a higher
+   * rank. Decoded by the new shape, so it reaches exactly the addresses the
+   * walk left alone and cannot construct over a survivor.
    *
    * Deliberately AFTER the three fields are published, though a constructor gets
    * one slot address and reads nothing else. Two reasons, and the second is the
    * one that matters: an element constructor allocates, so it can take
    * 1-28's out-of-memory door and not return, and the array it leaves behind
    * must be a consistent one whose remaining slots are the allocator's nulls -
-   * not a payload still pointing at the buffer freed two lines above. */
+   * not a payload still pointing at the buffer freed above. */
   if (construct) {
     const BucharElemConstructFn build = (BucharElemConstructFn)construct;
-    for (int64_t f = 0; f < new_total; ++f) {
-      int64_t inside = 1;
-      for (int64_t axis = 0; axis < rank; ++axis) {
-        const int64_t coordinate = (f / new_stride[axis]) % new_shape[axis];
-        if (coordinate >= overlap[axis]) { inside = 0; break; }
-      }
-      if (!inside) build((char*)new_data + f * elem_size);
+    for (int64_t row = 0; row < new_rows; ++row) {
+      char* const slots = new_data + row * new_run * elem_size;
+      const int64_t first =
+          dynarray_row_is_kept(row, new_shape, kept, last) ? kept_run : 0;
+      for (int64_t k = first; k < new_run; ++k)
+        build(slots + k * elem_size);
     }
   }
 
-  bucle_rt_free(overlap);
-  bucle_rt_free(old_stride);
-  bucle_rt_free(new_stride);
+  if (kept != kept_inline) bucle_rt_free(kept);
+}
+
+void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape,
+                               void* construct) {
+  const int64_t* new_shape = (const int64_t*)shape;
+  const int64_t  rank      = self->rank;
+  const int64_t  new_live  = dynarray_checked_count(new_shape, rank);
+  for (int64_t axis = 1; axis < rank; ++axis) {
+    if (self->shape[axis] != new_shape[axis]) {
+      dynarray_resize_general(self, new_shape, new_live, construct);
+      return;
+    }
+  }
+  dynarray_resize_leading(self, new_shape, new_live, construct);
 }
 
 /* A dynarray used as, or inside, a set key hashes by content. The rank and each
