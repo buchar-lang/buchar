@@ -177,8 +177,10 @@ import bucle_locator  # noqa: E402  (needs the path above)
 
 sys.path.insert(0, str(ROOT / "tests" / "runtime"))
 # The corpus walk itself, shared rather than restated. Importing is safe: the
-# harvest does its work under a __main__ guard.
-from harvest_runtime_abi import SUITES  # noqa: E402
+# harvest does its work under a __main__ guard. So is the directory a case is
+# compiled from (BUCLE/ABI-3): a `compile_cwd` case writes its `@save` output
+# relative to it, and from ROOT that left `.buex` files in the repository root.
+from harvest_runtime_abi import SUITES, compile_cwd  # noqa: E402
 
 OUT_ROOT = ROOT / "local" / "tmp" / "program_target"
 BASELINE = ROOT / "tests" / "runtime" / "program_instruction_baseline.json"
@@ -498,7 +500,8 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
              "--mode", "hardcoded", "--emit", "exe", *lto_args,
              "--verbosity", "1",
              "--output-dir", str(out_dir), str(source)],
-            capture_output=True, text=True, cwd=ROOT)
+            capture_output=True, text=True,
+            cwd=compile_cwd(source, OUT_ROOT / "cwd", language))
         exe = out_dir / (source.stem + ".exe")
         if built.returncode != 0 or not exe.exists():
             return {"language": language, "case": case, "built": False,
