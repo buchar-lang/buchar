@@ -1,0 +1,2 @@
+5
+runtime error: 'dynarray.resize' cannot hold -2 elements

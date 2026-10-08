@@ -1,0 +1,144 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1186_dynarray_resize_in_place\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-4: A RESIZE THAT CHANGES ONLY THE LEADING AXIS KEEPS ITS STORE.
+#
+# A shrink drops the tail where it lies and keeps the capacity; a later growth
+# reuses that capacity before it allocates. That reuse is where a stale value
+# would show, so every slot a growth re-exposes is read here and must be a fresh
+# element - a zero, an empty string, an empty list, a record whose every leaf is
+# built - never the element the shrink dropped. The case is heap-balanced, so a
+# dropped element that is not released, or a spare slot released as if it were
+# live, fails it as well.
+#
+# Changing a trailing axis still moves rows; the rank-2 section crosses between
+# the two paths in both directions.
+
+type row = record:
+    items: list[int];
+    label: string;
+::
+
+def pod() -> int:
+    var a: dynarray[int, 8];
+    for i in range(8):
+        a[i] = i + 1;
+    ::
+    a.resize(8);                    # the same shape: nothing moves
+    print(a[7]);                    # 8
+    a.resize(3);
+    print(a.dimensions(0));         # 3
+    print(a[2]);                    # 3
+    a.resize(8);                    # back inside the kept capacity
+    print(a[2]);                    # 3
+    print(a[3]);                    # 0   (not the 4 the shrink dropped)
+    print(a[7]);                    # 0
+    a.resize(0);
+    print(a.dimensions(0));         # 0
+    a.resize(2);
+    print(a[1]);                    # 0
+    return 0;
+::
+
+def strings() -> int:
+    # Growth by one, two hundred times: each step past the capacity moves the
+    # store, and every survivor must arrive intact.
+    var s: dynarray[string, 1];
+    s[0] = "x";
+    var n: int = 1;
+    while n < 200:
+        s.resize(n + 1);
+        s[n] = s[n - 1] + "y";
+        n += 1;
+    ::
+    print(s.dimensions(0));         # 200
+    print(s[0]);                    # x
+    print(s[3]);                    # xyyy
+    print(s[199].len);              # 200
+
+    # A shrink releases what it drops; the regrown slots are new empty strings.
+    s.resize(2);
+    s.resize(5);
+    print(s[1]);                    # xy
+    print(s[2].len);                # 0
+    print(s[4].len);                # 0
+
+    # The initial store is inline in the array's own allocation. It stays there
+    # through a shrink and a regrowth inside it, then moves out on the first
+    # growth past it.
+    var t: dynarray[string, 4];
+    t[0] = s[1] + "0";
+    t[3] = s[1] + "3";
+    t.resize(2);
+    t.resize(4);
+    print(t[0]);                    # xy0
+    print(t[3].len);                # 0
+    t[3] = t[0] + "!";
+    t.resize(9);
+    print(t[0]);                    # xy0
+    print(t[3]);                    # xy0!
+    print(t[8].len);                # 0
+
+    # A copy carries the live elements only, and is independent of its source.
+    t.resize(2);
+    var u: dynarray[string, 2] = t;
+    u.resize(3);
+    u[0] = "u";
+    print(t[0]);                    # xy0
+    print(u[0]);                    # u
+    print(u[2].len);                # 0
+    return 0;
+::
+
+def managed() -> int:
+    var l: dynarray[list[int], 3];
+    l[2].append(7);
+    l.resize(1);
+    l.resize(3);
+    print(l[2].len);                # 0   (a new list, not the dropped [7])
+    l[2].append(9);
+    print(l[2][0]);                 # 9
+
+    var r: dynarray[row, 2];
+    r[1].items.append(4);
+    r[1].label = r[1].label + "z";
+    r.resize(1);
+    r.resize(2);
+    print(r[1].items.len);          # 0
+    print(r[1].label.len);          # 0
+    return 0;
+::
+
+def rank2() -> int:
+    var g: dynarray[string, 2, 3];
+    g[0, 0] = "a";
+    g[0, 2] = "c";
+    g[1, 1] = "e";
+    g.resize(1, 3);                 # drop a row: the leading-axis path
+    g.resize(3, 3);
+    print(g[0, 0]);                 # a
+    print(g[0, 2]);                 # c
+    print(g[1, 1].len);             # 0   (not the dropped "e")
+    print(g[2, 2].len);             # 0
+    g[1, 1] = g[0, 0] + "e";
+    g.resize(3, 2);                 # narrow every row: rows move
+    print(g[0, 0]);                 # a
+    print(g[1, 1]);                 # ae
+    g.resize(4, 2);                 # and back to adding a row
+    print(g[1, 1]);                 # ae
+    print(g[3, 1].len);             # 0
+    g.resize(2, 4);                 # fewer rows, wider rows
+    print(g[1, 1]);                 # ae
+    print(g[1, 3].len);             # 0
+    return 0;
+::
+
+print(pod());                       # 0
+print(strings());                   # 0
+print(managed());                   # 0
+print(rank2());                     # 0

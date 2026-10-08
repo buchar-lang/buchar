@@ -1025,7 +1025,7 @@
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "The BucleArcTypeDesc::destructor slot: release every element the buffer holds, then free the buffer and the shape vector. The parameter is a raw payload pointer because that is the slot's type; RUNTIME-0 described it as a handle."
+      "doc": "The BucleArcTypeDesc::destructor slot: release every live element - since BUCHAR/6-4 the spare capacity past them owns nothing - then free the buffer and the shape vector. The parameter is a raw payload pointer because that is the slot's type; RUNTIME-0 described it as a handle."
     },
     {
       "name": "dynarray_clone",
@@ -1304,7 +1304,7 @@
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions constructed and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values. `construct` is BUCHAR/1-33's per-element-type constructor thunk `void(i8* slot)`, emitted at lowering; it is called on every newly exposed slot so growth builds an ARC element exactly as a declaration does. Null means the caller overwrites every slot itself, and a new slot is left zero-filled."
+      "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions constructed and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values. `construct` is BUCHAR/1-33's per-element-type constructor thunk `void(i8* slot)`, emitted at lowering; it is called on every newly exposed slot so growth builds an ARC element exactly as a declaration does. Null means the caller overwrites every slot itself, and a new slot is left zero-filled. Since BUCHAR/6-4 a change to the leading axis alone keeps the store in place - a shrink releases the dropped tail and keeps the capacity, a growth reuses it before reallocating to half again - and any other change rebuilds the store row by row. A negative extent is refused per axis."
     },
     {
       "name": "bud_reshape_dynarray",
