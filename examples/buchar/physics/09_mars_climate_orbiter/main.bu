@@ -40,8 +40,10 @@
 # other is declared,
 #
 #     def apply_desaturation(impulse: quantity[newton * second]) -> void
-#     let from_ground: quantity[pound_force * second] = 0.023;
-#     apply_desaturation(from_ground);
+#     using GravFPS:
+#         let from_ground: quantity[pound_force * second] = 0.023;
+#         apply_desaturation(from_ground);
+#     ::
 #
 # is refused before anything runs, with
 #

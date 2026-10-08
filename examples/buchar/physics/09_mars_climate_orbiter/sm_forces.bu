@@ -44,11 +44,19 @@ def amd_fired_on(k: int) -> float:
 # thrusters' push that does not cancel, as a thrust held for an on-time. Both
 # numbers are a model, not flight data, and the on-time is the one number this
 # example is fitted with - chosen so that the 1999 run arrives where the
-# investigation board placed the spacecraft.
+# investigation board placed the spacecraft. A quantity is declared only inside
+# a `using` block, so each number is a private function whose return type gives
+# it its unit.
+def _net_thrust() -> quantity[pound_force]:
+    return 0.1;
+::
+
+def _on_time() -> quantity[second]:
+    return 0.23;
+::
+
 def _desaturation_impulse() -> quantity[pound_force * second]:
-    let net_thrust: quantity[pound_force] = 0.1;
-    let on_time: quantity[second] = 0.23;
-    return net_thrust * on_time;
+    return _net_thrust() * _on_time();
 ::
 
 # THE AMD FILE AS IT WAS WRITTEN. `.basemag` is the magnitude in the base units

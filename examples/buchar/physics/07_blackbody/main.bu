@@ -30,18 +30,13 @@
 # that name instead of the base units it reduces to - the difference between
 # reading `[irradiance]` and reading `[kilogram*second^-3]`.
 #
-# A DIMENSIONED CONSTANT IS PASSED IN, NOT READ FROM THE FILE. `sigma` is a
-# top-level declaration, but a `def` cannot reach one whose type is a quantity:
-#
-#     error: 'sigma' has a type that cannot be given program-lifetime storage
-#     ... so it stays a local of the frame that declares it and cannot be read
-#     here; pass it as a parameter
-#
-# A `float` global is readable from inside a `def`; a dimensioned one is not,
-# and the compiler says what to do about it. So `radiated` takes the constant
-# as its first parameter, and `exitance` takes h, c and k. That is a
-# restriction rather than a preference, and it is worth knowing before writing
-# a file full of physical constants.
+# A DIMENSIONED CONSTANT IS PASSED IN, NOT READ FROM THE FILE. Like every
+# quantity, `sigma` is declared inside the `using SI:` block, which is what says
+# that its watts and kelvins are SI's. A `def` cannot be declared inside that
+# block, so it cannot see the constant either: `radiated` takes it as its first
+# parameter, and `exitance` takes h, c and k. A `float` declared at the top
+# level is readable from inside a `def`; a quantity never is, so a file full of
+# physical constants hands them to its functions.
 #
 # PLANCK'S LAW IS THE CHECK. Planck's constant, the speed of light and
 # Boltzmann's constant are exact since the 2019 SI redefinition, and sigma
@@ -73,31 +68,20 @@ let figure_licence: string = "CC-BY-4.0";
 # names the dimension itself.
 dim irradiance = watt / meter^2;
 
-# The Stefan-Boltzmann constant, exact since the 2019 SI redefinition fixed the
-# Boltzmann and Planck constants.
-let sigma: quantity[watt/meter^2/kelvin^4] = 5.670374419e-8;
-
-# The three constants Planck's law is written in, all exact, and Wien's
-# displacement constant, which is derived from them.
-let h: quantity[joule*second] = 6.62607015e-34;
-let c: quantity[meter/second] = 299792458.;
-let k_b: quantity[joule/kelvin] = 1.380649e-23;
-let wien_b: quantity[meter*kelvin] = 2.897771955e-3;
-
 def radiated(constant: quantity[watt/meter^2/kelvin^4],
              surface: quantity[kelvin]) -> quantity[watt/meter^2]:
     return constant * surface^4;
 ::
 
 # Planck's law as radiant exitance per unit wavelength: the power leaving a
-# square metre of surface, per metre of wavelength. The exponent is a bare
-# `:=` binding, so it carries whatever dimension its factors leave - none -
-# and that is what makes it a legal argument to `exp`.
+# square metre of surface, per metre of wavelength. The exponent
+# h c / (lambda k T) carries whatever dimension its factors leave - none - and
+# that is what makes it a legal argument to `exp`.
 def exitance(planck: quantity[joule*second], light: quantity[meter/second],
              boltzmann: quantity[joule/kelvin], wavelength: quantity[meter],
              surface: quantity[kelvin]) -> quantity[watt/meter^3]:
-    let x := planck * light / (wavelength * boltzmann * surface);
-    return 2.0 * pi * planck * light^2 / wavelength^5 / (exp(x) - 1.0);
+    return 2.0 * pi * planck * light^2 / wavelength^5
+           / (exp(planck * light / (wavelength * boltzmann * surface)) - 1.0);
 ::
 
 # One row of the "derived" table.
@@ -129,15 +113,29 @@ print("  M(lambda, T) = 2 pi h c^2 / lambda^5 / (exp(h c / (lambda k T)) - 1)");
 print("  j = sigma T^4 = integral of M over lambda,   lambda_max = b / T");
 print("");
 
-# What each spectrum yields, kept for the table and the figures.
+# What each spectrum yields, kept for the table and the figures, and sigma in
+# base units for the figure drawn after the block.
 var peak_um: vector[float, 5];
 var peak_value: vector[float, 5];
 var integral: vector[float, 5];
 var law: vector[float, 5];
 var curve_x: matrix[float, 5, 201];
 var curve_y: matrix[float, 5, 201];
+var sigma_basemag: float = 0.;
 
 using SI:
+    # The Stefan-Boltzmann constant, exact since the 2019 SI redefinition fixed
+    # the Boltzmann and Planck constants.
+    let sigma: quantity[watt/meter^2/kelvin^4] = 5.670374419e-8;
+
+    # The three constants Planck's law is written in, all exact, and Wien's
+    # displacement constant, which is derived from them.
+    let h: quantity[joule*second] = 6.62607015e-34;
+    let c: quantity[meter/second] = 299792458.;
+    let k_b: quantity[joule/kelvin] = 1.380649e-23;
+    let wien_b: quantity[meter*kelvin] = 2.897771955e-3;
+    sigma_basemag = sigma.basemag;
+
     # The derived dimensions, bound with `:=` so nothing is annotated.
     let lam: length = 500. in nanometer;
     let sun: temperature = 5772. in kelvin;
@@ -356,7 +354,7 @@ if argc() >= 1:
     var fy: vector[float, fine];
     for i in range(fine):
         fx[i] = 50. * (15000. / 50.) ^ (float(i) / float(fine - 1));
-        fy[i] = sigma.basemag * fx[i] ^ 4;
+        fy[i] = sigma_basemag * fx[i] ^ 4;
     ::
     var q: plot = plot_new(plot_options(
         width = 720., height = 360.,

@@ -41,9 +41,10 @@ assume the vocabulary this one introduces.
 number has to leave the type system - here, to be scaled into kilometres per
 hour.
 
-A constant annotated `quantity[meter/second]` names its units outright and needs
-no `using` block, which is how the later physics examples declare constants at
-the top level.
+Every quantity is declared inside a `using` block, a constant included. Even one
+annotated `quantity[meter/second]`, which spells its units out, needs the block
+to say which system those unit names belong to, and the later physics examples
+declare their constants there too.
 
 ## The program
 
@@ -61,11 +62,12 @@ the top level.
 # an annotation than the unit expressions they stand for.
 #
 # A `using <system>:` block says which set of base dimensions the values inside
-# it are measured against, and it is what gives a bare number its unit. The
-# abstract dimension names exist only inside one, so the declarations below are
-# written there. A constant annotated `quantity[meter/second]` needs no `using`
-# block, because it names its units outright - which is how the later examples
-# in this bundle declare their physical constants at the top level.
+# it are measured against, and it is what gives a bare number its unit. Every
+# quantity is declared inside one, a constant included: the abstract dimension
+# names exist only there, and even `quantity[meter/second]`, which spells its
+# units out, needs the block to say which system those unit names belong to.
+# The later examples in this bundle declare their physical constants the same
+# way.
 #
 # THE SPECIFIERS ARE TEXT AND NUMBERS. `.dim`, `.unit` and `.baseunit` are
 # strings and `.basemag` and `.mag[u]` are floats, so they go through

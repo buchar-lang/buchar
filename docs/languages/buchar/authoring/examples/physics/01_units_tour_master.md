@@ -41,9 +41,10 @@ assume the vocabulary this one introduces.
 number has to leave the type system - here, to be scaled into kilometres per
 hour.
 
-A constant annotated `quantity[meter/second]` names its units outright and needs
-no `using` block, which is how the later physics examples declare constants at
-the top level.
+Every quantity is declared inside a `using` block, a constant included. Even one
+annotated `quantity[meter/second]`, which spells its units out, needs the block
+to say which system those unit names belong to, and the later physics examples
+declare their constants there too.
 
 ## The program
 
