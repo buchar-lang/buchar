@@ -3,7 +3,7 @@
 
 # BUCHAR/6-3 - `dynarray` header access hoisted out of loops, and one allocation per array
 
-**Commit:** `pending` (2026-10-08)
+**Commit:** `c6e8b71f` (2026-10-08)
 
 Inside a loop every `a[i]` re-read the store pointer, the extent and the element
 size, multiplied by the loaded size, and kept its bounds check, because an
