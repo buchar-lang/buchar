@@ -3,7 +3,7 @@
 
 # BUCHAR/6-4 - `dynarray.resize` keeps its store when only the leading axis changes
 
-**Commit:** `pending` (2026-10-08)
+**Commit:** `cf4ad679` (2026-10-08)
 
 `buchar_dynarray_resize_nd` allocated three scratch arrays and a fresh zeroed
 store on every call, and moved each survivor through a div/mod multi-index
