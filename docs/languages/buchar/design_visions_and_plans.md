@@ -495,6 +495,49 @@ collections add run-time loops, ordering for `set` and `assoc`, and the layout
 and truncation of large or multi-dimensional arrays. That is a design phase of
 its own. When it comes, the rejection is the place it replaces, kind by kind.
 
+### DG-1-50-A — a quantity outside a `using` block
+
+A quantity's unit comes from the `using <system>:` block it is declared in.
+Outside one, a dimension name has no system to resolve against: the SI and CGS
+libraries both declare `dim length`, as a meter and a centimeter. Even so, the
+compiler accepted a quantity at program level, in a `def` body and in a `def`
+signature, and with both systems imported it resolved `length` to whichever was
+imported last, silently. A `def` reading a program-level quantity was refused,
+but with a diagnostic that blamed a borrowed view descriptor, and the physics
+examples taught that wording as a limitation to work around.
+
+That refusal is correct, and the storability allowlists stay as they are: making
+an unscoped quantity a global would enable what the rule says has no meaning.
+
+**Resolved: a quantity variable or constant is declared only inside a `using`
+block.** Every binding whose type is a quantity, declared outside one, is a
+semantic error - at program level, at a module's top level and in a `def` body,
+annotated or inferred, dimensionless or not. The diagnostic names the binding
+and the `using` block, and no unit system. A `def` parameter or return type is
+not a variable and stays legal, because a `def` cannot be declared inside a
+`using` block, so a dimension-checked signature has nowhere else to go; a `def`
+that binds a quantity opens a `using` block in its body, and the all-paths
+return check sees into it.
+
+Three phases carry it, in this order: `BUCHAR/7-21` moves the physics examples'
+values into `using` blocks while that is still optional, `BUCHAR/1-50` enforces
+the rule and migrates the test cases, and `BUCHAR/2-2` rewords the refusals
+still reachable.
+
+A narrower rule was rejected: refusing a dimension or unit name only when the
+declarations a file can see give it two meanings - `length` as meter in one
+system and centimeter in another - while `second`, declared alike everywhere,
+stayed legal. It is not a rule a reader can apply without knowing which systems
+are declared, and those are whatever the standard library or a user's own tree
+defines today; its diagnostic would have had to name them. Location is the rule
+that does not depend on them.
+
+A rule that also refuses quantity signatures was rejected for now: it leaves no
+way to write a dimension-checked function. Admitting a `def` inside `using` and
+then refusing quantity signatures outside it is the coherent end state, but it is
+a grammar, semantics and lowering change of its own, and this decision does not
+foreclose it.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder
