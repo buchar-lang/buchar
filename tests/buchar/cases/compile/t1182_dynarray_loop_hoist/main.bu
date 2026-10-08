@@ -1,0 +1,117 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1182_dynarray_loop_hoist\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-3: a loop that cannot change a dynarray's header reads the header
+# once, on entry, and addresses every element from that. Each loop in a
+# function below is one such loop - `for` and `while`, rank 1 and rank 2, a
+# `ref` parameter, nested loops, a foreach whose body subscripts, string
+# elements - and each must answer exactly what the per-access header read
+# answered.
+
+let BASE: int = 1000;
+
+# Both arms store, and a builtin with scalar arguments is called in the body.
+def subtract(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+    let na: int = a.dimensions(0);
+    let nb: int = b.dimensions(0);
+    var r: dynarray[int, na];
+    var borrow: int = 0;
+    for i in range(na):
+        var s: int = a[i] - borrow;
+        if i < nb:
+            s -= b[i];
+        ::
+        if s < 0:
+            r[i] = s + BASE;
+            borrow = 1;
+        else:
+            r[i] = abs(s);
+            borrow = 0;
+        ::
+    ::
+    return r;
+::
+
+# A `while` through a `ref` parameter, its condition reading the header too.
+def add_into(ref r: dynarray[int, 1], x: dynarray[int, 1], offset: int) -> void:
+    let n: int = x.dimensions(0);
+    var carry: int = 0;
+    var i: int = 0;
+    while ((i < n) or (carry > 0)) and (offset + i < r.dimensions(0)):
+        var s: int = r[offset + i] + carry;
+        if i < n:
+            s += x[i];
+        ::
+        if s >= BASE:
+            r[offset + i] = s - BASE;
+            carry = 1;
+        else:
+            r[offset + i] = s;
+            carry = 0;
+        ::
+        i += 1;
+    ::
+::
+
+# Rank 2, nested loops, through a `ref` parameter.
+def transpose_sum(ref m: dynarray[float, 2, 2]) -> float:
+    let rows: int = m.dimensions(0);
+    let cols: int = m.dimensions(1);
+    var total: float = 0.0;
+    for i in range(rows):
+        for j in range(cols):
+            m[i, j] = m[i, j] * 2.0;
+            total += m[i, j] * float(i + 1);
+        ::
+    ::
+    return total;
+::
+
+let x: dynarray[int, 3] = [5, 6, 7];
+let y: dynarray[int, 2] = [9, 1];
+let z: dynarray[int, 1] = subtract(x, y);
+print(z[0]);
+print(z[1]);
+print(z[2]);
+
+var acc: dynarray[int, 4] = [998, 999, 999, 0];
+let inc: dynarray[int, 1] = [3];
+add_into(ref acc, inc, 0);
+for k in range(4):
+    print(acc[k]);
+::
+
+var m: dynarray[float, 2, 3] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+print(transpose_sum(ref m));
+print(m[1, 2]);
+
+# A foreach whose body subscripts another array.
+def weighted(a: dynarray[int, 1], w: dynarray[int, 1]) -> int:
+    var total: int = 0;
+    var k: int = 0;
+    for v in a:
+        total += v * w[k];
+        k += 1;
+    ::
+    return total;
+::
+let w: dynarray[int, 3] = [1, 10, 100];
+print(weighted(x, w));
+
+# ARC elements: each store replaces a string through the hoisted store.
+def shout(n: int) -> string:
+    var names: dynarray[string, n];
+    names[0] = "a";
+    names[1] = "b";
+    names[2] = "c";
+    for i in range(n):
+        names[i] = names[i] + "!";
+    ::
+    return names[0] + names[1] + names[2];
+::
+print(shout(3));

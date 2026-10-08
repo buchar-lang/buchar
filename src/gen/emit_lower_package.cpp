@@ -513,6 +513,13 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_while") {
+    os << I << BNS << "impl_buchar_lower_while(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "COND")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",      "BODY")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_for_in") {
     os << I << BNS << "impl_buchar_lower_for_in(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("varField",   "NAME"))  << ", "

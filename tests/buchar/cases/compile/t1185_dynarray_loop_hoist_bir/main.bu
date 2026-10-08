@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1185_dynarray_loop_hoist_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-3: the lowered form of a hoisted loop. `copy_shifted`'s loop reads
+# each header once, before the loop, and addresses through
+# buchar_dynarray_at1; `grow`'s loop resizes, so it keeps buchar_dynarray_addr1.
+def copy_shifted(a: dynarray[int, 1], ref r: dynarray[int, 1]) -> void:
+    var i: int = 0;
+    while i < a.dimensions(0):
+        r[i + 1] = a[i];
+        i += 1;
+    ::
+::
+
+def grow(ref r: dynarray[int, 1]) -> void:
+    for i in range(2):
+        r.resize(r.dimensions(0) + 1);
+        r[i] = r[i] + 1;
+    ::
+::
+
+let a: dynarray[int, 2] = [4, 5];
+var r: dynarray[int, 3];
+copy_shifted(a, ref r);
+grow(ref r);
+print(r[0]);
+print(r[1]);
+print(r[2]);
+print(r[4]);

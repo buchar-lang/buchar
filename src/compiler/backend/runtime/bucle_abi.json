@@ -57,6 +57,25 @@
       "doc": "Allocate one ARC object of the given type; returns the payload pointer with refcount 1, or null if the id is out of range or malloc fails."
     },
     {
+      "name": "arc_alloc_zeroed",
+      "legacyName": "bucle_arc_alloc_zeroed",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "type_id",
+          "type": "u32"
+        },
+        {
+          "name": "payload_size",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-registry",
+      "provenance": "ir",
+      "doc": "BUCHAR/6-3. Allocate one zero-filled ARC object of the given type with a caller-stated payload size, so a payload with a variable-length tail is one allocation; the descriptor's payloadSize is not consulted. Returns the payload pointer with refcount 1, or null if the id is out of range, the size is negative or overflows the header, or calloc fails."
+    },
+    {
       "name": "arc_retain",
       "legacyName": "bucle_arc_retain",
       "visibility": "abi",

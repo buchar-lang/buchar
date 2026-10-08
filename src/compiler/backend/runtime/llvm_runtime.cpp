@@ -343,6 +343,73 @@ static void defineBucleArcAllocBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(nullPtr);
 }
 
+// bucle_arc_alloc_zeroed(i32 type_id, i64 payload_size) -> ptr
+//
+// BUCHAR/6-3: the same object as bucle_arc_alloc, but the caller states the
+// payload size and the whole block is zero-filled. A type whose payload carries
+// a variable-length tail - a dynarray's shape and initial element store - is
+// then one allocation instead of a header plus side buffers, and its fragment
+// never has to restate where the ARC header ends. The descriptor's payloadSize
+// is not consulted: it describes the fixed part, and the caller sizes the tail.
+//
+// `calloc` by name for the reason bucle_rt_alloc.h gives its doors: the HEAPTRC
+// redirect and fault injection see the allocation only while the call reads
+// calloc, and a large block can come from pages nothing has to touch. A negative
+// size, or one the 16-byte header would overflow, answers null like an invalid
+// id - the arc_alloc contract - so the checked caller reports it.
+static void defineBucleArcAllocZeroedBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_alloc_zeroed");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty   = llvm::Type::getInt32Ty(C);
+  auto* i64Ty   = llvm::Type::getInt64Ty(C);
+  auto* ptrTy   = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* hdrTy   = getBucleArcHeaderStructTy(C);
+  auto* regG    = getOrCreateArcRegistry(M, C);
+  auto* countG  = getOrCreateArcCount(M, C);
+  auto* arrTy   = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
+  auto* callocF = getOrCreateStrFn(M, C, "calloc", ptrTy, {i64Ty, i64Ty});
+  auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
+  auto* nullPtr = llvm::ConstantPointerNull::get(ptrTy);
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry", W);
+  auto* lookupBB = llvm::BasicBlock::Create(C, "lookup", W);
+  auto* allocBB  = llvm::BasicBlock::Create(C, "alloc", W);
+  auto* initBB   = llvm::BasicBlock::Create(C, "init", W);
+  auto* failBB   = llvm::BasicBlock::Create(C, "fail", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* type_id = W->getArg(0);
+  auto* pSize   = W->getArg(1);
+
+  auto* count = B.CreateLoad(i32Ty, countG, "count");
+  auto* badId = B.CreateOr(
+      B.CreateICmpEQ(type_id, zero32), B.CreateICmpUGE(type_id, count));
+  auto* badSize = B.CreateICmpUGT(
+      pSize, llvm::ConstantInt::get(i64Ty, INT64_MAX - 16));
+  B.CreateCondBr(B.CreateOr(badId, badSize), failBB, lookupBB);
+
+  B.SetInsertPoint(lookupBB);
+  auto* idxI64 = B.CreateSExt(type_id, i64Ty, "idx");
+  auto* slot   = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
+  auto* desc   = B.CreateLoad(ptrTy, slot, "desc");
+  B.CreateCondBr(B.CreateICmpEQ(desc, nullPtr), failBB, allocBB);
+
+  B.SetInsertPoint(allocBB);
+  auto* total = B.CreateAdd(llvm::ConstantInt::get(i64Ty, 16), pSize, "total");
+  auto* hdr   = B.CreateCall(callocF, {llvm::ConstantInt::get(i64Ty, 1), total},
+                             "hdr");
+  B.CreateCondBr(B.CreateICmpEQ(hdr, nullPtr), failBB, initBB);
+
+  B.SetInsertPoint(initBB);
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 1), B.CreateStructGEP(hdrTy, hdr, 0));
+  B.CreateStore(type_id,                           B.CreateStructGEP(hdrTy, hdr, 1));
+  auto* payload = B.CreateGEP(llvm::Type::getInt8Ty(C), hdr,
+                              {llvm::ConstantInt::get(i64Ty, 16)}, "payload");
+  B.CreateRet(payload);
+
+  B.SetInsertPoint(failBB);
+  B.CreateRet(nullPtr);
+}
+
 // bucle_arc_retain(ptr userPtr) -> ptr
 static void defineBucleArcRetainBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("bucle_arc_retain");
@@ -1205,6 +1272,7 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   // function declaration made by language string alloc/init chains is visible.
   defineBucleArcRegisterTypeBodyIfNeeded(module);
   defineBucleArcAllocBodyIfNeeded(module);
+  defineBucleArcAllocZeroedBodyIfNeeded(module);
   defineBucleArcRetainBodyIfNeeded(module);
   defineBucleArcReleaseBodyIfNeeded(module);
   defineBucleArcTypeIdBodyIfNeeded(module);

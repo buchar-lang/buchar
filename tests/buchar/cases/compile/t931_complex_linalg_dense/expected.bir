@@ -4,886 +4,902 @@ module bucle-module {
       %1 = op.ptr()
       %2 = ptr.null.ptr()
       store.ptr(%1, %2)
-      %25 = op.ptr()
-      %26 = ptr.null.ptr()
-      store.ptr(%25, %26)
-      %133 = op.ptr()
-      %134 = ptr.null.ptr()
-      store.ptr(%133, %134)
-      %179 = op.ptr()
-      %180 = ptr.null.ptr()
-      store.ptr(%179, %180)
-      %224 = op.ptr()
-      %225 = ptr.null.ptr()
-      store.ptr(%224, %225)
-      %244 = op.ptr()
-      %245 = ptr.null.ptr()
-      store.ptr(%244, %245)
-      %308 = op.ptr()
-      %309 = ptr.null.ptr()
-      store.ptr(%308, %309)
-      %329 = op.ptr()
-      %330 = ptr.null.ptr()
-      store.ptr(%329, %330)
-      %354 = op.ptr()
-      %355 = ptr.null.ptr()
-      store.ptr(%354, %355)
-      %382 = op.ptr()
-      %383 = ptr.null.ptr()
-      store.ptr(%382, %383)
-      %470 = op.ptr()
-      %472 = op.ptr()
-      %476 = op.ptr()
-      %480 = op.ptr()
-      %481 = ptr.null.ptr()
-      store.ptr(%480, %481)
-      %503 = op.ptr()
-      %504 = ptr.null.ptr()
-      store.ptr(%503, %504)
-      %526 = op.ptr()
-      %527 = ptr.null.ptr()
-      store.ptr(%526, %527)
-      %599 = op.ptr()
-      %600 = ptr.null.ptr()
-      store.ptr(%599, %600)
+      %4 = alloca.ptr()
+      %27 = op.ptr()
+      %28 = ptr.null.ptr()
+      store.ptr(%27, %28)
+      %30 = alloca.ptr()
+      %137 = op.ptr()
+      %138 = ptr.null.ptr()
+      store.ptr(%137, %138)
+      %147 = alloca.ptr()
+      %186 = op.ptr()
+      %187 = ptr.null.ptr()
+      store.ptr(%186, %187)
+      %189 = alloca.ptr()
+      %234 = op.ptr()
+      %235 = ptr.null.ptr()
+      store.ptr(%234, %235)
+      %245 = alloca.ptr()
+      %257 = op.ptr()
+      %258 = ptr.null.ptr()
+      store.ptr(%257, %258)
+      %268 = alloca.ptr()
+      %324 = op.ptr()
+      %325 = ptr.null.ptr()
+      store.ptr(%324, %325)
+      %327 = alloca.ptr()
+      %348 = op.ptr()
+      %349 = ptr.null.ptr()
+      store.ptr(%348, %349)
+      %362 = alloca.ptr()
+      %375 = op.ptr()
+      %376 = ptr.null.ptr()
+      store.ptr(%375, %376)
+      %391 = alloca.ptr()
+      %406 = op.ptr()
+      %407 = ptr.null.ptr()
+      store.ptr(%406, %407)
+      %420 = alloca.ptr()
+      %496 = op.ptr()
+      %498 = op.ptr()
+      %502 = op.ptr()
+      %506 = op.ptr()
+      %507 = ptr.null.ptr()
+      store.ptr(%506, %507)
+      %509 = alloca.ptr()
+      %531 = op.ptr()
+      %532 = ptr.null.ptr()
+      store.ptr(%531, %532)
+      %534 = alloca.ptr()
+      %556 = op.ptr()
+      %557 = ptr.null.ptr()
+      store.ptr(%556, %557)
+      %559 = alloca.ptr()
+      %631 = op.ptr()
+      %632 = ptr.null.ptr()
+      store.ptr(%631, %632)
+      %634 = alloca.ptr()
       %3 = sizeof.struct complex()
-      %4 = const.i64 1
-      %5 = call ptr @buchar_dynarray_new(%4, %3)
-      %6 = const.i64 2
-      %7 = const.i64 0
-      call void @buchar_dynarray_set_extent(%5, %7, %6)
-      call void @buchar_dynarray_commit(%5)
-      %8 = const.f64 1
-      %9 = const.f64 1
-      %10 = alloca.ptr()
-      %11 = gep.struct.struct complex(%10)
-      store.f64(%11, %8)
-      %12 = gep.struct.struct complex(%10)
-      store.f64(%12, %9)
-      %13 = load.struct complex(%10)
-      %14 = const.i64 0
-      %15 = call ptr @buchar_dynarray_flat_addr(%5, %14)
-      store.struct complex(%15, %13)
-      %16 = const.i64 2
-      %17 = const.i64 1
-      %18 = call ptr @buchar_dynarray_flat_addr(%5, %17)
-      %19 = cast.f64(%16)
-      %20 = alloca.ptr()
-      %21 = gep.struct.struct complex(%20)
-      store.f64(%21, %19)
-      %22 = gep.struct.struct complex(%20)
-      %23 = const.f64 0
-      store.f64(%22, %23)
-      %24 = load.struct complex(%20)
-      store.struct complex(%18, %24)
-      store.ptr(%1, %5)
-      %27 = sizeof.struct complex()
-      %28 = const.i64 1
-      %29 = call ptr @buchar_dynarray_new(%28, %27)
-      %30 = const.i64 2
-      %31 = const.i64 0
-      call void @buchar_dynarray_set_extent(%29, %31, %30)
-      call void @buchar_dynarray_commit(%29)
-      %32 = const.i64 3
-      %33 = const.i64 0
-      %34 = call ptr @buchar_dynarray_flat_addr(%29, %33)
-      %35 = cast.f64(%32)
-      %36 = alloca.ptr()
-      %37 = gep.struct.struct complex(%36)
-      store.f64(%37, %35)
-      %38 = gep.struct.struct complex(%36)
-      %39 = const.f64 0
-      store.f64(%38, %39)
-      %40 = load.struct complex(%36)
-      store.struct complex(%34, %40)
-      %41 = const.f64 4
-      %42 = const.f64 1
+      %5 = const.i64 2
+      %6 = const.i64 0
+      %7 = gep.ptr(%4, %6)
+      store.i64(%7, %5)
+      %8 = const.i64 1
+      %9 = call ptr @buchar_dynarray_new_shaped(%8, %3, %4)
+      %10 = const.f64 1
+      %11 = const.f64 1
+      %12 = alloca.ptr()
+      %13 = gep.struct.struct complex(%12)
+      store.f64(%13, %10)
+      %14 = gep.struct.struct complex(%12)
+      store.f64(%14, %11)
+      %15 = load.struct complex(%12)
+      %16 = const.i64 0
+      %17 = call ptr @buchar_dynarray_flat_addr(%9, %16)
+      store.struct complex(%17, %15)
+      %18 = const.i64 2
+      %19 = const.i64 1
+      %20 = call ptr @buchar_dynarray_flat_addr(%9, %19)
+      %21 = cast.f64(%18)
+      %22 = alloca.ptr()
+      %23 = gep.struct.struct complex(%22)
+      store.f64(%23, %21)
+      %24 = gep.struct.struct complex(%22)
+      %25 = const.f64 0
+      store.f64(%24, %25)
+      %26 = load.struct complex(%22)
+      store.struct complex(%20, %26)
+      store.ptr(%1, %9)
+      %29 = sizeof.struct complex()
+      %31 = const.i64 2
+      %32 = const.i64 0
+      %33 = gep.ptr(%30, %32)
+      store.i64(%33, %31)
+      %34 = const.i64 1
+      %35 = call ptr @buchar_dynarray_new_shaped(%34, %29, %30)
+      %36 = const.i64 3
+      %37 = const.i64 0
+      %38 = call ptr @buchar_dynarray_flat_addr(%35, %37)
+      %39 = cast.f64(%36)
+      %40 = alloca.ptr()
+      %41 = gep.struct.struct complex(%40)
+      store.f64(%41, %39)
+      %42 = gep.struct.struct complex(%40)
       %43 = const.f64 0
-      %44 = sub.f64 %43, %42
-      %45 = alloca.ptr()
-      %46 = gep.struct.struct complex(%45)
-      store.f64(%46, %41)
-      %47 = gep.struct.struct complex(%45)
-      store.f64(%47, %44)
-      %48 = load.struct complex(%45)
-      %49 = const.i64 1
-      %50 = call ptr @buchar_dynarray_flat_addr(%29, %49)
-      store.struct complex(%50, %48)
-      store.ptr(%25, %29)
-      %51 = load.ptr(%1)
-      %52 = load.ptr(%25)
-      %53 = const.i64 0
-      %54 = call i64 @buchar_dynarray_dimension(%51, %53)
-      %55 = const.i64 0
-      %56 = call i64 @buchar_dynarray_dimension(%52, %55)
-      %57 = icmp.ne.i1 %56, %54
-      condbr %57, linalg.extent.err0, linalg.extent.ok1
+      store.f64(%42, %43)
+      %44 = load.struct complex(%40)
+      store.struct complex(%38, %44)
+      %45 = const.f64 4
+      %46 = const.f64 1
+      %47 = const.f64 0
+      %48 = sub.f64 %47, %46
+      %49 = alloca.ptr()
+      %50 = gep.struct.struct complex(%49)
+      store.f64(%50, %45)
+      %51 = gep.struct.struct complex(%49)
+      store.f64(%51, %48)
+      %52 = load.struct complex(%49)
+      %53 = const.i64 1
+      %54 = call ptr @buchar_dynarray_flat_addr(%35, %53)
+      store.struct complex(%54, %52)
+      store.ptr(%27, %35)
+      %55 = load.ptr(%1)
+      %56 = load.ptr(%27)
+      %57 = const.i64 0
+      %58 = call i64 @buchar_dynarray_dimension(%55, %57)
+      %59 = const.i64 0
+      %60 = call i64 @buchar_dynarray_dimension(%56, %59)
+      %61 = icmp.ne.i1 %60, %58
+      condbr %61, linalg.extent.err0, linalg.extent.ok1
     linalg.extent.err0:
-      %58 = const.cstr "dot"
-      %59 = const.cstr "second operand"
-      call void @buchar_linalg_extent_error(%58, %59, %54, %56)
+      %62 = const.cstr "dot"
+      %63 = const.cstr "second operand"
+      call void @buchar_linalg_extent_error(%62, %63, %58, %60)
       br linalg.extent.ok1
     linalg.extent.ok1:
-      %60 = const.i64 1
-      %61 = alloca.ptr()
-      %62 = const.i64 0
-      %63 = call ptr @buchar_dynarray_flat_addr(%51, %62)
       %64 = const.i64 1
-      %65 = const.i64 2
+      %65 = alloca.ptr()
       %66 = const.i64 0
-      %67 = call ptr @buchar_dynarray_flat_addr(%52, %66)
+      %67 = call ptr @buchar_dynarray_flat_addr(%55, %66)
       %68 = const.i64 1
       %69 = const.i64 2
-      call void @buchar_linalg_dot_c128(%61, %63, %64, %65, %67, %68, %69, %54)
-      %70 = load.struct complex(%61)
-      %71 = alloca.ptr()
-      store.struct complex(%71, %70)
-      %72 = gep.struct.struct complex(%71)
-      %73 = load.f64(%72)
-      %74 = gep.struct.struct complex(%71)
-      %75 = load.f64(%74)
-      call void @buchar_print_complex_noeol(%73, %75)
+      %70 = const.i64 0
+      %71 = call ptr @buchar_dynarray_flat_addr(%56, %70)
+      %72 = const.i64 1
+      %73 = const.i64 2
+      call void @buchar_linalg_dot_c128(%65, %67, %68, %69, %71, %72, %73, %58)
+      %74 = load.struct complex(%65)
+      %75 = alloca.ptr()
+      store.struct complex(%75, %74)
+      %76 = gep.struct.struct complex(%75)
+      %77 = load.f64(%76)
+      %78 = gep.struct.struct complex(%75)
+      %79 = load.f64(%78)
+      call void @buchar_print_complex_noeol(%77, %79)
       call void @write_newline()
-      %76 = load.ptr(%1)
-      %77 = load.ptr(%25)
-      %78 = const.i64 0
-      %79 = call i64 @buchar_dynarray_dimension(%76, %78)
-      %80 = const.i64 0
-      %81 = call i64 @buchar_dynarray_dimension(%77, %80)
-      %82 = icmp.ne.i1 %81, %79
-      condbr %82, linalg.extent.err2, linalg.extent.ok3
+      %80 = load.ptr(%1)
+      %81 = load.ptr(%27)
+      %82 = const.i64 0
+      %83 = call i64 @buchar_dynarray_dimension(%80, %82)
+      %84 = const.i64 0
+      %85 = call i64 @buchar_dynarray_dimension(%81, %84)
+      %86 = icmp.ne.i1 %85, %83
+      condbr %86, linalg.extent.err2, linalg.extent.ok3
     linalg.extent.err2:
-      %83 = const.cstr "*"
-      %84 = const.cstr "contracted extent of the right operand"
-      call void @buchar_linalg_extent_error(%83, %84, %79, %81)
+      %87 = const.cstr "*"
+      %88 = const.cstr "contracted extent of the right operand"
+      call void @buchar_linalg_extent_error(%87, %88, %83, %85)
       br linalg.extent.ok3
     linalg.extent.ok3:
-      %85 = alloca.ptr()
-      %86 = const.i64 0
-      %87 = call ptr @buchar_dynarray_flat_addr(%76, %86)
-      %88 = const.i64 1
-      %89 = const.i64 2
+      %89 = alloca.ptr()
       %90 = const.i64 0
-      %91 = call ptr @buchar_dynarray_flat_addr(%77, %90)
+      %91 = call ptr @buchar_dynarray_flat_addr(%80, %90)
       %92 = const.i64 1
       %93 = const.i64 2
-      call void @buchar_linalg_dot_c128(%85, %87, %88, %89, %91, %92, %93, %79)
-      %94 = load.struct complex(%85)
-      %95 = alloca.ptr()
-      store.struct complex(%95, %94)
-      %96 = gep.struct.struct complex(%95)
-      %97 = load.f64(%96)
-      %98 = gep.struct.struct complex(%95)
-      %99 = load.f64(%98)
-      call void @buchar_print_complex_noeol(%97, %99)
+      %94 = const.i64 0
+      %95 = call ptr @buchar_dynarray_flat_addr(%81, %94)
+      %96 = const.i64 1
+      %97 = const.i64 2
+      call void @buchar_linalg_dot_c128(%89, %91, %92, %93, %95, %96, %97, %83)
+      %98 = load.struct complex(%89)
+      %99 = alloca.ptr()
+      store.struct complex(%99, %98)
+      %100 = gep.struct.struct complex(%99)
+      %101 = load.f64(%100)
+      %102 = gep.struct.struct complex(%99)
+      %103 = load.f64(%102)
+      call void @buchar_print_complex_noeol(%101, %103)
       call void @write_newline()
-      %100 = load.ptr(%1)
-      %101 = load.ptr(%1)
-      %102 = const.i64 0
-      %103 = call i64 @buchar_dynarray_dimension(%100, %102)
-      %104 = const.i64 0
-      %105 = call i64 @buchar_dynarray_dimension(%101, %104)
-      %106 = icmp.ne.i1 %105, %103
-      condbr %106, linalg.extent.err4, linalg.extent.ok5
+      %104 = load.ptr(%1)
+      %105 = load.ptr(%1)
+      %106 = const.i64 0
+      %107 = call i64 @buchar_dynarray_dimension(%104, %106)
+      %108 = const.i64 0
+      %109 = call i64 @buchar_dynarray_dimension(%105, %108)
+      %110 = icmp.ne.i1 %109, %107
+      condbr %110, linalg.extent.err4, linalg.extent.ok5
     linalg.extent.err4:
-      %107 = const.cstr "dot"
-      %108 = const.cstr "second operand"
-      call void @buchar_linalg_extent_error(%107, %108, %103, %105)
+      %111 = const.cstr "dot"
+      %112 = const.cstr "second operand"
+      call void @buchar_linalg_extent_error(%111, %112, %107, %109)
       br linalg.extent.ok5
     linalg.extent.ok5:
-      %109 = const.i64 1
-      %110 = alloca.ptr()
-      %111 = const.i64 0
-      %112 = call ptr @buchar_dynarray_flat_addr(%100, %111)
       %113 = const.i64 1
-      %114 = const.i64 2
+      %114 = alloca.ptr()
       %115 = const.i64 0
-      %116 = call ptr @buchar_dynarray_flat_addr(%101, %115)
+      %116 = call ptr @buchar_dynarray_flat_addr(%104, %115)
       %117 = const.i64 1
       %118 = const.i64 2
-      call void @buchar_linalg_dot_c128(%110, %112, %113, %114, %116, %117, %118, %103)
-      %119 = load.struct complex(%110)
-      %120 = alloca.ptr()
-      store.struct complex(%120, %119)
-      %121 = gep.struct.struct complex(%120)
-      %122 = load.f64(%121)
-      %123 = gep.struct.struct complex(%120)
-      %124 = load.f64(%123)
-      call void @buchar_print_complex_noeol(%122, %124)
+      %119 = const.i64 0
+      %120 = call ptr @buchar_dynarray_flat_addr(%105, %119)
+      %121 = const.i64 1
+      %122 = const.i64 2
+      call void @buchar_linalg_dot_c128(%114, %116, %117, %118, %120, %121, %122, %107)
+      %123 = load.struct complex(%114)
+      %124 = alloca.ptr()
+      store.struct complex(%124, %123)
+      %125 = gep.struct.struct complex(%124)
+      %126 = load.f64(%125)
+      %127 = gep.struct.struct complex(%124)
+      %128 = load.f64(%127)
+      call void @buchar_print_complex_noeol(%126, %128)
       call void @write_newline()
-      %125 = load.ptr(%1)
-      %126 = const.i64 0
-      %127 = call i64 @buchar_dynarray_dimension(%125, %126)
-      %128 = const.i64 1
-      %129 = const.i64 0
-      %130 = call ptr @buchar_dynarray_flat_addr(%125, %129)
-      %131 = const.i64 1
-      %132 = call f64 @buchar_linalg_norm_c128(%130, %131, %127)
-      call void @buchar_print_f64_noeol(%132)
+      %129 = load.ptr(%1)
+      %130 = const.i64 0
+      %131 = call i64 @buchar_dynarray_dimension(%129, %130)
+      %132 = const.i64 1
+      %133 = const.i64 0
+      %134 = call ptr @buchar_dynarray_flat_addr(%129, %133)
+      %135 = const.i64 1
+      %136 = call f64 @buchar_linalg_norm_c128(%134, %135, %131)
+      call void @buchar_print_f64_noeol(%136)
       call void @write_newline()
-      %135 = load.ptr(%1)
-      %136 = load.ptr(%25)
-      %137 = const.i64 0
-      %138 = call i64 @buchar_dynarray_dimension(%135, %137)
-      %139 = const.i64 1
-      %140 = const.i64 0
-      %141 = call i64 @buchar_dynarray_dimension(%136, %140)
-      %142 = sizeof.struct complex()
-      %143 = const.i64 2
-      %144 = call ptr @buchar_dynarray_new(%143, %142)
-      %145 = const.i64 0
-      call void @buchar_dynarray_set_extent(%144, %145, %138)
-      %146 = const.i64 1
-      call void @buchar_dynarray_set_extent(%144, %146, %141)
-      call void @buchar_dynarray_commit(%144)
-      %147 = const.i64 0
-      %148 = call ptr @buchar_dynarray_flat_addr(%144, %147)
-      %149 = const.i64 0
-      %150 = call ptr @buchar_dynarray_flat_addr(%135, %149)
-      %151 = const.i64 1
+      %139 = load.ptr(%1)
+      %140 = load.ptr(%27)
+      %141 = const.i64 0
+      %142 = call i64 @buchar_dynarray_dimension(%139, %141)
+      %143 = const.i64 1
+      %144 = const.i64 0
+      %145 = call i64 @buchar_dynarray_dimension(%140, %144)
+      %146 = sizeof.struct complex()
+      %148 = const.i64 0
+      %149 = gep.ptr(%147, %148)
+      store.i64(%149, %142)
+      %150 = const.i64 1
+      %151 = gep.ptr(%147, %150)
+      store.i64(%151, %145)
       %152 = const.i64 2
-      %153 = const.i64 0
-      %154 = call ptr @buchar_dynarray_flat_addr(%136, %153)
-      %155 = const.i64 1
-      %156 = const.i64 2
-      call void @buchar_linalg_outer_c128(%148, %150, %151, %152, %154, %155, %156, %138, %141)
-      store.ptr(%133, %144)
-      %157 = load.ptr(%133)
-      %158 = const.i64 0
-      %159 = const.i64 0
-      %160 = load.ptr(%133)
-      %161 = call ptr @buchar_dynarray_addr2(%160, %158, %159)
-      %162 = load.struct complex(%161)
-      %163 = alloca.ptr()
-      store.struct complex(%163, %162)
-      %164 = gep.struct.struct complex(%163)
-      %165 = load.f64(%164)
-      %166 = gep.struct.struct complex(%163)
-      %167 = load.f64(%166)
-      call void @buchar_print_complex_noeol(%165, %167)
+      %153 = call ptr @buchar_dynarray_new_shaped(%152, %146, %147)
+      %154 = const.i64 0
+      %155 = call ptr @buchar_dynarray_flat_addr(%153, %154)
+      %156 = const.i64 0
+      %157 = call ptr @buchar_dynarray_flat_addr(%139, %156)
+      %158 = const.i64 1
+      %159 = const.i64 2
+      %160 = const.i64 0
+      %161 = call ptr @buchar_dynarray_flat_addr(%140, %160)
+      %162 = const.i64 1
+      %163 = const.i64 2
+      call void @buchar_linalg_outer_c128(%155, %157, %158, %159, %161, %162, %163, %142, %145)
+      store.ptr(%137, %153)
+      %164 = load.ptr(%137)
+      %165 = const.i64 0
+      %166 = const.i64 0
+      %167 = load.ptr(%137)
+      %168 = call ptr @buchar_dynarray_addr2(%167, %165, %166)
+      %169 = load.struct complex(%168)
+      %170 = alloca.ptr()
+      store.struct complex(%170, %169)
+      %171 = gep.struct.struct complex(%170)
+      %172 = load.f64(%171)
+      %173 = gep.struct.struct complex(%170)
+      %174 = load.f64(%173)
+      call void @buchar_print_complex_noeol(%172, %174)
       call void @write_newline()
-      %168 = load.ptr(%133)
-      %169 = const.i64 0
-      %170 = const.i64 1
-      %171 = load.ptr(%133)
-      %172 = call ptr @buchar_dynarray_addr2(%171, %169, %170)
-      %173 = load.struct complex(%172)
-      %174 = alloca.ptr()
-      store.struct complex(%174, %173)
-      %175 = gep.struct.struct complex(%174)
-      %176 = load.f64(%175)
-      %177 = gep.struct.struct complex(%174)
-      %178 = load.f64(%177)
-      call void @buchar_print_complex_noeol(%176, %178)
+      %175 = load.ptr(%137)
+      %176 = const.i64 0
+      %177 = const.i64 1
+      %178 = load.ptr(%137)
+      %179 = call ptr @buchar_dynarray_addr2(%178, %176, %177)
+      %180 = load.struct complex(%179)
+      %181 = alloca.ptr()
+      store.struct complex(%181, %180)
+      %182 = gep.struct.struct complex(%181)
+      %183 = load.f64(%182)
+      %184 = gep.struct.struct complex(%181)
+      %185 = load.f64(%184)
+      call void @buchar_print_complex_noeol(%183, %185)
       call void @write_newline()
-      %181 = sizeof.struct complex()
-      %182 = const.i64 2
-      %183 = call ptr @buchar_dynarray_new(%182, %181)
-      %184 = const.i64 2
-      %185 = const.i64 0
-      call void @buchar_dynarray_set_extent(%183, %185, %184)
-      %186 = const.i64 2
-      %187 = const.i64 1
-      call void @buchar_dynarray_set_extent(%183, %187, %186)
-      call void @buchar_dynarray_commit(%183)
-      %188 = const.f64 1
-      %189 = const.f64 2
-      %190 = alloca.ptr()
-      %191 = gep.struct.struct complex(%190)
-      store.f64(%191, %188)
-      %192 = gep.struct.struct complex(%190)
-      store.f64(%192, %189)
-      %193 = load.struct complex(%190)
-      %194 = const.i64 0
-      %195 = call ptr @buchar_dynarray_flat_addr(%183, %194)
-      store.struct complex(%195, %193)
-      %196 = const.i64 3
-      %197 = const.i64 1
-      %198 = call ptr @buchar_dynarray_flat_addr(%183, %197)
-      %199 = cast.f64(%196)
+      %188 = sizeof.struct complex()
+      %190 = const.i64 2
+      %191 = const.i64 0
+      %192 = gep.ptr(%189, %191)
+      store.i64(%192, %190)
+      %193 = const.i64 2
+      %194 = const.i64 1
+      %195 = gep.ptr(%189, %194)
+      store.i64(%195, %193)
+      %196 = const.i64 2
+      %197 = call ptr @buchar_dynarray_new_shaped(%196, %188, %189)
+      %198 = const.f64 1
+      %199 = const.f64 2
       %200 = alloca.ptr()
       %201 = gep.struct.struct complex(%200)
-      store.f64(%201, %199)
+      store.f64(%201, %198)
       %202 = gep.struct.struct complex(%200)
-      %203 = const.f64 0
-      store.f64(%202, %203)
-      %204 = load.struct complex(%200)
-      store.struct complex(%198, %204)
-      %205 = const.i64 4
-      %206 = const.i64 2
-      %207 = call ptr @buchar_dynarray_flat_addr(%183, %206)
-      %208 = cast.f64(%205)
-      %209 = alloca.ptr()
-      %210 = gep.struct.struct complex(%209)
-      store.f64(%210, %208)
-      %211 = gep.struct.struct complex(%209)
-      %212 = const.f64 0
-      store.f64(%211, %212)
-      %213 = load.struct complex(%209)
-      store.struct complex(%207, %213)
-      %214 = const.f64 5
-      %215 = const.f64 6
-      %216 = const.f64 0
-      %217 = sub.f64 %216, %215
-      %218 = alloca.ptr()
-      %219 = gep.struct.struct complex(%218)
-      store.f64(%219, %214)
-      %220 = gep.struct.struct complex(%218)
-      store.f64(%220, %217)
-      %221 = load.struct complex(%218)
-      %222 = const.i64 3
-      %223 = call ptr @buchar_dynarray_flat_addr(%183, %222)
-      store.struct complex(%223, %221)
-      store.ptr(%179, %183)
-      %226 = load.ptr(%179)
-      %227 = const.i64 0
-      %228 = call i64 @buchar_dynarray_dimension(%226, %227)
-      %229 = const.i64 1
-      %230 = const.i64 0
-      %231 = call i64 @buchar_dynarray_dimension(%226, %230)
-      %232 = const.i64 1
-      %233 = call i64 @buchar_dynarray_dimension(%226, %232)
-      %234 = sizeof.struct complex()
-      %235 = const.i64 2
-      %236 = call ptr @buchar_dynarray_new(%235, %234)
+      store.f64(%202, %199)
+      %203 = load.struct complex(%200)
+      %204 = const.i64 0
+      %205 = call ptr @buchar_dynarray_flat_addr(%197, %204)
+      store.struct complex(%205, %203)
+      %206 = const.i64 3
+      %207 = const.i64 1
+      %208 = call ptr @buchar_dynarray_flat_addr(%197, %207)
+      %209 = cast.f64(%206)
+      %210 = alloca.ptr()
+      %211 = gep.struct.struct complex(%210)
+      store.f64(%211, %209)
+      %212 = gep.struct.struct complex(%210)
+      %213 = const.f64 0
+      store.f64(%212, %213)
+      %214 = load.struct complex(%210)
+      store.struct complex(%208, %214)
+      %215 = const.i64 4
+      %216 = const.i64 2
+      %217 = call ptr @buchar_dynarray_flat_addr(%197, %216)
+      %218 = cast.f64(%215)
+      %219 = alloca.ptr()
+      %220 = gep.struct.struct complex(%219)
+      store.f64(%220, %218)
+      %221 = gep.struct.struct complex(%219)
+      %222 = const.f64 0
+      store.f64(%221, %222)
+      %223 = load.struct complex(%219)
+      store.struct complex(%217, %223)
+      %224 = const.f64 5
+      %225 = const.f64 6
+      %226 = const.f64 0
+      %227 = sub.f64 %226, %225
+      %228 = alloca.ptr()
+      %229 = gep.struct.struct complex(%228)
+      store.f64(%229, %224)
+      %230 = gep.struct.struct complex(%228)
+      store.f64(%230, %227)
+      %231 = load.struct complex(%228)
+      %232 = const.i64 3
+      %233 = call ptr @buchar_dynarray_flat_addr(%197, %232)
+      store.struct complex(%233, %231)
+      store.ptr(%186, %197)
+      %236 = load.ptr(%186)
       %237 = const.i64 0
-      call void @buchar_dynarray_set_extent(%236, %237, %233)
-      %238 = const.i64 1
-      call void @buchar_dynarray_set_extent(%236, %238, %231)
-      call void @buchar_dynarray_commit(%236)
-      %239 = const.i64 0
-      %240 = call ptr @buchar_dynarray_flat_addr(%236, %239)
-      %241 = const.i64 0
-      %242 = call ptr @buchar_dynarray_flat_addr(%226, %241)
-      %243 = const.i64 0
-      call void @buchar_linalg_transpose_c128(%240, %242, %231, %233, %243)
-      store.ptr(%224, %236)
-      %246 = load.ptr(%179)
-      %247 = const.i64 0
-      %248 = call i64 @buchar_dynarray_dimension(%246, %247)
-      %249 = const.i64 1
-      %250 = const.i64 0
-      %251 = call i64 @buchar_dynarray_dimension(%246, %250)
-      %252 = const.i64 1
-      %253 = call i64 @buchar_dynarray_dimension(%246, %252)
-      %254 = sizeof.struct complex()
-      %255 = const.i64 2
-      %256 = call ptr @buchar_dynarray_new(%255, %254)
-      %257 = const.i64 0
-      call void @buchar_dynarray_set_extent(%256, %257, %253)
-      %258 = const.i64 1
-      call void @buchar_dynarray_set_extent(%256, %258, %251)
-      call void @buchar_dynarray_commit(%256)
-      %259 = const.i64 0
-      %260 = call ptr @buchar_dynarray_flat_addr(%256, %259)
-      %261 = const.i64 0
-      %262 = call ptr @buchar_dynarray_flat_addr(%246, %261)
-      %263 = const.i64 1
-      call void @buchar_linalg_transpose_c128(%260, %262, %251, %253, %263)
-      store.ptr(%244, %256)
-      %264 = load.ptr(%224)
-      %265 = const.i64 0
-      %266 = const.i64 0
-      %267 = load.ptr(%224)
-      %268 = call ptr @buchar_dynarray_addr2(%267, %265, %266)
-      %269 = load.struct complex(%268)
-      %270 = alloca.ptr()
-      store.struct complex(%270, %269)
-      %271 = gep.struct.struct complex(%270)
-      %272 = load.f64(%271)
-      %273 = gep.struct.struct complex(%270)
-      %274 = load.f64(%273)
-      call void @buchar_print_complex_noeol(%272, %274)
+      %238 = call i64 @buchar_dynarray_dimension(%236, %237)
+      %239 = const.i64 1
+      %240 = const.i64 0
+      %241 = call i64 @buchar_dynarray_dimension(%236, %240)
+      %242 = const.i64 1
+      %243 = call i64 @buchar_dynarray_dimension(%236, %242)
+      %244 = sizeof.struct complex()
+      %246 = const.i64 0
+      %247 = gep.ptr(%245, %246)
+      store.i64(%247, %243)
+      %248 = const.i64 1
+      %249 = gep.ptr(%245, %248)
+      store.i64(%249, %241)
+      %250 = const.i64 2
+      %251 = call ptr @buchar_dynarray_new_shaped(%250, %244, %245)
+      %252 = const.i64 0
+      %253 = call ptr @buchar_dynarray_flat_addr(%251, %252)
+      %254 = const.i64 0
+      %255 = call ptr @buchar_dynarray_flat_addr(%236, %254)
+      %256 = const.i64 0
+      call void @buchar_linalg_transpose_c128(%253, %255, %241, %243, %256)
+      store.ptr(%234, %251)
+      %259 = load.ptr(%186)
+      %260 = const.i64 0
+      %261 = call i64 @buchar_dynarray_dimension(%259, %260)
+      %262 = const.i64 1
+      %263 = const.i64 0
+      %264 = call i64 @buchar_dynarray_dimension(%259, %263)
+      %265 = const.i64 1
+      %266 = call i64 @buchar_dynarray_dimension(%259, %265)
+      %267 = sizeof.struct complex()
+      %269 = const.i64 0
+      %270 = gep.ptr(%268, %269)
+      store.i64(%270, %266)
+      %271 = const.i64 1
+      %272 = gep.ptr(%268, %271)
+      store.i64(%272, %264)
+      %273 = const.i64 2
+      %274 = call ptr @buchar_dynarray_new_shaped(%273, %267, %268)
+      %275 = const.i64 0
+      %276 = call ptr @buchar_dynarray_flat_addr(%274, %275)
+      %277 = const.i64 0
+      %278 = call ptr @buchar_dynarray_flat_addr(%259, %277)
+      %279 = const.i64 1
+      call void @buchar_linalg_transpose_c128(%276, %278, %264, %266, %279)
+      store.ptr(%257, %274)
+      %280 = load.ptr(%234)
+      %281 = const.i64 0
+      %282 = const.i64 0
+      %283 = load.ptr(%234)
+      %284 = call ptr @buchar_dynarray_addr2(%283, %281, %282)
+      %285 = load.struct complex(%284)
+      %286 = alloca.ptr()
+      store.struct complex(%286, %285)
+      %287 = gep.struct.struct complex(%286)
+      %288 = load.f64(%287)
+      %289 = gep.struct.struct complex(%286)
+      %290 = load.f64(%289)
+      call void @buchar_print_complex_noeol(%288, %290)
       call void @write_newline()
-      %275 = load.ptr(%224)
-      %276 = const.i64 0
-      %277 = const.i64 1
-      %278 = load.ptr(%224)
-      %279 = call ptr @buchar_dynarray_addr2(%278, %276, %277)
-      %280 = load.struct complex(%279)
-      %281 = alloca.ptr()
-      store.struct complex(%281, %280)
-      %282 = gep.struct.struct complex(%281)
-      %283 = load.f64(%282)
-      %284 = gep.struct.struct complex(%281)
-      %285 = load.f64(%284)
-      call void @buchar_print_complex_noeol(%283, %285)
+      %291 = load.ptr(%234)
+      %292 = const.i64 0
+      %293 = const.i64 1
+      %294 = load.ptr(%234)
+      %295 = call ptr @buchar_dynarray_addr2(%294, %292, %293)
+      %296 = load.struct complex(%295)
+      %297 = alloca.ptr()
+      store.struct complex(%297, %296)
+      %298 = gep.struct.struct complex(%297)
+      %299 = load.f64(%298)
+      %300 = gep.struct.struct complex(%297)
+      %301 = load.f64(%300)
+      call void @buchar_print_complex_noeol(%299, %301)
       call void @write_newline()
-      %286 = load.ptr(%244)
-      %287 = const.i64 0
-      %288 = const.i64 0
-      %289 = load.ptr(%244)
-      %290 = call ptr @buchar_dynarray_addr2(%289, %287, %288)
-      %291 = load.struct complex(%290)
-      %292 = alloca.ptr()
-      store.struct complex(%292, %291)
-      %293 = gep.struct.struct complex(%292)
-      %294 = load.f64(%293)
-      %295 = gep.struct.struct complex(%292)
-      %296 = load.f64(%295)
-      call void @buchar_print_complex_noeol(%294, %296)
+      %302 = load.ptr(%257)
+      %303 = const.i64 0
+      %304 = const.i64 0
+      %305 = load.ptr(%257)
+      %306 = call ptr @buchar_dynarray_addr2(%305, %303, %304)
+      %307 = load.struct complex(%306)
+      %308 = alloca.ptr()
+      store.struct complex(%308, %307)
+      %309 = gep.struct.struct complex(%308)
+      %310 = load.f64(%309)
+      %311 = gep.struct.struct complex(%308)
+      %312 = load.f64(%311)
+      call void @buchar_print_complex_noeol(%310, %312)
       call void @write_newline()
-      %297 = load.ptr(%244)
-      %298 = const.i64 0
-      %299 = const.i64 1
-      %300 = load.ptr(%244)
-      %301 = call ptr @buchar_dynarray_addr2(%300, %298, %299)
-      %302 = load.struct complex(%301)
-      %303 = alloca.ptr()
-      store.struct complex(%303, %302)
-      %304 = gep.struct.struct complex(%303)
-      %305 = load.f64(%304)
-      %306 = gep.struct.struct complex(%303)
-      %307 = load.f64(%306)
-      call void @buchar_print_complex_noeol(%305, %307)
-      call void @write_newline()
-      %310 = sizeof.i64()
-      %311 = const.i64 2
-      %312 = call ptr @buchar_dynarray_new(%311, %310)
-      %313 = const.i64 2
+      %313 = load.ptr(%257)
       %314 = const.i64 0
-      call void @buchar_dynarray_set_extent(%312, %314, %313)
-      %315 = const.i64 2
-      %316 = const.i64 1
-      call void @buchar_dynarray_set_extent(%312, %316, %315)
-      call void @buchar_dynarray_commit(%312)
-      %317 = const.i64 1
-      %318 = const.i64 0
-      %319 = call ptr @buchar_dynarray_flat_addr(%312, %318)
-      store.i64(%319, %317)
-      %320 = const.i64 2
-      %321 = const.i64 1
-      %322 = call ptr @buchar_dynarray_flat_addr(%312, %321)
-      store.i64(%322, %320)
-      %323 = const.i64 3
-      %324 = const.i64 2
-      %325 = call ptr @buchar_dynarray_flat_addr(%312, %324)
-      store.i64(%325, %323)
-      %326 = const.i64 4
-      %327 = const.i64 3
-      %328 = call ptr @buchar_dynarray_flat_addr(%312, %327)
-      store.i64(%328, %326)
-      store.ptr(%308, %312)
-      %331 = load.ptr(%308)
-      %332 = load.ptr(%1)
-      %333 = const.i64 1
-      %334 = call i64 @buchar_dynarray_dimension(%331, %333)
-      %335 = const.i64 0
-      %336 = call i64 @buchar_dynarray_dimension(%332, %335)
-      %337 = icmp.ne.i1 %336, %334
-      condbr %337, linalg.extent.err6, linalg.extent.ok7
+      %315 = const.i64 1
+      %316 = load.ptr(%257)
+      %317 = call ptr @buchar_dynarray_addr2(%316, %314, %315)
+      %318 = load.struct complex(%317)
+      %319 = alloca.ptr()
+      store.struct complex(%319, %318)
+      %320 = gep.struct.struct complex(%319)
+      %321 = load.f64(%320)
+      %322 = gep.struct.struct complex(%319)
+      %323 = load.f64(%322)
+      call void @buchar_print_complex_noeol(%321, %323)
+      call void @write_newline()
+      %326 = sizeof.i64()
+      %328 = const.i64 2
+      %329 = const.i64 0
+      %330 = gep.ptr(%327, %329)
+      store.i64(%330, %328)
+      %331 = const.i64 2
+      %332 = const.i64 1
+      %333 = gep.ptr(%327, %332)
+      store.i64(%333, %331)
+      %334 = const.i64 2
+      %335 = call ptr @buchar_dynarray_new_shaped(%334, %326, %327)
+      %336 = const.i64 1
+      %337 = const.i64 0
+      %338 = call ptr @buchar_dynarray_flat_addr(%335, %337)
+      store.i64(%338, %336)
+      %339 = const.i64 2
+      %340 = const.i64 1
+      %341 = call ptr @buchar_dynarray_flat_addr(%335, %340)
+      store.i64(%341, %339)
+      %342 = const.i64 3
+      %343 = const.i64 2
+      %344 = call ptr @buchar_dynarray_flat_addr(%335, %343)
+      store.i64(%344, %342)
+      %345 = const.i64 4
+      %346 = const.i64 3
+      %347 = call ptr @buchar_dynarray_flat_addr(%335, %346)
+      store.i64(%347, %345)
+      store.ptr(%324, %335)
+      %350 = load.ptr(%324)
+      %351 = load.ptr(%1)
+      %352 = const.i64 1
+      %353 = call i64 @buchar_dynarray_dimension(%350, %352)
+      %354 = const.i64 0
+      %355 = call i64 @buchar_dynarray_dimension(%351, %354)
+      %356 = icmp.ne.i1 %355, %353
+      condbr %356, linalg.extent.err6, linalg.extent.ok7
     linalg.extent.err6:
-      %338 = const.cstr "*"
-      %339 = const.cstr "contracted extent of the right operand"
-      call void @buchar_linalg_extent_error(%338, %339, %334, %336)
+      %357 = const.cstr "*"
+      %358 = const.cstr "contracted extent of the right operand"
+      call void @buchar_linalg_extent_error(%357, %358, %353, %355)
       br linalg.extent.ok7
     linalg.extent.ok7:
-      %340 = const.i64 0
-      %341 = call i64 @buchar_dynarray_dimension(%331, %340)
-      %342 = sizeof.struct complex()
-      %343 = const.i64 1
-      %344 = call ptr @buchar_dynarray_new(%343, %342)
-      %345 = const.i64 0
-      call void @buchar_dynarray_set_extent(%344, %345, %341)
-      call void @buchar_dynarray_commit(%344)
-      %346 = const.i64 0
-      %347 = call ptr @buchar_dynarray_flat_addr(%344, %346)
-      %348 = const.i64 0
-      %349 = call ptr @buchar_dynarray_flat_addr(%331, %348)
-      %350 = const.i64 0
-      %351 = const.i64 0
-      %352 = call ptr @buchar_dynarray_flat_addr(%332, %351)
-      %353 = const.i64 2
-      call void @buchar_linalg_matvec_c128(%347, %349, %350, %352, %353, %341, %334)
-      store.ptr(%329, %344)
-      %356 = load.ptr(%179)
-      %357 = load.ptr(%308)
-      %358 = const.i64 1
-      %359 = call i64 @buchar_dynarray_dimension(%356, %358)
-      %360 = const.i64 0
-      %361 = call i64 @buchar_dynarray_dimension(%357, %360)
-      %362 = icmp.ne.i1 %361, %359
-      condbr %362, linalg.extent.err8, linalg.extent.ok9
+      %359 = const.i64 0
+      %360 = call i64 @buchar_dynarray_dimension(%350, %359)
+      %361 = sizeof.struct complex()
+      %363 = const.i64 0
+      %364 = gep.ptr(%362, %363)
+      store.i64(%364, %360)
+      %365 = const.i64 1
+      %366 = call ptr @buchar_dynarray_new_shaped(%365, %361, %362)
+      %367 = const.i64 0
+      %368 = call ptr @buchar_dynarray_flat_addr(%366, %367)
+      %369 = const.i64 0
+      %370 = call ptr @buchar_dynarray_flat_addr(%350, %369)
+      %371 = const.i64 0
+      %372 = const.i64 0
+      %373 = call ptr @buchar_dynarray_flat_addr(%351, %372)
+      %374 = const.i64 2
+      call void @buchar_linalg_matvec_c128(%368, %370, %371, %373, %374, %360, %353)
+      store.ptr(%348, %366)
+      %377 = load.ptr(%186)
+      %378 = load.ptr(%324)
+      %379 = const.i64 1
+      %380 = call i64 @buchar_dynarray_dimension(%377, %379)
+      %381 = const.i64 0
+      %382 = call i64 @buchar_dynarray_dimension(%378, %381)
+      %383 = icmp.ne.i1 %382, %380
+      condbr %383, linalg.extent.err8, linalg.extent.ok9
     linalg.extent.err8:
-      %363 = const.cstr "*"
-      %364 = const.cstr "contracted extent of the right operand"
-      call void @buchar_linalg_extent_error(%363, %364, %359, %361)
+      %384 = const.cstr "*"
+      %385 = const.cstr "contracted extent of the right operand"
+      call void @buchar_linalg_extent_error(%384, %385, %380, %382)
       br linalg.extent.ok9
     linalg.extent.ok9:
-      %365 = const.i64 0
-      %366 = call i64 @buchar_dynarray_dimension(%356, %365)
-      %367 = const.i64 1
-      %368 = call i64 @buchar_dynarray_dimension(%357, %367)
-      %369 = sizeof.struct complex()
-      %370 = const.i64 2
-      %371 = call ptr @buchar_dynarray_new(%370, %369)
-      %372 = const.i64 0
-      call void @buchar_dynarray_set_extent(%371, %372, %366)
-      %373 = const.i64 1
-      call void @buchar_dynarray_set_extent(%371, %373, %368)
-      call void @buchar_dynarray_commit(%371)
-      %374 = const.i64 0
-      %375 = call ptr @buchar_dynarray_flat_addr(%371, %374)
-      %376 = const.i64 0
-      %377 = call ptr @buchar_dynarray_flat_addr(%356, %376)
-      %378 = const.i64 2
-      %379 = const.i64 0
-      %380 = call ptr @buchar_dynarray_flat_addr(%357, %379)
-      %381 = const.i64 0
-      call void @buchar_linalg_matmul_c128(%375, %377, %378, %380, %381, %366, %359, %368)
-      store.ptr(%354, %371)
-      %384 = load.ptr(%1)
-      %385 = load.ptr(%308)
       %386 = const.i64 0
-      %387 = call i64 @buchar_dynarray_dimension(%384, %386)
-      %388 = const.i64 0
-      %389 = call i64 @buchar_dynarray_dimension(%385, %388)
-      %390 = icmp.ne.i1 %389, %387
-      condbr %390, linalg.extent.err10, linalg.extent.ok11
+      %387 = call i64 @buchar_dynarray_dimension(%377, %386)
+      %388 = const.i64 1
+      %389 = call i64 @buchar_dynarray_dimension(%378, %388)
+      %390 = sizeof.struct complex()
+      %392 = const.i64 0
+      %393 = gep.ptr(%391, %392)
+      store.i64(%393, %387)
+      %394 = const.i64 1
+      %395 = gep.ptr(%391, %394)
+      store.i64(%395, %389)
+      %396 = const.i64 2
+      %397 = call ptr @buchar_dynarray_new_shaped(%396, %390, %391)
+      %398 = const.i64 0
+      %399 = call ptr @buchar_dynarray_flat_addr(%397, %398)
+      %400 = const.i64 0
+      %401 = call ptr @buchar_dynarray_flat_addr(%377, %400)
+      %402 = const.i64 2
+      %403 = const.i64 0
+      %404 = call ptr @buchar_dynarray_flat_addr(%378, %403)
+      %405 = const.i64 0
+      call void @buchar_linalg_matmul_c128(%399, %401, %402, %404, %405, %387, %380, %389)
+      store.ptr(%375, %397)
+      %408 = load.ptr(%1)
+      %409 = load.ptr(%324)
+      %410 = const.i64 0
+      %411 = call i64 @buchar_dynarray_dimension(%408, %410)
+      %412 = const.i64 0
+      %413 = call i64 @buchar_dynarray_dimension(%409, %412)
+      %414 = icmp.ne.i1 %413, %411
+      condbr %414, linalg.extent.err10, linalg.extent.ok11
     linalg.extent.err10:
-      %391 = const.cstr "*"
-      %392 = const.cstr "contracted extent of the right operand"
-      call void @buchar_linalg_extent_error(%391, %392, %387, %389)
+      %415 = const.cstr "*"
+      %416 = const.cstr "contracted extent of the right operand"
+      call void @buchar_linalg_extent_error(%415, %416, %411, %413)
       br linalg.extent.ok11
     linalg.extent.ok11:
-      %393 = const.i64 1
-      %394 = call i64 @buchar_dynarray_dimension(%385, %393)
-      %395 = sizeof.struct complex()
-      %396 = const.i64 1
-      %397 = call ptr @buchar_dynarray_new(%396, %395)
-      %398 = const.i64 0
-      call void @buchar_dynarray_set_extent(%397, %398, %394)
-      call void @buchar_dynarray_commit(%397)
-      %399 = const.i64 0
-      %400 = call ptr @buchar_dynarray_flat_addr(%397, %399)
-      %401 = const.i64 0
-      %402 = call ptr @buchar_dynarray_flat_addr(%384, %401)
-      %403 = const.i64 2
-      %404 = const.i64 0
-      %405 = call ptr @buchar_dynarray_flat_addr(%385, %404)
-      %406 = const.i64 0
-      %407 = const.i64 1
-      call void @buchar_linalg_matmul_c128(%400, %402, %403, %405, %406, %407, %387, %394)
-      store.ptr(%382, %397)
-      %408 = load.ptr(%329)
-      %409 = const.i64 0
-      %410 = load.ptr(%329)
-      %411 = call ptr @buchar_dynarray_addr1(%410, %409)
-      %412 = load.struct complex(%411)
-      %413 = alloca.ptr()
-      store.struct complex(%413, %412)
-      %414 = gep.struct.struct complex(%413)
-      %415 = load.f64(%414)
-      %416 = gep.struct.struct complex(%413)
-      %417 = load.f64(%416)
-      call void @buchar_print_complex_noeol(%415, %417)
-      call void @write_newline()
-      %418 = load.ptr(%329)
-      %419 = const.i64 1
-      %420 = load.ptr(%329)
-      %421 = call ptr @buchar_dynarray_addr1(%420, %419)
-      %422 = load.struct complex(%421)
-      %423 = alloca.ptr()
-      store.struct complex(%423, %422)
-      %424 = gep.struct.struct complex(%423)
-      %425 = load.f64(%424)
-      %426 = gep.struct.struct complex(%423)
-      %427 = load.f64(%426)
-      call void @buchar_print_complex_noeol(%425, %427)
-      call void @write_newline()
-      %428 = load.ptr(%354)
-      %429 = const.i64 0
+      %417 = const.i64 1
+      %418 = call i64 @buchar_dynarray_dimension(%409, %417)
+      %419 = sizeof.struct complex()
+      %421 = const.i64 0
+      %422 = gep.ptr(%420, %421)
+      store.i64(%422, %418)
+      %423 = const.i64 1
+      %424 = call ptr @buchar_dynarray_new_shaped(%423, %419, %420)
+      %425 = const.i64 0
+      %426 = call ptr @buchar_dynarray_flat_addr(%424, %425)
+      %427 = const.i64 0
+      %428 = call ptr @buchar_dynarray_flat_addr(%408, %427)
+      %429 = const.i64 2
       %430 = const.i64 0
-      %431 = load.ptr(%354)
-      %432 = call ptr @buchar_dynarray_addr2(%431, %429, %430)
-      %433 = load.struct complex(%432)
-      %434 = alloca.ptr()
-      store.struct complex(%434, %433)
-      %435 = gep.struct.struct complex(%434)
-      %436 = load.f64(%435)
-      %437 = gep.struct.struct complex(%434)
-      %438 = load.f64(%437)
-      call void @buchar_print_complex_noeol(%436, %438)
+      %431 = call ptr @buchar_dynarray_flat_addr(%409, %430)
+      %432 = const.i64 0
+      %433 = const.i64 1
+      call void @buchar_linalg_matmul_c128(%426, %428, %429, %431, %432, %433, %411, %418)
+      store.ptr(%406, %424)
+      %434 = load.ptr(%348)
+      %435 = const.i64 0
+      %436 = load.ptr(%348)
+      %437 = call ptr @buchar_dynarray_addr1(%436, %435)
+      %438 = load.struct complex(%437)
+      %439 = alloca.ptr()
+      store.struct complex(%439, %438)
+      %440 = gep.struct.struct complex(%439)
+      %441 = load.f64(%440)
+      %442 = gep.struct.struct complex(%439)
+      %443 = load.f64(%442)
+      call void @buchar_print_complex_noeol(%441, %443)
       call void @write_newline()
-      %439 = load.ptr(%354)
-      %440 = const.i64 1
-      %441 = const.i64 1
-      %442 = load.ptr(%354)
-      %443 = call ptr @buchar_dynarray_addr2(%442, %440, %441)
-      %444 = load.struct complex(%443)
-      %445 = alloca.ptr()
-      store.struct complex(%445, %444)
-      %446 = gep.struct.struct complex(%445)
-      %447 = load.f64(%446)
-      %448 = gep.struct.struct complex(%445)
-      %449 = load.f64(%448)
-      call void @buchar_print_complex_noeol(%447, %449)
+      %444 = load.ptr(%348)
+      %445 = const.i64 1
+      %446 = load.ptr(%348)
+      %447 = call ptr @buchar_dynarray_addr1(%446, %445)
+      %448 = load.struct complex(%447)
+      %449 = alloca.ptr()
+      store.struct complex(%449, %448)
+      %450 = gep.struct.struct complex(%449)
+      %451 = load.f64(%450)
+      %452 = gep.struct.struct complex(%449)
+      %453 = load.f64(%452)
+      call void @buchar_print_complex_noeol(%451, %453)
       call void @write_newline()
-      %450 = load.ptr(%382)
-      %451 = const.i64 0
-      %452 = load.ptr(%382)
-      %453 = call ptr @buchar_dynarray_addr1(%452, %451)
-      %454 = load.struct complex(%453)
-      %455 = alloca.ptr()
-      store.struct complex(%455, %454)
-      %456 = gep.struct.struct complex(%455)
-      %457 = load.f64(%456)
-      %458 = gep.struct.struct complex(%455)
-      %459 = load.f64(%458)
-      call void @buchar_print_complex_noeol(%457, %459)
+      %454 = load.ptr(%375)
+      %455 = const.i64 0
+      %456 = const.i64 0
+      %457 = load.ptr(%375)
+      %458 = call ptr @buchar_dynarray_addr2(%457, %455, %456)
+      %459 = load.struct complex(%458)
+      %460 = alloca.ptr()
+      store.struct complex(%460, %459)
+      %461 = gep.struct.struct complex(%460)
+      %462 = load.f64(%461)
+      %463 = gep.struct.struct complex(%460)
+      %464 = load.f64(%463)
+      call void @buchar_print_complex_noeol(%462, %464)
       call void @write_newline()
-      %460 = load.ptr(%382)
-      %461 = const.i64 1
-      %462 = load.ptr(%382)
-      %463 = call ptr @buchar_dynarray_addr1(%462, %461)
-      %464 = load.struct complex(%463)
-      %465 = alloca.ptr()
-      store.struct complex(%465, %464)
-      %466 = gep.struct.struct complex(%465)
-      %467 = load.f64(%466)
-      %468 = gep.struct.struct complex(%465)
-      %469 = load.f64(%468)
-      call void @buchar_print_complex_noeol(%467, %469)
+      %465 = load.ptr(%375)
+      %466 = const.i64 1
+      %467 = const.i64 1
+      %468 = load.ptr(%375)
+      %469 = call ptr @buchar_dynarray_addr2(%468, %466, %467)
+      %470 = load.struct complex(%469)
+      %471 = alloca.ptr()
+      store.struct complex(%471, %470)
+      %472 = gep.struct.struct complex(%471)
+      %473 = load.f64(%472)
+      %474 = gep.struct.struct complex(%471)
+      %475 = load.f64(%474)
+      call void @buchar_print_complex_noeol(%473, %475)
       call void @write_newline()
-      %471 = const.f64 0
-      store.f64(%470, %471)
-      %473 = load.f64(%470)
-      %474 = load.f64(%470)
-      %475 = sdiv.f64 %473, %474
-      store.f64(%472, %475)
-      %477 = const.f64 1
-      %478 = load.f64(%470)
-      %479 = sdiv.f64 %477, %478
-      store.f64(%476, %479)
-      %482 = sizeof.struct complex()
-      %483 = const.i64 1
-      %484 = call ptr @buchar_dynarray_new(%483, %482)
-      %485 = const.i64 2
-      %486 = const.i64 0
-      call void @buchar_dynarray_set_extent(%484, %486, %485)
-      call void @buchar_dynarray_commit(%484)
-      %487 = load.f64(%476)
-      %488 = const.f64 0
-      %489 = alloca.ptr()
-      %490 = gep.struct.struct complex(%489)
-      store.f64(%490, %487)
-      %491 = gep.struct.struct complex(%489)
-      store.f64(%491, %488)
-      %492 = load.struct complex(%489)
-      %493 = const.i64 0
-      %494 = call ptr @buchar_dynarray_flat_addr(%484, %493)
-      store.struct complex(%494, %492)
-      %495 = load.f64(%472)
-      %496 = const.f64 0
-      %497 = alloca.ptr()
-      %498 = gep.struct.struct complex(%497)
-      store.f64(%498, %495)
-      %499 = gep.struct.struct complex(%497)
-      store.f64(%499, %496)
-      %500 = load.struct complex(%497)
-      %501 = const.i64 1
-      %502 = call ptr @buchar_dynarray_flat_addr(%484, %501)
-      store.struct complex(%502, %500)
-      store.ptr(%480, %484)
-      %505 = sizeof.struct complex()
-      %506 = const.i64 1
-      %507 = call ptr @buchar_dynarray_new(%506, %505)
-      %508 = const.i64 2
-      %509 = const.i64 0
-      call void @buchar_dynarray_set_extent(%507, %509, %508)
-      call void @buchar_dynarray_commit(%507)
-      %510 = load.f64(%472)
-      %511 = const.f64 0
-      %512 = alloca.ptr()
-      %513 = gep.struct.struct complex(%512)
-      store.f64(%513, %510)
-      %514 = gep.struct.struct complex(%512)
-      store.f64(%514, %511)
-      %515 = load.struct complex(%512)
-      %516 = const.i64 0
-      %517 = call ptr @buchar_dynarray_flat_addr(%507, %516)
-      store.struct complex(%517, %515)
-      %518 = load.f64(%476)
-      %519 = const.f64 0
-      %520 = alloca.ptr()
-      %521 = gep.struct.struct complex(%520)
-      store.f64(%521, %518)
-      %522 = gep.struct.struct complex(%520)
-      store.f64(%522, %519)
-      %523 = load.struct complex(%520)
-      %524 = const.i64 1
-      %525 = call ptr @buchar_dynarray_flat_addr(%507, %524)
-      store.struct complex(%525, %523)
-      store.ptr(%503, %507)
-      %528 = sizeof.struct complex()
+      %476 = load.ptr(%406)
+      %477 = const.i64 0
+      %478 = load.ptr(%406)
+      %479 = call ptr @buchar_dynarray_addr1(%478, %477)
+      %480 = load.struct complex(%479)
+      %481 = alloca.ptr()
+      store.struct complex(%481, %480)
+      %482 = gep.struct.struct complex(%481)
+      %483 = load.f64(%482)
+      %484 = gep.struct.struct complex(%481)
+      %485 = load.f64(%484)
+      call void @buchar_print_complex_noeol(%483, %485)
+      call void @write_newline()
+      %486 = load.ptr(%406)
+      %487 = const.i64 1
+      %488 = load.ptr(%406)
+      %489 = call ptr @buchar_dynarray_addr1(%488, %487)
+      %490 = load.struct complex(%489)
+      %491 = alloca.ptr()
+      store.struct complex(%491, %490)
+      %492 = gep.struct.struct complex(%491)
+      %493 = load.f64(%492)
+      %494 = gep.struct.struct complex(%491)
+      %495 = load.f64(%494)
+      call void @buchar_print_complex_noeol(%493, %495)
+      call void @write_newline()
+      %497 = const.f64 0
+      store.f64(%496, %497)
+      %499 = load.f64(%496)
+      %500 = load.f64(%496)
+      %501 = sdiv.f64 %499, %500
+      store.f64(%498, %501)
+      %503 = const.f64 1
+      %504 = load.f64(%496)
+      %505 = sdiv.f64 %503, %504
+      store.f64(%502, %505)
+      %508 = sizeof.struct complex()
+      %510 = const.i64 2
+      %511 = const.i64 0
+      %512 = gep.ptr(%509, %511)
+      store.i64(%512, %510)
+      %513 = const.i64 1
+      %514 = call ptr @buchar_dynarray_new_shaped(%513, %508, %509)
+      %515 = load.f64(%502)
+      %516 = const.f64 0
+      %517 = alloca.ptr()
+      %518 = gep.struct.struct complex(%517)
+      store.f64(%518, %515)
+      %519 = gep.struct.struct complex(%517)
+      store.f64(%519, %516)
+      %520 = load.struct complex(%517)
+      %521 = const.i64 0
+      %522 = call ptr @buchar_dynarray_flat_addr(%514, %521)
+      store.struct complex(%522, %520)
+      %523 = load.f64(%498)
+      %524 = const.f64 0
+      %525 = alloca.ptr()
+      %526 = gep.struct.struct complex(%525)
+      store.f64(%526, %523)
+      %527 = gep.struct.struct complex(%525)
+      store.f64(%527, %524)
+      %528 = load.struct complex(%525)
       %529 = const.i64 1
-      %530 = call ptr @buchar_dynarray_new(%529, %528)
-      %531 = const.i64 2
-      %532 = const.i64 0
-      call void @buchar_dynarray_set_extent(%530, %532, %531)
-      call void @buchar_dynarray_commit(%530)
-      %533 = load.f64(%476)
-      %534 = const.f64 0
-      %535 = alloca.ptr()
-      %536 = gep.struct.struct complex(%535)
-      store.f64(%536, %533)
-      %537 = gep.struct.struct complex(%535)
-      store.f64(%537, %534)
-      %538 = load.struct complex(%535)
-      %539 = const.i64 0
-      %540 = call ptr @buchar_dynarray_flat_addr(%530, %539)
-      store.struct complex(%540, %538)
-      %541 = const.f64 1
-      %542 = const.f64 0
-      %543 = alloca.ptr()
-      %544 = gep.struct.struct complex(%543)
+      %530 = call ptr @buchar_dynarray_flat_addr(%514, %529)
+      store.struct complex(%530, %528)
+      store.ptr(%506, %514)
+      %533 = sizeof.struct complex()
+      %535 = const.i64 2
+      %536 = const.i64 0
+      %537 = gep.ptr(%534, %536)
+      store.i64(%537, %535)
+      %538 = const.i64 1
+      %539 = call ptr @buchar_dynarray_new_shaped(%538, %533, %534)
+      %540 = load.f64(%498)
+      %541 = const.f64 0
+      %542 = alloca.ptr()
+      %543 = gep.struct.struct complex(%542)
+      store.f64(%543, %540)
+      %544 = gep.struct.struct complex(%542)
       store.f64(%544, %541)
-      %545 = gep.struct.struct complex(%543)
-      store.f64(%545, %542)
-      %546 = load.struct complex(%543)
-      %547 = const.i64 1
-      %548 = call ptr @buchar_dynarray_flat_addr(%530, %547)
-      store.struct complex(%548, %546)
-      store.ptr(%526, %530)
-      %549 = load.ptr(%480)
-      %550 = const.i64 0
-      %551 = call i64 @buchar_dynarray_dimension(%549, %550)
-      %552 = const.i64 1
-      %553 = const.i64 0
-      %554 = call ptr @buchar_dynarray_flat_addr(%549, %553)
-      %555 = const.i64 1
-      %556 = call f64 @buchar_linalg_norm_c128(%554, %555, %551)
-      %557 = const.f64 1
-      %558 = fcmp.i1(%556, %557)
-      call void @buchar_print_bool_noeol(%558)
+      %545 = load.struct complex(%542)
+      %546 = const.i64 0
+      %547 = call ptr @buchar_dynarray_flat_addr(%539, %546)
+      store.struct complex(%547, %545)
+      %548 = load.f64(%502)
+      %549 = const.f64 0
+      %550 = alloca.ptr()
+      %551 = gep.struct.struct complex(%550)
+      store.f64(%551, %548)
+      %552 = gep.struct.struct complex(%550)
+      store.f64(%552, %549)
+      %553 = load.struct complex(%550)
+      %554 = const.i64 1
+      %555 = call ptr @buchar_dynarray_flat_addr(%539, %554)
+      store.struct complex(%555, %553)
+      store.ptr(%531, %539)
+      %558 = sizeof.struct complex()
+      %560 = const.i64 2
+      %561 = const.i64 0
+      %562 = gep.ptr(%559, %561)
+      store.i64(%562, %560)
+      %563 = const.i64 1
+      %564 = call ptr @buchar_dynarray_new_shaped(%563, %558, %559)
+      %565 = load.f64(%502)
+      %566 = const.f64 0
+      %567 = alloca.ptr()
+      %568 = gep.struct.struct complex(%567)
+      store.f64(%568, %565)
+      %569 = gep.struct.struct complex(%567)
+      store.f64(%569, %566)
+      %570 = load.struct complex(%567)
+      %571 = const.i64 0
+      %572 = call ptr @buchar_dynarray_flat_addr(%564, %571)
+      store.struct complex(%572, %570)
+      %573 = const.f64 1
+      %574 = const.f64 0
+      %575 = alloca.ptr()
+      %576 = gep.struct.struct complex(%575)
+      store.f64(%576, %573)
+      %577 = gep.struct.struct complex(%575)
+      store.f64(%577, %574)
+      %578 = load.struct complex(%575)
+      %579 = const.i64 1
+      %580 = call ptr @buchar_dynarray_flat_addr(%564, %579)
+      store.struct complex(%580, %578)
+      store.ptr(%556, %564)
+      %581 = load.ptr(%506)
+      %582 = const.i64 0
+      %583 = call i64 @buchar_dynarray_dimension(%581, %582)
+      %584 = const.i64 1
+      %585 = const.i64 0
+      %586 = call ptr @buchar_dynarray_flat_addr(%581, %585)
+      %587 = const.i64 1
+      %588 = call f64 @buchar_linalg_norm_c128(%586, %587, %583)
+      %589 = const.f64 1
+      %590 = fcmp.i1(%588, %589)
+      call void @buchar_print_bool_noeol(%590)
       call void @write_newline()
-      %559 = load.ptr(%480)
-      %560 = const.i64 0
-      %561 = call i64 @buchar_dynarray_dimension(%559, %560)
-      %562 = const.i64 1
-      %563 = const.i64 0
-      %564 = call ptr @buchar_dynarray_flat_addr(%559, %563)
-      %565 = const.i64 1
-      %566 = call f64 @buchar_linalg_norm_c128(%564, %565, %561)
-      %567 = const.f64 1
-      %568 = fcmp.i1(%566, %567)
-      call void @buchar_print_bool_noeol(%568)
+      %591 = load.ptr(%506)
+      %592 = const.i64 0
+      %593 = call i64 @buchar_dynarray_dimension(%591, %592)
+      %594 = const.i64 1
+      %595 = const.i64 0
+      %596 = call ptr @buchar_dynarray_flat_addr(%591, %595)
+      %597 = const.i64 1
+      %598 = call f64 @buchar_linalg_norm_c128(%596, %597, %593)
+      %599 = const.f64 1
+      %600 = fcmp.i1(%598, %599)
+      call void @buchar_print_bool_noeol(%600)
       call void @write_newline()
-      %569 = load.ptr(%503)
-      %570 = const.i64 0
-      %571 = call i64 @buchar_dynarray_dimension(%569, %570)
-      %572 = const.i64 1
-      %573 = const.i64 0
-      %574 = call ptr @buchar_dynarray_flat_addr(%569, %573)
-      %575 = const.i64 1
-      %576 = call f64 @buchar_linalg_norm_c128(%574, %575, %571)
-      %577 = const.f64 1
-      %578 = fcmp.i1(%576, %577)
-      call void @buchar_print_bool_noeol(%578)
-      call void @write_newline()
-      %579 = load.ptr(%503)
-      %580 = const.i64 0
-      %581 = call i64 @buchar_dynarray_dimension(%579, %580)
-      %582 = const.i64 1
-      %583 = const.i64 0
-      %584 = call ptr @buchar_dynarray_flat_addr(%579, %583)
-      %585 = const.i64 1
-      %586 = call f64 @buchar_linalg_norm_c128(%584, %585, %581)
-      %587 = const.f64 1
-      %588 = fcmp.i1(%586, %587)
-      call void @buchar_print_bool_noeol(%588)
-      call void @write_newline()
-      %589 = load.ptr(%526)
-      %590 = const.i64 0
-      %591 = call i64 @buchar_dynarray_dimension(%589, %590)
-      %592 = const.i64 1
-      %593 = const.i64 0
-      %594 = call ptr @buchar_dynarray_flat_addr(%589, %593)
-      %595 = const.i64 1
-      %596 = call f64 @buchar_linalg_norm_c128(%594, %595, %591)
-      %597 = const.f64 1
-      %598 = fcmp.i1(%596, %597)
-      call void @buchar_print_bool_noeol(%598)
-      call void @write_newline()
-      %601 = sizeof.struct complex()
-      %602 = const.i64 1
-      %603 = call ptr @buchar_dynarray_new(%602, %601)
+      %601 = load.ptr(%531)
+      %602 = const.i64 0
+      %603 = call i64 @buchar_dynarray_dimension(%601, %602)
       %604 = const.i64 1
       %605 = const.i64 0
-      call void @buchar_dynarray_set_extent(%603, %605, %604)
-      call void @buchar_dynarray_commit(%603)
-      %606 = const.f64 3
-      %607 = const.f64 4
-      %608 = alloca.ptr()
-      %609 = gep.struct.struct complex(%608)
-      store.f64(%609, %606)
-      %610 = gep.struct.struct complex(%608)
-      store.f64(%610, %607)
-      %611 = load.struct complex(%608)
-      %612 = const.i64 0
-      %613 = call ptr @buchar_dynarray_flat_addr(%603, %612)
-      store.struct complex(%613, %611)
-      store.ptr(%599, %603)
-      %614 = load.ptr(%599)
-      %615 = const.i64 0
-      %616 = call i64 @buchar_dynarray_dimension(%614, %615)
-      %617 = const.i64 1
-      %618 = const.i64 0
-      %619 = call ptr @buchar_dynarray_flat_addr(%614, %618)
-      %620 = const.i64 1
-      %621 = call f64 @buchar_linalg_norm_c128(%619, %620, %616)
-      call void @buchar_print_f64_noeol(%621)
+      %606 = call ptr @buchar_dynarray_flat_addr(%601, %605)
+      %607 = const.i64 1
+      %608 = call f64 @buchar_linalg_norm_c128(%606, %607, %603)
+      %609 = const.f64 1
+      %610 = fcmp.i1(%608, %609)
+      call void @buchar_print_bool_noeol(%610)
       call void @write_newline()
-      %622 = op.ptr()
-      %623 = load.ptr(%622)
-      arc.release(%623)
-      %624 = op.ptr()
-      %625 = load.ptr(%624)
-      arc.release(%625)
-      %626 = op.ptr()
-      %627 = load.ptr(%626)
-      arc.release(%627)
-      %628 = op.ptr()
-      %629 = load.ptr(%628)
-      arc.release(%629)
-      %630 = op.ptr()
-      %631 = load.ptr(%630)
-      arc.release(%631)
-      %632 = op.ptr()
-      %633 = load.ptr(%632)
-      arc.release(%633)
-      %634 = op.ptr()
-      %635 = load.ptr(%634)
-      arc.release(%635)
-      %636 = op.ptr()
-      %637 = load.ptr(%636)
-      arc.release(%637)
-      %638 = op.ptr()
-      %639 = load.ptr(%638)
-      arc.release(%639)
-      %640 = op.ptr()
-      %641 = load.ptr(%640)
-      arc.release(%641)
-      %642 = op.ptr()
-      %643 = load.ptr(%642)
-      arc.release(%643)
-      %644 = op.ptr()
-      %645 = load.ptr(%644)
-      arc.release(%645)
-      %646 = op.ptr()
-      %647 = load.ptr(%646)
-      arc.release(%647)
-      %648 = op.ptr()
-      %649 = load.ptr(%648)
-      arc.release(%649)
-      %650 = const.i64 0
-      ret.i64 %650
+      %611 = load.ptr(%531)
+      %612 = const.i64 0
+      %613 = call i64 @buchar_dynarray_dimension(%611, %612)
+      %614 = const.i64 1
+      %615 = const.i64 0
+      %616 = call ptr @buchar_dynarray_flat_addr(%611, %615)
+      %617 = const.i64 1
+      %618 = call f64 @buchar_linalg_norm_c128(%616, %617, %613)
+      %619 = const.f64 1
+      %620 = fcmp.i1(%618, %619)
+      call void @buchar_print_bool_noeol(%620)
+      call void @write_newline()
+      %621 = load.ptr(%556)
+      %622 = const.i64 0
+      %623 = call i64 @buchar_dynarray_dimension(%621, %622)
+      %624 = const.i64 1
+      %625 = const.i64 0
+      %626 = call ptr @buchar_dynarray_flat_addr(%621, %625)
+      %627 = const.i64 1
+      %628 = call f64 @buchar_linalg_norm_c128(%626, %627, %623)
+      %629 = const.f64 1
+      %630 = fcmp.i1(%628, %629)
+      call void @buchar_print_bool_noeol(%630)
+      call void @write_newline()
+      %633 = sizeof.struct complex()
+      %635 = const.i64 1
+      %636 = const.i64 0
+      %637 = gep.ptr(%634, %636)
+      store.i64(%637, %635)
+      %638 = const.i64 1
+      %639 = call ptr @buchar_dynarray_new_shaped(%638, %633, %634)
+      %640 = const.f64 3
+      %641 = const.f64 4
+      %642 = alloca.ptr()
+      %643 = gep.struct.struct complex(%642)
+      store.f64(%643, %640)
+      %644 = gep.struct.struct complex(%642)
+      store.f64(%644, %641)
+      %645 = load.struct complex(%642)
+      %646 = const.i64 0
+      %647 = call ptr @buchar_dynarray_flat_addr(%639, %646)
+      store.struct complex(%647, %645)
+      store.ptr(%631, %639)
+      %648 = load.ptr(%631)
+      %649 = const.i64 0
+      %650 = call i64 @buchar_dynarray_dimension(%648, %649)
+      %651 = const.i64 1
+      %652 = const.i64 0
+      %653 = call ptr @buchar_dynarray_flat_addr(%648, %652)
+      %654 = const.i64 1
+      %655 = call f64 @buchar_linalg_norm_c128(%653, %654, %650)
+      call void @buchar_print_f64_noeol(%655)
+      call void @write_newline()
+      %656 = op.ptr()
+      %657 = load.ptr(%656)
+      arc.release(%657)
+      %658 = op.ptr()
+      %659 = load.ptr(%658)
+      arc.release(%659)
+      %660 = op.ptr()
+      %661 = load.ptr(%660)
+      arc.release(%661)
+      %662 = op.ptr()
+      %663 = load.ptr(%662)
+      arc.release(%663)
+      %664 = op.ptr()
+      %665 = load.ptr(%664)
+      arc.release(%665)
+      %666 = op.ptr()
+      %667 = load.ptr(%666)
+      arc.release(%667)
+      %668 = op.ptr()
+      %669 = load.ptr(%668)
+      arc.release(%669)
+      %670 = op.ptr()
+      %671 = load.ptr(%670)
+      arc.release(%671)
+      %672 = op.ptr()
+      %673 = load.ptr(%672)
+      arc.release(%673)
+      %674 = op.ptr()
+      %675 = load.ptr(%674)
+      arc.release(%675)
+      %676 = op.ptr()
+      %677 = load.ptr(%676)
+      arc.release(%677)
+      %678 = op.ptr()
+      %679 = load.ptr(%678)
+      arc.release(%679)
+      %680 = op.ptr()
+      %681 = load.ptr(%680)
+      arc.release(%681)
+      %682 = op.ptr()
+      %683 = load.ptr(%682)
+      arc.release(%683)
+      %684 = const.i64 0
+      ret.i64 %684
   }
-  func buchar_dynarray_new(): ptr {
-  }
-  func buchar_dynarray_set_extent(): void {
-  }
-  func buchar_dynarray_commit(): void {
+  func buchar_dynarray_new_shaped(): ptr {
   }
   func buchar_dynarray_flat_addr(): ptr {
   }

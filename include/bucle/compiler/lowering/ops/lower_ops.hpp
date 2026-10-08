@@ -426,18 +426,16 @@ void emit_arc_temp_frame_drain_in_place(LoweringContext& C);
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:
-//   newFn         (i64 rank, i64 elemSize) -> i8*   declaration-driven alloc
-//   setExtentFn   (i8*, i64 dim, i64 size) -> void  per-dimension extent
-//   commitFn      (i8*) -> void                     allocate the backing buffer
+//   newShapedFn   (i64 rank, i64 elemSize, i8* extents) -> i8*
+//                 declaration-driven alloc; `extents` is a caller-owned run of
+//                 `rank` i64 values, and the backing buffer is allocated with it
 //   flatAddrFn    (i8*, i64 flat) -> i8*            row-major element address
 //   cloneFn       (i8* src) -> i8*                  independent deep copy
 //   fixed*Fn                                        fixed-string element init/copy
 // Any name left empty disables the corresponding step (the helper degrades to
 // kNoValue), so a caller that supplies only cloneFn still gets correct clone/move.
 struct DynArrayRuntimeFns {
-  std::string newFn;
-  std::string setExtentFn;
-  std::string commitFn;
+  std::string newShapedFn;
   std::string flatAddrFn;
   std::string cloneFn;
   // BUCHAR/1-12 (DG-INIT-B): a runtime-extent target cannot have its literal
@@ -464,7 +462,7 @@ struct DynArrayRuntimeFns {
 // and holds exactly `rank` values, those runtime i64 ValueIds override per-axis
 // extents (5-19: a `dynarray` extent may be a runtime integer expression, marked
 // in arrayDims with a negative sentinel). Returns the ARC pointer (i8*), or
-// kNoValue if semTy is not a DynArray or fns.newFn is empty.
+// kNoValue if semTy is not a DynArray or fns.newShapedFn is empty.
 ::bucle::bir::ValueId impl_dynarray_default_alloc(
     LoweringContext& C, const ::bucle::sem::Type* semTy,
     const DynArrayRuntimeFns& fns,

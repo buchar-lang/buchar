@@ -143,4 +143,17 @@ BUCLE_RT_INLINE void* bucle_arc_alloc_checked(uint32_t type_id,
   return p;
 }
 
+/* A zero-filled ARC object whose payload the caller sizes (BUCHAR/6-3), or do
+ * not return. The size is a signed byte count for bucle_rt_alloc_checked's
+ * reason, and a negative one is reported as the extent it is rather than as the
+ * out-of-memory the null it would get from bucle_arc_alloc_zeroed reads as. */
+BUCLE_RT_INLINE void* bucle_arc_alloc_zeroed_checked(uint32_t type_id,
+                                                     int64_t payload_size,
+                                                     const char* site) {
+  if (payload_size < 0) bucle_rt_extent_error(site, payload_size);
+  void* p = bucle_arc_alloc_zeroed(type_id, payload_size);
+  if (!p) bucle_rt_out_of_memory(site);
+  return p;
+}
+
 #endif /* BUCLE_RT_ALLOC_H */
