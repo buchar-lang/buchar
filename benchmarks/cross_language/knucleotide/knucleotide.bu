@@ -1,0 +1,93 @@
+# =============================================
+# File: benchmarks\cross_language\knucleotide\knucleotide.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# knucleotide.bu - k-mer frequency tables over a DNA sequence, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. knucleotide.cpp, knucleotide.py and this file
+# are the same algorithm, loop for loop; knucleotide.py's docstring describes
+# it. Each lane counts with its own language's ordinary insert-or-increment:
+# BUCHAR has none in one call, so a key already present is looked up by
+# `contains` and then incremented, and a new one is inserted.
+#
+# Usage: knucleotide.exe <length> <trials> < sequence.txt
+# Reads <length> bases as lines on stdin, then prints `seconds <smallest
+# trial>` and the report, one integer a line.
+
+let BASES: string = "ACGT";
+
+def count(seq: string, k: int) -> assoc[string, int]:
+    var counts: assoc[string, int];
+    for i in range(seq.len - k + 1):
+        let key: string = string[i..i + k - 1](seq);
+        if counts.contains(key):
+            counts[key] += 1;
+        else:
+            counts.insert(key, 1);
+        ::
+    ::
+    return counts;
+::
+
+def lookup(counts: assoc[string, int], key: string) -> int:
+    if counts.contains(key):
+        return counts[key];
+    ::
+    return 0;
+::
+
+def tally(seq: string) -> list[int]:
+    let lengths: list[int] = [1, 2, 3, 4, 6, 12, 18];
+    let queries: list[string] =
+        ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"];
+    var report: list[int];
+    for k in lengths:
+        let counts: assoc[string, int] = count(seq, k);
+        report.append(counts.len);
+        if k == 1:
+            for a in range(4):
+                report.append(lookup(counts, string[a..a](BASES)));
+            ::
+        ::
+        if k == 2:
+            for a in range(4):
+                for b in range(4):
+                    report.append(lookup(counts,
+                        string[a..a](BASES) + string[b..b](BASES)));
+                ::
+            ::
+        ::
+        for q in queries:
+            if q.len == k:
+                report.append(lookup(counts, q));
+            ::
+        ::
+    ::
+    return report;
+::
+
+let length: int = int(argv(1));
+let trials: int = int(argv(2));
+var seq: string = "";
+while seq.len < length:
+    let line: string = input();
+    if line.len == 0:
+        break;
+    ::
+    seq += line;
+::
+var best: float = 1.0e300;
+var report: list[int];
+for trial in range(trials):
+    let started: float = now();
+    report = tally(seq);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+for x in report:
+    print(x);
+::

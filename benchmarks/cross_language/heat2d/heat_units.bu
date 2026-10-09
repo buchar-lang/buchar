@@ -1,0 +1,93 @@
+# =============================================
+# File: benchmarks\cross_language\heat2d\heat_units.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# heat_units.bu - heat.bu with its physical quantities typed, the units lane.
+#
+# The same program as heat.bu, line for line, except that a temperature is a
+# `temperature`, a length a `length`, a time a `duration` and the diffusivity a
+# `diffusivity`, so the stencil's `alpha * dt / (dx * dx)` is checked to be
+# dimensionless while compiling. Dimensions exist only in the compiler, so this
+# lane should run exactly as fast as heat.bu; the benchmark is what says
+# whether it does.
+#
+# Usage: heat_units.exe <n> <trials>
+# Prints what heat.exe prints.
+
+basedim SI = meter kilogram second kelvin;
+dim temperature = kelvin;
+dim length = meter;
+dim duration = second;
+dim diffusivity = meter^2 / second;
+
+let STEPS: int = 100;
+
+def initialise(ref u: dynarray[temperature, 1, 1]) -> void:
+    let n: int = u.dimensions(0);
+    using SI:
+        for i in range(n):
+            for j in range(n):
+                u[i, j] = 300.;
+            ::
+        ::
+        for j in range(n):
+            u[0, j] = 400.;
+        ::
+    ::
+::
+
+def step(u: dynarray[temperature, 1, 1], ref v: dynarray[temperature, 1, 1],
+         alpha: diffusivity, dt: duration, dx: length) -> void:
+    let n: int = u.dimensions(0);
+    using SI:
+        for i in range(1, n - 1):
+            for j in range(1, n - 1):
+                v[i, j] = u[i, j] + alpha * dt / (dx * dx)
+                    * (u[i - 1, j] + u[i + 1, j] + u[i, j - 1] + u[i, j + 1]
+                       - 4. * u[i, j]);
+            ::
+        ::
+    ::
+::
+
+def simulate(n: int) -> dynarray[temperature, 1, 1]:
+    using SI:
+        let alpha: diffusivity = 1.0e-4;
+        let dx: length = 1. / float(n - 1);
+        let dt: duration = 0.2 * dx * dx / alpha;
+        var u: dynarray[temperature, n, n];
+        initialise(ref u);
+        var v: dynarray[temperature, n, n] = u;
+        for s in range(STEPS):
+            step(u, ref v, alpha, dt, dx);
+            swap(ref u, ref v);
+        ::
+        return u;
+    ::
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+using SI:
+    var best: float = 1.0e300;
+    var u: dynarray[temperature, n, n];
+    for trial in range(trials):
+        let started: float = now();
+        u = simulate(n);
+        best = min(best, now() - started);
+    ::
+    print("seconds", best);
+    var total: temperature = 0.;
+    for x in u:
+        total += x;
+    ::
+    print(int((total / float(n * n)).mag[kelvin] * 1.0e9));
+    print(int(u[1, n // 2].mag[kelvin] * 1.0e9));
+    print(int(u[5, n // 2].mag[kelvin] * 1.0e9));
+    print(int(u[20, n // 2].mag[kelvin] * 1.0e9));
+    print(int(u[1, 1].mag[kelvin] * 1.0e9));
+::
