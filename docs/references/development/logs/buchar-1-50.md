@@ -3,7 +3,7 @@
 
 # BUCHAR/1-50 - a quantity is declared only inside a `using` block
 
-**Commit:** pending (2026-10-09)
+**Commit:** `0c9259f3` (2026-10-09)
 
 Second of the three phases under DG-1-50-A. A binding whose type holds a
 quantity, declared outside a `using <system>:` block, is now a source-located
