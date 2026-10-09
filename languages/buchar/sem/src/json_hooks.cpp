@@ -77,6 +77,15 @@ static void buchar_validate_resolved_call_arguments(
     const ::bucle::ast::BaseASTNode* calleeNode,
     const ::bucle::sem::Symbol* calleeSymbol,
     const std::string& calleeName);
+// BUCHAR/1-53: every refusal of a write through a default parameter names the
+// two modes that make the write legal, and each refusal is checked at its own
+// site - assignment, mutating method, `ref` argument.
+static const char* const kBucharPlainParameterHint =
+    "; a parameter without 'ref' or 'own' is an immutable borrow - declare it "
+    "'ref' to change the caller's value or 'own' to work on a local copy";
+static void buchar_check_mutating_receiver(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::sem::Type* objTy, const std::string& memberName);
 
 struct BucharDirectImport {
     const ::bucle::ast::BaseASTNode* declaration = nullptr;
@@ -521,18 +530,17 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         // default Value-mode fixed-string borrow).
         if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy)
             sym->paramMode = ::bucle::sem::ParamMode::Copy;
-        // 5-12B: a default (borrow) static-array parameter is an immutable borrow
-        // — its slot aliases the caller's element storage, so a subscript
-        // assignment would silently clobber the caller (the same model as a
-        // default fixed-string parameter). Mark it immutable so the
-        // subscript-assignment gate rejects mutation; `own` (Copy, a local copy)
-        // and `ref` (a mutable reference) stay mutable. Guarded on the *parameter*
-        // symbol and the raw `borrow` mode so a `var`/`let` array local (this hook
-        // also runs for those) and `ref`/`own` params are left untouched.
+        // BUCHAR/1-53: a default (borrow) parameter of any type is an immutable,
+        // non-escaping borrow (contract §4). Its slot may alias the caller's
+        // storage, so a write through it would silently reach the caller. Mark
+        // it immutable so every mutability gate - assignment, mutating method,
+        // `ref` argument, `for ref` - refuses it; `own` (Copy, a local copy)
+        // and `ref` (a mutable reference) stay mutable. Guarded on the
+        // *parameter* symbol and the raw `borrow` mode so a `var`/`let` local
+        // (this hook also runs for those) and `ref`/`own` params are untouched.
         std::string rawParamMode;
         s.currentNode->getFieldStr("mode", rawParamMode);
-        if (t->kind == ::bucle::sem::TypeKind::StaticArray
-            && sym->kind == ::bucle::sem::SymbolKind::Parameter
+        if (sym->kind == ::bucle::sem::SymbolKind::Parameter
             && rawParamMode != "ref" && rawParamMode != "own")
             sym->isMutable = false;
         // 2a-8: append to the innermost using-scope's quantity inventory.
@@ -8628,7 +8636,12 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
         && referent->kind != ::bucle::sem::TypeKind::Error) {
         const ::bucle::sem::Symbol* base =
             buchar_foreach_source_symbol(s.sem, operand);
-        if (base && !base->isMutable) {
+        if (base && !base->isMutable
+            && base->kind == ::bucle::sem::SymbolKind::Parameter) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "cannot create a writable 'ref' to immutable parameter '"
+                + base->name + "'" + kBucharPlainParameterHint);
+        } else if (base && !base->isMutable) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
                 "cannot create a writable 'ref' to immutable storage '"
                 + base->name + "' (declared with 'let')");
@@ -9948,6 +9961,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     }
     if (!objTy) return;
 
+    buchar_check_mutating_receiver(s, objNode, objTy, memberName);
+
     // BUCHAR/1-16: one deliberately closed reflection surface. `typename`
     // exposes the active alternative's fixed name as an ordinary ARC string;
     // it is a property, not a call or subscript, and does not generalize member
@@ -10911,6 +10926,68 @@ static const ::bucle::sem::Symbol* buchar_resolved_symbol_for(
     return it == sem.resolvedSymbol.end() ? nullptr : it->second;
 }
 
+// BUCHAR/1-53: true when `memberName` called on a value of `kind` changes that
+// value in place - its extent, its entries, or their order.
+static bool buchar_is_mutating_method(::bucle::sem::TypeKind kind,
+                                      const std::string& memberName) {
+    switch (kind) {
+        case ::bucle::sem::TypeKind::DynArray:
+            return memberName == "resize";
+        case ::bucle::sem::TypeKind::List:
+            return memberName == "append" || memberName == "insert"
+                || memberName == "pop" || memberName == "remove"
+                || memberName == "extend" || memberName == "reverse"
+                || memberName == "clear";
+        case ::bucle::sem::TypeKind::HashSet:
+            return memberName == "add" || memberName == "remove"
+                || memberName == "clear";
+        case ::bucle::sem::TypeKind::HashMap:
+            return memberName == "insert" || memberName == "put"
+                || memberName == "remove" || memberName == "clear";
+        case ::bucle::sem::TypeKind::SparseArray:
+        case ::bucle::sem::TypeKind::SparseMatrix:
+            return memberName == "add" || memberName == "update"
+                || memberName == "replace_values" || memberName == "clear";
+        default:
+            return false;
+    }
+}
+
+// BUCHAR/1-53: a mutating method writes its receiver exactly as an assignment
+// writes its target, so it obeys the same storage-root rule: an immutable root
+// - a `let`, a default parameter, a plain loop variable - refuses it, and a
+// reference root is a writable alias. The member is still typed afterwards, so
+// the refusal adds no cascade, and a member the borrowed-iteration checks have
+// already refused is not reported twice.
+//
+// An imported symbol is left alone: injection does not carry its `let`/`var`,
+// so every import reads as immutable, and an importer calling a mutating
+// method on a module's `var` is established behaviour this rule must not undo.
+static void buchar_check_mutating_receiver(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::sem::Type* objTy, const std::string& memberName) {
+    if (!objTy || !buchar_is_mutating_method(objTy->kind, memberName)) return;
+    const ::bucle::sem::Symbol* sym = buchar_resolved_symbol_for(
+        s.sem, buchar_assignment_storage_root(objNode));
+    if (!sym || sym->isMutable || sym->isExternal) return;
+    if (buchar_already_diagnosed_at(s.sem, s.currentNode)) return;
+    if (sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference)
+        return;
+    if (sym->kind == ::bucle::sem::SymbolKind::Parameter) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "cannot call mutating method '." + memberName
+                + "' on immutable parameter '" + sym->name + "'"
+                + kBucharPlainParameterHint);
+        return;
+    }
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, s.currentNode,
+        "cannot call mutating method '." + memberName
+            + "' on immutable binding '" + sym->name + "'");
+}
+
 // BUCHAR/5-29: the declared type of the container a MemberExprASTNode names,
 // whether it is a record field or a module export. The node's own resolvedType
 // is the *result* of the access — the element type for a folded subscript — so
@@ -11029,7 +11106,8 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
             buchar_resolved_symbol_for(s.sem, objNode);
         if (objectSym && !objectSym->isMutable && objectSym->declaredType
             && objectSym->declaredType->kind
-                   == ::bucle::sem::TypeKind::StaticArray) {
+                   == ::bucle::sem::TypeKind::StaticArray
+            && objectSym->kind != ::bucle::sem::SymbolKind::Parameter) {
             buchar_reject_assignment_target(
                 s, targetNode,
                 "assignment to element of immutable array '" + objectSym->name
@@ -11067,26 +11145,21 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    // FS-7: a default (Value-mode) fixed-string parameter is an immutable
-    // borrow — its slot is the caller's storage address, so assigning through
-    // it would silently clobber the caller. A `ref x: T` parameter is a mutable
-    // reference (its declaredType is `ref[T]`, TypeKind::Reference, so it never
-    // reaches this FixedString branch) and an `own` parameter (ParamMode::Copy)
-    // owns callee-local storage — both are intentionally mutable and excluded by
-    // the Value+FixedString gate below.
-    if (!throughAccess
-        && sym->kind == ::bucle::sem::SymbolKind::Parameter
-        && sym->paramMode == ::bucle::sem::ParamMode::Value
-        && sym->declaredType
-        && sym->declaredType->kind == ::bucle::sem::TypeKind::FixedString) {
+    if (sym->isMutable) return;
+
+    // BUCHAR/1-53: a default parameter is an immutable borrow whatever its
+    // type, so one refusal names the two modes that make the write legal. A
+    // `ref` parameter is a reference (returned above) and an `own` parameter
+    // is mutable callee-local storage, so neither reaches here.
+    if (sym->kind == ::bucle::sem::SymbolKind::Parameter) {
         buchar_reject_assignment_target(
             s, targetNode,
-            "cannot assign to immutable fixed-string parameter '" + sym->name
-                + "'; default fixed-string parameters are immutable borrows");
+            (throughAccess ? "assignment through immutable parameter '"
+                           : "assignment to immutable parameter '")
+                + sym->name + "'" + kBucharPlainParameterHint);
         return;
     }
 
-    if (sym->isMutable) return;
     buchar_reject_assignment_target(
         s, targetNode,
         throughAccess

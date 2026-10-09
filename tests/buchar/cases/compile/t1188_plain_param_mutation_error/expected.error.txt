@@ -1,0 +1,29 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:23:5: error: assignment to immutable parameter 'n'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    n = 3;
+----^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:26:9: error: assignment through immutable parameter 'xs'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    xs[0] = 99;
+--------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:29:8: error: cannot call mutating method '.resize' on immutable parameter 'xs'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    xs.resize(5);
+-------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:32:7: error: cannot call mutating method '.append' on immutable parameter 'l'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    l.append(4);
+------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:35:7: error: cannot call mutating method '.remove' on immutable parameter 'm'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    m.remove(1);
+------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:38:8: error: cannot call mutating method '.add' on immutable parameter 'st'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    st.add(7);
+-------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:41:7: error: assignment through immutable parameter 'p'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    p.x = 10;
+------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:44:8: error: assignment through immutable parameter 'a'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    a[0] = 99;
+-------^
+<repo>\tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu:47:9: error: cannot create a writable 'ref' to immutable parameter 'n'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+    inc(ref n);
+--------^~~

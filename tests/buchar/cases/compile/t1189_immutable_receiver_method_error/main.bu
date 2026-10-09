@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# 1-53: a mutating method writes its receiver as an assignment writes its
+# target, so it needs a mutable storage root. A `let` binding and a plain
+# loop variable are immutable, so each call below is refused at its source.
+let xs: dynarray[int, 3] = [1, 2, 3];
+xs.resize(5);
+
+let l: list[int] = list[int](1, 2);
+l.append(4);
+
+let st: set[int] = [1, 2];
+st.add(3);
+
+let names: assoc[int, string] = [(1, "one")];
+print(names.put(2, "two"));
+
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.5);
+let a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](k);
+a.update(0, 0, 2.5);
+
+var rows: list[list[int]] = list[list[int]](list[int](1), list[int](2));
+for row in rows:
+    row.append(0);
+::

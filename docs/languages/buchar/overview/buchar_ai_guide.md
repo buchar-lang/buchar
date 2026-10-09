@@ -300,6 +300,11 @@ var who: string[15] = "alice";
 print(clobber(who));            # clobbered
 print(who);                     # alice — the callee mutated its own copy
 ```
+```buchar
+def grow(l: list[int]) -> void:
+    l.append(4);    # error: cannot call mutating method '.append' on immutable parameter 'l'
+::
+```
 
 A plain parameter is an immutable, non-escaping borrow. `ref` aliases the
 caller's storage and is spelled at both the declaration and the call. `own`
@@ -1077,7 +1082,7 @@ var k: sparsearray[float, 4, 4];
 k.add(0, 0, 1.5);
 k.add(0, 0, 4.0);
 k.add(2, 3, 2.5);
-let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+var a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
 print(a.nnz);               # 2
 print(a[0, 0]);             # 5.5
 print(a[1, 1]);             # 0

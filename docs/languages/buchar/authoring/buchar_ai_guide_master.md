@@ -142,6 +142,7 @@ initialised.
 ### Parameter modes — `ref` and `own`
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai020_parameter_modes_ref_and_own/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai274_parameter_modes_ref_and_own/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 A plain parameter is an immutable, non-escaping borrow. `ref` aliases the
 caller's storage and is spelled at both the declaration and the call. `own`
