@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1199_quantity_unpack_and_loop_outside_using\main.bu:28:6: error: 'lo' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+let (lo, hi) := ends();
+-----^
+<repo>\tests\buchar\cases\compile\t1199_quantity_unpack_and_loop_outside_using\main.bu:28:10: error: 'hi' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+let (lo, hi) := ends();
+---------^
+<repo>\tests\buchar\cases\compile\t1199_quantity_unpack_and_loop_outside_using\main.bu:30:5: error: 'x' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+for x in marks():
+----^

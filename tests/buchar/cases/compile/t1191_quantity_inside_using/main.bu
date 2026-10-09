@@ -1,0 +1,79 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1191_quantity_inside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): a quantity is declared only inside a `using` block,
+# because the block is what gives a dimension name its unit.
+#
+# Every binding here that holds a quantity is inside one - at program level and
+# in a `def` body; annotated, inferred and grouped; a collection, a tuple and a
+# record that carry one; the targets of an unpack and a loop variable. t1192 to
+# t1199 are the same bindings outside.
+#
+# A `def` signature is not a binding, and a `def` cannot be declared inside
+# `using`, so quantity parameters and return types stay at the top level. A
+# `def` that binds a quantity opens `using` in its body, and the all-paths
+# return check sees a `return` inside it. A dimensionless ratio leaves as a
+# `float` without being bound.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+type segment = record:
+    span: length;
+::
+
+# snippet-doc:begin def_body_using
+def twice(x: length) -> length:
+    return 2. * x;
+::
+
+def work(f: quantity[kilogram*meter/second^2], s: length) -> quantity[kilogram*meter^2/second^2]:
+    using SI:
+        let w := f * s;
+        return w;
+    ::
+::
+
+def ratio(a: length, b: length) -> float:
+    return float(a / b);
+::
+# snippet-doc:end def_body_using
+
+def report() -> void:
+    using SI:
+        let half: length = 0.5;
+        print(half);
+    ::
+::
+
+def ends() -> tuple[length, length]:
+    return (1., 4.);
+::
+
+using SI:
+    let d: length = 2.5;
+    var f: quantity[kilogram*meter/second^2] = 3.;
+    let a, b: length = 3., 2.;
+    print(twice(d));                # 5 [meter]
+    print(work(f, d));              # 7.5 [kilogram*meter^2*second^-2]
+    print(ratio(a, b));             # 1.5
+
+    var v: vector[length, 2] = [1., 2.];
+    for x in v:
+        print(x);                   # 1 [meter], then 2 [meter]
+    ::
+
+    let (lo, hi) := ends();
+    print(hi - lo);                 # 3 [meter]
+
+    var s: segment;
+    s.span = d;
+    print(s.span);                  # 2.5 [meter]
+::
+
+report();                           # 0.5 [meter]

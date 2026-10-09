@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1192_quantity_program_level_let\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): a `let` quantity at program level, outside any
+# `using` block, is refused at its name. Outside a block a dimension name has no
+# system to resolve against, so the binding has no unit to carry.
+#
+# This is also the straight-line top-level position t1163-t1166, t1168 and
+# t1169 read a quantity from before the rule; they now read it inside `using`.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+# snippet-doc:begin outside_using
+let d: length = 2.5;            # error: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+# snippet-doc:end outside_using
+print(d);

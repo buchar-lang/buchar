@@ -1201,8 +1201,10 @@ print(ord(sparse_status_from_native(
 ### Quantity and expression declarations
 
 ```buchar
-let force: quantity[newton] = 5.0;
-var forces: vector[newton, 3];
+using SI:
+    let force: quantity[newton] = 5.0;
+    var forces: vector[newton, 3];
+::
 expr product(x, y) = x * y;
 ```
 
@@ -1962,6 +1964,28 @@ using SI:
     print(distance);
 ::
 ```
+```buchar
+let d: length = 2.5;            # error: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+```
+
+A `def` signature may name quantities; a `def` body binds one inside `using`:
+
+```buchar
+def twice(x: length) -> length:
+    return 2. * x;
+::
+
+def work(f: quantity[kilogram*meter/second^2], s: length) -> quantity[kilogram*meter^2/second^2]:
+    using SI:
+        let w := f * s;
+        return w;
+    ::
+::
+
+def ratio(a: length, b: length) -> float:
+    return float(a / b);
+::
+```
 
 ### Dimensions in mathematical functions
 
@@ -2130,9 +2154,11 @@ expr sq(x)   = x*x;             # meter^2 for a meter, second^2 for a second
 expr f(x)    = x + 1.;          # dimensions are not required
 expr k       = 3.;              # formal list optional: a symbolic constant
 
-let L0: meter  = 5.;
-let L: meter   = 5.2;
-var dln: meter = dl(L);         # 0.2 [meter]
+using SI:
+    let L0: meter  = 5.;
+    let L: meter   = 5.2;
+    var dln: meter = dl(L);     # 0.2 [meter]
+::
 print(f(0.5));                  # 1.5
 ```
 ```buchar

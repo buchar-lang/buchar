@@ -384,6 +384,12 @@ void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s);
 // name or a raw basedim name).
 void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-50 (DG-1-50-A): a binding whose type holds a quantity is declared
+// only inside a `using <system>:` block. Fires last in resolve_types on
+// LetValueDeclASTNode, VarValueDeclASTNode, GroupedValueDeclASTNode,
+// TupleUnpackASTNode and ForASTNode.
+void hook_buchar_require_quantity_in_using(::bucle::sem::SemOpState& s);
+
 // BUCHAR-3-2A: the result type of a call to a symbolic expression, computed by
 // walking the callee's body with formal→actual substitution. This is the same
 // inference hook_buchar_resolve_symbolic_call performs, exposed so the

@@ -20,37 +20,43 @@ expr g(x)   = x^(3/2);
 expr dg(x)  = @d[x](g(x));
 expr ddg(x) = @d[x](dg(x));
 
+# A quantity is declared only inside a `using` block, so each position reads
+# `area` inside one; t1192 pins the straight-line top level outside it.
+
 # Five and six: a frame, and a `using` block inside it.
 def frame_values() -> void:
     let v: float = 16.;
-    let area: quantity[meter^2] = 16.;
     print(g(v), dg(v), ddg(v));
-    print(g(area), dg(area), ddg(area));
     using SI:
+        let area: quantity[meter^2] = 16.;
+        print(g(area), dg(area), ddg(area));
         print(g(v), dg(v), ddg(v));
         print(g(area), dg(area), ddg(area));
     ::
 ::
 
 let v: float = 16.;
-let area: quantity[meter^2] = 16.;
 
-# One: straight-line top level.
-print(g(v), dg(v), ddg(v));   # 64 6 0.1875
-print(g(area), dg(area), ddg(area));   # 64 [meter^3] 6 [meter] 0.1875 [meter^-1]
-
-# Two to four: a top-level `if`, `for` and `using`.
-if v > 0.:
-    print(g(v), dg(v), ddg(v));
-    print(g(area), dg(area), ddg(area));
-::
-for i in range(1):
-    print(g(v), dg(v), ddg(v));
-    print(g(area), dg(area), ddg(area));
-::
 using SI:
-    print(g(v), dg(v), ddg(v));
-    print(g(area), dg(area), ddg(area));
+    let area: quantity[meter^2] = 16.;
+
+    # One: straight-line top level.
+    print(g(v), dg(v), ddg(v));   # 64 6 0.1875
+    print(g(area), dg(area), ddg(area));   # 64 [meter^3] 6 [meter] 0.1875 [meter^-1]
+
+    # Two to four: a top-level `if`, `for` and nested `using`.
+    if v > 0.:
+        print(g(v), dg(v), ddg(v));
+        print(g(area), dg(area), ddg(area));
+    ::
+    for i in range(1):
+        print(g(v), dg(v), ddg(v));
+        print(g(area), dg(area), ddg(area));
+    ::
+    using SI:
+        print(g(v), dg(v), ddg(v));
+        print(g(area), dg(area), ddg(area));
+    ::
 ::
 
 frame_values();

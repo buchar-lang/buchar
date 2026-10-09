@@ -817,6 +817,10 @@ static bool buchar_resolve_types_process(
   if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode"))) {
       hook_buchar_resolve_symbolic_call(_s);
   }
+  // rule: quantity_binding_in_using
+  if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode") || nmatch(node, "GroupedValueDeclASTNode") || nmatch(node, "TupleUnpackASTNode") || nmatch(node, "ForASTNode"))) {
+      hook_buchar_require_quantity_in_using(_s);
+  }
   // rule: check_unused_status
   if ((nmatch(node, "StmtItemASTNode") || nmatch(node, "SequenceItemASTNode"))) {
       hook_buchar_check_unused_status(_s);

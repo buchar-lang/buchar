@@ -4121,6 +4121,107 @@ void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_require_quantity_in_using  (BUCHAR/1-50, DG-1-50-A)
+//
+// A quantity's unit comes from the `using <system>:` block it is declared in,
+// so a binding whose type holds a quantity - the quantity itself, or a
+// collection, tuple, record or reference with one inside - is refused outside
+// such a block: at program level, at a module's top level and in a `def` body,
+// annotated or inferred. The test is by location and never asks which systems
+// are declared, so the diagnostic names none.
+//
+// Location is the declaration's scope chain, up to its own frame: a `def`
+// cannot be declared inside `using`, so a `Using` scope above a Routine scope
+// belongs to another frame. `activeDimSystemStack` cannot answer this - it is
+// pushed by collect_decls and never popped.
+//
+// A function or symbolic-expression type is a signature, which stays legal
+// outside `using` like a `def` signature, so the walk does not enter one.
+//
+// Called last in resolve_types for LetValueDeclASTNode, VarValueDeclASTNode,
+// GroupedValueDeclASTNode, TupleUnpackASTNode and ForASTNode, after every hook
+// that settles a binding's type.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static bool buchar_type_holds_quantity(
+        const ::bucle::sem::Type* t,
+        std::unordered_set<const ::bucle::sem::Type*>& seen) {
+    if (!t || !seen.insert(t).second) return false;
+    using K = ::bucle::sem::TypeKind;
+    switch (t->kind) {
+        case K::PhysicalQuantity:
+            return true;
+        case K::Function:
+        case K::Procedure:
+        case K::Expression:
+        case K::SymbolicExpr:
+            return false;
+        default:
+            break;
+    }
+    for (const auto* p : t->params)
+        if (buchar_type_holds_quantity(p, seen)) return true;
+    for (const auto* f : t->fieldTypes)
+        if (buchar_type_holds_quantity(f, seen)) return true;
+    return buchar_type_holds_quantity(t->elementType, seen)
+        || buchar_type_holds_quantity(t->pointeeType, seen);
+}
+
+static bool buchar_declared_inside_using(
+        ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    auto it = sem.owningScope.find(node);
+    const ::bucle::sem::Scope* scope =
+        it != sem.owningScope.end() ? it->second : nullptr;
+    for (; scope && scope->kind != ::bucle::sem::ScopeKind::Routine;
+         scope = scope->parent) {
+        if (scope->kind == ::bucle::sem::ScopeKind::Using) return true;
+    }
+    return false;
+}
+
+void hook_buchar_require_quantity_in_using(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto& node = *s.currentNode;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> names;
+    if (fwd_nmatch(node, "GroupedValueDeclASTNode")) {
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        node.getField("NAMES", head);
+        names = collect_seq_items(head);
+    } else if (fwd_nmatch(node, "TupleUnpackASTNode")) {
+        std::string decl;
+        node.getFieldStr("declare", decl);
+        if (decl != "true") return;
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        node.getField("TARGETS", head);
+        names = collect_seq_items(head);
+    } else {
+        const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+        node.getField("NAME", nameNode);
+        if (nameNode) names.push_back(nameNode);
+    }
+    if (names.empty() || buchar_declared_inside_using(s.sem, s.currentNode))
+        return;
+
+    for (const auto* nameNode : names) {
+        auto tit = s.sem.resolvedType.find(nameNode);
+        if (tit == s.sem.resolvedType.end() || !tit->second) continue;
+        const ::bucle::sem::Type* t = tit->second;
+        std::unordered_set<const ::bucle::sem::Type*> seen;
+        if (!buchar_type_holds_quantity(t, seen)) continue;
+        std::string nm;
+        if (!nameNode->getField("name", nm) || nm.empty())
+            nameNode->getField("identifier", nm);
+        const char* what =
+            t->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+                ? "' is a quantity" : "' holds a quantity";
+        ::bucle::sem::helpers::addDiagnostic(s.sem, nameNode,
+            "'" + nm + what + ", and a quantity is defined only inside a "
+            "'using <system>:' block");
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR-2a new hooks
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -11158,6 +11259,15 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
         return buchar_stmt_always_returns(body);
     }
 
+    // BUCHAR/1-50: a body-level `using` block runs its statements exactly once,
+    // in sequence, so it is as transparent here as a statement chain. A `def`
+    // that binds a quantity must open one, and may return from inside it.
+    if (tn.find("UsingDeclASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* body = nullptr;
+        node->getField("BODY", body);
+        return buchar_stmt_always_returns(body);
+    }
+
     // WhileASTNode / ForASTNode may run their body zero times or exit
     // normally; LoopControlASTNode (break/continue) and plain statements
     // (assignment, call, ...) never guarantee a function-level return.
@@ -15766,6 +15876,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_typed_decl_type_is_dim",
         &hook_buchar_validate_typed_decl_type_is_dim);
+    // BUCHAR/1-50: a quantity binding is declared only inside `using`
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_require_quantity_in_using",
+        &hook_buchar_require_quantity_in_using);
 }
 
 } // namespace bucle::langs::buchar::sem

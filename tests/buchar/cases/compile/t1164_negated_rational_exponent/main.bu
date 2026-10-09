@@ -16,14 +16,17 @@
 
 basedim SI = meter kilogram second;
 
+# A quantity is declared only inside a `using` block, so each position reads
+# `area` inside one; t1192 pins the straight-line top level outside it.
+
 # Five and six: a frame, and a `using` block inside it.
 def frame_values() -> void:
     let v: float = 16.;
-    let area: quantity[meter^2] = 16.;
     print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
-    print(area^(1/2), area^(-1/2), area^(-(1/2)));
-    print(area^(3/2), area^-(3/2), area^(1/(-2)));
     using SI:
+        let area: quantity[meter^2] = 16.;
+        print(area^(1/2), area^(-1/2), area^(-(1/2)));
+        print(area^(3/2), area^-(3/2), area^(1/(-2)));
         print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
         print(area^(1/2), area^(-1/2), area^(-(1/2)));
         print(area^(3/2), area^-(3/2), area^(1/(-2)));
@@ -31,28 +34,31 @@ def frame_values() -> void:
 ::
 
 let v: float = 16.;
-let area: quantity[meter^2] = 16.;
 
-# One: straight-line top level.
-print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));   # 4 64 0.25 0.25 0.015625 0.25
-print(area^(1/2), area^(-1/2), area^(-(1/2)));   # 4 [meter] 0.25 [meter^-1] 0.25 [meter^-1]
-print(area^(3/2), area^-(3/2), area^(1/(-2)));   # 64 [meter^3] 0.015625 [meter^-3] 0.25 [meter^-1]
-
-# Two to four: a top-level `if`, `for` and `using`.
-if v > 0.:
-    print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
-    print(area^(1/2), area^(-1/2), area^(-(1/2)));
-    print(area^(3/2), area^-(3/2), area^(1/(-2)));
-::
-for i in range(1):
-    print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
-    print(area^(1/2), area^(-1/2), area^(-(1/2)));
-    print(area^(3/2), area^-(3/2), area^(1/(-2)));
-::
 using SI:
-    print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
-    print(area^(1/2), area^(-1/2), area^(-(1/2)));
-    print(area^(3/2), area^-(3/2), area^(1/(-2)));
+    let area: quantity[meter^2] = 16.;
+
+    # One: straight-line top level.
+    print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));   # 4 64 0.25 0.25 0.015625 0.25
+    print(area^(1/2), area^(-1/2), area^(-(1/2)));   # 4 [meter] 0.25 [meter^-1] 0.25 [meter^-1]
+    print(area^(3/2), area^-(3/2), area^(1/(-2)));   # 64 [meter^3] 0.015625 [meter^-3] 0.25 [meter^-1]
+
+    # Two to four: a top-level `if`, `for` and nested `using`.
+    if v > 0.:
+        print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
+        print(area^(1/2), area^(-1/2), area^(-(1/2)));
+        print(area^(3/2), area^-(3/2), area^(1/(-2)));
+    ::
+    for i in range(1):
+        print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
+        print(area^(1/2), area^(-1/2), area^(-(1/2)));
+        print(area^(3/2), area^-(3/2), area^(1/(-2)));
+    ::
+    using SI:
+        print(v^(1/2), v^(3/2), v^(-1/2), v^(-(1/2)), v^-(3/2), v^(1/(-2)));
+        print(area^(1/2), area^(-1/2), area^(-(1/2)));
+        print(area^(3/2), area^-(3/2), area^(1/(-2)));
+    ::
 ::
 
 frame_values();

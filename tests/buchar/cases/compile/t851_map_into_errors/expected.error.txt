@@ -27,18 +27,18 @@ sqrt_into(v, ref id3);
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:46:9: error: 'abs_into' destination element type must match the operand's
 abs_into(iv, ref d3);
 --------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:50:9: error: argument to 'exp_into' must be dimensionless; quantity [quantity[meter]] is not allowed
-exp_into(q, ref d3);
---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:51:9: error: 'exp_into' destination element must be dimensionless
-exp_into(v, ref q);
---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:10: error: 'sqrt_into' destination element dimension must be [quantity[meter]]
-sqrt_into(q2, ref q2);
----------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:57:9: error: 'abs_into' destination element dimension must be [quantity[meter^2]]
-abs_into(q2, ref q);
---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:63:10: error: 'sqrt_into' takes a vector and a 'ref' vector destination
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:13: error: argument to 'exp_into' must be dimensionless; quantity [quantity[meter]] is not allowed
+    exp_into(q, ref d3);
+------------^
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:55:13: error: 'exp_into' destination element must be dimensionless
+    exp_into(v, ref q);
+------------^
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:58:14: error: 'sqrt_into' destination element dimension must be [quantity[meter]]
+    sqrt_into(q2, ref q2);
+-------------^
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:61:13: error: 'abs_into' destination element dimension must be [quantity[meter^2]]
+    abs_into(q2, ref q);
+------------^
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:68:10: error: 'sqrt_into' takes a vector and a 'ref' vector destination
 sqrt_into(m, ref mo);
 ---------^

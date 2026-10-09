@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1199_quantity_unpack_and_loop_outside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): the bindings no `let` or `var` keyword names - the
+# targets of an unpack and a loop variable - are held to the rule too. Both
+# values come from `def` results, whose quantity return types are signatures
+# and stay legal; only the names that bind them outside `using` are refused.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+def ends() -> tuple[length, length]:
+    return (1., 4.);
+::
+
+def marks() -> vector[length, 2]:
+    using SI:
+        var v: vector[length, 2] = [1., 2.];
+        return v;
+    ::
+::
+
+let (lo, hi) := ends();
+
+for x in marks():
+    print(x);
+::

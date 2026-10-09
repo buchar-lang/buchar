@@ -24,15 +24,19 @@ expr force(k, x)  = @d[x](energy(k, x));
 expr blend(x)     = (1/2 + 1/3)*x;
 expr scaled(x)    = (num/den)*x;
 
+# A quantity is declared only inside a `using` block, so each position reads
+# `stiffness` and `stretch` inside one; t1192 pins the straight-line top level
+# outside it.
+
 # Five and six: a frame, and a `using` block inside it.
 def frame_values() -> void:
     let spring: float = 2.;
     let pos: float = 3.;
-    let stiffness: quantity[kilogram / second^2] = 2.;
-    let stretch: quantity[meter] = 3.;
     print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
-    print(energy(stiffness, stretch), force(stiffness, stretch));
     using SI:
+        let stiffness: quantity[kilogram / second^2] = 2.;
+        let stretch: quantity[meter] = 3.;
+        print(energy(stiffness, stretch), force(stiffness, stretch));
         print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
         print(energy(stiffness, stretch), force(stiffness, stretch));
     ::
@@ -40,25 +44,28 @@ def frame_values() -> void:
 
 let spring: float = 2.;
 let pos: float = 3.;
-let stiffness: quantity[kilogram / second^2] = 2.;
-let stretch: quantity[meter] = 3.;
 
-# One: straight-line top level.
-print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);   # 9 6 5 7 3
-print(energy(stiffness, stretch), force(stiffness, stretch));   # 9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
-
-# Two to four: a top-level `if`, `for` and `using`.
-if pos > 0.:
-    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
-    print(energy(stiffness, stretch), force(stiffness, stretch));
-::
-for i in range(1):
-    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
-    print(energy(stiffness, stretch), force(stiffness, stretch));
-::
 using SI:
-    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
-    print(energy(stiffness, stretch), force(stiffness, stretch));
+    let stiffness: quantity[kilogram / second^2] = 2.;
+    let stretch: quantity[meter] = 3.;
+
+    # One: straight-line top level.
+    print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);   # 9 6 5 7 3
+    print(energy(stiffness, stretch), force(stiffness, stretch));   # 9 [kilogram*meter^2*second^-2] 6 [kilogram*meter*second^-2]
+
+    # Two to four: a top-level `if`, `for` and nested `using`.
+    if pos > 0.:
+        print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+        print(energy(stiffness, stretch), force(stiffness, stretch));
+    ::
+    for i in range(1):
+        print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+        print(energy(stiffness, stretch), force(stiffness, stretch));
+    ::
+    using SI:
+        print(energy(spring, pos), force(spring, pos), blend(6.), scaled(2.), num/den);
+        print(energy(stiffness, stretch), force(stiffness, stretch));
+    ::
 ::
 
 frame_values();
