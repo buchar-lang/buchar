@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1195_quantity_inferred_dimensionless\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): an inferred binding is held to the rule like an
+# annotated one, and a ratio of like quantities is still a quantity - one whose
+# dimension cancels - so `let r := a / b;` outside `using` is refused. t1191
+# takes the ratio out as a `float` without binding it.
+
+basedim SI = meter kilogram second;
+
+def ratio(a: quantity[meter], b: quantity[meter]) -> float:
+    let r := a / b;
+    return float(r);
+::
+
+using SI:
+    let a: quantity[meter] = 3.;
+    let b: quantity[meter] = 2.;
+    print(ratio(a, b));
+::

@@ -4065,6 +4065,52 @@
           ]
         },
         {
+          "name": "quantity_binding_in_using",
+          "control": "continue",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetValueDeclASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarValueDeclASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "GroupedValueDeclASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TupleUnpackASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_require_quantity_in_using"
+              }
+            }
+          ]
+        },
+        {
           "name": "check_unused_status",
           "control": "continue",
           "match": {

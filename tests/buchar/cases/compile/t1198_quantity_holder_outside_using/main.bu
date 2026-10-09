@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): a binding that holds a quantity is held to the rule
+# like the quantity itself. An element's unit is as unresolved outside `using`
+# as a scalar's, so every collection, a tuple and a record that carry one are
+# refused at their names, each with "holds a quantity".
+#
+# The record type `segment` is not a binding: like a `def` signature it stays
+# legal at the top level, and only a variable of it is refused.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+type segment = record:
+    span: length;
+::
+
+var v: vector[length, 2] = [1., 2.];
+var m: matrix[length, 2, 2];
+var a: array[length, 2];
+var d: dynarray[length, 1];
+var l: list[length];
+var t: tuple[length, float] = (2., 3.);
+var s: segment;

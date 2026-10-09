@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1196_quantity_module_top_level\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): a module is held to the rule like a program. At its
+# top level an exported, a private and an inferred quantity are each refused at
+# their names, and so is a binding in one of its `def` bodies.
+#
+# The module is compiled directly, as t522 does, so its own semantic pass is
+# the one that reports. An importer reaches the same diagnostics through the
+# module's dependency compile.
+module quantity_globals;
+
+basedim SI = meter kilogram second;
+
+let g0: quantity[meter / second^2] = 9.81;
+let _drag: quantity[kilogram / second] = 0.2;
+let span := g0 * 2.;
+
+def fall_m(t_s: float) -> float:
+    let t: quantity[second] = t_s;
+    return t_s * t_s;
+::

@@ -1,0 +1,8 @@
+5 [meter]
+7.5 [kilogram*meter^2*second^-2]
+1.5
+1 [meter]
+2 [meter]
+3 [meter]
+2.5 [meter]
+0.5 [meter]

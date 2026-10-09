@@ -19,13 +19,17 @@ import powers;
 basedim SI = meter kilogram second;
 
 let v: float = 16.;
-let area: quantity[meter^2] = 16.;
-let spring: quantity[kilogram / second^2] = 2.;
-let stretch: quantity[meter] = 3.;
 
 print(root_cubed(v), inv_root(v), energy(2., 3.), root(v));
 # 64 0.25 9 4
-print(root_cubed(area), inv_root(area), root(area));
-# 64 [meter^3] 0.25 [meter^-1] 4 [meter]
-print(energy(spring, stretch));
-# 9 [kilogram*meter^2*second^-2]
+
+using SI:
+    let area: quantity[meter^2] = 16.;
+    let spring: quantity[kilogram / second^2] = 2.;
+    let stretch: quantity[meter] = 3.;
+
+    print(root_cubed(area), inv_root(area), root(area));
+    # 64 [meter^3] 0.25 [meter^-1] 4 [meter]
+    print(energy(spring, stretch));
+    # 9 [kilogram*meter^2*second^-2]
+::

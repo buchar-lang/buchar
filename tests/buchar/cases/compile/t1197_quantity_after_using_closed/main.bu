@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1197_quantity_after_using_closed\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-50 (DG-1-50-A): a quantity declared inside a `using` block is a name
+# of that block, so a read after the block has closed finds no binding at all.
+# Pinned so that it stays an unknown identifier: the quantity rule is about
+# where a binding is declared, and has nothing to add here.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+using SI:
+    let d: length = 2.5;
+::
+
+print(d);

@@ -25,17 +25,21 @@ expr growth(x, y)    = exp(x / y);
 expr squared(x)      = abs2(x);
 expr length(x)       = norm(x);
 
+# A quantity is declared only inside a `using` block, so each position reads
+# `area`, `dx` and `dy` inside one; t1192 pins the straight-line top level
+# outside it.
+
 # Five and six: a frame, and a `using` block inside it.
 def frame_values() -> void:
     let v: float = 16.;
-    let area: quantity[meter^2] = 16.;
-    let dx: quantity[meter] = -4.;
-    let dy: quantity[meter] = 3.;
     print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
-    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
-    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
-    print(squared(dx), length(dx));
     using SI:
+        let area: quantity[meter^2] = 16.;
+        let dx: quantity[meter] = -4.;
+        let dy: quantity[meter] = 3.;
+        print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+        print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+        print(squared(dx), length(dx));
         print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
         print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
         print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
@@ -44,34 +48,37 @@ def frame_values() -> void:
 ::
 
 let v: float = 16.;
-let area: quantity[meter^2] = 16.;
-let dx: quantity[meter] = -4.;
-let dy: quantity[meter] = 3.;
 
-# One: straight-line top level.
-print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));   # 4 16 0.25 5
-print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));   # 4 [meter] 4 [meter] 0.25 [meter^-1] 5 [meter]
-print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));   # 2.49809 -4 [meter] 2.71828
-print(squared(dx), length(dx));   # 16 [meter^2] 4 [meter]
-
-# Two to four: a top-level `if`, `for` and `using`.
-if v > 0.:
-    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
-    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
-    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
-    print(squared(dx), length(dx));
-::
-for i in range(1):
-    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
-    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
-    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
-    print(squared(dx), length(dx));
-::
 using SI:
-    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
-    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
-    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
-    print(squared(dx), length(dx));
+    let area: quantity[meter^2] = 16.;
+    let dx: quantity[meter] = -4.;
+    let dy: quantity[meter] = 3.;
+
+    # One: straight-line top level.
+    print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));   # 4 16 0.25 5
+    print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));   # 4 [meter] 4 [meter] 0.25 [meter^-1] 5 [meter]
+    print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));   # 2.49809 -4 [meter] 2.71828
+    print(squared(dx), length(dx));   # 16 [meter^2] 4 [meter]
+
+    # Two to four: a top-level `if`, `for` and nested `using`.
+    if v > 0.:
+        print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+        print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+        print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+        print(squared(dx), length(dx));
+    ::
+    for i in range(1):
+        print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+        print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+        print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+        print(squared(dx), length(dx));
+    ::
+    using SI:
+        print(root(v), magnitude(-v), inv_root(v), hypotenuse(3., 4.));
+        print(root(area), magnitude(dx), inv_root(area), hypotenuse(dx, dy));
+        print(bearing(dx, dy), smaller(dx, dy), growth(dy, dy));
+        print(squared(dx), length(dx));
+    ::
 ::
 
 frame_values();

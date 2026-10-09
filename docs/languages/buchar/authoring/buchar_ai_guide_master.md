@@ -913,6 +913,11 @@ A bound outside the string stops the program: `from` must be between 0 and
 ### Using scope and source unit
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai134_using_scope_and_source_unit/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1192_quantity_program_level_let/main.bu","outcome":"compile-error","region":"outside_using"} -->
+
+A `def` signature may name quantities; a `def` body binds one inside `using`:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1191_quantity_inside_using/main.bu","outcome":"compile-pass","region":"def_body_using"} -->
 
 ### Dimensions in mathematical functions
 

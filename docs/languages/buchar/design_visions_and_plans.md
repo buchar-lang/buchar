@@ -524,6 +524,19 @@ values into `using` blocks while that is still optional, `BUCHAR/1-50` enforces
 the rule and migrates the test cases, and `BUCHAR/2-2` rewords the refusals
 still reachable.
 
+**Resolved at `BUCHAR/1-50`: a binding that holds a quantity is held to the
+rule like the quantity itself.** A `vector`, `matrix`, `array`, `dynarray` or
+`list` of quantities, a tuple with a quantity element, a record with a quantity
+field, and a reference to any of them is refused outside `using`, with *'v'
+holds a quantity*; so are the targets of an unpack and a loop variable that bind
+one. An element's unit is as unresolved outside a block as a scalar's: with SI
+and CGS both imported, `var v: vector[length, 2]` took the last import's
+`length` as silently as `var d: length` did. A record type with a quantity
+field stays legal, and so does a function type or an `expr`, for the reason a
+`def` signature does: none of them is a binding. Limiting the rule to a scalar
+quantity was rejected, because it would have left the same ambiguity in every
+collection - a rule applied to one shape of the value it governs.
+
 A narrower rule was rejected: refusing a dimension or unit name only when the
 declarations a file can see give it two meanings - `length` as meter in one
 system and centimeter in another - while `second`, declared alike everywhere,
