@@ -14,6 +14,7 @@
 #include <bucle/compiler/bir/value.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 
+#include <cstddef>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -53,15 +54,58 @@ struct Context : public ::bucle::lower::LoweringContext {
     // element access inside the loop addresses through these instead of
     // re-reading the header, which every element store would otherwise force.
     // `fn` is the function the values belong to; they are used nowhere else.
+    //
+    // BUCHAR/6-6 (DG-6-6-A): what the extent of one axis of a dynarray is known
+    // to be at the current statement, from the statement that last established
+    // it - a declaration that created the array, or `let n = a.dimensions(k)`.
+    // Exactly one of `let`, `expr` and `isConstant` describes it. `expr` is pure:
+    // integer literals and local `let` names under `+`, `-` and `*`, so it has
+    // the same value wherever its names are in scope.
+    struct ExtentFact {
+        const ::bucle::bir::Function* fn = nullptr;
+        const ::bucle::sem::Symbol* array = nullptr;
+        std::size_t axis = 0;
+        const ::bucle::sem::Symbol* let = nullptr;
+        const ::bucle::ast::BaseASTNode* expr = nullptr;
+        bool isConstant = false;
+        long long constant = 0;
+    };
+
     struct HoistedDynArray {
         const ::bucle::bir::Function* fn = nullptr;
         ::bucle::bir::ValueId data = ::bucle::bir::kNoValue;
         std::vector<::bucle::bir::ValueId> extents;
+        // BUCHAR/6-6: per axis, the fact the extent equalled on loop entry, or
+        // one with a null `array` when none was known.
+        std::vector<ExtentFact> known;
     };
 
     // One frame per enclosing loop that hoisted anything, innermost last.
     std::vector<std::unordered_map<const ::bucle::sem::Symbol*, HoistedDynArray>>
         hoistedDynArrays;
+
+    // BUCHAR/6-6: the facts that hold at the statement being lowered, oldest
+    // first. A statement that could change any header clears them, and those a
+    // statement's nested blocks add are dropped when it ends, since they
+    // dominate nothing after it.
+    std::vector<ExtentFact> extentFacts;
+
+    // BUCHAR/6-6: the local `int` lets a statement list has bound. The symbol
+    // alone cannot say it: a `let` is declared as a Variable whose declNode is
+    // its name, exactly like a `var` save for mutability, and so is a loop
+    // variable. Sound only because the semantics refuse assigning to a let.
+    std::unordered_set<const ::bucle::sem::Symbol*> intLets;
+
+    // BUCHAR/6-6: the enclosing `for v in range(...)` loops, innermost last. `v`
+    // lies in [0, upper) throughout the body. `hoistDepth` is the size of
+    // `hoistedDynArrays` once the loop's own frame was pushed, so the loop runs
+    // inside hoist frame f exactly when hoistDepth > f.
+    struct RangeLoop {
+        const ::bucle::sem::Symbol* var = nullptr;
+        const ::bucle::ast::BaseASTNode* upper = nullptr;
+        std::size_t hoistDepth = 0;
+    };
+    std::vector<RangeLoop> rangeLoops;
 };
 
 // Map a BUCHAR type name to its BIR type.

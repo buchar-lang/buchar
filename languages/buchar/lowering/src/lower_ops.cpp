@@ -3277,6 +3277,27 @@ void impl_buchar_lower_return(
   }
 }
 
+// BUCHAR/6-6: defined with the loop hoisting they serve (DG-6-3, DG-6-6).
+static bool buchar_header_stable(const Context& C,
+                                 const ::bucle::ast::BaseASTNode& node);
+static void buchar_note_extent_facts(Context& C,
+                                     const ::bucle::ast::BaseASTNode& stmt);
+
+// One statement of a list, keeping C.extentFacts true at the next one. A
+// statement that could change a header invalidates every fact before it runs,
+// so none reaches its nested blocks; one that cannot leaves them valid
+// throughout. Facts its nested blocks add are dropped after it, because they
+// hold only on the paths through those blocks.
+static void lower_list_stmt(Context& C, const ::bucle::ast::BaseASTNode* stmt) {
+  if (!stmt) return;
+  if (!C.extentFacts.empty() && !buchar_header_stable(C, *stmt))
+    C.extentFacts.clear();
+  const std::size_t mark = C.extentFacts.size();
+  lower_item(C, stmt);
+  if (C.extentFacts.size() > mark) C.extentFacts.resize(mark);
+  buchar_note_extent_facts(C, *stmt);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_stmt_sequence  (StmtItemASTNode STMT/NEXT chain)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3290,13 +3311,13 @@ void impl_buchar_lower_stmt_sequence(
   // lower_item routes CallASTNode/expression statements to lowerExprCallback
   // so that print(x) and other calls work inside if/while bodies.
   const auto* stmt = child_field(node, stmtField);
-  lower_item(C, stmt);
+  lower_list_stmt(C, stmt);
 
   // Walk NEXT chain
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
   const auto* next = child_field(node, nextField);
   while (next && seen.insert(next).second) {
-    lower_item(C, child_field(*next, stmtField));
+    lower_list_stmt(C, child_field(*next, stmtField));
     next = child_field(*next, nextField);
   }
 }
@@ -11097,6 +11118,274 @@ struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
 
 } // namespace
 
+// Whether nothing in `node` can change any dynarray header.
+static bool buchar_header_stable(const Context& C,
+                                 const ::bucle::ast::BaseASTNode& node) {
+  LoopHeaderScan scan;
+  scan.C = &C;
+  node.traverse(scan);
+  return scan.stable;
+}
+
+// ── BUCHAR/6-6: extent facts and in-range accesses (DG-6-6-A) ───────────────
+//
+// 6-3's hoisted extent is a header read on loop entry. When an opaque call ran
+// before it - `new_shaped`, creating the very result the loop fills - LLVM
+// cannot equate that read with the value the source already holds, so every
+// `i < extent` survived a loop over `range(n)`, and a checked store in each arm
+// of an `if` kept the arms from becoming a select. Lowering states the equality
+// itself, two ways:
+//
+//   - a hoisted axis whose extent is known to equal a local `let` or a
+//     constant uses that value instead of reading the header. LLVM then folds
+//     the check wherever the loop bound or a guard such as `if i < nb:`
+//     proves it;
+//   - an access whose every index is the variable of an enclosing
+//     `for v in range(E)`, with E provably bounding that axis, is addressed
+//     with no check at all. Only this covers `dynarray[int, n + 1]` over
+//     `range(n)`: BUCHAR integers wrap, so nothing lets LLVM prove n < n + 1.
+//
+// A fact comes from a statement that dominates the loop and is carried forward
+// only past statements the 6-3 allowlist calls stable (lower_list_stmt). Every
+// rule answers "unknown" when unsure, which costs only the old check.
+
+// The value of a decimal integer literal. At most 18 digits, so it fits.
+static bool buchar_int_literal(const ::bucle::ast::BaseASTNode* node,
+                               long long& out) {
+  if (!node || !node_type_is(*node, "NumberLiteralASTNode")) return false;
+  std::string text;
+  if (!node->getFieldStr("text", text) || text.empty() || text.size() > 18)
+    return false;
+  long long value = 0;
+  for (char c : text) {
+    if (c < '0' || c > '9') return false;
+    value = value * 10 + (c - '0');
+  }
+  out = value;
+  return true;
+}
+
+// The symbol of a name that is a local `int` let: bound once per execution of
+// its declaration and never assigned, so a read anywhere in its scope answers
+// what the declaration stored. A plain parameter has the same property since
+// BUCHAR/1-53 but is not admitted; DG-6-6-A names lets.
+static const ::bucle::sem::Symbol* buchar_local_int_let(
+    const Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (!node || !node_type_is(*node, "IdentifierASTNode")) return nullptr;
+  const auto* sym = resolved_symbol(C, node);
+  return sym && C.intLets.count(sym) ? sym : nullptr;
+}
+
+static bool buchar_extent_op(const ::bucle::ast::BaseASTNode& node,
+                             std::string& op) {
+  if (!node_type_is(node, "BinaryOpASTNode")) return false;
+  node.getFieldStr("op", op);
+  return op == "+" || op == "-" || op == "*";
+}
+
+// A pure extent expression: integer literals and local `int` lets under `+`,
+// `-` and `*`. It has one value wherever its names are in scope.
+static bool buchar_pure_extent(const Context& C,
+                               const ::bucle::ast::BaseASTNode* node) {
+  long long literal = 0;
+  if (buchar_int_literal(node, literal) || buchar_local_int_let(C, node))
+    return true;
+  std::string op;
+  if (!node || !buchar_extent_op(*node, op)) return false;
+  return buchar_pure_extent(C, child_field(*node, "LHS"))
+      && buchar_pure_extent(C, child_field(*node, "RHS"));
+}
+
+// Two pure extent expressions spelled alike, name for name.
+static bool buchar_same_extent(const Context& C,
+                               const ::bucle::ast::BaseASTNode* a,
+                               const ::bucle::ast::BaseASTNode* b) {
+  if (!a || !b) return false;
+  long long la = 0, lb = 0;
+  if (buchar_int_literal(a, la)) return buchar_int_literal(b, lb) && la == lb;
+  if (const auto* let = buchar_local_int_let(C, a))
+    return buchar_local_int_let(C, b) == let;
+  std::string opA, opB;
+  if (!buchar_extent_op(*a, opA) || !buchar_extent_op(*b, opB) || opA != opB)
+    return false;
+  return buchar_same_extent(C, child_field(*a, "LHS"), child_field(*b, "LHS"))
+      && buchar_same_extent(C, child_field(*a, "RHS"), child_field(*b, "RHS"));
+}
+
+// The dynarray a plain name holds, with a `ref` parameter unwrapped; null for
+// anything else.
+static const ::bucle::sem::Type* buchar_named_dynarray_type(
+    const ::bucle::sem::Symbol* sym) {
+  const ::bucle::sem::Type* ty = sym ? sym->declaredType : nullptr;
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Reference && !ty->params.empty())
+    ty = ty->params[0];
+  return ty && ty->kind == ::bucle::sem::TypeKind::DynArray ? ty : nullptr;
+}
+
+// `x.dimensions(axis)` read off the dynarray `array` by name.
+static bool buchar_dimensions_of(const Context& C,
+                                 const ::bucle::ast::BaseASTNode* node,
+                                 const ::bucle::sem::Symbol* array,
+                                 std::size_t axis) {
+  if (!node || !node_type_is(*node, "MemberExprASTNode")) return false;
+  std::string bracket, member;
+  node->getFieldStr("bracket_kind", bracket);
+  node->getFieldStr("member_name", member);
+  if (bracket != "()" || member != "dimensions") return false;
+  const auto* obj = child_field(*node, "OBJECT");
+  if (!obj || !node_type_is(*obj, "IdentifierASTNode")
+      || resolved_symbol(C, obj) != array)
+    return false;
+  const auto args = collect_sequence_items(child_field(*node, "ARGS"));
+  long long k = 0;
+  return args.size() == 1 && buchar_int_literal(args[0], k)
+      && k == static_cast<long long>(axis);
+}
+
+// Record what `stmt`, just lowered, establishes about an extent:
+//   - `let n: int = x.dimensions(k)` - axis k of x is n;
+//   - a dynarray declaration with no initializer - each axis is its declared
+//     extent, a compile-time constant or a pure expression. impl_dynarray_
+//     default_alloc creates it at exactly those, and takes the runtime ones
+//     only when every runtime extent lowered, so a fact needs the same.
+// Only arrays with a slot here are recorded, since only those are hoisted.
+static void buchar_note_extent_facts(Context& C,
+                                     const ::bucle::ast::BaseASTNode& stmt) {
+  if (!C.S || !C.currentFn) return;
+  const bool isLet = node_type_is(stmt, "LetValueDeclASTNode");
+  if (!isLet && !node_type_is(stmt, "VarValueDeclASTNode")) return;
+  const auto* sym = resolved_symbol(C, child_field(stmt, "NAME"));
+  if (!sym || !C.slots.count(sym)) return;
+  const auto* valNode = child_field(stmt, "VALUE");
+  const bool intLet = isLet && !sym->isMutable && sym->declaredType
+      && sym->declaredType->kind == ::bucle::sem::TypeKind::Integer;
+  if (intLet) C.intLets.insert(sym);
+
+  Context::ExtentFact fact;
+  fact.fn = C.currentFn;
+  if (valNode) {
+    if (!intLet || !node_type_is(*valNode, "MemberExprASTNode")) return;
+    const auto* array = resolved_symbol(C, child_field(*valNode, "OBJECT"));
+    const auto* arrTy = buchar_named_dynarray_type(array);
+    if (!arrTy || !C.slots.count(array)) return;
+    for (long long k = 0; k < arrTy->dynArrayRank; ++k) {
+      if (!buchar_dimensions_of(C, valNode, array, static_cast<std::size_t>(k)))
+        continue;
+      fact.array = array;
+      fact.axis = static_cast<std::size_t>(k);
+      fact.let = sym;
+      C.extentFacts.push_back(fact);
+    }
+    return;
+  }
+
+  const auto* typeNode = child_field(stmt, "TYPE");
+  const ::bucle::sem::Type* semType = resolved_type(C, typeNode);
+  if (!semType) semType = sym->declaredType;
+  if (!semType || semType->kind != ::bucle::sem::TypeKind::DynArray
+      || semType->dynArrayRank < 1
+      || static_cast<long long>(semType->arrayDims.size())
+             != semType->dynArrayRank)
+    return;
+  std::vector<const ::bucle::ast::BaseASTNode*> items;
+  if (typeNode) items = collect_sequence_items(child_field(*typeNode, "DIMS"));
+  bool runtimeLowered = items.size() == semType->arrayDims.size();
+  for (std::size_t k = 0; runtimeLowered && k < items.size(); ++k) {
+    if (semType->arrayDims[k] >= 0) continue;
+    auto vit = C.val.find(items[k]);
+    runtimeLowered = vit != C.val.end() && vit->second != kNoValue;
+  }
+  fact.array = sym;
+  for (std::size_t k = 0; k < semType->arrayDims.size(); ++k) {
+    fact.axis = k;
+    fact.isConstant = semType->arrayDims[k] >= 0;
+    fact.constant = semType->arrayDims[k];
+    fact.expr = nullptr;
+    if (!fact.isConstant) {
+      if (!runtimeLowered || !buchar_pure_extent(C, items[k])) continue;
+      fact.expr = items[k];
+    }
+    C.extentFacts.push_back(fact);
+  }
+}
+
+// The latest fact about axis `axis` of `array` holding here, or one with a null
+// `array`.
+static Context::ExtentFact buchar_extent_fact(const Context& C,
+                                              const ::bucle::sem::Symbol* array,
+                                              std::size_t axis) {
+  for (auto it = C.extentFacts.rbegin(); it != C.extentFacts.rend(); ++it)
+    if (it->fn == C.currentFn && it->array == array && it->axis == axis)
+      return *it;
+  return {};
+}
+
+// The value an extent fact names, when it is a single local let or a constant;
+// kNoValue for an expression, which only an in-range proof can use.
+static ValueId buchar_extent_fact_value(Context& C,
+                                        const Context::ExtentFact& fact) {
+  if (!fact.array) return kNoValue;
+  if (fact.isConstant) return C.B.const_i64(fact.constant);
+  long long literal = 0;
+  if (fact.expr && buchar_int_literal(fact.expr, literal))
+    return C.B.const_i64(literal);
+  const auto* let = fact.let ? fact.let : buchar_local_int_let(C, fact.expr);
+  if (!let) return kNoValue;
+  auto* slotTy = sem_to_bir_storage(C, let->declaredType);
+  if (!slotTy || slotTy->kind != ::bucle::bir::TypeKind::I || slotTy->bits != 64)
+    return kNoValue;
+  return C.B.load_ty(slotTy, C.slots.at(let));
+}
+
+// Whether every value of a loop variable bounded by `upper` - which lies in
+// [0, upper) - indexes axis `axis` of `array` in range, given what its extent
+// is known to equal.
+static bool buchar_extent_bounds(const Context& C,
+                                 const Context::ExtentFact& fact,
+                                 const ::bucle::sem::Symbol* array,
+                                 std::size_t axis, std::size_t rank,
+                                 const ::bucle::ast::BaseASTNode* upper) {
+  if (buchar_dimensions_of(C, upper, array, axis)) return true;
+  if (!fact.array) return false;
+  long long literal = 0;
+  if (fact.isConstant)
+    return buchar_int_literal(upper, literal) && literal <= fact.constant;
+  if (fact.let) return buchar_local_int_let(C, upper) == fact.let;
+  if (buchar_same_extent(C, fact.expr, upper)) return true;
+  // extent == upper + c, c >= 0. A rank-1 extent is never negative - creation
+  // and resize both refuse one - so the sum did not wrap, and upper <= extent.
+  std::string op;
+  if (rank != 1 || !buchar_extent_op(*fact.expr, op) || op != "+") return false;
+  const auto* lhs = child_field(*fact.expr, "LHS");
+  const auto* rhs = child_field(*fact.expr, "RHS");
+  return (buchar_int_literal(rhs, literal) && buchar_same_extent(C, lhs, upper))
+      || (buchar_int_literal(lhs, literal) && buchar_same_extent(C, rhs, upper));
+}
+
+// Whether `array[idxItems...]`, hoisted as `h` in frame `frame`, is in range on
+// every axis by construction: each index is the variable of a `for v in
+// range(E)` that runs inside the frame - so the extent is the one `h` holds -
+// and E bounds that axis.
+static bool buchar_access_in_range(
+    const Context& C, const Context::HoistedDynArray& h, std::size_t frame,
+    const ::bucle::sem::Symbol* array,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& idxItems) {
+  if (idxItems.size() != h.known.size()) return false;
+  for (std::size_t k = 0; k < idxItems.size(); ++k) {
+    const auto* idx = idxItems[k];
+    if (!idx || !node_type_is(*idx, "IdentifierASTNode")) return false;
+    const auto* var = resolved_symbol(C, idx);
+    const Context::RangeLoop* loop = nullptr;
+    for (auto it = C.rangeLoops.rbegin(); it != C.rangeLoops.rend(); ++it)
+      if (it->var == var) { loop = &*it; break; }
+    if (!var || !loop || loop->hoistDepth <= frame) return false;
+    if (!buchar_extent_bounds(C, h.known[k], array, k, idxItems.size(),
+                              loop->upper))
+      return false;
+  }
+  return true;
+}
+
 // Hoist the header of every dynarray `loop` subscripts, when nothing in `loop`
 // can change one. True when a frame was pushed onto C.hoistedDynArrays.
 static bool buchar_hoist_loop_dynarrays(Context& C,
@@ -11123,10 +11412,18 @@ static bool buchar_hoist_loop_dynarrays(Context& C,
     Context::HoistedDynArray h;
     h.fn = C.currentFn;
     h.data = dynarray_rt_call(C, "buchar_dynarray_data", ptrTy, {ptrTy}, {arr});
-    for (std::size_t k = 0; k < rank; ++k)
-      h.extents.push_back(dynarray_rt_call(
-          C, "buchar_dynarray_dimension_or", i64Ty, {ptrTy, i64Ty, i64Ty},
-          {arr, C.B.const_i64(static_cast<long long>(k)), C.B.const_i64(0)}));
+    // BUCHAR/6-6: an axis whose extent is known to equal a let or a constant
+    // takes that value, which LLVM can relate to the loop bound; the rest read
+    // the header.
+    for (std::size_t k = 0; k < rank; ++k) {
+      h.known.push_back(buchar_extent_fact(C, sym, k));
+      ValueId extent = buchar_extent_fact_value(C, h.known.back());
+      if (extent == kNoValue)
+        extent = dynarray_rt_call(
+            C, "buchar_dynarray_dimension_or", i64Ty, {ptrTy, i64Ty, i64Ty},
+            {arr, C.B.const_i64(static_cast<long long>(k)), C.B.const_i64(0)});
+      h.extents.push_back(extent);
+    }
     frame.emplace(sym, std::move(h));
   }
   if (frame.empty()) return false;
@@ -11135,17 +11432,20 @@ static bool buchar_hoist_loop_dynarrays(Context& C,
 }
 
 // The hoisted header of the rank-`rank` dynarray `objNode` names, if a loop
-// being lowered in the current function hoisted it.
+// being lowered in the current function hoisted it, with the index of the frame
+// that holds it in `frameOut`.
 static const Context::HoistedDynArray* buchar_hoisted_dynarray(
     const Context& C, const ::bucle::ast::BaseASTNode* objNode,
-    std::size_t rank) {
+    std::size_t rank, std::size_t* frameOut = nullptr) {
   if (C.hoistedDynArrays.empty()) return nullptr;
   const auto* sym = buchar_subscripted_dynarray(C, objNode, rank);
   if (!sym) return nullptr;
-  for (auto it = C.hoistedDynArrays.rbegin(); it != C.hoistedDynArrays.rend();
-       ++it) {
-    auto hit = it->find(sym);
-    if (hit != it->end() && hit->second.fn == C.currentFn) return &hit->second;
+  for (std::size_t f = C.hoistedDynArrays.size(); f-- > 0; ) {
+    auto hit = C.hoistedDynArrays[f].find(sym);
+    if (hit != C.hoistedDynArrays[f].end() && hit->second.fn == C.currentFn) {
+      if (frameOut) *frameOut = f;
+      return &hit->second;
+    }
   }
   return nullptr;
 }
@@ -11162,6 +11462,47 @@ struct LoopHoistFrame {
   }
   LoopHoistFrame(const LoopHoistFrame&) = delete;
   LoopHoistFrame& operator=(const LoopHoistFrame&) = delete;
+};
+} // namespace
+
+// BUCHAR/6-6: a `for v in range(upper)` or `range(lo, upper)` with a literal
+// lo >= 0, recorded in C.rangeLoops while its lowering runs. impl_lower_for_range
+// counts v up from lo while v < upper, and a `borrow` loop variable cannot be
+// assigned, so v lies in [0, upper) in the body. Any other shape records nothing.
+namespace {
+struct RangeLoopScope {
+  Context& C;
+  bool pushed = false;
+  RangeLoopScope(Context& ctx, const ::bucle::ast::BaseASTNode& loop,
+                 const std::string& varField,
+                 const ::bucle::ast::BaseASTNode* rangeNode)
+      : C(ctx) {
+    std::string mutability, callee;
+    loop.getFieldStr("mutability", mutability);
+    if (mutability != "borrow" || child_field(loop, "INDICES") || !rangeNode
+        || !node_type_is(*rangeNode, "CallASTNode"))
+      return;
+    const auto* calleeNode = child_field(*rangeNode, "CALLEE");
+    if (calleeNode) calleeNode->getFieldStr("name", callee);
+    const auto* calleeSym = resolved_symbol(C, calleeNode);
+    if (callee != "range"
+        || (calleeSym && calleeSym->kind != ::bucle::sem::SymbolKind::Builtin))
+      return;
+    const auto args = collect_sequence_items(child_field(*rangeNode, "ARGS"));
+    long long lo = 0;
+    if (args.empty() || args.size() > 2
+        || (args.size() == 2 && !buchar_int_literal(args[0], lo)))
+      return;
+    const auto* var = resolved_symbol(C, child_field(loop, varField));
+    if (!var) return;
+    C.rangeLoops.push_back({var, args.back(), C.hoistedDynArrays.size()});
+    pushed = true;
+  }
+  ~RangeLoopScope() {
+    if (pushed) C.rangeLoops.pop_back();
+  }
+  RangeLoopScope(const RangeLoopScope&) = delete;
+  RangeLoopScope& operator=(const RangeLoopScope&) = delete;
 };
 } // namespace
 
@@ -11193,6 +11534,7 @@ void impl_buchar_lower_for_in(
     if (rit != C.S->iterationInfo.end()) info = &rit->second;
   }
   if (!info || info->kind == ::bucle::sem::IterationKind::IntegerRange) {
+    const RangeLoopScope range(C, node, varField, rangeNode);
     ::bucle::lower::ops::impl_lower_for_range(C, node, varField, rangeField, bodyField);
     return;
   }
@@ -13592,8 +13934,9 @@ static void buchar_lower_subscript_impl(
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();
     const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
+    std::size_t hoistFrame = 0;
     const auto* hoisted = buchar_hoisted_dynarray(
-        C, objNode, collect_sequence_items(idxNode).size());
+        C, objNode, collect_sequence_items(idxNode).size(), &hoistFrame);
     ValueId arr = hoisted ? hoisted->data : load_dynarray_ptr(C, objNode);
     if (arr == kNoValue) return;
     lower_operand_items_once(C, idxNode);
@@ -13609,21 +13952,36 @@ static void buchar_lower_subscript_impl(
       callArgs.push_back(iit->second);
       paramTys.push_back(i64Ty);
     }
-    // BUCHAR/6-3: inside a loop that hoisted this array's header, the store
-    // and extents are the loop-entry values and the element size is the static
-    // one, so the access reads nothing the loop's stores could clobber.
-    if (hoisted) {
-      for (ValueId extent : hoisted->extents) {
-        callArgs.push_back(extent);
+    ValueId elemAddr = kNoValue;
+    if (hoisted
+        && buchar_access_in_range(C, *hoisted, hoistFrame,
+                                  resolved_symbol(C, objNode), idxItems)) {
+      // BUCHAR/6-6: in range by construction, so addressed row-major over the
+      // hoisted extents with no check - the same address atK computes.
+      ValueId flat = callArgs[1];
+      for (std::size_t k = 1; k < idxItems.size(); ++k)
+        flat = C.B.add_i64(C.B.mul_i64(flat, hoisted->extents[k]),
+                           callArgs[1 + k]);
+      ValueId bytes = C.B.mul_i64(
+          flat, C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
+      elemAddr = C.B.gep(C.B.typeI8(), arr, bytes);
+    } else {
+      // BUCHAR/6-3: inside a loop that hoisted this array's header, the store
+      // and extents are the loop-entry values and the element size is the
+      // static one, so the access reads nothing the loop's stores could clobber.
+      if (hoisted) {
+        for (ValueId extent : hoisted->extents) {
+          callArgs.push_back(extent);
+          paramTys.push_back(i64Ty);
+        }
+        callArgs.push_back(C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
         paramTys.push_back(i64Ty);
       }
-      callArgs.push_back(C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
-      paramTys.push_back(i64Ty);
+      const std::string addrFn =
+          (hoisted ? "buchar_dynarray_at" : "buchar_dynarray_addr")
+          + std::to_string(idxItems.size());
+      elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     }
-    const std::string addrFn =
-        (hoisted ? "buchar_dynarray_at" : "buchar_dynarray_addr")
-        + std::to_string(idxItems.size());
-    ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     C.addr[&node] = elemAddr;
     // An inline-aggregate element (static array, record, ...) is stored by value
     // in the buffer: expose its address as the element value so a chained

@@ -1,0 +1,2 @@
+0
+dynarray index 1 out of range [0, 1)

@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1208_dynarray_loop_extent_facts_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-6: the lowered form of a loop whose extents are known. In `scale`,
+# `a`'s extent is the let `n` and `r`'s is its creation extent `n`, so neither
+# is read from a header on loop entry, and `a[i]` and `r[i]` over `range(n)` are
+# addressed with no check; `b[i]` keeps buchar_dynarray_at1, against `nb`.
+# In `scale_after_call` a user call runs between the creation and the loop, so
+# the loop reads `r`'s extent from its header and every access is checked.
+def scale(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+    let n: int = a.dimensions(0);
+    let nb: int = b.dimensions(0);
+    var r: dynarray[int, n];
+    for i in range(n):
+        var s: int = a[i] * 2;
+        if i < nb:
+            s += b[i];
+        ::
+        r[i] = s;
+    ::
+    return r;
+::
+
+def touch(ref r: dynarray[int, 1]) -> void:
+    r[0] = 1;
+::
+
+def scale_after_call(a: dynarray[int, 1]) -> dynarray[int, 1]:
+    let n: int = a.dimensions(0);
+    var r: dynarray[int, n];
+    touch(ref r);
+    for i in range(n):
+        r[i] = r[i] + a[i] * 2;
+    ::
+    return r;
+::
+
+let a: dynarray[int, 3] = [1, 2, 3];
+let b: dynarray[int, 2] = [10, 20];
+let s: dynarray[int, 1] = scale(a, b);
+let t: dynarray[int, 1] = scale_after_call(a);
+print(s[0], s[1], s[2]);    # 12 24 6
+print(t[0], t[1], t[2]);    # 3 4 6

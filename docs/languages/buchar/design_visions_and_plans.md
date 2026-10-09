@@ -3121,6 +3121,38 @@ became one `new_shaped` call carrying the extents, replacing core's
 `new` / `set_extent` / `commit` protocol, because a store cannot join an
 allocation that already exists.
 
+## Bounds checks a loop proves - DG-6-6-A
+
+**DG-6-6-A - which in-range fact lowering states. Resolved (BUCHAR/6-6): the
+extent's known value, and an unchecked access where a `range` proves it.**
+After DG-6-3-A a hoisted extent is a header read on loop entry, and when an
+opaque call ran before it - `new_shaped`, creating the result the loop fills -
+LLVM cannot equate that read with the `na` the source already holds. In
+`subtract` all four checks survived: the result's, and those of both operands,
+whose extents are re-read after the call. Annotating the unoptimized IR by hand
+and re-running `opt -O2` settled what each fact buys:
+
+- **(A) The creation extent as the hoisted value.** Folds the result's checks
+  only, half the measured gain.
+- **(B) Every hoisted extent from the statement that established it** - a
+  creation, or `let n = a.dimensions(k)` - when only header-stable statements
+  lie between, chosen. All four folded, and LLVM drops a guarded one such as
+  `if i < nb:` by itself, so the loop became branch-free. It cannot fold
+  `dynarray[int, n + 1]` over `range(n)`: BUCHAR integers wrap, so no flag
+  says `n + 1` did not, and an `extent >= 0` assumption did not help either.
+- **(C) An unchecked access when lowering proves the index in range**, chosen
+  with (B). The index is the variable of an enclosing `range(E)` loop, and the
+  extent is E, `x.dimensions(k)` itself, or for rank 1 `E + c` with a literal
+  `c >= 0`, which cannot have wrapped because a rank-1 extent is never
+  negative. It covers what (B) cannot, and misses a guarded access, which (B)
+  covers.
+- **(D) A BIR assumption.** A core op and every P3 site, to state the same
+  equalities (B) states by choosing a value; rejected.
+
+Both chosen rules are Tier C, so the two pipelines agree by construction. Their
+soundness rests on 6-3's allowlist: a fact travels only past statements it
+accepts, and an error there is an unchecked access, not a stale check.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
