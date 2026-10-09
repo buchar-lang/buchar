@@ -203,6 +203,7 @@ private:
   int parse_with_binding();
   int parse_block_stmt();
   int parse_using_decl();
+  int parse_def_decl();
   int parse_simple_stmt();
   int parse_var_decl();
   int parse_let_decl();
@@ -249,7 +250,6 @@ private:
   int parse_def_param_list_or_empty();
   int parse_block_body();
   int parse_def_return_type_opt();
-  int parse_def_decl();
   int parse_field_default_opt();
   int parse_field_decl();
   int parse_field_decl_list();

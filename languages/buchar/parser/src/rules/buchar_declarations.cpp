@@ -339,6 +339,202 @@ int BucharParser::parse_using_decl() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_def_decl_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "DefFunctionDeclASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "NAME",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_def_decl_7[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "BODY",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_def_decl {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_def_decl g_nodes_def_decl[] = {
+  { 1, 2040, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 24, "<def_param_list_or_empty>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, 5, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 6, -1, nullptr, 0, 25, "<def_return_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 11, "<block_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_def_decl() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "def_decl");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_def_decl[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "def_decl", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "def_decl");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "def_decl"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 75: mr = this->parse_ident(); break;
+          case 24: mr = this->parse_def_param_list_or_empty(); break;
+          case 25: mr = this->parse_def_return_type_opt(); break;
+          case 11: mr = this->parse_block_body(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "def_decl"); return -1; }
+          this->rememberMismatch(-1, N.expected, "def_decl");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 struct _Node_var_decl {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8688,202 +8884,6 @@ int BucharParser::parse_def_return_type_opt() {
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "def_return_type_opt"); return -1; }
           this->rememberMismatch(-1, N.expected, "def_return_type_opt");
-          return 0;
-        } else {
-          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
-          // is active and the error budget is not exhausted, emit the pinned
-          // diagnostic, discard the partial AST, skip to a sync token, and
-          // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
-            this->emitPendingSyntaxError();
-            this->unwindAstTo(recDepth);
-            this->skipToSync(recSet, recLen);
-            s = recResume; if (s < 0) return 1; continue;
-          }
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-static const ::bucle::ast::assembler::Instr g_code_def_decl_1[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "DefFunctionDeclASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "NAME",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_def_decl_7[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "BODY",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-struct _Node_def_decl {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
-	int termId;
-	int next;
-	int alt;
-	const ::bucle::ast::assembler::Instr* code;
-	int codeLen;
-	int calleeTag; /*-1 if none*/
-	const char* expected;
-	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
-	int syncLen;
-	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
-	int predPairCount;
-	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
-	const char* predMsg;
-	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
-};
-static const _Node_def_decl g_nodes_def_decl[] = {
-  { 1, 2040, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 24, "<def_param_list_or_empty>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2001, 5, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 6, -1, nullptr, 0, 25, "<def_return_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2065, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 11, "<block_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-};
-
-int BucharParser::parse_def_decl() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "def_decl");
-  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
-  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
-  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
-  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
-  int recResume = -1; std::size_t recDepth = 0;
-  for (;;) {
-    const auto& N = g_nodes_def_decl[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
-        committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
-        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
-        recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        const int la = (int)this->peek().id;
-        int tgt = -1; bool matched = false;
-        for (int k = 0; k < N.predPairCount; ++k) {
-          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
-        }
-        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
-          s = N.predEps; if (s < 0) return 1; continue;
-        }
-        if (!matched) { // localized 'expected one of {…}' at this token
-          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
-          this->recordExpectedOneOf(N.predMsg, "def_decl", hard);
-          return hard ? -1 : 0;
-        }
-        // SYNERR-4b commit-after-predict: commit to the chosen branch and
-        // suppress its sibling alt, so an internal failure localizes there
-        // instead of walking the remaining (non-matching) alternatives.
-        committed = true; predictEntry = tgt;
-        s = tgt; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "def_decl");
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          if (committed) { this->pinMismatch(N.termId, N.expected, "def_decl"); return -1; }
-          return 0;
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 75: mr = this->parse_ident(); break;
-          case 24: mr = this->parse_def_param_list_or_empty(); break;
-          case 25: mr = this->parse_def_return_type_opt(); break;
-          case 11: mr = this->parse_block_body(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          if (committed) { this->pinMismatch(-1, N.expected, "def_decl"); return -1; }
-          this->rememberMismatch(-1, N.expected, "def_decl");
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler

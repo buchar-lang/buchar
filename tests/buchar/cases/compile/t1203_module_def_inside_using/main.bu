@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1203_module_def_inside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-2: a module is held to the same rule. Its `def` inside a `using`
+# block is refused at its own position, by the block-integrity pass that runs
+# on the module in both modes. Compiled directly, as t522 and t1196 are.
+
+module geometry;
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+using SI:
+    def double(x: length) -> length:    # error: inside a 'using' block
+        return 2. * x;
+    ::
+::

@@ -6774,7 +6774,7 @@ int BucharParser::parse_with_binding() {
   } // for
 }
 
-static const int g_pred_block_stmt_0[] = {2068, 1, 2071, 2, 2072, 3, 2096, 4, 2082, 5, 2083, 6, 2086, 7, 2087, 8};
+static const int g_pred_block_stmt_0[] = {2068, 1, 2071, 2, 2072, 3, 2096, 4, 2082, 5, 2083, 6, 2086, 7, 2087, 8, 2040, 9};
 struct _Node_block_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6793,7 +6793,7 @@ struct _Node_block_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_block_stmt g_nodes_block_stmt[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_block_stmt_0, 8, -1, "'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'using'", 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_block_stmt_0, 9, -1, "'def', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'using'", 0 },
   { 2, 0, -1, -1, nullptr, 0, 78, "<if_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 3, nullptr, 0, 147, "<while_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 4, nullptr, 0, 69, "<for_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -6801,7 +6801,8 @@ static const _Node_block_stmt g_nodes_block_stmt[] = {
   { 2, 0, -1, 6, nullptr, 0, 100, "<rebase_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 7, nullptr, 0, 107, "<show_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 8, nullptr, 0, 84, "<match_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 150, "<with_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 9, nullptr, 0, 150, "<with_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 21, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_block_stmt() {
@@ -6875,6 +6876,7 @@ int BucharParser::parse_block_stmt() {
           case 107: mr = this->parse_show_stmt(); break;
           case 84: mr = this->parse_match_stmt(); break;
           case 150: mr = this->parse_with_stmt(); break;
+          case 21: mr = this->parse_def_decl(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -7210,7 +7212,7 @@ int BucharParser::parse_stmt_seq() {
   } // for
 }
 
-static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 15, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2014, 1, 2015, 1, 2016, 1, 2017, 1, 2018, 1, 2019, 1, 2020, 1, 2021, 1, 2022, 1, 2023, 1, 2026, 1, 2028, 1, 2029, 1, 2030, 1, 2031, 1, 2032, 1, 2034, 1, 2036, 1, 2037, 1, 2038, 1, 2048, 1, 2049, 1, 2050, 1, 2051, 1, 2066, 1, 2067, 1, 2089, 1, 2090, 1, 2100, 1, 2102, 1, 2103, 1, 2068, 3, 2071, 3, 2072, 3, 2082, 3, 2083, 3, 2086, 3, 2087, 3, 2096, 3};
+static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 15, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2014, 1, 2015, 1, 2016, 1, 2017, 1, 2018, 1, 2019, 1, 2020, 1, 2021, 1, 2022, 1, 2023, 1, 2026, 1, 2028, 1, 2029, 1, 2030, 1, 2031, 1, 2032, 1, 2034, 1, 2036, 1, 2037, 1, 2038, 1, 2048, 1, 2049, 1, 2050, 1, 2051, 1, 2066, 1, 2067, 1, 2089, 1, 2090, 1, 2100, 1, 2102, 1, 2103, 1, 2040, 3, 2068, 3, 2071, 3, 2072, 3, 2082, 3, 2083, 3, 2086, 3, 2087, 3, 2096, 3};
 struct _Node_stmt_seq_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7229,7 +7231,7 @@ struct _Node_stmt_seq_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_stmt_seq_body g_nodes_stmt_seq_body[] = {
-  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 47, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0 },
+  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 48, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'def', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0 },
   { 2, 0, 2, -1, nullptr, 0, 108, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 3, "<after_simple>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 12, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },

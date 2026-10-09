@@ -15,6 +15,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace bucle::langs::buchar::sem {
 
@@ -52,13 +53,49 @@ std::string read_scalar(const ::bucle::ast::BaseASTNode& n, const char* field) {
     return text;
 }
 
+// The block a node opens when it owns a statement list, as a diagnostic names
+// it ("a 'using' block"), or nullptr when the node opens none. Used only to
+// say which block a nested `def` is in.
+const char* block_phrase(const std::string& kind) {
+    if (kind == "UsingDeclASTNode")            return "a 'using' block";
+    if (kind == "DefFunctionDeclASTNode")      return "a 'def' block";
+    if (kind == "IfASTNode")                   return "an 'if' block";
+    if (kind == "WhileASTNode")                return "a 'while' block";
+    if (kind == "ForASTNode")                  return "a 'for' block";
+    if (kind == "RebaseDeclASTNode")           return "a 'rebase' block";
+    if (kind == "ShowDeclASTNode")             return "a 'show' block";
+    if (kind == "WithASTNode")                 return "a 'with' block";
+    if (kind == "MatchASTNode")                return "a 'match' block";
+    if (kind == "CaseItemASTNode")             return "a 'case' block";
+    if (kind == "TypeCaseItemASTNode")         return "a 'case' block";
+    if (kind == "InitializationBlockASTNode")  return "an 'initialization' block";
+    if (kind == "FinalizationBlockASTNode")    return "a 'finalization' block";
+    return nullptr;
+}
+
 struct IntegrityVisitor : ::bucle::ast::BaseASTNode::IVisitor {
     ::bucle::sem::Context& sem;
+    // BUCHAR/2-2: a statement list is a StmtItemASTNode chain and the top level
+    // a SequenceItemASTNode chain, so a `def` below any StmtItemASTNode is not at
+    // the top level. The grammar parses one there only so that it is refused
+    // here, before any scope or symbol exists for it.
+    int stmtDepth = 0;
+    std::vector<const char*> blocks;   // enclosing block phrases, innermost last
 
     explicit IntegrityVisitor(::bucle::sem::Context& s) : sem(s) {}
 
     Action pre(const ::bucle::ast::BaseASTNode& node, int /*depth*/) override {
         const std::string kind = node_type_name(node);
+
+        if (kind == "StmtItemASTNode") ++stmtDepth;
+        if (const char* phrase = block_phrase(kind)) {
+            if (kind == "DefFunctionDeclASTNode" && stmtDepth > 0) {
+                refuse_nested_def(node);
+                blocks.push_back(phrase);    // popped by post(), which still runs
+                return Action::SkipChildren;
+            }
+            blocks.push_back(phrase);
+        }
 
         // Null BODY means the closing '.' was missing (parse failed before the
         // commit-point action could wire BODY). <block_body_either> wires a
@@ -106,6 +143,23 @@ struct IntegrityVisitor : ::bucle::ast::BaseASTNode::IVisitor {
         }
 
         return Action::Continue;
+    }
+
+    void post(const ::bucle::ast::BaseASTNode& node, int /*depth*/) override {
+        const std::string kind = node_type_name(node);
+        if (kind == "StmtItemASTNode") --stmtDepth;
+        if (block_phrase(kind)) blocks.pop_back();
+    }
+
+    // The caret goes on the function's name: the node's own token is its '('.
+    void refuse_nested_def(const ::bucle::ast::BaseASTNode& node) {
+        const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+        node.getField("NAME", nameNode);
+        const std::string name = read_child_name(node);
+        const std::string where = blocks.empty() ? "a block" : blocks.back();
+        emit(nameNode ? *nameNode : node,
+             "a 'def' cannot be declared inside " + where + "; declare '" +
+             name + "' at the top level");
     }
 
     void emit(const ::bucle::ast::BaseASTNode& node, std::string msg) {

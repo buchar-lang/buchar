@@ -1365,8 +1365,9 @@ struct GlobalValueLowerer {
         set_lower_error(C, declNode,
             "module '" + ownerLabel + "': global '" + sym->name +
             "' has a type that is not yet supported for cross-module storage "
-            "(5-11 supports scalar, string, fixed-string, list, set, dynarray, sparse, "
-            "and value-composite - static array / tuple / record - globals)");
+            "(a module global holds a scalar, string, fixed-string, list, set, "
+            "assoc, dynarray, sparse array or matrix, resource, static array, "
+            "tuple, record, or variant)");
       return false;
     }
 

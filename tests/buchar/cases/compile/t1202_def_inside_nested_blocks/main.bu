@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-2: a nested `def` is refused wherever a statement list holds one,
+# and the refusal names the innermost block it is in. Every one is reported:
+# a `using` block inside a `def` body, an `if`, a `for`, a `match` arm and a
+# `while`.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+def report() -> void:
+    using SI:
+        def half(x: length) -> length:  # error: inside a 'using' block
+            return x / 2.;
+        ::
+    ::
+::
+
+if true:
+    def a() -> int:                     # error: inside an 'if' block
+        return 1;
+    ::
+::
+
+for i in range(2):
+    def b() -> int:                     # error: inside a 'for' block
+        return 2;
+    ::
+::
+
+match 3:
+    case 3:
+        def c() -> int:                 # error: inside a 'case' block
+            return 3;
+        ::
+::
+
+var n := 0;
+while n < 1:
+    def e() -> int:                     # error: inside a 'while' block
+        return 4;
+    ::
+    n = n + 1;
+::
