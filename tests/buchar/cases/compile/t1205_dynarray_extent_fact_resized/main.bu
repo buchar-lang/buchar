@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1205_dynarray_extent_fact_resized\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-6: `let n = a.dimensions(0)` states a's extent only until something
+# that can change a header runs. After the resize, `n` no longer bounds `a`, so
+# `a[i]` over `range(n)` keeps its check and stops the program, where a fact
+# carried past the resize would have read past the array.
+def sum_after_shrink(ref a: dynarray[int, 1]) -> int:
+    let n: int = a.dimensions(0);
+    a.resize(n - 1);
+    var s: int = 0;
+    for i in range(n):
+        s += a[i];
+    ::
+    return s;
+::
+
+var a: dynarray[int, 3] = [1, 2, 3];
+print(a[2]);
+print(sum_after_shrink(ref a));
+print("unreachable");

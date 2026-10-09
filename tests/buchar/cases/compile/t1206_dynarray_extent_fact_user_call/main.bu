@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1206_dynarray_extent_fact_user_call\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-6: a creation states an array's extent only until something that
+# can change a header runs. A user function can, whether or not it is handed
+# the array, so after `shrink` the declared `n` no longer bounds `r`, and
+# `r[i]` over `range(n)` keeps its check and stops the program.
+def shrink(ref r: dynarray[int, 1]) -> void:
+    r.resize(1);
+::
+
+def fill(n: int) -> int:
+    let size: int = n;
+    var r: dynarray[int, size];
+    if size > 1:
+        shrink(ref r);
+    ::
+    for i in range(size):
+        r[i] = i;
+    ::
+    return r[0];
+::
+
+print(fill(1));
+print(fill(3));
+print("unreachable");
