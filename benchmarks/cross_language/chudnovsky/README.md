@@ -64,8 +64,11 @@ variables are `top` and `scaled` in every lane.
   the measurement; it shows what start-up and output add.
 - **The two compiled lanes share one LLVM.** C++ is built by the compiler that
   built the selected BUCHAR tree, read from its `CMakeCache.txt`, at `-O2`,
-  `-static`, and `-march=x86-64-v3` - the baseline BUCHAR targets by default.
-  BUCHAR is built at `-O 2`.
+  `-static`, and `-march=x86-64-v3` - the baseline BUCHAR targets by default -
+  with `-ffp-contract=off`, which every cross-language benchmark shares since
+  `BUCHAR/BENCHMARK-2` and which changes nothing here. BUCHAR is built at
+  `-O 2`. These steps are the shared driver's, `../driver.py`; the directory's
+  [README](../README.md) states them for every benchmark.
 - **Nothing is accepted unchecked.** The reference's leading digits are compared
   with a constant, and every lane's complete digit string with the reference's.
   A lane that disagrees is reported `WRONG`, and the run fails.
@@ -144,7 +147,7 @@ and the table above should move as they are fixed.
 | `pi.cpp` | the C++ lane |
 | `pi.bu` | the BUCHAR lane |
 | `pi_reference.py` | the reference row: the same series over Python's `int` |
-| `run.py` | the driver: builds, runs, checks digits, tabulates |
+| `run.py` | builds, runs, checks digits, tabulates, on `../driver.py` |
 
 Every program takes `<digits> <trials>` and prints `seconds <smallest trial>`,
 then the digits of `floor(pi * 10^digits)`. Lines are joined by the driver, so

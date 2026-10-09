@@ -1,0 +1,78 @@
+# =============================================
+# File: benchmarks\cross_language\heat2d\heat.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# heat.bu - the 2-D heat equation by an explicit stencil, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. heat.cpp, heat.py and this file are the same
+# algorithm, loop for loop; heat.py's docstring describes it. heat_units.bu is
+# this file again with temperatures, lengths and times as quantities.
+#
+# Usage: heat.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the mean temperature and the nodes
+# (1, n/2), (5, n/2), (20, n/2) and (1, 1), each as int(kelvin * 10^9), because
+# a printed float carries six digits. n must be at least 22.
+
+let STEPS: int = 100;
+
+def initialise(ref u: dynarray[float, 1, 1]) -> void:
+    let n: int = u.dimensions(0);
+    for i in range(n):
+        for j in range(n):
+            u[i, j] = 300.;
+        ::
+    ::
+    for j in range(n):
+        u[0, j] = 400.;
+    ::
+::
+
+def step(u: dynarray[float, 1, 1], ref v: dynarray[float, 1, 1],
+         alpha: float, dt: float, dx: float) -> void:
+    let n: int = u.dimensions(0);
+    for i in range(1, n - 1):
+        for j in range(1, n - 1):
+            v[i, j] = u[i, j] + alpha * dt / (dx * dx)
+                * (u[i - 1, j] + u[i + 1, j] + u[i, j - 1] + u[i, j + 1]
+                   - 4. * u[i, j]);
+        ::
+    ::
+::
+
+def simulate(n: int) -> dynarray[float, 1, 1]:
+    let alpha: float = 1.0e-4;
+    let dx: float = 1. / float(n - 1);
+    let dt: float = 0.2 * dx * dx / alpha;
+    var u: dynarray[float, n, n];
+    initialise(ref u);
+    var v: dynarray[float, n, n] = u;
+    for s in range(STEPS):
+        step(u, ref v, alpha, dt, dx);
+        swap(ref u, ref v);
+    ::
+    return u;
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var u: dynarray[float, n, n];
+for trial in range(trials):
+    let started: float = now();
+    u = simulate(n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+var total: float = 0.;
+for x in u:
+    total += x;
+::
+print(int(total / float(n * n) * 1.0e9));
+print(int(u[1, n // 2] * 1.0e9));
+print(int(u[5, n // 2] * 1.0e9));
+print(int(u[20, n // 2] * 1.0e9));
+print(int(u[1, 1] * 1.0e9));

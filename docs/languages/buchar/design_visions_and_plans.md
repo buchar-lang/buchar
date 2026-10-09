@@ -3075,6 +3075,26 @@ defect only when the natural form would not compile or would compute the wrong
 answer, and says so in its source; a defect that only costs time is left in
 place, recorded as open work, and visible in the figures.
 
+**DG-BENCHMARK-2-A - a third-party reference row. Resolved
+(BUCHAR/BENCHMARK-2): allowed where the standard library has nothing tuned,
+and then required.** A heat stencil has no reference row in Python's standard
+library, so `heat2d` uses NumPy: the labelled reference row, and the oracle at
+every size, including those the pure-Python lane is too slow to reach. Its
+driver refuses to run without it. The rule above therefore reads: a reference
+row comes from the standard library unless the standard library has no tuned
+equivalent, and a third-party library supplies only a reference row, never a
+lane. Rejected: no reference row for `heat2d`, which would leave the large
+sizes checked only by two compiled lanes that could agree on a wrong answer;
+and NumPy when present with C++ as the fallback oracle, a second path whose
+check is weaker and which nothing would exercise.
+
+**DG-BENCHMARK-2-B - where the cost of units is measured. Resolved
+(BUCHAR/BENCHMARK-2): as a second BUCHAR lane of `heat2d`.** The question is
+whether typing a loop's quantities costs anything at run time, so its comparison
+is with the same BUCHAR program untyped, not with C++. A lane shares that
+program's driver, oracle and sizes; a separate benchmark would have duplicated
+the C++ and Python lanes or imported them across directories.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):
