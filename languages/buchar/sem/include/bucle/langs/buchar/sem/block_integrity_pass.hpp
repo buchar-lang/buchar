@@ -19,6 +19,10 @@ namespace bucle::langs::buchar::sem {
 // (e.g. "unknown dimensional system") instead of a clear parse diagnostic.
 // This pass fires as the first bridge pass so the pipeline aborts before any
 // hook sees the broken AST.
+//
+// It also refuses a `def` that is not at the top level (BUCHAR/2-2): the
+// grammar accepts one in any statement list so that the refusal can name the
+// block it is in, and no later pass ever sees a nested `def`.
 class BlockIntegrityPass final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "BucharBlockIntegrityAST"; }

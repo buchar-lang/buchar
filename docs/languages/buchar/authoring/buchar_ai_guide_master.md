@@ -127,6 +127,10 @@ value may depend on a statement above it. A **`view`** (or `ref`) borrows into
 the frame that declares it, stays a frame local, and a `def` cannot read it —
 pass it as a parameter.
 
+A `def` is declared only at the top level, never inside another block:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1201_def_inside_def/main.bu","outcome":"compile-error","region":"def_in_def"} -->
+
 ### Void function and empty return
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai018_void_function_and_empty_return/main.bu","outcome":"frontend-pass"} -->
@@ -918,6 +922,10 @@ A bound outside the string stops the program: `from` must be between 0 and
 A `def` signature may name quantities; a `def` body binds one inside `using`:
 
 <!-- snippet {"source":"tests/buchar/cases/compile/t1191_quantity_inside_using/main.bu","outcome":"compile-pass","region":"def_body_using"} -->
+
+A `def` is declared only at the top level, never inside `using`:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1200_def_inside_using/main.bu","outcome":"compile-error","region":"def_in_using"} -->
 
 ### Dimensions in mathematical functions
 

@@ -745,6 +745,10 @@
 // Block (control-flow / scope) statements self-terminate with their own '.'.
 // SYNERR-4: each alternative starts with a distinct keyword, so `predict` selects
 // the block form by one-token lookahead.
+// BUCHAR/2-2: a `def` is declared only at the top level. It is parsed here so
+// that the block-integrity pass can refuse it by name and by the block it is
+// in; refused, it reaches no later pass. A top-level `def` still matches
+// <top_decl>'s own <def_decl> alternative first.
 <block_stmt> =
     predict
     <if_stmt>
@@ -755,6 +759,7 @@
     , <show_stmt>
     , <match_stmt>
     , <with_stmt>
+    , <def_decl>
     ;
 
 // Simple (non-block) statements carry NO trailing ';'. The ';' is owned by the

@@ -262,6 +262,17 @@ value may depend on a statement above it. A **`view`** (or `ref`) borrows into
 the frame that declares it, stays a frame local, and a `def` cannot read it —
 pass it as a parameter.
 
+A `def` is declared only at the top level, never inside another block:
+
+```buchar
+def outer(n: int) -> int:
+    def inner(k: int) -> int:           # error: a 'def' cannot be declared inside a 'def' block; declare 'inner' at the top level
+        return k + 1;
+    ::
+    return inner(n);
+::
+```
+
 ### Void function and empty return
 
 ```buchar
@@ -1989,6 +2000,18 @@ def work(f: quantity[kilogram*meter/second^2], s: length) -> quantity[kilogram*m
 
 def ratio(a: length, b: length) -> float:
     return float(a / b);
+::
+```
+
+A `def` is declared only at the top level, never inside `using`:
+
+```buchar
+using SI:
+    let d: length = 2.5;
+    def twice(x: length) -> length:     # error: a 'def' cannot be declared inside a 'using' block; declare 'twice' at the top level
+        return 2. * x;
+    ::
+    print(twice(d));
 ::
 ```
 

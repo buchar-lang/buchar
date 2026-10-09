@@ -585,6 +585,51 @@ For DG-6-3-A this makes a plain-borrow call unable to change the header of the
 array it is handed. It does not make the call header-inert: a callee still
 reaches every module global, so an array that is one stays exposed.
 
+### DG-2-2-A — a `def` is declared only at the top level, and is refused by name
+
+DG-1-50-A rests on a `def` never being inside a `using` block, and the grammar
+enforced that by not parsing one: a `def` in any statement list ended the list,
+and the parser reported whatever token it reached next - *Expected `<stmt>`,
+got '::'* at the block's closer, or *Expected `<program_body>`, got 'def'* for a
+`def` inside a `def`. The grammar language has no directive that attaches a
+message of its own to a failure; a parse error is always *Expected X, got Y*.
+
+**Resolved: the grammar parses a `def` in every statement list, and the
+block-integrity pass refuses it.** `<def_decl>` is an alternative of
+`<block_stmt>`, and the pass - the first of the semantic pipeline in both modes,
+the one that already reports an unterminated block - refuses any `def` below a
+statement list with *a 'def' cannot be declared inside a 'using' block; declare
+'twice' at the top level*, naming the innermost block. Nothing after the pass
+ever sees a nested `def`, so no scope, symbol, or lowering rule changes. A
+top-level `def` still matches `<top_decl>`'s own alternative first.
+
+The cost is where a forgotten `::` is reported. A `def` that follows an unclosed
+`def` body is now parsed into it, so the parse fails at the end of the file
+instead of at that `def`; a forgotten `::` on a `using` block was already
+reported by the pass as unterminated.
+
+Two alternatives were rejected. Admitting a `def` only directly inside `using`
+would have needed a second copy of the statement-list rules with their recovery
+boundary, and still left the old message for a `def` in an `if` inside `using`.
+A grammar directive for a custom refusal would have kept the error at the
+`def` token without the parser accepting anything new, but it is a change to
+the grammar language, both parsers and the generator, for all three languages.
+
+**Nested functions stay out, and this does not foreclose them.** Lifting the
+refusal is where they would start, but a `def` that works inside a block is
+more than that. Without capture - a nested `def` seeing only its parameters and
+the file's top-level values - it needs: a link name that is unique, because
+today's is the source name and a second `def f` reuses the first one's
+function; declaration of a block's `def`s before its statements, as the top
+level already has, so one can call another written below it; an export rule
+that does not export a module's nested `def`; and a revisit of DG-1-50-A's
+location rule, which reads a `Using` scope above a routine as another frame's.
+Even then a `def` inside `using` could not read the block's own quantities,
+which are frame locals, never globals. Capture - reading the enclosing frame's
+locals - needs a static link or a closure environment, its ARC lifetime, a
+meaning for a function value that outlives the frame, and an answer for `ref`
+and `own` on a captured binding. That is a language feature of its own.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

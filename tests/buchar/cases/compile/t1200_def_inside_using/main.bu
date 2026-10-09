@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1200_def_inside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-2: a `def` is declared only at the top level. One written inside a
+# `using` block is refused at the `def` and by the block it is in, before any
+# scope or symbol exists for it. Its signature belongs at the top level, where a
+# quantity parameter or return type is already legal (t1191).
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+# snippet-doc:begin def_in_using
+using SI:
+    let d: length = 2.5;
+    def twice(x: length) -> length:     # error: a 'def' cannot be declared inside a 'using' block; declare 'twice' at the top level
+        return 2. * x;
+    ::
+    print(twice(d));
+::
+# snippet-doc:end def_in_using
