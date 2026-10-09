@@ -538,6 +538,40 @@ then refusing quantity signatures outside it is the coherent end state, but it i
 a grammar, semantics and lowering change of its own, and this decision does not
 foreclose it.
 
+### DG-1-53-A — a plain parameter is immutable, and so is every receiver
+
+The contract made an unqualified parameter an immutable, non-escaping borrow,
+but semantics held only two types to it: a static array, whose element writes
+were refused, and a fixed string, whose assignment was. A plain `dynarray`
+parameter took an element write and a `resize` straight through to the
+caller's array, a plain `list` an `append`, and a plain `int` a reassignment.
+Independently, no immutable binding was protected from a mutating method:
+`let l: list[int] = ...; l.append(4);` compiled, as did `.update` on a `let`
+sparse matrix.
+
+**Resolved: refused in semantics, contract unchanged, for both.** Every
+parameter spelled with neither `ref` nor `own` is an immutable symbol, so the
+gates that already read mutability - assignment, element and field writes, a
+`ref` argument, `for ref` - refuse it, and each refusal on a parameter names
+the two modes that make the write legal. A mutating method obeys the storage
+rule an assignment obeys: its receiver's storage root must be mutable or a
+reference. That rule reads `isMutable` and not the symbol's kind, so it covers
+a `let`, a plain parameter and a plain loop variable alike. Which members
+mutate is a per-kind list, beside the member typing it guards.
+
+Changing the contract instead - plain parameters as mutable callee-local values
+- was rejected. It contradicts what the guide teaches, keeps the static-array
+and fixed-string special cases as the odd ones out, and gives a borrowed
+aggregate no meaning a reader can predict: a write would reach the caller or
+not depending on whether the type is passed by handle. Checking mutating
+methods on parameters alone was rejected because it gives one word,
+"immutable", two rules; the cost of the uniform one was three cases that
+updated a `let` sparse matrix in place.
+
+For DG-6-3-A this makes a plain-borrow call unable to change the header of the
+array it is handed. It does not make the call header-inert: a callee still
+reaches every module global, so an array that is one stays exposed.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

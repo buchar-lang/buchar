@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai274_parameter_modes_ref_and_own\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# snippet-doc:begin rejected_1
+def grow(l: list[int]) -> void:
+    l.append(4);    # error: cannot call mutating method '.append' on immutable parameter 'l'
+::
+# snippet-doc:end rejected_1

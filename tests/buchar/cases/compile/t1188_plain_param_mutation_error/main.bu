@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1188_plain_param_mutation_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# 1-53: a parameter with neither `ref` nor `own` is an immutable borrow
+# whatever its type. Each write below would otherwise reach the caller's value
+# (or, for the scalar, be a silent local rebind), so each is refused at its
+# source. `ref` and `own` remain the two ways to mutate (t1190).
+type point = record:
+    x: int;
+    y: int;
+::
+
+def inc(ref n: int) -> void:
+    n = n + 1;
+::
+
+def set_scalar(n: int) -> void:
+    n = 3;
+::
+def write_element(xs: dynarray[int, 1]) -> void:
+    xs[0] = 99;
+::
+def grow_dynarray(xs: dynarray[int, 1]) -> void:
+    xs.resize(5);
+::
+def grow_list(l: list[int]) -> void:
+    l.append(4);
+::
+def drop_key(m: assoc[int, string]) -> void:
+    m.remove(1);
+::
+def add_key(st: set[int]) -> void:
+    st.add(7);
+::
+def move_point(p: point) -> void:
+    p.x = 10;
+::
+def write_static(a: array[int, 3]) -> void:
+    a[0] = 99;
+::
+def pass_on(n: int) -> void:
+    inc(ref n);
+::

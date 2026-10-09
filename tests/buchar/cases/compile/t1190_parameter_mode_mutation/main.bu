@@ -1,0 +1,55 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1190_parameter_mode_mutation\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# 1-53: the legal forms beside the refusals of t1188/t1189. A `ref` parameter
+# changes the caller's value, an `own` parameter changes a local copy, and a
+# plain parameter is read and handed on to another plain parameter.
+def bump(ref xs: dynarray[int, 1]) -> void:
+    xs[0] = 99;
+    xs.resize(5);
+::
+def grow(ref l: list[int]) -> void:
+    l.append(4);
+::
+def grown_len(own l: list[int]) -> int:
+    l.append(4);
+    return l.len;
+::
+def countdown(own n: int) -> int:
+    var steps: int = 0;
+    while n > 0:
+        n = n - 1;
+        steps = steps + 1;
+    ::
+    return steps;
+::
+def first(xs: dynarray[int, 1]) -> int:
+    return xs[0];
+::
+def first_twice(xs: dynarray[int, 1]) -> int:
+    return first(xs) + first(xs);
+::
+
+var a: dynarray[int, 3] = [1, 2, 3];
+bump(ref a);
+print(a[0], a.dimensions(0));     # 99 5
+print(first_twice(a));            # 198
+
+var l: list[int] = list[int](1, 2);
+print(grown_len(l), l.len);       # 3 2
+grow(ref l);
+print(l.len);                     # 3
+
+let n: int = 4;
+print(countdown(n), n);           # 4 4
+
+var rows: list[list[int]] = list[list[int]](list[int](1), list[int](2));
+for ref row in rows:
+    row.append(0);
+::
+print(rows[0].len, rows[1].len);  # 2 2

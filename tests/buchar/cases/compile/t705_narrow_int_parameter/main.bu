@@ -9,8 +9,9 @@
 # BUCHAR/1-13: a narrow parameter. The signature was emitted at the declared
 # width while the call site passed 64 bits, so the two disagreed and the module
 # failed IR verification. Invariant W keeps call boundaries uniformly 64-bit
-# and truncates into the parameter's own slot in the prologue.
-def take(x: int8) -> int:
+# and truncates into the parameter's own slot in the prologue. The write is
+# legal because the parameter is `own` (1-53: a plain one is immutable).
+def take(own x: int8) -> int:
     print(x);
     x = 44;
     return x;
