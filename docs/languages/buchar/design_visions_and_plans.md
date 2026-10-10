@@ -3212,7 +3212,7 @@ bytes. The options were:
 The count is not a uniqueness proof while an unretained borrow is live. A `for`
 source and a plain parameter borrow without retaining, so an append through a
 `ref` to the same storage is visible through the borrow. Before this the same
-program read a freed payload. `1-58` owns closing it.
+program read a freed payload. `1-58` closed it (DG-1-58-A).
 
 **DG-6-9-B - which spellings append. Resolved (BUCHAR/6-9): `s += t`, and
 `s = s + t` with the target the left operand of a top-level `+`.**
@@ -3221,6 +3221,40 @@ The second form covers a named `string` or a `ref` to one, and it admits a
 concatenation, because appending `a` first would change what a later operand
 naming `s` reads. A `string[N]` target keeps the concatenation as well: its
 capacity is a property of its type, not something to grow.
+
+## Borrows that hold a reference - DG-1-58-A and DG-1-58-B
+
+A `for` over a named collection and a default parameter both borrow: each read
+the caller's ARC handle without retaining it. A body that reassigned the
+source, or a callee that reassigned the global it was passed, released the
+payload still being read, and an append through a `ref` to the same storage
+was visible through the borrow, because a count of 1 did not prove uniqueness.
+
+**DG-1-58-A - how a borrow is made safe. Resolved (BUCHAR/1-58): it retains.**
+A `for` over a borrowed source retains the handle on entry and releases it in
+the loop's exit block, which `break` reaches as well; a `return` releases every
+loop it leaves. A default parameter of a top-level ARC type is retained in the
+prologue and released by core's scope-exit walk through `ownedValueParams`, the
+contract core's own value-string parameter already used. The options were:
+
+- **(A) Retain at the borrow, chosen.** Class L only, one non-atomic
+  increment and decrement per loop and per ARC parameter per call, and the
+  count becomes a uniqueness proof for a top-level handle - which is what
+  DG-6-9-A's in-place append assumed.
+- **(B) Retain only where an alias can reach the source** - a loop whose body
+  writes it, an argument that is a global, a `ref` parameter, or passed `ref`
+  in the same call. Cheaper, but its soundness is an alias analysis, and a case
+  it misses is a use-after-free rather than a missed optimisation.
+- **(C) Refuse the write in semantics.** It cannot see a callee writing a
+  global it was passed without interprocedural effects, and it rejects
+  programs that are correct.
+
+**DG-1-58-B - which borrows. Resolved (BUCHAR/1-58): every top-level ARC kind.**
+One `arc_retain` serves `string`, `list`, `set`, `assoc`, `dynarray`, sparse
+and resource handles alike, and the `list` loop showed the same defect as the
+`string` one. A `record` or `tuple` parameter's leaves stay borrowed: retaining
+them is the witness copy-in, which deep-clones a `list` leaf and would change
+Model B, under which only `own` acquires ownership. `1-63` owns that case.
 
 ## Withdrawn directions
 

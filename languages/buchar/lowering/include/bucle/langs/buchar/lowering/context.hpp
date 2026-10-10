@@ -106,6 +106,14 @@ struct Context : public ::bucle::lower::LoweringContext {
         std::size_t hoistDepth = 0;
     };
     std::vector<RangeLoop> rangeLoops;
+
+    // BUCHAR/1-58 (DG-1-58-A): the ARC handles the enclosing `for` loops of the
+    // current function retained on entry, innermost last. A loop over a borrowed
+    // source holds its own reference, so a body that reassigns the source cannot
+    // free what the loop still reads. The loop's exit block releases its entry,
+    // which `break` reaches too; a `return` leaves every loop at once and
+    // releases them all.
+    std::vector<::bucle::bir::ValueId> heldLoopSources;
 };
 
 // Map a BUCHAR type name to its BIR type.

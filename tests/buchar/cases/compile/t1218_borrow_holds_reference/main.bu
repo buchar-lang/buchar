@@ -1,0 +1,117 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1218_borrow_holds_reference\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-58 (DG-1-58-A): a `for` over a borrowed source and a default
+# parameter now each hold a reference of their own. Before, both read the
+# caller's handle without retaining it: reassigning the source in the loop body,
+# or the global a callee was passed, freed the payload still being read, and the
+# loops below printed reused memory. An append through a `ref` to the same
+# storage was visible through the parameter, because a reference count of 1 did
+# not prove the payload unique while an unretained borrow was live.
+
+# --- a `for` source reassigned in its own body
+var y: string = "abcdefgh";
+for c in y:
+    y = "--------";
+    var w: string = "QQQQQQQQ";
+    w += "R";
+    print(c);
+::
+print(y);
+
+var L: list[string] = ["aa", "bb", "cc"];
+for e in L:
+    L = ["--"];
+    var w: list[string] = ["QQ", "RR", "SS"];
+    print(e);
+::
+print(L[0]);
+
+var st: set[string] = ["one"];
+for e in st:
+    st = ["two"];
+    print(e);
+::
+
+var names: assoc[int, string] = [(1, "one")];
+for name at id in names:
+    names = [(2, "two")];
+    print(id, name);
+::
+
+var d: dynarray[int, 3] = [7, 8, 9];
+for v in d:
+    d = [0, 0, 0];
+    print(v);
+::
+
+# --- `break` and `continue` leave a held source balanced
+var b: list[string] = ["b1", "b2", "b3"];
+for e in b:
+    if e == "b1":
+        continue;
+    ::
+    b = ["--"];
+    print(e);
+    break;
+::
+
+# --- `return` from inside nested held loops
+var outer: list[string] = ["o1", "o2"];
+var inner: string = "xyz";
+def find() -> string:
+    for e in outer:
+        for c in inner:
+            if c == 'y':
+                outer = ["--"];
+                inner = "--";
+                # Through a local: `return e` itself over-releases (1-62).
+                var r: string = e;
+                return r;
+            ::
+        ::
+    ::
+    return "";
+::
+print(find());
+
+# --- a plain parameter whose argument the callee reassigns
+var g: string = "abcdefgh";
+var gl: list[int] = [1, 2, 3];
+def f(t: string, u: list[int]) -> void:
+    g = "--------";
+    gl = [9];
+    var w: string = "QQQQQQQQ";
+    w += "R";
+    print(t, u[2]);
+::
+f(g, gl);
+print(g, gl[0]);
+
+# --- an append through `ref` does not reach a plain parameter
+def h(ref s: string, t: string) -> void:
+    s += "zz";
+    print(t);
+::
+var x: string = "xy";
+h(ref x, x);
+print(x);
+
+# --- returning a plain parameter, an rvalue argument, recursion
+def same(t: string) -> string:
+    return t;
+::
+print(same(x));
+print(same(x + "!"));
+def depth(t: string, n: int) -> int:
+    if n == 0:
+        return len(t);
+    ::
+    return depth(t + "a", n - 1);
+::
+print(depth("", 5));
