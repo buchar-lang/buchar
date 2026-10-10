@@ -3,7 +3,7 @@
 
 # BUCHAR/1-59 - `+=` on a module global inside a `def` stores
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `28f80cf8` (2026-10-10)
 
 `var gn: int = 1; def bump() -> void: gn += 1; ::` left `gn` at 1. `bump`
 lowered to an empty body, with no diagnostic, and every augmented operator did
