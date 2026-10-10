@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1224_dynarray_stencil_range_check_fails_in_place\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-8: a stencil loop split at -O 2 into a check-free main loop and
+# checked loops around it still stops at the first access out of range, after
+# every earlier iteration has run. v is two columns narrower than u, so the
+# second row writes v[1, 1] to v[1, 5] and their sums are printed before
+# v[1, 6] stops the program.
+def stencil(u: dynarray[int, 1, 1], ref v: dynarray[int, 1, 1]) -> void:
+    let n: int = u.dimensions(1);
+    for i in range(1, 3):
+        for j in range(1, n - 1):
+            v[i, j] = u[i, j - 1] + u[i, j + 1];
+            print(i, j, v[i, j]);
+        ::
+    ::
+::
+
+var u: dynarray[int, 4, 8];
+for i in range(4):
+    for j in range(8):
+        u[i, j] = 10 * i + j;
+    ::
+::
+var v: dynarray[int, 4, 6];
+stencil(u, ref v);
+print("unreachable");
