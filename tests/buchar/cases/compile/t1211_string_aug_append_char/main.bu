@@ -1,0 +1,62 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1211_string_aug_append_char\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-55: `s += c` appends a `char`, as `s = s + c` does. A character
+# variable, a character literal, a string's own element, and the loop variable
+# of `for c in s` are each appended; so is a `char` through a `ref string`, into
+# a list element, and into a record field. The augmented and binary spellings
+# build the same string.
+#
+# `expect_heap_balance` holds the ownership rule the append already keeps for a
+# string operand: the slot's reference passes through, so nothing leaks.
+
+var s: string = "";
+let c: char = 'C';
+s += c;
+s += 'D';
+print(s);                  # CD
+
+let bases: string = "ACGT";
+var copied: string = "";
+for i in range(4):
+    copied += bases[i];
+::
+print(copied);             # ACGT
+
+var echoed: string = "";
+for ch in "hello":
+    echoed += ch;
+::
+print(echoed, len(echoed));  # hello 5
+
+var grown: string = "";
+var joined: string = "";
+let g: char = 'G';
+for i in range(1000):
+    grown += g;
+    joined = joined + g;
+::
+print(len(grown), grown == joined);  # 1000 true
+
+def tag(ref t: string, mark: char) -> void:
+    t += mark;
+::
+var r: string = "x";
+tag(ref r, 'y');
+print(r);                  # xy
+
+var words: list[string] = ["a", "b"];
+words[1] += c;
+print(words[0], words[1]); # a bC
+
+type labelled = record:
+    name: string = "";
+::
+var item: labelled = labelled(name="ab");
+item.name += 'c';
+print(item.name);          # abc

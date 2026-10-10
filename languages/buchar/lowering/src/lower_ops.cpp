@@ -14446,12 +14446,14 @@ void impl_buchar_lower_show(
 // kernel takes. A string of either kind is its own view; a number is
 // stringified first, exactly as 5-16 does for the binary form, and the string
 // is noted as a temporary no symbol names. A `char` is one byte in a hoisted
-// two-byte buffer, as core's binary `string + char` builds it, but only when
-// the caller admits it: `s += c` is `1-55`'s, and this phase leaves it where it
-// was.
+// two-byte buffer, as core's binary `string + char` builds it.
+//
+// BUCHAR/1-55: `s += c` takes the `char` arm too. It used to be closed to the
+// augmented spelling, which then fell through to the scalar read-modify-write
+// and emitted `add ptr, i64` - an IR verification failure on a program
+// semantics had accepted, while `s = s + c` appended.
 static bool buchar_string_append_view(Context& C,
                                       const ::bucle::ast::BaseASTNode* valueNode,
-                                      bool admitChar,
                                       ValueId& data, ValueId& length) {
   data = kNoValue;
   length = kNoValue;
@@ -14466,7 +14468,6 @@ static bool buchar_string_append_view(Context& C,
   const bool isInt =
       ::bucle::sem::helpers::isIntegerFamilyKind(valueSemTy->kind) && !isChar;
   const bool isReal = valueSemTy->kind == ::bucle::sem::TypeKind::Real;
-  if (isChar && !admitChar) return false;
   if (!isChar && !isInt && !isReal) return false;
 
   lower_operand_once(C, valueNode);
@@ -14505,10 +14506,9 @@ static bool buchar_string_append_view(Context& C,
 // before the target is loaded, so an operand that reassigns the target is
 // answered by the target it left behind.
 static bool buchar_lower_string_append(Context& C, ValueId storeAddr,
-                                       const ::bucle::ast::BaseASTNode* valueNode,
-                                       bool admitChar) {
+                                       const ::bucle::ast::BaseASTNode* valueNode) {
   ValueId data = kNoValue, length = kNoValue;
-  if (!buchar_string_append_view(C, valueNode, admitChar, data, length))
+  if (!buchar_string_append_view(C, valueNode, data, length))
     return false;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   ValueId handle = C.B.load_ty(ptrTy, storeAddr);
@@ -14615,8 +14615,7 @@ static bool buchar_lower_aug_assign_as_binary(
   // inline bytes, because its capacity is a property of its type rather than
   // something to grow.
   if (!fixedTarget)
-    return buchar_lower_string_append(C, storeAddr, valueNode,
-                                      /*admitChar=*/false);
+    return buchar_lower_string_append(C, storeAddr, valueNode);
 
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
@@ -14875,7 +14874,7 @@ void impl_buchar_lower_assign(
     ValueId slot = C.slots.count(lhsSym) ? C.slots.at(lhsSym) : kNoValue;
     if (slot != kNoValue
         && buchar_lower_string_append(C, buchar_record_slot_address(C, lhsSym, slot),
-                                      operand, /*admitChar=*/true))
+                                      operand))
       return;
   }
 
