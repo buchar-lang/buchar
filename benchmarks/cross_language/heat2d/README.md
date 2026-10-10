@@ -122,7 +122,10 @@ Checked C++ keeps C++'s speed; C++ checked the way BUCHAR checks runs at
 BUCHAR's. The gap narrows as `n` grows because two 1000 x 1000 grids are 16 MB
 and the loop becomes bound by memory rather than by arithmetic. The defect is
 `BUCHAR/6-8` in `docs/todo.md`, and the table above should move when it is
-fixed. The variants were throwaway sources; `6-8` records how to rebuild them.
+fixed - together with `BUCLE/OPT-2`, found later by `spectralnorm` and `nbody`:
+BUCLE's middle end runs without a target, so it vectorizes no loop at `-O 2`,
+checked or not. The variants were throwaway sources; `6-8` records how to
+rebuild them.
 
 ## Layout
 
