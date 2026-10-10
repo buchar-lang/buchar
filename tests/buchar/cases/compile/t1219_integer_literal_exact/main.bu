@@ -1,0 +1,87 @@
+# =============================================
+# File: tests\buchar\cases\compile$1\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-51: an integer literal is read from its digits, never through a
+# double, so every int64 value is exact. A literal with a decimal point or an
+# exponent is a float where nothing else decides, and fills an integer slot
+# when the value it denotes is a whole number that fits there.
+
+# Exact integers above 2^53, and the int64 extremes.
+let above: int = 9007199254740993;
+print(above);                            # 9007199254740993
+let inferred := 9223372036854775807;
+print(inferred);                         # 9223372036854775807
+print(-9223372036854775807 - 1);         # -9223372036854775808
+print(9007199254740993 - 9007199254740992);   # 1
+let narrow: int64 = 4611686018427387905;
+print(narrow);                           # 4611686018427387905
+
+# An integer literal in a float slot is converted and rounds there.
+let rounded: float = 9007199254740993;
+print(rounded == 9007199254740992.);     # true
+
+# Spelling decides where nothing else does.
+let spelled := 1e3;
+print(spelled / 16);                     # 62.5
+let point := 2.0;
+print(point / 4);                        # 0.5
+
+# A declared integer type reads a real-spelled literal as an integer.
+let thousand: int = 1e3;
+print(thousand);                         # 1000
+let product: int = 1.5e3;
+print(product // 7);                     # 214
+let whole: int = 2.0;
+print(whole);                            # 2
+let negated: int = -1.5e3;
+print(negated);                          # -1500
+let wide: int = 9.007199254740993e15;
+print(wide);                             # 9007199254740993
+let small: int8 = -1.28e2;
+print(small);                            # -128
+let byte: uint8 = 2.55e2;
+print(byte);                             # 255
+
+# Every expected-type position follows the declaration.
+def scaled() -> int:
+    return 2.5e1;
+::
+print(scaled());                         # 25
+var counter: int = 0;
+counter = 1e2;
+print(counter);                          # 100
+var items: list[int] = [1e1, 2.0, 3];
+print(items[0] + items[1] + items[2]);   # 15
+var built: list[int] = list[int](1e1, 2.0);
+print(built[0] * built[1]);              # 20
+var seen: set[int] = set[int](1e1, 1.0e1, 2.0);
+print(seen.len);                         # 2
+def twice(n: int) -> int:
+    return n * 2;
+::
+def widen(n: int8) -> int:
+    return n + 0;
+::
+print(twice(1e2));                       # 200
+print(twice(-2.5e1));                    # -50
+print(widen(1.27e2));                    # 127
+type Box = record:
+    n: int = 1e1;
+    m: int = 0;
+::
+let box: Box = Box(m = 2.0e1);
+print(box.n + box.m);                    # 30
+var fixed: array[int, 3] = [1e0, 2.0, 3];
+print(fixed[0] + fixed[1] + fixed[2]);   # 6
+var grown: dynarray[int, 2] = [1e0, 2.0];
+print(grown[0] + grown[1]);              # 3
+var table: assoc[string, int] = [("k", 4e0)];
+print(table["k"]);                       # 4
+let pair: tuple[int, int] = (5e0, 6.0);
+let (first, second) := pair;
+print(first + second);                   # 11

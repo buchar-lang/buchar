@@ -226,6 +226,12 @@ static bool buchar_check_narrow_int_literal(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* declaredType,
     const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/1-51: read a real-spelled literal against an integer slot. Defined
+// beside the narrow-literal check, which consults it first.
+static bool buchar_check_real_literal_in_int_slot(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode);
 // BUCHAR/1-38: the byte a one-character literal denotes. Defined with the rest
 // of the char semantics; declared here because the narrow-literal check above
 // is where a one-byte string literal becomes a `char`.
@@ -800,6 +806,45 @@ void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s) {
     const auto args = collect_seq_items(argsHead);
     if (args.size() != 1 || !args[0]) return;
     (void)buchar_check_narrow_int_literal(s, target, args[0]);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_real_literal_call_arguments  (BUCHAR/1-51)
+//
+// A parameter is a declared type like any other, so `twice(1e2)` against
+// `n: int` passes 100 exactly as `let n: int = 1e2;` stores it. The core
+// argument check runs next and refuses a `float` argument for an `int`
+// parameter by kind, so the literal is read against its parameter first; a
+// by-reference parameter takes no literal and is left to that check.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_real_literal_call_arguments(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (s.sem.resolvedCall.count(s.currentNode)) return;   // builtin
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    const ::bucle::sem::Type* decl = symIt->second->declaredType;
+    if (!decl || (decl->kind != ::bucle::sem::TypeKind::Function
+                  && decl->kind != ::bucle::sem::TypeKind::Procedure))
+        return;
+    // Function reserves params[0] for the return type; Procedure has none.
+    const std::size_t offset =
+        decl->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = collect_seq_items(argsHead);
+    for (std::size_t i = 0; i < args.size() && i < decl->paramModes.size(); ++i) {
+        const auto mode = decl->paramModes[i];
+        if (mode == ::bucle::sem::ParamMode::Reference
+            || mode == ::bucle::sem::ParamMode::Out)
+            continue;
+        if (!args[i] || offset + i >= decl->params.size()) continue;
+        const ::bucle::sem::Type* paramTy = decl->params[offset + i];
+        if (paramTy) (void)buchar_check_real_literal_in_int_slot(s, paramTy, args[i]);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2800,6 +2845,96 @@ static bool buchar_narrow_int_range(const ::bucle::sem::Type* t,
     return true;
 }
 
+// BUCHAR/1-51: a real-spelled literal - `1e3`, `1.5e3`, `2.0` - in an integer
+// slot.
+//
+// Where nothing else decides, the spelling decides a literal's type, so
+// `let x := 1e3;` is a `float`. A declared type does decide, and the literal is
+// read as a value of it: `let n: int = 1.5e3;` is 1500, `let f: float = 1e3;`
+// is 1000.0. A fractional value is refused as any float is, by the ordinary
+// mismatch; an integral one outside the type's range takes the range error.
+// The value comes from the lexeme, never from the double, which is exact only
+// to 2^53.
+//
+// A sign in front of the literal is a unary operator over it. Both nodes are
+// retyped, so lowering emits an integer negation of an integer constant.
+//
+// Returns true when the node was handled: retyped, or the range error
+// reported.
+static bool buchar_check_real_literal_in_int_slot(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    using ::bucle::sem::helpers::NumberLexeme;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(declaredType->kind))
+        return false;
+
+    const ::bucle::ast::BaseASTNode* literal = valueNode;
+    bool negative = false;
+    if (fwd_nmatch(*valueNode, "UnaryOpASTNode")) {
+        std::string op;
+        valueNode->getFieldStr("op", op);
+        if (op != "-" && op != "+") return false;
+        literal = nullptr;
+        valueNode->getField("OPERAND", literal);
+        if (!literal) return false;
+        negative = (op == "-");
+    }
+    if (!fwd_nmatch(*literal, "NumberLiteralASTNode")) return false;
+    auto tit = s.sem.resolvedType.find(literal);
+    if (tit == s.sem.resolvedType.end() || !tit->second
+        || tit->second->kind != ::bucle::sem::TypeKind::Real)
+        return false;
+
+    std::string text;
+    literal->getFieldStr("text", text);
+    const NumberLexeme lexeme = ::bucle::sem::helpers::readNumberLexeme(text);
+    if (!lexeme.realSpelling) return false;
+    if (lexeme.status != NumberLexeme::Status::Exact
+        && lexeme.status != NumberLexeme::Status::OutOfRange)
+        return false;
+
+    // An exact lexeme is at most INT64_MAX, so it fits every signed 64-bit
+    // slot with either sign; narrower slots and unsigned ones say their range.
+    bool inRange = (lexeme.status == NumberLexeme::Status::Exact);
+    std::string lowText = "-9223372036854775808";
+    std::string highText = "9223372036854775807";
+    const bool isUnsigned =
+        ::bucle::sem::helpers::isUnsignedIntKind(declaredType->kind);
+    long long low = 0;
+    long long high = 0;
+    if (buchar_narrow_int_range(declaredType, low, high)) {
+        const long long v = negative ? -lexeme.value : lexeme.value;
+        inRange = inRange && v >= low && v <= high;
+        lowText = std::to_string(low);
+        highText = std::to_string(high);
+    } else if (isUnsigned) {
+        inRange = inRange && !(negative && lexeme.value != 0);
+        lowText = "0";
+        highText = "18446744073709551615";
+    }
+    if (!inRange) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "value " + std::string(negative ? "-" : "") + text
+                + " is out of range for '" + declaredType->name + "' ("
+                + lowText + " to " + highText + ")");
+        // Typed `error`, so a later kind check - the core argument check is
+        // one - does not report the same literal a second time.
+        s.sem.resolvedType[valueNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return true;
+    }
+
+    s.sem.resolvedType[literal] = declaredType;
+    s.sem.resolvedType[valueNode] = declaredType;
+    ::bucle::sem::ConstValue cv;
+    cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+    cv.intValue = lexeme.value;
+    ::bucle::sem::helpers::setConstValue(s.sem, literal, std::move(cv));
+    return true;
+}
+
 // BUCHAR/1-13: does the compile-time integer constant `valueNode` fit the narrow
 // declared type `declaredType`?
 //
@@ -2847,6 +2982,9 @@ static bool buchar_check_narrow_int_literal(
                 + std::to_string(text.size()));
         return true;
     }
+
+    if (buchar_check_real_literal_in_int_slot(s, declaredType, valueNode))
+        return true;
 
     if (!::bucle::sem::helpers::isIntegerFamilyKind(declaredType->kind)) return false;
     if (declaredType->intWidth >= 64) return false;
@@ -3451,6 +3589,10 @@ static bool buchar_propagate_list_literal_expected_type(
             }
             continue;
         }
+        // BUCHAR/1-51: `[1e1, 2.0]` fills a `list[int]` as every other
+        // expected-type position does.
+        if (elemTy && buchar_check_real_literal_in_int_slot(s, elemTy, elem))
+            continue;
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
@@ -7971,7 +8113,8 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
-        if (valNode) {
+        // BUCHAR/1-51: a real-spelled integral literal fills an integer element.
+        if (valNode && !buchar_check_real_literal_in_int_slot(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -8116,7 +8259,8 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
-        if (valNode) {
+        // BUCHAR/1-51: a real-spelled integral literal fills an integer element.
+        if (valNode && !buchar_check_real_literal_in_int_slot(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -15606,6 +15750,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_narrow_cast_type",
         &hook_buchar_narrow_cast_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_real_literal_call_arguments",
+        &hook_buchar_real_literal_call_arguments);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_call_arguments",
         &hook_buchar_validate_call_arguments);

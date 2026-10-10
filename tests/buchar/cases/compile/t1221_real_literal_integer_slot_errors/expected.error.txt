@@ -1,0 +1,35 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:13:17: error: type mismatch: cannot initialize 'int' from 'float'
+let half: int = 1.5;                     # error: cannot initialize 'int' from 'float'
+----------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:14:17: error: type mismatch: cannot initialize 'int' from 'float'
+let tiny: int = 1e-3;                    # error: cannot initialize 'int' from 'float'
+----------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:15:18: error: type mismatch: cannot initialize 'int' from 'float'
+let ratio: int = 15e-1;                  # error: cannot initialize 'int' from 'float'
+-----------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:16:17: error: value 1e20 is out of range for 'int' (-9223372036854775808 to 9223372036854775807)
+let huge: int = 1e20;                    # error: value 1e20 is out of range for 'int'
+----------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:17:18: error: value 1.5e3 is out of range for 'int8' (-128 to 127)
+let wide: int8 = 1.5e3;                  # error: value 1.5e3 is out of range for 'int8'
+-----------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:18:23: error: value -1e0 is out of range for 'uint8' (0 to 255)
+let negative: uint8 = -1e0;              # error: value -1e0 is out of range for 'uint8'
+----------------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:19:24: error: value -2.0 is out of range for 'uint64' (0 to 18446744073709551615)
+let unsigned: uint64 = -2.0;             # error: value -2.0 is out of range for 'uint64'
+-----------------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:21:11: error: type mismatch: cannot initialize 'int' from 'float'
+counter = 2.5;                           # error: cannot initialize 'int' from 'float'
+----------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:28:13: error: argument 1 type mismatch: 'float' cannot be passed as 'int'
+print(twice(2.5));                       # error: argument 1 type mismatch: 'float' cannot be passed as 'int'
+------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:29:13: error: value 1.28e2 is out of range for 'int8' (-128 to 127)
+print(widen(1.28e2));                    # error: value 1.28e2 is out of range for 'int8'
+------------^
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:30:23: error: type mismatch: cannot initialize 'int' from 'float'
+let summed: int = 1e3 + 1;               # error: cannot initialize 'int' from 'float' - only a literal adapts
+----------------------^

@@ -198,6 +198,84 @@ Type* ensureFixedStringType(Context& sem,
   return type;
 }
 
+NumberLexeme readNumberLexeme(const std::string& text) {
+  NumberLexeme out;
+  const auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+
+  std::size_t pos = 0;
+  std::string digits;  // integer and fraction digits, the point removed
+  while (pos < text.size() && isDigit(text[pos])) digits.push_back(text[pos++]);
+  const std::size_t intDigits = digits.size();
+  std::size_t fracDigits = 0;
+  if (pos < text.size() && text[pos] == '.') {
+    out.realSpelling = true;
+    ++pos;
+    while (pos < text.size() && isDigit(text[pos])) {
+      digits.push_back(text[pos++]);
+      ++fracDigits;
+    }
+  }
+  if (intDigits == 0 && fracDigits == 0) return out;
+
+  // The exponent saturates: past a few hundred digits every nonzero mantissa
+  // is already out of range or already fractional, and zero is zero.
+  long long exponent = 0;
+  if (pos < text.size() && (text[pos] == 'e' || text[pos] == 'E')) {
+    out.realSpelling = true;
+    ++pos;
+    bool negative = false;
+    if (pos < text.size() && (text[pos] == '+' || text[pos] == '-'))
+      negative = (text[pos++] == '-');
+    const std::size_t start = pos;
+    while (pos < text.size() && isDigit(text[pos])) {
+      if (exponent < 100000) exponent = exponent * 10 + (text[pos] - '0');
+      ++pos;
+    }
+    if (pos == start) return out;
+    if (negative) exponent = -exponent;
+  }
+  if (pos != text.size()) return out;
+
+  // value = digits * 10^scale
+  long long scale = exponent - static_cast<long long>(fracDigits);
+  const std::size_t firstNonZero = digits.find_first_not_of('0');
+  if (firstNonZero == std::string::npos) {
+    out.status = NumberLexeme::Status::Exact;
+    return out;
+  }
+  digits.erase(0, firstNonZero);
+
+  if (scale < 0) {
+    // The digits shifted off past the point must all be zero.
+    const auto dropped = static_cast<std::size_t>(-scale);
+    if (dropped >= digits.size()
+        || digits.find_first_not_of('0', digits.size() - dropped)
+               != std::string::npos) {
+      out.status = NumberLexeme::Status::NotIntegral;
+      return out;
+    }
+    digits.erase(digits.size() - dropped);
+    scale = 0;
+  }
+  // INT64_MAX has 19 digits, so 20 or more is out of range on length alone.
+  if (static_cast<long long>(digits.size()) + scale > 19) {
+    out.status = NumberLexeme::Status::OutOfRange;
+    return out;
+  }
+  digits.append(static_cast<std::size_t>(scale), '0');
+
+  std::uint64_t magnitude = 0;
+  std::from_chars(digits.data(), digits.data() + digits.size(), magnitude);
+  if (magnitude > static_cast<std::uint64_t>(
+                      std::numeric_limits<std::int64_t>::max())) {
+    out.status = NumberLexeme::Status::OutOfRange;
+    return out;
+  }
+  out.status = NumberLexeme::Status::Exact;
+  out.value = static_cast<std::int64_t>(magnitude);
+  return out;
+}
+
 bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
                              const Context& sem,
                              std::int64_t& result) {
@@ -205,14 +283,12 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
 
   std::string literalText;
   if (node->getFieldStr("text", literalText) && !literalText.empty()) {
-    std::int64_t literal = 0;
-    const char* begin = literalText.data();
-    const char* end = begin + literalText.size();
-    const auto parsed = std::from_chars(begin, end, literal);
-    if (parsed.ec == std::errc{} && parsed.ptr == end) {
-      result = literal;
+    const NumberLexeme literal = readNumberLexeme(literalText);
+    if (literal.status == NumberLexeme::Status::Exact) {
+      result = literal.value;
       return true;
     }
+    if (literal.status != NumberLexeme::Status::Malformed) return false;
   }
   double literalValue = 0.0;
   if (node->getField("value", literalValue) && std::isfinite(literalValue) &&

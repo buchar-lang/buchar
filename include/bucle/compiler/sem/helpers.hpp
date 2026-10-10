@@ -41,6 +41,28 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
                              const Context& sem,
                              std::int64_t& result);
 
+// What a decimal number lexeme - `digits [. digits] [e|E [+|-] digits]`, with
+// at least one digit on either side of the point - denotes as an integer.
+// A literal carries no sign; a minus in front of it is a separate operator.
+struct NumberLexeme {
+  enum class Status {
+    Malformed,    // not a decimal number lexeme; nothing below is meaningful
+    Exact,        // the value is an integer and `value` holds it exactly
+    NotIntegral,  // the value has a nonzero fractional part
+    OutOfRange,   // an integer greater than INT64_MAX
+  };
+  Status status = Status::Malformed;
+  // True when the lexeme has a decimal point or an exponent, the spellings of
+  // a real literal whatever value they happen to denote.
+  bool realSpelling = false;
+  std::int64_t value = 0;
+};
+
+// Read `text` exactly, in decimal, without passing through a `double`: the
+// integer spelling of a value above 2^53 rounds there, and one above 2^63
+// leaves the range a conversion back to an integer is defined on.
+NumberLexeme readNumberLexeme(const std::string& text);
+
 // True for the ARC-managed String kind and the inline FixedString kind.
 bool isStringLike(const Type* type);
 
