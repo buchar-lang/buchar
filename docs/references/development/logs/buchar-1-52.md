@@ -3,7 +3,7 @@
 
 # BUCHAR/1-52 - a `uint64` past 2^63 is a magnitude, not a negative number
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `297ef501` (2026-10-10)
 
 `let m: uint64 = 4611686018427387904;` then `m + m` printed
 `-9223372036854775808`, and `(m + m) // 2` printed `-4611686018427387904`. The
