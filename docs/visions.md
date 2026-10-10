@@ -216,7 +216,8 @@ inherits fifteen algorithms**, rather than maintaining a name table that core
 threads through `lower_ops`, the dynamic interpreter and the generated emitter.
 62 name slots left the two `lower.json` files, and the emitted runtime ABI fell
 from 242 symbols to 224 because two copies of one algorithm set collapsed into
-one.
+one. BUCHAR/6-9 added a sixth adapter, `bucle_string_arc_reserve`, so that a
+shared algorithm can grow a string it appends to in place (DG-6-9-A).
 
 That is the shape to hold to when a shared facility meets a language boundary:
 if only the *names* vary, the names are the defect, not the sharing. A textual

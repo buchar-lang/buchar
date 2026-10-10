@@ -349,7 +349,8 @@ void registerBucharRuntime() {
        "bucle_string_arc_data",    "bucle_string_arc_length",
        "bucle_string_arc_length_address",
        "bucle_string_arc_capacity",
-       "bucle_string_arc_from_bytes"}});
+       "bucle_string_arc_from_bytes",
+       "bucle_string_arc_reserve"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "buchar_variant_rt",

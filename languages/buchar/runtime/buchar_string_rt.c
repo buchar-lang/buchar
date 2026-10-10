@@ -457,3 +457,10 @@ int64_t bucle_string_arc_capacity(void* s) {
 void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
   return buchar_string_from_literal(bytes, length);
 }
+
+/* The growth half, which BUCHAR/6-9's in-place append reaches. It is
+ * buchar_string_reserve with no source to carry across, because the shared
+ * algorithm relocates its own. */
+void bucle_string_arc_reserve(void* s, int64_t capacity) {
+  (void)buchar_string_reserve((BucharString*)s, capacity, 0);
+}

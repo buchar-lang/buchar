@@ -50,12 +50,13 @@ void registerPascalliRuntime() {
        "pascal_string_eq", "pascal_string_pos", "pascal_string_concat",
        "pascal_string_copy", "pascal_string_insert", "pascal_string_delete",
        "write_cstr",
-       // BUCLE/RUNTIME-4: the five-symbol ARC adapter protocol. BUCLE declares
-       // these; PASCALLI defines them, which is what lets the shared string
-       // fragment produce and consume a PASCALLI string without naming one.
+       // BUCLE/RUNTIME-4: the ARC adapter protocol, six symbols since
+       // BUCHAR/6-9. BUCLE declares these; PASCALLI defines them, which is
+       // what lets the shared string fragment produce and consume a PASCALLI
+       // string without naming one.
        "bucle_string_arc_data", "bucle_string_arc_length",
        "bucle_string_arc_length_address", "bucle_string_arc_capacity",
-       "bucle_string_arc_from_bytes"}});
+       "bucle_string_arc_from_bytes", "bucle_string_arc_reserve"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "pascalli_math_rt",

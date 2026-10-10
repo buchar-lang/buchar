@@ -96,7 +96,7 @@ typedef struct BucleFixedString {
 /* ── the ARC-string adapter protocol ────────────────────────────────────────
  *
  * BUCLE's string algorithms produce and consume a language's ARC string through
- * exactly five functions. BUCLE declares them - in the *generated*
+ * exactly six functions. BUCLE declares them - in the *generated*
  * `bucle_rt_abi.h`, from `bucle_abi.json`, so no hand-written second authority
  * exists - and the owning language defines them, into the same program runtime
  * module, exactly as `bucle_arc_alloc` is filled for the fragment that calls it.
@@ -106,9 +106,12 @@ typedef struct BucleFixedString {
  *   bucle_string_arc_length_address  address of the length field, for mutation
  *   bucle_string_arc_capacity        usable bytes, excluding the NUL
  *   bucle_string_arc_from_bytes      construct a payload from a byte run
+ *   bucle_string_arc_reserve         grow the buffer to at least a capacity,
+ *                                    keeping its bytes; called only on a
+ *                                    payload nothing else holds
  *
  * This is the whole cost of adopting the shared string runtime: a language
- * implements these five and inherits fifteen algorithms, rather than supplying
+ * implements these six and inherits sixteen algorithms, rather than supplying
  * a name for each one through its lowering JSON. The handle is `void*` because
  * its layout is the language's business - PASCALLI and BUCHAR both use
  * BucleString above, and nothing here requires it.

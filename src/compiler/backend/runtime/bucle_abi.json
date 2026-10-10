@@ -134,7 +134,6 @@
       ],
       "state": "none",
       "provenance": "source",
-      "coverage": "untested",
       "doc": "Introspection: the current reference count. Undefined for null or non-ARC pointers."
     },
     {
@@ -636,6 +635,29 @@
       "doc": "1-based index of a substring within a view, or 0. Searches with strstr, so both lengths are accepted and unused."
     },
     {
+      "name": "string_arc_append",
+      "legacyName": "bucle_string_arc_append",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        },
+        {
+          "name": "data",
+          "type": "cstr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Append a string view to a language ARC string, consuming the caller's reference and returning the handle to store in its place: grown in place, geometrically, when the reference count is 1; otherwise concatenated into a fresh string. A null handle is the empty string."
+    },
+    {
       "name": "string_arc_data",
       "legacyName": "bucle_string_arc_data",
       "visibility": "abi",
@@ -713,6 +735,25 @@
       "state": "none",
       "provenance": "source",
       "doc": "ADAPTER, defined by the owning language: construct its ARC string from a byte run."
+    },
+    {
+      "name": "string_arc_reserve",
+      "legacyName": "bucle_string_arc_reserve",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: grow its ARC string's buffer to at least `capacity` usable bytes, keeping the content. Called only on a payload nothing else holds."
     },
     {
       "name": "math_pow",

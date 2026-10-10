@@ -1,0 +1,55 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1210_string_append_shared_payload\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-9: an assignment shares a string's payload rather than copying it,
+# so an append that grows a string in place must first know that nothing else
+# holds it. Each binding below shares the appended string's payload when the
+# append runs - a copy, a list element, a record field, a value returned - and
+# each still reads what it held before. Only the appended string changes.
+#
+# `expect_heap_balance` holds the other half: the append that finds a shared
+# payload builds a fresh string and drops its own reference to the old one, and
+# the old one is freed only when its last holder lets go.
+
+var s: string = "ab";
+let t: string = s;
+s += "c";
+print(s, t);               # abc ab
+s = s + "d";
+print(s, t);               # abcd ab
+
+var u: string = "list";
+var xs: list[string] = [];
+xs.append(u);
+u += "!";
+u = u + "?";
+print(u, xs[0]);           # list!? list
+
+type Tag = record:
+    name: string = "";
+::
+var v: string = "field";
+var tag: Tag = Tag();
+tag.name = v;
+v += "s";
+print(v, tag.name);        # fields field
+
+def same(a: string) -> string:
+    return a;
+::
+var w: string = "ret";
+let kept: string = same(w);
+w += "urn";
+print(w, kept);            # return ret
+
+var x: string = "loop";
+var copies: list[string] = [];
+for i in range(3):
+    copies.append(x);
+    x += str(i);
+::
+print(x);                  # loop012
+print(copies[0], copies[1], copies[2]);  # loop loop0 loop01

@@ -8,7 +8,7 @@
  *
  * BUCLE/RUNTIME-4 - the shared string algorithms, as a runtime fragment.
  *
- * These fifteen functions were always BUCLE's. They lived in
+ * These functions were always BUCLE's. They lived in
  * `fixed_string_runtime.cpp` as 445 lines of IRBuilder parameterized by
  * nineteen names, so that PASCALLI could call them `pascal_*` and BUCHAR could
  * call them `buchar_*` - identical algorithms emitted twice under two
@@ -29,9 +29,9 @@
  * language policy whatever - which is the test LA1 actually applies, and the
  * reason these can be shared while `pascal_string_copy` cannot.
  *
- * WHAT A LANGUAGE MUST SUPPLY. Five adapter functions, declared in
+ * WHAT A LANGUAGE MUST SUPPLY. Six adapter functions, declared in
  * bucle_rt_string.h and defined by the language into the same program runtime
- * module. Four of the algorithms below produce or consume an ARC string and
+ * module. Five of the algorithms below produce or consume an ARC string and
  * reach it only through those. This is the same shape as `bucle_arc_alloc`,
  * which this file also calls and no fragment provides.
  *
@@ -130,6 +130,51 @@ void* bucle_string_view_concat(const char* aData, int64_t aLength,
   void* result = bucle_string_arc_from_bytes(buffer, length);
   bucle_rt_free(buffer);
   return result;
+}
+
+/* BUCHAR/6-9: append a byte view to an ARC string, handing back the handle the
+ * caller stores where `s` was. The caller's reference to `s` is consumed and
+ * the returned one replaces it, so the store needs no retain or release.
+ *
+ * A string nobody else holds is grown in place, and its capacity at least
+ * doubles whenever it grows, which is what makes a loop of appends linear
+ * rather than quadratic. A string with a second owner is never written: its
+ * payload is shared because an assignment retains rather than copies, so it is
+ * concatenated into a fresh string - exactly what `s = s + t` always did - and
+ * the caller's reference is dropped. A null handle reads as the empty string.
+ *
+ * The source may lie inside `s`'s own buffer - `s += s` - so it is located as
+ * an offset before the buffer can move and found again afterwards, and it is
+ * moved rather than copied. Growth goes through the language's reserve adapter
+ * because only the language knows how its payload owns its bytes. */
+void* bucle_string_arc_append(void* s, const char* data, int64_t length) {
+  if (!s || bucle_arc_refcount(s) != 1) {
+    const char* oldData = s ? (const char*)bucle_string_arc_data(s) : "";
+    const int64_t oldLength = s ? bucle_string_arc_length(s) : 0;
+    void* result = bucle_string_view_concat(oldData, oldLength, data, length);
+    if (s) bucle_arc_release(s);
+    return result;
+  }
+
+  const int64_t oldLength = bucle_string_arc_length(s);
+  const int64_t newLength = oldLength + length;
+  const int64_t capacity = bucle_string_arc_capacity(s);
+  if (newLength > capacity) {
+    const char* oldData = (const char*)bucle_string_arc_data(s);
+    const uintptr_t distance = (uintptr_t)data - (uintptr_t)oldData;
+    const int inside = distance <= (uintptr_t)capacity;
+    const int64_t offset = inside ? (int64_t)distance : 0;
+    int64_t grown = capacity > INT64_MAX / 2 ? newLength : capacity * 2;
+    if (grown < newLength) grown = newLength;
+    bucle_string_arc_reserve(s, grown);
+    if (inside) data = (const char*)bucle_string_arc_data(s) + offset;
+  }
+
+  char* bytes = (char*)bucle_string_arc_data(s);
+  bucle_rt_move(bytes + oldLength, data, (size_t)length);
+  bytes[newLength] = 0;
+  *(int64_t*)bucle_string_arc_length_address(s) = newLength;
+  return s;
 }
 
 /* A 1-based substring of a byte view, clamped at both ends. A `from` below 1
