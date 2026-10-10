@@ -3256,6 +3256,42 @@ and resource handles alike, and the `list` loop showed the same defect as the
 them is the witness copy-in, which deep-clones a `list` leaf and would change
 Model B, under which only `own` acquires ownership. `1-63` owns that case.
 
+## Writing a shared string - DG-1-57-A
+
+`insert` and `delete` wrote a string's payload in place with no uniqueness
+test, so `var t: string = s; insert("!", s, 1);` changed `t` too, and so did a
+string appended to a list, kept as a `set` key, or returned from a function. It
+was the first observable answer to the question DG-1-38-E left open - what a
+write through one binding means for the others - and the wrong one: a deleted
+byte in a `set` key left the set unable to find either spelling. The same core
+arms serve PASCALLI, whose `Insert` and `Delete` did the same.
+
+**DG-1-57-A - where the uniqueness test lives. Resolved (BUCHAR/1-57): a door in
+BUCLE's string fragment, called by core before every in-place write.**
+`bucle_string_arc_unique` returns its argument when the reference count is 1
+and an exact copy otherwise, consuming the caller's reference as
+`bucle_string_arc_append` does. Core's `Bk::Insert` and `Bk::Delete` call it on
+every ARC string target and store the result back through the target's lvalue
+address - the path `ArcEnsure` already used - so a `ref` parameter or a
+`for ref` element is replaced where it lives. The options were:
+
+- **(A) The shared door, for every language, chosen.** DG-6-9-A's argument
+  applies unchanged: the uniqueness rule is not a language decision. PASCALLI's
+  `Insert` and `Delete` gain copy-on-write too, which is what an AnsiString
+  does, and its `string_aliasing` case now prints the unchanged copy.
+- **(B) The same door, opt-in through `lower.json`.** A key whose only purpose
+  is to keep a language's known defect.
+- **(C) A door in BUCHAR's string fragment.** Reverses DG-6-9-A for two
+  mutators.
+- **(D) A copy at assignment.** Every sharing site - assignment, append,
+  `return`, field store, copy-in - changes, every `t = s` costs the string's
+  length, and DG-6-9-A's in-place append loses its premise.
+
+The count proves uniqueness only while no borrow is unretained, which 1-58 made
+true for top-level handles (DG-1-58-A). A count that is too high costs a copy,
+never a wrong value. A `record` parameter's leaf (`1-63`) cannot be an `insert`
+target, because semantics admits only a mutable symbol there.
+
 ## Numeric literals - DG-1-51-A through DG-1-51-C
 
 A number literal's node carries `value`, a `double`, beside `text`, the lexeme

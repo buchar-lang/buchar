@@ -2398,6 +2398,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_string_arc_unique",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_from_u64",
    "sig": "ptr(i64)"
   },

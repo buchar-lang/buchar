@@ -611,6 +611,9 @@ constexpr const char* kArcLength        = "bucle_string_arc_length";
 constexpr const char* kArcLengthAddress = "bucle_string_arc_length_address";
 constexpr const char* kArcCapacity      = "bucle_string_arc_capacity";
 constexpr const char* kArcFromBytes     = "bucle_string_arc_from_bytes";
+// The shared uniqueness door before an in-place write, BUCLE's own algorithm
+// over the adapters, as bucle_string_arc_append is.
+constexpr const char* kArcUnique        = "bucle_string_arc_unique";
 } // namespace rt
 
 static StringView make_string_view(
@@ -668,6 +671,30 @@ static MutableStringRef make_mutable_string_ref(
     ref.capacity = C.B.call(*capacity, {value}, C.B.typeI64());
   }
   return ref;
+}
+
+// The lvalue address of a string mutator's target, so a handle the mutator had
+// to replace - materialized empty storage, or a unique copy - can be published
+// back where the target lives. Semantics admits only a mutable symbol here.
+static ValueId string_target_address(LoweringContext& C,
+                                     const ::bucle::ast::BaseASTNode* target) {
+  auto it = C.addr.find(target);
+  if (it != C.addr.end() && it->second != kNoValue) return it->second;
+  const auto* sym = resolved_symbol(C, target);
+  if (!sym) return kNoValue;
+  ensure_slot(C, sym);
+  return slot_for(C, sym);
+}
+
+// BUCHAR/1-57 (DG-1-57-A): assignment shares an ARC string's payload by
+// retaining it, so `insert` and `delete` may write it in place only when no
+// other binding holds it. bucle_string_arc_unique consumes `value` and returns
+// the handle to store in its place - `value` itself when it is unique, a copy
+// otherwise - so the store needs no retain or release.
+static ValueId make_arc_string_unique(LoweringContext& C, ValueId value) {
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* unique = ensure_fn(C, rt::kArcUnique, ptrTy, {ptrTy});
+  return C.B.call(*unique, {value}, ptrTy);
 }
 
 static Global* ensure_external_global(LoweringContext& C, const std::string& name, Type* ty) {
@@ -3465,26 +3492,23 @@ static void emit_std_function(LoweringContext& C,
           targetTy->kind == ::bucle::sem::TypeKind::FixedString;
       // A language whose default ARC string is null may provide ArcEnsure.
       // Materialize writable empty storage only when a mutating operation
-      // actually needs it, then publish the handle back through the target's
-      // lvalue address before calling the in-place runtime ABI.
-      const std::string ensureFn = getFn("ArcEnsure");
-      if (!targetFixed && !ensureFn.empty() && targetTy &&
+      // actually needs it. Then make the payload this target's alone
+      // (BUCHAR/1-57), and publish the handle back through the target's lvalue
+      // address before calling the in-place runtime ABI.
+      if (!targetFixed && targetTy &&
           targetTy->kind == ::bucle::sem::TypeKind::String) {
-        ValueId targetAddress = C.addr.count(items[1])
-            ? C.addr[items[1]] : kNoValue;
-        if (targetAddress == kNoValue) {
-          const auto* targetSym = resolved_symbol(C, items[1]);
-          if (targetSym) {
-            ensure_slot(C, targetSym);
-            targetAddress = slot_for(C, targetSym);
-          }
-        }
+        const ValueId targetAddress = string_target_address(C, items[1]);
         if (targetAddress != kNoValue) {
           Type* ptrTy = C.B.typePtr(C.B.typeI8());
-          // Ensuring a null value allocates and registers the language's string
-          // type, so this declaration must never carry the pure/readnone claim.
-          Function* ensure = ensure_fn(C, ensureFn, ptrTy, {ptrTy});
-          s = C.B.call_v(*ensure, {s}, ptrTy);
+          const std::string ensureFn = getFn("ArcEnsure");
+          if (!ensureFn.empty()) {
+            // Ensuring a null value allocates and registers the language's
+            // string type, so this declaration must never carry the
+            // pure/readnone claim.
+            Function* ensure = ensure_fn(C, ensureFn, ptrTy, {ptrTy});
+            s = C.B.call_v(*ensure, {s}, ptrTy);
+          }
+          s = make_arc_string_unique(C, s);
           C.B.store_ty(ptrTy, targetAddress, s);
           C.val[items[1]] = s;
         }
@@ -3540,6 +3564,16 @@ static void emit_std_function(LoweringContext& C,
       if (pos == kNoValue || count == kNoValue) break;
       const bool argFixed = argTy &&
           argTy->kind == ::bucle::sem::TypeKind::FixedString;
+      // BUCHAR/1-57: as `insert` does, make the payload this target's alone
+      // and publish the handle back before writing it in place.
+      if (!argFixed && argTy && argTy->kind == ::bucle::sem::TypeKind::String) {
+        const ValueId targetAddress = string_target_address(C, items[0]);
+        if (targetAddress != kNoValue) {
+          argV = make_arc_string_unique(C, argV);
+          C.B.store_ty(C.B.typePtr(C.B.typeI8()), targetAddress, argV);
+          C.val[items[0]] = argV;
+        }
+      }
       const std::string viewFn = argFixed ? std::string(rt::kFixedDelete)
                                           : getFn("ArcDelete");
       if (!viewFn.empty() && ::bucle::sem::helpers::isStringLike(argTy)) {

@@ -35,24 +35,27 @@ module bucle-module {
       %20 = load.ptr(%1)
       %21 = const.i64 1
       %22 = const.i64 1
-      call void @pascal_string_delete(%20, %21, %22)
-      %23 = const.cstr "x"
-      %24 = const.i64 1
-      %25 = call ptr @pascal_string_from_literal(%23, %24)
-      %26 = load.ptr(%1)
-      %27 = const.i64 1
-      %28 = call ptr @pascal_string_ensure(%26)
-      store.ptr(%1, %28)
-      call void @pascal_string_insert(%25, %28, %27)
-      arc.release(%25)
-      %29 = load.ptr(%1)
-      call void @write_cstr(%29)
+      %23 = call ptr @bucle_string_arc_unique(%20)
+      store.ptr(%1, %23)
+      call void @pascal_string_delete(%23, %21, %22)
+      %24 = const.cstr "x"
+      %25 = const.i64 1
+      %26 = call ptr @pascal_string_from_literal(%24, %25)
+      %27 = load.ptr(%1)
+      %28 = const.i64 1
+      %29 = call ptr @pascal_string_ensure(%27)
+      %30 = call ptr @bucle_string_arc_unique(%29)
+      store.ptr(%1, %30)
+      call void @pascal_string_insert(%26, %30, %28)
+      arc.release(%26)
+      %31 = load.ptr(%1)
+      call void @write_cstr(%31)
       call void @write_newline()
-      %30 = op.ptr()
-      %31 = load.ptr(%30)
-      arc.release(%31)
-      %32 = const.i64 0
-      ret.i32 %32
+      %32 = op.ptr()
+      %33 = load.ptr(%32)
+      arc.release(%33)
+      %34 = const.i64 0
+      ret.i32 %34
   }
   func pascal_strings_init(): void {
   }
@@ -73,6 +76,8 @@ module bucle-module {
   func pascal_string_copy(): ptr {
   }
   func write_cstr(): void {
+  }
+  func bucle_string_arc_unique(): ptr {
   }
   func pascal_string_delete(): void {
   }

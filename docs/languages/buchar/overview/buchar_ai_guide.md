@@ -1896,6 +1896,19 @@ delete(mutable_text, 2, 2);
 
 String/numeric concatenation is accepted with dynamic and fixed strings.
 
+A string is a value. `insert` and `delete` change only the variable they name;
+a copy made earlier by assignment, or kept in a collection, keeps its text.
+
+```buchar
+var text: string = "cat";
+var saved: string = text;
+var names: list[string] = [];
+names.append(text);
+insert("s", text, 4);
+delete(text, 1, 1);
+print(text, saved, names[0]);    # ats cat cat
+```
+
 ### String slicing and byte indexing
 
 A string is a sequence of bytes. `string[a..b](s)` copies the bytes from index

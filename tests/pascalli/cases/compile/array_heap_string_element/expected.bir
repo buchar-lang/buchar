@@ -23,43 +23,44 @@ module bucle-module {
       %17 = load.ptr(%16)
       %18 = const.i64 1
       %19 = call ptr @pascal_string_ensure(%17)
-      store.ptr(%16, %19)
-      call void @pascal_string_insert(%11, %19, %18)
+      %20 = call ptr @bucle_string_arc_unique(%19)
+      store.ptr(%16, %20)
+      call void @pascal_string_insert(%11, %20, %18)
       arc.release(%11)
-      %20 = const.i64 1
       %21 = const.i64 1
       %22 = const.i64 1
-      %23 = sub.i64 %21, %22
-      %24 = gep.ptr(%1, %23)
-      %25 = load.ptr(%24)
-      call void @write_cstr(%25)
+      %23 = const.i64 1
+      %24 = sub.i64 %22, %23
+      %25 = gep.ptr(%1, %24)
+      %26 = load.ptr(%25)
+      call void @write_cstr(%26)
       call void @write_newline()
-      %26 = const.i64 2
       %27 = const.i64 2
-      %28 = const.i64 1
-      %29 = sub.i64 %27, %28
-      %30 = gep.ptr(%1, %29)
-      %31 = load.ptr(%30)
-      %32 = const.cstr ""
-      %33 = const.i64 0
-      %34 = call ptr @pascal_string_from_literal(%32, %33)
-      %35 = call i64 @pascal_string_eq(%31, %34)
-      %36 = const.i64 0
-      %37 = icmp.ne.i1 %35, %36
-      call void @write_bool(%37)
+      %28 = const.i64 2
+      %29 = const.i64 1
+      %30 = sub.i64 %28, %29
+      %31 = gep.ptr(%1, %30)
+      %32 = load.ptr(%31)
+      %33 = const.cstr ""
+      %34 = const.i64 0
+      %35 = call ptr @pascal_string_from_literal(%33, %34)
+      %36 = call i64 @pascal_string_eq(%32, %35)
+      %37 = const.i64 0
+      %38 = icmp.ne.i1 %36, %37
+      call void @write_bool(%38)
       call void @write_newline()
-      arc.release(%34)
-      %38 = op.ptr()
-      %39 = const.i64 0
-      %40 = gep.ptr(%38, %39)
-      %41 = load.ptr(%40)
-      arc.release(%41)
-      %42 = const.i64 1
-      %43 = gep.ptr(%38, %42)
-      %44 = load.ptr(%43)
-      arc.release(%44)
-      %45 = const.i64 0
-      ret.i32 %45
+      arc.release(%35)
+      %39 = op.ptr()
+      %40 = const.i64 0
+      %41 = gep.ptr(%39, %40)
+      %42 = load.ptr(%41)
+      arc.release(%42)
+      %43 = const.i64 1
+      %44 = gep.ptr(%39, %43)
+      %45 = load.ptr(%44)
+      arc.release(%45)
+      %46 = const.i64 0
+      ret.i32 %46
   }
   func pascal_strings_init(): void {
   }
@@ -72,6 +73,8 @@ module bucle-module {
   func pascal_string_from_literal(): ptr {
   }
   func pascal_string_ensure(): ptr {
+  }
+  func bucle_string_arc_unique(): ptr {
   }
   func pascal_string_insert(): void {
   }

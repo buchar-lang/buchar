@@ -248,6 +248,7 @@ void registerCoreRuntimeFragments() {
          "bucle_string_view_copy",
          "bucle_string_view_pos",
          "bucle_string_arc_append",
+         "bucle_string_arc_unique",
          "bucle_print_u64",
          "bucle_string_from_u64"}});
 
