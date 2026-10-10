@@ -251,6 +251,20 @@ struct LoweringContext {
   // signature is.
   bool declareRoutinesOnly = false;
 
+  // BUCHAR/1-52 (DG-1-52-B): the language reads an integer kind that
+  // `isUnsignedIntKind` names, at 64 bits, as unsigned. Core then divides,
+  // orders, converts to f64 and prints such a value unsigned, and an operation
+  // is unsigned when either integer operand is - the conversion C applies when
+  // the unsigned operand is as wide as the signed one. Narrower unsigned values
+  // are zero-extended into 64 bits, so signed instructions already answer for
+  // them. Off by default: a language whose unsigned kinds take the 64-bit
+  // representation without promising its range (PASCALLI's `byte`, `word` and
+  // `longword`) would otherwise read a wrapped negative as a huge number, and
+  // `b < i` with `i = -1` would change its answer. The language states it once,
+  // as `unsignedIntegers` at the top of its lowering contract; the dynamic
+  // interpreter and the generated engine copy it here.
+  bool unsignedIntegers = false;
+
   // Symbol → BIR global mapping (mirrors symToFn). Consulted by ensure_slot
   // to resolve a Variable/Let symbol's storage to a named global's address
   // (via Op::GlobalAddr) instead of allocating a fresh local — used for

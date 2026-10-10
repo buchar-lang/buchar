@@ -614,6 +614,20 @@ var big: int64 = small;    # widening is implicit
 print(small + big);        # 200 — arithmetic is 64-bit
 ```
 
+A `uint64` holds every value up to 18446744073709551615, including those past
+the largest `int`, and prints, divides, and compares them as the unsigned
+numbers they are.
+
+```buchar
+let half: uint64 = 4611686018427387904;
+let big: uint64 = half + half;   # past the largest int
+print(big);                      # 9223372036854775808
+print(big // 3, big % 10);       # 3074457345618258602 8
+print(big > half);               # true
+let none: uint64 = 0;
+print(none - 1);                 # 18446744073709551615
+```
+
 A literal must fit the type it is declared with.
 
 ```buchar

@@ -20,6 +20,7 @@ namespace {
   package.contractVersion = 1;
   package.cppNamespace = "bucle::langs::buchar::lowering";
   package.generatedOutRoot = "out/generated/languages/buchar/lowering";
+  package.unsignedIntegers = true;
   package.hooksDecl = ::nlohmann::json::parse("{}");
 
   {

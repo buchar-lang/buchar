@@ -596,6 +596,11 @@ constexpr const char* kFixedToArc         = "bucle_fixed_string_to_arc";
 constexpr const char* kFixedInsert        = "bucle_fixed_string_insert";
 constexpr const char* kFixedDelete        = "bucle_fixed_string_delete";
 constexpr const char* kFixedPrint         = "bucle_fixed_string_print";
+// BUCHAR/1-52 (DG-1-52-C): an unsigned 64-bit value's decimal writer and string
+// conversion. BUCLE's names for BUCLE's spelling, beside the fixed-string
+// writer; only a language that sets `unsignedIntegers` reaches them.
+constexpr const char* kPrintU64           = "bucle_print_u64";
+constexpr const char* kStringFromU64      = "bucle_string_from_u64";
 constexpr const char* kViewEqual          = "bucle_string_view_equal";
 constexpr const char* kViewConcat         = "bucle_string_view_concat";
 constexpr const char* kViewCopy           = "bucle_string_view_copy";
@@ -925,7 +930,7 @@ static std::vector<ValueId> collect_call_args(
              argTy->kind == ::bucle::sem::TypeKind::Byte ||
              argTy->kind == ::bucle::sem::TypeKind::Shortint ||
              argTy->kind == ::bucle::sem::TypeKind::Word)) {
-          callArgs.push_back(C.B.sitofp(vit->second));
+          callArgs.push_back(impl_int_to_f64(C, argTy, vit->second));
           continue;
         }
         // BUCHAR/1-3B: the same argument position, one domain further up the
@@ -1619,11 +1624,31 @@ ValueId impl_load_scalar(LoweringContext& C,
                        impl_narrow_zero_extends(semTy->kind));
 }
 
+bool impl_is_unsigned_wide(const LoweringContext& C,
+                           const ::bucle::sem::Type* semTy) {
+  return C.unsignedIntegers && semTy
+      && ::bucle::sem::helpers::isUnsignedIntKind(semTy->kind)
+      && !impl_is_narrow_int(semTy);
+}
+
+ValueId impl_int_to_f64(LoweringContext& C,
+                        const ::bucle::sem::Type* semTy,
+                        ValueId value) {
+  if (value == kNoValue) return value;
+  return impl_is_unsigned_wide(C, semTy) ? C.B.uitofp(value)
+                                         : C.B.sitofp(value);
+}
+
 ValueId impl_widen_to_complex(LoweringContext& C,
                               const ::bucle::sem::Type* dstTy,
                               const ::bucle::sem::Type* srcTy,
                               ValueId value) {
   if (value == kNoValue) return value;
+  // BUCHAR/1-52: a Real destination is otherwise the store coercion's, which
+  // converts signed; an unsigned 64-bit source is the one it gets wrong.
+  if (dstTy && dstTy->kind == ::bucle::sem::TypeKind::Real
+      && impl_is_unsigned_wide(C, srcTy))
+    return C.B.uitofp(value);
   if (!dstTy || dstTy->kind != ::bucle::sem::TypeKind::Complex) return value;
   if (!srcTy || srcTy->kind == ::bucle::sem::TypeKind::Complex) return value;
   const auto srcDomain = ::bucle::sem::domainOf(srcTy);
@@ -1631,7 +1656,7 @@ ValueId impl_widen_to_complex(LoweringContext& C,
       srcDomain != ::bucle::sem::NumericDomain::Real)
     return value;
   if (srcDomain == ::bucle::sem::NumericDomain::Integer)
-    value = C.B.sitofp(value);
+    value = impl_int_to_f64(C, srcTy, value);
   Type* f64Ty  = C.B.typeF64();
   Type* cplxTy = bir_type(C, dstTy);
   // BIR builds aggregates through memory: no `insertvalue`, so the pair is
@@ -2364,6 +2389,24 @@ void impl_emit_binary_op(LoweringContext& C,
   // Check lTy first; fall back to nTy (result type) since apply_binary_operator_typing
   // sets it to String even when the identifier lTy is not yet propagated.
   const auto* rTy = resolved_type(C, rhsNode);
+  // BUCHAR/1-52 (DG-1-52-B). An integer operation is unsigned when either
+  // operand is an unsigned 64-bit integer: the other operand is then no wider,
+  // so this is the conversion C makes, and it is the one the language's own
+  // join states (`uint64 + int` is a `uint64`). A narrower unsigned operand is
+  // zero-extended and exact under the signed instructions, which is why only
+  // the wide one decides. Beside a Real operand the unsigned value is converted
+  // here, before the backend's mixed-operand coercion would convert it signed.
+  const bool unsignedOp =
+      lTy && rTy
+      && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
+      && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
+      && (impl_is_unsigned_wide(C, lTy) || impl_is_unsigned_wide(C, rTy));
+  if (L != kNoValue && impl_is_unsigned_wide(C, lTy)
+      && rTy && rTy->kind == ::bucle::sem::TypeKind::Real)
+    L = C.B.uitofp(L);
+  if (R != kNoValue && impl_is_unsigned_wide(C, rTy)
+      && lTy && lTy->kind == ::bucle::sem::TypeKind::Real)
+    R = C.B.uitofp(R);
   const bool lhsIsStr = ::bucle::sem::helpers::isStringLike(lTy);
   const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
   const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
@@ -2490,13 +2533,21 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "/")   {
     if (fp) { C.val[&node] = C.B.fdiv_f64(L,R); return; }
     if (intDivisor) impl_emit_nonzero_divisor_guard(C, "/", R);
-    C.val[&node] = C.B.sdiv_i64(L,R);
+    C.val[&node] = unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R);
     return;
   }
-  if (oper == "div") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "div", R); C.val[&node] = C.B.sdiv_i64(L,R); return; }
-  if (oper == "//")  { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "//",  R); C.val[&node] = C.B.sdiv_i64(L,R); return; } // integer floor div
-  if (oper == "mod") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "mod", R); C.val[&node] = C.B.srem_i64(L,R); return; }
-  if (oper == "%")   { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "%",   R); C.val[&node] = C.B.srem_i64(L,R); return; }
+  // BUCHAR/1-52: the unsigned forms for an unsignedOp (see above). The quotient
+  // of two non-negative values needs no floor adjustment, so `//` is udiv too.
+  const auto intDiv = [&](ValueId a, ValueId b) {
+    return unsignedOp ? C.B.udiv_i64(a, b) : C.B.sdiv_i64(a, b);
+  };
+  const auto intRem = [&](ValueId a, ValueId b) {
+    return unsignedOp ? C.B.urem_i64(a, b) : C.B.srem_i64(a, b);
+  };
+  if (oper == "div") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "div", R); C.val[&node] = intDiv(L,R); return; }
+  if (oper == "//")  { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "//",  R); C.val[&node] = intDiv(L,R); return; } // integer floor div
+  if (oper == "mod") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "mod", R); C.val[&node] = intRem(L,R); return; }
+  if (oper == "%")   { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "%",   R); C.val[&node] = intRem(L,R); return; }
   if (oper == "and") {
     const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolAnd && C.currentFn) {
@@ -2615,8 +2666,8 @@ void impl_emit_binary_op(LoweringContext& C,
     // verification. An operand whose type is unknown keeps the result's rule.
     const auto asF64 = [&C, fp](ValueId v, const ::bucle::sem::Type* t) {
       if (!t) return fp ? v : C.B.sitofp(v);
-      return ::bucle::sem::helpers::isIntegerFamilyKind(t->kind) ? C.B.sitofp(v)
-                                                                 : v;
+      return ::bucle::sem::helpers::isIntegerFamilyKind(t->kind)
+          ? impl_int_to_f64(C, t, v) : v;
     };
     // If the exponent is a compile-time double, emit a direct pow call.
     if (L != kNoValue && expKnown) {
@@ -2682,10 +2733,11 @@ void impl_emit_binary_op(LoweringContext& C,
     }
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
-    if (oper == "<")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SLT,L,R);  return; }
-    if (oper == "<=") { C.val[&node] = C.B.icmp_i64(ICmpPred::SLE,L,R);  return; }
-    if (oper == ">")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SGT,L,R);  return; }
-    if (oper == ">=") { C.val[&node] = C.B.icmp_i64(ICmpPred::SGE,L,R);  return; }
+    // BUCHAR/1-52: an unsignedOp orders by magnitude.
+    if (oper == "<")  { C.val[&node] = C.B.icmp_i64(unsignedOp ? ICmpPred::ULT : ICmpPred::SLT,L,R);  return; }
+    if (oper == "<=") { C.val[&node] = C.B.icmp_i64(unsignedOp ? ICmpPred::ULE : ICmpPred::SLE,L,R);  return; }
+    if (oper == ">")  { C.val[&node] = C.B.icmp_i64(unsignedOp ? ICmpPred::UGT : ICmpPred::SGT,L,R);  return; }
+    if (oper == ">=") { C.val[&node] = C.B.icmp_i64(unsignedOp ? ICmpPred::UGE : ICmpPred::SGE,L,R);  return; }
   }
   C.val[&node] = L;
 }
@@ -3068,7 +3120,7 @@ static void emit_std_function(LoweringContext& C,
   const bool isBool = argTy && argTy->kind == ::bucle::sem::TypeKind::Boolean;
   const auto asF64 = [&C](ValueId value, const ::bucle::sem::Type* type) {
     return type && ::bucle::sem::helpers::isIntegerFamilyKind(type->kind)
-        ? C.B.sitofp(value) : value;
+        ? impl_int_to_f64(C, type, value) : value;
   };
 
   using Bk = ::bucle::sem::BuiltinKind;
@@ -3537,6 +3589,9 @@ static void emit_std_function(LoweringContext& C,
           // it takes the integer writer below and prints its code point, which
           // is exactly what `for c in s` used to do before `char` existed.
           const bool isChar_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Char;
+          // BUCHAR/1-52 (DG-1-52-C): an unsigned 64-bit value prints through
+          // BUCLE's own writer rather than the language's signed one.
+          const bool isU64_i = impl_is_unsigned_wide(C, ty_i);
           const bool isTaggedUnion_i =
               ty_i && ty_i->kind == ::bucle::sem::TypeKind::TaggedUnion;
           if (isTaggedUnion_i) {
@@ -3625,6 +3680,7 @@ static void emit_std_function(LoweringContext& C,
                                       : isBool_i  ? getFn("PrintBoolNoEol")
                                       : isStr_i   ? getFn("PrintStringNoEol")
                                       : isFixed_i ? std::string(rt::kFixedPrint)
+                                      : isU64_i   ? std::string(rt::kPrintU64)
                                       // A language that spells `char` but names
                                       // no writer for it falls back to the
                                       // integer one rather than printing
@@ -3752,7 +3808,7 @@ static void emit_std_function(LoweringContext& C,
       if (argTy && (argTy->kind == ::bucle::sem::TypeKind::Integer
                  || argTy->kind == ::bucle::sem::TypeKind::Longword
                  || argTy->kind == ::bucle::sem::TypeKind::Boolean)) {
-        C.val[&node] = C.B.sitofp(argV);
+        C.val[&node] = impl_int_to_f64(C, argTy, argV);
         break;
       }
       const std::string fn = getFn("CastFloat");
@@ -3788,7 +3844,11 @@ static void emit_std_function(LoweringContext& C,
       }
       const std::string dispatchKey = isBool ? "CastStrBool"
           : isReal ? "CastStrF64" : "CastStrI64";
+      // BUCHAR/1-52 (DG-1-52-C): an unsigned 64-bit value takes BUCLE's own
+      // conversion, which spells it unsigned and builds the language's string
+      // through the ARC adapter.
       const std::string fn = [&]() {
+        if (impl_is_unsigned_wide(C, argTy)) return std::string(rt::kStringFromU64);
         const std::string keyed = getFn(dispatchKey);
         return keyed.empty() ? getFn("CastStr") : keyed;
       }();

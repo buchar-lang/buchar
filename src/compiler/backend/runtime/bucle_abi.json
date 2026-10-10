@@ -527,6 +527,36 @@
       "doc": "Report a fixed-string capacity overflow and exit(1). The message is golden-observed."
     },
     {
+      "name": "print_u64",
+      "legacyName": "bucle_print_u64",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "value",
+          "type": "u64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Write an unsigned 64-bit integer in decimal without a newline. BUCHAR/1-52: emitted by core print for a language that sets unsignedIntegers."
+    },
+    {
+      "name": "string_from_u64",
+      "legacyName": "bucle_string_from_u64",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "value",
+          "type": "u64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "The decimal spelling of an unsigned 64-bit integer as a fresh language ARC string. BUCHAR/1-52: emitted by core str() for a language that sets unsignedIntegers."
+    },
+    {
       "name": "string_view_equal",
       "legacyName": "bucle_string_view_equal",
       "visibility": "abi",

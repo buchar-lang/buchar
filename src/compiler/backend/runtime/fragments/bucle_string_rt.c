@@ -290,6 +290,25 @@ void bucle_fixed_string_print(void* s) {
   bucle_rt_print_cstr(((BucleFixedString*)s)->data);
 }
 
+/* ── unsigned 64-bit text ───────────────────────────────────────────────────
+ *
+ * BUCHAR/1-52 (DG-1-52-C). A language whose 64-bit unsigned kind holds values
+ * past INT64_MAX cannot print or stringify one through its signed writer, and
+ * the decimal spelling of an unsigned integer holds no language decision, so
+ * BUCLE owns both. Core lowering emits them only for a language that sets
+ * `unsignedIntegers`. The string is the language's ARC string, built through
+ * the adapter as the view algorithms above build theirs. */
+
+void bucle_print_u64(uint64_t value) {
+  bucle_rt_print_u64(value);
+}
+
+void* bucle_string_from_u64(uint64_t value) {
+  char buffer[32];
+  const int written = bucle_rt_format_u64(buffer, sizeof buffer, value);
+  return bucle_string_arc_from_bytes(buffer, (int64_t)written);
+}
+
 void bucle_fixed_string_capacity_error(int64_t length, int64_t capacity) {
   bucle_rt_print_cstr("runtime error: fixed-string capacity exceeded (length=");
   bucle_rt_print_i64(length);

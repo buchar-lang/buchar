@@ -33,6 +33,8 @@ struct LoweringPackage {
   int contractVersion = 0;
   std::string cppNamespace;
   std::string generatedOutRoot;
+  // BUCHAR/1-52: `unsignedIntegers` in the contract; see LoweringContext.
+  bool unsignedIntegers = false;
   nlohmann::json hooksDecl  = nlohmann::json::object();
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw = nlohmann::json::object();

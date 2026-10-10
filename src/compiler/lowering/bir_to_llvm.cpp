@@ -848,7 +848,10 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               if (Src->getType()->isFloatingPointTy() && dstTy && dstTy->isIntegerTy())
                 V = B.CreateFPToSI(Src, dstTy);
               else if (Src->getType()->isIntegerTy() && dstTy && dstTy->isFloatingPointTy())
-                V = B.CreateSIToFP(Src, dstTy);
+                // BUCHAR/1-52: immI64 marks an unsigned source, as it does for
+                // the integer extension below.
+                V = I.immI64 != 0 ? B.CreateUIToFP(Src, dstTy)
+                                  : B.CreateSIToFP(Src, dstTy);
               // BUCHAR/1-13: integer-to-integer used to fall through to the
               // identity below, which is what let an i64 value reach an i8 slot
               // unconverted. immI64 selects zero- over sign-extension when the

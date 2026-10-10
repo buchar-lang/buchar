@@ -117,6 +117,9 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  package.contractVersion = " << pkg.contractVersion << ";\n";
   os << "  package.cppNamespace = " << ::bucle::gen::cxx_string_literal(pkg.cppNamespace) << ";\n";
   os << "  package.generatedOutRoot = " << ::bucle::gen::cxx_string_literal(pkg.generatedOutRoot) << ";\n";
+  // BUCHAR/1-52: emitted only when the contract sets it, so a language that
+  // does not keeps a byte-identical package.
+  if (pkg.unsignedIntegers) os << "  package.unsignedIntegers = true;\n";
   os << "  package.hooksDecl = " << json_expr(pkg.hooksDecl) << ";\n\n";
 
   for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
@@ -1216,8 +1219,14 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << ::bucle::gen::tpl::LOWER_ENGINE_STATIC_HELPERS;
 
   // ---- GeneratedLowerer class ----
+  // BUCHAR/1-52: the contract's language-wide settings, copied onto the context
+  // exactly where LoweringInterpreter's constructor copies them. A language that
+  // sets none renders nothing, and keeps a byte-identical engine.
+  std::string contextSettings;
+  if (pkg.unsignedIntegers)
+    contextSettings += "    C_.unsignedIntegers=true;\n";
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN,
-         {{"CONTEXT_TYPE", contextType}});
+         {{"CONTEXT_TYPE", contextType}, {"CONTEXT_SETTINGS", contextSettings}});
 
   // dispatchExpr — routes to exec methods for expr hooks
   os << "  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {\n";

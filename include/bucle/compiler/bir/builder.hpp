@@ -157,6 +157,10 @@ struct Builder {
   ValueId fcmp_f64(ICmpPred p, ValueId a, ValueId b);
   ValueId fptosi(ValueId v);   // f64 → i64
   ValueId sitofp(ValueId v);   // i64 → f64
+  // BUCHAR/1-52: the unsigned reading of the same i64. One Op::Cast like
+  // sitofp, with the conversion kind carried in immI64 as widen_int carries its
+  // extension kind; the emitter picks uitofp over sitofp from it.
+  ValueId uitofp(ValueId v);   // u64 → f64
 
   // ---- integer width conversion (BUCHAR/1-13) ----
   // Reduce an integer to `bits` (LLVM trunc), and widen one back out to 64,
