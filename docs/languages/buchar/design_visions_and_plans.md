@@ -3301,6 +3301,27 @@ float-to-int mismatch, and an integral one out of range takes the range error.
 assignment, an argument, a return, a field default, and a collection element.
 Only the literal adapts, never an expression over it, so `let n: int = 1e3 + 1;`
 is refused.
+## Reading a line - DG-1-56-A
+
+`input()` read a line into a fixed 4096-byte buffer and returned at most 4095
+bytes with no diagnostic. The newline skip that followed then consumed a byte of
+the line, not the newline, so the tail was read as the next line and every later
+read was out of step.
+
+**DG-1-56-A - what a line longer than the buffer does. Resolved (BUCHAR/1-56):
+the result grows.** `buchar_input` reads the line in 4095-byte chunks through
+the same scan-set door, appending each to the result with doubling growth, until
+a chunk stops short at the newline or the end of input. The options were:
+
+- **(A) Grow the result, chosen.** No language surface; the change stays in the
+  string fragment, class S. A line is read whole, whatever its length, as a
+  `readln` or a Python `input()` reads it.
+- **(B) Trap with a diagnostic.** Also class S, but it keeps a hard limit in the
+  language that a long data line, the case that found the defect, still cannot
+  pass.
+- **(C) Report a status.** A flag or status value the program tests is language
+  surface - semantics and lowering, classes H and L - and still leaves the
+  program unable to read the line.
 
 ## Withdrawn directions
 

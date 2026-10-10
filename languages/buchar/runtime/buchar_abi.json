@@ -1488,7 +1488,7 @@
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Read one line from stdin, after printing `prompt` when it is not null. Uses a fixed 4096-byte private buffer and silently truncates longer lines; BUCHAR/1-18's successor phase replaces that behaviour."
+      "doc": "Read one line from stdin, after printing `prompt` when it is not null. Reads the whole line, of any length, in 4095-byte chunks through a private buffer; the newline is consumed and not stored."
     },
     {
       "name": "linalg_axpby_f64",

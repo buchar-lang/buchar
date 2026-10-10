@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1222_input_long_lines\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/1-56: INPUT() READS THE WHOLE LINE, HOWEVER LONG.
+#
+# `input()` stopped at 4095 bytes and said nothing. Worse, the newline skip then
+# consumed a byte of the line, so its tail was read as the next line and every
+# later read was out of step. Each line below is checked by its length and its
+# two ends: one that fills a single read exactly, one byte past it, exactly two
+# reads, a longer one, an empty line, a short one, and a long last line that
+# ends the input with no newline.
+
+var i: int = 0;
+while i < 7:
+  let s: string = input();
+  if s.len > 0:
+    print(i, s.len, s[0], s[s.len - 1]);
+  else:
+    print(i, s.len);
+  ::
+  i = i + 1;
+::
+# 0 4095 a b
+# 1 4096 c d
+# 2 8190 e f
+# 3 10000 g h
+# 4 0
+# 5 5 s t
+# 6 5000 i j
