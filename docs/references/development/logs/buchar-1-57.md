@@ -3,7 +3,7 @@
 
 # BUCHAR/1-57 - `insert` and `delete` copy a shared string before writing it
 
-**Commit:** pending (2026-10-10)
+**Commit:** `0b1e43e8` (2026-10-11)
 
 `var t: string = s; insert("!", s, 1);` printed `!abc !abc`: `t` changed with
 `s`. Assignment shares a string's payload by retaining it, and core's
