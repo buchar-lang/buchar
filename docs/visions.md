@@ -153,6 +153,47 @@ future aggregate whose BIR type decays to a pointer needs the same treatment, an
 the general rule is that a returned aggregate is copied into caller storage, never
 aliased out of the callee frame.
 
+### Range checks a loop bound does not prove - DG-6-8-A
+
+**DG-6-8-A - how a loop stops checking extents its bound does not determine.
+Resolved (BUCHAR/6-8): LLVM's inductive range check elimination, in core's
+`-O 2` pipeline.** A 2-D stencil bounded by `u.dimensions(0)` checks every access
+against `u`'s second extent and both of `v`'s, which the caller chose, so no
+fact lowering holds can remove them. LLVM kept one branch per access, and the
+loop stayed scalar.
+
+- **(A) One check on loop entry, then an unchecked body.** Smallest, but a loop
+  that would fail at iteration *k* fails before iteration 0, losing the output
+  and writes of the iterations before it, and an access under `if` would report
+  an error the program never reaches.
+- **(B) IRCE, chosen.** It splits a loop into a main loop whose iterations
+  provably pass every check, run without them, and checked pre- and post-loops,
+  so a failing access fails at the same iteration as before. It is core, so
+  every language's loops receive it, and it recognises any loop shape LLVM
+  can, not only the ones lowering spells.
+- **(C) Loop versioning in BUCHAR lowering.** One test before the nest selects
+  an unchecked copy or the checked loop. Exact as well, and language-only, but
+  lowering has never emitted a body twice, and it covers only `v + c` indices.
+
+Three facts fix how (B) is wired, and each was measured on `heat2d`:
+
+- **Where.** The peephole extension point is the only one at which the checks
+  still read `i < extent`. Later, `IndVarSimplify` has rewritten them to
+  `i == bound`, which IRCE does not recognise. Earlier, the loops are not
+  rotated, and IRCE parses only a rotated loop, so `LoopRotate` runs first.
+- **The profitability estimate is switched off.** It is static and refuses the
+  outer loop of a nest whose checks sit in the inner one, which leaves the
+  outer index's checks inside the inner loop and keeps it scalar. The estimate
+  is a process-wide option only (`irce-skip-profitability-checks`), so it is
+  set once, for every pipeline the process runs.
+- **The pre-link half of LTO runs it too**, because the link-time half is LLD's
+  pipeline and takes no extension.
+
+The cost is code: `heat2d`'s `step` grows from 190 to 479 lines of IR. The gain
+needs a vectorizer with a target, which `--lto` supplies today and the
+per-module pipeline will once `BUCLE/OPT-2` closes. With `--lto`, `heat2d` runs
+at 1.1-1.2x C++, from 2.6-3.4x before.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

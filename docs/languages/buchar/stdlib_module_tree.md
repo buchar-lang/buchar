@@ -249,3 +249,11 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   converges through it to `1.e-10` in eleven steps. The corpus does not yet hold
   a problem the globalization strategies rescue, so a phase claiming one must
   build it and measure it rather than assume the mode is the failure.
+- `io/plot/`: `str` is `%g`, which a PDF stream rejects at `1e6`, so
+  `canvas_num` and `io.text.format` format from integers. A tick label carries
+  at most six decimals, so an axis spanning `1e-12` reads `0` at every tick.
+- `io/plot/`: a display-list kind is four sites - `canvas` declares it,
+  `listplot` produces it, and BOTH writers must render it or it is silently
+  absent from one format. `t1119` counts the list against both documents.
+- `io/plot/`: text is measured for PDF and anchored for SVG, so the two formats
+  agree only as closely as a machine's sans-serif matches Helvetica.

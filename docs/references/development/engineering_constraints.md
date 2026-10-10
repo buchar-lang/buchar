@@ -1,0 +1,194 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Standing Engineering Constraints
+
+Rules that closed phases measured and that bind whoever next touches what they
+name. None of them is visible from reading the code alone: each records a trap
+that once built and passed, or a convention the code does not enforce. They
+belong to no open phase, which is why they are not in `docs/todo.md`.
+
+Read the section for the layer you are about to change. BUCHAR-only rules are in
+[BUCHAR Implementation Constraints](../../languages/buchar/implementation_constraints.md);
+packaging and release rules are in [Release Constraints](release_constraints.md).
+A measurement behind a rule is in the phase log the rule names.
+
+## Runtime fragments and the runtime ABI
+
+**Write new runtime in C.** `bucle_add_runtime_fragment` declares a fragment,
+`registerRuntimeFragment` registers it beside the language materializer, and a
+fragment reaches the CRT only through `bucle_rt_platform.h`. Since DG-LA4-A a
+fragment may also include one header private to its own language,
+`languages/<lang>/runtime/<lang>_rt_shared.h`, for what two of that language's
+fragments must agree on and core has no opinion about;
+`check_runtime_fragments.py` enforces its limits. A language adopting the
+shared string runtime implements six adapters -
+`bucle_string_arc_{data,length,length_address,capacity,from_bytes,reserve}` -
+and inherits sixteen algorithms; adding a name parameter back to a string op in
+`lower.json` is a regression of that boundary.
+
+**A slice that adds a runtime symbol must touch three hand-maintained places.**
+The fragment's `provides` vector in the owning `*_runtime.cpp` - an omission
+builds and links cleanly and fails only when a program calls the builtin, as a
+JIT `Symbols not found`. The `*_abi.json` description. And
+`tests/runtime/runtime_abi_baseline.json`, via
+`harvest_runtime_abi.py --write-baseline`. The first two are audited from
+source in both directions by `tests/runtime/check_vocabulary_agreement.py`,
+which also holds the pairing between a language's mode and delimiter words and
+the ordinals the I/O fragments act on - so renumbering either side of any of
+those five agreements fails there rather than silently. Its source reader
+cannot see a definition a macro produces unless the macro is invoked at file
+scope, which is the one gap left to the compiler's own bitcode audit.
+
+**A runtime fragment reaches no language until a surface phase follows it**, so
+nothing in the corpus exercises its symbols until then and its own audit is the
+whole of its coverage. `BUCLE/DYNLOAD-1` is still the fragment with no caller.
+
+**A program module's runtime copy owns no state.** Above `-O 0` every program
+module carries an inlinable copy of the runtime bodies it calls, and the copy
+defines nothing the program can tell apart by identity: external functions are
+`available_externally`, and every global except a local `unnamed_addr` constant
+is declared and owned by `program_runtime.obj`. A runtime global is therefore
+bound by name across modules, so a new one needs a stable name - a static that
+collides with another fragment's is renamed inside one module and fails the
+build rather than splitting state. A cold local helper may be emitted as a
+private copy; `check_runtime_ownership.py` accepts that and refuses any copy of
+state. `check_runtime_fragments.py`'s program-module check reads `-O 0` objects
+for the same reason.
+
+**An allocation result is never stored unchecked.** A kernel with a workspace
+tests `bucle_rt_ws_failed` and aborts, returning `ALLOCATION_FAILED` for its
+caller to report; everything else takes a checked door from
+`bucle_rt_alloc.h`, which traps with a diagnostic naming the operation. A new
+allocating kernel picks one of the two - there is no third answer, and a raw
+`bucle_rt_alloc` whose result reaches a struct field is a defect the
+`expect_alloc_fault` lane will find.
+
+**A numerical fragment states its compile target in
+`tests/runtime/check_runtime_fragments.py` or it is not audited at all.** A
+fragment's target is invisible to every language harness - same answers, same
+goldens, same CRT surface - so deleting one CMake argument halves kernel speed
+with every case still passing. The same file pins `-ffp-contract=off` and
+`-fwrapv`, which every fragment carries so that C-authored and
+IRBuilder-authored arithmetic are the same arithmetic.
+
+**An emitted name that carries a runtime prefix is not automatically runtime.**
+The owner prefix decides only who a symbol would belong to; each description's
+`emittedNamePatterns` decides whether it belongs to anyone. Two kinds qualify
+for exclusion - generated user code, such as BUBAS's `bubas_fn_<NAME>` for a
+`DEF FN`, and a C fragment's own `static` helper, which nothing can bind to.
+Both `harvest_runtime_abi.py` and `check_runtime_abi.py` must apply them,
+because the harvest is what writes the baseline and an exclusion honoured only
+by the reader still commits the name. Do not filter on `internal` linkage
+instead: genuine runtime bodies are materialized `internal` too. Whoever adds a
+`static` helper carrying its owner's prefix to a fragment will fail
+`--check-baseline` and owes a reviewed line in that owner's description. The
+`bucle_rt_v1_` rename removes the first kind by construction.
+
+**Two branches that both add a runtime symbol merge the baseline by harvesting
+it.** `tests/runtime/runtime_abi_baseline.json` is harvested rather than
+authored, so its merge is a re-run of `harvest_runtime_abi.py --write-baseline`
+on the merged tree, not a hand resolution.
+
+## Core types and lowering
+
+**Class K is the widest write set there is.** Core lowering
+(`src/compiler/lowering/ops/lower_ops.cpp`) and the neutral type record
+(`include/bucle/compiler/sem/type.hpp`) are read by all three languages, so a
+change there owes PASCALLI and BUBAS regressions and a full-suite gate, not a
+BUCHAR one. A phase adding a `TypeKind` to `isArcOwning` must extend every list
+that TAKES ownership, not only the ones that release.
+
+**An inline aggregate is two sem kinds.** PASCALLI's is `TypeKind::Array`,
+BUCHAR's is `TypeKind::StaticArray`, and a core site that asks "is this an
+inline aggregate" must name both. `PASCALLI/SEM-FIX-1B` found three that named
+only BUCHAR's - whole-aggregate assignment, the hidden-destination return, and
+by-address parameter passing - and each failed in silence rather than loudly.
+
+**The middle end eliminates range checks it cannot prove away** (DG-6-8-A in
+`docs/visions.md`). `registerRangeCheckElimination` in
+`src/compiler/backend/llvm/opt_pipeline.cpp` adds IRCE at the peephole
+extension point, and must stay registered in any `PassBuilder` that file
+builds. It also sets LLVM's process-wide `irce-skip-profitability-checks`;
+nothing else in BUCLE parses LLVM's command line, and anything that starts to
+must not set that option a second time.
+
+## Harness, goldens and audits
+
+**A heap-balance marker is a claim, and the harness checks it both ways.**
+`expect_heap_balance` fails a case that allocates nothing as loudly as one that
+leaks, so a phase adding a marker must put it on a case that exercises the
+lifetime it means. Which cases those are is a query rather than a judgement:
+mark every case in a suite, run it, and each reports itself balanced, leaking,
+or allocating nothing. The marker stays opt-in and does not default on;
+`BUCLE/HARN-10`'s log records why and carries the corpus-wide measurement.
+
+**A `--deep` divergence is not a parity defect until one mode has been run
+twice.** `C.slots` is keyed by `const Symbol*`, so anything that iterates it
+follows the addresses the host handed out; `release_scope_slots` sorted to
+recover a stable order and sorted on a key that was not total, which made the
+same compiler emit different BIR for the same source from one run to the next.
+Deep parity reports that as *hardcoded and dynamic deep artifacts differ*,
+identically to a real disagreement. Compile hardcoded twice and compare those
+before comparing the two modes: an artifact that is unstable says nothing about
+parity, and attributing it costs a diagnosis aimed at the wrong pipeline. Two
+of the 143 failures `BUCLE/PARITY-1` opened on were this and not parity at all.
+
+**A corpus-wide audit must leave no artifact in the repository root.**
+`@save`, `@snapshot` and `@log` resolve a relative `file=` against the
+compiler's working directory, and `ai175_snapshot_save_load` names bare
+`energy.buex`/`force.buex` because its lines render into the AI guide. A case
+that writes relative to its directory carries the harness's `compile_cwd`
+marker, and every corpus audit honours that marker - importing
+`COMPILE_CWD_MARKER` rather than restating it - instead of giving every case a
+scratch directory: `t485_load_fixture` reads a committed fixture through a
+repository-relative path, and moving it would make it one more silent "did not
+compile" in the corpus the audit reads. `harvest_runtime_abi.py` owns the
+rule as `compile_cwd()`, and `check_program_target.py` imports it; a new corpus
+audit imports it too.
+
+**Adding a BUBAS terminal renumbers that language's terminals** and moves the
+expected-error goldens that print a raw token id - twenty when last counted.
+They are refreshed through
+`test.py update bubas compile --case <case> --force` after checking that the
+difference is the id and nothing else. The same holds for BUCHAR's grammar
+files, which is what class G records.
+
+**BUBAS frontend and compile are checked independently.** A green compile suite
+does not imply a green frontend suite.
+
+## Paths and reproducibility
+
+**A binary states its version and never its build path, and neither does a
+tracked file.** `tests/runtime/check_reproducible_paths.py` refuses any
+occurrence of a root of this machine's own - a worktree, the directory holding
+them, the build tree, the user profile - in three places: `--build` over the
+build tree and `out/package/`, `--image` over a staged image, and `--tracked`
+over every file Git tracks. Run the first after anything that changes how a
+runtime fragment is compiled, and the last after writing a document that quotes
+a command or a compiler diagnostic. A file that genuinely cannot be edited is
+excused by name in `TRACKED_EXCEPTIONS`, with its reason, never by pattern. A
+fragment declared through `bucle_add_runtime_fragment` inherits the remedy; one
+compiled by some other rule would not. The tree holds no `__DATE__` or
+`__TIME__` and must not acquire one - a timestamp defeats the same property by
+a route no path scan would notice. The version and commit a binary reports are
+fixed when its build tree is configured, so a release build re-runs
+`cmake --preset ...` first.
+
+**A vendored binary takes a prefix map.** Anything built from source under this
+repository's control is compiled with `-ffile-prefix-map`, or the shipped
+binary states the maintainer's directory layout. That covers the provider
+scripts and, because they do not go through `bucle_add_runtime_fragment`, the
+two provider adapters' own `add_custom_command` compiles: a compile outside
+that function states the flag itself or silently opts out. The image audit is
+what proves it, and since `BUCLE/REPRO-2` the scan reaches past the image, so a
+library staged under `out/package/` for a benchmark lane is scanned too, and a
+zip is opened rather than searched as a container.
+
+## Measurement
+
+**Measure interleaved, and say which working-set size.** One pass put the same
+two builds at 0.511 s and 0.242 s, moving a ratio from 2.1x to 3.4x purely on
+when each run happened; a handle swap worth 1.42x on MINRES at 500000 unknowns
+is unmeasurable at 40000, where the working set fits in L3. A figure quoted
+without both of those means little.

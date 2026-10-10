@@ -22,6 +22,11 @@ agent sessions.
   is mandatory
 * [`language_ai_guide_authoring.md`](./language_ai_guide_authoring.md)
 * [`work_tracking_contract.md`](./work_tracking_contract.md)
+* [`engineering_constraints.md`](./engineering_constraints.md) — standing
+  rules for core, runtime fragments, the harness and paths that closed phases
+  measured and the code does not show
+* [`release_constraints.md`](./release_constraints.md) — standing rules for
+  the image, signing, clean-machine evidence and the legal set
 * [`logs/`](./logs/) — one file per completed phase, `<part>-<code>.md`
 * `out/docs/phase_index.md` — generated and untracked; build it with
   `python tests/docs/generate_phase_index.py`

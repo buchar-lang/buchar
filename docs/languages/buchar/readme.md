@@ -54,6 +54,8 @@ contributors.
 - [Implementation status](overview/implementation_status.md)
 - [Standard-library module tree](stdlib_module_tree.md)
 - [Known limitations for compiler development](tests/known_limitations.md)
+- [Implementation constraints](implementation_constraints.md) - standing rules
+  for changing BUCHAR's semantics, lowering and runtime
 
 ## Work on the compiler
 
