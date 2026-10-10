@@ -1,0 +1,91 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1213_aug_assign_module_global_in_def\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-59: an augmented assignment to a module global inside a `def` was a
+# SILENT NO-OP - no diagnostic, no store, and the global kept its initial value.
+# `gn = gn + 1` was correct, and so was an element target `gl[0] += 5`.
+#
+# `impl_buchar_lower_aug_assign` looked the target's symbol up in `C.slots`. A
+# module global has a slot in a `def`'s frame only once one is materialised for
+# that frame, so the lookup found none and the lowering returned. The repair
+# materialises it first, as the self-append arm of a plain assignment already
+# did. Measured on the tree before the change, every global below printed its
+# initial value.
+
+var gn: int = 1;
+var g8: int8 = 5;
+var gf: float = 1.5;
+var gs: string = "a";
+var gz: complex = complex(1., 2.);
+var gl: list[int] = [1];
+
+def bump() -> void:
+    gn += 1;
+    gn -= 3;
+    gn *= 10;
+    gn /= 4;
+    gn %= 3;
+    g8 += 2;
+    gf += 2.;
+    gf *= 2.;
+    gs += "bc";
+    gs += 7;
+    gz += complex(1., 1.);
+    gl[0] += 5;
+::
+
+bump();
+print(gn);                 # -2
+print(g8);                 # 7
+print(gf);                 # 7
+print(gs);                 # abc7
+print(gz);                 # 2+3i
+print(gl[0]);              # 6
+
+# The slot is established per frame, so a second `def` naming the same global,
+# called twice, accumulates rather than starting again from the initial value.
+# A local beside it keeps its own slot.
+def again() -> void:
+    gn += 100;
+    var local: int = 1;
+    local += 1;
+    print(local);
+::
+
+again();                   # 2
+again();                   # 2
+print(gn);                 # 198
+
+# A read-modify-write inside a loop in a `def`: the slot materialised on the
+# first iteration's path must dominate every later one.
+def count(n: int) -> void:
+    for i in range(n):
+        gn += 1;
+    ::
+::
+
+count(2);
+print(gn);                 # 200
+
+# The address is materialised where the first `+=` stands and kept for the rest
+# of the frame, so a first use inside one branch serves the use after the join.
+def branch(c: bool) -> void:
+    if c:
+        gn += 10;
+        gs += "x";
+    else:
+        gn -= 1;
+    ::
+    gn += 2;
+    gs += "y";
+    print(gn);
+::
+
+branch(true);              # 212
+branch(false);             # 213
+print(gs);                 # abc7xyy
