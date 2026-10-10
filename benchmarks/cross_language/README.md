@@ -12,11 +12,15 @@ written as the same program in BUCHAR, C++ and Python, timed on one machine.
 | [`chudnovsky/`](chudnovsky/README.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
 | [`heat2d/`](heat2d/README.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
 | [`knucleotide/`](knucleotide/README.md) | `assoc[string, int]`, string slicing, ARC strings | `collections.Counter` |
+| [`spectralnorm/`](spectralnorm/README.md) | floating-point arithmetic over `dynarray[float, 1]` behind a call per element | NumPy |
+| [`nbody/`](nbody/README.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |
 
 ```powershell
 python benchmarks/cross_language/chudnovsky/run.py --build dev
 python benchmarks/cross_language/heat2d/run.py --build dev
 python benchmarks/cross_language/knucleotide/run.py --build dev
+python benchmarks/cross_language/spectralnorm/run.py --build dev
+python benchmarks/cross_language/nbody/run.py --build dev
 ```
 
 ## The rules every benchmark keeps
@@ -31,7 +35,10 @@ python benchmarks/cross_language/knucleotide/run.py --build dev
   with them. It says where a tuned implementation stands, and it is the source
   of truth for every lane's answer. It comes from Python's standard library
   unless the standard library has nothing tuned for the job; `heat2d`'s is
-  NumPy for that reason, and it is required there.
+  NumPy for that reason, and it is required there. Where no library has
+  anything tuned at all, as for `nbody`, the C++ lane is the oracle instead:
+  it runs first, must reproduce the published answers wherever a size has
+  them, and stays a ranked lane.
 - **The clock is inside each program**: `now()`,
   `std::chrono::steady_clock`, `time.perf_counter`. Each program repeats its
   computation `--trials` times and prints the smallest bracket - the smallest,
@@ -43,7 +50,10 @@ python benchmarks/cross_language/knucleotide/run.py --build dev
   `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static`. BUCHAR is built
   at `-O 2`, whose default CPU baseline is also `x86-64-v3`. BUCLE never fuses a
   multiply and an add, and clang would by default, so contraction is off for
-  C++ and neither lane has an optimisation the other lacks.
+  C++. The flags match; the optimisers do not quite. BUCLE's middle end runs
+  without a target and without the SLP vectorizer (`BUCLE/OPT-2`), so no
+  BUCHAR loop is vectorized at `-O 2`, while clang vectorizes wherever it may.
+  Each benchmark's README says where that shows.
 - **Nothing is accepted unchecked.** Every lane's answer is compared with the
   reference's - exactly for integers, to a stated tolerance for floating point.
   A lane that disagrees is reported `WRONG`, one that crashes `FAILED`, and
@@ -59,7 +69,8 @@ the commit its README names.
 options, locating `bucle` and the tree's C++ compiler, building the BUCHAR and
 C++ lanes, running a program with an optional stdin file, the sweep over sizes,
 the table and the JSON. A benchmark's `run.py` supplies its sizes, its lanes,
-its reference, its check, and where it needs one, its input.
+its reference - or the lane that is its oracle - its check, and where it
+needs one, its input.
 
 Every program follows one protocol: arguments `<size> <trials>`, a first line
 `seconds <smallest trial>`, then whitespace-separated result tokens that the

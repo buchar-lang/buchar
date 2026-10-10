@@ -1,0 +1,84 @@
+# =============================================
+# File: benchmarks\cross_language\spectralnorm\spectralnorm.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# spectralnorm.bu - the spectral norm by power iteration, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. spectralnorm.cpp, spectralnorm.py and this
+# file are the same algorithm, loop for loop; spectralnorm.py's docstring
+# describes it. eval_a is called for every element of every product, as in the
+# other lanes.
+#
+# Usage: spectralnorm.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the answer as int(x * 10^15), because
+# a printed float carries six digits.
+
+let STEPS: int = 10;
+
+def eval_a(i: int, j: int) -> float:
+    return 1. / float((i + j) * (i + j + 1) // 2 + i + 1);
+::
+
+def multiply_av(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
+    let n: int = u.dimensions(0);
+    for i in range(n):
+        var s: float = 0.;
+        for j in range(n):
+            s += eval_a(i, j) * u[j];
+        ::
+        v[i] = s;
+    ::
+::
+
+def multiply_atv(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
+    let n: int = u.dimensions(0);
+    for i in range(n):
+        var s: float = 0.;
+        for j in range(n):
+            s += eval_a(j, i) * u[j];
+        ::
+        v[i] = s;
+    ::
+::
+
+def multiply_atav(u: dynarray[float, 1], ref v: dynarray[float, 1],
+                  ref tmp: dynarray[float, 1]) -> void:
+    multiply_av(u, ref tmp);
+    multiply_atv(tmp, ref v);
+::
+
+def spectral_norm(n: int) -> float:
+    var u: dynarray[float, n];
+    var v: dynarray[float, n];
+    var tmp: dynarray[float, n];
+    for i in range(n):
+        u[i] = 1.;
+    ::
+    for step in range(STEPS):
+        multiply_atav(u, ref v, ref tmp);
+        multiply_atav(v, ref u, ref tmp);
+    ::
+    var vbv: float = 0.;
+    var vv: float = 0.;
+    for i in range(n):
+        vbv += u[i] * v[i];
+        vv += v[i] * v[i];
+    ::
+    return sqrt(vbv / vv);
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var answer: float = 0.;
+for trial in range(trials):
+    let started: float = now();
+    answer = spectral_norm(n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(int(answer * 1.0e15));

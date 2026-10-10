@@ -26,6 +26,11 @@ NOTHING IS ACCEPTED UNCHECKED. Every lane's tokens are compared with the
 reference's; a lane that disagrees is reported as WRONG, its time is not
 tabulated, and the run fails. Process wall time is recorded beside each figure
 as `seconds_process`, which is what makes start-up, input and output visible.
+
+A BENCHMARK WITH NO TUNED LIBRARY names an oracle lane instead of a reference.
+That lane runs first at every size, its tokens must satisfy the benchmark's
+validation - published values, where a size has them - and every other lane is
+compared with it. It stays a ranked lane; no reference row is printed.
 """
 
 import argparse
@@ -180,24 +185,39 @@ def within(relative: float) -> Callable[[list[str], list[str]], bool]:
 
 
 def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
-          lanes: list[Lane], reference: list[str], reference_label: str,
+          lanes: list[Lane], reference: list[str] | None, reference_label: str,
           check: Callable[[list[str], list[str]], bool], trials: int,
           timeout: float,
           stdin_for: Callable[[int], pathlib.Path] | None = None,
           validate_reference: Callable[[int, list[str]], str | None] | None = None,
+          oracle: str | None = None,
           ) -> tuple[list[dict], int]:
-    """Run every lane at every size against the reference; print the tables."""
+    """Run every lane at every size against the oracle; print the tables.
+
+    The oracle is the `reference` program, or, when `reference` is None, the
+    lane named `oracle`. `validate_reference` judges the oracle's tokens.
+    """
+    if (reference is None) == (oracle is None):
+        sys.exit("error: a benchmark names a reference program or an oracle "
+                 "lane, and not both")
+    oracle_lane = next((lane for lane in lanes if lane.name == oracle), None)
+    if oracle is not None and (oracle_lane is None
+                               or oracle_lane.max_size is not None):
+        sys.exit(f"error: the oracle lane {oracle} must exist and run at "
+                 "every size")
     results = []
     failures = 0
     for size in sizes:
         print(f"\n{size_label(size)}, smallest of {trials} trial(s)", flush=True)
         stdin = stdin_for(size) if stdin_for else None
-        expected = run_program(reference + [str(size), str(trials)], timeout, stdin)
+        source = oracle_lane.command if oracle_lane else reference
+        expected = run_program(source + [str(size), str(trials)], timeout, stdin)
         if expected["status"] != "ran":
-            sys.exit(f"error: the reference failed at {size_label(size)}: "
-                     f"{expected}")
+            what = f"the oracle lane {oracle}" if oracle_lane else "the reference"
+            sys.exit(f"error: {what} failed at {size_label(size)}: {expected}")
+        oracle_tokens = expected["tokens"]
         if validate_reference:
-            complaint = validate_reference(size, expected["tokens"])
+            complaint = validate_reference(size, oracle_tokens)
             if complaint:
                 sys.exit(f"error: {complaint}")
 
@@ -206,10 +226,11 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
             if lane.max_size is not None and size > lane.max_size:
                 rows.append({"lane": lane.name, "status": "skipped"})
                 continue
-            row = run_program(lane.command + [str(size), str(trials)],
-                              timeout, stdin)
+            row = (expected if lane is oracle_lane else
+                   run_program(lane.command + [str(size), str(trials)],
+                               timeout, stdin))
             if row["status"] == "ran" and not check(row.pop("tokens"),
-                                                    expected["tokens"]):
+                                                    oracle_tokens):
                 row["status"] = "wrong"
             row["lane"] = lane.name
             rows.append(row)
@@ -227,6 +248,10 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
                      if cpp and cpp["seconds"] > 0 else "-")
             print(f"  {row['lane']:<26}{row['seconds']:>12.4g}{ratio:>10}"
                   f"{row['seconds_process']:>12.3f}")
+        if oracle_lane:
+            print(f"  (oracle: {oracle}, {reference_label})")
+            results.append({size_key: size, "lanes": rows, "oracle": oracle})
+            continue
         expected.pop("tokens")
         print(f"  {'(reference: ' + reference_label + ')':<26}"
               f"{expected['seconds']:>12.4g}{'':>10}"

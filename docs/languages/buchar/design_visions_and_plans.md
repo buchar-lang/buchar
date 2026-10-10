@@ -3095,6 +3095,19 @@ is with the same BUCHAR program untyped, not with C++. A lane shares that
 program's driver, oracle and sizes; a separate benchmark would have duplicated
 the C++ and Python lanes or imported them across directories.
 
+**DG-BENCHMARK-3-A - a benchmark no library can check. Resolved
+(BUCHAR/BENCHMARK-3): published values, and the C++ lane as the oracle.**
+`nbody` has no tuned equivalent in any library, and NumPy over five bodies would
+be slower than the loop it replaced, so the rule above leaves it no reference
+row. The C++ lane runs first at every size instead, its energies must equal the
+Benchmarks Game's published ones wherever a size has them, and every other lane
+is compared with it; it stays a ranked lane, and no reference row is printed.
+The shared driver takes an oracle lane in place of a reference program for this.
+Rejected: the Python lane run as a reference, which is not a tuned library and
+takes hours at the published 50 000 000 steps; and the published values alone,
+which leave every other size checked only by lanes that could agree on a wrong
+answer - the weakness `DG-BENCHMARK-2-A` already refused.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

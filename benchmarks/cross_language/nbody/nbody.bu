@@ -1,0 +1,145 @@
+# =============================================
+# File: benchmarks\cross_language\nbody\nbody.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# nbody.bu - the Jovian planets by symplectic integration, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. nbody.cpp, nbody.py and this file are the
+# same algorithm, loop for loop; nbody.py's docstring describes it. A body is a
+# record of seven float fields and the system an array of five, updated in
+# place through `bodies[i].vx -= ...`.
+#
+# Usage: nbody.exe <steps> <trials>
+# Prints `seconds <smallest trial>`, then the energy before the first step and
+# after the last, each as int(energy * 10^12), because a printed float carries
+# six digits.
+
+let SOLAR_MASS: float = 4. * pi * pi;
+let DAYS_PER_YEAR: float = 365.24;
+let DT: float = 0.01;
+let BODIES: int = 5;
+
+type body = record:
+    x: float = 0.;
+    y: float = 0.;
+    z: float = 0.;
+    vx: float = 0.;
+    vy: float = 0.;
+    vz: float = 0.;
+    mass: float = 0.;
+::
+
+def make_system(ref bodies: array[body, 5]) -> void:
+    bodies[0] = body(x=0., y=0., z=0., vx=0., vy=0., vz=0., mass=SOLAR_MASS);
+    bodies[1] = body(x=4.84143144246472090e+00,
+                     y=-1.16032004402742839e+00,
+                     z=-1.03622044471123109e-01,
+                     vx=1.66007664274403694e-03 * DAYS_PER_YEAR,
+                     vy=7.69901118419740425e-03 * DAYS_PER_YEAR,
+                     vz=-6.90460016972063023e-05 * DAYS_PER_YEAR,
+                     mass=9.54791938424326609e-04 * SOLAR_MASS);
+    bodies[2] = body(x=8.34336671824457987e+00,
+                     y=4.12479856412430479e+00,
+                     z=-4.03523417114321381e-01,
+                     vx=-2.76742510726862411e-03 * DAYS_PER_YEAR,
+                     vy=4.99852801234917238e-03 * DAYS_PER_YEAR,
+                     vz=2.30417297573763929e-05 * DAYS_PER_YEAR,
+                     mass=2.85885980666130812e-04 * SOLAR_MASS);
+    bodies[3] = body(x=1.28943695621391310e+01,
+                     y=-1.51111514016986312e+01,
+                     z=-2.23307578892655734e-01,
+                     vx=2.96460137564761618e-03 * DAYS_PER_YEAR,
+                     vy=2.37847173959480950e-03 * DAYS_PER_YEAR,
+                     vz=-2.96589568540237556e-05 * DAYS_PER_YEAR,
+                     mass=4.36624404335156298e-05 * SOLAR_MASS);
+    bodies[4] = body(x=1.53796971148509165e+01,
+                     y=-2.59193146099879641e+01,
+                     z=1.79258772950371181e-01,
+                     vx=2.68067772490389322e-03 * DAYS_PER_YEAR,
+                     vy=1.62824170038242295e-03 * DAYS_PER_YEAR,
+                     vz=-9.51592254519715870e-05 * DAYS_PER_YEAR,
+                     mass=5.15138902046611451e-05 * SOLAR_MASS);
+::
+
+def offset_momentum(ref bodies: array[body, 5]) -> void:
+    var px: float = 0.;
+    var py: float = 0.;
+    var pz: float = 0.;
+    for i in range(BODIES):
+        px += bodies[i].vx * bodies[i].mass;
+        py += bodies[i].vy * bodies[i].mass;
+        pz += bodies[i].vz * bodies[i].mass;
+    ::
+    bodies[0].vx = -px / SOLAR_MASS;
+    bodies[0].vy = -py / SOLAR_MASS;
+    bodies[0].vz = -pz / SOLAR_MASS;
+::
+
+def energy(bodies: array[body, 5]) -> float:
+    var total: float = 0.;
+    for i in range(BODIES):
+        total += 0.5 * bodies[i].mass
+            * (bodies[i].vx * bodies[i].vx + bodies[i].vy * bodies[i].vy
+               + bodies[i].vz * bodies[i].vz);
+        for j in range(i + 1, BODIES):
+            let dx: float = bodies[i].x - bodies[j].x;
+            let dy: float = bodies[i].y - bodies[j].y;
+            let dz: float = bodies[i].z - bodies[j].z;
+            total -= bodies[i].mass * bodies[j].mass
+                / sqrt(dx * dx + dy * dy + dz * dz);
+        ::
+    ::
+    return total;
+::
+
+def advance(ref bodies: array[body, 5], dt: float) -> void:
+    for i in range(BODIES):
+        for j in range(i + 1, BODIES):
+            let dx: float = bodies[i].x - bodies[j].x;
+            let dy: float = bodies[i].y - bodies[j].y;
+            let dz: float = bodies[i].z - bodies[j].z;
+            let d2: float = dx * dx + dy * dy + dz * dz;
+            let mag: float = dt / (d2 * sqrt(d2));
+            bodies[i].vx -= dx * bodies[j].mass * mag;
+            bodies[i].vy -= dy * bodies[j].mass * mag;
+            bodies[i].vz -= dz * bodies[j].mass * mag;
+            bodies[j].vx += dx * bodies[i].mass * mag;
+            bodies[j].vy += dy * bodies[i].mass * mag;
+            bodies[j].vz += dz * bodies[i].mass * mag;
+        ::
+    ::
+    for i in range(BODIES):
+        bodies[i].x += dt * bodies[i].vx;
+        bodies[i].y += dt * bodies[i].vy;
+        bodies[i].z += dt * bodies[i].vz;
+    ::
+::
+
+def simulate(steps: int) -> tuple[float, float]:
+    var bodies: array[body, 5];
+    make_system(ref bodies);
+    offset_momentum(ref bodies);
+    let before: float = energy(bodies);
+    for step in range(steps):
+        advance(ref bodies, DT);
+    ::
+    return before, energy(bodies);
+::
+
+let steps: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var before: float = 0.;
+var after: float = 0.;
+for trial in range(trials):
+    let started: float = now();
+    before, after = simulate(steps);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(int(before * 1.0e12));
+print(int(after * 1.0e12));
