@@ -3,7 +3,7 @@
 
 # BUCHAR/1-55 - `s += c` appends a `char`
 
-**Commit:** pending (2026-10-10)
+**Commit:** `b9940646` (2026-10-10)
 
 `var s: string = ""; let c: char = 'C'; s += c;` stopped the compile with
 `Both operands to a binary operator are not of the same type!` on an
