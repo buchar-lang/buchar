@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-3 - spectral-norm, n-body, and a driver oracle lane
 
-**Commit:** pending (2026-10-10)
+**Commit:** `866b4628` (2026-10-10)
 
 The third phase of `benchmarks/cross_language/`. It adds the two benchmarks the
 campaign specification recommended first - `spectralnorm`, a floating-point
