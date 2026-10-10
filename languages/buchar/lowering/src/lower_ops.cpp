@@ -14705,6 +14705,12 @@ void impl_buchar_lower_aug_assign(
     semType = resolved_type(C, targetNode);
     if (!semType) return;
   } else {
+    // BUCHAR/1-59: a module global named inside a `def` has no slot in this
+    // frame until one is materialised, and returning on its absence is what
+    // made `gn += 1` store nothing. A local already has its slot, so this is a
+    // no-op for every other symbol - the self-append arm of
+    // impl_buchar_lower_assign establishes it the same way.
+    (void)::bucle::lower::ops::impl_materialize_global_slot(C, sym);
     ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
     if (slot == kNoValue) return;
 
