@@ -350,7 +350,9 @@ class Profiler:
         address from the wrong slot, and yields addresses no module owns
         until it finds a real frame again. Each such run becomes one
         `<caller lost>`, so an edge never joins two frames that were not
-        adjacent, and the frames it does recover still count."""
+        adjacent, and the frames it does recover still count. A trailing
+        run is dropped, except when it is the whole stack: a leaf no
+        module owns stays its own frame, so every sample has one."""
         names = []
         for pc in pcs:
             name = self.name_of(pc)
@@ -358,7 +360,7 @@ class Profiler:
                 name = LOST
             if not (name == LOST and names and names[-1] == LOST):
                 names.append(name)
-        while names and names[-1] == LOST:
+        while len(names) > 1 and names[-1] == LOST:
             names.pop()
         return tuple(names)
 
