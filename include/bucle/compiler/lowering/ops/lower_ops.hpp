@@ -209,10 +209,29 @@ void impl_emit_nonnull_guard(LoweringContext& C,
 // The layout comes from `bir_type`, so this cannot drift from the mapping the
 // storage paths use, and the domain question is asked of the 1-3A lattice so
 // the narrow integer spellings widen too.
+//
+// BUCHAR/1-52: the same reasoning reaches a Real `dstTy` when `srcTy` is an
+// unsigned 64-bit integer (impl_is_unsigned_wide). The store coercion that
+// repairs int-to-real converts SIGNED, so such a value is converted here with
+// uitofp instead; every other Real destination is still left to the coercion.
 ::bucle::bir::ValueId impl_widen_to_complex(LoweringContext& C,
                                             const ::bucle::sem::Type* dstTy,
                                             const ::bucle::sem::Type* srcTy,
                                             ::bucle::bir::ValueId value);
+
+// BUCHAR/1-52 (DG-1-52-B): true when `semTy` is an integer the language reads
+// as unsigned across all 64 bits - the language set `unsignedIntegers`, the
+// kind is one `isUnsignedIntKind` names, and its storage is not narrow. Such a
+// value is the one whose top bit is magnitude rather than sign, so it is the
+// one every signed instruction misreads.
+bool impl_is_unsigned_wide(const LoweringContext& C,
+                           const ::bucle::sem::Type* semTy);
+
+// BUCHAR/1-52: an integer value of `semTy` as an f64 - uitofp when
+// impl_is_unsigned_wide, sitofp otherwise.
+::bucle::bir::ValueId impl_int_to_f64(LoweringContext& C,
+                                      const ::bucle::sem::Type* semTy,
+                                      ::bucle::bir::ValueId value);
 
 // Write a 64-bit scalar into `address`, truncating to the storage width first
 // when `semTy` is narrow, and storing `valueBirTy` unchanged otherwise.

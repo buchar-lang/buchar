@@ -36,6 +36,7 @@ struct LoweringPackage {
   int contractVersion = 0;
   std::string cppNamespace;
   std::string generatedOutRoot;
+  bool unsignedIntegers = false;
   nlohmann::json hooksDecl;
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw;
@@ -54,6 +55,18 @@ struct LoweringPackage {
   "nodeHooks": {}
 }
 ```
+
+### Language-wide settings
+
+`unsignedIntegers` (default `false`) says that the language reads a 64-bit
+integer kind that `sem::helpers::isUnsignedIntKind` names as unsigned
+(BUCHAR/1-52). Core lowering then divides, takes remainders, orders, converts to
+`f64`, prints and stringifies such a value unsigned; an operation is unsigned
+when either integer operand is. A language whose unsigned kinds share the 64-bit
+representation without promising its range - PASCALLI's `byte`, `word` and
+`longword` - leaves it off. The dynamic interpreter and the generated engine
+both copy it onto `LoweringContext::unsignedIntegers`; the generator emits the
+assignment only when the contract sets it.
 
 ## Node Hooks
 
@@ -102,7 +115,7 @@ documented in
 `loadLoweringPackage`:
 
 1. requires the source to be a JSON object
-2. copies top-level metadata
+2. copies top-level metadata, including `unsignedIntegers`
 3. copies `hooks` into `hooksDecl`
 4. requires `nodeHooks` to be an object
 5. loads each node hook and step list

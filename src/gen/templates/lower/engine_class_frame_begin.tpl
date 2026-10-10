@@ -1,7 +1,7 @@
 class GeneratedLowerer {
 public:
   explicit GeneratedLowerer({{CONTEXT_TYPE}}& C) : C_(C) {
-    C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};
+{{CONTEXT_SETTINGS}}    C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};
     C_.lowerStmtCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerStatement(n);};
   }
   ~GeneratedLowerer() {

@@ -3,6 +3,7 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::buchar::lowering",
   "generatedOutRoot": "out/generated/languages/buchar/lowering",
+  "unsignedIntegers": true,
   "extensions": {
     "contextType": "::bucle::langs::buchar::lowering::Context",
     "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",

@@ -335,6 +335,13 @@ BUCLE_RT_INLINE int bucle_rt_format_i64(char* buffer, size_t size,
   return snprintf(buffer, size, "%lld", value);
 }
 
+/* BUCHAR/1-52: the unsigned reading, beside bucle_rt_print_u64 and for the same
+ * reason - the conversion is the format's. */
+BUCLE_RT_INLINE int bucle_rt_format_u64(char* buffer, size_t size,
+                                        uint64_t value) {
+  return snprintf(buffer, size, "%llu", value);
+}
+
 /* BUCHAR/1-18D - formatting at a caller-chosen significant-digit count.
  *
  * A door of its own rather than a `precision` parameter added to the `%g` one,

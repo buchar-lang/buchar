@@ -283,6 +283,12 @@ ordering, and equality as the signed ones.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai043_integer_widths/main.bu","outcome":"frontend-pass"} -->
 
+A `uint64` holds every value up to 18446744073709551615, including those past
+the largest `int`, and prints, divides, and compares them as the unsigned
+numbers they are.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai277_unsigned_integers/main.bu","outcome":"compile-pass"} -->
+
 A literal must fit the type it is declared with.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai044_integer_widths/main.bu","outcome":"frontend-pass"} -->

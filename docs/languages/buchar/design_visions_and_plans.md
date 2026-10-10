@@ -3323,6 +3323,31 @@ a chunk stops short at the newline or the end of input. The options were:
   surface - semantics and lowering, classes H and L - and still leaves the
   program unable to read the line.
 
+## Unsigned 64-bit values - DG-1-52-A and DG-1-52-D
+
+A `uint64` at or above 2^63 printed, divided, ordered and converted to `float`
+as the negative `int64` with the same bits. Who decides that an operation is
+unsigned, and who writes the value, are core questions recorded in
+`docs/visions.md` as DG-1-52-B and DG-1-52-C: BUCHAR sets `unsignedIntegers` in
+its lowering contract, and BUCLE owns the writer.
+
+**DG-1-52-A - which operations read the value unsigned. Resolved (BUCHAR/1-52):
+every operation whose answer depends on the top bit.** `print`, `str()`, `/`,
+`//`, `%` and their compound forms, the four orderings, and every conversion to
+`float` - declared, assigned, returned, passed, mixed with a `float` operand,
+`float()`, the math builtins and the complex widenings. An operation is unsigned
+when either integer operand is a `uint64`, as the join already makes `uint64 +
+int` a `uint64`. `+`, `-`, `*` and equality need no change: their bits are the
+same either way. Rejected: only `print` and `//`, which the defect was first
+reported as - it leaves `%`, `<` and `float(n)` wrong beside them.
+
+**DG-1-52-D - a literal at or above 2^63. Resolved (BUCHAR/1-52): still
+refused.** DG-1-51-B stands in a `uint64` slot too, so such a value is reached by
+arithmetic (`zero - 1`, `half + half`). Lifting it means moving the range
+diagnostic from the core literal-typing op into the expected-type hook and
+making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-36`'s path
+(DG-5-36-C) rather than a separate one.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

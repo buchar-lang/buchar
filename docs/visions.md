@@ -3142,3 +3142,49 @@ The third apparent restatement is not one. PASCALLI's `ensure_symbol_slot` in
 `BirLowererVisitor` is constructed nowhere: the live PASCALLI entry is
 `generated_lower_entry_checked`. It is a legacy reference implementation, and
 removing it is not this phase's to do.
+
+## Signedness is a language's promise, and core keeps it only when told
+
+`BUCHAR/1-52` found a `uint64` at or above 2^63 printing, dividing, ordering
+and converting to `float` as the negative `int64` with the same bits. Core
+lowering asked one question of every integer - is it an integer - and answered
+with signed instructions. BIR already had `UDiv`, `URem` and the unsigned
+predicates; nothing chose them.
+
+### DG-1-52-B - who decides that an integer operation is unsigned
+
+Resolved: **core logic, switched on by the language.** `unsignedIntegers` at
+the top of a lowering contract says that a 64-bit integer kind
+`isUnsignedIntKind` names is read as unsigned. With it set, core divides, takes
+remainders, orders, converts to `f64`, prints and stringifies such a value
+unsigned, and an integer operation is unsigned when either operand is: the
+other operand is then no wider, so this is C's conversion, and it is the one
+BUCHAR's join already states (`uint64 + int` is a `uint64`). A narrower unsigned
+value is zero-extended into 64 bits and exact under the signed instructions, so
+only the wide one decides. The dynamic interpreter and the generated engine
+copy the setting onto `LoweringContext::unsignedIntegers`, and the generator
+emits it only when it is set.
+
+Rejected: **always on, keyed on the kind alone.** PASCALLI's `byte`, `word` and
+`longword` share BUCHAR's kinds and, by `BUCHAR/1-13`'s choice, its 64-bit
+representation, without promising its range. The kind alone would read a
+wrapped PASCALLI negative as a huge number and turn `b < i` with `i = -1` from
+false to true - a changed answer, not a changed instruction. Rejected: **both
+operands unsigned.** It keeps PASCALLI still, but leaves BUCHAR's `n > i` for a
+`uint64` `n` and an `int` `i` signed, contradicting the language's own join.
+Rejected: **BUCHAR Tier C.** It copies a generic op into a language (LA2).
+
+What settles it is that the representation is shared and the promise is not.
+The promise is the language's to make, so it is stated once, in the language's
+contract, and the logic that honours it stays generic.
+
+### DG-1-52-C - who writes an unsigned 64-bit value
+
+Resolved: **BUCLE, Tier A.** `bucle_print_u64` and `bucle_string_from_u64` live
+in the BUCLE string fragment beside `bucle_fixed_string_print`; the second
+builds the language's own ARC string through the `bucle_string_arc_from_bytes`
+adapter. Core names them directly, so a language that sets `unsignedIntegers`
+supplies no writer of its own. Rejected: **Tier-B keys** (`PrintU64`,
+`CastStrU64`) naming language wrappers over the same doors - the scalar-writer
+pattern, but a second vocabulary for a spelling no language decides
+differently.

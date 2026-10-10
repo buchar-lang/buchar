@@ -8772,7 +8772,7 @@ static bool buchar_lower_make_complex(Context& C,
     const ::bucle::sem::Type* aTy =
         (tit != C.S->resolvedType.end()) ? tit->second : nullptr;
     if (::bucle::sem::domainOf(aTy) == ::bucle::sem::NumericDomain::Integer)
-      v = C.B.sitofp(v);
+      v = ::bucle::lower::ops::impl_int_to_f64(C, aTy, v);
     comp[i] = v;
   }
 
@@ -9898,7 +9898,7 @@ static ComplexParts buchar_complex_operand(Context& C,
   if (opTy && opTy->kind == ::bucle::sem::TypeKind::Complex)
     return buchar_complex_split(C, cplxTy, v);
   if (::bucle::sem::domainOf(opTy) == ::bucle::sem::NumericDomain::Integer)
-    v = C.B.sitofp(v);
+    v = ::bucle::lower::ops::impl_int_to_f64(C, opTy, v);
   p.re = v;
   p.im = C.B.const_f64(0.0);
   return p;
@@ -10220,7 +10220,9 @@ static bool buchar_lower_real_magnitude(
   lower_operand_once(C, args.front());
   const auto valueIt = C.val.find(args.front());
   if (valueIt == C.val.end() || valueIt->second == kNoValue) return true;
-  const ValueId x = integer ? C.B.sitofp(valueIt->second) : valueIt->second;
+  const ValueId x = integer
+      ? ::bucle::lower::ops::impl_int_to_f64(C, argTy, valueIt->second)
+      : valueIt->second;
 
   if (builtin == BK::AbsSquared) {
     C.val[&node] = C.B.mul_f64(x, x);
@@ -12478,7 +12480,10 @@ static void buchar_store_converted_elem(
   if (dstElemTy && srcElemTy
       && ::bucle::sem::domainOf(dstElemTy) == ::bucle::sem::NumericDomain::Real
       && ::bucle::sem::domainOf(srcElemTy)
-             == ::bucle::sem::NumericDomain::Integer)
+             == ::bucle::sem::NumericDomain::Integer
+      // BUCHAR/1-52: impl_widen_to_complex above already converted an
+      // unsigned 64-bit element, with uitofp.
+      && !::bucle::lower::ops::impl_is_unsigned_wide(C, srcElemTy))
     v = C.B.sitofp(v);
   // A top-level ARC element is a pointer in the slot: retain a shared-immutable
   // `string`, deep-clone a collection, exactly as `clone_own_collection` does for
@@ -14836,9 +14841,23 @@ void impl_buchar_lower_aug_assign(
         && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, valueNode);
     if (intDivisor)
       ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, op.c_str(), rhsV);
-    if (op == "%=") result = C.B.srem_i64(lhsV, rhsV);
+    // BUCHAR/1-52: unsigned exactly when the binary spelling would be - an
+    // integer operation either of whose operands is an unsigned 64-bit value.
+    const ::bucle::sem::Type* valueTy = nullptr;
+    if (C.S) {
+      auto vt = C.S->resolvedType.find(valueNode);
+      if (vt != C.S->resolvedType.end()) valueTy = vt->second;
+    }
+    const bool asUnsigned = semType && valueTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(semType->kind)
+        && ::bucle::sem::helpers::isIntegerFamilyKind(valueTy->kind)
+        && (::bucle::lower::ops::impl_is_unsigned_wide(C, semType)
+            || ::bucle::lower::ops::impl_is_unsigned_wide(C, valueTy));
+    if (op == "%=") result = asUnsigned ? C.B.urem_i64(lhsV, rhsV)
+                                        : C.B.srem_i64(lhsV, rhsV);
     else            result = fp ? C.B.fdiv_f64(lhsV, rhsV)
-                                : C.B.sdiv_i64(lhsV, rhsV);
+                         : asUnsigned ? C.B.udiv_i64(lhsV, rhsV)
+                                      : C.B.sdiv_i64(lhsV, rhsV);
   }
   if (result == kNoValue) return;
 

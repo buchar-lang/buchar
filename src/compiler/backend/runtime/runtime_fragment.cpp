@@ -247,7 +247,9 @@ void registerCoreRuntimeFragments() {
          "bucle_string_view_concat",
          "bucle_string_view_copy",
          "bucle_string_view_pos",
-         "bucle_string_arc_append"}});
+         "bucle_string_arc_append",
+         "bucle_print_u64",
+         "bucle_string_from_u64"}});
 
     // BUCLE/RUNTIME-7 (7-I). The elementary functions, and the second fragment
     // BUCLE owns outright. It registers here for the same reason the string one

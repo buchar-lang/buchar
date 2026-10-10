@@ -1,0 +1,65 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1222_uint64_unsigned_values\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-52: a uint64 at or above 2^63 is a magnitude, not a negative number.
+# It prints, converts to a string, divides, takes a remainder, orders and
+# converts to float as the unsigned value it is.
+
+def half(x: uint64) -> uint64:
+    return x // 2;
+::
+
+def as_float(x: float) -> float:
+    return x;
+::
+
+let quarter: uint64 = 4611686018427387904;     # 2^62
+let top: uint64 = quarter + quarter;           # 2^63
+var most: uint64 = top + (top - 1);            # 2^64 - 1
+let zero: uint64 = 0;
+let wrapped: uint64 = zero - 1;                # 2^64 - 1
+
+# Printing and str().
+print(top);                                    # 9223372036854775808
+print(most, wrapped);                          # 18446744073709551615 18446744073709551615
+print(str(top));                               # 9223372036854775808
+print(len(str(most)));                         # 20
+
+# Division and remainder.
+print(top // 2);                               # 4611686018427387904
+print(most // 10);                             # 1844674407370955161
+print(most % 10);                              # 5
+print(top / 3);                                # 3074457345618258602
+print(half(most));                             # 9223372036854775807
+var acc: uint64 = most;
+acc /= 3;
+print(acc);                                    # 6148914691236517205
+acc = most;
+acc %= 1000;
+print(acc);                                    # 615
+
+# Ordering, against a uint64, an int and a literal.
+print(top > 1, top > quarter, quarter < top);  # true true true
+let small: int = 7;
+print(top > small, top >= small);              # true true
+print(most <= top, most == wrapped);           # false true
+
+# Conversion to float: declared, converted, mixed, argument, return and math.
+let f: float = top;
+print(f);                                      # 9.22337e+18
+print(float(most));                            # 1.84467e+19
+print(top * 1.0, top + 0.5);                   # 9.22337e+18 9.22337e+18
+print(as_float(top));                          # 9.22337e+18
+print(sqrt(top));                              # 3.03700e+09
+var g: float = 0.0;
+g = most;
+print(g);                                      # 1.84467e+19
+
+# Narrower unsigned values were never misread, and stay as they were.
+let k: uint32 = 4000000000;
+print(k, k // 3, k > 1);                       # 4000000000 1333333333 true

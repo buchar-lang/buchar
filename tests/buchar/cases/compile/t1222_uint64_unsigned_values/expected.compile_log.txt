@@ -1,0 +1,1 @@
+BUCHAR warning: integer width mismatch (uint32 and int) - result promoted to int
