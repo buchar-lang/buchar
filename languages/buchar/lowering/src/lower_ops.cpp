@@ -2851,8 +2851,12 @@ void impl_buchar_lower_def_fn(
   // identifier-read net in impl_buchar_lower_identifier.
   auto  savedSlots = std::move(C.slots);
   auto  savedAllocaIdx = C.allocaInsertIdx;
+  auto  savedOwnedValueParams = std::move(C.ownedValueParams);
+  auto  savedHeldLoopSources = std::move(C.heldLoopSources);
   C.slots.clear();
   C.allocaInsertIdx = 0;
+  C.ownedValueParams.clear();
+  C.heldLoopSources.clear();
 
   C.currentFn = fn;
   ::bucle::bir::BasicBlock& fnEntry = C.B.createBlock(*fn, "entry");
@@ -2993,6 +2997,16 @@ void impl_buchar_lower_def_fn(
     ValueId storeV = argV;
     if (gOwn && ::bucle::sem::helpers::isArcOwning(gsym->declaredType))
       storeV = clone_own_collection(C, gsym->declaredType, argV);
+    // BUCHAR/1-58 (DG-1-58-A): a default parameter still borrows, but holds a
+    // reference of its own for the call, so a callee that reassigns the global
+    // it was passed, or appends through a `ref` to the same storage, cannot free
+    // or edit what the parameter reads. A `ref` parameter's type is a Reference
+    // and is not ARC-owning. Core's scope-exit walk releases the reference on
+    // every path, as it does for a PASCALLI value string.
+    else if (gsym && ::bucle::sem::helpers::isArcOwning(gsym->declaredType)) {
+      storeV = C.B.arc_retain(argV);
+      C.ownedValueParams.insert(gsym);
+    }
     // BUCHAR/1-13: the signature passes a narrow parameter 64-bit wide (invariant
     // W keeps call boundaries uniform), so the prologue truncates it into a slot
     // of the declared width, which is what every later read of the parameter
@@ -3040,6 +3054,8 @@ void impl_buchar_lower_def_fn(
   C.resultType      = savedRT;
   C.slots           = std::move(savedSlots);
   C.allocaInsertIdx = savedAllocaIdx;
+  C.ownedValueParams = std::move(savedOwnedValueParams);
+  C.heldLoopSources  = std::move(savedHeldLoopSources);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3051,10 +3067,18 @@ void impl_buchar_lower_return(
     const std::string& valueField) {
 
   const auto* valNode = child_field(node, valueField);
+  // BUCHAR/1-58: a `return` leaves every enclosing `for` at once, past the exit
+  // blocks that release what each loop retained, so it releases them here. The
+  // value being returned is computed, and copied out of a borrowed source, first.
+  auto release_held_loop_sources = [&C]() {
+    for (auto it = C.heldLoopSources.rbegin(); it != C.heldLoopSources.rend(); ++it)
+      C.B.arc_release(*it);
+  };
   // 5-12B Slice B0: BUCHAR now releases ARC-owning locals at scope exit
   // (emit_scope_releases). Emit that release before every `ret` here so early
   // returns free their locals too.
-  if (!valNode) { ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+  if (!valNode) { release_held_loop_sources();
+                  ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                   C.B.ret_void(); return; }
 
   if (C.lowerExprCallback) C.lowerExprCallback(valNode);
@@ -3067,10 +3091,12 @@ void impl_buchar_lower_return(
   // Every `ret` below is preceded by drain_return_temps(...). `return b - a * x;`
   // is the shape that made this visible: the intermediate `a * x` is registered
   // correctly and was then dropped, once per call.
-  auto drain_return_temps = [&C](ValueId keepValue, ValueId keepAggregate) {
+  auto drain_return_temps = [&C, &release_held_loop_sources](ValueId keepValue,
+                                                             ValueId keepAggregate) {
     C.consumeArcTemp(keepValue);
     C.consumeArcAggregateTemp(keepAggregate);
     ::bucle::lower::ops::emit_arc_temp_frame_drain_in_place(C);
+    release_held_loop_sources();
   };
 
   // FS-7: fixed-string return — construct the value directly into the hidden
@@ -11676,6 +11702,19 @@ void impl_buchar_lower_for_in(
   }
   if (bound == kNoValue) return;
 
+  // BUCHAR/1-58 (DG-1-58-A): a borrowed source is read through a handle loaded
+  // once, above, so the loop takes a reference of its own. Without it the body's
+  // `y = ...` released the payload the next iteration read. The handle keeps its
+  // value, because a retain returns its argument; only an rvalue source, which
+  // the statement frame already owns, needs none.
+  ValueId heldSource = kNoValue;
+  if (::bucle::sem::helpers::isArcOwning(collTy)
+      && arc_init_is_borrowed(C, sourceNode)) {
+    heldSource = C.B.arc_retain(collTy->kind == ::bucle::sem::TypeKind::String
+                                    ? stringBase : collection);
+    C.heldLoopSources.push_back(heldSource);
+  }
+
   ValueId indexSlot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
   C.B.store_ty(i64Ty, indexSlot, C.B.const_i64(0));
@@ -11840,6 +11879,10 @@ void impl_buchar_lower_for_in(
   C.B.br(headerBB.name);
 
   C.B.positionAtEnd(&exitBB);
+  if (heldSource != kNoValue) {
+    C.B.arc_release(heldSource);
+    C.heldLoopSources.pop_back();
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
