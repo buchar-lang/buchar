@@ -177,6 +177,24 @@ void* bucle_string_arc_append(void* s, const char* data, int64_t length) {
   return s;
 }
 
+/* BUCHAR/1-57 (DG-1-57-A): make an ARC string safe to write in place, handing
+ * back the handle the caller stores where `s` was. The contract is the append's:
+ * the caller's reference is consumed and the returned one replaces it.
+ *
+ * `insert` and `delete` write the payload through its (data, length) pair, and
+ * that payload is shared by every binding an assignment, an append or a
+ * `return` retained it into. A string nobody else holds is returned as it is; a
+ * shared one is copied, exactly in length, and the caller's reference to it is
+ * dropped, so the other owners keep the value they had. A null handle is
+ * returned unchanged, because there is nothing to share. */
+void* bucle_string_arc_unique(void* s) {
+  if (!s || bucle_arc_refcount(s) == 1) return s;
+  void* copy = bucle_string_arc_from_bytes(
+      (const char*)bucle_string_arc_data(s), bucle_string_arc_length(s));
+  bucle_arc_release(s);
+  return copy;
+}
+
 /* A 1-based substring of a byte view, clamped at both ends. A `from` below 1
  * clamps to the start and a `count` past the end clamps to what remains, which
  * is the emitted behaviour and what the Pascal and BUCHAR surfaces both expect

@@ -16,49 +16,50 @@ module bucle-module {
       %10 = load.ptr(%9)
       %11 = const.i64 1
       %12 = call ptr @pascal_string_ensure(%10)
-      store.ptr(%9, %12)
-      call void @pascal_string_insert(%8, %12, %11)
+      %13 = call ptr @bucle_string_arc_unique(%12)
+      store.ptr(%9, %13)
+      call void @pascal_string_insert(%8, %13, %11)
       arc.release(%8)
-      %13 = load.struct record(%1)
-      %14 = gep.struct.struct record(%2)
-      %15 = load.ptr(%14)
-      arc.release(%15)
-      %16 = sizeof.struct record()
-      memcpy %2, %1, %16
-      %17 = gep.struct.struct record(%2)
-      %18 = load.ptr(%17)
-      %19 = arc.retain.ptr(%18)
-      %20 = gep.struct.struct record(%1)
-      %21 = load.ptr(%20)
-      %22 = const.cstr "-changed"
-      %23 = const.i64 8
-      %24 = call ptr @pascal_string_from_literal(%22, %23)
-      %25 = call ptr @pascal_string_concat(%21, %24)
-      %26 = gep.struct.struct record(%1)
-      %27 = arc.retain.ptr(%25)
-      %28 = load.ptr(%26)
-      arc.release(%28)
-      store.ptr(%26, %27)
+      %14 = load.struct record(%1)
+      %15 = gep.struct.struct record(%2)
+      %16 = load.ptr(%15)
+      arc.release(%16)
+      %17 = sizeof.struct record()
+      memcpy %2, %1, %17
+      %18 = gep.struct.struct record(%2)
+      %19 = load.ptr(%18)
+      %20 = arc.retain.ptr(%19)
+      %21 = gep.struct.struct record(%1)
+      %22 = load.ptr(%21)
+      %23 = const.cstr "-changed"
+      %24 = const.i64 8
+      %25 = call ptr @pascal_string_from_literal(%23, %24)
+      %26 = call ptr @pascal_string_concat(%22, %25)
+      %27 = gep.struct.struct record(%1)
+      %28 = arc.retain.ptr(%26)
+      %29 = load.ptr(%27)
+      arc.release(%29)
+      store.ptr(%27, %28)
+      arc.release(%26)
       arc.release(%25)
-      arc.release(%24)
-      %29 = gep.struct.struct record(%1)
-      %30 = load.ptr(%29)
-      call void @write_cstr(%30)
+      %30 = gep.struct.struct record(%1)
+      %31 = load.ptr(%30)
+      call void @write_cstr(%31)
       call void @write_newline()
-      %31 = gep.struct.struct record(%2)
-      %32 = load.ptr(%31)
-      call void @write_cstr(%32)
+      %32 = gep.struct.struct record(%2)
+      %33 = load.ptr(%32)
+      call void @write_cstr(%33)
       call void @write_newline()
-      %33 = op.ptr()
-      %34 = gep.struct.struct record(%33)
-      %35 = load.ptr(%34)
-      arc.release(%35)
-      %36 = op.ptr()
-      %37 = gep.struct.struct record(%36)
-      %38 = load.ptr(%37)
-      arc.release(%38)
-      %39 = const.i64 0
-      ret.i32 %39
+      %34 = op.ptr()
+      %35 = gep.struct.struct record(%34)
+      %36 = load.ptr(%35)
+      arc.release(%36)
+      %37 = op.ptr()
+      %38 = gep.struct.struct record(%37)
+      %39 = load.ptr(%38)
+      arc.release(%39)
+      %40 = const.i64 0
+      ret.i32 %40
   }
   func pascal_strings_init(): void {
   }
@@ -71,6 +72,8 @@ module bucle-module {
   func pascal_string_from_literal(): ptr {
   }
   func pascal_string_ensure(): ptr {
+  }
+  func bucle_string_arc_unique(): ptr {
   }
   func pascal_string_insert(): void {
   }

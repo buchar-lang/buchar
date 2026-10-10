@@ -26,3 +26,14 @@ represent emptiness. Eagerly allocating empty values for every scalar, record,
 array, and unit-global leaf was rejected because it would require recursive
 initialization and teardown machinery while giving the source language no
 observable benefit.
+
+## Writing a shared heap string
+
+Assignment shares a heap string's payload by retaining it, so `Insert` and
+`Delete` first make the target's payload its own: a payload another variable
+still holds is copied, and the copy is written and stored back into the target,
+which may be a `var` parameter's referent. The other variable keeps its value,
+as an AnsiString's does. The rule is BUCLE's `bucle_string_arc_unique`, shared
+with BUCHAR, which records the decision as DG-1-57-A in its design document.
+Keeping the write visible through every alias was rejected: it made assignment
+mean something other than a value copy whenever a mutator followed it.

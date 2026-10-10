@@ -688,6 +688,21 @@
       "doc": "Append a string view to a language ARC string, consuming the caller's reference and returning the handle to store in its place: grown in place, geometrically, when the reference count is 1; otherwise concatenated into a fresh string. A null handle is the empty string."
     },
     {
+      "name": "string_arc_unique",
+      "legacyName": "bucle_string_arc_unique",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Make a language ARC string writable in place before `insert` or `delete`, consuming the caller's reference and returning the handle to store in its place: the string itself when the reference count is 1 or the handle is null; otherwise an exact copy, through bucle_string_arc_from_bytes, with the caller's reference to the shared one released."
+    },
+    {
       "name": "string_arc_data",
       "legacyName": "bucle_string_arc_data",
       "visibility": "abi",

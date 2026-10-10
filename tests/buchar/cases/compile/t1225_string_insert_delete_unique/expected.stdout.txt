@@ -1,0 +1,10 @@
+!abc abc
+bc abc
+xyz? xyz
+ey true false
+adal ada
+bal global
+<pq pq
+el #el #el
+aabb ab
+solo+

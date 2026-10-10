@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai278_string_value_semantics\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var text: string = "cat";
+var saved: string = text;
+var names: list[string] = [];
+names.append(text);
+insert("s", text, 4);
+delete(text, 1, 1);
+print(text, saved, names[0]);    # ats cat cat

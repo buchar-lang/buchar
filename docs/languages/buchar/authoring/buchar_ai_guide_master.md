@@ -890,6 +890,11 @@ the residual zero, they minimise it.
 
 String/numeric concatenation is accepted with dynamic and fixed strings.
 
+A string is a value. `insert` and `delete` change only the variable they name;
+a copy made earlier by assignment, or kept in a collection, keeps its text.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai278_string_value_semantics/main.bu","outcome":"compile-pass"} -->
+
 ### String slicing and byte indexing
 
 A string is a sequence of bytes. `string[a..b](s)` copies the bytes from index
