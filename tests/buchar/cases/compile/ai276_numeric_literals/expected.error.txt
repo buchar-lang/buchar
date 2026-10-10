@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai276_numeric_literals\main.bu:11:17: error: type mismatch: cannot initialize 'int' from 'float'
+let half: int = 1.5;           # error: type mismatch: cannot initialize 'int' from 'float'
+----------------^
+<repo>\tests\buchar\cases\compile\ai276_numeric_literals\main.bu:14:17: error: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
+let huge: int = 9223372036854775808;   # error: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
+----------------^

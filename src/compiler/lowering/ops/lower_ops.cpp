@@ -1942,8 +1942,19 @@ void impl_emit_number_const(LoweringContext& C,
   double d = 0.0;
   node.getField(valueField, d);
   const auto* ty = resolved_type(C, &node);
-  if (ty && ty->kind == ::bucle::sem::TypeKind::Real)
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Real) {
     C.val[&node] = C.B.const_f64(d);
+    return;
+  }
+  // An integer is read from the lexeme, never from the double: the double is
+  // exact only to 2^53. This also covers a real-spelled literal semantics gave
+  // an integer type, such as 1.5e3 initialising an integer; semantics has
+  // already refused every lexeme that is fractional or out of range there.
+  std::string text;
+  node.getFieldStr("text", text);
+  const auto lexeme = ::bucle::sem::helpers::readNumberLexeme(text);
+  if (lexeme.status == ::bucle::sem::helpers::NumberLexeme::Status::Exact)
+    C.val[&node] = C.B.const_i64(lexeme.value);
   else
     C.val[&node] = C.B.const_i64(static_cast<long long>(d));
 }

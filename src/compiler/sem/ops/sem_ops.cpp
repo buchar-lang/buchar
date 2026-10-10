@@ -299,19 +299,30 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
     helpers::setBuiltinType(s.sem, s.currentNode, "error");
     return;
   }
-  // If the original lexeme contains '.', the programmer wrote a real literal
-  // (e.g. 23. or 23.0) even if the numeric value happens to be integral.
+  // The lexeme, not the value, decides the literal's type: a decimal point or
+  // an exponent (23. or 23.0 or 1e3) is a real literal even when the value it
+  // denotes is integral. An integer literal's value is read from the lexeme as
+  // well, because `value` has passed through a double and is exact only up to
+  // 2^53. A lexeme this reader does not recognise keeps the double's answer.
   std::string lexText;
   s.currentNode->getFieldStr("text", lexText);
-  const bool hasDecimalPoint = (lexText.find('.') != std::string::npos);
-  const bool isIntegral = (std::floor(d) == d) && !hasDecimalPoint;
+  const helpers::NumberLexeme lexeme = helpers::readNumberLexeme(lexText);
+  const bool known = lexeme.status != helpers::NumberLexeme::Status::Malformed;
+  const bool isIntegral = known ? !lexeme.realSpelling : (std::floor(d) == d);
+  if (isIntegral && lexeme.status == helpers::NumberLexeme::Status::OutOfRange) {
+    helpers::addDiagnostic(s.sem, s.currentNode,
+        "integer literal " + lexText
+            + " is out of range (the largest is 9223372036854775807)");
+    helpers::setBuiltinType(s.sem, s.currentNode, "error");
+    return;
+  }
   ConstValue cv;
   if (isIntegral) {
     const std::string& intName = s.sem.literalIntTypeName.empty()
                                      ? "integer" : s.sem.literalIntTypeName;
     helpers::setBuiltinType(s.sem, s.currentNode, intName);
     cv.kind     = ConstValue::Kind::Int;
-    cv.intValue = static_cast<long long>(d);
+    cv.intValue = known ? lexeme.value : static_cast<long long>(d);
   } else {
     const std::string& realName = s.sem.literalRealTypeName.empty()
                                       ? "real" : s.sem.literalRealTypeName;

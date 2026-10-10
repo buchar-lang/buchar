@@ -3256,6 +3256,52 @@ and resource handles alike, and the `list` loop showed the same defect as the
 them is the witness copy-in, which deep-clones a `list` leaf and would change
 Model B, under which only `own` acquires ownership. `1-63` owns that case.
 
+## Numeric literals - DG-1-51-A through DG-1-51-C
+
+A number literal's node carries `value`, a `double`, beside `text`, the lexeme
+as written. Every integer was read from `value`, so `9007199254740993` printed
+`...992` and `9223372036854775807` rounded to 2^63 and wrapped, silently.
+
+**DG-1-51-A - where the exact integer comes from. Resolved (BUCHAR/1-51): the
+lexeme, through one core reader.** `sem::helpers::readNumberLexeme` reads the
+decimal lexeme without a `double` and says whether its value is an exact
+`int64`, fractional, or out of range. The core literal-typing op and the core
+literal lowering op both read through it, as does `evaluateIntegerConstant`.
+The options were:
+
+- **(A) Read `text`, chosen.** No contract change: the AST already holds the
+  exact source spelling, which is what a source-shaped AST is for. PASCALLI
+  shares the two core ops and is fixed by the same change; BUBAS types its
+  literals in its own pass. The cost is class K and the full suite of all three
+  languages.
+- **(B) An exact-integer field on the AST node**, filled when the parser builds
+  it. A second copy of information `text` already holds, plus generator work
+  and a new argument on a Tier-A op - which still touches core - and it fixes
+  BUCHAR alone.
+- **(C) A BUCHAR-only sem hook and Tier-C lowering op.** It stays out of core
+  by copying a generic op into the language (LA1, LA2), and leaves the shared
+  op wrong.
+
+**DG-1-51-B - an integer literal past `int64`. Resolved (BUCHAR/1-51): refused
+at the literal, in every context.** `9223372036854775808` is a positioned error
+even in a `float` slot or under a unary minus, so `int64`'s minimum is written
+`-9223372036854775807 - 1`. The refusal is the core literal-typing op's
+`OutOfRange` arm, and `BUCHAR/5-36` lifts it where a `bigint` is expected
+(DG-5-36-C).
+
+**DG-1-51-C - which type a literal has. Resolved (BUCHAR/1-51): the spelling,
+unless a declared type decides.** With nothing else to go on, a decimal point
+or an exponent makes a `float` and digits alone an `int`, so `let x := 1e3;` is
+a `float`, where it used to be an `int`. A declared type decides
+instead: a real-spelled literal whose value is a whole number in the slot's
+range is a value of the slot's integer type, so `let n: int = 1.5e3;` is 1500
+and `let b: int8 = 2.0;` is 2. A fractional value takes the ordinary
+float-to-int mismatch, and an integral one out of range takes the range error.
+"Declared type" means every expected-type position: a declaration, an
+assignment, an argument, a return, a field default, and a collection element.
+Only the literal adapts, never an expression over it, so `let n: int = 1e3 + 1;`
+is refused.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

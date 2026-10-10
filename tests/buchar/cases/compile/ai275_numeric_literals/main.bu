@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile$1\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let big: int = 9223372036854775807;
+print(big);                    # 9223372036854775807
+let inferred := 1e3;           # a point or an exponent spells a float
+print(inferred / 16);          # 62.5
+let count: int = 1.5e3;        # a declared integer type reads a whole number
+print(count);                  # 1500
+let tiny: int8 = -1.28e2;
+print(tiny);                   # -128

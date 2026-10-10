@@ -3472,6 +3472,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_real_literal_call_arguments"
+              }
+            },
+            {
               "op": "validate_call_arguments",
               "args": {
                 "argumentsField": "ARGS",

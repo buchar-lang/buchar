@@ -399,6 +399,30 @@ Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
 `uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
 `bool`, `variant`, `string`, and `void`.
 
+A number written with a decimal point or an exponent is a `float`, and one
+written with digits alone is an `int`, which holds it exactly up to
+9223372036854775807. A declared type decides instead: a literal whose value is a
+whole number fills an integer slot it fits, so `1.5e3` initialises an `int` as
+1500, while `1.5` is refused. An integer literal larger than 9223372036854775807
+is an error wherever it is written.
+
+```buchar
+let big: int = 9223372036854775807;
+print(big);                    # 9223372036854775807
+let inferred := 1e3;           # a point or an exponent spells a float
+print(inferred / 16);          # 62.5
+let count: int = 1.5e3;        # a declared integer type reads a whole number
+print(count);                  # 1500
+let tiny: int8 = -1.28e2;
+print(tiny);                   # -128
+```
+```buchar
+let half: int = 1.5;           # error: type mismatch: cannot initialize 'int' from 'float'
+```
+```buchar
+let huge: int = 9223372036854775808;   # error: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
+```
+
 ### Dividing by zero
 
 ```buchar

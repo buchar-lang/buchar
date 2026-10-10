@@ -354,6 +354,12 @@ void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s);
 // narrow type rather than `int`.
 void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-51: a real-spelled literal argument whose value is a whole number
+// takes its integer parameter's type. Runs immediately before the core
+// validate_call_arguments op in the call_type rule, which would otherwise refuse
+// the `float` argument by kind.
+void hook_buchar_real_literal_call_arguments(::bucle::sem::SemOpState& s);
+
 // 5-11b Stage 3: general call-site argument checker. Runs in the
 // fixup_recursive_call_types follow-up pass (after all in-file and imported
 // callee signatures are ready). For a non-builtin, non-constructor callee with a

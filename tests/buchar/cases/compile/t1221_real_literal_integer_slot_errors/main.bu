@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile$1\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-51: a real-spelled literal fills an integer slot only when the value
+# it denotes is a whole number in the slot's range. A fractional value is the
+# ordinary float-to-int mismatch; a whole one out of range names the range.
+
+let half: int = 1.5;                     # error: cannot initialize 'int' from 'float'
+let tiny: int = 1e-3;                    # error: cannot initialize 'int' from 'float'
+let ratio: int = 15e-1;                  # error: cannot initialize 'int' from 'float'
+let huge: int = 1e20;                    # error: value 1e20 is out of range for 'int'
+let wide: int8 = 1.5e3;                  # error: value 1.5e3 is out of range for 'int8'
+let negative: uint8 = -1e0;              # error: value -1e0 is out of range for 'uint8'
+let unsigned: uint64 = -2.0;             # error: value -2.0 is out of range for 'uint64'
+var counter: int = 0;
+counter = 2.5;                           # error: cannot initialize 'int' from 'float'
+def twice(n: int) -> int:
+    return n * 2;
+::
+def widen(n: int8) -> int:
+    return n + 0;
+::
+print(twice(2.5));                       # error: argument 1 type mismatch: 'float' cannot be passed as 'int'
+print(widen(1.28e2));                    # error: value 1.28e2 is out of range for 'int8'
+let summed: int = 1e3 + 1;               # error: cannot initialize 'int' from 'float' - only a literal adapts
