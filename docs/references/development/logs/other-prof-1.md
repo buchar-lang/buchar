@@ -3,7 +3,7 @@
 
 # OTHER/PROF-1 - the sampling profiler keeps a sample whose leaf no module owns
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `5c3ddb4b` (2026-10-10)
 
 `sample_profile.py` on the Chudnovsky benchmark could end in `IndexError:
 tuple index out of range` at `own[stack[0]]` in `summarise`, and print no
