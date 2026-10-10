@@ -3,7 +3,7 @@
 
 # BUCHAR/1-58 - a `for` source and a default parameter retain what they borrow
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `ba663507` (2026-10-10)
 
 `var y: string = "abcdefgh"; for c in y: y = "--------"; ::` printed reused
 memory after the first iteration: the loop read `y`'s handle without retaining
