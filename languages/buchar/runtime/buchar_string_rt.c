@@ -30,11 +30,11 @@
  *
  * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
  * including where that is looser than a fresh implementation would be:
- * `input` still truncates a line at 4095 characters and reports nothing,
  * `cast_to_i64` and `cast_to_f64` still yield zero for text that is not a
  * number, and `string_ref_insert` still trusts that its caller reserved
- * capacity first. Each is a BUCHAR language decision - 1-18's successor phase
- * owns the first of them - and none is a conversion's to make.
+ * capacity first. Each is a BUCHAR language decision, and neither is a
+ * conversion's to make. `input` once truncated a line at 4095 characters too;
+ * BUCHAR/1-56 made that decision, and it now reads the whole line.
  */
 
 #include "bucle_rt_platform.h"
@@ -408,16 +408,45 @@ BucharString* buchar_format_quantity(double value, const char* unit) {
  * The line is read with a scan set rather than a `read_line` helper because
  * that is what the emitted body did, and for its reason: it avoids the Windows
  * CRT stdin symbol. The newline the scan set leaves in the stream is consumed
- * separately. */
-static char kInputBuffer[4096];
+ * separately.
+ *
+ * The buffer is a chunk, not a limit (DG-1-56-A). A scan that fills it stopped
+ * short of the newline, so the line goes on: the chunk is appended and the scan
+ * repeats until one comes back short - stopped by the newline or the end of
+ * input, both left unread. Before BUCHAR/1-56 the first chunk was the whole
+ * result, and the newline skip below then consumed a byte of the line instead,
+ * leaving its tail to be read as the next line. A line that fits one chunk is
+ * built exactly as it always was. */
+#define INPUT_CHUNK 4095
+
+static char kInputBuffer[INPUT_CHUNK + 1];
+
+/* One scan of at most INPUT_CHUNK bytes into kInputBuffer. Returns its length:
+ * zero for an empty line or the end of input, where the scan stores nothing. */
+static int64_t input_read_chunk(void) {
+  kInputBuffer[0] = 0;
+  BUCLE_RT_READ_LINE(kInputBuffer, INPUT_CHUNK);
+  return (int64_t)bucle_rt_length(kInputBuffer);
+}
 
 BucharString* buchar_input(BucharString* prompt) {
-  kInputBuffer[0] = 0;
   if (prompt) bucle_rt_print_cstr(payload_of(prompt)->data);
-  BUCLE_RT_READ_LINE(kInputBuffer, 4095);
+  int64_t chunk = input_read_chunk();
+  BucharString* line = buchar_string_from_literal(kInputBuffer, chunk);
+  while (chunk == INPUT_CHUNK) {
+    chunk = input_read_chunk();
+    BucleString* p = payload_of(line);
+    const int64_t length = p->len + chunk;
+    /* Doubling keeps a long line linear in its length. */
+    if (length > p->cap)
+      (void)buchar_string_reserve(line, length > 2 * p->cap ? length
+                                                            : 2 * p->cap, 0);
+    bucle_rt_copy(p->data + p->len, kInputBuffer, (size_t)chunk);
+    p->data[length] = 0;
+    p->len = length;
+  }
   bucle_rt_skip_char();
-  return buchar_string_from_literal(kInputBuffer,
-                                    (int64_t)bucle_rt_length(kInputBuffer));
+  return line;
 }
 
 /* ── the BUCLE ARC adapter protocol ─────────────────────────────────────────
