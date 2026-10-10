@@ -17,6 +17,10 @@
 #include <llvm/Passes/OptimizationLevel.h>
 #include <llvm/Passes/PassBuilder.h>
 #include <llvm/Support/CodeGen.h>
+#include <llvm/Support/CommandLine.h>
+#include <llvm/Transforms/Scalar/InductiveRangeCheckElimination.h>
+#include <llvm/Transforms/Scalar/LoopPassManager.h>
+#include <llvm/Transforms/Scalar/LoopRotation.h>
 
 #include <cstdint>
 #include <optional>
@@ -24,6 +28,43 @@
 namespace bucle::llvmutil {
 
 namespace {
+
+// BUCHAR/6-8 (DG-6-8-A): inductive range check elimination at -O2 and above.
+// A bounds check against an extent the loop bound does not determine - the
+// second axis of a 2-D stencil - survives LLVM's default pipeline and keeps the
+// loop scalar. IRCE splits such a loop into a main loop whose iterations
+// provably pass every check, run without them, and checked pre- and post-loops
+// for the rest, so a failing access still fails at the same iteration.
+//
+// It runs at the peephole extension point because that is the only one where
+// the checks still read `i < extent`: later, IndVarSimplify has rewritten them
+// to `i == bound`, which IRCE does not recognise. The early loops are not yet
+// rotated there, and IRCE parses only a rotated loop, hence LoopRotate first.
+//
+// IRCE's profitability estimate is static, and it refuses the outer loop of a
+// nest whose checks sit in the inner one; the outer index's checks then stay in
+// the inner loop and keep it scalar. The estimate is a process-wide option
+// only, so it is switched off once, here, for every pipeline this process runs.
+void skipRangeCheckProfitability() {
+  static const bool skipped = [] {
+    auto& options = llvm::cl::getRegisteredOptions();
+    auto it = options.find("irce-skip-profitability-checks");
+    if (it == options.end()) return false;
+    return !it->second->addOccurrence(0, it->first, "true");
+  }();
+  (void)skipped;
+}
+
+void registerRangeCheckElimination(llvm::PassBuilder& PB) {
+  skipRangeCheckProfitability();
+  PB.registerPeepholeEPCallback(
+      [](llvm::FunctionPassManager& FPM, llvm::OptimizationLevel level) {
+        if (level.getSpeedupLevel() < 2) return;
+        FPM.addPass(
+            llvm::createFunctionToLoopPassAdaptor(llvm::LoopRotatePass()));
+        FPM.addPass(llvm::IRCEPass());
+      });
+}
 
 // std::nullopt means "run no middle end at all". LLVM's
 // buildPerModuleDefaultPipeline rejects OptimizationLevel::O0, so O0 must be
@@ -65,6 +106,7 @@ void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel) {
   // ahead-of-time and JIT paths therefore optimise identically, which keeps
   // `bucle run` and `bucle compile` equivalent; target-specific tuning belongs
   // to instruction selection, which does have the TargetMachine.
+  registerRangeCheckElimination(PB);
   llvm::ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(*level);
   MPM.run(M, MAM);
 }
@@ -101,7 +143,9 @@ void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin) {
   // No TargetMachine, for the reason runMiddleEndPipeline gives: the pre-link
   // half stays target-generic, and the link-time half - which LLD runs with the
   // target machine the stamped function attributes describe - is where target
-  // tuning happens.
+  // tuning happens. Range checks are eliminated here, in the pre-link half,
+  // because the link-time half is LLD's pipeline and takes no extension.
+  registerRangeCheckElimination(PB);
   const llvm::ThinOrFullLTOPhase phase = thin
       ? llvm::ThinOrFullLTOPhase::ThinLTOPreLink
       : llvm::ThinOrFullLTOPhase::FullLTOPreLink;

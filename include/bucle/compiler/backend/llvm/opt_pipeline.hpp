@@ -17,7 +17,8 @@ namespace bucle::llvmutil {
 
 // Run LLVM's middle-end optimisation pipeline over a lowered module, selected
 // by OptLevel: O0 runs nothing, O1/O2/O3 run the corresponding
-// `default<On>` per-module pipeline.
+// `default<On>` per-module pipeline. O2 and O3 add inductive range check
+// elimination (BUCHAR/6-8), which LLVM's default pipeline lacks.
 //
 // This is the only middle end BUCLE has; the TargetMachine's CodeGenOptLevel
 // governs instruction selection alone, which is why -O0 and -O3 produced
