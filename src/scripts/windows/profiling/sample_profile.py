@@ -48,13 +48,17 @@ directory of the compiler that built the selected tree, read from its
 `--llvm-bin` names a directory instead.
 
 The program's standard output and error go to NUL, so a program that prints a
-hundred thousand digits costs nothing to profile.
+hundred thousand digits costs nothing to profile. Its standard input is the
+profiler's own, so a program that reads its input is profiled by redirecting
+the profiler's. PowerShell has no `<`; run that line from `cmd` or bash.
 
 Usage:
     python src/scripts/windows/profiling/sample_profile.py --build dev -- \\
         local/tmp/benchmarks/chudnovsky/buchar/pi.exe 100000 1
     python src/scripts/windows/profiling/sample_profile.py --build dev \\
         --annotate schoolbook -- local/tmp/benchmarks/chudnovsky/buchar/pi.exe 100000 1
+    python src/scripts/windows/profiling/sample_profile.py --build dev -- \\
+        local/tmp/benchmarks/knucleotide/buchar/knucleotide.exe < input.txt
 """
 
 from __future__ import annotations
@@ -78,6 +82,9 @@ import bucle_locator  # noqa: E402  (needs the path above)
 
 CREATE_SUSPENDED = 0x4
 STARTF_USESTDHANDLES = 0x100
+STD_INPUT_HANDLE = -10 & 0xFFFFFFFF
+DUPLICATE_SAME_ACCESS = 0x2
+INVALID_HANDLE_VALUE = (1 << 64) - 1
 LIST_MODULES_ALL = 0x3
 CONTEXT_FULL = 0x100000 | 0x1 | 0x2 | 0x8
 IMAGE_FILE_MACHINE_AMD64 = 0x8664
@@ -140,6 +147,12 @@ def bind_windows():
     k32.CreateFileW.restype = wt.HANDLE
     k32.CreateFileW.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD,
                                 ctypes.c_void_p, wt.DWORD, wt.DWORD, wt.HANDLE]
+    k32.GetStdHandle.restype = wt.HANDLE
+    k32.GetStdHandle.argtypes = [wt.DWORD]
+    k32.GetCurrentProcess.restype = wt.HANDLE
+    k32.DuplicateHandle.argtypes = [wt.HANDLE, wt.HANDLE, wt.HANDLE,
+                                    ctypes.POINTER(wt.HANDLE), wt.DWORD,
+                                    wt.BOOL, wt.DWORD]
     k32.CreateProcessW.argtypes = [wt.LPCWSTR, wt.LPWSTR, ctypes.c_void_p,
                                    ctypes.c_void_p, wt.BOOL, wt.DWORD,
                                    ctypes.c_void_p, wt.LPCWSTR,
@@ -187,7 +200,8 @@ def exe_symbols(path: pathlib.Path, llvm_bin: pathlib.Path):
     """Sorted (virtual address, name) of the executable's code symbols."""
     listing = subprocess.run(
         [str(llvm_bin / "llvm-nm"), "--defined-only", "-n", str(path)],
-        capture_output=True, text=True, check=True).stdout
+        stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        check=True).stdout
     addresses, names = [], []
     for line in listing.splitlines():
         parts = line.split()
@@ -269,6 +283,14 @@ class Profiler:
         startup.dwFlags = STARTF_USESTDHANDLES
         startup.hStdOutput = null
         startup.hStdError = null
+        # The program reads the profiler's own stdin, through an inheritable
+        # duplicate; a profiler with no stdin leaves the program none either.
+        stdin = wt.HANDLE()
+        own = self.k32.GetStdHandle(STD_INPUT_HANDLE)
+        if own not in (None, INVALID_HANDLE_VALUE) and self.k32.DuplicateHandle(
+                self.k32.GetCurrentProcess(), own, self.k32.GetCurrentProcess(),
+                ctypes.byref(stdin), 0, True, DUPLICATE_SAME_ACCESS):
+            startup.hStdInput = stdin
         self.info = ProcessInformation()
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(self.command))
         if not self.k32.CreateProcessW(None, line, None, None, True,
@@ -278,6 +300,8 @@ class Profiler:
             sys.exit(f"error: cannot start {self.exe}: "
                      f"Windows error {ctypes.get_last_error()}")
         self.k32.CloseHandle(null)
+        if stdin:
+            self.k32.CloseHandle(stdin)
         self.k32.ResumeThread(self.info.hThread)
         # The loader must have mapped the executable before it can be named.
         while self.running() and not self.refresh_modules():
@@ -442,7 +466,8 @@ def annotate(profiler, leaves, needle, llvm_bin):
     listing = subprocess.run(
         [str(llvm_bin / "llvm-objdump"), "-d", "--no-show-raw-insn",
          f"--start-address={low:#x}", f"--stop-address={high:#x}",
-         str(profiler.exe)], capture_output=True, text=True, check=True).stdout
+         str(profiler.exe)], stdin=subprocess.DEVNULL, capture_output=True,
+        text=True, check=True).stdout
     inside = sum(count for pc, count in leaves.items() if low <= pc < high)
     print(f"\n== {profiler.names[index]} - {inside} samples ==")
     rows = []
