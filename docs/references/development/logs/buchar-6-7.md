@@ -3,7 +3,7 @@
 
 # BUCHAR/6-7 - a `dynarray` shape is refused when an extent is negative or the extents overflow
 
-**Commit:** pending (2026-10-10)
+**Commit:** `87df87f7` (2026-10-10)
 
 `var g: dynarray[int, rows, cols];` with `rows = -2` and `cols = -3` was
 created, and `g.dimensions(0)` answered -2. `buchar_dynarray_new_shaped`
