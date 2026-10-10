@@ -274,16 +274,51 @@ BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
   return (BucharDynArray*)dynarray_alloc(rank, elem_size, 0);
 }
 
+/* Fail on a negative extent, and on extents whose non-zero product passes
+ * INT64_MAX; otherwise the element count of `extents`. Every shape enters an
+ * array through here, at creation or resize, so each product of a stored shape
+ * fits: the element count, and the rows and strides dynarray_resize_general
+ * multiplies. That is why the bound is the non-zero product rather than the
+ * count - a zero extent makes the count 0 while those partial products still
+ * multiply the others. Unchecked, 2^32 by 2^32 wrapped to a count of 0 and an
+ * empty store that every index passed its check against (BUCHAR/6-7). No
+ * memory holds 2^63 elements, so that request is out of memory. */
+static int64_t dynarray_checked_count(const int64_t* extents, int64_t rank,
+                                      const char* site) {
+  int64_t product = 1;
+  int     empty   = 0;
+  for (int64_t axis = 0; axis < rank; ++axis) {
+    const int64_t extent = extents[axis];
+    if (extent < 0) bucle_rt_extent_error(site, extent);
+    if (extent == 0) {
+      empty = 1;
+      continue;
+    }
+    if (__builtin_mul_overflow(product, extent, &product))
+      bucle_rt_out_of_memory(site);
+  }
+  return empty ? 0 : product;
+}
+
 /* Declaration-time construction with the extents known, so the zeroed flat
- * store is sized and placed in the same allocation. The extent product is
- * checked exactly as the separate store's allocation checked it. */
+ * store is sized and placed in the same allocation. The extents are refused
+ * per axis, as resize_nd refuses them, because two negative ones multiply into
+ * a count that passes (BUCHAR/6-7); a rank-1 extent reports what its count
+ * always did. The count is then checked exactly as the separate store's
+ * allocation checked it. */
 BucharDynArray* buchar_dynarray_new_shaped(int64_t rank, int64_t elem_size,
                                            void* shape) {
   const int64_t* extents = (const int64_t*)shape;
-  int64_t product = 1;
-  for (int64_t axis = 0; axis < rank; ++axis) product *= extents[axis];
+  const int64_t  product = dynarray_checked_count(extents, rank, "dynarray");
   const size_t bytes = bucle_rt_bytes_checked(product, (size_t)elem_size,
                                               "dynarray");
+  /* The store shares the object's signed size with the header, so a byte count
+   * that cannot sit beside it is refused naming the element count, as
+   * bucle_rt_bytes_checked refuses one past SIZE_MAX. Cast unchecked, 2^60
+   * eight-byte elements became a negative size, and the refusal printed a
+   * negative count (BUCHAR/6-7). */
+  if (bytes > (size_t)(INT64_MAX - dynarray_inline_offset(rank)))
+    bucle_rt_extent_error("dynarray", product);
   struct BucharDynArray* self =
       dynarray_alloc(rank, elem_size, (int64_t)bytes);
   for (int64_t axis = 0; axis < rank; ++axis) self->shape[axis] = extents[axis];
@@ -596,17 +631,6 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
  * refused per axis before either runs; two of them used to multiply into a
  * count that passed. */
 
-/* Fail on a negative extent; otherwise the element count of `extents`. */
-static int64_t dynarray_checked_count(const int64_t* extents, int64_t rank) {
-  int64_t count = 1;
-  for (int64_t axis = 0; axis < rank; ++axis) {
-    if (extents[axis] < 0)
-      bucle_rt_extent_error("dynarray.resize", extents[axis]);
-    count *= extents[axis];
-  }
-  return count;
-}
-
 /* Give the store room for `needed` elements, keeping its `live` ones. An inline
  * store is part of the object and cannot be reallocated, so it moves out of line
  * with the same bytes and the inline block is left unused, never freed on its
@@ -753,8 +777,12 @@ static void dynarray_resize_general(struct BucharDynArray* self,
    * one that matters: an element constructor allocates, so it can take
    * 1-28's out-of-memory door and not return, and the array it leaves behind
    * must be a consistent one whose remaining slots are the allocator's nulls -
-   * not a payload still pointing at the buffer freed above. */
-  if (construct) {
+   * not a payload still pointing at the buffer freed above.
+   *
+   * A zero last extent leaves no slot in any row, so the walk is skipped
+   * rather than run over rows that hold nothing: `(2^31, 2^31, 0)` was 2^62
+   * empty iterations (BUCHAR/6-7). */
+  if (construct && new_run > 0) {
     const BucharElemConstructFn build = (BucharElemConstructFn)construct;
     for (int64_t row = 0; row < new_rows; ++row) {
       char* const slots = new_data + row * new_run * elem_size;
@@ -772,7 +800,8 @@ void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape,
                                void* construct) {
   const int64_t* new_shape = (const int64_t*)shape;
   const int64_t  rank      = self->rank;
-  const int64_t  new_live  = dynarray_checked_count(new_shape, rank);
+  const int64_t  new_live  = dynarray_checked_count(new_shape, rank,
+                                                   "dynarray.resize");
   for (int64_t axis = 1; axis < rank; ++axis) {
     if (self->shape[axis] != new_shape[axis]) {
       dynarray_resize_general(self, new_shape, new_live, construct);

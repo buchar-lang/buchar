@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1215_dynarray_create_extent_overflow\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-7: EXTENTS WHOSE PRODUCT PASSES INT64_MAX ARE REFUSED AT CREATION.
+#
+# 2^32 by 2^32 used to wrap to a count of 0, so the array was created over an
+# empty store with both extents intact, and the write below passed its index
+# check and landed outside the store. The bound is the product of the non-zero
+# extents: a zero-element array keeps any extents whose product fits.
+
+var half: int = 2147483648;
+var empty: dynarray[int, half, half, 0];
+print(empty.dimensions(1));         # 2147483648
+
+var big: int = 4294967296;
+var g: dynarray[int, big, big];
+g[1000, 7] = 42;
+print(g[1000, 7]);

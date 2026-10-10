@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1216_dynarray_resize_zero_last_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-7: A ZERO LAST EXTENT CONSTRUCTS NOTHING, IN NO TIME.
+#
+# A resize that moves rows constructs each new element of a `string` array row
+# by row, and walked every row even when the last extent was 0 and no row held
+# an element: (2^31, 2^31, 0) was 2^62 empty iterations and never finished.
+# Growing the last extent afterwards still constructs every new element.
+
+var half: int = 2147483648;
+var g: dynarray[string, 2, 2, 0];
+g.resize(half, half, 0);
+print(g.dimensions(0));             # 2147483648
+print(g.dimensions(2));             # 0
+
+g.resize(3, 2, 2);
+print(len(g[2, 1, 1]));             # 0
+g[2, 1, 1] = "built";
+print(g[2, 1, 1]);                  # built
