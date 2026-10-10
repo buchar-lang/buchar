@@ -3,7 +3,7 @@
 
 # BUCHAR/1-51 - an integer literal is read from its digits, not through a `double`
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `d67364fd` (2026-10-10)
 
 `let a: int = 9007199254740993;` printed `9007199254740992`, and
 `9223372036854775807` printed `-9223372036854775808`: every integer literal's
