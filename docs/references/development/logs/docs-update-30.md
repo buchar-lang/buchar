@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-30 - the queue holds only what schedules work
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `a1e9b9df` (2026-10-11)
 
 `docs/todo.md` had grown to 1334 lines, and every session reads it. About 200
 of them were standing constraints that no open phase owned - rules about

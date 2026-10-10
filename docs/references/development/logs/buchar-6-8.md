@@ -3,7 +3,7 @@
 
 # BUCHAR/6-8 - range checks a loop bound does not prove
 
-**Commit:** `pending` (2026-10-10)
+**Commit:** `051980a6` (2026-10-11)
 
 `heat2d`'s `step` bounds both loops by `u.dimensions(0)` and checks every
 access against `u`'s second extent and both of `v`'s, which its caller chose.
