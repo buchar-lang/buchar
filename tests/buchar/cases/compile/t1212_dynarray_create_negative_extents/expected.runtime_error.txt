@@ -1,0 +1,2 @@
+6
+runtime error: 'dynarray' cannot hold -2 elements

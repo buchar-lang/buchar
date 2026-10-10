@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1214_dynarray_resize_extent_overflow\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-7: EXTENTS WHOSE PRODUCT PASSES INT64_MAX ARE REFUSED BY RESIZE.
+#
+# `resize` multiplied its extents as creation did, so 2^32 by 2^32 wrapped to a
+# count of 0 and left an empty store behind extents every index passed. It is
+# refused before anything moves.
+
+var big: int = 4294967296;
+var g: dynarray[int, 2, 2];
+g[1, 1] = 3;
+print(g[1, 1]);                     # 3
+g.resize(big, big);
+g[1000, 7] = 42;
+print(g[1000, 7]);

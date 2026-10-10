@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1217_dynarray_create_byte_size_overflow\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR/6-7: A COUNT WHOSE BYTES CANNOT BE STORED IS REFUSED BY ITS COUNT.
+#
+# 2^30 by 2^30 eight-byte elements is 2^60 elements and 2^63 bytes. The count
+# fits, the byte size does not fit the array's signed size, and the refusal
+# used to print that size as a negative element count. It names the count.
+
+var n: int = 1073741824;
+print(n * n);                       # 1152921504606846976
+var g: dynarray[int, n, n];
+print(g.dimensions(0));
