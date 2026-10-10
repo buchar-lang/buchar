@@ -14442,6 +14442,121 @@ void impl_buchar_lower_show(
   }
 }
 
+// BUCHAR/6-9: the bytes an append adds, as the (data, length) view the shared
+// kernel takes. A string of either kind is its own view; a number is
+// stringified first, exactly as 5-16 does for the binary form, and the string
+// is noted as a temporary no symbol names. A `char` is one byte in a hoisted
+// two-byte buffer, as core's binary `string + char` builds it, but only when
+// the caller admits it: `s += c` is `1-55`'s, and this phase leaves it where it
+// was.
+static bool buchar_string_append_view(Context& C,
+                                      const ::bucle::ast::BaseASTNode* valueNode,
+                                      bool admitChar,
+                                      ValueId& data, ValueId& length) {
+  data = kNoValue;
+  length = kNoValue;
+  const ::bucle::sem::Type* valueSemTy = resolved_type(C, valueNode);
+  if (!valueSemTy) return false;
+  if (buchar_string_byte_view(C, valueNode, valueSemTy, data, length))
+    return true;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  const bool isChar = valueSemTy->kind == ::bucle::sem::TypeKind::Char;
+  const bool isInt =
+      ::bucle::sem::helpers::isIntegerFamilyKind(valueSemTy->kind) && !isChar;
+  const bool isReal = valueSemTy->kind == ::bucle::sem::TypeKind::Real;
+  if (isChar && !admitChar) return false;
+  if (!isChar && !isInt && !isReal) return false;
+
+  lower_operand_once(C, valueNode);
+  auto vit = C.val.find(valueNode);
+  if (vit == C.val.end() || vit->second == kNoValue) return false;
+
+  if (isChar) {
+    auto* byteTy = C.B.typeInt(8);
+    ValueId buffer = C.B.alloca_ty_hoisted(C.B.typeArray(byteTy, 2),
+                                           &C.currentFn->blocks.front(),
+                                           C.allocaInsertIdx);
+    C.B.store_ty(byteTy, buffer, C.B.trunc_int(vit->second, 8));
+    C.B.store_ty(byteTy, C.B.gep(byteTy, buffer, C.B.const_i64(1)),
+                 C.B.trunc_int(C.B.const_i64(0), 8));
+    data = buffer;
+    length = C.B.const_i64(1);
+    return true;
+  }
+
+  ValueId numStr = dynarray_rt_call(
+      C, isReal ? "buchar_cast_f64_to_str" : "buchar_cast_i64_to_str",
+      ptrTy, {isReal ? C.B.typeF64() : i64Ty}, {vit->second});
+  C.noteArcTemp(numStr);              // 1-11/R1: a fresh +1 no symbol names
+  data = dynarray_rt_call(C, "bucle_string_arc_data", ptrTy, {ptrTy}, {numStr});
+  length = dynarray_rt_call(C, "buchar_string_length", i64Ty, {ptrTy}, {numStr});
+  return true;
+}
+
+// BUCHAR/6-9: append to the ARC `string` stored at `storeAddr`, which is what
+// `s += t` and `s = s + t` both mean. bucle_string_arc_append grows a string
+// nobody else holds in place and concatenates a shared one into a fresh string,
+// so a loop of appends is linear and an assignment's shared payload is never
+// written. The slot's reference passes through the call - the kernel consumes
+// the one it is handed and returns the one to store - so the store is a bare
+// store_ty and nothing reaches the temporary frame. The operand is evaluated
+// before the target is loaded, so an operand that reassigns the target is
+// answered by the target it left behind.
+static bool buchar_lower_string_append(Context& C, ValueId storeAddr,
+                                       const ::bucle::ast::BaseASTNode* valueNode,
+                                       bool admitChar) {
+  ValueId data = kNoValue, length = kNoValue;
+  if (!buchar_string_append_view(C, valueNode, admitChar, data, length))
+    return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId handle = C.B.load_ty(ptrTy, storeAddr);
+  ValueId appended = dynarray_rt_call(
+      C, "bucle_string_arc_append", ptrTy, {ptrTy, ptrTy, C.B.typeI64()},
+      {handle, data, length});
+  C.B.store_ty(ptrTy, storeAddr, appended);
+  return true;
+}
+
+// BUCHAR/6-9: the operand `t` when an assignment is `s = s + t` - its target a
+// named ARC `string`, or a `ref` to one, and the left operand of a top-level `+`
+// that same name. Only that shape: `s = s + a + s` nests the target a level
+// deeper and keeps its concatenation, because appending `a` first would change
+// what the later `s` reads. The operand must be a kind the append can view,
+// which semantics has already narrowed to what `string + t` accepts.
+static const ::bucle::ast::BaseASTNode* buchar_self_append_operand(
+    const Context& C, const ::bucle::ast::BaseASTNode* lhsNode,
+    const ::bucle::sem::Symbol* lhsSym,
+    const ::bucle::ast::BaseASTNode* rhsNode) {
+  if (!lhsSym || !lhsNode || !rhsNode || !lhsSym->declaredType) return nullptr;
+  if (!node_type_is(*lhsNode, "IdentifierASTNode")) return nullptr;
+  const ::bucle::sem::Type* targetTy = lhsSym->declaredType;
+  if (targetTy->kind == ::bucle::sem::TypeKind::Reference)
+    targetTy = targetTy->params.empty() ? nullptr : targetTy->params[0];
+  if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::String)
+    return nullptr;
+
+  if (!node_type_is(*rhsNode, "BinaryOpASTNode")) return nullptr;
+  std::string op;
+  rhsNode->getFieldStr("op", op);
+  if (op != "+") return nullptr;
+  const auto* left = child_field(*rhsNode, "LHS");
+  if (!left || !node_type_is(*left, "IdentifierASTNode")
+      || resolved_symbol(C, left) != lhsSym)
+    return nullptr;
+
+  const auto* operand = child_field(*rhsNode, "RHS");
+  const ::bucle::sem::Type* operandTy = operand ? resolved_type(C, operand) : nullptr;
+  if (!operandTy) return nullptr;
+  const auto kind = operandTy->kind;
+  const bool viewable = ::bucle::sem::helpers::isStringLike(operandTy)
+      || kind == ::bucle::sem::TypeKind::Char
+      || kind == ::bucle::sem::TypeKind::Real
+      || ::bucle::sem::helpers::isIntegerFamilyKind(kind);
+  return viewable ? operand : nullptr;
+}
+
 // BUCHAR/5-34 (S2): the arm of an augmented assignment whose target the scalar
 // read-modify-write below cannot express.
 //
@@ -14494,6 +14609,14 @@ static bool buchar_lower_aug_assign_as_binary(
   // Semantics has already refused every other operator on a string, so `+` is
   // the only one that reaches a string target.
   if (binOp != "+") return false;
+
+  // BUCHAR/6-9: an ARC `string` appends in place. A `string[N]` keeps the
+  // concatenation below, whose result the fixed-string arm copies into the
+  // inline bytes, because its capacity is a property of its type rather than
+  // something to grow.
+  if (!fixedTarget)
+    return buchar_lower_string_append(C, storeAddr, valueNode,
+                                      /*admitChar=*/false);
 
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
@@ -14739,6 +14862,21 @@ void impl_buchar_lower_assign(
   if (lhsNode && C.S) {
     auto it = C.S->resolvedSymbol.find(lhsNode);
     if (it != C.S->resolvedSymbol.end()) lhsSym = it->second;
+  }
+
+  // BUCHAR/6-9: `s = s + t` appends, as `s += t` does. buchar_record_slot_address
+  // answers the referent's address for a `ref string` and the slot otherwise,
+  // so a write-through takes the same path; a rebind has a `ref` RHS and is
+  // never this shape. A module global named inside a `def` has no slot until one
+  // is materialised for this frame, so the lookup establishes it first.
+  if (const auto* operand =
+          buchar_self_append_operand(C, lhsNode, lhsSym, rhsNode)) {
+    (void)::bucle::lower::ops::impl_materialize_global_slot(C, lhsSym);
+    ValueId slot = C.slots.count(lhsSym) ? C.slots.at(lhsSym) : kNoValue;
+    if (slot != kNoValue
+        && buchar_lower_string_append(C, buchar_record_slot_address(C, lhsSym, slot),
+                                      operand, /*admitChar=*/true))
+      return;
   }
 
   if (lhsSym && lhsSym->declaredType

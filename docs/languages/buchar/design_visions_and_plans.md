@@ -3173,6 +3173,42 @@ Both chosen rules are Tier C, so the two pipelines agree by construction. Their
 soundness rests on 6-3's allowlist: a fact travels only past statements it
 accepts, and an error there is an unchecked access, not a stale check.
 
+## Appending to a string - DG-6-9-A and DG-6-9-B
+
+An assignment shares a string's payload by retaining it, so a string has value
+semantics only while nothing writes a payload in place. Every append used to
+build a new string, which kept that true and made a loop of appends quadratic.
+
+**DG-6-9-A - where an in-place append lives. Resolved (BUCHAR/6-9): a shared
+algorithm in BUCLE's string fragment, over a sixth adapter.**
+`bucle_string_arc_append` writes in place only at a reference count of 1, and
+concatenates into a fresh string otherwise. The language adds
+`bucle_string_arc_reserve`, because only it knows how its payload owns its
+bytes. The options were:
+
+- **(A) Copy-on-write in BUCHAR's string fragment.** BUCHAR only, classes L and
+  S.
+- **(B) The same, with every unretained borrow made to retain**, so that a count
+  of 1 is exact. This would have absorbed `1-58` and charged a retain to every
+  string borrow.
+- **(C) A shared algorithm, chosen.** The uniqueness rule is not a language
+  decision, so a second language reaches it with one call and no fragment of
+  its own. The cost is an adapter in every language that links the shared
+  fragment, which is BUCHAR and PASCALLI; BUBAS links it for no symbol.
+
+The count is not a uniqueness proof while an unretained borrow is live. A `for`
+source and a plain parameter borrow without retaining, so an append through a
+`ref` to the same storage is visible through the borrow. Before this the same
+program read a freed payload. `1-58` owns closing it.
+
+**DG-6-9-B - which spellings append. Resolved (BUCHAR/6-9): `s += t`, and
+`s = s + t` with the target the left operand of a top-level `+`.**
+The second form covers a named `string` or a `ref` to one, and it admits a
+`char` operand because its binary form does. `s = s + a + b` keeps its
+concatenation, because appending `a` first would change what a later operand
+naming `s` reads. A `string[N]` target keeps the concatenation as well: its
+capacity is a property of its type, not something to grow.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

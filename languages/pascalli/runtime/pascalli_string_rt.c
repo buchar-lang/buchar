@@ -182,6 +182,16 @@ void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
   return pascal_string_from_literal(bytes, length);
 }
 
+/* The growth half. PASCALLI's lowering does not reach the shared append that
+ * calls it, but the shared fragment is linked whole, so the door must exist.
+ * It is only ever knocked on with a payload nothing else holds. */
+void bucle_string_arc_reserve(void* s, int64_t capacity) {
+  BucleString* p = payload_of(s);
+  if ((uint64_t)capacity <= (uint64_t)p->cap) return;
+  p->data = bucle_rt_realloc_checked(p->data, capacity + 1, 1, "string");
+  p->cap  = capacity;
+}
+
 /* ── derivation ─────────────────────────────────────────────────────────── */
 
 PascalString* pascal_string_concat(PascalString* a, PascalString* b) {

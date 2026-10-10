@@ -1778,6 +1778,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_arc_refcount",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_arc_register_type",
    "sig": "i32(ptr)"
   },
@@ -2353,6 +2358,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_string_arc_append",
+   "sig": "ptr(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_arc_capacity",
    "sig": "i64(ptr)"
   },
@@ -2375,6 +2385,11 @@
    "owner": "bucle",
    "name": "bucle_string_arc_length_address",
    "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_reserve",
+   "sig": "void(ptr, i64)"
   },
   {
    "owner": "bucle",
