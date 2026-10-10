@@ -1,0 +1,173 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# BUCHAR Implementation Constraints
+
+Rules that closed BUCHAR phases measured and that bind whoever next changes
+BUCHAR's semantics, lowering or runtime. None of them is visible from reading
+the code alone: each records a trap that once built and passed, or a
+convention the code does not enforce. They belong to no open phase, which is
+why they are not in `docs/todo.md`.
+
+Cross-language rules - runtime fragments, the runtime ABI, core lowering, the
+harness - are in
+[Standing Engineering Constraints](../../references/development/engineering_constraints.md).
+Constraints on writing the BUCHAR standard library are in
+[the module tree](stdlib_module_tree.md#constraints-on-extending-the-library).
+Design decisions and their option analyses are in
+[design_visions_and_plans.md](design_visions_and_plans.md).
+
+## Semantics
+
+**A rule that reads a typed function body belongs in
+`fixup_recursive_call_types`.** `resolve_types` walks every function body after
+its main walk, so every signature is typed before any body; in `resolve_types`
+such a rule would run before the body is typed, while
+`fixup_recursive_call_types` visits the function node after its body.
+
+**`print` and its lowering grow together.** `print` writes only the kinds
+`hook_buchar_validate_print_builtin` allows, and core `Bk::Print` lowering
+hands every kind it does not recognise to the integer writer. A kind that gains
+a printed form is added to both at once; one added to the allowlist alone
+reaches LLVM as an aggregate and fails IR verification.
+
+**No later pass handles a nested `def`.** The grammar parses a `def` in any
+statement list only so that the block-integrity pass can refuse it. A phase
+that admits nested functions starts from DG-2-2-A's list of what that takes.
+
+**A math builtin carries one of two dimension rules, chosen deliberately.**
+`mathFnsRequiringDimensionless()` names exactly the callable one-argument
+functions, and its name is meant literally. A phase binding a new math builtin
+decides which rule it carries rather than adding it to that set by default: the
+set, if its single argument must be a pure number; the `requireEqual` rule that
+`atan2`, `abs`, `min` and `max` share, if what has to cancel is a ratio of its
+operands. Both modes must get the same answer - the concrete hook in
+`json_hooks.cpp`, `@dimcheck`'s path in `symbolic_pass.cpp` and `expr` body
+inference's `buchar_symbolic_builtin_type` are three sites and one rule.
+
+**Analysing a retained module in the importer's Context needs brackets.**
+`Context::createScope` claims `globalScope` for the first Global scope it ever
+makes and never re-points it, and `ensureBuiltinSymbol` parks the program's
+builtins there. `analyse_retained_module` runs `BucharBuildScopesAST` over each
+imported module in the importer's own Context, so without a
+save/clear/restore window around those passes the first imported module's
+scope claims the slot and the program's builtins are recorded in a module. The
+window is a convention, not a structure - core is still first-wins - so a pass
+added to that fact-pass list, or a second language adopting the same
+shared-Context module analysis, owes the same brackets.
+
+## Symbolic VM
+
+**A power's exponent has one reading**, `sem::Context::powerExponent`, written
+by the `^` typing. A new site that asks what an exponent is reads it, and never
+the exponent's folded `constValue`, which is the integer `p / q`.
+
+**A symbolic formal can be passed only to a math builtin with a dimension
+rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`
+and `abs2`. Handing it to a user `def` is refused with *'expr_var' cannot be
+passed as 'float'*, and to any other builtin (`floor`, `round`) with *'x' has a
+type that cannot be given program-lifetime storage*: at the expansion site the
+formal is still a symbol, and only those calls are typed under the actuals and
+expanded on them. Admitting a user `def` is symbolic-VM work that must resolve
+overloads and `ref` against the actuals' types; a further builtin must join
+`buchar_symbolic_body_builtin`, its body-inference rule and the expansion's
+call arm together.
+
+## Lowering and ARC
+
+**A global initializer withdraws what it stores.** An arm of
+`GlobalValueLowerer::emit_init` must withdraw what it stores into the global,
+with `consumeArcTemp` or `consumeArcAggregateTemp`: each deferred initializer
+is bracketed by an ARC temporary frame, so an arm that does not reach the local
+declaration path's helpers has its stored value freed under the global.
+
+**An aggregate ARC copy answers borrowed-or-owned, and a witness name states a
+type's structure.** A site that bulk-copies an inline aggregate resolves its
+source through `C.addr` before falling back to a struct store, and an owned
+aggregate rvalue publishes that address AND registers on the statement frame -
+a literal that does neither is invisible to the drain and to every copy site at
+once. A destination that owns its elements takes all three steps, release,
+store, copy-in; a staging buffer handed to a container runtime takes none
+(DG-1-22-C). And a per-type witness suffix is built by `witness_type_key`,
+never from `Type::name`: every tuple type is named "tuple", so a name-derived
+suffix let one type's body walk another type's layout.
+
+**A string payload is written in place only after a uniqueness test.** An
+assignment shares the payload by retaining it. `bucle_string_arc_append` is
+that test for an append, so a new site that grows or edits a string in place
+calls it or states the same reference-count rule. The count proves uniqueness
+only because a `for` source and a default parameter retain what they borrow
+(DG-1-58-A), so a new site that borrows a top-level ARC handle across code that
+can write its source retains it too. A `record` parameter's leaves do not yet
+(`1-63`). `s = s + a + b` and a `string[N]` target still concatenate
+(DG-6-9-B).
+
+**A `dynarray` may hold spare capacity past `product(shape)`.** Those slots own
+nothing and their bytes are unspecified, so anything that walks elements counts
+`product(shape)`, never `cap`, and a growth into them zeroes a slot before it
+constructs one.
+
+**No `dynarray` extent is negative, at any rank.** Creation and `resize` each
+refuse a negative extent, so an extent fact of any rank is sound. `6-6`'s
+`E + c` proof is held to rank 1 only by its own wording and can widen.
+
+**The header-stability allowlist decides how far an extent fact travels.**
+`6-3`'s allowlist (DG-6-3-A) and `6-6`'s extent facts (DG-6-6-A) share it:
+lowering carries a creation extent or `let n = a.dimensions(k)` forward only
+past statements the allowlist accepts, and may then drop a bounds check. A node
+kind, builtin or method added to it must not be able to change any header, or
+an access goes unchecked against a stale extent. `t1205`-`t1207` read past
+their arrays if that rule breaks. The loops `pi.bu` still checks are indexed by
+an offset - `r[offset + i]`, `r[i + j]` - which no extent fact proves. A check
+no fact proves is left to the middle end's range check elimination (DG-6-8-A).
+
+**A plain parameter is immutable, so a callee cannot change the header of an
+array passed by plain borrow** (DG-1-53-A). A callee still reaches every module
+global, so an array that is one stays exposed. This bounds the case `6-5`'s
+alias facts exist for.
+
+## Runtime
+
+**A resource runtime door answers a NULL handle instead of dereferencing it**,
+with `io_invalid` / `net_invalid` - never opened, which is not `io_closed`. All
+five fragments keep this and a new family or door must too, guarding before the
+`!stream` test, which is itself a dereference. It is load-bearing:
+`TypeKind::Resource` is a class-1 module global that legitimately stays null.
+
+**Variant values are an available `assoc` payload.** `assoc` and the existing
+managed values draw on the same 64-slot `bucle_arc_registry`, so registry
+pressure remains a live constraint for anything that adds a managed type.
+
+**A new solver backend is a new fragment plus one accessor symbol, never an
+edit to the dispatcher.** `buchar_direct_rt.c` is split into dispatcher, shared
+structural analysis, and one file per backend; a whole provider loader cost the
+dispatcher one line in `buchar_direct_init`, the external arm of
+`select_backend`, and a release hook.
+
+**A direct-solver adapter includes exactly one file**,
+`languages/buchar/providers/buchar_direct_provider_v1.h`, and is reached
+through `BUCHAR_DIRECT_PROVIDER` or by being listed in a pack's
+`providers/direct_v1.index`. A library the index does not list is not loaded.
+`python tests/providers/check_direct_providers.py --build <dev|stable>`
+exercises all of it against fixture libraries; run it after any change to the
+registry, the loader, or a pack layout. The operational contract is
+`docs/howto/enable_external_direct_solvers.md`.
+
+**A map-family member is worth building only if its door inlines to an
+instruction.** `sqrt_into` is 7.0x the language's own loop in cache and 2.2x
+out of it, because the `bucle_rt_*` door is `always_inline` and the loop then
+vectorizes to `llvm.sqrt.v4f64`; `exp_into` is within noise, because a
+transcendental is one CRT call per element on both sides and there is no vector
+math library here. A slice proposing a whole-vector form of anything should
+expect the same split and measure before, not after. `floor` and `ceil` are the
+two members that could vectorize and do not, because `-fno-builtin-floor` /
+`-fno-builtin-ceil` keep the emitted CRT surface readable rather than hidden
+behind `llvm.floor`; whoever wants `vroundpd` in those two loops owns the audit
+question with it.
+
+## Performance records
+
+The domain's benchmarks and their measurements are in the phase logs: the pi
+benchmark and its profiler in `BUCHAR/BENCHMARK-1`'s, the heat stencil and
+k-nucleotide in `BUCHAR/BENCHMARK-2`'s, spectral-norm and n-body in
+`BUCHAR/BENCHMARK-3`'s, and the newest figure in the latest closed phase's log.

@@ -29,6 +29,15 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
   [Work Tracking Contract](work_tracking_contract.md). Read it before adding a
   phase, closing one, or moving material between the two.
 - Read `docs/visions.md` only for design intent.
+- Before changing code, read the standing-constraints section for the layer you
+  touch: [Engineering Constraints](engineering_constraints.md) for core,
+  runtime fragments, the harness and paths;
+  [BUCHAR Implementation Constraints](../../languages/buchar/implementation_constraints.md)
+  for BUCHAR semantics, lowering and runtime;
+  [Release Constraints](release_constraints.md) for packaging and release.
+  They hold the rules closed phases measured that the code does not show.
+- A deferred phase is listed in one table in `docs/todo.md`; its full entry is
+  in `docs/references/phases/deferred-until-first-release.md`.
 - Never copy live counts or highest test numbers. Use
   [Live Repository Inventory](live_repository_inventory.md).
 
@@ -121,6 +130,8 @@ needed.
 ### Lowering
 
 - Discover: `rg -n -F -- '<node-or-op>' languages/<lang>/lowering src/compiler/dyn-lower src/gen tests/<lang>`
+- Constraints: *Core types and lowering* in `engineering_constraints.md`;
+  *Lowering and ARC* in `docs/languages/buchar/implementation_constraints.md`.
 - Inspect: lowering JSON; Tier-A/B core or Tier-C language implementation;
   validator, dynamic dispatcher, generated emitter; and an active case.
 - Apply P3/P6 and LA1-LA6 from `AGENTS.md`.
@@ -128,6 +139,9 @@ needed.
 ### Runtime
 
 - Discover: `rg -n -F -- '<helper-or-feature>' languages/<lang>/lowering/src src/compiler/backend/runtime tests/<lang>`
+- Constraints: *Runtime fragments and the runtime ABI* in
+  `engineering_constraints.md`; *Runtime* in
+  `docs/languages/buchar/implementation_constraints.md`.
 - Inspect: language/core materializer, lowering caller, and active executable
   case. Apply P4/P5 and LA4 from `AGENTS.md` when units are involved.
 

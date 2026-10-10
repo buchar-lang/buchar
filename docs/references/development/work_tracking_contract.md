@@ -75,7 +75,7 @@ the same shape, 104 lines — passed on a link that was not its own. Measuring
 leaves fixes both, because a leaf has no children to borrow from or be
 charged for.
 
-**DT3 — Completed material is sorted, not deleted.** Three different things
+**DT3 — Completed material is sorted, not deleted.** Four different things
 accumulate in `todo.md` around a phase that has landed, and exactly one of them
 is disposable. Sort every line before removing it:
 
@@ -84,6 +84,7 @@ is disposable. Sort every line before removing it:
 | Phase recap | "Done: `@text` (3-2A), `@log` (3-2C) …" | Delete — the phase log owns it |
 | Resolved decision gate | DG-3-F's four options and the reasoning for (C) | The owning design document (DT4) |
 | Carried-forward finding | "the goal ranks candidates rather than selecting rewrites" | Stays, rewritten as a constraint on the open phase |
+| Standing constraint | "an allocation result is never stored unchecked" - binds whoever touches a layer, owned by no open phase | `engineering_constraints.md`, `docs/languages/<lang>/implementation_constraints.md`, or `release_constraints.md` |
 
 A carried-forward finding is a live constraint wearing the clothes of closed
 work. Rewrite it as a statement about the open phase it constrains and drop the
