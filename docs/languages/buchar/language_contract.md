@@ -156,7 +156,15 @@ BUCHAR provides owning collections and non-owning aliases:
 - `view[T, ...]` is a non-owning strided slice of existing dense storage.
 - `ref[T]` aliases existing storage.
 
-Collection literals copy their values. Conversions between collection kinds
+Collection literals copy their values. A bracket literal takes its type from
+the slot it fills - a declaration, a tuple element, a record field, a
+parameter, or a collection element. Where nothing supplies one, in a `:=`
+declaration or a `for` range, it is a `list` of its unified element type.
+Every collection element follows the numeric rule of every other slot: a wider
+integer needs a cast, and an integer literal must lie in the element type's
+range. A `ref` never points into storage a `list` or `dynarray` owns, however
+deep in a field or element chain, because a structural operation may move that
+storage. Conversions between collection kinds
 preserve the element type and validate rank and extents. A rank-1 view is
 accepted by vector functions, including writable `ref` destinations. Owning
 collections participate in `swap(ref a, ref b)` when their types agree; views

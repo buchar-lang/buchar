@@ -1,0 +1,44 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a `ref` into storage a `list` or `dynarray` owns is refused
+# wherever that container sits on the access chain - a record field holding
+# the list, a field of a record held in a list, an array held in a list. A
+# record, tuple or array is stored inline, so each of these addresses the
+# container's buffer, which a structural operation may move.
+
+type Inner = record:
+    items: list[int];
+::
+type Holder = record:
+    items: list[int];
+    cells: dynarray[int, 2];
+    inner: Inner;
+::
+type Point = record:
+    x: int;
+::
+
+def bump(ref x: int) -> void:
+    x += 10;
+::
+
+var h: Holder = Holder();
+h.items.append(1);
+var points: list[Point] = list[Point]();
+points.append(Point());
+var rows: list[array[int, 2]] = list[array[int, 2]]();
+rows.append([1, 2]);
+var grid: dynarray[Point, 2] = [Point(), Point()];
+
+bump(ref h.items[0]);         # error: cannot take a 'ref' into a 'list' element
+bump(ref h.cells[0]);         # error: cannot take a 'ref' into a 'dynarray' element
+bump(ref h.inner.items[0]);   # error: cannot take a 'ref' into a 'list' element
+bump(ref points[0].x);        # error: cannot take a 'ref' into a 'list' element
+bump(ref rows[0][1]);         # error: cannot take a 'ref' into a 'list' element
+bump(ref grid[1].x);          # error: cannot take a 'ref' into a 'dynarray' element

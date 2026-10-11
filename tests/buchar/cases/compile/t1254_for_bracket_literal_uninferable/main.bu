@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1254_for_bracket_literal_uninferable\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a bracket literal a `for` cannot infer a `list` type for is
+# refused at the literal, and the diagnostic names the fix for that position.
+# The inferred list is a temporary, so a `for ref` over it is refused too.
+
+for x in []:            # error: cannot infer the element type of an empty literal
+    print(x);
+::
+for y in [1, "a"]:      # error: cannot infer a common element type for this literal
+    print(y);
+::
+for z in [1, [2]]:      # error: cannot infer a type for this literal
+    print(z);
+::
+for ref w in [1, 2]:    # error: cannot take a mutable 'ref' alias over an immutable collection
+    w += 1;
+::

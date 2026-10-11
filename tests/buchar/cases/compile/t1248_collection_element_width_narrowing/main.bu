@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a `list`, `set` or `assoc` element of a narrow integer type
+# refuses a wider integer value, as an `array` or `dynarray` element does
+# (DG-1-13-A), and refuses an integer literal outside its range at every
+# element position. Narrowing is written with a cast.
+
+var n: int = 300;
+var wide: list[int] = [1, 2];
+var bytes: list[int8] = [n];                 # error: list element initializer type does not match 'int8'
+bytes.append(n);                             # error: list element argument type does not match 'int8'
+var built: list[int8] = list[int8](n);       # error: list element initializer type does not match 'int8'
+var conv: list[int8] = list[int8](wide);     # error: cannot convert to 'list[int8]'
+var keys: set[int8] = [n];                   # error: set element initializer type does not match 'int8'
+keys.add(n);                                 # error: set element argument type does not match 'int8'
+var lit: set[int8] = [200];                  # error: value 200 is out of range for 'int8'
+keys.add(300);                               # error: value 300 is out of range for 'int8'
+var made: set[int8] = set[int8](400);        # error: value 400 is out of range for 'int8'
+var table: assoc[int8, int] = [(1, 2)];
+print(table[n]);                             # error: assoc subscript key type does not match 'int8'
+print(table[200]);                           # error: value 200 is out of range for 'int8'

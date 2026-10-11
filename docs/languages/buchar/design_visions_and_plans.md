@@ -3630,6 +3630,28 @@ target was right only because its low byte was. A `uint16` local inside a
 and writes through the narrow-aware load and store that every other access
 uses.
 
+## A bracket literal with no slot - DG-1-70-A
+
+`for x in [1, 2]:` reported *for-in range is not iterable*, although
+`var xs := [1, 2];` had held a `list[int]` since BUCHAR/1-10. Neither the
+contract nor the guide said whether a bare literal could be iterated.
+
+**DG-1-70-A - what a `for` over a bare bracket literal iterates. Resolved
+(BUCHAR/1-70): the `list` that `:=` infers.** The range is typed by the same
+helper as a `:=` initializer: leaves unified, `int` beside `float` to
+`float`, one `list` level per bracket level. An empty or mixed literal is
+refused at the literal, and the diagnostic says to iterate a typed variable.
+The inferred list is a temporary, so `for ref` over one is refused as any
+`for ref` over an immutable collection is. The options were:
+
+- **(A) Infer as `:=` does, chosen.** BUCHAR/1-10 had already answered what a
+  bracket literal is when no slot types it. DG-INIT-F's rule that one
+  validator owns every value position then leaves one answer, and a second
+  inference rule for one position would be the split regime DG-INIT-F removed.
+- **(B) Refuse, and name the fix.** This keeps a `for` range typed only by its
+  source, but makes `for x in [1, 2]` an error where `let xs := [1, 2]; for x
+  in xs` is not - two spellings of one list with different acceptance.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

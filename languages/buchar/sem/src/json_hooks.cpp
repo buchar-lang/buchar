@@ -62,6 +62,9 @@ static const ::bucle::sem::Symbol* buchar_foreach_source_symbol(
 static void buchar_check_ref_lifetime(
     ::bucle::sem::SemOpState& s, const ::bucle::sem::Symbol* bindingSym,
     const ::bucle::ast::BaseASTNode* refExprNode);
+static const ::bucle::sem::Type* buchar_member_container_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* memberNode);
 static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::ast::BaseASTNode* node,
                                         const ::bucle::sem::Type* expected,
@@ -286,10 +289,12 @@ static bool buchar_propagate_assoc_literal_expected_type(
 // BUCHAR/1-10: infer `list[list[…[T]]]` for a bracket literal standing as the
 // initializer of a type-inferred (`:=`) declaration, and stamp the inferred type
 // on the literal and every nested literal. Null when nothing can be inferred (a
-// diagnostic has then already been reported).
+// diagnostic has then already been reported). BUCHAR/1-70: a `for` range uses
+// it too, and passes `inForRange` so the diagnostic names that position's fix.
 static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     ::bucle::sem::SemOpState& s,
-    const ::bucle::ast::BaseASTNode* valueNode);
+    const ::bucle::ast::BaseASTNode* valueNode,
+    bool inForRange = false);
 
 static bool buchar_eval_integer_constant(
     const ::bucle::ast::BaseASTNode* node,
@@ -3525,6 +3530,16 @@ static bool buchar_propagate_tuple_literal_expected_type(
             // the leaf count / element types here (SG1), reporting at the literal.
             buchar_check_static_array_literal(s, expectedElem, elem, elem);
             s.sem.resolvedType[elem] = expectedElem;
+        } else if (fwd_nmatch(*elem, "ArrayLiteralASTNode")
+                   && buchar_literal_nesting_depth(expectedElem) > 0) {
+            // BUCHAR/1-70: a `list`, `dynarray`, `set` or `assoc` element is
+            // bracket-constructible too. Unclaimed, the literal kept its
+            // structural self-type and lowering never built the collection.
+            if (!buchar_propagate_bracket_literal_expected_type(
+                    s, expectedElem, elem))
+                buchar_report_type_mismatch(s, elem, expectedElem,
+                    s.sem.resolvedType.count(elem)
+                        ? s.sem.resolvedType.at(elem) : nullptr);
         } else if (expectedElem->kind == ::bucle::sem::TypeKind::Tuple
                    && fwd_nmatch(*elem, "TupleLiteralASTNode")) {
             // Nested tuple literal: recurse so inner bare aggregates type too.
@@ -3654,6 +3669,9 @@ static bool buchar_propagate_list_literal_expected_type(
             }
             continue;
         }
+        // BUCHAR/1-70: a tuple literal element is claimed against a tuple
+        // element type, so a bracket literal inside it is built.
+        if (buchar_propagate_tuple_literal_expected_type(s, elemTy, elem)) continue;
         // BUCHAR/1-13, 1-69: a constant filling a narrow slot is judged by
         // range, so `[250]` fills a `list[uint8]` and `[200]` is refused for a
         // `list[int8]`. The check also reads `[1e1, 2.0]` into a `list[int]`
@@ -3711,6 +3729,12 @@ static bool buchar_propagate_set_literal_expected_type(
                 + (elemTy ? elemTy->name : std::string("?")) + "'"});
             continue;
         }
+        // BUCHAR/1-70: a tuple literal element is claimed against a tuple
+        // element type, so a bracket literal inside it is built.
+        if (buchar_propagate_tuple_literal_expected_type(s, elemTy, elem)) continue;
+        // BUCHAR/1-70: the list helper's range rule, so `[200]` is refused for
+        // a `set[int8]` rather than stored as -56.
+        if (buchar_check_narrow_int_literal(s, elemTy, elem)) continue;
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
@@ -3782,6 +3806,9 @@ static bool buchar_validate_assoc_pair(
                                const char* role) {
         if (fwd_nmatch(*item, "ArrayLiteralASTNode")
             && buchar_propagate_bracket_literal_expected_type(s, expected, item))
+            return;
+        // BUCHAR/1-70: a tuple literal key or value is claimed the same way.
+        if (buchar_propagate_tuple_literal_expected_type(s, expected, item))
             return;
         auto it = s.sem.resolvedType.find(item);
         const ::bucle::sem::Type* actual =
@@ -7886,6 +7913,12 @@ static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
     if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
     if (elemTy->kind == K::TaggedUnion)
         return buchar_types_compatible(elemTy, argTy);
+    // BUCHAR/1-70: the numeric axis is decided by the one rule first, as in
+    // buchar_types_compatible. Structural equivalence ignores `intWidth`, so
+    // asking it first let an `int` fill an `int8` element (DG-1-13-A). A
+    // literal is retyped by buchar_check_narrow_int_literal before this runs.
+    if (buchar_type_is_numeric(argTy) && buchar_type_is_numeric(elemTy))
+        return buchar_numeric_assignable(argTy, elemTy);
     if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
         return true;
     // BUCHAR/1-12 (DG-INIT-C): the same numeric rule as every other slot. This
@@ -8067,9 +8100,14 @@ static void buchar_stamp_nested_list_types(
 
 static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     ::bucle::sem::SemOpState& s,
-    const ::bucle::ast::BaseASTNode* valueNode) {
+    const ::bucle::ast::BaseASTNode* valueNode,
+    bool inForRange) {
     if (!valueNode || !fwd_nmatch(*valueNode, "ArrayLiteralASTNode"))
         return nullptr;
+    const std::string remedy = inForRange
+        ? "iterate a typed variable instead (for example "
+          "'let xs: list[int] = [...]; for x in xs:')"
+        : "annotate the declaration instead";
 
     std::vector<const ::bucle::ast::BaseASTNode*> leaves;
     const int depth = buchar_array_literal_depth(valueNode, leaves);
@@ -8082,8 +8120,11 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     }
     if (leaves.empty()) {
         s.sem.errors.push_back({valueNode->getToken().loc, 1,
-            "cannot infer the element type of an empty literal; annotate the "
-            "declaration instead (for example 'var x: list[int] = [];')"});
+            inForRange
+                ? "cannot infer the element type of an empty literal; " + remedy
+                : std::string("cannot infer the element type of an empty "
+                    "literal; annotate the declaration instead (for example "
+                    "'var x: list[int] = [];')")});
         return nullptr;
     }
     const ::bucle::ast::BaseASTNode* blame = nullptr;
@@ -8091,8 +8132,7 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
         buchar_unify_literal_leaf_type(s, leaves, blame);
     if (!leafTy) {
         s.sem.errors.push_back({(blame ? blame : valueNode)->getToken().loc, 1,
-            "cannot infer a common element type for this literal; annotate the "
-            "declaration instead"});
+            "cannot infer a common element type for this literal; " + remedy});
         return nullptr;
     }
 
@@ -8181,7 +8221,10 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
         cur->getField("VALUE", valNode);
         // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged by
         // range; a real-spelled integral literal fills an integer one (1-51).
-        if (valNode && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
+        // BUCHAR/1-70: a tuple literal element is claimed first.
+        if (valNode
+            && !buchar_propagate_tuple_literal_expected_type(s, elemTy, valNode)
+            && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -8326,8 +8369,12 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
-        // BUCHAR/1-51: a real-spelled integral literal fills an integer element.
-        if (valNode && !buchar_check_real_literal_in_int_slot(s, elemTy, valNode)) {
+        // BUCHAR/1-51, 1-70: a real-spelled integral literal fills an integer
+        // element, and a constant filling a narrow one is judged by range; a
+        // tuple literal element is claimed first.
+        if (valNode
+            && !buchar_propagate_tuple_literal_expected_type(s, elemTy, valNode)
+            && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -8969,37 +9016,51 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
     // (list / dynarray) element is deferred: a structural operation (resize /
     // append / …) could move the buffer and dangle the reference. Reject it here
     // rather than track element-borrow liveness in this first cut.
+    //
+    // BUCHAR/1-70: the whole access chain is judged, not only the operand's
+    // OBJECT. A record, tuple or static array is stored inline, so `l[0].x` and
+    // `l[0][1]` address the list's buffer as surely as `l[0]` does; and the
+    // parser folds `r.items[0]` into one MemberExpr whose OBJECT is the record,
+    // so a folded step names its container through the field (or, for a
+    // qualified `alias.items[0]`, the export BUCHAR/3-10 stamps on the node).
     {
-        std::string opTn;
-        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
-            operand->nodeTypeId(), opTn);
-        const bool isElementAccess =
-            opTn.find("SubscriptASTNode") != std::string::npos
-            || opTn.find("MemberExprASTNode") != std::string::npos;
-        if (isElementAccess) {
+        const ::bucle::sem::Type* realloc = nullptr;
+        const ::bucle::ast::BaseASTNode* step = operand;
+        while (step && !realloc) {
+            std::string stepTn;
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+                step->nodeTypeId(), stepTn);
+            const bool isSubscript =
+                stepTn.find("SubscriptASTNode") != std::string::npos;
+            const bool isMember =
+                stepTn.find("MemberExprASTNode") != std::string::npos;
+            if (!isSubscript && !isMember) break;
             const ::bucle::ast::BaseASTNode* objNode = nullptr;
-            operand->getField("OBJECT", objNode);
-            const ::bucle::sem::Type* objTy = nullptr;
-            if (objNode) {
+            step->getField("OBJECT", objNode);
+            const ::bucle::sem::Type* containerTy = nullptr;
+            if (isSubscript && objNode) {
                 auto it = s.sem.resolvedType.find(objNode);
-                if (it != s.sem.resolvedType.end()) objTy = it->second;
+                if (it != s.sem.resolvedType.end()) containerTy = it->second;
+            } else if (isMember) {
+                std::string bracketKind;
+                step->getFieldStr("bracket_kind", bracketKind);
+                if (bracketKind == "[]")
+                    containerTy = buchar_member_container_type(s.sem, step);
             }
-            // BUCHAR/1-54: a qualified `alias.name[i]` carries the export it
-            // indexes (BUCHAR/3-10); its OBJECT is the alias, not the container.
-            std::string bracketKind;
-            operand->getFieldStr("bracket_kind", bracketKind);
-            if (bracketKind == "[]" && opSym && opSym->isExternal)
-                objTy = opSym->declaredType;
-            if (objTy && (objTy->kind == ::bucle::sem::TypeKind::List
-                          || objTy->kind == ::bucle::sem::TypeKind::DynArray)) {
-                const char* k = (objTy->kind == ::bucle::sem::TypeKind::List)
-                                    ? "list" : "dynarray";
-                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-                    std::string("cannot take a 'ref' into a '") + k
-                    + "' element; a structural operation may reallocate its "
-                    "storage (references into reallocating containers are a "
-                    "future feature)");
-            }
+            if (containerTy
+                && (containerTy->kind == ::bucle::sem::TypeKind::List
+                    || containerTy->kind == ::bucle::sem::TypeKind::DynArray))
+                realloc = containerTy;
+            step = objNode;
+        }
+        if (realloc) {
+            const char* k = (realloc->kind == ::bucle::sem::TypeKind::List)
+                                ? "list" : "dynarray";
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                std::string("cannot take a 'ref' into a '") + k
+                + "' element; a structural operation may reallocate its "
+                "storage (references into reallocating containers are a "
+                "future feature)");
         }
     }
 
@@ -9053,6 +9114,19 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     }
     if (!iterTy && rangeNode) {
         const ::bucle::sem::Type* rangeTy = buchar_node_type(s.sem, rangeNode);
+        // BUCHAR/1-70: a bare bracket literal is read as BUCHAR/1-10 reads it
+        // in a `:=` declaration - a `list` of its unified leaf type - so
+        // `for x in [1, 2]:` iterates the same list `var xs := [1, 2];` holds.
+        // Null when nothing can be inferred; the helper has then reported why.
+        if (fwd_nmatch(*rangeNode, "ArrayLiteralASTNode")
+            && (!rangeTy || rangeTy->kind != ::bucle::sem::TypeKind::List)) {
+            rangeTy = buchar_infer_array_literal_type(s, rangeNode,
+                                                      /*inForRange=*/true);
+            if (!rangeTy) {
+                rangeTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+                s.sem.resolvedType[rangeNode] = rangeTy;
+            }
+        }
         iterTy = buchar_iterable_element_type(s.sem, rangeTy);
         if (iterTy) {
             s.sem.iterationInfo[rangeNode] = buchar_make_iteration_info(
@@ -9843,7 +9917,10 @@ static void buchar_check_bracket_indices(
             if (tit != s.sem.resolvedType.end() && tit->second) {
                 const auto k = tit->second->kind;
                 if (assocKeyTy) {
-                    if (!buchar_list_elem_compatible(tit->second, assocKeyTy))
+                    // BUCHAR/1-70: a constant key is judged by range first, so
+                    // `m[5]` still reads an `assoc[int8, T]`.
+                    if (!buchar_check_narrow_int_literal(s, assocKeyTy, item)
+                        && !buchar_list_elem_compatible(tit->second, assocKeyTy))
                         s.sem.errors.push_back({item->getToken().loc, 1,
                             "assoc subscript key type does not match '"
                                 + assocKeyTy->name + "'"});
@@ -9971,7 +10048,9 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
                                  || k == ::bucle::sem::TypeKind::Longword);
                 if (associative) {
                     const ::bucle::sem::Type* keyTy = objTy->params[0];
-                    if (!buchar_list_elem_compatible(tit->second, keyTy))
+                    // BUCHAR/1-70: a constant key is judged by range first.
+                    if (!buchar_check_narrow_int_literal(s, keyTy, idxItem)
+                        && !buchar_list_elem_compatible(tit->second, keyTy))
                         s.sem.errors.push_back({idxItem->getToken().loc, 1,
                             "assoc subscript key type does not match '"
                                 + keyTy->name + "'"});
@@ -10793,7 +10872,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         };
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
             // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged
-            // by range, as the assoc arguments below are.
+            // by range, as the assoc arguments below are. BUCHAR/1-70: a tuple
+            // literal element is claimed first.
+            if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
             if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
                 s.sem.errors.push_back({n->getToken().loc, 1,
@@ -10899,6 +10980,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             return it != s.sem.resolvedType.end() ? it->second : nullptr;
         };
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
+            // BUCHAR/1-70: the list methods' range rule, so `.add(300)` is
+            // refused for a `set[int8]` rather than stored as 44; and a tuple
+            // literal element is claimed first.
+            if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
+            if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "set element argument type does not match '"
@@ -10974,6 +11060,10 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             if (index >= args.size()) return;
             if (fwd_nmatch(*args[index], "ArrayLiteralASTNode")
                 && buchar_propagate_bracket_literal_expected_type(
+                    s, expected, args[index]))
+                return;
+            // BUCHAR/1-70: a tuple literal key or value is claimed the same way.
+            if (buchar_propagate_tuple_literal_expected_type(
                     s, expected, args[index]))
                 return;
             if (buchar_check_narrow_int_literal(s, expected, args[index])) return;
@@ -11998,7 +12088,11 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
                 // through: an over-long `array` default silently wrote nothing
                 // and read back garbage, and a `list`/`dynarray` default reached
                 // lowering untyped, produced no value, and left the field null.
-                if (buchar_propagate_bracket_literal_expected_type(
+                // BUCHAR/1-70: a tuple literal default is claimed too, so a
+                // bracket literal inside it is built.
+                if (buchar_propagate_tuple_literal_expected_type(
+                        s, fieldType, defaultNode)
+                    || buchar_propagate_bracket_literal_expected_type(
                         s, fieldType, defaultNode)) {
                     // claimed: the helper owns the shape, count, and element checks
                 } else if (buchar_reject_unclaimed_array_literal(
@@ -12108,6 +12202,13 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
         if (argNameNode) {
             std::string argFieldName;
             argNameNode->getFieldStr("name", argFieldName);
+            // BUCHAR/1-70: the label names a field, not a variable. Name
+            // resolution binds it to any variable of the same spelling, and
+            // lowering then read that variable - `R(d = 1)` before a global
+            // `d` was declared stopped as a read of storage that did not exist
+            // yet. Unbound, it is what every other label already is.
+            s.sem.resolvedSymbol.erase(argNameNode);
+            s.sem.resolvedType.erase(argNameNode);
 
             bool found = false;
             for (std::size_t i = 0; i < recTy->fieldNames.size(); ++i) {
@@ -12141,9 +12242,20 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             // as compatible. Lowering can then materialize `items=[3, 4]`
             // through the established list-value path instead of leaving the
             // record field null.
-            if (buchar_propagate_list_literal_expected_type(
+            //
+            // BUCHAR/1-70: every literal a declaration claims, not only a
+            // `list` one. A `set`, `dynarray` or `assoc` literal reached
+            // lowering untyped and the program stopped, an over-long `array`
+            // literal read back garbage, and a bracket literal inside a tuple
+            // literal was never built.
+            if (buchar_propagate_tuple_literal_expected_type(
+                    s, expectedType, valueNode)
+                || buchar_propagate_bracket_literal_expected_type(
                     s, expectedType, valueNode)) {
                 // claimed: the helper owns element checks
+            } else if (buchar_reject_unclaimed_array_literal(
+                           s, expectedType, valueNode)) {
+                // a bracket literal against a type no literal can build
             }
             // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
             else if (buchar_check_narrow_int_literal(s, expectedType, valueNode)) {
@@ -13379,6 +13491,10 @@ static void buchar_validate_resolved_call_arguments(
         // `--verify-bir` accepted and LLVM emission then crashed on. Claim it
         // against the parameter type (making `f([1,2,3])` lower exactly like
         // `f(list[int](1,2,3))`), or reject it where no literal can build one.
+        // BUCHAR/1-70: a tuple literal is claimed the same way, so a bracket
+        // literal inside it, `f((1, [2, 3]))`, is typed by the parameter.
+        if (buchar_propagate_tuple_literal_expected_type(s, paramTy, value))
+            continue;
         if (buchar_propagate_list_literal_expected_type(s, paramTy, value))
             continue;
         // BUCHAR/1-12 (D4): the dense arm — an `array`/`dynarray` parameter fed a
@@ -14092,6 +14208,19 @@ static void check_forward_refs_walk(
         if (bodyNode)
             check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress,
                                     reservedValueNames);
+        return;
+    }
+
+    // BUCHAR/1-70: a record field's NAME and a named argument's label are
+    // member names, not uses of a variable. Name resolution binds them to any
+    // variable of the same spelling, so `d: int` in a record, or `R(d = 1)`,
+    // was reported as a use of a global `d` declared later.
+    if (fwd_nmatch(node, "FieldDeclASTNode") || fwd_nmatch(node, "ArgItemASTNode")) {
+        for (const char* cf : {"TYPE", "DEFAULT", "VALUE", "NEXT"}) {
+            const auto* ch = fwd_child(node, cf);
+            if (ch) check_forward_refs_walk(*ch, sem, nextOrder, inProgress,
+                                            reservedValueNames);
+        }
         return;
     }
 

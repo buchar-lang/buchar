@@ -51,6 +51,10 @@ derived from compile/runtime cases.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai005_for_over_a_collection/main.bu","outcome":"frontend-pass"} -->
 
+A bare bracket literal is iterated as the `list` that `:=` infers from it:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1253_for_bracket_literal/main.bu","outcome":"compile-pass","region":"for_literal"} -->
+
 ### Nested loops and multidimensional index
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai006_nested_loops_and_multidimensional_index/main.bu","outcome":"frontend-pass"} -->

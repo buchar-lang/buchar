@@ -1,0 +1,37 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1249_collection_element_width_widening\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a narrower integer fills a wider `list`, `set` or `assoc`
+# element implicitly, an in-range literal fills a narrow one at every element
+# position, and a cast states a narrowing.
+
+var small: int8 = -5;
+var n: int = 100;
+
+# 1. Widening into a wider element, at every position.
+var wide: list[int] = [small];
+wide.append(small);
+var keys: set[int] = set[int](small);
+keys.add(small);
+var copied: list[int] = list[int](list[int8](1, 2));
+print(wide[0], wide[1], keys.len, copied[1]);          # -5 -5 1 2
+
+# 2. In-range literals into narrow elements.
+var bytes: set[int8] = [1, -128, 127];
+bytes.add(5);
+print(bytes.len, bytes.contains(-128), bytes.contains(5));   # 4 true true
+var made: set[int16] = set[int16](32767, 0);
+print(made.len, made.contains(32767));                  # 2 true
+var table: assoc[int8, int] = [(1, 10), (-2, 20)];
+print(table[1], table[-2]);                             # 10 20
+
+# 3. A cast states the narrowing.
+var narrowed: list[int8] = [int8(n)];
+narrowed.append(int8(n));
+keys.add(int8(n));
+print(narrowed[0], narrowed[1], keys.len);              # 100 100 2

@@ -611,6 +611,23 @@ static ValueId buchar_inline_aggregate_source_address(
   return tmp;
 }
 
+// The Tier-B deep-clone function for a cloneable ARC collection kind. A `string`
+// and a `resource` are retained instead, and have none. BUCHAR/1-70: shared by
+// the declaration copy-in below and the tuple unpack, whose private list of
+// kinds had stopped at `string`/`dynarray`/`list`.
+static const char* buchar_arc_clone_fn(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  switch (t ? t->kind : K::Error) {
+    case K::List:         return "buchar_list_clone";
+    case K::HashSet:      return "buchar_set_clone";
+    case K::HashMap:      return "buchar_assoc_clone";
+    case K::DynArray:     return "buchar_dynarray_clone";
+    case K::SparseArray:  return "buchar_sparsearray_clone";
+    case K::SparseMatrix: return "buchar_sparsematrix_clone";
+    default:              return nullptr;
+  }
+}
+
 // B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
 // its initializer is a borrowed lvalue — retain a `string`, deep-clone a `list` —
 // so the new variable independently owns it (value semantics) and scope-exit
@@ -672,14 +689,7 @@ static ValueId copyin_arc_decl_value(Context& C,
   // 1-11/R2b: both sparse kinds join the same test. They previously cloned
   // unconditionally at their two declaration sites, which moved no rvalue and so
   // abandoned the constructor's +1 result — the whole 4-block sparse leak.
-  const char* cloneFn =
-      (semType->kind == K::HashSet)      ? "buchar_set_clone"
-    : (semType->kind == K::HashMap)      ? "buchar_assoc_clone"
-    : (semType->kind == K::DynArray)     ? "buchar_dynarray_clone"
-    : (semType->kind == K::SparseArray)  ? "buchar_sparsearray_clone"
-    : (semType->kind == K::SparseMatrix) ? "buchar_sparsematrix_clone"
-                                         : "buchar_list_clone";
-  return dynarray_rt_call(C, cloneFn, p, {p}, {storeVal});
+  return dynarray_rt_call(C, buchar_arc_clone_fn(semType), p, {p}, {storeVal});
 }
 
 // BUCHAR/1-3E: prepare one expression value for a typed aggregate slot. ARC
@@ -3719,22 +3729,18 @@ void impl_buchar_lower_tuple_unpack(
           // reference the source tuple still owns (a double-free). `string` →
           // retain (shared-immutable); a value collection → deep clone (value
           // semantics — B3b (1)). POD elements are unchanged.
-          using EK = ::bucle::sem::TypeKind;
-          const bool elemIsArc = elemSemTy
-              && (elemSemTy->kind == EK::String
-                  || elemSemTy->kind == EK::DynArray
-                  || elemSemTy->kind == EK::List);
+          // BUCHAR/1-70: every ARC-owning kind, not only `string`/`dynarray`/
+          // `list` - a `set` or `assoc` element was shared with the source tuple
+          // and released by both.
+          const bool elemIsArc = ::bucle::sem::helpers::isArcOwning(elemSemTy);
           // BUCLE/RUNTIME-9: only a BORROWED source is copied in. An owned rvalue
           // tuple hands its leaves over — see the classifier above.
-          if (elemSemTy && srcBorrowed) {
+          if (elemIsArc && srcBorrowed) {
             auto* p = C.B.typePtr(C.B.typeI8());
-            if (elemSemTy->kind == EK::String) {
+            if (const char* cloneFn = buchar_arc_clone_fn(elemSemTy))
+              elemVal = dynarray_rt_call(C, cloneFn, p, {p}, {elemVal});
+            else
               elemVal = C.B.arc_retain(elemVal);
-            } else if (elemSemTy->kind == EK::DynArray) {
-              elemVal = dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {elemVal});
-            } else if (elemSemTy->kind == EK::List) {
-              elemVal = dynarray_rt_call(C, "buchar_list_clone", p, {p}, {elemVal});
-            }
           }
           // B3b (4): reassigning a pre-existing owning ARC target releases its old
           // value before overwriting (mirrors the `string` assignment branch); the
@@ -6551,7 +6557,28 @@ static void impl_buchar_lower_record_construct(
                        && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
                 // A static-array field argument (`Row(values=[1, 2])`) initialises
                 // the inline array storage element-by-element.
-                store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
+                //
+                // BUCHAR/1-70: semantics now types this literal against the field,
+                // so the engine's post-order walk has already built it into a
+                // buffer of its own, as it does a tuple literal's element
+                // (BUCHAR/1-22). Re-materialising it built every element twice and
+                // leaked the first set; take the buffer and move its leaves in.
+                ValueId litAddr = kNoValue;
+                if (node_type_is(*valueNode, "ArrayLiteralASTNode")) {
+                    auto lait = C.addr.find(valueNode);
+                    if (lait != C.addr.end()) litAddr = lait->second;
+                    if (litAddr == kNoValue) {
+                        auto lvit = C.val.find(valueNode);
+                        if (lvit != C.val.end()) litAddr = lvit->second;
+                    }
+                }
+                if (litAddr != kNoValue) {
+                    C.B.memcpy(fieldPtr, litAddr,
+                               C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
+                    C.consumeArcAggregateTemp(litAddr);
+                } else {
+                    store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
+                }
             } else if (fSemTy
                        && (fSemTy->kind == ::bucle::sem::TypeKind::Record
                            || fSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {

@@ -1,0 +1,36 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1247_ref_stable_storage_chain\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a `ref` whose access chain crosses no `list` or `dynarray`
+# element is still taken - a record field, a field of a nested record, a
+# static array element, a field of a record in a static array, and the
+# collection handle itself, which `ref` passes without moving its storage.
+
+type Point = record:
+    x: int;
+::
+type Holder = record:
+    p: Point;
+    cells: array[int, 3];
+    items: list[int];
+::
+
+def bump(ref x: int) -> void:
+    x += 10;
+::
+def grow(ref l: list[int]) -> void:
+    l.append(99);
+::
+
+var h: Holder = Holder();
+var pts: array[Point, 2] = [Point(), Point()];
+bump(ref h.p.x);
+bump(ref h.cells[2]);
+bump(ref pts[1].x);
+grow(ref h.items);
+print(h.p.x, h.cells[2], pts[1].x, h.items.len, h.items[0]);   # 10 10 10 1 99

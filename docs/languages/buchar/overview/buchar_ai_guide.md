@@ -76,6 +76,16 @@ for x in values:
 ::
 ```
 
+A bare bracket literal is iterated as the `list` that `:=` infers from it:
+
+```buchar
+var total: int = 0;
+for x in [7, 8, 9]:
+    total += x;
+::
+print(total);           # 24
+```
+
 ### Nested loops and multidimensional index
 
 ```buchar

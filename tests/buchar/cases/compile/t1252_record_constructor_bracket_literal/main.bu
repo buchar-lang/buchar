@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1252_record_constructor_bracket_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a record constructor field takes a bracket literal of every
+# kind a declaration takes - `array`, `dynarray`, `list`, `set` and `assoc` -
+# and builds it. A field may share its name with a variable declared later.
+
+type Holder = record:
+    cells: array[int, 2];
+    grid: dynarray[int, 3];
+    items: list[int];
+    keys: set[int];
+    table: assoc[string, int];
+    d: int;
+::
+
+var h: Holder = Holder(cells = [3, 1], grid = [7, 8, 9], items = [5],
+                       keys = [2, 2, 4], table = [("a", 1), ("b", 2)], d = 6);
+var d: int = 0;
+print(h.cells[1], h.grid[2], h.items[0], h.keys.len, h.table["b"], h.d, d);   # 1 9 5 2 2 6 0

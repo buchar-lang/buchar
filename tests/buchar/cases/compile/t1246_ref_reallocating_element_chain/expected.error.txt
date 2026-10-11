@@ -1,0 +1,20 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:39:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref h.items[0]);         # error: cannot take a 'ref' into a 'list' element
+-----^~~
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:40:6: error: cannot take a 'ref' into a 'dynarray' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref h.cells[0]);         # error: cannot take a 'ref' into a 'dynarray' element
+-----^~~
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:41:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref h.inner.items[0]);   # error: cannot take a 'ref' into a 'list' element
+-----^~~
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:42:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref points[0].x);        # error: cannot take a 'ref' into a 'list' element
+-----^~~
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:43:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref rows[0][1]);         # error: cannot take a 'ref' into a 'list' element
+-----^~~
+<repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:44:6: error: cannot take a 'ref' into a 'dynarray' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref grid[1].x);          # error: cannot take a 'ref' into a 'dynarray' element
+-----^~~

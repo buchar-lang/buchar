@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1254_for_bracket_literal_uninferable\main.bu:13:11: error: cannot infer the element type of an empty literal; iterate a typed variable instead (for example 'let xs: list[int] = [...]; for x in xs:')
+for x in []:            # error: cannot infer the element type of an empty literal
+----------^
+<repo>\tests\buchar\cases\compile\t1254_for_bracket_literal_uninferable\main.bu:16:14: error: cannot infer a common element type for this literal; iterate a typed variable instead (for example 'let xs: list[int] = [...]; for x in xs:')
+for y in [1, "a"]:      # error: cannot infer a common element type for this literal
+-------------^
+<repo>\tests\buchar\cases\compile\t1254_for_bracket_literal_uninferable\main.bu:19:17: error: cannot infer a type for this literal: its elements nest to different depths, so no list holds them; a list element is either a value or a list, never both
+for z in [1, [2]]:      # error: cannot infer a type for this literal
+----------------^
+<repo>\tests\buchar\cases\compile\t1254_for_bracket_literal_uninferable\main.bu:22:1: error: cannot take a mutable 'ref' alias over an immutable collection
+for ref w in [1, 2]:    # error: cannot take a mutable 'ref' alias over an immutable collection
+^
