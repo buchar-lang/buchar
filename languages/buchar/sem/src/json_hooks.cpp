@@ -12214,16 +12214,29 @@ static void validate_reserved_names_walk(
         }
     }
 
+    auto rejectReservedValueName = [&](const ::bucle::ast::BaseASTNode* nameNode) {
+        if (!nameNode) return;
+        std::string identName;
+        if (nameNode->getField("name", identName) && reservedValues.count(identName))
+            ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
+    };
+
     if (fwd_nmatch(node, "LetValueDeclASTNode") ||
-        fwd_nmatch(node, "VarValueDeclASTNode")) {
-        const auto* nameNode = fwd_child(node, "NAME");
-        if (nameNode) {
-            std::string identName;
-            if (nameNode->getField("name", identName) && reservedValues.count(identName))
-                ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
-                    "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
-        }
+        fwd_nmatch(node, "VarValueDeclASTNode"))
+        rejectReservedValueName(fwd_child(node, "NAME"));
+
+    // BUCHAR/1-61: a loop element, a loop index and a `case type` binder declare
+    // a name exactly as `let` does, so they may not hide a builtin constant either:
+    // `for e in xs:` would make every `e` in its body something other than Euler's
+    // number.
+    if (fwd_nmatch(node, "ForASTNode")) {
+        rejectReservedValueName(fwd_child(node, "NAME"));
+        for (const auto* idx = fwd_child(node, "INDICES"); idx; idx = fwd_child(*idx, "NEXT"))
+            rejectReservedValueName(fwd_child(*idx, "ITEM"));
     }
+    if (fwd_nmatch(node, "TypeCaseItemASTNode"))
+        rejectReservedValueName(fwd_child(node, "NAME"));
 
     if (fwd_nmatch(node, "DefFunctionDeclASTNode")) {
         const auto* nameNode = fwd_child(node, "NAME");

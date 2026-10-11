@@ -504,6 +504,26 @@ for i in range(3):
 ::
 ```
 
+No declaration may take the name of a predefined constant: not `let` or `var`,
+not a `for` element or index, and not a `case type` binder.
+
+```buchar
+let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
+```
+```buchar
+for pi in xs:        # error: 'pi' is a reserved builtin constant and cannot be redeclared
+    print(pi);
+::
+```
+```buchar
+match o:
+    case type int I: # error: 'I' is a reserved builtin constant and cannot be redeclared
+        print(I);
+    else:
+        print(0);
+::
+```
+
 `+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
 `int` or a `float` widens the other operand.
 

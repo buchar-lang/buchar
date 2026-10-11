@@ -442,6 +442,20 @@ void emit_arc_temp_frame_release(LoweringContext& C);
 // transfer stays expressed through the one layer boundary every consumer uses.
 void emit_arc_temp_frame_drain_in_place(LoweringContext& C);
 
+// BUCHAR/1-61: release the temporaries EVERY frame on the stack still owns,
+// innermost first, without clearing or popping any of them.
+//
+// For a path that leaves the function: a `return` nested in a compound statement
+// leaves the frames of the statements enclosing it as well as its own, and their
+// pops run only after its terminator. Call it after
+// emit_arc_temp_frame_drain_in_place, which has already emptied the returning
+// statement's own frame. Every frame keeps its values, because each still owns
+// them on the paths that do not return.
+//
+// The stack must hold only the current function's frames, so a language that
+// calls this isolates the stack at each function boundary.
+void emit_arc_temp_frames_release_on_exit(LoweringContext& C);
+
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:

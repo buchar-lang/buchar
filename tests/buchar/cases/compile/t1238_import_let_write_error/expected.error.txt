@@ -22,7 +22,7 @@ c = 1;
 bump(ref k);
 -----^~~
 <repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:27:1: error: cannot take a mutable 'ref' alias over an immutable collection
-for ref e in fixed:
+for ref v in fixed:
 ^
 <repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:31:3: error: assignment to immutable binding 'k'
 s.k = 1;

@@ -234,6 +234,13 @@ case-sensitive, so the lowercase `i` stays free as an ordinary identifier.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai033_complex_numbers/main.bu","outcome":"frontend-pass"} -->
 
+No declaration may take the name of a predefined constant: not `let` or `var`,
+not a `for` element or index, and not a `case type` binder.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+
 `+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
 `int` or a `float` widens the other operand.
 

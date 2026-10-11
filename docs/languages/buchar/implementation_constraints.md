@@ -92,6 +92,16 @@ with `consumeArcTemp` or `consumeArcAggregateTemp`: each deferred initializer
 is bracketed by an ARC temporary frame, so an arm that does not reach the local
 declaration path's helpers has its stored value freed under the global.
 
+**A `return` releases every ARC temporary frame on the stack, so a function
+body owns the whole stack.** A `return` nested in a compound statement leaves
+that statement too, and the frame holding, say, a `for` loop's rvalue
+collection is popped only after the `ret`, so the `return` arm releases every
+frame without clearing any (`emit_arc_temp_frames_release_on_exit`). That is
+sound only because the `def` lowering moves the caller's frames aside for the
+body, as it does `heldLoopSources`. A new site that lowers a function body in
+the middle of another's lowering owes the same window, or a `return` in it
+releases values of the enclosing function.
+
 **An aggregate ARC copy answers borrowed-or-owned, and a witness name states a
 type's structure.** A site that bulk-copies an inline aggregate resolves its
 source through `C.addr` before falling back to a struct store, and an owned

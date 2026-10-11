@@ -2853,10 +2853,17 @@ void impl_buchar_lower_def_fn(
   auto  savedAllocaIdx = C.allocaInsertIdx;
   auto  savedOwnedValueParams = std::move(C.ownedValueParams);
   auto  savedHeldLoopSources = std::move(C.heldLoopSources);
+  // BUCHAR/1-61: and so must the caller's ARC-temporary frames. A `return`
+  // releases every frame on the stack, so one the caller left there would be
+  // released from this function.
+  auto  savedArcTempFrames = std::move(C.arcTempFrames);
+  auto  savedArcAggregateTempFrames = std::move(C.arcAggregateTempFrames);
   C.slots.clear();
   C.allocaInsertIdx = 0;
   C.ownedValueParams.clear();
   C.heldLoopSources.clear();
+  C.arcTempFrames.clear();
+  C.arcAggregateTempFrames.clear();
 
   C.currentFn = fn;
   ::bucle::bir::BasicBlock& fnEntry = C.B.createBlock(*fn, "entry");
@@ -3056,6 +3063,8 @@ void impl_buchar_lower_def_fn(
   C.allocaInsertIdx = savedAllocaIdx;
   C.ownedValueParams = std::move(savedOwnedValueParams);
   C.heldLoopSources  = std::move(savedHeldLoopSources);
+  C.arcTempFrames    = std::move(savedArcTempFrames);
+  C.arcAggregateTempFrames = std::move(savedArcAggregateTempFrames);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3077,7 +3086,10 @@ void impl_buchar_lower_return(
   // 5-12B Slice B0: BUCHAR now releases ARC-owning locals at scope exit
   // (emit_scope_releases). Emit that release before every `ret` here so early
   // returns free their locals too.
-  if (!valNode) { release_held_loop_sources();
+  // BUCHAR/1-61: a bare `return` leaves its enclosing statements' temporaries
+  // exactly as `return <expr>` does below.
+  if (!valNode) { ::bucle::lower::ops::emit_arc_temp_frames_release_on_exit(C);
+                  release_held_loop_sources();
                   ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                   C.B.ret_void(); return; }
 
@@ -3091,11 +3103,17 @@ void impl_buchar_lower_return(
   // Every `ret` below is preceded by drain_return_temps(...). `return b - a * x;`
   // is the shape that made this visible: the intermediate `a * x` is registered
   // correctly and was then dropped, once per call.
+  //
+  // BUCHAR/1-61: and every temporary an ENCLOSING statement still holds, since
+  // the `return` leaves those statements too: `for e in mk(): return ...;` left
+  // `mk()`'s list behind. Their frames keep the values for the paths that do not
+  // return.
   auto drain_return_temps = [&C, &release_held_loop_sources](ValueId keepValue,
                                                              ValueId keepAggregate) {
     C.consumeArcTemp(keepValue);
     C.consumeArcAggregateTemp(keepAggregate);
     ::bucle::lower::ops::emit_arc_temp_frame_drain_in_place(C);
+    ::bucle::lower::ops::emit_arc_temp_frames_release_on_exit(C);
     release_held_loop_sources();
   };
 
@@ -3267,9 +3285,12 @@ void impl_buchar_lower_return(
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), vtn);
     const bool isSubObject = vtn.find("MemberExprASTNode") != std::string::npos
                           || vtn.find("SubscriptASTNode") != std::string::npos;
+    // BUCHAR/1-62: a `for` element or index has a slot but owns nothing - it
+    // aliases the collection's element, which the collection releases - so it
+    // is borrowed below and the caller receives a copy, not the element.
     const bool isMovableLocal =
         retSym && !isSubObject && C.slots.count(retSym) &&
-        !C.symToGlobal.count(retSym) &&
+        !C.symToGlobal.count(retSym) && !C.borrowedLocals.count(retSym) &&
         (retSym->kind == ::bucle::sem::SymbolKind::Variable ||
          (retSym->kind == ::bucle::sem::SymbolKind::Parameter &&
           retSym->paramMode == ::bucle::sem::ParamMode::Copy));

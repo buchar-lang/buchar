@@ -31,8 +31,8 @@ cells[0] = 11;
 p.age = 31;
 lo = 30;
 bump(ref n);
-for ref e in xs:
-    e += 1;
+for ref v in xs:
+    v += 1;
 ::
 report();
 

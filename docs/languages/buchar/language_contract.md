@@ -40,6 +40,9 @@ expr energy := mass * velocity^2;
   mutable destination.
 - `expr` binds a compile-time symbolic expression.
 - A typed declaration uses `:` and `=`. An inferred declaration uses `:=`.
+- `pi`, `e`, and `I` are predefined constants. No declaration may take one of
+  their names: not `let` or `var`, not a `for` element or index, and not a
+  `case type` binder.
 - Parenthesised names support grouped and tuple declarations.
 - `type` introduces aliases and named aggregate types.
 - Integer arithmetic wraps at the declared width. It is never undefined.

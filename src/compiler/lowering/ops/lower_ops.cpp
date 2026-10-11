@@ -1888,6 +1888,24 @@ void emit_arc_temp_frame_drain_in_place(LoweringContext& C) {
   if (!C.arcAggregateTempFrames.empty()) C.arcAggregateTempFrames.back().clear();
 }
 
+// BUCHAR/1-61: release what every frame on the stack still owns, innermost
+// first, and leave every frame as it is.
+//
+// A `return` nested in a compound statement leaves that statement's frame too —
+// `for e in mk(): return ...;` leaves the frame holding `mk()`'s list — and the
+// engine's pop of it runs only after the block is closed. The frames are kept
+// rather than cleared because they still own their values on every path that
+// does not return: the statement's own pop releases them there.
+void emit_arc_temp_frames_release_on_exit(LoweringContext& C) {
+  const std::vector<std::pair<ValueId, const ::bucle::sem::Type*>> kNoAgg;
+  for (std::size_t f = C.arcTempFrames.size(); f > 0; --f) {
+    const auto& aggFrame = f <= C.arcAggregateTempFrames.size()
+                               ? C.arcAggregateTempFrames[f - 1]
+                               : kNoAgg;
+    emit_arc_temp_frame_contents(C, C.arcTempFrames[f - 1], aggFrame);
+  }
+}
+
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
 void emit_scope_releases(LoweringContext& C,
                          const ::bucle::sem::Symbol* skipReturned) {
