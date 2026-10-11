@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-31 - queue the website content phases
 
-**Commit:** pending (2026-10-11)
+**Commit:** `185fa297` (2026-10-11)
 
 `buchar-lang`'s `CONTENT/ARCHITECTURE-1` prepared a hand-off naming the pages
 `buchar-lang.org` needs from this repository before it launches, against
