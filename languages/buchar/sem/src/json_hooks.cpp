@@ -8982,6 +8982,12 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
                 auto it = s.sem.resolvedType.find(objNode);
                 if (it != s.sem.resolvedType.end()) objTy = it->second;
             }
+            // BUCHAR/1-54: a qualified `alias.name[i]` carries the export it
+            // indexes (BUCHAR/3-10); its OBJECT is the alias, not the container.
+            std::string bracketKind;
+            operand->getFieldStr("bracket_kind", bracketKind);
+            if (bracketKind == "[]" && opSym && opSym->isExternal)
+                objTy = opSym->declaredType;
             if (objTy && (objTy->kind == ::bucle::sem::TypeKind::List
                           || objTy->kind == ::bucle::sem::TypeKind::DynArray)) {
                 const char* k = (objTy->kind == ::bucle::sem::TypeKind::List)
@@ -11215,10 +11221,19 @@ static void buchar_reject_assignment_target(
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 }
 
+// BUCHAR/1-54: a qualified `alias.name` is stamped with the export it selects
+// (BUCHAR/3-10), and that export is the storage root. Its OBJECT is the alias,
+// a namespace token with no symbol, so walking past it would leave the write
+// unjudged.
 static const ::bucle::ast::BaseASTNode* buchar_assignment_storage_root(
+    const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* targetNode) {
     const ::bucle::ast::BaseASTNode* root = targetNode;
     while (root) {
+        auto qit = sem.resolvedSymbol.find(root);
+        if (qit != sem.resolvedSymbol.end() && qit->second
+            && qit->second->isExternal)
+            break;
         const ::bucle::ast::BaseASTNode* objectNode = nullptr;
         if (!root->getField("OBJECT", objectNode) || !objectNode
             || objectNode == root)
@@ -11270,16 +11285,16 @@ static bool buchar_is_mutating_method(::bucle::sem::TypeKind kind,
 // the refusal adds no cascade, and a member the borrowed-iteration checks have
 // already refused is not reported twice.
 //
-// An imported symbol is left alone: injection does not carry its `let`/`var`,
-// so every import reads as immutable, and an importer calling a mutating
-// method on a module's `var` is established behaviour this rule must not undo.
+// BUCHAR/1-54 (DG-1-54-A): an imported symbol carries its declaration's
+// `let`/`var`, so a module's `let` refuses a mutating method in the importer
+// and its `var` accepts one, with no rule of their own.
 static void buchar_check_mutating_receiver(
     ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* objNode,
     const ::bucle::sem::Type* objTy, const std::string& memberName) {
     if (!objTy || !buchar_is_mutating_method(objTy->kind, memberName)) return;
     const ::bucle::sem::Symbol* sym = buchar_resolved_symbol_for(
-        s.sem, buchar_assignment_storage_root(objNode));
-    if (!sym || sym->isMutable || sym->isExternal) return;
+        s.sem, buchar_assignment_storage_root(s.sem, objNode));
+    if (!sym || sym->isMutable) return;
     if (buchar_already_diagnosed_at(s.sem, s.currentNode)) return;
     if (sym->declaredType
         && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference)
@@ -11427,12 +11442,16 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     }
 
     const ::bucle::ast::BaseASTNode* rootNode =
-        buchar_assignment_storage_root(targetNode);
+        buchar_assignment_storage_root(s.sem, targetNode);
     const ::bucle::sem::Symbol* sym =
         buchar_resolved_symbol_for(s.sem, rootNode);
     if (!sym) return;
 
-    const bool throughAccess = rootNode != targetNode;
+    // A qualified `alias.name[i]` folds its subscript into the root itself.
+    std::string rootBracketKind;
+    rootNode->getFieldStr("bracket_kind", rootBracketKind);
+    const bool throughAccess =
+        rootNode != targetNode || rootBracketKind == "[]";
 
     // A reference is a writable alias even when its own binding is immutable.
     // Only an explicit reference expression changes the held address.

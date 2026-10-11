@@ -45,6 +45,17 @@ operands. Both modes must get the same answer - the concrete hook in
 `json_hooks.cpp`, `@dimcheck`'s path in `symbolic_pass.cpp` and `expr` body
 inference's `buchar_symbolic_builtin_type` are three sites and one rule.
 
+**A qualified `alias.name[i]` node carries the export's symbol, not the
+element's.** The parser folds the subscript into the MemberExpr, and semantics
+stamps the selected export on that node, while its OBJECT is the alias - a
+namespace token with no symbol and no container type. A rule that judges a
+write by its storage root, or by its container's type, stops at the stamped
+node rather than walking to the alias; a lowering site that reads the target's
+symbol treats this node as the symbol-less element target `name[i]` is, through
+`buchar_is_qualified_element_target`. Read as the symbol, an assignment,
+augmented assignment or `ref` of such a node writes the element over the
+collection's handle; `t1237` covers all three.
+
 **Analysing a retained module in the importer's Context needs brackets.**
 `Context::createScope` claims `globalScope` for the first Global scope it ever
 makes and never re-points it, and `ensureBuiltinSymbol` parks the program's

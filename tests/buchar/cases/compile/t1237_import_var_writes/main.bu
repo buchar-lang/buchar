@@ -1,0 +1,52 @@
+# =============================================
+# File: testsuchar\cases\compile\t1237_import_var_writes\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# 1-54: an imported `var` is as writable in the importer as in its module, in
+# every write form, and the plain and the qualified spelling name one storage.
+import store;
+import store as s;
+
+def bump(ref x: int) -> void:
+    x += 10;
+::
+
+def grow(ref l: list[int]) -> void:
+    l.append(99);
+::
+
+n = 5;
+n += 1;
+label = label + "b";
+xs = list[int](7, 8, 9);
+xs[0] = 70;
+xs.append(10);
+tags.add(4);
+grid[1] += 20;
+cells[0] = 11;
+p.age = 31;
+lo = 30;
+bump(ref n);
+for ref e in xs:
+    e += 1;
+::
+report();
+
+s.n += 1;
+s.label = "q" + s.label;
+s.xs[1] = 80;
+s.xs[2] += 5;
+s.tags.add(5);
+s.grid[2] = 9;
+s.cells[3] += 40;
+s.p.name = "bo";
+s.hi = 40;
+bump(ref s.cells[1]);
+grow(ref s.xs);
+s.report();
+print(n, label, xs[0], xs[1], xs[2], xs.len, cells[0], cells[1], cells[3],
+      grid[2], p.name, p.age, hi, k);

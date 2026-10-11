@@ -1,0 +1,37 @@
+# =============================================
+# File: testsuchar\cases\compile\t1238_import_let_write_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# 1-54: an imported `let` is as immutable in the importer as in its module, so
+# every write below is refused at its source, in the plain and the qualified
+# spelling alike. A `ref` into an imported `list` element is refused as it is
+# for a local list, whatever the list's own mutability.
+import store;
+import store as s;
+
+def bump(ref x: int) -> void:
+    x += 10;
+::
+
+k = 1;
+k += 1;
+fixed = list[int](1);
+fixed[0] = 9;
+fixed.append(3);
+c = 1;
+bump(ref k);
+for ref e in fixed:
+    e += 1;
+::
+
+s.k = 1;
+s.k += 1;
+s.fixed[0] = 9;
+s.fixed.append(3);
+s.d = 1;
+bump(ref s.k);
+bump(ref s.vs[0]);

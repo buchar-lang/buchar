@@ -1021,6 +1021,11 @@ A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
 arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
 
+<!-- snippet {"source":"tests/buchar/cases/compile/ai282_imported_let_and_var/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+
+An imported `var` accepts every write its module can make; an imported `let`
+accepts none.
+
 ### Module lifecycle
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai145_module_lifecycle/main.bu","outcome":"frontend-pass"} -->

@@ -585,6 +585,37 @@ For DG-6-3-A this makes a plain-borrow call unable to change the header of the
 array it is handed. It does not make the call header-inert: a callee still
 reaches every module global, so an array that is one stays exposed.
 
+### DG-1-54-A — an imported value keeps its `let` or `var`
+
+Module injection created every imported symbol without the declaration's
+mutability, so every import read as immutable to the gates that consult it. An
+importer's `n = 5` on a module's `var` was refused, yet `data.append(30)` on
+one was accepted (`t630`, `t631`) - and so was `s.items.append(3)` on a
+module's `let`, because DG-1-53-A's receiver rule had to skip imports to keep
+those two cases. The qualified spelling went further: `s.count = 5` was refused
+only by core lowering's fallback check, never by semantics.
+
+**Resolved: an imported symbol carries its declaration's mutability.** In the
+importer a module's `var` takes every write its module can make - assignment,
+an element or field write, a mutating method, a `ref` argument, `for ref` - and
+its `let` refuses all of them, in the plain and the qualified spelling alike.
+No rule is specific to imports: the gates that already read `isMutable` give
+both answers, and DG-1-53-A's receiver rule loses its exception. This is what
+`5-1b` designed when it exported `let` and `var` together - importers read
+both and write a `var`, as Python's `module.attr` does - and what its
+`GlobalAddr` slot lowering already supported.
+
+Two alternatives were rejected. Making every import read-only would give
+modules encapsulated state, changed only through their own functions, but it
+breaks `t630` and `t631`, contradicts `5-1b`, and needs a diagnostic of its own
+for a property the declaration does not state. Carrying mutability for methods
+while still refusing assignment would let a `var` be appended to but not
+assigned - one word with two rules, the shape DG-1-53-A rejected. A module that
+wants its state private names it with a leading underscore, the one privacy
+mechanism the language has; encapsulated public state, if it is ever wanted, is
+a contract rule over `let` and `var` alike, and this decision does not
+foreclose it.
+
 ### DG-2-2-A — a `def` is declared only at the top level, and is refused by name
 
 DG-1-50-A rests on a `def` never being inside a `using` block, and the grammar

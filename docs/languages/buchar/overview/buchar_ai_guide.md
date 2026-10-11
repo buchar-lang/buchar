@@ -2285,6 +2285,17 @@ A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
 arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
 
+```buchar
+import tally;       # tally.bu: var count: int = 0;  let limit: int = 10;
+import tally as t;
+count += 1;         # an imported 'var' is writable
+t.count += 1;       # the same storage: count is now 2
+limit = 5;          # error: assignment to immutable binding 'limit'
+```
+
+An imported `var` accepts every write its module can make; an imported `let`
+accepts none.
+
 ### Module lifecycle
 
 ```buchar

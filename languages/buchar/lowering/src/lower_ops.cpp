@@ -14567,6 +14567,23 @@ static bool buchar_lower_string_append(Context& C, ValueId storeAddr,
   return true;
 }
 
+// BUCHAR/1-54: true when `target` is a qualified element, `alias.name[i]`. Its
+// node carries the export's symbol (BUCHAR/3-10), but what it names is an
+// element, so a write treats it as the symbol-less target an unqualified
+// `name[i]` is: the address its lowering leaves in `C.addr`, at the element type
+// semantics stamped on it. Read as the symbol, the store took the whole
+// collection's type and overwrote the collection's handle with the element.
+static bool buchar_is_qualified_element_target(
+    const Context& C, const ::bucle::ast::BaseASTNode* target) {
+  if (!C.S || !target || !node_type_is(*target, "MemberExprASTNode"))
+    return false;
+  std::string bracketKind;
+  target->getFieldStr("bracket_kind", bracketKind);
+  if (bracketKind != "[]") return false;
+  const auto* sym = resolved_symbol(C, target);
+  return sym && sym->isExternal;
+}
+
 // BUCHAR/6-9: the operand `t` when an assignment is `s = s + t` - its target a
 // named ARC `string`, or a `ref` to one, and the left operand of a top-level `+`
 // that same name. Only that shape: `s = s + a + s` nests the target a level
@@ -14725,8 +14742,12 @@ void impl_buchar_lower_aug_assign(
 
   auto symIt = C.S ? C.S->resolvedSymbol.find(targetNode)
                    : decltype(C.S->resolvedSymbol)::iterator{};
-  const ::bucle::sem::Symbol* sym = (C.S && symIt != C.S->resolvedSymbol.end())
-                                    ? symIt->second : nullptr;
+  // BUCHAR/1-54: a qualified element `alias.name[i]` is an element target
+  // whose node carries the export's symbol; it takes the symbol-less path.
+  const ::bucle::sem::Symbol* sym =
+      (C.S && symIt != C.S->resolvedSymbol.end()
+       && !buchar_is_qualified_element_target(C, targetNode))
+          ? symIt->second : nullptr;
 
   // BUCHAR/1-40: an element or member target has no symbol of its own, and
   // returning here on that account is what made `a[0] += 5` store nothing at
@@ -14884,8 +14905,10 @@ void impl_buchar_lower_ref_expr(
   const auto* operand = child_field(node, operandField);
   if (!operand || !C.S) return;
 
+  // BUCHAR/1-54: a qualified element names an element, not the export whose
+  // symbol its node carries, so it takes the element-address path below.
   const ::bucle::sem::Symbol* opSym = nullptr;
-  {
+  if (!buchar_is_qualified_element_target(C, operand)) {
     auto it = C.S->resolvedSymbol.find(operand);
     if (it != C.S->resolvedSymbol.end()) opSym = it->second;
   }
@@ -14933,8 +14956,9 @@ void impl_buchar_lower_assign(
   const auto* lhsNode = child_field(node, lhsField);
   const auto* rhsNode = child_field(node, rhsField);
 
+  const bool qualifiedElement = buchar_is_qualified_element_target(C, lhsNode);
   const ::bucle::sem::Symbol* lhsSym = nullptr;
-  if (lhsNode && C.S) {
+  if (lhsNode && C.S && !qualifiedElement) {
     auto it = C.S->resolvedSymbol.find(lhsNode);
     if (it != C.S->resolvedSymbol.end()) lhsSym = it->second;
   }
@@ -15086,6 +15110,25 @@ void impl_buchar_lower_assign(
         return;
       }
     }
+  }
+
+  // BUCHAR/1-54: core's assignment path reads the target's symbol for itself,
+  // which for a qualified element is the export, so the element is stored here
+  // the way core stores any symbol-less target: RHS, then the target's address.
+  if (qualifiedElement) {
+    if (!rhsNode || !C.lowerExprCallback) return;
+    C.lowerExprCallback(rhsNode);
+    lower_operand_once(C, lhsNode);
+    auto ait = C.addr.find(lhsNode);
+    if (ait == C.addr.end() || ait->second == kNoValue) {
+      set_lower_error(C, lhsNode,
+          "internal: qualified element target yielded no address");
+      return;
+    }
+    ::bucle::lower::ops::impl_assign_value_at(
+        C, rhsNode, ait->second, targetType, setFillRangeFn,
+        collectionCloneFns);
+    return;
   }
 
   // Non-reference target: the generic core assignment path.

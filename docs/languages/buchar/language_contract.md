@@ -218,6 +218,9 @@ one.
 - `module` names a compilation unit.
 - `import` brings an exported unit into scope.
 - Exported declarations form the unit's public surface.
+- An imported value keeps its declaration's mutability: the importer may write
+  an exported `var` in every form its module can, and may not write an exported
+  `let`, whether named directly or through an alias.
 - `initialization` runs when the unit is brought into a program.
 - `finalization` runs during orderly program shutdown.
 

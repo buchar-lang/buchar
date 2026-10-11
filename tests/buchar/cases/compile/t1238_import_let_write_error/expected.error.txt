@@ -1,0 +1,47 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:20:1: error: assignment to immutable binding 'k'
+k = 1;
+^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:21:1: error: assignment to immutable binding 'k'
+k += 1;
+^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:22:1: error: assignment to immutable binding 'fixed'
+fixed = list[int](1);
+^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:23:8: error: assignment to field of immutable binding 'fixed'
+fixed[0] = 9;
+-------^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:24:7: error: cannot call mutating method '.append' on immutable binding 'fixed'
+fixed.append(3);
+------^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:25:1: error: assignment to immutable binding 'c'
+c = 1;
+^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:26:6: error: cannot create a writable 'ref' to immutable storage 'k' (declared with 'let')
+bump(ref k);
+-----^~~
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:27:1: error: cannot take a mutable 'ref' alias over an immutable collection
+for ref e in fixed:
+^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:31:3: error: assignment to immutable binding 'k'
+s.k = 1;
+--^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:32:3: error: assignment to immutable binding 'k'
+s.k += 1;
+--^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:33:3: error: assignment to field of immutable binding 'fixed'
+s.fixed[0] = 9;
+--^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:34:9: error: cannot call mutating method '.append' on immutable binding 'fixed'
+s.fixed.append(3);
+--------^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:35:3: error: assignment to immutable binding 'd'
+s.d = 1;
+--^
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:36:6: error: cannot create a writable 'ref' to immutable storage 'k' (declared with 'let')
+bump(ref s.k);
+-----^~~
+<repo>\tests\buchar\cases\compile\t1238_import_let_write_error\main.bu:37:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+bump(ref s.vs[0]);
+-----^~~
