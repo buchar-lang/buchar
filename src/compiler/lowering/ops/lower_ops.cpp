@@ -2565,16 +2565,6 @@ void impl_emit_binary_op(LoweringContext& C,
   if (resultDomain == ::bucle::sem::NumericDomain::Complex
       && !::bucle::sem::isGenericArithmeticDomain(resultDomain))
     return;
-  // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
-  // a Real does. Classifying it as non-floating sent every quantity comparison
-  // to the integer branch, which emitted `icmp` over two doubles and failed IR
-  // verification — `if a > b` for two `meter` values never compiled. This is a
-  // representation question (how is the value held?), not a language-policy one,
-  // so it belongs in the generic op alongside the Real case.
-  const bool fpCmp = lTy
-      && (lTy->kind == ::bucle::sem::TypeKind::Real
-          || lTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
-
   // Set membership: x in S → bit test.
   // Bit positions use the element value directly as the absolute bit index
   // (baseLow = 0 convention), matching impl_lower_set_literal.
@@ -2628,12 +2618,12 @@ void impl_emit_binary_op(LoweringContext& C,
       && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
       && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
       && (impl_is_unsigned_wide(C, lTy) || impl_is_unsigned_wide(C, rTy));
-  if (L != kNoValue && impl_is_unsigned_wide(C, lTy)
-      && rTy && rTy->kind == ::bucle::sem::TypeKind::Real)
-    L = C.B.uitofp(L);
-  if (R != kNoValue && impl_is_unsigned_wide(C, rTy)
-      && lTy && lTy->kind == ::bucle::sem::TypeKind::Real)
-    R = C.B.uitofp(R);
+  const bool lhsUnsignedToReal = L != kNoValue && impl_is_unsigned_wide(C, lTy)
+      && rTy && rTy->kind == ::bucle::sem::TypeKind::Real;
+  const bool rhsUnsignedToReal = R != kNoValue && impl_is_unsigned_wide(C, rTy)
+      && lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
+  if (lhsUnsignedToReal) L = C.B.uitofp(L);
+  if (rhsUnsignedToReal) R = C.B.uitofp(R);
   const bool lhsIsStr = ::bucle::sem::helpers::isStringLike(lTy);
   const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
   const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
@@ -2951,7 +2941,30 @@ void impl_emit_binary_op(LoweringContext& C,
     C.val[&node] = L;
     return;
   }
+  // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
+  // a Real does. Classifying it as non-floating sent every quantity comparison
+  // to the integer branch, which emitted `icmp` over two doubles and failed IR
+  // verification — `if a > b` for two `meter` values never compiled. This is a
+  // representation question (how is the value held?), not a language-policy one,
+  // so it belongs in the generic op alongside the Real case.
+  //
+  // BUCHAR/1-65: either operand decides. Reading the left one alone sent
+  // `i < 1.5` to `icmp` over an i64 and a double, and `1.5 < i` to `fcmp` over
+  // a double and an i64; the backend's mixed-operand coercion covers arithmetic
+  // but not comparisons. The integer operand is converted here by its own type,
+  // unless the unsigned conversion above already converted it.
+  const auto isFloatRep = [](const ::bucle::sem::Type* t) {
+    return t && (t->kind == ::bucle::sem::TypeKind::Real
+                 || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+  };
+  const bool fpCmp = isFloatRep(lTy) || isFloatRep(rTy);
   if (fpCmp) {
+    if (!lhsUnsignedToReal && lTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind))
+      L = impl_int_to_f64(C, lTy, L);
+    if (!rhsUnsignedToReal && rTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind))
+      R = impl_int_to_f64(C, rTy, R);
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
     if (oper == "<")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLT,L,R);  return; }

@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1242_int_float_comparison\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-65: an integer compared with a float compares as a float, whichever
+# side the integer is on. Each integer is converted by its own type, so an
+# unsigned value past the largest int keeps its magnitude.
+
+# 1. Typed variables, every operator, both orders.
+let i: int = 3;
+let x: float = 1.5;
+print(i < x, i <= x, i > x, i >= x, i == x, i != x);
+# false false true true false true
+print(x < i, x <= i, x > i, x >= i, x == i, x != i);
+# true true false false false true
+
+# 2. Literals on either side, and equality that holds.
+print(i < 1.5, 1.5 < i, i == 3.0, 3.0 == i);  # false true true true
+let n: int = -2;
+print(n < -1.5, -1.5 < n);                    # true false
+
+# 3. A uint64 past the largest int compares by magnitude.
+let half: uint64 = 4611686018427387904;
+let big: uint64 = half + half;
+print(big > 9.0e18, 9.0e18 < big);            # true true
+
+# 4. Narrow integers.
+let b: uint8 = 200;
+print(b > 199.5, 199.5 < b);                  # true true
+let s: int8 = -100;
+print(s < -99.5, -99.5 > s);                  # true true
+
+# 5. Expressions and a branch condition.
+print(i + 1 < x * 3.0, x * 2.0 == i);         # true true
+if i > x:
+    print("greater");                         # greater
+::
+
+# 6. A quantity is held as a float, so it compares the same way.
+basedim SI = meter kilogram second;
+dim ratio = meter / meter;
+using SI:
+    let r: ratio = 2.5;
+    let k: int = 2;
+    print(r > k, k < r, r == k);              # true true false
+::
