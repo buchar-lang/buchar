@@ -2853,10 +2853,17 @@ void impl_buchar_lower_def_fn(
   auto  savedAllocaIdx = C.allocaInsertIdx;
   auto  savedOwnedValueParams = std::move(C.ownedValueParams);
   auto  savedHeldLoopSources = std::move(C.heldLoopSources);
+  // BUCHAR/1-61: and so must the caller's ARC-temporary frames. A `return`
+  // releases every frame on the stack, so one the caller left there would be
+  // released from this function.
+  auto  savedArcTempFrames = std::move(C.arcTempFrames);
+  auto  savedArcAggregateTempFrames = std::move(C.arcAggregateTempFrames);
   C.slots.clear();
   C.allocaInsertIdx = 0;
   C.ownedValueParams.clear();
   C.heldLoopSources.clear();
+  C.arcTempFrames.clear();
+  C.arcAggregateTempFrames.clear();
 
   C.currentFn = fn;
   ::bucle::bir::BasicBlock& fnEntry = C.B.createBlock(*fn, "entry");
@@ -2985,6 +2992,16 @@ void impl_buchar_lower_def_fn(
       if (psym && psym->paramMode == ::bucle::sem::ParamMode::Copy
           && ::bucle::sem::helpers::transitivelyOwnsArc(aggregateSemTy))
         aggregate_arc_op(C, localSlot, aggregateSemTy, /*copy-in=*/0);
+      // BUCHAR/1-63 (DG-1-63-A): the borrow holds a reference to each leaf for
+      // the call, as a top-level ARC parameter does (DG-1-58-A), so a callee
+      // that reassigns the global it was passed cannot free what the parameter
+      // reads. The witness retain is shallow - a `list` leaf is retained, not
+      // cloned - and core's scope-exit walk destroys the leaves on every path.
+      else if (psym
+               && ::bucle::sem::helpers::transitivelyOwnsArc(aggregateSemTy)) {
+        aggregate_arc_op(C, localSlot, aggregateSemTy, /*retain=*/1);
+        C.ownedValueParams.insert(psym);
+      }
       continue;
     }
     const auto* gsym = params[i].sym;
@@ -3056,6 +3073,8 @@ void impl_buchar_lower_def_fn(
   C.allocaInsertIdx = savedAllocaIdx;
   C.ownedValueParams = std::move(savedOwnedValueParams);
   C.heldLoopSources  = std::move(savedHeldLoopSources);
+  C.arcTempFrames    = std::move(savedArcTempFrames);
+  C.arcAggregateTempFrames = std::move(savedArcAggregateTempFrames);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3077,7 +3096,10 @@ void impl_buchar_lower_return(
   // 5-12B Slice B0: BUCHAR now releases ARC-owning locals at scope exit
   // (emit_scope_releases). Emit that release before every `ret` here so early
   // returns free their locals too.
-  if (!valNode) { release_held_loop_sources();
+  // BUCHAR/1-61: a bare `return` leaves its enclosing statements' temporaries
+  // exactly as `return <expr>` does below.
+  if (!valNode) { ::bucle::lower::ops::emit_arc_temp_frames_release_on_exit(C);
+                  release_held_loop_sources();
                   ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                   C.B.ret_void(); return; }
 
@@ -3091,11 +3113,17 @@ void impl_buchar_lower_return(
   // Every `ret` below is preceded by drain_return_temps(...). `return b - a * x;`
   // is the shape that made this visible: the intermediate `a * x` is registered
   // correctly and was then dropped, once per call.
+  //
+  // BUCHAR/1-61: and every temporary an ENCLOSING statement still holds, since
+  // the `return` leaves those statements too: `for e in mk(): return ...;` left
+  // `mk()`'s list behind. Their frames keep the values for the paths that do not
+  // return.
   auto drain_return_temps = [&C, &release_held_loop_sources](ValueId keepValue,
                                                              ValueId keepAggregate) {
     C.consumeArcTemp(keepValue);
     C.consumeArcAggregateTemp(keepAggregate);
     ::bucle::lower::ops::emit_arc_temp_frame_drain_in_place(C);
+    ::bucle::lower::ops::emit_arc_temp_frames_release_on_exit(C);
     release_held_loop_sources();
   };
 
@@ -3267,9 +3295,12 @@ void impl_buchar_lower_return(
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), vtn);
     const bool isSubObject = vtn.find("MemberExprASTNode") != std::string::npos
                           || vtn.find("SubscriptASTNode") != std::string::npos;
+    // BUCHAR/1-62: a `for` element or index has a slot but owns nothing - it
+    // aliases the collection's element, which the collection releases - so it
+    // is borrowed below and the caller receives a copy, not the element.
     const bool isMovableLocal =
         retSym && !isSubObject && C.slots.count(retSym) &&
-        !C.symToGlobal.count(retSym) &&
+        !C.symToGlobal.count(retSym) && !C.borrowedLocals.count(retSym) &&
         (retSym->kind == ::bucle::sem::SymbolKind::Variable ||
          (retSym->kind == ::bucle::sem::SymbolKind::Parameter &&
           retSym->paramMode == ::bucle::sem::ParamMode::Copy));
@@ -14567,6 +14598,23 @@ static bool buchar_lower_string_append(Context& C, ValueId storeAddr,
   return true;
 }
 
+// BUCHAR/1-54: true when `target` is a qualified element, `alias.name[i]`. Its
+// node carries the export's symbol (BUCHAR/3-10), but what it names is an
+// element, so a write treats it as the symbol-less target an unqualified
+// `name[i]` is: the address its lowering leaves in `C.addr`, at the element type
+// semantics stamped on it. Read as the symbol, the store took the whole
+// collection's type and overwrote the collection's handle with the element.
+static bool buchar_is_qualified_element_target(
+    const Context& C, const ::bucle::ast::BaseASTNode* target) {
+  if (!C.S || !target || !node_type_is(*target, "MemberExprASTNode"))
+    return false;
+  std::string bracketKind;
+  target->getFieldStr("bracket_kind", bracketKind);
+  if (bracketKind != "[]") return false;
+  const auto* sym = resolved_symbol(C, target);
+  return sym && sym->isExternal;
+}
+
 // BUCHAR/6-9: the operand `t` when an assignment is `s = s + t` - its target a
 // named ARC `string`, or a `ref` to one, and the left operand of a top-level `+`
 // that same name. Only that shape: `s = s + a + s` nests the target a level
@@ -14725,8 +14773,12 @@ void impl_buchar_lower_aug_assign(
 
   auto symIt = C.S ? C.S->resolvedSymbol.find(targetNode)
                    : decltype(C.S->resolvedSymbol)::iterator{};
-  const ::bucle::sem::Symbol* sym = (C.S && symIt != C.S->resolvedSymbol.end())
-                                    ? symIt->second : nullptr;
+  // BUCHAR/1-54: a qualified element `alias.name[i]` is an element target
+  // whose node carries the export's symbol; it takes the symbol-less path.
+  const ::bucle::sem::Symbol* sym =
+      (C.S && symIt != C.S->resolvedSymbol.end()
+       && !buchar_is_qualified_element_target(C, targetNode))
+          ? symIt->second : nullptr;
 
   // BUCHAR/1-40: an element or member target has no symbol of its own, and
   // returning here on that account is what made `a[0] += 5` store nothing at
@@ -14884,8 +14936,10 @@ void impl_buchar_lower_ref_expr(
   const auto* operand = child_field(node, operandField);
   if (!operand || !C.S) return;
 
+  // BUCHAR/1-54: a qualified element names an element, not the export whose
+  // symbol its node carries, so it takes the element-address path below.
   const ::bucle::sem::Symbol* opSym = nullptr;
-  {
+  if (!buchar_is_qualified_element_target(C, operand)) {
     auto it = C.S->resolvedSymbol.find(operand);
     if (it != C.S->resolvedSymbol.end()) opSym = it->second;
   }
@@ -14933,8 +14987,9 @@ void impl_buchar_lower_assign(
   const auto* lhsNode = child_field(node, lhsField);
   const auto* rhsNode = child_field(node, rhsField);
 
+  const bool qualifiedElement = buchar_is_qualified_element_target(C, lhsNode);
   const ::bucle::sem::Symbol* lhsSym = nullptr;
-  if (lhsNode && C.S) {
+  if (lhsNode && C.S && !qualifiedElement) {
     auto it = C.S->resolvedSymbol.find(lhsNode);
     if (it != C.S->resolvedSymbol.end()) lhsSym = it->second;
   }
@@ -15086,6 +15141,25 @@ void impl_buchar_lower_assign(
         return;
       }
     }
+  }
+
+  // BUCHAR/1-54: core's assignment path reads the target's symbol for itself,
+  // which for a qualified element is the export, so the element is stored here
+  // the way core stores any symbol-less target: RHS, then the target's address.
+  if (qualifiedElement) {
+    if (!rhsNode || !C.lowerExprCallback) return;
+    C.lowerExprCallback(rhsNode);
+    lower_operand_once(C, lhsNode);
+    auto ait = C.addr.find(lhsNode);
+    if (ait == C.addr.end() || ait->second == kNoValue) {
+      set_lower_error(C, lhsNode,
+          "internal: qualified element target yielded no address");
+      return;
+    }
+    ::bucle::lower::ops::impl_assign_value_at(
+        C, rhsNode, ait->second, targetType, setFillRangeFn,
+        collectionCloneFns);
+    return;
   }
 
   // Non-reference target: the generic core assignment path.

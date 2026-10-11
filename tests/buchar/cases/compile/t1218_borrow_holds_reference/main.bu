@@ -25,17 +25,17 @@ for c in y:
 print(y);
 
 var L: list[string] = ["aa", "bb", "cc"];
-for e in L:
+for v in L:
     L = ["--"];
     var w: list[string] = ["QQ", "RR", "SS"];
-    print(e);
+    print(v);
 ::
 print(L[0]);
 
 var st: set[string] = ["one"];
-for e in st:
+for v in st:
     st = ["two"];
-    print(e);
+    print(v);
 ::
 
 var names: assoc[int, string] = [(1, "one")];
@@ -52,12 +52,12 @@ for v in d:
 
 # --- `break` and `continue` leave a held source balanced
 var b: list[string] = ["b1", "b2", "b3"];
-for e in b:
-    if e == "b1":
+for v in b:
+    if v == "b1":
         continue;
     ::
     b = ["--"];
-    print(e);
+    print(v);
     break;
 ::
 
@@ -65,14 +65,12 @@ for e in b:
 var outer: list[string] = ["o1", "o2"];
 var inner: string = "xyz";
 def find() -> string:
-    for e in outer:
+    for v in outer:
         for c in inner:
             if c == 'y':
                 outer = ["--"];
                 inner = "--";
-                # Through a local: `return e` itself over-releases (1-62).
-                var r: string = e;
-                return r;
+                return v;
             ::
         ::
     ::

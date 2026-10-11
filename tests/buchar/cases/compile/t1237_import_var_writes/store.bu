@@ -1,0 +1,28 @@
+# =============================================
+# File: testsuchar\cases\compile\t1237_import_var_writes\store.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module store;
+
+type P = record:
+    name: string;
+    age: int;
+::
+
+var n: int = 1;
+var label: string = "a";
+var xs: list[int] = list[int](1, 2);
+var tags: set[int];
+var grid: dynarray[int, 3] = [1, 2, 3];
+var cells: array[int, 4] = [1, 2, 3, 4];
+var p: P = P(name="ann", age=30);
+var lo, hi: int = 3, 4;
+let k: int = 7;
+
+def report() -> void:
+    print(n, label, xs.len, tags.len, grid[1], cells[0], p.name, p.age, lo, hi);
+::

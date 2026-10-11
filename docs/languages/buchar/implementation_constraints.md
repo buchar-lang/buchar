@@ -45,6 +45,17 @@ operands. Both modes must get the same answer - the concrete hook in
 `json_hooks.cpp`, `@dimcheck`'s path in `symbolic_pass.cpp` and `expr` body
 inference's `buchar_symbolic_builtin_type` are three sites and one rule.
 
+**A qualified `alias.name[i]` node carries the export's symbol, not the
+element's.** The parser folds the subscript into the MemberExpr, and semantics
+stamps the selected export on that node, while its OBJECT is the alias - a
+namespace token with no symbol and no container type. A rule that judges a
+write by its storage root, or by its container's type, stops at the stamped
+node rather than walking to the alias; a lowering site that reads the target's
+symbol treats this node as the symbol-less element target `name[i]` is, through
+`buchar_is_qualified_element_target`. Read as the symbol, an assignment,
+augmented assignment or `ref` of such a node writes the element over the
+collection's handle; `t1237` covers all three.
+
 **Analysing a retained module in the importer's Context needs brackets.**
 `Context::createScope` claims `globalScope` for the first Global scope it ever
 makes and never re-points it, and `ensureBuiltinSymbol` parks the program's
@@ -61,6 +72,13 @@ shared-Context module analysis, owes the same brackets.
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
 by the `^` typing. A new site that asks what an exponent is reads it, and never
 the exponent's folded `constValue`, which is the integer `p / q`.
+
+**A `Num`'s `number` is exact only within 2^53.** Past it, an exact integer is
+`ratio.num` with `den == 1` (DG-3-17-A), so `hasRatio` alone no longer means a
+fraction. A site that asks for a fraction asks `isFraction`; a site that writes
+a `Num`'s digits, into text or into a literal, asks `isWideInteger` first; and a
+site that builds a term from a number literal reads its lexeme, never its
+`value`.
 
 **A symbolic formal can be passed only to a math builtin with a dimension
 rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`
@@ -81,6 +99,16 @@ with `consumeArcTemp` or `consumeArcAggregateTemp`: each deferred initializer
 is bracketed by an ARC temporary frame, so an arm that does not reach the local
 declaration path's helpers has its stored value freed under the global.
 
+**A `return` releases every ARC temporary frame on the stack, so a function
+body owns the whole stack.** A `return` nested in a compound statement leaves
+that statement too, and the frame holding, say, a `for` loop's rvalue
+collection is popped only after the `ret`, so the `return` arm releases every
+frame without clearing any (`emit_arc_temp_frames_release_on_exit`). That is
+sound only because the `def` lowering moves the caller's frames aside for the
+body, as it does `heldLoopSources`. A new site that lowers a function body in
+the middle of another's lowering owes the same window, or a `return` in it
+releases values of the enclosing function.
+
 **An aggregate ARC copy answers borrowed-or-owned, and a witness name states a
 type's structure.** A site that bulk-copies an inline aggregate resolves its
 source through `C.addr` before falling back to a struct store, and an owned
@@ -97,10 +125,10 @@ assignment shares the payload by retaining it. `bucle_string_arc_append` is
 that test for an append, so a new site that grows or edits a string in place
 calls it or states the same reference-count rule. The count proves uniqueness
 only because a `for` source and a default parameter retain what they borrow
-(DG-1-58-A), so a new site that borrows a top-level ARC handle across code that
-can write its source retains it too. A `record` parameter's leaves do not yet
-(`1-63`). `s = s + a + b` and a `string[N]` target still concatenate
-(DG-6-9-B).
+(DG-1-58-A), and a default `record`, `tuple` or `variant` parameter retains each
+ARC leaf (DG-1-63-A), so a new site that borrows an ARC handle or an aggregate's
+leaves across code that can write its source retains them too. `s = s + a + b`
+and a `string[N]` target still concatenate (DG-6-9-B).
 
 **A `dynarray` may hold spare capacity past `product(shape)`.** Those slots own
 nothing and their bytes are unspecified, so anything that walks elements counts

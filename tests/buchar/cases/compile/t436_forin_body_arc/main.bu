@@ -12,8 +12,8 @@
 # and are freed once at function exit.
 def drive() -> void:
     let xs: list[string] = ["a", "b", "c"];
-    for e in xs:
-        let msg := e + "!";
+    for v in xs:
+        let msg := v + "!";
         print(msg);
     ::
     return;

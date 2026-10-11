@@ -1888,6 +1888,24 @@ void emit_arc_temp_frame_drain_in_place(LoweringContext& C) {
   if (!C.arcAggregateTempFrames.empty()) C.arcAggregateTempFrames.back().clear();
 }
 
+// BUCHAR/1-61: release what every frame on the stack still owns, innermost
+// first, and leave every frame as it is.
+//
+// A `return` nested in a compound statement leaves that statement's frame too —
+// `for e in mk(): return ...;` leaves the frame holding `mk()`'s list — and the
+// engine's pop of it runs only after the block is closed. The frames are kept
+// rather than cleared because they still own their values on every path that
+// does not return: the statement's own pop releases them there.
+void emit_arc_temp_frames_release_on_exit(LoweringContext& C) {
+  const std::vector<std::pair<ValueId, const ::bucle::sem::Type*>> kNoAgg;
+  for (std::size_t f = C.arcTempFrames.size(); f > 0; --f) {
+    const auto& aggFrame = f <= C.arcAggregateTempFrames.size()
+                               ? C.arcAggregateTempFrames[f - 1]
+                               : kNoAgg;
+    emit_arc_temp_frame_contents(C, C.arcTempFrames[f - 1], aggFrame);
+  }
+}
+
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
 void emit_scope_releases(LoweringContext& C,
                          const ::bucle::sem::Symbol* skipReturned) {
@@ -2547,16 +2565,6 @@ void impl_emit_binary_op(LoweringContext& C,
   if (resultDomain == ::bucle::sem::NumericDomain::Complex
       && !::bucle::sem::isGenericArithmeticDomain(resultDomain))
     return;
-  // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
-  // a Real does. Classifying it as non-floating sent every quantity comparison
-  // to the integer branch, which emitted `icmp` over two doubles and failed IR
-  // verification — `if a > b` for two `meter` values never compiled. This is a
-  // representation question (how is the value held?), not a language-policy one,
-  // so it belongs in the generic op alongside the Real case.
-  const bool fpCmp = lTy
-      && (lTy->kind == ::bucle::sem::TypeKind::Real
-          || lTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
-
   // Set membership: x in S → bit test.
   // Bit positions use the element value directly as the absolute bit index
   // (baseLow = 0 convention), matching impl_lower_set_literal.
@@ -2610,12 +2618,12 @@ void impl_emit_binary_op(LoweringContext& C,
       && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
       && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
       && (impl_is_unsigned_wide(C, lTy) || impl_is_unsigned_wide(C, rTy));
-  if (L != kNoValue && impl_is_unsigned_wide(C, lTy)
-      && rTy && rTy->kind == ::bucle::sem::TypeKind::Real)
-    L = C.B.uitofp(L);
-  if (R != kNoValue && impl_is_unsigned_wide(C, rTy)
-      && lTy && lTy->kind == ::bucle::sem::TypeKind::Real)
-    R = C.B.uitofp(R);
+  const bool lhsUnsignedToReal = L != kNoValue && impl_is_unsigned_wide(C, lTy)
+      && rTy && rTy->kind == ::bucle::sem::TypeKind::Real;
+  const bool rhsUnsignedToReal = R != kNoValue && impl_is_unsigned_wide(C, rTy)
+      && lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
+  if (lhsUnsignedToReal) L = C.B.uitofp(L);
+  if (rhsUnsignedToReal) R = C.B.uitofp(R);
   const bool lhsIsStr = ::bucle::sem::helpers::isStringLike(lTy);
   const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
   const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
@@ -2933,7 +2941,30 @@ void impl_emit_binary_op(LoweringContext& C,
     C.val[&node] = L;
     return;
   }
+  // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
+  // a Real does. Classifying it as non-floating sent every quantity comparison
+  // to the integer branch, which emitted `icmp` over two doubles and failed IR
+  // verification — `if a > b` for two `meter` values never compiled. This is a
+  // representation question (how is the value held?), not a language-policy one,
+  // so it belongs in the generic op alongside the Real case.
+  //
+  // BUCHAR/1-65: either operand decides. Reading the left one alone sent
+  // `i < 1.5` to `icmp` over an i64 and a double, and `1.5 < i` to `fcmp` over
+  // a double and an i64; the backend's mixed-operand coercion covers arithmetic
+  // but not comparisons. The integer operand is converted here by its own type,
+  // unless the unsigned conversion above already converted it.
+  const auto isFloatRep = [](const ::bucle::sem::Type* t) {
+    return t && (t->kind == ::bucle::sem::TypeKind::Real
+                 || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+  };
+  const bool fpCmp = isFloatRep(lTy) || isFloatRep(rTy);
   if (fpCmp) {
+    if (!lhsUnsignedToReal && lTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind))
+      L = impl_int_to_f64(C, lTy, L);
+    if (!rhsUnsignedToReal && rTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind))
+      R = impl_int_to_f64(C, rTy, R);
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
     if (oper == "<")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLT,L,R);  return; }
@@ -3034,6 +3065,51 @@ static bool build_proc_request(
   }
   countOut = C.B.const_i64(static_cast<long long>(argc));
   return true;
+}
+
+// BUCHAR/1-66 (DG-1-66-A): integer `min` or `max` when either operand is read
+// unsigned across 64 bits (impl_is_unsigned_wide). The language's MinInt/MaxInt
+// compare signed, and C's conversion would read a negative signed operand as a
+// huge unsigned one, so the answer is chosen exactly here instead: a negative
+// signed operand is below every unsigned value, and two non-negative values
+// order the same unsigned. The result starts as the wide operand and is
+// replaced by the other when that one is the answer. The slot is hoisted to the
+// entry block, so a call in a loop does not grow the stack and mem2reg turns
+// the branches into selects.
+static ValueId impl_emit_unsigned_min_max(LoweringContext& C, bool isMax,
+                                          ValueId lhs,
+                                          const ::bucle::sem::Type* lhsTy,
+                                          ValueId rhs,
+                                          const ::bucle::sem::Type* rhsTy) {
+  const bool lhsWide = impl_is_unsigned_wide(C, lhsTy);
+  const ValueId wide  = lhsWide ? lhs : rhs;
+  const ValueId other = lhsWide ? rhs : lhs;
+  const bool otherWide = impl_is_unsigned_wide(C, lhsWide ? rhsTy : lhsTy);
+
+  Type* i64Ty = C.B.typeI64();
+  auto* preBB = C.B.BB;
+  ValueId slot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                       C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, slot, wide);
+  auto* cmpBB    = otherWide ? nullptr
+      : &C.B.createBlock(*C.currentFn, C.freshLabel("minmax.cmp"));
+  auto& takeBB   = C.B.createBlock(*C.currentFn, C.freshLabel("minmax.other"));
+  auto& mergeBB  = C.B.createBlock(*C.currentFn, C.freshLabel("minmax.merge"));
+  C.B.positionAtEnd(preBB);
+  if (cmpBB) {
+    // A negative signed operand is the minimum and never the maximum.
+    ValueId negative = C.B.icmp_i64(ICmpPred::SLT, other, C.B.const_i64(0));
+    C.B.cond_br(negative, isMax ? mergeBB.name : takeBB.name, cmpBB->name);
+    C.B.positionAtEnd(cmpBB);
+  }
+  ValueId otherWins = C.B.icmp_i64(isMax ? ICmpPred::UGT : ICmpPred::ULT,
+                                   other, wide);
+  C.B.cond_br(otherWins, takeBB.name, mergeBB.name);
+  C.B.positionAtEnd(&takeBB);
+  C.B.store_ty(i64Ty, slot, other);
+  C.B.br(mergeBB.name);
+  C.B.positionAtEnd(&mergeBB);
+  return C.B.load_ty(i64Ty, slot);
 }
 
 static void emit_std_function(LoweringContext& C,
@@ -3528,6 +3604,13 @@ static void emit_std_function(LoweringContext& C,
       const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
       const bool integerResult =
           resultDomain == ::bucle::sem::NumericDomain::Integer;
+      if (integerResult && C.currentFn && !C.currentFn->blocks.empty()
+          && (impl_is_unsigned_wide(C, argTy)
+              || impl_is_unsigned_wide(C, arg1Ty))) {
+        C.val[&node] = impl_emit_unsigned_min_max(C, false, argV, argTy,
+                                                  a1, arg1Ty);
+        break;
+      }
       const std::string fn = getFn(integerResult ? "MinInt" : "Min");
       if (fn.empty()) break;
       Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();
@@ -3546,6 +3629,13 @@ static void emit_std_function(LoweringContext& C,
       const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
       const bool integerResult =
           resultDomain == ::bucle::sem::NumericDomain::Integer;
+      if (integerResult && C.currentFn && !C.currentFn->blocks.empty()
+          && (impl_is_unsigned_wide(C, argTy)
+              || impl_is_unsigned_wide(C, arg1Ty))) {
+        C.val[&node] = impl_emit_unsigned_min_max(C, true, argV, argTy,
+                                                  a1, arg1Ty);
+        break;
+      }
       const std::string fn = getFn(integerResult ? "MaxInt" : "Max");
       if (fn.empty()) break;
       Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();

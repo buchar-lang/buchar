@@ -1,0 +1,60 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1243_unsigned_min_max\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-66: `min` and `max` of a uint64 past the largest int choose by
+# magnitude. `max` is a uint64 when either operand is one, `min` only when both
+# are, and a negative int is below every uint64.
+
+let q: uint64 = 4611686018427387904;
+let t: uint64 = q + q;          # 2^63
+let top: uint64 = t + (t - 1);  # 2^64 - 1
+let neg: int = -1;
+let imax: int = 9223372036854775807;
+
+# 1. Two uint64 operands, both orders.
+print(max(t, q), max(q, t));    # 9223372036854775808 9223372036854775808
+print(min(t, q), min(q, t));    # 4611686018427387904 4611686018427387904
+print(max(top, t), min(top, t));
+# 18446744073709551615 9223372036854775808
+print(max(t, t), min(t, t));    # 9223372036854775808 9223372036854775808
+
+# 2. A uint64 beside an int, both orders: a negative int is the minimum.
+print(max(t, neg), max(neg, t));    # 9223372036854775808 9223372036854775808
+print(min(t, neg), min(neg, t));    # -1 -1
+print(max(t, imax), min(t, imax));  # 9223372036854775808 9223372036854775807
+print(max(imax, t), min(imax, t));  # 9223372036854775808 9223372036854775807
+print(max(q, 5), min(5, q));        # 4611686018427387904 5
+print(max(top, -9223372036854775807), min(t, 0));
+# 18446744073709551615 0
+
+# 3. Narrow operands beside a uint64.
+let b: uint8 = 200;
+let s: int8 = -3;
+print(max(t, b), min(t, b));    # 9223372036854775808 200
+print(max(s, t), min(s, t));    # 9223372036854775808 -3
+
+# 4. The result types: a declaration, str(), a return, a loop.
+let m: uint64 = max(t, neg);
+let n: int = min(t, neg);
+print(m, n, str(max(top, q)));
+# 9223372036854775808 -1 18446744073709551615
+
+def biggest(a: uint64, c: int) -> uint64:
+    return max(a, c);
+::
+print(biggest(t, -7), biggest(q, 7));
+# 9223372036854775808 4611686018427387904
+
+var acc: uint64 = 0;
+for i in range(5):
+    acc = max(acc, t + i);
+::
+print(acc);                     # 9223372036854775812
+
+# 5. Signed operands are unchanged.
+print(max(3, -4), min(3, -4), min(b, s));  # 3 -4 -3

@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let xs: list[int] = [1, 2];
+var o: variant = 7;
+# snippet-doc:begin rejected_1
+let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+for pi in xs:        # error: 'pi' is a reserved builtin constant and cannot be redeclared
+    print(pi);
+::
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+match o:
+    case type int I: # error: 'I' is a reserved builtin constant and cannot be redeclared
+        print(I);
+    else:
+        print(0);
+::
+# snippet-doc:end rejected_3

@@ -3654,10 +3654,11 @@ static bool buchar_propagate_list_literal_expected_type(
             }
             continue;
         }
-        // BUCHAR/1-51: `[1e1, 2.0]` fills a `list[int]` as every other
-        // expected-type position does.
-        if (elemTy && buchar_check_real_literal_in_int_slot(s, elemTy, elem))
-            continue;
+        // BUCHAR/1-13, 1-69: a constant filling a narrow slot is judged by
+        // range, so `[250]` fills a `list[uint8]` and `[200]` is refused for a
+        // `list[int8]`. The check also reads `[1e1, 2.0]` into a `list[int]`
+        // (BUCHAR/1-51).
+        if (buchar_check_narrow_int_literal(s, elemTy, elem)) continue;
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
@@ -8178,8 +8179,9 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
-        // BUCHAR/1-51: a real-spelled integral literal fills an integer element.
-        if (valNode && !buchar_check_real_literal_in_int_slot(s, elemTy, valNode)) {
+        // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged by
+        // range; a real-spelled integral literal fills an integer one (1-51).
+        if (valNode && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -8982,6 +8984,12 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
                 auto it = s.sem.resolvedType.find(objNode);
                 if (it != s.sem.resolvedType.end()) objTy = it->second;
             }
+            // BUCHAR/1-54: a qualified `alias.name[i]` carries the export it
+            // indexes (BUCHAR/3-10); its OBJECT is the alias, not the container.
+            std::string bracketKind;
+            operand->getFieldStr("bracket_kind", bracketKind);
+            if (bracketKind == "[]" && opSym && opSym->isExternal)
+                objTy = opSym->declaredType;
             if (objTy && (objTy->kind == ::bucle::sem::TypeKind::List
                           || objTy->kind == ::bucle::sem::TypeKind::DynArray)) {
                 const char* k = (objTy->kind == ::bucle::sem::TypeKind::List)
@@ -10784,6 +10792,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     "list index argument must be an integer"});
         };
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
+            // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged
+            // by range, as the assoc arguments below are.
+            if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "list element argument type does not match '"
@@ -11215,10 +11226,19 @@ static void buchar_reject_assignment_target(
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 }
 
+// BUCHAR/1-54: a qualified `alias.name` is stamped with the export it selects
+// (BUCHAR/3-10), and that export is the storage root. Its OBJECT is the alias,
+// a namespace token with no symbol, so walking past it would leave the write
+// unjudged.
 static const ::bucle::ast::BaseASTNode* buchar_assignment_storage_root(
+    const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* targetNode) {
     const ::bucle::ast::BaseASTNode* root = targetNode;
     while (root) {
+        auto qit = sem.resolvedSymbol.find(root);
+        if (qit != sem.resolvedSymbol.end() && qit->second
+            && qit->second->isExternal)
+            break;
         const ::bucle::ast::BaseASTNode* objectNode = nullptr;
         if (!root->getField("OBJECT", objectNode) || !objectNode
             || objectNode == root)
@@ -11270,16 +11290,16 @@ static bool buchar_is_mutating_method(::bucle::sem::TypeKind kind,
 // the refusal adds no cascade, and a member the borrowed-iteration checks have
 // already refused is not reported twice.
 //
-// An imported symbol is left alone: injection does not carry its `let`/`var`,
-// so every import reads as immutable, and an importer calling a mutating
-// method on a module's `var` is established behaviour this rule must not undo.
+// BUCHAR/1-54 (DG-1-54-A): an imported symbol carries its declaration's
+// `let`/`var`, so a module's `let` refuses a mutating method in the importer
+// and its `var` accepts one, with no rule of their own.
 static void buchar_check_mutating_receiver(
     ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* objNode,
     const ::bucle::sem::Type* objTy, const std::string& memberName) {
     if (!objTy || !buchar_is_mutating_method(objTy->kind, memberName)) return;
     const ::bucle::sem::Symbol* sym = buchar_resolved_symbol_for(
-        s.sem, buchar_assignment_storage_root(objNode));
-    if (!sym || sym->isMutable || sym->isExternal) return;
+        s.sem, buchar_assignment_storage_root(s.sem, objNode));
+    if (!sym || sym->isMutable) return;
     if (buchar_already_diagnosed_at(s.sem, s.currentNode)) return;
     if (sym->declaredType
         && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference)
@@ -11427,12 +11447,16 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     }
 
     const ::bucle::ast::BaseASTNode* rootNode =
-        buchar_assignment_storage_root(targetNode);
+        buchar_assignment_storage_root(s.sem, targetNode);
     const ::bucle::sem::Symbol* sym =
         buchar_resolved_symbol_for(s.sem, rootNode);
     if (!sym) return;
 
-    const bool throughAccess = rootNode != targetNode;
+    // A qualified `alias.name[i]` folds its subscript into the root itself.
+    std::string rootBracketKind;
+    rootNode->getFieldStr("bracket_kind", rootBracketKind);
+    const bool throughAccess =
+        rootNode != targetNode || rootBracketKind == "[]";
 
     // A reference is a writable alias even when its own binding is immutable.
     // Only an explicit reference expression changes the held address.
@@ -12195,16 +12219,29 @@ static void validate_reserved_names_walk(
         }
     }
 
+    auto rejectReservedValueName = [&](const ::bucle::ast::BaseASTNode* nameNode) {
+        if (!nameNode) return;
+        std::string identName;
+        if (nameNode->getField("name", identName) && reservedValues.count(identName))
+            ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
+    };
+
     if (fwd_nmatch(node, "LetValueDeclASTNode") ||
-        fwd_nmatch(node, "VarValueDeclASTNode")) {
-        const auto* nameNode = fwd_child(node, "NAME");
-        if (nameNode) {
-            std::string identName;
-            if (nameNode->getField("name", identName) && reservedValues.count(identName))
-                ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
-                    "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
-        }
+        fwd_nmatch(node, "VarValueDeclASTNode"))
+        rejectReservedValueName(fwd_child(node, "NAME"));
+
+    // BUCHAR/1-61: a loop element, a loop index and a `case type` binder declare
+    // a name exactly as `let` does, so they may not hide a builtin constant either:
+    // `for e in xs:` would make every `e` in its body something other than Euler's
+    // number.
+    if (fwd_nmatch(node, "ForASTNode")) {
+        rejectReservedValueName(fwd_child(node, "NAME"));
+        for (const auto* idx = fwd_child(node, "INDICES"); idx; idx = fwd_child(*idx, "NEXT"))
+            rejectReservedValueName(fwd_child(*idx, "ITEM"));
     }
+    if (fwd_nmatch(node, "TypeCaseItemASTNode"))
+        rejectReservedValueName(fwd_child(node, "NAME"));
 
     if (fwd_nmatch(node, "DefFunctionDeclASTNode")) {
         const auto* nameNode = fwd_child(node, "NAME");
@@ -12561,7 +12598,8 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
 // types and source locations are available. Lowering may then select a runtime
 // signature and insert representation conversions without deciding language
 // meaning. min/max use the same Integer < Real join as ordinary arithmetic;
-// the all-integer arm therefore stays exact, independently of argument order.
+// the all-integer arm therefore stays exact, independently of argument order,
+// and is `uint64` where that is the type holding the answer (BUCHAR/1-66).
 void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const auto callIt = s.sem.resolvedCall.find(s.currentNode);
@@ -12688,6 +12726,25 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
 
         const auto resultDomain = ::bucle::sem::joinDomains(
             ::bucle::sem::domainOf(types[0]), ::bucle::sem::domainOf(types[1]));
+        // BUCHAR/1-66 (DG-1-66-B): an integer result is the type that holds
+        // the answer exactly. `max` is at least its `uint64` operand, so one
+        // such operand makes it `uint64`; `min` is at most its other operand,
+        // so it is `uint64` only when both are, and `int` otherwise.
+        if (resultDomain == ::bucle::sem::NumericDomain::Integer) {
+            const auto unsignedWide = [](const ::bucle::sem::Type* t) {
+                return ::bucle::sem::helpers::isUnsignedIntKind(t->kind)
+                    && t->intWidth >= 64;
+            };
+            const bool lhsWide = unsignedWide(types[0]);
+            const bool rhsWide = unsignedWide(types[1]);
+            const bool wideResult = builtin == Bk::Max ? lhsWide || rhsWide
+                                                       : lhsWide && rhsWide;
+            if (wideResult) {
+                s.sem.resolvedType[s.currentNode] =
+                    lhsWide ? types[0] : types[1];
+                return;
+            }
+        }
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(
                 s.sem, resultDomain == ::bucle::sem::NumericDomain::Real

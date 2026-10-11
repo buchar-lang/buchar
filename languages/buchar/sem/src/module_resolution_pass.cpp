@@ -143,6 +143,22 @@ materialize_expression_type(const ::bucle::ast::BaseASTNode* declNode,
   return exprTy;
 }
 
+// BUCHAR/1-54 (DG-1-54-A): whether `declNode` declares a `var` - the same answer
+// the in-module declaration hooks give, read from the same node. Every other
+// declaration an importer can see - a `let`, an `expr`, a function, a type, an
+// enum value - is immutable.
+bool is_mutable_value_decl(const ::bucle::ast::BaseASTNode* declNode) {
+  if (!declNode) return false;
+  if (node_is(*declNode, "VarValueDeclASTNode")) return true;
+  if (!node_is(*declNode, "GroupedValueDeclASTNode")) return false;
+  std::string mut;
+  declNode->getFieldStr("mutability", mut);
+  return mut == "true";
+}
+
+// BUCHAR/1-54 (DG-1-54-A): an imported symbol carries its declaration's
+// mutability, so every gate that reads `isMutable` treats a module's `var` as
+// writable and its `let` as immutable in the importer exactly as in the module.
 void inject_symbol(::bucle::sem::Scope* us,
                     ::bucle::sem::Context& sem,
                     const std::string& name,
@@ -153,6 +169,7 @@ void inject_symbol(::bucle::sem::Scope* us,
   if (key.empty()) return;
   ::bucle::sem::Symbol* sym = sem.createSymbol(kind, name);
   sym->isExternal   = true;
+  sym->isMutable    = is_mutable_value_decl(declNode);
   sym->declNode     = declNode;
   sym->declaredType = declaredType;
   us->names[key]    = sym;

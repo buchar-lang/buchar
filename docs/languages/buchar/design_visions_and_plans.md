@@ -585,6 +585,37 @@ For DG-6-3-A this makes a plain-borrow call unable to change the header of the
 array it is handed. It does not make the call header-inert: a callee still
 reaches every module global, so an array that is one stays exposed.
 
+### DG-1-54-A — an imported value keeps its `let` or `var`
+
+Module injection created every imported symbol without the declaration's
+mutability, so every import read as immutable to the gates that consult it. An
+importer's `n = 5` on a module's `var` was refused, yet `data.append(30)` on
+one was accepted (`t630`, `t631`) - and so was `s.items.append(3)` on a
+module's `let`, because DG-1-53-A's receiver rule had to skip imports to keep
+those two cases. The qualified spelling went further: `s.count = 5` was refused
+only by core lowering's fallback check, never by semantics.
+
+**Resolved: an imported symbol carries its declaration's mutability.** In the
+importer a module's `var` takes every write its module can make - assignment,
+an element or field write, a mutating method, a `ref` argument, `for ref` - and
+its `let` refuses all of them, in the plain and the qualified spelling alike.
+No rule is specific to imports: the gates that already read `isMutable` give
+both answers, and DG-1-53-A's receiver rule loses its exception. This is what
+`5-1b` designed when it exported `let` and `var` together - importers read
+both and write a `var`, as Python's `module.attr` does - and what its
+`GlobalAddr` slot lowering already supported.
+
+Two alternatives were rejected. Making every import read-only would give
+modules encapsulated state, changed only through their own functions, but it
+breaks `t630` and `t631`, contradicts `5-1b`, and needs a diagnostic of its own
+for a property the declaration does not state. Carrying mutability for methods
+while still refusing assignment would let a `var` be appended to but not
+assigned - one word with two rules, the shape DG-1-53-A rejected. A module that
+wants its state private names it with a leading underscore, the one privacy
+mechanism the language has; encapsulated public state, if it is ever wanted, is
+a contract rule over `let` and `var` alike, and this decision does not
+foreclose it.
+
 ### DG-2-2-A — a `def` is declared only at the top level, and is refused by name
 
 DG-1-50-A rests on a `def` never being inside a `using` block, and the grammar
@@ -1557,6 +1588,36 @@ could not see this, because both modes agreed on every wrong answer.
 - **DG-3-16-D, an `int` base under a fractional exponent: `float`.**
   `k^(1/2)` is 1.41421. An integer exponent keeps `int`. Refusing the power was
   rejected: the exponent is known at compile time, so the type is decidable.
+
+### DG-3-17-A — an integer past 2^53 inside `@`
+
+**Resolved (BUCHAR/3-17): the exact rational widens to int64 for an integer.**
+The VM read an integer literal through its `double`, so
+`@simplify(9007199254740993 + 0)` printed `9007199254740992` while ordinary
+code, exact since BUCHAR/1-51, printed the literal. DG-3-15-A's bound exists so
+that one IEEE division of the two parts is the correctly rounded value. An
+integer needs no division, and `double(n)` is itself correctly rounded, so the
+bound costs an integer nothing it protects. An integer (`den == 1`) is now
+exact across int64 but INT64_MIN, and a fraction keeps the 2^53 bound. A
+literal enters the VM from its lexeme. A `Num` carries a ratio for such an
+integer only past 2^53, so every smaller integer keeps its key, rendering, and
+arithmetic byte for byte. Arithmetic that leaves int64 falls back to the double,
+as arithmetic that leaves the fraction bound already does. A wide integer
+materialises as its digits, with a negative one as a unary minus over them,
+because a lexeme carries no sign. An index range whose ends and step are exact
+integers is counted and stepped exactly; a real or fractional step keeps the
+doubles it had. The options were:
+
+- **(A) Widen the rational for an integer, chosen.** One exactness channel, and
+  `Real`, `Poly` and the folders reach it with no edit of their own. The sites
+  that asked "does this `Num` carry a ratio?" to mean "is this a fraction?" now
+  ask `isFraction`.
+- **(B) A separate `int64` field beside the rational.** It leaves DG-3-15-A
+  untouched, but every operation and every reader would then reconcile two
+  exactness channels whose overlap, an integer within 2^53, both claim.
+- **(C) Refuse an integer literal past 2^53 inside `@`.** It is the smallest
+  change, but `@` would then reject values that ordinary code accepts, and an
+  arithmetic result crossing 2^53 would still round silently.
 
 ## Collections, ownership, and numerical types
 
@@ -3258,6 +3319,24 @@ and resource handles alike, and the `list` loop showed the same defect as the
 them is the witness copy-in, which deep-clones a `list` leaf and would change
 Model B, under which only `own` acquires ownership. `1-63` owns that case.
 
+**DG-1-63-A - how an aggregate parameter's leaves are held. Resolved
+(BUCHAR/1-63): a retain-only walk.** A default `record`, `tuple` or `variant`
+parameter is a byte copy of the caller's aggregate whose ARC leaves stayed the
+caller's, so a callee that reassigned the global it was passed freed the leaves
+the parameter read. The prologue now calls the type's element witness with its
+retain op, and core's scope-exit walk destroys the leaves through
+`ownedValueParams`, the contract DG-1-58-A used for a top-level handle. The
+options were:
+
+- **(A) The witness's retain op, chosen.** One increment and decrement per ARC
+  leaf per call. A `list` leaf is retained, not cloned, so Model B is unchanged
+  and the leaf counts become a uniqueness proof, as DG-1-58-A made the
+  top-level ones. A caller-side append through a global to a `list` leaf stays
+  visible through the parameter, as it does for a top-level `list` parameter.
+- **(B) The witness's copy-in op.** It makes the parameter independent of the
+  caller, but every call costs the size of every collection leaf, and a default
+  parameter would then behave as `own` does - the change DG-1-58-B declined.
+
 ## Writing a shared string - DG-1-57-A
 
 `insert` and `delete` wrote a string's payload in place with no uniqueness
@@ -3385,6 +3464,19 @@ arithmetic (`zero - 1`, `half + half`). Lifting it means moving the range
 diagnostic from the core literal-typing op into the expected-type hook and
 making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-36`'s path
 (DG-5-36-C) rather than a separate one.
+
+**DG-1-66-B - the type of an integer `min` or `max` beside a `uint64`.
+Resolved (BUCHAR/1-66): the type that holds the answer exactly.** `max` is a
+`uint64` when either operand is one, because it is at least that operand;
+`min` is a `uint64` only when both are, and `int` otherwise, because it is at
+most the other operand. Both choose exactly: a negative `int` is below every
+`uint64`, so `min(2^63, -1)` is `-1`. Every other integer pair stays `int`.
+Rejected: **the arithmetic common type**, under which the left operand wins at
+equal width, so `max(int, uint64)` would print signed and `max(uint64, int)`
+would not. Rejected: **`uint64` only when both are**, DG-1-52-B's rejected
+rule, which leaves `max(2^63, 1)` signed. Exactness departs from DG-1-52-A's
+C conversion for the orderings, under which `2^63 < -1` is true; `1-76` owns
+that disagreement.
 
 ## Bitwise words and shifts - DG-1-60-A through DG-1-60-E
 

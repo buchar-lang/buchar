@@ -504,6 +504,26 @@ for i in range(3):
 ::
 ```
 
+No declaration may take the name of a predefined constant: not `let` or `var`,
+not a `for` element or index, and not a `case type` binder.
+
+```buchar
+let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
+```
+```buchar
+for pi in xs:        # error: 'pi' is a reserved builtin constant and cannot be redeclared
+    print(pi);
+::
+```
+```buchar
+match o:
+    case type int I: # error: 'I' is a reserved builtin constant and cannot be redeclared
+        print(I);
+    else:
+        print(0);
+::
+```
+
 `+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
 `int` or a `float` widens the other operand.
 
@@ -2284,6 +2304,17 @@ module physics.units.si_units;   # in physics/units/si_units.bu; a different pat
 A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
 arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
+
+```buchar
+import tally;       # tally.bu: var count: int = 0;  let limit: int = 10;
+import tally as t;
+count += 1;         # an imported 'var' is writable
+t.count += 1;       # the same storage: count is now 2
+limit = 5;          # error: assignment to immutable binding 'limit'
+```
+
+An imported `var` accepts every write its module can make; an imported `let`
+accepts none.
 
 ### Module lifecycle
 

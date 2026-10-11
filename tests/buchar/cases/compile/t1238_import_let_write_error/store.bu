@@ -1,0 +1,14 @@
+# =============================================
+# File: testsuchar\cases\compile\t1238_import_let_write_error\store.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module store;
+
+let k: int = 7;
+let fixed: list[int] = list[int](5);
+let c, d: int = 5, 6;
+var vs: list[int] = list[int](1);

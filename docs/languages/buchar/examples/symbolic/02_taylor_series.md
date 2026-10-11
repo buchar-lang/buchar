@@ -203,8 +203,8 @@ print("  " + fmt_right("x", 6) + fmt_right("T8(x)", 22)
       + fmt_right("exp(x)", 22) + fmt_right("gap", 12));
 print("  " + fmt_repeat("-", 62));
 var ends: vector[float, 3] = [-1.0, 0.0, 1.0];
-for e in range(3):
-    let t: float = ends[e];
+for j in range(3):
+    let t: float = ends[j];
     print("  " + fmt_right(fmt_fixed(t, 2), 6)
           + fmt_right(fmt_fixed(taylor8(t), 16), 22)
           + fmt_right(fmt_fixed(exp(t), 16), 22)

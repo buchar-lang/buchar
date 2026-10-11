@@ -234,6 +234,13 @@ case-sensitive, so the lowercase `i` stays free as an ordinary identifier.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai033_complex_numbers/main.bu","outcome":"frontend-pass"} -->
 
+No declaration may take the name of a predefined constant: not `let` or `var`,
+not a `for` element or index, and not a `case type` binder.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+
 `+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
 `int` or a `float` widens the other operand.
 
@@ -1020,6 +1027,11 @@ A `def` is declared only at the top level, never inside `using`:
 A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
 arrays, tuples, records, strings, lists, sets, dynarrays, and resource handles.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai282_imported_let_and_var/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+
+An imported `var` accepts every write its module can make; an imported `let`
+accepts none.
 
 ### Module lifecycle
 

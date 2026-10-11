@@ -1,0 +1,146 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1239_return_from_rvalue_for\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-61: a `return` inside a `for` over an rvalue collection leaves the
+# statement that owns the collection, so it releases it too. Every path below
+# must leave the heap balanced: returned from the body, returned from a nested
+# loop over a second rvalue, a bare `return`, a scalar result, and the loop left
+# normally or by `break`, which the statement's own exit releases.
+#
+# BUCHAR/1-62: `return x` of the loop element itself hands the caller a copy.
+# The element aliases the collection's own, which the collection releases, so
+# moving it out would free what the caller holds - over an rvalue, a global, a
+# local, a `ref` loop, and a record element alike.
+def mk() -> list[string]:
+    return ["aaaaaaaa", "bbbbbbbb"];
+::
+
+def first() -> string:
+    for x in mk():
+        var r: string = x;
+        return r;
+    ::
+    return "";
+::
+
+def nested() -> string:
+    for x in mk():
+        for y in mk():
+            if y == "bbbbbbbb":
+                var r: string = x + y;
+                return r;
+            ::
+        ::
+    ::
+    return "";
+::
+
+def count_until(stop: string) -> int:
+    var n: int = 0;
+    for x in mk():
+        if x == stop:
+            return n;
+        ::
+        n += 1;
+    ::
+    return -1;
+::
+
+def show_first() -> void:
+    for x in mk():
+        print(x);
+        return;
+    ::
+::
+
+def in_match(k: int) -> string:
+    for x in mk():
+        match k:
+            case 1:
+                var r: string = x;
+                return r;
+            else:
+                return "other";
+        ::
+    ::
+    return "";
+::
+
+def elem_rvalue() -> string:
+    for x in mk():
+        return x;
+    ::
+    return "";
+::
+
+var g: list[string] = ["g1", "g2"];
+def elem_global() -> string:
+    for x in g:
+        return x;
+    ::
+    return "";
+::
+
+def elem_local() -> string:
+    var l: list[string] = ["l1", "l2"];
+    for x in l:
+        if x == "l2":
+            return x;
+        ::
+    ::
+    return "";
+::
+
+def elem_ref() -> string:
+    var l: list[string] = ["r1", "r2"];
+    for ref x in l:
+        return x;
+    ::
+    return "";
+::
+
+type Named = record:
+    name: string = "";
+    n: int = 0;
+::
+
+def elem_record() -> Named:
+    var l: list[Named] = [Named(name="rec", n=1)];
+    for x in l:
+        return x;
+    ::
+    return Named();
+::
+
+def drained() -> int:
+    var n: int = 0;
+    for x in mk():
+        n += 1;
+    ::
+    for x in mk():
+        n += 10;
+        break;
+    ::
+    return n;
+::
+
+print(first());               # aaaaaaaa
+print(nested());              # aaaaaaaabbbbbbbb
+print(count_until("bbbbbbbb"));   # 1
+print(count_until("zz"));     # -1
+show_first();                 # aaaaaaaa
+print(in_match(1));           # aaaaaaaa
+print(in_match(2));           # other
+print(drained());             # 12
+print(elem_rvalue());         # aaaaaaaa
+print(elem_global());         # g1
+print(g[0]);                  # g1
+print(elem_local());          # l2
+print(elem_ref());            # r1
+let named: Named = elem_record();
+print(named.name, named.n);   # rec 1

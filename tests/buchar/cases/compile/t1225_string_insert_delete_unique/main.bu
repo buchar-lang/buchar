@@ -66,8 +66,8 @@ print(p, q);                    # <pq pq
 # A ref loop over elements that share one payload.
 var w: string = "el";
 var arr: array[string, 2] = [w, w];
-for ref e in arr:
-    insert("#", e, 1);
+for ref v in arr:
+    insert("#", v, 1);
 ::
 print(w, arr[0], arr[1]);       # el #el #el
 

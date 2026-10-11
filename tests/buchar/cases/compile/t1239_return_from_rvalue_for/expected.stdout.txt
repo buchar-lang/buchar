@@ -1,0 +1,14 @@
+aaaaaaaa
+aaaaaaaabbbbbbbb
+1
+-1
+aaaaaaaa
+aaaaaaaa
+other
+12
+aaaaaaaa
+g1
+g1
+l2
+r1
+rec 1
