@@ -3,7 +3,7 @@
 
 # BUCHAR/1-60 - `xor`, `nand`, `shl`/`<<` and `shr`/`>>`
 
-**Commit:** pending (2026-10-11)
+**Commit:** `2926e97f` (2026-10-11)
 
 BUCHAR had no bitwise operator and no shift: `and`, `or` and `not` took `bool`
 only, and programs built bits from `% 2` and `// 2`. The phase adds `xor`,
