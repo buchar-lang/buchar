@@ -283,6 +283,10 @@ ordering, and equality as the signed ones.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai043_integer_widths/main.bu","outcome":"frontend-pass"} -->
 
+A narrow result wraps at its width wherever it is read:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1235_narrow_arithmetic_wraps/main.bu","outcome":"compile-pass","region":"narrow_arithmetic"} -->
+
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
 numbers they are.

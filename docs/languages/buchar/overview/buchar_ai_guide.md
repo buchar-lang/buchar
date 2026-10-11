@@ -614,6 +614,17 @@ var big: int64 = small;    # widening is implicit
 print(small + big);        # 200 — arithmetic is 64-bit
 ```
 
+A narrow result wraps at its width wherever it is read:
+
+```buchar
+var b: uint8 = 200;
+var c: int8 = 100;
+print(b * 2, b + b, c + c, c * 3);       # 144 144 -56 44
+print(b * 2 > 255, str(b + b));          # false 144
+var wide: int = b * 2;
+print(wide, int(b) * 2);                 # 144 400
+```
+
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
 numbers they are.

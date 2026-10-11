@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1236_narrow_augmented_assignment_in_bounds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-68: an augmented assignment to a narrow integer reads and writes
+# the target's own bytes. It wraps at the target's width and leaves the
+# neighbouring element, field and variable untouched, for every target an
+# augmented assignment accepts.
+type pixel = record:
+    r: uint8 = 0;
+    g: uint8 = 0;
+    b: uint8 = 0;
+::
+def bump(ref x: int8) -> void:
+    x += 100;
+::
+var a: dynarray[uint8, 3] = [200, 100, 7];
+a[0] += a[0];
+print(a[0], a[1], a[2]);           # 144 100 7
+var s: array[int16, 3] = [30000, 5, 6];
+s[0] *= 2;
+print(s[0], s[1], s[2]);           # -5536 5 6
+var l: list[uint8] = [];
+l.append(uint8(250));
+l.append(uint8(9));
+l[0] += 10;
+print(l[0], l[1]);                 # 4 9
+var p: pixel = pixel(r=10, g=20, b=30);
+p.g -= 21;
+print(p.r, p.g, p.b);              # 10 255 30
+var first: uint8 = 255;
+var second: uint8 = 1;
+first += 1;
+print(first, second);              # 0 1
+var k: int8 = 100;
+bump(ref k);
+print(k);                          # -56
+def local_wrap() -> void:
+    var x: uint16 = 65535;
+    var y: uint16 = 7;
+    x += 2;
+    print(x, y);                   # 1 7
+::
+local_wrap();

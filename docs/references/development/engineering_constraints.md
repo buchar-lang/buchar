@@ -105,6 +105,14 @@ inline aggregate" must name both. `PASCALLI/SEM-FIX-1B` found three that named
 only BUCHAR's - whole-aggregate assignment, the hidden-destination return, and
 by-address parameter passing - and each failed in silence rather than loudly.
 
+**A narrow integer is 64-bit in flight and its declared width at rest.** Any
+site that reads or writes a narrow integer through an address goes through
+`impl_load_scalar` / `impl_store_scalar`, never a `load_ty` / `store_ty` of
+its 64-bit value type. Such a load reads the neighbour's bytes and such a store
+writes past the slot, and the low byte of the result hides both. An operation
+whose result is typed narrow reduces it with `reduce_to_type_width`, because a
+store is not the only place the value is read (DG-1-68-A).
+
 **The middle end eliminates range checks it cannot prove away** (DG-6-8-A in
 `docs/visions.md`). `registerRangeCheckElimination` in
 `src/compiler/backend/llvm/opt_pipeline.cpp` adds IRCE at the peephole

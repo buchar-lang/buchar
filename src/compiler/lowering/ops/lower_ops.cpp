@@ -2306,6 +2306,13 @@ void impl_load_symbol_value(LoweringContext& C,
 // eight. A complement, a `nand` and a `shl` set bits the type does not have at
 // all. One truncate and re-extend answers every case, and the optimizer drops
 // it wherever the bits were already right.
+//
+// BUCHAR/1-68 (DG-1-68-A): the arithmetic result is reduced the same way. `+`,
+// `-`, `*` and a quotient compute in 64 bits and leave the type's range as
+// readily - `uint8 200 * 2` is 400 and `int8 -128 / -1` is 128 - so a value
+// typed narrow is one its type can hold wherever it is read, not only once a
+// store has truncated it. A result typed wider is left alone, which is every
+// language that does not state a width.
 static ValueId reduce_to_type_width(LoweringContext& C,
                                     const ::bucle::sem::Type* semTy,
                                     ValueId value) {
@@ -2720,7 +2727,7 @@ void impl_emit_binary_op(LoweringContext& C,
     if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);   // 1-11/R1 (Tier B)
     return;
   }
-  if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
+  if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.mul_i64(L,R));  return; }
   // BUCLE/RUNTIME-7 (7-J), DG-RT-J. `intDivisor` reads the DIVISOR's own type
   // rather than the surrounding `fp` flag, which tags the BIR result and is
   // deliberately false for a PhysicalQuantity: `meter / second` arrives on the
@@ -2735,13 +2742,17 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "/")   {
     if (fp) { C.val[&node] = C.B.fdiv_f64(L,R); return; }
     if (intDivisor) impl_emit_nonzero_divisor_guard(C, "/", R);
-    C.val[&node] = unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R);
+    C.val[&node] = reduce_to_type_width(C, nTy,
+        unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R));
     return;
   }
   // BUCHAR/1-52: the unsigned forms for an unsignedOp (see above). The quotient
   // of two non-negative values needs no floor adjustment, so `//` is udiv too.
+  // A remainder is smaller in magnitude than its divisor and needs no reduction;
+  // a quotient does, for -128 divided by -1 at eight bits (DG-1-68-A).
   const auto intDiv = [&](ValueId a, ValueId b) {
-    return unsignedOp ? C.B.udiv_i64(a, b) : C.B.sdiv_i64(a, b);
+    return reduce_to_type_width(C, nTy,
+        unsignedOp ? C.B.udiv_i64(a, b) : C.B.sdiv_i64(a, b));
   };
   const auto intRem = [&](ValueId a, ValueId b) {
     return unsignedOp ? C.B.urem_i64(a, b) : C.B.srem_i64(a, b);
@@ -2784,8 +2795,8 @@ void impl_emit_binary_op(LoweringContext& C,
         impl_emit_shift(C, oper, L, R, lTy, rTy, rhsNode));
     return;
   }
-  if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : C.B.add_i64(L,R);  return; }
-  if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : C.B.sub_i64(L,R);  return; }
+  if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.add_i64(L,R));  return; }
+  if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.sub_i64(L,R));  return; }
   if (oper == "or")  {
     const bool boolOr = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolOr && C.currentFn) {

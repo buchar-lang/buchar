@@ -1,0 +1,36 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1235_narrow_arithmetic_wraps\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-68: `+`, `-`, `*` and `/` on narrow integers yield a value of the
+# narrow type, wrapped at its width wherever the result is read - in `print`,
+# `str()`, a comparison, a wider declaration and a return - and not only once
+# a store truncates it. `int(...)` first is how to keep the wide value.
+# snippet-doc:begin narrow_arithmetic
+var b: uint8 = 200;
+var c: int8 = 100;
+print(b * 2, b + b, c + c, c * 3);       # 144 144 -56 44
+print(b * 2 > 255, str(b + b));          # false 144
+var wide: int = b * 2;
+print(wide, int(b) * 2);                 # 144 400
+# snippet-doc:end narrow_arithmetic
+print((b * 2) and 255, b * 2);           # 144 144
+var low: uint8 = 3;
+print(low - 4);                          # 255
+var m: int8 = -128;
+print(m / -1, m - 1, -m);                # -128 127 128
+var w: uint16 = 65535;
+print(w + 1, w * w);                     # 0 1
+var i: int32 = 2147483647;
+print(i + 1);                            # -2147483648
+var u: uint32 = 0;
+print(u - 1);                            # 4294967295
+def twice(x: uint8) -> uint8:
+    return x * 2;
+::
+print(twice(200));                       # 144
+print(b % 7);                            # 4

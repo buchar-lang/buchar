@@ -14801,7 +14801,15 @@ void impl_buchar_lower_aug_assign(
                                         collectionCloneFns))
     return;
 
-  ValueId lhsV = C.B.load_ty(birType, storeAddr);
+  // BUCHAR/1-68: the target is read and written at its storage width. A narrow
+  // integer occupies its declared bytes and `birType` is its 64-bit value type,
+  // so a plain i64 load read the next element into the high bytes and the i64
+  // store wrote seven bytes past the target - `a[0] += a[0]` over
+  // `dynarray[uint8]` changed `a[1]`. The two core helpers are the ones every
+  // other narrow access already uses; for any other target they are the plain
+  // load and store this arm always made.
+  ValueId lhsV = ::bucle::lower::ops::impl_load_scalar(C, semType, birType,
+                                                       storeAddr);
 
   if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
   auto it = C.val.find(valueNode);
@@ -14861,7 +14869,7 @@ void impl_buchar_lower_aug_assign(
   }
   if (result == kNoValue) return;
 
-  C.B.store_ty(birType, storeAddr, result);
+  ::bucle::lower::ops::impl_store_scalar(C, semType, birType, storeAddr, result);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
