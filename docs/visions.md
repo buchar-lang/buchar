@@ -190,9 +190,57 @@ Three facts fix how (B) is wired, and each was measured on `heat2d`:
   pipeline and takes no extension.
 
 The cost is code: `heat2d`'s `step` grows from 190 to 479 lines of IR. The gain
-needs a vectorizer with a target, which `--lto` supplies today and the
-per-module pipeline will once `BUCLE/OPT-2` closes. With `--lto`, `heat2d` runs
-at 1.1-1.2x C++, from 2.6-3.4x before.
+needs a vectorizer with a target, which every pipeline has since `BUCLE/OPT-2`
+(DG-OPT-2-A). With `--lto`, `heat2d` runs at 1.1-1.2x C++, from 2.6-3.4x before.
+
+### The middle end's target - DG-OPT-2-A and -B
+
+**DG-OPT-2-A - what the middle end tunes for. Resolved (BUCLE/OPT-2): a
+TargetMachine for the program CPU, with loop and SLP vectorization at `-O 2`
+and above, as clang runs them.** `BUCLE/OPT-1` built the pipeline without a
+target so that `bucle run` and `bucle compile` would optimise alike. A
+`PassBuilder` without one answers every cost query generically, so both
+vectorizers declined almost every candidate, and its default tuning leaves the
+SLP vectorizer off. The options were measured by running BUCLE's own `-O 0` IR
+through LLVM 22's `opt`, code-generating each result at `x86-64-v3`, smallest
+of five:
+
+| Program | C++ | before | (C) SLP alone | (B) target only | (A) target and SLP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `nbody`, 5 000 000 steps | 0.254 s | 0.309 | 0.303 | 0.304 | 0.256 |
+| `heat2d`, n = 300 | 3.4 ms | 9.0 | 10.0 | 3.8 | 3.8 |
+| `heat2d`, n = 1000 | 77 ms | 131 | 151 | 83 | 88 |
+
+- **(A) A target and SLP, chosen.** The only option that reaches C++ on
+  `nbody`, whose `(x, y)` arithmetic is straight-line code the loop vectorizer
+  never sees.
+- **(B) A target only.** It vectorizes loops, so `heat2d` closes, and leaves
+  `nbody` at 1.2x C++.
+- **(C) SLP alone.** It gains nothing: SLP asks the same cost model, and a
+  generic one prices no vector worth forming. `heat2d` is slower.
+- **(D) Leave it.** The gap was the whole of `nbody`'s and most of `heat2d`'s.
+
+**DG-OPT-2-B - which CPU `bucle run` tunes for. Resolved: the program baseline,
+on both paths.** The JIT selects instructions for the host CPU, and
+`bucle compile` for `x86-64-v3` unless given `--cpu native`.
+
+- **(1) The program baseline on both paths, chosen.** `bucle run` and
+  `bucle compile` still produce the same optimised IR, which is what OPT-1's
+  generic tuning existed to guarantee. The JIT keeps selecting instructions for
+  the host, so a machine without AVX2 runs the IR correctly, its 256-bit
+  vectors split into SSE pairs.
+- **(2) The JIT's host CPU.** `bucle run` would then match
+  `bucle compile --cpu native` rather than the default, and the two commands
+  would no longer optimise alike.
+
+**One builder makes every pipeline.** The per-module pipeline, the JIT's and
+LTO's pre-link half are built by one function, so they see one target and one
+set of tuning options and cannot drift apart; the pre-link half tunes for the
+CPU its stamped function attributes name, as clang's does.
+
+The cost is that C fragment bodies are re-optimized for a target clang did not
+compile them for: a loop clang kept scalar is tried again with AVX2 costs.
+That is `BUCLE/OPT-3`.
 
 ### Shared string representation — BucleString
 

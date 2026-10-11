@@ -102,9 +102,9 @@ builds, at `n = 2000`, smallest of three:
   BUCHAR's rule and its speed. This is the language contract, not a defect.
 - **The loop is not unrolled.** Clang unrolls the inner loop four times; BUCLE
   does not. Alone that costs C++ little, but beside the longer division it
-  costs another 10-15%. BUCLE's middle end runs without a target (`BUCLE/OPT-2`); whether that is
-  the reason here is not established, since `--lto`, which does run with one,
-  leaves this figure where it is.
+  costs another 10-15%. The middle end's target is not the reason: since
+  `BUCLE/OPT-2` it tunes for `x86-64-v3`, and the loop still runs one division
+  per iteration, at the same speed.
 
 Neither compiled lane vectorizes the loop: each sum is in index order, and
 without permission to reassociate, clang keeps it scalar too.

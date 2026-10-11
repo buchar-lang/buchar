@@ -53,8 +53,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
   store double 1.000000e+00, ptr @__bucle.src.6.matrix, align 16
-  store double 3.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.matrix, i64 16), align 16
-  store double 4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.matrix, i64 24), align 8
+  store <2 x double> <double 3.000000e+00, double 4.000000e+00>, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.matrix, i64 16), align 16
   store double 6.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.matrix, i64 40), align 8
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.f64, double 1.000000e+00)
   %putchar.i = tail call i32 @putchar(i32 10)

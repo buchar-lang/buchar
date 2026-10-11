@@ -53,7 +53,8 @@ std::string hostDataLayoutString();
 
 // Stable inputs for content-addressing target objects. Target selection belongs
 // to this backend, so cache clients query it rather than restating the program
-// triple or CPU policy.
+// triple or CPU policy. programCpuName is defined in bucle_llvmopt, beside the
+// middle end that also tunes for it on the JIT path (BUCLE/OPT-2).
 std::string programTargetTriple();
 std::string programCpuName(bool cpuNative);
 

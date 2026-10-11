@@ -8,26 +8,42 @@
 
 #include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
 
+#include <llvm/ADT/STLFunctionalExtras.h>
 #include <llvm/Analysis/CGSCCPassManager.h>
 #include <llvm/Analysis/LoopAnalysisManager.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/PassManager.h>
+#include <llvm/MC/TargetRegistry.h>
 #include <llvm/Pass.h>
 #include <llvm/Passes/OptimizationLevel.h>
 #include <llvm/Passes/PassBuilder.h>
 #include <llvm/Support/CodeGen.h>
 #include <llvm/Support/CommandLine.h>
+#include <llvm/Support/raw_ostream.h>
+#include <llvm/Target/TargetMachine.h>
+#include <llvm/Target/TargetOptions.h>
+#include <llvm/TargetParser/Host.h>
 #include <llvm/Transforms/Scalar/InductiveRangeCheckElimination.h>
 #include <llvm/Transforms/Scalar/LoopPassManager.h>
 #include <llvm/Transforms/Scalar/LoopRotation.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <string>
 
 namespace bucle::llvmutil {
 
 namespace {
+
+// Portable default CPU baseline (BUCLE/TOOLCHAIN DG-TC-B), matching the
+// AVX2+FMA baseline BUCLE/RUNTIME-7H already builds the numeric fragments at
+// (DG-RT-G). `--cpu native` opts into `getHostCPUName()` instead. It lives here
+// rather than beside instruction selection in pipeline.cpp because the middle
+// end tunes for it on the JIT path too (BUCLE/OPT-2), and the JIT must not
+// link the LLD driver pipeline.cpp pulls in.
+constexpr const char* kProgramCpuBaseline = "x86-64-v3";
 
 // BUCHAR/6-8 (DG-6-8-A): inductive range check elimination at -O2 and above.
 // A bounds check against an extent the loop bound does not determine - the
@@ -79,36 +95,81 @@ std::optional<llvm::OptimizationLevel> mapMiddleEndOptLevel(OptLevel optLevel) {
   return llvm::OptimizationLevel::O2;
 }
 
-} // namespace
+// BUCLE/OPT-2 (DG-OPT-2-A): the middle end's cost model. Without a
+// TargetMachine, PassBuilder answers every target query generically - no
+// vector registers worth using - so both vectorizers decline almost every
+// candidate. Only target transform info reads this machine; the module's data
+// layout is already stamped, and instruction selection builds its own.
+std::unique_ptr<llvm::TargetMachine> createMiddleEndTargetMachine(
+    const llvm::Module& M, const std::string& cpu) {
+  std::string err;
+  const llvm::Target* T =
+      llvm::TargetRegistry::lookupTarget(M.getTargetTriple(), err);
+  if (!T) {
+    llvm::errs() << "middle end: lookupTarget: " << err << "\n";
+    return nullptr;
+  }
+  std::unique_ptr<llvm::TargetMachine> TM(T->createTargetMachine(
+      M.getTargetTriple(), cpu, "", llvm::TargetOptions(), std::nullopt));
+  if (!TM) llvm::errs() << "middle end: createTargetMachine failed\n";
+  return TM;
+}
 
-void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel) {
-  const std::optional<llvm::OptimizationLevel> level =
-      mapMiddleEndOptLevel(optLevel);
-  if (!level) return;
+// Every pipeline this file runs is built here, so that the per-module, JIT and
+// LTO pre-link pipelines see one target and one set of tuning options.
+//
+// The four analysis managers and their cross-registration are the standard
+// new-pass-manager setup: each tier caches analyses at its own granularity,
+// and crossRegisterProxies lets a pass at one tier reach the others' results
+// (a function pass asking for a module analysis, say).
+bool runPipeline(
+    llvm::Module& M, const std::string& cpu,
+    std::optional<llvm::OptimizationLevel> level,
+    llvm::function_ref<llvm::ModulePassManager(llvm::PassBuilder&)> build) {
+  std::unique_ptr<llvm::TargetMachine> TM = createMiddleEndTargetMachine(M, cpu);
+  if (!TM) return false;
 
-  // The four analysis managers and their cross-registration are the standard
-  // new-pass-manager setup: each tier caches analyses at its own granularity,
-  // and crossRegisterProxies lets a pass at one tier reach the others'
-  // results (a function pass asking for a module analysis, say).
+  // Loop and SLP vectorization at -O2 and above, as clang enables them.
+  // PassBuilder's own default leaves SLP off, which kept `nbody`'s x/y/z
+  // arithmetic scalar whatever the target.
+  const bool vectorize = level && level->getSpeedupLevel() >= 2;
+  llvm::PipelineTuningOptions PTO;
+  PTO.LoopVectorization = vectorize;
+  PTO.SLPVectorization = vectorize;
+
   llvm::LoopAnalysisManager LAM;
   llvm::FunctionAnalysisManager FAM;
   llvm::CGSCCAnalysisManager CGAM;
   llvm::ModuleAnalysisManager MAM;
 
-  llvm::PassBuilder PB;
+  llvm::PassBuilder PB(TM.get(), PTO);
   PB.registerModuleAnalyses(MAM);
   PB.registerCGSCCAnalyses(CGAM);
   PB.registerFunctionAnalyses(FAM);
   PB.registerLoopAnalyses(LAM);
   PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
 
-  // No TargetMachine is supplied, so target transform info stays generic. The
-  // ahead-of-time and JIT paths therefore optimise identically, which keeps
-  // `bucle run` and `bucle compile` equivalent; target-specific tuning belongs
-  // to instruction selection, which does have the TargetMachine.
   registerRangeCheckElimination(PB);
-  llvm::ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(*level);
+  llvm::ModulePassManager MPM = build(PB);
   MPM.run(M, MAM);
+  return true;
+}
+
+} // namespace
+
+std::string programCpuName(bool cpuNative) {
+  return cpuNative ? llvm::sys::getHostCPUName().str() : kProgramCpuBaseline;
+}
+
+bool runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel,
+                          const std::string& cpu) {
+  const std::optional<llvm::OptimizationLevel> level =
+      mapMiddleEndOptLevel(optLevel);
+  if (!level) return true;
+
+  return runPipeline(M, cpu, level, [&](llvm::PassBuilder& PB) {
+    return PB.buildPerModuleDefaultPipeline(*level);
+  });
 }
 
 void requireUnwindTables(llvm::Module& M) {
@@ -124,36 +185,24 @@ void requireUnwindTables(llvm::Module& M) {
   }
 }
 
-void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin) {
+bool runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin,
+                           const std::string& cpu) {
   const std::optional<llvm::OptimizationLevel> level =
       mapMiddleEndOptLevel(optLevel);
 
-  llvm::LoopAnalysisManager LAM;
-  llvm::FunctionAnalysisManager FAM;
-  llvm::CGSCCAnalysisManager CGAM;
-  llvm::ModuleAnalysisManager MAM;
-
-  llvm::PassBuilder PB;
-  PB.registerModuleAnalyses(MAM);
-  PB.registerCGSCCAnalyses(CGAM);
-  PB.registerFunctionAnalyses(FAM);
-  PB.registerLoopAnalyses(LAM);
-  PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
-
-  // No TargetMachine, for the reason runMiddleEndPipeline gives: the pre-link
-  // half stays target-generic, and the link-time half - which LLD runs with the
-  // target machine the stamped function attributes describe - is where target
-  // tuning happens. Range checks are eliminated here, in the pre-link half,
-  // because the link-time half is LLD's pipeline and takes no extension.
-  registerRangeCheckElimination(PB);
+  // The pre-link half tunes for the CPU the stamped function attributes name,
+  // as clang's does; the vectorizers themselves wait for the link-time half,
+  // which LLD runs with that target. Range checks are eliminated here, in the
+  // pre-link half, because the link-time half is LLD's pipeline and takes no
+  // extension.
   const llvm::ThinOrFullLTOPhase phase = thin
       ? llvm::ThinOrFullLTOPhase::ThinLTOPreLink
       : llvm::ThinOrFullLTOPhase::FullLTOPreLink;
-  llvm::ModulePassManager MPM =
-      !level ? PB.buildO0DefaultPipeline(llvm::OptimizationLevel::O0, phase)
-      : thin ? PB.buildThinLTOPreLinkDefaultPipeline(*level)
-             : PB.buildLTOPreLinkDefaultPipeline(*level);
-  MPM.run(M, MAM);
+  return runPipeline(M, cpu, level, [&](llvm::PassBuilder& PB) {
+    return !level ? PB.buildO0DefaultPipeline(llvm::OptimizationLevel::O0, phase)
+           : thin ? PB.buildThinLTOPreLinkDefaultPipeline(*level)
+                  : PB.buildLTOPreLinkDefaultPipeline(*level);
+  });
 }
 
 } // namespace bucle::llvmutil

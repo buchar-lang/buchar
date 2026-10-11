@@ -121,11 +121,15 @@ interleaved run and the last two another:
 Checked C++ keeps C++'s speed; C++ checked the way BUCHAR checks runs at
 BUCHAR's. The gap narrows as `n` grows because two 1000 x 1000 grids are 16 MB
 and the loop becomes bound by memory rather than by arithmetic. The defect is
-`BUCHAR/6-8` in `docs/todo.md`, and the table above should move when it is
-fixed - together with `BUCLE/OPT-2`, found later by `spectralnorm` and `nbody`:
-BUCLE's middle end runs without a target, so it vectorizes no loop at `-O 2`,
-checked or not. The variants were throwaway sources; `6-8` records how to
-rebuild them.
+`BUCHAR/6-8`, and the variants were throwaway sources whose log records how to
+rebuild them. `6-8` split the loop into a check-free main loop and checked
+loops around it, and `BUCLE/OPT-2` gave the `-O 2` middle end the target that
+vectorizes the main loop. With both, smallest of five, identical output:
+
+| n | C++ | BUCHAR before `OPT-2` | BUCHAR |
+| ---: | ---: | ---: | ---: |
+| 300 | 3.4 ms | 8.5 ms | 3.6 ms (1.04x) |
+| 1000 | 70 ms | 139 ms | 80 ms (1.14x) |
 
 ## Layout
 

@@ -509,9 +509,15 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
     input.module->setTargetTriple(jit->getTargetTriple());
     input.module->setDataLayout(jit->getDataLayout());
     // Same middle end as ahead-of-time emission, run after the data layout is
-    // in place, so `bucle run` and `bucle compile` optimise identically.
+    // in place and tuned for the same baseline CPU, so `bucle run` and
+    // `bucle compile` optimise identically (DG-OPT-2-B).
     requireUnwindTables(*input.module);
-    runMiddleEndPipeline(*input.module, optLevel);
+    if (!runMiddleEndPipeline(*input.module, optLevel,
+                              programCpuName(/*cpuNative=*/false))) {
+      JITExecutionResult result;
+      result.error = "the middle end could not create a target machine";
+      return result;
+    }
     llvm::orc::ThreadSafeModule module(std::move(input.module),
                                        std::move(input.context));
     if (llvm::Error error = jit->addIRModule(std::move(module)))

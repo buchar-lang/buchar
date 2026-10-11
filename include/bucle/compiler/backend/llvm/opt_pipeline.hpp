@@ -11,6 +11,8 @@
 
 #include <bucle/compiler/backend/llvm/pipeline.hpp>
 
+#include <string>
+
 namespace llvm { class Module; }
 
 namespace bucle::llvmutil {
@@ -27,10 +29,16 @@ namespace bucle::llvmutil {
 // the same pipeline, and the JIT must not have to link the LLD driver that the
 // emission path pulls in.
 //
-// The module must already carry the target data layout: passes read pointer
-// sizes and alignments from it, and an empty layout makes their reasoning
-// unsound.
-void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel);
+// The module must already carry the target triple and data layout: passes read
+// pointer sizes and alignments from it, and an empty layout makes their
+// reasoning unsound. `cpu` names the CPU the cost model tunes for (BUCLE/OPT-2,
+// DG-OPT-2-A), and O2 and O3 run the loop and SLP vectorizers against it, as
+// clang does. Both paths pass programCpuName: the JIT passes the baseline even
+// though it selects instructions for the host, so that `bucle run` and
+// `bucle compile` produce the same optimised IR (DG-OPT-2-B). Returns false,
+// having printed why, when no target machine can be created for the module.
+bool runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel,
+                          const std::string& cpu);
 
 // BUCLE/UNWIND-1: request an asynchronous unwind table for every function the
 // module defines, and for any function a pass synthesizes later, as clang's
@@ -44,8 +52,10 @@ void requireUnwindTables(llvm::Module& M);
 // BUCLE/RUNTIME-14: the pre-link half of link-time optimization. Selected by
 // OptLevel exactly as above, but the ThinLTO or full-LTO pre-link pipeline runs
 // instead of the per-module one, deferring the whole-program work to the link;
-// O0 runs LLVM's O0 pipeline prepared for that link.
-void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin);
+// O0 runs LLVM's O0 pipeline prepared for that link. `cpu` and the result are
+// as for runMiddleEndPipeline.
+bool runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin,
+                           const std::string& cpu);
 
 } // namespace bucle::llvmutil
 
