@@ -687,6 +687,7 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "UnaryOpASTNode")) {
       ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(_s, "op", "OPERAND", "unaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      hook_buchar_integer_unary_op(_s);
       hook_buchar_quantity_unary_op(_s);
       hook_buchar_operand_type_error(_s);
   }

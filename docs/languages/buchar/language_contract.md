@@ -177,7 +177,8 @@ The language defines:
   the outer-product spelling `><`;
 - comparisons `=`, `!=`, `<`, `<=`, `>`, and `>=` where the operand type has an
   ordering;
-- boolean `and`, `or`, and `not`;
+- `and`, `or`, `xor`, `nand`, and `not`, logical on `bool` and bitwise on
+  integers, and the shifts `shl`/`<<` and `shr`/`>>` on integers;
 - assignment and augmented assignment to mutable destinations;
 - calls, member access, and subscripts.
 

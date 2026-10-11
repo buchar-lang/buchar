@@ -120,6 +120,7 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   // BUCHAR/1-52: emitted only when the contract sets it, so a language that
   // does not keeps a byte-identical package.
   if (pkg.unsignedIntegers) os << "  package.unsignedIntegers = true;\n";
+  if (pkg.logicalShiftRight) os << "  package.logicalShiftRight = true;\n";
   os << "  package.hooksDecl = " << json_expr(pkg.hooksDecl) << ";\n\n";
 
   for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
@@ -1225,6 +1226,8 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   std::string contextSettings;
   if (pkg.unsignedIntegers)
     contextSettings += "    C_.unsignedIntegers=true;\n";
+  if (pkg.logicalShiftRight)
+    contextSettings += "    C_.logicalShiftRight=true;\n";
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN,
          {{"CONTEXT_TYPE", contextType}, {"CONTEXT_SETTINGS", contextSettings}});
 

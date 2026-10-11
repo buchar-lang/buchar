@@ -159,8 +159,8 @@ needed.
 ### Language experiment
 
 - For BUCHAR, read: `docs/languages/buchar/overview/buchar_ai_guide.md`.
-- For PASCALLI or BUBAS, read:
-  `docs/languages/<lang>/overview/language_ai_guide.md`.
+- For PASCALLI, read: `docs/languages/pascalli/overview/pascalli_ai_guide.md`.
+- For BUBAS, read: `docs/languages/bubas/overview/language_ai_guide.md`.
 - When writing or changing BUCHAR source, also read:
   `docs/languages/buchar/buchar_style_contract.md`.
 - Copy the nearest accepted snippet into `local/playground/<lang>/`.

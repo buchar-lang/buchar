@@ -1813,6 +1813,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_arith_negative_shift",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_bud_load",
    "sig": "i64(ptr, ptr, i64, i64, ptr, i64, ptr, ptr)"
   },

@@ -135,6 +135,9 @@ void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s);
 // For all other math functions, emits a dimensionless error if the argument is a quantity.
 void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-60: type an integer `not` (the complement) as its operand's type.
+void hook_buchar_integer_unary_op(::bucle::sem::SemOpState& s);
+
 // Check dimension arithmetic for UnaryOpASTNode (-/+) on a quantity operand.
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
 

@@ -863,6 +863,7 @@ static const std::unordered_set<std::string> kNarrowIntTypes{
 static bool buchar_binary_operands(const ::bucle::ast::BaseASTNode* node,
                                    const ::bucle::ast::BaseASTNode*& lhsNode,
                                    const ::bucle::ast::BaseASTNode*& rhsNode);
+static std::string buchar_binary_operator(const ::bucle::ast::BaseASTNode* node);
 
 // BUCHAR/1-40: the warning is now asked of the RESULT rather than guessed from
 // the operands, and it is asked of both spellings.
@@ -893,6 +894,11 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
     const ::bucle::sem::Type* rTy = typeOf(rhs);
     const ::bucle::sem::Type* resTy = typeOf(s.currentNode);
     if (!lTy || !rTy || !resTy) return;
+
+    // BUCHAR/1-60: a shift is the type of its left operand, and its count is
+    // never widened into the result, so nothing is promoted to warn about.
+    const std::string oper = buchar_binary_operator(s.currentNode);
+    if (oper == "shl" || oper == "<<" || oper == "shr" || oper == ">>") return;
 
     // Only an all-integer operation promotes by width. A real or complex operand
     // widens by domain, which is an ordinary implicit widening the language
@@ -1680,6 +1686,18 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
                 ok = false;
             }
         }
+    } else if (op == "and" || op == "or" || op == "xor" || op == "nand"
+               || op == "shl" || op == "<<" || op == "shr" || op == ">>") {
+        // BUCHAR/1-60 (SG1): the logical words and the shifts take `bool` or
+        // integers, and a quantity is neither. The final arm below would have
+        // typed the node `bool` as though it were a comparison, and the real
+        // operand then reached LLVM as an `icmp` or `shl` over a `double`.
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "operator '" + op + "' does not apply to a quantity; it takes 'bool' "
+            "or integer operands"});
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
     } else {
         // Comparison: both operands must have the same dimension; result is bool.
         if (lhsIsQ && rhsIsQ && !dimEq(lv, rv)) {
@@ -1900,6 +1918,24 @@ void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
 }
 
+// BUCHAR/1-60 (DG-1-60-A, DG-1-60-D): `not` on an integer is its complement,
+// and of the operand's own type, as `and` keeps the narrow join: `not b` with
+// `b: uint8` is a `uint8`. The table's `integer` row answers only the signed
+// kinds and promotes them to `int`; this settles both, which is the unsigned
+// repair `hook_buchar_integer_binary_op` makes for the binary words.
+void hook_buchar_integer_unary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* operand = nullptr;
+    if (!s.currentNode->getField("OPERAND", operand) || !operand) return;
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper != "not") return;
+    auto it = s.sem.resolvedType.find(operand);
+    if (it == s.sem.resolvedType.end() || !it->second) return;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(it->second->kind)) return;
+    s.sem.resolvedType[s.currentNode] = it->second;
+}
+
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* operand = nullptr;
@@ -1913,6 +1949,12 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
         return;
     }
     if (it->second->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+    // BUCHAR/1-60 (SG1): `not` takes `bool` or an integer. Leaving the table's
+    // error type standing lets hook_buchar_operand_type_error report it, where
+    // taking the quantity's type sent a `double` to an integer complement.
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper == "not") return;
     // Unary +/- on a quantity: result has the same dimension.
     s.sem.resolvedType[s.currentNode] = it->second;
 }
@@ -3146,11 +3188,34 @@ void hook_buchar_integer_binary_op(::bucle::sem::SemOpState& s) {
     const bool equality = (oper == "==" || oper == "!=");
     const bool ordering = (oper == "<" || oper == ">"
                            || oper == "<=" || oper == ">=");
-    if (!arith && !promoting && !equality && !ordering) return;
+    // BUCHAR/1-60 (DG-1-60-A, DG-1-60-D). The logical words are bitwise on two
+    // integers and keep the narrow join `+` has, so `b and 15` with `b: uint8`
+    // is a `uint8`. A shift is the type of the value shifted: the count never
+    // widens it, and only the left operand decides whether `shr` is signed.
+    // An integer beside a `bool`, a `float` or anything else keeps the table's
+    // refusal - there is no conversion here to supply.
+    const bool bitwise = (oper == "and" || oper == "or" || oper == "xor"
+                          || oper == "nand");
+    const bool shift = (oper == "shl" || oper == "<<" || oper == "shr"
+                        || oper == ">>");
+    if (!arith && !promoting && !equality && !ordering && !bitwise && !shift)
+        return;
 
     const auto setResult = [&s](const ::bucle::sem::Type* t) {
         if (t) s.sem.resolvedType[s.currentNode] = t;
     };
+
+    if (bitwise || shift) {
+        if (!lInt || !rInt) return;
+        if (shift) {
+            setResult(lTy);
+            return;
+        }
+        buchar_retype_int_constant_to(s, lTy, rhsNode, rTy);
+        buchar_retype_int_constant_to(s, rTy, lhsNode, lTy);
+        setResult(buchar_common_integer_type(typeOf(lhsNode), typeOf(rhsNode)));
+        return;
+    }
 
     if (lInt && rInt) {
         if (equality || ordering) {
@@ -15834,6 +15899,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_enum_binary_op",
         &hook_buchar_enum_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_integer_unary_op",
+        &hook_buchar_integer_unary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_unary_op",
         &hook_buchar_quantity_unary_op);

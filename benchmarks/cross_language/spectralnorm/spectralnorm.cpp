@@ -33,7 +33,7 @@ using vec = std::vector<double>;
 const std::int64_t STEPS = 10;
 
 double eval_a(std::int64_t i, std::int64_t j) {
-  return 1.0 / double((i + j) * (i + j + 1) / 2 + i + 1);
+  return 1.0 / double(((i + j) * (i + j + 1) >> 1) + i + 1);
 }
 
 void multiply_av(const vec &u, vec &v) {

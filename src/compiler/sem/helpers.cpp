@@ -276,6 +276,32 @@ NumberLexeme readNumberLexeme(const std::string& text) {
   return out;
 }
 
+// The kind of a node's resolved type, or Error when it has none yet.
+static TypeKind resolved_kind(const Context& sem,
+                              const ::bucle::ast::BaseASTNode* node) {
+  const auto it = sem.resolvedType.find(node);
+  return (it != sem.resolvedType.end() && it->second) ? it->second->kind
+                                                      : TypeKind::Error;
+}
+
+// BUCHAR/1-60 (DG-1-60-D): a value reduced to the width of the node's integer
+// type and extended back by its signedness - what lowering does to a
+// complement, a `nand` or a `shl`, which can set bits the type does not have.
+static std::int64_t reduce_to_node_width(const Context& sem,
+                                         const ::bucle::ast::BaseASTNode* node,
+                                         std::int64_t value) {
+  const auto it = sem.resolvedType.find(node);
+  if (it == sem.resolvedType.end() || !it->second) return value;
+  const int width = it->second->intWidth;
+  if (width <= 0 || width >= 64) return value;
+  const std::uint64_t mask = (std::uint64_t{1} << width) - 1u;
+  std::uint64_t bits = static_cast<std::uint64_t>(value) & mask;
+  if (!isUnsignedIntKind(it->second->kind)
+      && (bits >> (width - 1)) != 0)
+    bits |= ~mask;
+  return static_cast<std::int64_t>(bits);
+}
+
 bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
                              const Context& sem,
                              std::int64_t& result) {
@@ -330,6 +356,10 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
       result = -value;
       return true;
     }
+    if (op == "not" && isIntegerFamilyKind(resolved_kind(sem, node))) {
+      result = reduce_to_node_width(sem, node, ~value);
+      return true;
+    }
     return false;
   }
 
@@ -363,6 +393,38 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
         || (lhs == std::numeric_limits<std::int64_t>::min() && rhs == -1))
       return false;
     result = lhs % rhs;
+    return true;
+  }
+  // BUCHAR/1-60 (DG-1-60-C, DG-1-60-D). The bitwise words and the shifts fold
+  // to the value lowering computes: reduced to the node's own width, and a
+  // count at or past 64 saturating. A negative count is never folded - it is a
+  // diagnostic or a trap - and neither is `shr` of a negative value, whose
+  // answer depends on whether the language and the type shift it arithmetic or
+  // logical; the folder sees neither.
+  const bool wordOp = op == "and" || op == "or" || op == "xor" || op == "nand";
+  const bool shiftOp = op == "shl" || op == "<<" || op == "shr" || op == ">>";
+  if ((wordOp || shiftOp) && !isIntegerFamilyKind(resolved_kind(sem, node)))
+    return false;
+  if (wordOp) {
+    std::int64_t bits = 0;
+    if (op == "and")  bits = lhs & rhs;
+    if (op == "or")   bits = lhs | rhs;
+    if (op == "xor")  bits = lhs ^ rhs;
+    if (op == "nand") bits = ~(lhs & rhs);
+    result = reduce_to_node_width(sem, node, bits);
+    return true;
+  }
+  if (shiftOp) {
+    if (rhs < 0) return false;
+    if (op == "shl" || op == "<<") {
+      const std::uint64_t shifted =
+          rhs >= 64 ? 0u : static_cast<std::uint64_t>(lhs) << rhs;
+      result = reduce_to_node_width(sem, node,
+                                    static_cast<std::int64_t>(shifted));
+      return true;
+    }
+    if (lhs < 0) return false;
+    result = rhs >= 64 ? 0 : (lhs >> rhs);
     return true;
   }
   if (op == "^" && rhs >= 0 && rhs <= 63) {

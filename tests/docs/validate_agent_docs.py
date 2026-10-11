@@ -328,7 +328,7 @@ guide_sections = (
     "Built-ins",
 )
 guide_names = {
-    "pascalli": "language_ai_guide.md",
+    "pascalli": "pascalli_ai_guide.md",
     "bubas": "language_ai_guide.md",
     "buchar": "buchar_ai_guide.md",
 }

@@ -25,7 +25,7 @@ bundles, the phase logs, or language `implementation_status.md` pages. Current
 language support is established from active harnesses, canonical grammar/JSON,
 and handwritten source. For language syntax or an ad-hoc program, start at the
 generated guide: `docs/languages/buchar/overview/buchar_ai_guide.md`,
-`docs/languages/pascalli/overview/language_ai_guide.md`, or
+`docs/languages/pascalli/overview/pascalli_ai_guide.md`, or
 `docs/languages/bubas/overview/language_ai_guide.md`.
 
 If evidence exposes an architectural choice rather than a mechanical change,

@@ -24,13 +24,14 @@ Use equal extents, or explicitly construct the shape the operation requires:
 
 <!-- snippet {"source":"tests/buchar/cases/compile/guide_diag_extent_good/main.bu","outcome":"compile-pass"} -->
 
-## `and` and `or` bind tighter than comparisons
+## `or` joins conditions, not values
 
-Without parentheses the boolean operator receives numeric operands:
+A comparison binds more tightly than `or`, so the right operand here is the
+integer `2`, not a second comparison:
 
 <!-- snippet {"source":"tests/buchar/cases/compile/guide_diag_precedence_bad/main.bu","outcome":"compile-error"} -->
 
-Parenthesize each comparison:
+Write each condition in full:
 
 <!-- snippet {"source":"tests/buchar/cases/compile/guide_diag_precedence_good/main.bu","outcome":"compile-pass"} -->
 

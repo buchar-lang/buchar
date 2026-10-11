@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\ai280_bitwise_and_shift_operators\main.bu:11:28: error: no operator 'or' between 'bool' and 'int'
+let alternatives := x == 1 or 2;  # error: no operator 'or' between 'bool' and 'int'
+---------------------------^
+<repo>\tests\buchar\cases\compile\ai280_bitwise_and_shift_operators\main.bu:14:20: error: no operator 'shl' between 'float' and 'int'
+let shifted := 1.5 shl 1;         # error: no operator 'shl' between 'float' and 'int'
+-------------------^
+<repo>\tests\buchar\cases\compile\ai280_bitwise_and_shift_operators\main.bu:17:23: error: negative shift count: the count of 'shl' is -1
+let negative := x shl -1;         # error: negative shift count: the count of 'shl' is -1
+----------------------^

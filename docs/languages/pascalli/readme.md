@@ -18,7 +18,7 @@ are adding a language, this is the worked reference to read first.
 
 ## Navigation
 
-* [AI Guide](overview/language_ai_guide.md)
+* [AI Guide](overview/pascalli_ai_guide.md)
 * [Language Overview](overview/language_overview.md)
 * [Design Rationale](design_visions_and_plans.md)
 * [Implementation Status](overview/implementation_status.md)

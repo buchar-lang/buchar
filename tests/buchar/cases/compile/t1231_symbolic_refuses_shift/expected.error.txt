@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1231_symbolic_refuses_shift\main.bu:11:24: error: operator 'shl' has no symbolic meaning; a symbolic expression is built from + - * / ^ and the numeric builtins
+expr product(x, y) = x shl y;
+-----------------------^

@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-<!-- snippet-doc {"output":"../overview/language_ai_guide.md"} -->
+<!-- snippet-doc {"output":"../overview/pascalli_ai_guide.md"} -->
 # PASCALLI AI Guide
 
 Self-contained syntax guide for the implemented PASCALLI language. The snippets
@@ -140,6 +140,18 @@ the rest is a runtime error.
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai032_boolean_bitwise_and_shifts/main.pas","outcome":"compile-pass","region":"example"} -->
 
 `and`, `or`, and `xor` accept boolean and integer operands.
+
+`shr` is a logical shift: it shifts in zeros, so a negative value becomes a
+large positive one. Use `div` to halve a signed value. A shift count of 64 or
+more gives 0.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai051_shift_count_and_sign/main.pas","outcome":"compile-pass","region":"example"} -->
+
+A negative count is rejected when it is a literal or a `const`, and is a
+runtime error otherwise.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai052_shift_negative_count/main.pas","outcome":"compile-error","region":"example"} -->
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai053_shift_runtime_negative_count/main.pas","outcome":"runtime-error","region":"example"} -->
 
 ### Set operations and membership
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai033_set_operations_and_membership/main.pas","outcome":"compile-pass","region":"example"} -->

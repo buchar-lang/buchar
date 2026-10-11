@@ -26,7 +26,9 @@ line for line.
 - **The matrix** is `A[i][j] = 1 / ((i + j)(i + j + 1) / 2 + i + 1)`, truncated
   to `n x n` and never stored: `eval_a(i, j)` computes one element, with the
   denominator as an exact integer, and is called for every element of every
-  product.
+  product. The halving is a right shift by one in every lane - `shr 1` in
+  BUCHAR, `>> 1` in C++ and Python - which is exact because the product is
+  never negative.
 - **The iteration** starts from `u` all ones and runs 10 steps of
   `v = A^T A u` then `u = A^T A v`, each product as `A` times the vector and
   then `A^T` times that, every sum in index order. A trial is the whole
@@ -82,6 +84,22 @@ on `u[j]` and re-reads `u`'s store pointer and stride every element. Writing
 `eval_a`'s expression into the loop by hand removes all of that, and gains
 about 3%.
 
+## After the shift
+
+`BUCHAR/1-60` gave BUCHAR `shr`, and every lane's `/ 2` became a shift by one.
+Dev tree, same machine, smallest of three, every lane agreeing with the
+reference:
+
+| n | BUCHAR | C++ | Python lane | NumPy (reference) |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.59 ms (1.32x) | 0.45 ms | 88 ms (194x) | 0.21 ms |
+| 1000 | 64 ms (1.31x) | 49 ms | 13.1 s (269x) | 54 ms |
+| 5500 | 2.04 s (1.37x) | 1.49 s | skipped | 2.28 s |
+
+The gain is a few percent, inside run-to-run spread, and not the 15% the
+`-fwrapv` rows below suggest: the division alone was not that cost. The loop
+that is not unrolled remains.
+
 ## What the gap is made of
 
 Not the call. Two other differences, each shown by building C++ the way BUCHAR
@@ -99,7 +117,9 @@ builds, at `n = 2000`, smallest of three:
   `(i + j) * (i + j + 1)` may be negative as far as LLVM knows, and `// 2` stays
   a signed division with a sign correction. In C++ overflow is undefined, so
   clang proves the product non-negative and shifts once. `-fwrapv` gives C++
-  BUCHAR's rule and its speed. This is the language contract, not a defect.
+  BUCHAR's rule and its speed. This is the language contract, not a defect, and
+  the program now states what the author knows: every lane halves with a shift,
+  and BUCHAR's `eval_a` compiles to one `ashr` where it had an `sdiv`.
 - **The loop is not unrolled.** Clang unrolls the inner loop four times; BUCLE
   does not. Alone that costs C++ little, but beside the longer division it
   costs another 10-15%. The middle end's target is not the reason: since

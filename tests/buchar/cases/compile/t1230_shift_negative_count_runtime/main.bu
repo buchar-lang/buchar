@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1230_shift_negative_count_runtime\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-60: a negative shift count only the run knows stops the program,
+# naming the operator as it was written.
+var x: int = 5;
+var k: int = 2 - 3;
+print(x << k);

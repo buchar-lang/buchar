@@ -10,17 +10,20 @@
   "parenthesizeEqualPrecedence": true,
 
   "operatorPrecedence": {
-    "==": 10, "!=": 10, "<": 10, ">": 10, "<=": 10, ">=": 10,
-    "or": 20,
-    "and": 30,
+    "or": 10,
+    "xor": 12,
+    "and": 14, "nand": 14,
+    "not": 16,
+    "==": 20, "!=": 20, "<": 20, ">": 20, "<=": 20, ">=": 20,
+    "shl": 30, "<<": 30, "shr": 30, ">>": 30,
     "+": 40, "-": 40,
     "*": 50, "/": 50, "//": 50, "%": 50, "><": 50,
-    "not": 60,
     "^": 70
   },
 
   "nodePrecedenceOverrides": {
     "UnaryOpASTNode": 60,
+    "UnaryOpASTNode:not": 16,
     "DimUnaryOpASTNode": 60
   },
 

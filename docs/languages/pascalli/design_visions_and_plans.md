@@ -37,3 +37,14 @@ as an AnsiString's does. The rule is BUCLE's `bucle_string_arc_unique`, shared
 with BUCHAR, which records the decision as DG-1-57-A in its design document.
 Keeping the write visible through every alias was rejected: it made assignment
 mean something other than a value copy whenever a mutator followed it.
+
+## Shift counts and `shr`
+
+`shr` stays logical: it shifts in zeros, so `-8 shr 1` is
+9223372036854775804, as Pascal's `shr` is. PASCALLI says so with
+`logicalShiftRight` in its lowering contract; core otherwise shifts a signed
+value arithmetically, as BUCHAR does. The count rule is BUCLE's and the same in
+every language: a count of 64 or more gives 0, and a negative count is a
+compile error when it is a literal or a `const` and a runtime error otherwise.
+Before it, a count outside 0..63 reached LLVM as poison and printed whatever the
+processor left. The decision is DG-1-60-F in `docs/visions.md`.

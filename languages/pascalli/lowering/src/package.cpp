@@ -20,6 +20,7 @@ namespace {
   package.contractVersion = 1;
   package.cppNamespace = "bucle::langs::pascalli::lowering";
   package.generatedOutRoot = "out/generated/languages/pascalli/lowering";
+  package.logicalShiftRight = true;
   package.hooksDecl = ::nlohmann::json::parse("{}");
 
   {

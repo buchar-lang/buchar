@@ -40,7 +40,7 @@ STEPS = 10
 
 
 def eval_a(i, j):
-    return 1.0 / ((i + j) * (i + j + 1) // 2 + i + 1)
+    return 1.0 / (((i + j) * (i + j + 1) >> 1) + i + 1)
 
 
 def multiply_av(u, v):

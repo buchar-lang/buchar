@@ -9,7 +9,7 @@ Choose one prompt row and run its commands; do not preload a fixed document set.
 
 For ad-hoc source or unfamiliar syntax, open exactly one guide:
 
-- [PASCALLI AI guide](pascalli/overview/language_ai_guide.md)
+- [PASCALLI AI guide](pascalli/overview/pascalli_ai_guide.md)
 - [BUBAS AI guide](bubas/overview/language_ai_guide.md)
 - [BUCHAR AI guide](buchar/overview/buchar_ai_guide.md)
 

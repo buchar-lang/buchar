@@ -3,6 +3,7 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::pascalli::lowering",
   "generatedOutRoot": "out/generated/languages/pascalli/lowering",
+  "logicalShiftRight": true,
   "extensions": {
     "opcodeRegistrar": "registerPascalliLoweringExtensions",
     "runtimeRegistrar": "::bucle::runtime::registerPascalliRuntime",

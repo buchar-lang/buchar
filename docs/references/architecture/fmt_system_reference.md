@@ -115,7 +115,10 @@ can preserve precedence. Set `parenthesizeEqualPrecedence` to `true` when a
 source-shaped AST does not retain explicit grouping; this conservatively wraps
 equal-precedence children so formatting cannot change associativity.
 `nodePrecedenceOverrides` supplies node-type ranks when one spelling has more
-than one fixity, such as unary and binary minus.
+than one fixity, such as unary and binary minus. A key `Node:op` ranks one
+operator of that node kind and is tested before the plain `Node` key, so a node
+kind whose operators bind at different levels - BUCHAR's prefix `not` below the
+comparisons, its unary minus above `*` - states each one.
 
 **R6 — Keep string quoting declarative.** `stringDelimiter` selects the primary
 quote, `alternateStringDelimiter` permits a quote that avoids escaping, and

@@ -1174,6 +1174,23 @@
       "doc": "Report an integer division or remainder whose divisor was zero at run time, and terminate. DG-RT-J splits the hazard: semantics rejects a divisor it can prove is zero, and this catches the rest. Lowering keeps emitting an ordinary sdiv/srem behind a compare-and-branch rather than routing the division through a runtime call, so the guard folds away when the divisor is a constant the optimizer can see is non-zero. `op` is lowering's literal, so `mod` and `//` name themselves."
     },
     {
+      "name": "arith_negative_shift",
+      "legacyName": "bucle_arith_negative_shift",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report a shift whose count was negative at run time, and terminate. BUCHAR/1-60 (DG-1-60-C) splits it as DG-RT-J splits a zero divisor: semantics rejects a count it can prove is negative, and this catches the rest. A count of 64 or more saturates and is never reported. Lowering emits the guard only for a count of a signed type. `op` is lowering's literal, so `<<` and `shl` name themselves."
+    },
+    {
       "name": "rt_out_of_memory",
       "legacyName": "bucle_rt_out_of_memory",
       "domain": "oom",

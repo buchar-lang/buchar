@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-60 (SG1): every refused operand of a logical word or a shift has
+# a source-located diagnostic. A negative constant shift count is refused too.
+basedim SI = meter kilogram second;
+dim length = meter;
+var f: float = 2.5;
+var z: complex = 1. + 2. * I;
+var s: string = "a";
+var b: bool = true;
+var x: int = 3;
+print(f and x);
+print(z xor z);
+print(s or s);
+print(b shl 1);
+print(x shr 1.0);
+print(x nand b);
+print(x == 1 or 2);
+print(not f);
+print(x shl -1);
+using SI:
+    let d: length = 2.;
+    print(d xor d);
+    print(not d);
+::

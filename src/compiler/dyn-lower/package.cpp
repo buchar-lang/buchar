@@ -55,6 +55,7 @@ bool loadLoweringPackage(const nlohmann::json& source,
   out.cppNamespace     = source.value("cppNamespace", "");
   out.generatedOutRoot = source.value("generatedOutRoot", "");
   out.unsignedIntegers = source.value("unsignedIntegers", false);
+  out.logicalShiftRight = source.value("logicalShiftRight", false);
 
   if (source.contains("hooks") && source["hooks"].is_object())
     out.hooksDecl = source["hooks"];
