@@ -3,7 +3,7 @@
 
 # BUCHAR/1-67 - integer `^` is the repeated product, wrapped like `*`
 
-**Commit:** pending (2026-10-11)
+**Commit:** `4c2a5375` (2026-10-11)
 
 Before this phase, `int ^ int` was lowered as `bucle_math_pow(double, double)`
 followed by an `fptosi`. The result was exact only up to 2^53, so `3^39`

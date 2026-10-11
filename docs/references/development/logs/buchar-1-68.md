@@ -3,7 +3,7 @@
 
 # BUCHAR/1-68 - a narrow integer result holds a value of its type
 
-**Commit:** pending (2026-10-11)
+**Commit:** `74b98d48` (2026-10-11)
 
 Before this phase, `b * 2` with `b: uint8 = 200` was typed `uint8` but held
 400. `print`, `str()`, `b * 2 > 255` and `var d: int = b * 2` all saw 400, while
