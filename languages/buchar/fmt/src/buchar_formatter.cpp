@@ -94,6 +94,7 @@ node_precedence(const ::bucle::ast::BaseASTNode& node,
         const auto sep = type_name.rfind("::");
         const std::string local = (sep != std::string::npos)
             ? type_name.substr(sep + 2) : type_name;
+        if (local == "UnaryOpASTNode" && oper == "not") return 16;
         if (local == "DimUnaryOpASTNode") return 60;
         if (local == "UnaryOpASTNode") return 60;
     }
@@ -2352,23 +2353,29 @@ bool GeneratedBucharFormatter::format(
 }
 
 GeneratedBucharFormatter::GeneratedBucharFormatter() {
-    prec_table_["!="] = 10;
+    prec_table_["!="] = 20;
     prec_table_["%"] = 50;
     prec_table_["*"] = 50;
     prec_table_["+"] = 40;
     prec_table_["-"] = 40;
     prec_table_["/"] = 50;
     prec_table_["//"] = 50;
-    prec_table_["<"] = 10;
-    prec_table_["<="] = 10;
-    prec_table_["=="] = 10;
-    prec_table_[">"] = 10;
+    prec_table_["<"] = 20;
+    prec_table_["<<"] = 30;
+    prec_table_["<="] = 20;
+    prec_table_["=="] = 20;
+    prec_table_[">"] = 20;
     prec_table_["><"] = 50;
-    prec_table_[">="] = 10;
+    prec_table_[">="] = 20;
+    prec_table_[">>"] = 30;
     prec_table_["^"] = 70;
-    prec_table_["and"] = 30;
-    prec_table_["not"] = 60;
-    prec_table_["or"] = 20;
+    prec_table_["and"] = 14;
+    prec_table_["nand"] = 14;
+    prec_table_["not"] = 16;
+    prec_table_["or"] = 10;
+    prec_table_["shl"] = 30;
+    prec_table_["shr"] = 30;
+    prec_table_["xor"] = 12;
 }
 
 } } } } 

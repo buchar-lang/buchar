@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1228_logical_precedence\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-60: a comparison binds more tightly than every logical word, and
+# the words bind, from low to high, `or`, `xor`, `and` with `nand`, `not`.
+# Shifts bind between `+` and the comparisons.
+var x: int = 5;
+var y: int = -3;
+print(x > 0 and y > 0, x > 0 or y > 0);               # false true
+print(not x > 10, not x > 0);                          # true false
+print(x > 0 xor y > 0);                                # true
+print(x == 5 and not y == 3);                          # true
+var flags: int = 6;
+print((flags and 2) == 2, (flags and 1) == 1);         # true false
+print(1 shl x + 1, x shr 1 == 2);                      # 64 true
+print(true or false and false);                        # true
+print(true xor true or true, false or true xor true);  # true false
+print(not true and false, not (true and false));       # false true
+print(true nand false and true);                       # true

@@ -562,7 +562,20 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
         os << "        const auto sep = type_name.rfind(\"::\");\n";
         os << "        const std::string local = (sep != std::string::npos)\n";
         os << "            ? type_name.substr(sep + 2) : type_name;\n";
-        for (const auto& [nodeType, rank] : ::bucle::gen::sorted_by_key(pkg.nodePrecedenceOverrides)) {
+        // BUCHAR/1-60: a key `Node:op` ranks one operator of a node kind, and
+        // is tested before the kind's plain key - a prefix `not` can bind more
+        // loosely than a comparison while unary `-` binds most tightly.
+        const auto sorted = ::bucle::gen::sorted_by_key(pkg.nodePrecedenceOverrides);
+        for (const auto& [key, rank] : sorted) {
+            const auto colon = key.find(':');
+            if (colon == std::string::npos) continue;
+            os << "        if (local == "
+               << ::bucle::gen::cxx_string_literal(key.substr(0, colon))
+               << " && oper == " << ::bucle::gen::cxx_string_literal(key.substr(colon + 1))
+               << ") return " << rank << ";\n";
+        }
+        for (const auto& [nodeType, rank] : sorted) {
+            if (nodeType.find(':') != std::string::npos) continue;
             os << "        if (local == " << ::bucle::gen::cxx_string_literal(nodeType)
                << ") return " << rank << ";\n";
         }

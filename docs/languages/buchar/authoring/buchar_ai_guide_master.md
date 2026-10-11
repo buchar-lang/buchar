@@ -660,6 +660,22 @@ domain is the joined domain.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai097_comparison/main.bu","outcome":"frontend-pass"} -->
 
+### Bitwise words and shifts
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai279_bitwise_and_shift_operators/main.bu","outcome":"compile-pass"} -->
+
+- `and`, `or`, `xor`, `nand`, `not` are logical on `bool`, bitwise on integers;
+  both operands are always evaluated, and an integer never mixes with a `bool`.
+- `shr` keeps a signed value's sign and shifts zeros into an unsigned one. A
+  count of 64 or more gives 0, or -1 for a negative value shifted right.
+- Loosest to tightest: `or`, `xor`, `and` `nand`, `not`, comparisons, `is`,
+  `shl` `shr`, `+ -`, `* / // % ><`, `^`.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai280_bitwise_and_shift_operators/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai280_bitwise_and_shift_operators/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai280_bitwise_and_shift_operators/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai281_bitwise_and_shift_operators/main.bu","outcome":"runtime-error","region":"rejected_1"} -->
+
 ### Assignment and augmented assignment
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai098_assignment_and_augmented_assignment/main.bu","outcome":"frontend-pass"} -->
@@ -695,7 +711,7 @@ copy). A parameter with neither is an immutable, non-escaping borrow.
 Dimensions/rules: `basedim`, `dim`, `unit`, `prefix`, `using`, `rules`, `rule`,
 `rebase`, `show`.
 
-Operators: `and`, `or`, `not`.
+Operators: `and`, `nand`, `or`, `xor`, `not`, `shl`, `shr`.
 
 ## Built-ins
 

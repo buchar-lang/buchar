@@ -265,6 +265,15 @@ struct LoweringContext {
   // interpreter and the generated engine copy it here.
   bool unsignedIntegers = false;
 
+  // BUCHAR/1-60 (DG-1-60-F): `shr` of a SIGNED integer shifts in zeros rather
+  // than copies of the sign bit. Core shifts a signed value arithmetically, so
+  // `-8 shr 1` is -4 and `x shr n` is floor(x / 2^n), as every current language
+  // with a signed right shift defines it; Pascal's `shr` is logical, and
+  // PASCALLI keeps that by setting `logicalShiftRight` in its lowering
+  // contract. An unsigned value always shifts logically. The count rule - a
+  // negative count traps, 64 or more saturates - is core's in every language.
+  bool logicalShiftRight = false;
+
   // Symbol → BIR global mapping (mirrors symToFn). Consulted by ensure_slot
   // to resolve a Variable/Let symbol's storage to a named global's address
   // (via Op::GlobalAddr) instead of allocating a fresh local — used for

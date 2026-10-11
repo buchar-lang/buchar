@@ -4,8 +4,9 @@
 # Language AI Guide Authoring
 
 This page governs every BUCLE language AI guide: BUCHAR's is
-`docs/languages/buchar/overview/buchar_ai_guide.md`, while PASCALLI and BUBAS
-retain `docs/languages/<language>/overview/language_ai_guide.md`. It is a
+`docs/languages/buchar/overview/buchar_ai_guide.md`, PASCALLI's is
+`docs/languages/pascalli/overview/pascalli_ai_guide.md`, and BUBAS retains
+`docs/languages/bubas/overview/language_ai_guide.md`. It is a
 contract, not a style preference: parts of it are enforced by
 `tests/docs/validate_agent_docs.py`.
 

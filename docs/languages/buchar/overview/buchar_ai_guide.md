@@ -1438,6 +1438,43 @@ let lt := a < b;  let le := a <= b;
 let gt := a > b;  let ge := a >= b;
 ```
 
+### Bitwise words and shifts
+
+```buchar
+var flags: int = 12;
+print(flags and 10, flags or 3, flags xor 5, not flags);  # 8 15 9 -13
+print(flags nand 4, true xor false, true nand true);      # -5 true false
+var bits: uint8 = 200;
+print(not bits, bits shl 1);                              # 55 144
+print(1 shl 10, 1 << 10, 1024 shr 3, 1024 >> 3);          # 1024 1024 128 128
+print(-8 shr 1, -7 shr 1, -7 // 2);                       # -4 -4 -3
+var n: int = 64;
+print(1 shl n, -1 shr n);                                 # 0 -1
+var x: int = 5;
+print(x > 0 and x < 10, not x > 10);                      # true true
+print((x and 1) == 1, 1 shl x + 1);                       # true 64
+```
+
+- `and`, `or`, `xor`, `nand`, `not` are logical on `bool`, bitwise on integers;
+  both operands are always evaluated, and an integer never mixes with a `bool`.
+- `shr` keeps a signed value's sign and shifts zeros into an unsigned one. A
+  count of 64 or more gives 0, or -1 for a negative value shifted right.
+- Loosest to tightest: `or`, `xor`, `and` `nand`, `not`, comparisons, `is`,
+  `shl` `shr`, `+ -`, `* / // % ><`, `^`.
+
+```buchar
+let alternatives := x == 1 or 2;  # error: no operator 'or' between 'bool' and 'int'
+```
+```buchar
+let shifted := 1.5 shl 1;         # error: no operator 'shl' between 'float' and 'int'
+```
+```buchar
+let negative := x shl -1;         # error: negative shift count: the count of 'shl' is -1
+```
+```buchar
+print(1 shl count);               # runtime error: 'shl' shift count is negative
+```
+
 ### Assignment and augmented assignment
 
 ```buchar
@@ -1481,7 +1518,7 @@ copy). A parameter with neither is an immutable, non-escaping borrow.
 Dimensions/rules: `basedim`, `dim`, `unit`, `prefix`, `using`, `rules`, `rule`,
 `rebase`, `show`.
 
-Operators: `and`, `or`, `not`.
+Operators: `and`, `nand`, `or`, `xor`, `not`, `shl`, `shr`.
 
 ## Built-ins
 

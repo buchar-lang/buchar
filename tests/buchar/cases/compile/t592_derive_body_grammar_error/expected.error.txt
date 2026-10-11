@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t592_derive_body_grammar_error\main.bu:14:5: error: Unexpected token. Expected <derive_body>, got 'let'. While matching rule: derive_decl.
     let temp := 1.;
 ----^~~
-  got token: id=2102, lexeme='let'
+  got token: id=2108, lexeme='let'
 Failed to parse: <repo>\tests\buchar\cases\compile\t592_derive_body_grammar_error\main.bu

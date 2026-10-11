@@ -173,6 +173,7 @@ static ::bucle::sem::BuiltinKind parse_builtin_kind(const std::string& name) {
 LoweringInterpreter::LoweringInterpreter(LoweringContext& C, const LoweringPackage& pkg)
     : C_(C), pkg_(pkg) {
   C_.unsignedIntegers = pkg_.unsignedIntegers;   // BUCHAR/1-52
+  C_.logicalShiftRight = pkg_.logicalShiftRight; // BUCHAR/1-60
   C_.lowerExprCallback = [this](const ::bucle::ast::BaseASTNode* n) { lowerExprTree(n); };
   C_.lowerStmtCallback = [this](const ::bucle::ast::BaseASTNode* n) { lowerStatement(n); };
 }

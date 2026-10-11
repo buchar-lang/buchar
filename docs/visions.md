@@ -575,7 +575,9 @@ generated guide included in the install image and the subject of the requested
 public filename. PASCALLI and BUBAS keep their handwritten
 `language_ai_guide.md` files. Validation therefore uses an explicit
 per-language filename map rather than implying that a mixed convention is a
-universal path rule.
+universal path rule. BUCHAR/1-60, at the maintainer's direction, gave PASCALLI
+the same shape: its guide is `pascalli_ai_guide.md`, generated from
+`pascalli_ai_guide_master.md`. BUBAS keeps `language_ai_guide.md`.
 
 ### DG-UPDATE-25-C — public filename
 
@@ -3229,3 +3231,25 @@ supplies no writer of its own. Rejected: **Tier-B keys** (`PrintU64`,
 `CastStrU64`) naming language wrappers over the same doors - the scalar-writer
 pattern, but a second vocabulary for a spelling no language decides
 differently.
+
+### DG-1-60-F - where a shift's meaning is decided
+
+`BUCHAR/1-60` gave BUCHAR shifts. Core already lowered PASCALLI's `shl` and
+`shr` to a bare LLVM `shl` and `lshr`, which make a count outside 0..63 poison:
+`1 shl 64` printed whatever x86 happened to leave.
+
+Resolved: **core owns the count rule in every language, and a language states
+only the signedness of `shr`.** A negative count traps through
+`bucle_arith_negative_shift`, and is a compile error where the source states
+it, beside the zero-divisor check; a count of 64 or more saturates. A narrow
+result is reduced to its type's width. Core shifts a signed value right
+arithmetically; `logicalShiftRight` in a lowering contract makes it logical,
+and PASCALLI sets it, because Pascal's `shr` is. Rejected: **Tier-B flags for
+the count rule too**, which would let a language keep poison by configuration.
+Rejected: **a BUCHAR Tier-C op**, a copy of a generic op (LA2) that leaves
+PASCALLI's shifts undefined.
+
+The count rule is not a language's to vary for the reason a zero divisor is
+not: no language that lowers through BUCLE has undefined behaviour, so none
+can want the poison. Which way `shr` fills is a promise the language makes, as
+DG-1-52-B's signedness is, and it is stated once, in its contract.

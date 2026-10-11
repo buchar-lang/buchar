@@ -878,7 +878,9 @@ Rejected: **PNG beside it**, on two measurements rather than on scope. BUCHAR
 has no bitwise operator and no bit builtin — the grammar, the guide's operator
 list and `BuiltinKind` all agree — and PNG's CRC-32 is XOR-defined per byte, so
 every byte of an 800x500 image would cost a 32-bit exclusive-or synthesised from
-`% 2` and `// 2`. That is ugly rather than fatal. What is fatal is that a raster
+`% 2` and `// 2`. (That first measurement no longer holds: BUCHAR/1-60 added
+`xor` and the shifts. The second, below, is unchanged.) That is ugly rather than
+fatal. What is fatal is that a raster
 must rasterise GLYPHS: the base-14 argument that makes PDF cheap — name
 Helvetica, embed nothing — has no raster analogue, so a PNG backend either
 ships a bitmap font inside the standard library or writes a plot with no title,
@@ -3383,6 +3385,73 @@ arithmetic (`zero - 1`, `half + half`). Lifting it means moving the range
 diagnostic from the core literal-typing op into the expected-type hook and
 making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-36`'s path
 (DG-5-36-C) rather than a separate one.
+
+## Bitwise words and shifts - DG-1-60-A through DG-1-60-E
+
+BUCHAR had no bitwise operator and no shift. `and` and `or` took `bool` only,
+programs synthesised bits from `% 2` and `// 2`, and the cross-language
+campaign could not write a benchmark's published bit-packed form. BUCHAR/1-60
+adds `xor`, `nand`, `shl`/`<<` and `shr`/`>>`. Where the shift rules live in
+core, and PASCALLI's logical `shr`, is DG-1-60-F in `docs/visions.md`.
+
+**DG-1-60-A - which types each word takes. Resolved (BUCHAR/1-60): `and`,
+`or`, `xor`, `nand` and `not` are logical on `bool` and bitwise on integers.**
+One spelling for both, as PASCALLI already had; an integer and a `bool` never
+combine. The options were:
+
+- **(A1) Widen `and`, `or` and `not` too, chosen.** Without them integer `xor`
+  has no mask and no complement. Safe only beside B2: on the old ladder
+  `x == 1 or 2` would have meant `x == 3` where it had been a type error.
+- **(A2) `xor` and `nand` only.** No mask, no complement; `nand` alone is
+  complete but not something anyone writes.
+- **(A3) Separate bitwise words.** Contradicts one spelling for `xor`/`nand`.
+
+`nand` is `not (a and b)` and is evaluated exactly as `and` is. BUCHAR
+evaluates both operands of `and` and `or` - the branch core emits selects the
+result - so `nand` does too, and `xor` necessarily does.
+
+**DG-1-60-B - precedence. Resolved (BUCHAR/1-60): Python's order for the
+logical words.** Loosest to tightest: `or`, `xor`, `and` with `nand`, prefix
+`not`, the comparisons (single, not chained), `is`, the shifts, `+ -`,
+`* / // % ><`, `^`, unary `-`. Every level is left-associative, and `<<`/`>>`
+share the level of `shl`/`shr`. The options were:
+
+- **(B1) Keep comparison loosest** and slot the new levels in. The quirk that
+  `(a > 1) and (b == 0)` needs its parentheses stays, and with A1 it turns
+  `x == 1 or 2` and `not x > 0` into different answers instead of errors.
+- **(B2) Comparison above the logical words, `not` just below it, chosen.**
+  Every misreading is a type error, because `int and bool` has no meaning:
+  `x == 1 or 2` is `(x == 1) or 2`, `n and 1 == 0` is `n and (1 == 0)`, and
+  `not x > 0` is `not (x > 0)`. The cost is that an all-`bool` `a and b == c`
+  changes meaning; an audit of 1704 `.bu` files found no such line, and the
+  one case asserting the old quirk was rewritten.
+- **(B3) B1 plus a diagnostic** for an ungrouped integer word under a
+  comparison. Needs a grouping field in the canonical AST, and keeps the quirk.
+
+**DG-1-60-C - a shift at its edges. Resolved (BUCHAR/1-60): Go's rule.** A count
+of 64 or more saturates - `x shl n` is x * 2^n wrapped, so 0, and `x shr n` is
+floor(x / 2^n), so 0 or -1. A negative count has no arithmetic meaning: a
+literal or immutable `let` one is a compile error, and one only the run knows
+is a runtime error, the split DG-RT-J makes for a zero divisor. `shr` of a
+signed value is arithmetic, of an unsigned one logical; only the left operand
+decides. The options were a masked count (Java, C#, Rust release), which makes
+`1 shl 64` equal 1; saturation with a negative count reversing (Swift, Julia),
+which hides a computed negative count; and a strict rule trapping every count
+outside 0..63, which traps the correct `1 shl k` with `k` reaching 64.
+
+**DG-1-60-D - widths. Resolved (BUCHAR/1-60): the arithmetic join, reduced to
+the type's width.** `and`, `or`, `xor` and `nand` take the narrow join `+`
+takes (`b and 15` with `b: uint8` is a `uint8`); `not` is its operand's type;
+a shift is its left operand's type, and its count never widens it. A result
+narrower than 64 bits is truncated and re-extended, so `not b` with `b = 200`
+is 55 and `b shl 1` is 144, rather than the 64-bit -201 and 400. Rejected:
+wrapping only at the store, as `+` does, under which the type and the printed
+value of a complement disagree.
+
+**DG-1-60-E - the lexer. Resolved (BUCHAR/1-60): both spellings, no compound
+forms.** `xor`, `nand`, `shl` and `shr` are keywords and `<<`/`>>` terminals.
+No identifier in the tests, the standard library, the examples or the
+benchmarks used the four words. `<<=` and `>>=` were not added.
 
 ## Withdrawn directions
 

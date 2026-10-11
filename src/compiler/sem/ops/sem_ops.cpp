@@ -534,32 +534,62 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   // stops the compile, and marking the expression `error` only provoked a
   // second, misleading complaint from the operator-table check that runs after
   // this one.
-  if (oper == "/" || oper == "div" || oper == "//" || oper == "mod"
-      || oper == "%") {
-    const bool integerDivision =
-        lhsType && rhsType
-        && helpers::isIntegerFamilyKind(lhsType->kind)
-        && helpers::isIntegerFamilyKind(rhsType->kind);
-    if (integerDivision && rhsNode) {
-      const ConstValue* divisor = nullptr;
-      auto direct = s.sem.constValue.find(rhsNode);
-      if (direct != s.sem.constValue.end()) {
-        divisor = &direct->second;
-      } else {
-        auto symIt = s.sem.resolvedSymbol.find(rhsNode);
-        if (symIt != s.sem.resolvedSymbol.end() && symIt->second
-            && !symIt->second->isMutable
-            && symIt->second->declNode) {
-          auto declIt = s.sem.constValue.find(symIt->second->declNode);
-          if (declIt != s.sem.constValue.end()) divisor = &declIt->second;
-        }
-      }
-      if (divisor && divisor->kind == ConstValue::Kind::Int
-          && divisor->intValue == 0) {
-        helpers::addDiagnostic(s.sem, rhsNode,
-            "division by zero: the divisor of '" + oper + "' is zero");
+  const bool integerOperands =
+      lhsType && rhsType
+      && helpers::isIntegerFamilyKind(lhsType->kind)
+      && helpers::isIntegerFamilyKind(rhsType->kind);
+  if (!integerOperands || !rhsNode) return;
+  // The node's own folded value, or an immutable binding's through its
+  // declaration - and, for the shift count, either one under a sign, because
+  // `-1` is a unary minus over a literal and has no folded value of its own.
+  const auto provenInt = [&s](const ::bucle::ast::BaseASTNode* node,
+                              bool throughSign, std::int64_t& out) -> bool {
+    long long sign = 1;
+    if (throughSign && node) {
+      const ::bucle::ast::BaseASTNode* operand = nullptr;
+      std::string unaryOp;
+      if (node->getField("OPERAND", operand) && operand
+          && (node->getFieldStr("op", unaryOp)
+              || node->getFieldStr("oper", unaryOp))
+          && (unaryOp == "-" || unaryOp == "+")) {
+        sign = (unaryOp == "-") ? -1 : 1;
+        node = operand;
       }
     }
+    const ConstValue* value = nullptr;
+    auto direct = s.sem.constValue.find(node);
+    if (direct != s.sem.constValue.end()) {
+      value = &direct->second;
+    } else {
+      auto symIt = s.sem.resolvedSymbol.find(node);
+      if (symIt != s.sem.resolvedSymbol.end() && symIt->second
+          && !symIt->second->isMutable
+          && symIt->second->declNode) {
+        auto declIt = s.sem.constValue.find(symIt->second->declNode);
+        if (declIt != s.sem.constValue.end()) value = &declIt->second;
+      }
+    }
+    if (!value || value->kind != ConstValue::Kind::Int) return false;
+    out = sign * value->intValue;
+    return true;
+  };
+  std::int64_t rhsValue = 0;
+  if ((oper == "/" || oper == "div" || oper == "//" || oper == "mod"
+       || oper == "%")
+      && provenInt(rhsNode, false, rhsValue) && rhsValue == 0) {
+    helpers::addDiagnostic(s.sem, rhsNode,
+        "division by zero: the divisor of '" + oper + "' is zero");
+  }
+  // BUCHAR/1-60 (DG-1-60-C): the same split for a shift count. A count at or
+  // past the operand's width is not an error - the result saturates, which is
+  // the exact value of x * 2^n or floor(x / 2^n) - but a negative count has no
+  // arithmetic meaning, so one the source states is refused here and one only
+  // the run knows traps in lowering.
+  if ((oper == "shl" || oper == "<<" || oper == "shr" || oper == ">>")
+      && provenInt(rhsNode, true, rhsValue) && rhsValue < 0) {
+    helpers::addDiagnostic(s.sem, rhsNode,
+        "negative shift count: the count of '" + oper + "' is "
+            + std::to_string(rhsValue));
   }
 }
 

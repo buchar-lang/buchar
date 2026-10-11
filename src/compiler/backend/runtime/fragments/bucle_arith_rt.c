@@ -55,3 +55,15 @@ void bucle_arith_divide_by_zero(const char* op) {
   bucle_rt_print_cstr("' divisor is zero\n");
   bucle_rt_exit(1);
 }
+
+/* Terminating report for a shift whose count turned out negative at run time
+ * (BUCHAR/1-60, DG-1-60-C). A count of 64 or more is not reported: the shift
+ * saturates, because that is its arithmetic value. A negative count has none,
+ * so it stops the program as a zero divisor does - with the operator the
+ * program wrote, so `<<` and `shl` name themselves. */
+void bucle_arith_negative_shift(const char* op) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' shift count is negative\n");
+  bucle_rt_exit(1);
+}

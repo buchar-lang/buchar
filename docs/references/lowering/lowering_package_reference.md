@@ -37,6 +37,7 @@ struct LoweringPackage {
   std::string cppNamespace;
   std::string generatedOutRoot;
   bool unsignedIntegers = false;
+  bool logicalShiftRight = false;
   nlohmann::json hooksDecl;
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw;
@@ -67,6 +68,13 @@ representation without promising its range - PASCALLI's `byte`, `word` and
 `longword` - leaves it off. The dynamic interpreter and the generated engine
 both copy it onto `LoweringContext::unsignedIntegers`; the generator emits the
 assignment only when the contract sets it.
+
+`logicalShiftRight` (default `false`) says that `shr` of a signed integer shifts
+in zeros (BUCHAR/1-60). Core otherwise shifts a signed value arithmetically, so
+`-8 shr 1` is `-4`; an unsigned value always shifts logically. PASCALLI sets it,
+because Pascal's `shr` is logical. The count rule is not a setting: in every
+language a negative count is a run-time error and a count of 64 or more
+saturates. It is copied and emitted exactly as `unsignedIntegers` is.
 
 ## Node Hooks
 

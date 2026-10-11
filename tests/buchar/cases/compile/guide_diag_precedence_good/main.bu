@@ -6,5 +6,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
-let accepted := (1 < 2) or (3 < 4);
-print(accepted);
+var x: int = 2;
+let either := x == 1 or x == 2;
+print(either);

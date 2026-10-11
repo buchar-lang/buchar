@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\ai052_shift_negative_count\main.pas:12:15: error: negative shift count: the count of 'shl' is -1
+writeln(1 shl -1)        (* error: negative shift count: the count of 'shl' is -1 *)
+--------------^

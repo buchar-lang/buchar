@@ -73,6 +73,7 @@ static bool node_type_matches(
 class GeneratedLowerer {
 public:
   explicit GeneratedLowerer(::bucle::lower::LoweringContext& C) : C_(C) {
+    C_.logicalShiftRight=true;
     C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};
     C_.lowerStmtCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerStatement(n);};
   }

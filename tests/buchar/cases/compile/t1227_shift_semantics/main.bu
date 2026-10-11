@@ -1,0 +1,37 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1227_shift_semantics\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-60: `shl`/`<<` and `shr`/`>>`. A signed value shifts right
+# arithmetically and an unsigned one logically; a count of 64 or more
+# saturates; a narrow result is reduced to its own width.
+var one: int = 1;
+print(one shl 4, one << 4, 256 shr 4, 256 >> 4);       # 16 16 16 16
+print(-8 shr 1, -7 shr 1, -7 // 2);                    # -4 -4 -3
+var n: int = 63;
+print(one shl n);                                      # -9223372036854775808
+n = 64;
+print(one shl n, -1 shr n, 5 shr n);                   # 0 -1 0
+n = 1000;
+print(-5 >> n, 5 << n);                                # -1 0
+print(one shl 64, -9 shr 64, 9 shr 70);                # 0 -1 0
+var b: uint8 = 200;
+print(b shl 1, b shr 3);                               # 144 25
+var c: int8 = -128;
+print(c shr 1, c shl 1);                               # -64 0
+var u: uint64 = 4611686018427387904;
+u = u + u;
+print(u shr 1, u shr 63, u shl 1);                     # 4611686018427387904 1 0
+var far: uint64 = u;
+print(3 shl far, -3 shr far);                          # 0 -1
+var k8: int8 = 3;
+print(one shl k8);                                     # 8
+let folded := 3 shl 2 + 1;
+print(folded);                                         # 24
+var i: int = 5;
+var j: int = 7;
+print((i + j) * (i + j + 1) shr 1);                    # 78

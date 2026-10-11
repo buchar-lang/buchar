@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1226_bitwise_words_on_integers\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-60: `and`, `or`, `xor`, `nand` and `not` are bitwise on integers.
+# Each keeps the narrow join `+` keeps, and its value is reduced to the width
+# of its type, so a complement of a `uint8` is a `uint8`.
+var x: int = 12;
+var y: int = 10;
+print(x and y, x or y, x xor y, x nand y, not x);      # 8 14 6 -9 -13
+let mask := 255 and 60;
+let flipped := not 0;
+print(mask, flipped);                                  # 60 -1
+var b: uint8 = 200;
+print(not b, b nand 15, b xor 255, b and 15);          # 55 247 55 8
+var kept: uint8 = b or 7;
+print(kept);                                           # 207
+var s: int8 = -1;
+print(s and b, b and s);                               # -56 200
+var w: uint16 = 4096;
+print(not w);                                          # 61439
+var q: uint32 = 1;
+print(not q);                                          # 4294967294
+var u: uint64 = 4611686018427387904;
+u = u + u;
+print(u or 1, u xor u, not u);                         # 9223372036854775809 0 9223372036854775807
+print(true xor false, true xor true);                  # true false
+print(true nand true, false nand true);                # false true

@@ -15,13 +15,17 @@
 //   @  — last matched string literal (TK_STRING) text
 //
 // Precedence (low to high):
-//   <expr>          — comparison  (== != < > <= >=)
-//   <or_expr>       — logical or
-//   <and_expr>      — logical and
-//   <additive_expr> — + -
-//   <term_expr>     — * / % ><
-//   <power_expr>    — ^ (left-associative)
-//   <unary_expr>    — unary - + not
+//   <or_expr>         — or
+//   <xor_expr>        — xor
+//   <and_expr>        — and nand
+//   <not_expr>        — prefix not
+//   <cmp_expr>        — comparison  (== != < > <= >=), single, not chained
+//   <variant_is_expr> — is
+//   <shift_expr>      — shl << shr >>
+//   <additive_expr>   — + -
+//   <term_expr>       — * / % ><
+//   <power_expr>      — ^ (left-associative)
+//   <unary_expr>      — unary - +
 //   <primary_expr>  — literals, identifier (+optional call), (expr), sym_op
 //
 // <sym_op> is part of <primary_expr>. Symbolic operators bind as tightly as
@@ -730,7 +734,7 @@
     ')'
     ;
 
-// ── Unary: - + not ───────────────────────────────────────────────────────────
+// ── Unary: - + ───────────────────────────────────────────────────────────────
 
 <unary_expr> =
     '-' : { PUSHTOKEN }
@@ -749,16 +753,6 @@
             CREATE RB UnaryOpASTNode;
             POPTOKENB;
             SETB op '+';
-            SETNODEB OPERAND RA;
-            PUSH RB
-        }
-    ,
-    'not' : { PUSHTOKEN }
-    <unary_expr> : {
-            POP RA;
-            CREATE RB UnaryOpASTNode;
-            POPTOKENB;
-            SETB op 'not';
             SETNODEB OPERAND RA;
             PUSH RB
         }
@@ -867,12 +861,40 @@
     ]*
     ;
 
-// ── Logical: and, or ─────────────────────────────────────────────────────────
+// ── Shifts: shl << shr >> ─────────────────────────────────────────────────────
+//
+// BUCHAR/1-60 (DG-1-60-B): a shift binds more loosely than `+` and `-` and more
+// tightly than `is` and every comparison, as in C and Python, so `1 shl n + 1`
+// shifts by `n + 1` and `x shr 1 == 0` compares the shifted value. `<<` and
+// `>>` are second spellings of `shl` and `shr` - one level, one operator - and
+// the node keeps the spelling the program wrote, so the formatter returns it.
 
-// Type-test predicate. It sits above `and`/`or`, so `x is int and ready`
-// composes as two Boolean operands without flow-narrowing `x`.
-<variant_is_expr> =
+<shift_op> =
+    'shl' : { CREATE RA BinaryOpASTNode; SETA op 'shl'; PUSH RA }
+    ,
+    '<<'  : { CREATE RA BinaryOpASTNode; SETA op '<<';  PUSH RA }
+    ,
+    'shr' : { CREATE RA BinaryOpASTNode; SETA op 'shr'; PUSH RA }
+    ,
+    '>>'  : { CREATE RA BinaryOpASTNode; SETA op '>>';  PUSH RA }
+    ;
+
+<shift_expr> =
     <additive_expr>
+    [ <shift_op> <additive_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// Type-test predicate. It binds more tightly than a comparison and every
+// logical word, so `x is int and ready` composes as two Boolean operands
+// without flow-narrowing `x`.
+<variant_is_expr> =
+    <shift_expr>
     [ 'is' <type_expr> : {
             POP RA;
             POP RB;
@@ -882,28 +904,6 @@
             PUSH RC
         }
     ]
-    ;
-
-<and_expr> =
-    <variant_is_expr>
-    [ 'and' : { CREATE RA BinaryOpASTNode; SETA op 'and'; PUSH RA }
-      <variant_is_expr> : {
-            POP RA; POP RB; POP RC;
-            SETNODEB LHS RC; SETNODEB RHS RA;
-            PUSH RB
-        }
-    ]*
-    ;
-
-<or_expr> =
-    <and_expr>
-    [ 'or' : { CREATE RA BinaryOpASTNode; SETA op 'or'; PUSH RA }
-      <and_expr> : {
-            POP RA; POP RB; POP RC;
-            SETNODEB LHS RC; SETNODEB RHS RA;
-            PUSH RB
-        }
-    ]*
     ;
 
 // ── Comparison: == != < > <= >= ───────────────────────────────────────────────
@@ -922,11 +922,11 @@
     '>=' : { CREATE RA BinaryOpASTNode; SETA op '>='; PUSH RA }
     ;
 
-// Optional suffix after <or_expr>: comparison or nothing.
-// Single match — chained comparisons are not supported. Integer iteration ranges
-// are written `range(...)`; there is no `..<` range operator.
+// Optional comparison suffix. Single match — chained comparisons are not
+// supported. Integer iteration ranges are written `range(...)`; there is no
+// `..<` range operator.
 <expr_tail> =
-    <cmp_op> <or_expr> : {
+    <cmp_op> <variant_is_expr> : {
             POP RA; POP RB; POP RC;
             SETNODEB LHS RC; SETNODEB RHS RA;
             PUSH RB
@@ -935,8 +935,75 @@
     empty : {}
     ;
 
-// Full expression — comparison is the lowest precedence operator.
+<cmp_expr> =
+    <variant_is_expr>
+    <expr_tail>
+    ;
+
+// ── Logical and bitwise: not, and, nand, xor, or ─────────────────────────────
+//
+// BUCHAR/1-60 (DG-1-60-B): a comparison binds more tightly than every logical
+// word, as in Python, so `x > 0 and y > 0` needs no parentheses. The words are
+// logical on `bool` and bitwise on integers (DG-1-60-A), and because an integer
+// and a `bool` never combine, a reading the program did not mean is a type
+// error rather than a different answer: `x == 1 or 2` is `(x == 1) or 2`, and
+// `n and 1 == 0` is `n and (1 == 0)`. `not` sits just below the comparisons, so
+// `not x > 0` is `not (x > 0)`; a complement inside arithmetic is written
+// `(not x) + 1`. From low to high: `or`, `xor`, `and` with `nand`, `not`.
+
+<not_expr> =
+    'not' : { PUSHTOKEN }
+    <not_expr> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op 'not';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <cmp_expr>
+    ;
+
+<and_op> =
+    'and'  : { CREATE RA BinaryOpASTNode; SETA op 'and';  PUSH RA }
+    ,
+    'nand' : { CREATE RA BinaryOpASTNode; SETA op 'nand'; PUSH RA }
+    ;
+
+<and_expr> =
+    <not_expr>
+    [ <and_op> <not_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<xor_expr> =
+    <and_expr>
+    [ 'xor' : { CREATE RA BinaryOpASTNode; SETA op 'xor'; PUSH RA }
+      <and_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<or_expr> =
+    <xor_expr>
+    [ 'or' : { CREATE RA BinaryOpASTNode; SETA op 'or'; PUSH RA }
+      <xor_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// Full expression — `or` is the lowest precedence operator.
 <expr> =
     <or_expr>
-    <expr_tail>
     ;

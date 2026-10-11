@@ -303,7 +303,7 @@ void registerCoreRuntimeFragments() {
         "bucle_arith_rt",
         fragments::kBucleArithRuntimeBitcode,
         fragments::kBucleArithRuntimeBitcode_size,
-        {"bucle_arith_divide_by_zero"}});
+        {"bucle_arith_divide_by_zero", "bucle_arith_negative_shift"}});
 
     // BUCHAR/1-18B. The `.bud` container, and the fifth fragment BUCLE owns
     // outright. DG-1-18-I put the format here for the reason it put the handle

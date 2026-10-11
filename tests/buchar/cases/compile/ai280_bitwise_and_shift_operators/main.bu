@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai280_bitwise_and_shift_operators\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var x: int = 5;
+# snippet-doc:begin rejected_1
+let alternatives := x == 1 or 2;  # error: no operator 'or' between 'bool' and 'int'
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+let shifted := 1.5 shl 1;         # error: no operator 'shl' between 'float' and 'int'
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+let negative := x shl -1;         # error: negative shift count: the count of 'shl' is -1
+# snippet-doc:end rejected_3

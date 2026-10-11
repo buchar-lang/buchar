@@ -50,19 +50,22 @@ let total := left + right;
 print(total[2]);
 ```
 
-## `and` and `or` bind tighter than comparisons
+## `or` joins conditions, not values
 
-Without parentheses the boolean operator receives numeric operands:
+A comparison binds more tightly than `or`, so the right operand here is the
+integer `2`, not a second comparison:
 
 ```buchar
-let bad := 1 < 2 or 3 < 4;
+var x: int = 2;
+let either := x == 1 or 2;
 ```
 
-Parenthesize each comparison:
+Write each condition in full:
 
 ```buchar
-let accepted := (1 < 2) or (3 < 4);
-print(accepted);
+var x: int = 2;
+let either := x == 1 or x == 2;
+print(either);
 ```
 
 ## A symbolic expression with formals must be called

@@ -2299,6 +2299,119 @@ void impl_load_symbol_value(LoweringContext& C,
                                     bir_type(C, sym->declaredType), slot2);
 }
 
+// BUCHAR/1-60 (DG-1-60-D): a bitwise result reduced to its type's width. An
+// integer in flight is 64-bit, extended from its declared width, and `and`,
+// `or` and `xor` of two such values stay in range only when both share the
+// result's signedness - `int8 -1 and uint8 255` is 255 in 64 bits and -1 in
+// eight. A complement, a `nand` and a `shl` set bits the type does not have at
+// all. One truncate and re-extend answers every case, and the optimizer drops
+// it wherever the bits were already right.
+static ValueId reduce_to_type_width(LoweringContext& C,
+                                    const ::bucle::sem::Type* semTy,
+                                    ValueId value) {
+  if (value == kNoValue || !impl_is_narrow_int(semTy)) return value;
+  return C.B.widen_int(C.B.trunc_int(value, semTy->intWidth),
+                       impl_narrow_zero_extends(semTy->kind));
+}
+
+// A shift count the semantic pass proved: the node's own folded value, or an
+// immutable binding's through its declaration, read as
+// impl_divisor_is_proven_nonzero reads a divisor. A negative one never reaches
+// here - semantics refused it.
+static bool impl_shift_count_constant(LoweringContext& C,
+                                      const ::bucle::ast::BaseASTNode* node,
+                                      long long& count) {
+  if (!C.S || !node) return false;
+  const ::bucle::sem::ConstValue* value = nullptr;
+  auto direct = C.S->constValue.find(node);
+  if (direct != C.S->constValue.end()) {
+    value = &direct->second;
+  } else {
+    auto sym = C.S->resolvedSymbol.find(node);
+    if (sym != C.S->resolvedSymbol.end() && sym->second
+        && !sym->second->isMutable && sym->second->declNode) {
+      auto decl = C.S->constValue.find(sym->second->declNode);
+      if (decl != C.S->constValue.end()) value = &decl->second;
+    }
+  }
+  if (!value || value->kind != ::bucle::sem::ConstValue::Kind::Int) return false;
+  count = value->intValue;
+  return true;
+}
+
+// BUCHAR/1-60 (DG-1-60-C, DG-1-60-F): one shift, defined for every count.
+//
+// LLVM makes a shift by a count outside 0..63 poison, and every language that
+// lowers through here has no undefined behaviour, so the count is decided
+// before the instruction sees it. A negative count traps, the way a zero
+// divisor does, because it has no arithmetic meaning; a count of 64 or more
+// saturates, because that IS the arithmetic meaning - `x shl n` is x * 2^n
+// wrapped, which is 0, and `x shr n` is floor(x / 2^n), which is 0 or -1. The
+// rule is core's, in every language; only whether `shr` of a signed value is
+// arithmetic is the language's (`logicalShiftRight`), and an unsigned value
+// always shifts logically.
+//
+// A constant count in range emits the bare instruction, so `x shr 1` is one
+// `ashr`. A variable count emits no branch for the saturation: the count is
+// masked to 0..63 and the result masked by whether it was in range, which the
+// optimizer turns into a conditional move. The only branch is the negative
+// guard, and only for a count of a signed type.
+static ValueId impl_emit_shift(LoweringContext& C, const std::string& oper,
+                               ValueId value, ValueId count,
+                               const ::bucle::sem::Type* valueTy,
+                               const ::bucle::sem::Type* countTy,
+                               const ::bucle::ast::BaseASTNode* countNode) {
+  if (value == kNoValue || count == kNoValue) return kNoValue;
+  const bool left = oper == "shl" || oper == "<<";
+  const bool logical = !left
+      && (C.logicalShiftRight
+          || (valueTy && ::bucle::sem::helpers::isUnsignedIntKind(valueTy->kind)));
+  const auto shiftBy = [&](ValueId n) {
+    if (left) return C.B.shl_i64(value, n);
+    return logical ? C.B.lshr_i64(value, n) : C.B.ashr_i64(value, n);
+  };
+
+  long long constant = 0;
+  if (impl_shift_count_constant(C, countNode, constant) && constant >= 0) {
+    if (constant < 64) return shiftBy(C.B.const_i64(constant));
+    return (left || logical) ? C.B.const_i64(0)
+                             : C.B.ashr_i64(value, C.B.const_i64(63));
+  }
+
+  const bool countSigned =
+      !countTy || !::bucle::sem::helpers::isUnsignedIntKind(countTy->kind);
+  if (countSigned && C.currentFn) {
+    auto* i8PtrTy = C.B.typePtr(C.B.typeI8());
+    ValueId negative = C.B.icmp_i64(ICmpPred::SLT, count, C.B.const_i64(0));
+    // createBlock moves the insertion point, so branch from the captured
+    // predecessor rather than from whichever block was created last.
+    auto* preBB = C.B.BB;
+    auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("shift.err"));
+    auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("shift.ok"));
+    C.B.positionAtEnd(preBB);
+    C.B.cond_br(negative, errBB.name, okBB.name);
+    C.B.positionAtEnd(&errBB);
+    Function* reportFn = ensure_fn(C, "bucle_arith_negative_shift",
+                                   C.B.typeVoid(), {i8PtrTy});
+    (void)C.B.call_v(*reportFn, std::vector<ValueId>{C.B.const_cstr(oper)},
+                     C.B.typeVoid());
+    C.B.br(okBB.name);  // the reporter exits(1); keep the CFG well-formed
+    C.B.positionAtEnd(&okBB);
+  }
+
+  // All ones when the count is below 64 - read unsigned, so a uint64 count
+  // past 2^63 saturates too - and zero otherwise.
+  ValueId inRange = C.B.icmp_i64(ICmpPred::ULT, count, C.B.const_i64(64));
+  ValueId keep = C.B.sub_i64(C.B.const_i64(0),
+                             C.B.widen_int(inRange, /*isUnsigned=*/true));
+  ValueId masked = C.B.and_i64(count, C.B.const_i64(63));
+  if (left || logical) return C.B.and_i64(shiftBy(masked), keep);
+  // Arithmetic: a count out of range shifts by 63, which is the sign fill.
+  ValueId saturated = C.B.or_i64(masked,
+      C.B.and_i64(C.B.const_i64(63), C.B.not_i64(keep)));
+  return shiftBy(saturated);
+}
+
 void impl_emit_unary_op(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& operField,
@@ -2322,7 +2435,7 @@ void impl_emit_unary_op(LoweringContext& C,
     if (ty && ty->kind == ::bucle::sem::TypeKind::Boolean)
       C.val[&node] = C.B.xor_i64(v, C.B.const_i1(true));
     else
-      C.val[&node] = C.B.not_i64(v);
+      C.val[&node] = reduce_to_type_width(C, ty, C.B.not_i64(v));
     return;
   }
   C.val[&node] = v;
@@ -2575,7 +2688,12 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "//")  { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "//",  R); C.val[&node] = intDiv(L,R); return; } // integer floor div
   if (oper == "mod") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "mod", R); C.val[&node] = intRem(L,R); return; }
   if (oper == "%")   { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "%",   R); C.val[&node] = intRem(L,R); return; }
-  if (oper == "and") {
+  // BUCHAR/1-60: `nand` is `not (a and b)` - on `bool` the negated `and` below,
+  // evaluated exactly as `and` is, and on integers the complement of the
+  // bitwise `and`. Both operands already have values when this op runs: the
+  // branch selects the result, it does not skip evaluating the right side.
+  if (oper == "and" || oper == "nand") {
+    const bool negate = oper == "nand";
     const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolAnd && C.currentFn) {
       ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);
@@ -2591,14 +2709,19 @@ void impl_emit_binary_op(LoweringContext& C,
       C.B.store_ty(C.B.typeI1(), slot, rv);
       C.B.br(merge_bb.name);
       C.B.positionAtEnd(&merge_bb);
-      C.val[&node] = C.B.load_ty(C.B.typeI1(), slot);
+      ValueId both = C.B.load_ty(C.B.typeI1(), slot);
+      C.val[&node] = negate ? C.B.xor_i64(both, C.B.const_i1(true)) : both;
       return;
     }
-    C.val[&node] = C.B.and_i64(L,R);
+    ValueId bits = C.B.and_i64(L,R);
+    C.val[&node] = reduce_to_type_width(C, nTy, negate ? C.B.not_i64(bits) : bits);
     return;
   }
-  if (oper == "shr" || oper == ">>") { C.val[&node] = C.B.lshr_i64(L,R); return; }
-  if (oper == "shl" || oper == "<<") { C.val[&node] = C.B.shl_i64(L,R);  return; }
+  if (oper == "shl" || oper == "<<" || oper == "shr" || oper == ">>") {
+    C.val[&node] = reduce_to_type_width(C, nTy,
+        impl_emit_shift(C, oper, L, R, lTy, rTy, rhsNode));
+    return;
+  }
   if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : C.B.add_i64(L,R);  return; }
   if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : C.B.sub_i64(L,R);  return; }
   if (oper == "or")  {
@@ -2620,10 +2743,13 @@ void impl_emit_binary_op(LoweringContext& C,
       C.val[&node] = C.B.load_ty(C.B.typeI1(), slot);
       return;
     }
-    C.val[&node] = C.B.or_i64(L,R);
+    C.val[&node] = reduce_to_type_width(C, nTy, C.B.or_i64(L,R));
     return;
   }
-  if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
+  if (oper == "xor") {
+    C.val[&node] = reduce_to_type_width(C, nTy, C.B.xor_i64(L,R));
+    return;
+  }
   if (oper == "^") {
     // Power operator.  For float results always call the shared kernel with
     // (base_f64, exp_f64).

@@ -314,6 +314,27 @@ bits := bits >> 1
 
 `and`, `or`, and `xor` accept boolean and integer operands.
 
+`shr` is a logical shift: it shifts in zeros, so a negative value becomes a
+large positive one. Use `div` to halve a signed value. A shift count of 64 or
+more gives 0.
+
+```pascal
+writeln(a shr 1);        (* 9223372036854775804: shr shifts in zeros *)
+writeln(a div 2);        (* -4 *)
+writeln(1 shl n);        (* 0: a count of 64 or more gives 0 *)
+writeln(a shr n)         (* 0 *)
+```
+
+A negative count is rejected when it is a literal or a `const`, and is a
+runtime error otherwise.
+
+```pascal
+writeln(1 shl -1)        (* error: negative shift count: the count of 'shl' is -1 *)
+```
+```pascal
+writeln(1 shl n)         (* runtime error: 'shl' shift count is negative *)
+```
+
 ### Set operations and membership
 ```pascal
 unionSet := a + b;

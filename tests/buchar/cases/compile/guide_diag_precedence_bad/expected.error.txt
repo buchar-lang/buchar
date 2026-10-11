@@ -1,7 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\guide_diag_precedence_bad\main.bu:9:23: error: Unexpected token. Expected <program_body>, got '<'. While matching rule: start.
-let bad := 1 < 2 or 3 < 4;
-----------------------^
-  got token: id=2061, lexeme='<'
-Failed to parse: <repo>\tests\buchar\cases\compile\guide_diag_precedence_bad\main.bu
+<repo>\tests\buchar\cases\compile\guide_diag_precedence_bad\main.bu:10:22: error: no operator 'or' between 'bool' and 'int'
+let either := x == 1 or 2;
+---------------------^

@@ -345,6 +345,66 @@
         "resultType": "bool"
       },
       {
+        "lhsType": "bool",
+        "operator": "xor",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bool",
+        "operator": "nand",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "and",
+        "rhsType": "integer",
+        "resultType": "join"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "or",
+        "rhsType": "integer",
+        "resultType": "join"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "xor",
+        "rhsType": "integer",
+        "resultType": "join"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "nand",
+        "rhsType": "integer",
+        "resultType": "join"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "shl",
+        "rhsType": "integer",
+        "resultType": "lhs"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "<<",
+        "rhsType": "integer",
+        "resultType": "lhs"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "shr",
+        "rhsType": "integer",
+        "resultType": "lhs"
+      },
+      {
+        "lhsType": "integer",
+        "operator": ">>",
+        "rhsType": "integer",
+        "resultType": "lhs"
+      },
+      {
         "lhsType": "scalar",
         "operator": "==",
         "rhsType": "scalar",
@@ -474,6 +534,11 @@
         "operandType": "bool",
         "operator": "not",
         "resultType": "bool"
+      },
+      {
+        "operandType": "integer",
+        "operator": "not",
+        "resultType": "join"
       }
     ],
     "declarationRoles": [
@@ -3289,6 +3354,12 @@
                   "kind": "literal",
                   "value": "RValue"
                 }
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_integer_unary_op"
               }
             },
             {
