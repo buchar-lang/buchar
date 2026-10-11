@@ -723,6 +723,15 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 # why the shipped kernel emits vfmadd213pd, but nothing widens it afterwards.
 # The width is chosen here or not at all.
 #
+# BUCLE/OPT-3 (DG-OPT-3-A) makes that last sentence core's to keep. Since
+# BUCLE/OPT-2 the program's middle end tunes for the program CPU, and it took a
+# loop clang kept scalar as a fresh candidate - and unrolled again one clang had
+# unrolled already. freezeFragmentLoopDecisions in runtime_fragment.cpp marks
+# every fragment loop at link time with the vectorization and runtime-unroll
+# decision clang took here, so the middle end takes neither a second time and
+# `--cpu native` widens no fragment loop. Widening one is this flag's job. The
+# SLP vectorizer reads no loop marking (BUCLE/OPT-4).
+#
 #   TARGET <arch>         passed to clang as -march=<arch>. Numerical fragments
 #                         pass x86-64-v3; collection, string, scalar and
 #                         structural fragments take the portable default,

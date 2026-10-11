@@ -72,6 +72,18 @@ with every case still passing. The same file pins `-ffp-contract=off` and
 `-fwrapv`, which every fragment carries so that C-authored and
 IRBuilder-authored arithmetic are the same arithmetic.
 
+**A fragment's loops are decided once, by the clang that compiles it.** When a
+fragment is linked, `freezeFragmentLoopDecisions` marks every loop that carries
+no decision with `vectorize.width 1`, `interleave.count 1` and
+`unroll.runtime.disable`, so the program's middle end, which tunes for the
+program CPU, neither re-vectorizes nor re-unrolls it (`BUCLE/OPT-3`). A loop
+that should be wider is widened by the fragment's `TARGET`, never by `--cpu`.
+A `#pragma clang loop` in fragment source is a decision and is kept, and a full
+unroll stays open where inlining makes a trip count constant. The marking is
+invisible to every harness, so `check_runtime_fragments.py` check 10 is its
+only guard. The SLP vectorizer reads no loop marking, so straight-line fragment
+code is still re-packed (`BUCLE/OPT-4`).
+
 **An emitted name that carries a runtime prefix is not automatically runtime.**
 The owner prefix decides only who a symbol would belong to; each description's
 `emittedNamePatterns` decides whether it belongs to anyone. Two kinds qualify
