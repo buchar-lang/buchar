@@ -3,7 +3,7 @@
 
 # BUCHAR/1-61 - a `return` releases the temporaries of every statement it leaves
 
-**Commit:** `pending` (2026-10-11)
+**Commit:** `dfcdc7af` (2026-10-11)
 
 Before this phase, `def first() -> string: for x in mk(): var r: string = x;
 return r; :: return ""; ::`, with `mk()` returning a two-string `list`, leaked

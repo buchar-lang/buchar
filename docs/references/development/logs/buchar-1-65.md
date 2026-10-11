@@ -3,7 +3,7 @@
 
 # BUCHAR/1-65 - an integer compared with a float compares as a float
 
-**Commit:** `pending` (2026-10-11)
+**Commit:** `3418dbad` (2026-10-11)
 
 `let i: int = 3; print(i < 1.5);` stopped with `IR verification failed`:
 semantics accepted the comparison, and core `impl_emit_binary_op` chose
