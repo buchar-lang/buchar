@@ -118,10 +118,10 @@ assignment shares the payload by retaining it. `bucle_string_arc_append` is
 that test for an append, so a new site that grows or edits a string in place
 calls it or states the same reference-count rule. The count proves uniqueness
 only because a `for` source and a default parameter retain what they borrow
-(DG-1-58-A), so a new site that borrows a top-level ARC handle across code that
-can write its source retains it too. A `record` parameter's leaves do not yet
-(`1-63`). `s = s + a + b` and a `string[N]` target still concatenate
-(DG-6-9-B).
+(DG-1-58-A), and a default `record`, `tuple` or `variant` parameter retains each
+ARC leaf (DG-1-63-A), so a new site that borrows an ARC handle or an aggregate's
+leaves across code that can write its source retains them too. `s = s + a + b`
+and a `string[N]` target still concatenate (DG-6-9-B).
 
 **A `dynarray` may hold spare capacity past `product(shape)`.** Those slots own
 nothing and their bytes are unspecified, so anything that walks elements counts

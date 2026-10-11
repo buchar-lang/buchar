@@ -1,0 +1,153 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1240_record_param_holds_leaves\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-63 (DG-1-63-A): a default `record`, `tuple` or `variant` parameter
+# now holds a reference to each ARC leaf for the call. Its bytes were copied
+# into the callee but its leaves stayed the caller's, so a callee that
+# reassigned the global it was passed freed the strings and lists the
+# parameter still read: the record sections below read reused memory, and the
+# returned parameter was released twice. The retain is shallow - a `list` leaf
+# is retained, not cloned - so only `own` still copies.
+
+# --- a record parameter whose global the callee reassigns
+type tag = record:
+    name: string = "";
+    items: list[string];
+::
+type holder = record:
+    inner: tag;
+    note: string = "";
+    value: variant;
+::
+
+var g: tag = tag();
+g.name = "abcd";
+g.name += "efgh";
+g.items = ["i1", "i2", "i3"];
+
+def reassign(r: tag) -> void:
+    g = tag();
+    g.name = "--------";
+    g.items = ["--"];
+    var w: string = "QQQQQQQQ";
+    w += "R";
+    var u: list[string] = ["QQ", "RR", "SS"];
+    print(r.name, r.items[2], len(r.name));
+::
+reassign(g);
+print(g.name, g.items[0]);
+
+# --- a nested record with a variant leaf
+var gh: holder = holder();
+gh.inner.name = "nested";
+gh.inner.name += "!";
+gh.inner.items = ["n1"];
+gh.note = "note";
+gh.note += "?";
+var payload: string = "pay";
+payload += "load";
+gh.value = payload;
+payload = "";
+
+def reassign_holder(h: holder) -> void:
+    gh = holder();
+    var w: string = "QQQQQQQQ";
+    w += "R";
+    print(h.inner.name, h.inner.items[0], h.note, h.value as string);
+::
+reassign_holder(gh);
+
+# --- a tuple parameter
+var numbers: list[int] = [4, 5, 6];
+var ts: string = "tu";
+ts += "ple";
+var gt: tuple[string, list[int]] = (ts, numbers);
+ts = "";
+numbers = [0];
+def reassign_tuple(t: tuple[string, list[int]]) -> void:
+    var nine: list[int] = [9];
+    gt = ("--", nine);
+    var w: string = "QQQQQQQQ";
+    w += "R";
+    let (s, xs) := t;
+    print(s, xs[2]);
+::
+reassign_tuple(gt);
+
+# --- iterating a leaf of the parameter while the global is reassigned
+def walk(r: tag) -> void:
+    for item in r.items:
+        g = tag();
+        var w: list[string] = ["QQ", "RR"];
+        print(item);
+    ::
+::
+g.items = ["w1", "w2"];
+walk(g);
+
+# --- forwarding, returning, an rvalue argument, recursion, `return` early
+def forward(r: tag) -> string:
+    return first_name(r);
+::
+def first_name(r: tag) -> string:
+    g = tag();
+    return r.name;
+::
+g.name = "for";
+g.name += "ward";
+print(forward(g));
+
+def same(r: tag) -> tag:
+    return r;
+::
+g.name = "sa";
+g.name += "me";
+var copy: tag = same(g);
+g = tag();
+print(copy.name);
+
+def made() -> tag:
+    var t: tag = tag();
+    t.name = "rv";
+    t.name += "alue";
+    t.items = ["r1"];
+    return t;
+::
+print(first_name(made()));
+
+def depth(r: tag, n: int) -> int:
+    if n == 0:
+        return len(r.name);
+    ::
+    var next: tag = r;
+    next.name += "a";
+    return depth(next, n - 1);
+::
+print(depth(tag(), 5));
+
+def early(r: tag) -> int:
+    for item in r.items:
+        if item == "e2":
+            return r.items.len;
+        ::
+    ::
+    return 0;
+::
+g.items = ["e1", "e2", "e3"];
+print(early(g));
+
+# --- an `own` parameter still copies its leaves
+def owned(own r: tag) -> void:
+    r.name = "changed";
+    r.items.append("o2");
+    print(r.name, r.items.len);
+::
+g.name = "kept";
+g.items = ["o1"];
+owned(g);
+print(g.name, g.items.len);

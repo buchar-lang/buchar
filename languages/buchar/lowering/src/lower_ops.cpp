@@ -2992,6 +2992,16 @@ void impl_buchar_lower_def_fn(
       if (psym && psym->paramMode == ::bucle::sem::ParamMode::Copy
           && ::bucle::sem::helpers::transitivelyOwnsArc(aggregateSemTy))
         aggregate_arc_op(C, localSlot, aggregateSemTy, /*copy-in=*/0);
+      // BUCHAR/1-63 (DG-1-63-A): the borrow holds a reference to each leaf for
+      // the call, as a top-level ARC parameter does (DG-1-58-A), so a callee
+      // that reassigns the global it was passed cannot free what the parameter
+      // reads. The witness retain is shallow - a `list` leaf is retained, not
+      // cloned - and core's scope-exit walk destroys the leaves on every path.
+      else if (psym
+               && ::bucle::sem::helpers::transitivelyOwnsArc(aggregateSemTy)) {
+        aggregate_arc_op(C, localSlot, aggregateSemTy, /*retain=*/1);
+        C.ownedValueParams.insert(psym);
+      }
       continue;
     }
     const auto* gsym = params[i].sym;

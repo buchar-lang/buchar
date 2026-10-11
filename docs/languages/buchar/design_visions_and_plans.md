@@ -3289,6 +3289,24 @@ and resource handles alike, and the `list` loop showed the same defect as the
 them is the witness copy-in, which deep-clones a `list` leaf and would change
 Model B, under which only `own` acquires ownership. `1-63` owns that case.
 
+**DG-1-63-A - how an aggregate parameter's leaves are held. Resolved
+(BUCHAR/1-63): a retain-only walk.** A default `record`, `tuple` or `variant`
+parameter is a byte copy of the caller's aggregate whose ARC leaves stayed the
+caller's, so a callee that reassigned the global it was passed freed the leaves
+the parameter read. The prologue now calls the type's element witness with its
+retain op, and core's scope-exit walk destroys the leaves through
+`ownedValueParams`, the contract DG-1-58-A used for a top-level handle. The
+options were:
+
+- **(A) The witness's retain op, chosen.** One increment and decrement per ARC
+  leaf per call. A `list` leaf is retained, not cloned, so Model B is unchanged
+  and the leaf counts become a uniqueness proof, as DG-1-58-A made the
+  top-level ones. A caller-side append through a global to a `list` leaf stays
+  visible through the parameter, as it does for a top-level `list` parameter.
+- **(B) The witness's copy-in op.** It makes the parameter independent of the
+  caller, but every call costs the size of every collection leaf, and a default
+  parameter would then behave as `own` does - the change DG-1-58-B declined.
+
 ## Writing a shared string - DG-1-57-A
 
 `insert` and `delete` wrote a string's payload in place with no uniqueness
