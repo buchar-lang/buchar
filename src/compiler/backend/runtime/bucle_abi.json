@@ -1191,6 +1191,52 @@
       "doc": "Report a shift whose count was negative at run time, and terminate. BUCHAR/1-60 (DG-1-60-C) splits it as DG-RT-J splits a zero divisor: semantics rejects a count it can prove is negative, and this catches the rest. A count of 64 or more saturates and is never reported. Lowering emits the guard only for a count of a signed type. `op` is lowering's literal, so `<<` and `shl` name themselves."
     },
     {
+      "name": "arith_upow",
+      "legacyName": "bucle_arith_upow",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "base",
+          "type": "i64"
+        },
+        {
+          "name": "exponent",
+          "type": "u64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An integer raised to a non-negative power, wrapped modulo 2^64 exactly as the repeated product wraps (BUCHAR/1-67, DG-1-67-A). Lowering calls it for an unsigned 64-bit exponent, which is never negative, so one past 2^63 is a large power rather than a reciprocal. An exponent the semantic pass proved is unrolled into multiplications and never reaches it."
+    },
+    {
+      "name": "arith_ipow",
+      "legacyName": "bucle_arith_ipow",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "base",
+          "type": "i64"
+        },
+        {
+          "name": "exponent",
+          "type": "i64"
+        },
+        {
+          "name": "op",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An integer raised to a signed power (BUCHAR/1-67, DG-1-67-A). A non-negative exponent is arith_upow. A negative one is the exact reciprocal truncated toward zero: 1 for a base of 1, -1 or 1 by parity for a base of -1, 0 for any other non-zero base. A zero base under a negative exponent reports and terminates, as a zero divisor does; `op` is lowering's literal, so the report names the operator the program wrote."
+    },
+    {
       "name": "rt_out_of_memory",
       "legacyName": "bucle_rt_out_of_memory",
       "domain": "oom",

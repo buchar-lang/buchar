@@ -37,6 +37,15 @@
  * and the numerical code that never divides by a runtime value pays one
  * predictable branch. A `bucle_arith_sdiv_i64(a, b)` that checked and divided
  * would have hidden the division itself behind a call at every site.
+ *
+ * THE ONE KERNEL HERE, and why it is not a contradiction of the paragraph
+ * above. BUCHAR/1-67 (DG-1-67-A) gave an integer power its integer meaning, and
+ * a power by a run-time exponent is a loop, not one instruction a guard could
+ * sit beside. A constant exponent never reaches it: lowering unrolls that into
+ * bare multiplications. It lives here and not in bucle_math_rt.c for this
+ * file's own reason - it is integer arithmetic, and putting it beside the libm
+ * leaves would link that whole cluster into a program that only raises an
+ * `int` to an `int`.
  */
 
 #include "bucle_rt_platform.h"
@@ -66,4 +75,43 @@ void bucle_arith_negative_shift(const char* op) {
   bucle_rt_print_cstr(op);
   bucle_rt_print_cstr("' shift count is negative\n");
   bucle_rt_exit(1);
+}
+
+/* An integer raised to a non-negative power (BUCHAR/1-67, DG-1-67-A), wrapped
+ * modulo 2^64 exactly as the repeated product `b * b * ... * b` wraps. Square
+ * and multiply, in uint64_t because unsigned multiplication is C's wrapping
+ * one and signed overflow is undefined; the bit pattern is the same either
+ * way. The exponent is unsigned, so a `uint64` exponent past 2^63 is a large
+ * power rather than a negative one - every even base is 0 there, every odd
+ * base is whatever the wrapped product is. */
+int64_t bucle_arith_upow(int64_t base, uint64_t exponent) {
+  uint64_t result = 1u;
+  uint64_t factor = (uint64_t)base;
+  while (exponent != 0u) {
+    if (exponent & 1u) result *= factor;
+    factor *= factor;
+    exponent >>= 1;
+  }
+  return (int64_t)result;
+}
+
+/* An integer raised to a signed power. A non-negative exponent is
+ * bucle_arith_upow. A negative one is the exact reciprocal truncated toward
+ * zero, which is Fortran's integer `**` and what this operator already computed
+ * through binary64 before 1-67: 1 for a base of 1, -1 or 1 for a base of -1 by
+ * the exponent's parity, and 0 for every other base - whose exact power is at
+ * least 2 in magnitude, however far the wrapped one has travelled. A base of 0
+ * has no reciprocal, so it stops the program as a zero divisor does, naming the
+ * operator the program wrote. */
+int64_t bucle_arith_ipow(int64_t base, int64_t exponent, const char* op) {
+  if (exponent >= 0) return bucle_arith_upow(base, (uint64_t)exponent);
+  if (base == 1) return 1;
+  if (base == -1) return (exponent & 1) ? -1 : 1;
+  if (base == 0) {
+    bucle_rt_print_cstr("runtime error: '");
+    bucle_rt_print_cstr(op);
+    bucle_rt_print_cstr("' raises zero to a negative power\n");
+    bucle_rt_exit(1);
+  }
+  return 0;
 }

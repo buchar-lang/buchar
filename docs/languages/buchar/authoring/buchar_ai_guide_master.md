@@ -601,6 +601,18 @@ dimension/`quantity[D]` type. Quantity arrays use `vector[D, n]`;
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai087_arithmetic_and_power/main.bu","outcome":"frontend-pass"} -->
 
+An integer raised to an integer is an exact `int`. Past `int64` it wraps, as
+`*` does. A negative exponent truncates toward zero. A `float` operand gives a
+`float` power.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1232_integer_power_exact_and_wrapping/main.bu","outcome":"compile-pass","region":"integer_power"} -->
+
+An integer zero raised to a negative power is a compile error where the source
+states both, and stops the program otherwise:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1234_integer_power_zero_negative_errors/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1233_integer_power_zero_negative_runtime/main.bu","outcome":"runtime-error","region":"rejected_1"} -->
+
 ### Linear algebra
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai088_linear_algebra/main.bu","outcome":"frontend-pass"} -->

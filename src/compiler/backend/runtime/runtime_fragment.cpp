@@ -303,7 +303,10 @@ void registerCoreRuntimeFragments() {
         "bucle_arith_rt",
         fragments::kBucleArithRuntimeBitcode,
         fragments::kBucleArithRuntimeBitcode_size,
-        {"bucle_arith_divide_by_zero", "bucle_arith_negative_shift"}});
+        {"bucle_arith_divide_by_zero", "bucle_arith_negative_shift",
+         // BUCHAR/1-67 - an integer power by an exponent lowering could not
+         // prove, signed and unsigned.
+         "bucle_arith_ipow", "bucle_arith_upow"}});
 
     // BUCHAR/1-18B. The `.bud` container, and the fifth fragment BUCLE owns
     // outright. DG-1-18-I put the format here for the reason it put the handle

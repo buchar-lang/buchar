@@ -46,6 +46,10 @@ expr energy := mass * velocity^2;
 - A provable integer division by zero is a compile-time error; a zero integer
   divisor reached at runtime stops the program. Floating-point division follows
   IEEE behaviour and may produce infinities or `nan`.
+- An integer raised to an integer is the repeated product, wrapped like `*`. A
+  negative exponent truncates the exact reciprocal toward zero. Zero raised to
+  a provably negative power is a compile-time error; reached at runtime, it
+  stops the program.
 
 ## 3. Control flow
 

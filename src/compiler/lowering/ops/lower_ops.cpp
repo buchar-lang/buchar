@@ -2412,6 +2412,68 @@ static ValueId impl_emit_shift(LoweringContext& C, const std::string& oper,
   return shiftBy(saturated);
 }
 
+// BUCHAR/1-67 (DG-1-67-A): an integer power, with the meaning the repeated
+// product has - exact, and wrapped modulo 2^64 past it - rather than a binary64
+// pow converted back, which was inexact past 2^53 and an `fptosi` poison value
+// past 2^63. A negative exponent is the exact reciprocal truncated toward zero,
+// and a zero base under one stops the program; both are the kernel's.
+//
+// An exponent the semantic pass proved non-negative is unrolled into square and
+// multiply here, so `n ^ 2` is one `mul` and no call. Any other exponent calls
+// the arith fragment: bucle_arith_upow for an unsigned 64-bit exponent, which
+// cannot be negative and must not be read as if it were, and
+// bucle_arith_ipow for everything else.
+static ValueId impl_emit_int_power(LoweringContext& C, const std::string& oper,
+                                   ValueId base, ValueId exponent,
+                                   const ::bucle::sem::Type* exponentTy,
+                                   const ::bucle::ast::BaseASTNode* exponentNode,
+                                   const ::bucle::ast::BaseASTNode& node) {
+  if (base == kNoValue || exponent == kNoValue) return kNoValue;
+  const bool unsignedExponent = impl_is_unsigned_wide(C, exponentTy);
+
+  // The proven exponent: the integer `powerExponent` records for this power
+  // node (BUCHAR/3-16), else the exponent's own folded value, read as a shift
+  // count is read. A negative constant
+  // of an unsigned 64-bit exponent is a power past 2^63, not a negative one.
+  long long constant = -1;
+  bool proven = false;
+  if (C.S) {
+    auto pe = C.S->powerExponent.find(&node);
+    if (pe != C.S->powerExponent.end() && pe->second.is_integer()) {
+      constant = pe->second.num;
+      proven = true;
+    }
+  }
+  if (!proven) proven = impl_shift_count_constant(C, exponentNode, constant);
+  if (proven && constant >= 0) {
+    // Left to right over the exponent's bits: square, then multiply when the
+    // bit is set. The leading bit needs neither, so 2 and 3 are one and two
+    // multiplications.
+    if (constant == 0) return C.B.const_i64(1);
+    int top = 62;
+    while (!((constant >> top) & 1)) --top;
+    ValueId acc = base;
+    for (int bit = top - 1; bit >= 0; --bit) {
+      acc = C.B.mul_i64(acc, acc);
+      if ((constant >> bit) & 1) acc = C.B.mul_i64(acc, base);
+    }
+    return acc;
+  }
+
+  if (unsignedExponent) {
+    Function* upowFn = ensure_fn(C, "bucle_arith_upow", C.B.typeI64(),
+                                 {C.B.typeI64(), C.B.typeI64()});
+    return C.B.call_v(*upowFn, std::vector<ValueId>{base, exponent},
+                      C.B.typeI64());
+  }
+  auto* i8PtrTy = C.B.typePtr(C.B.typeI8());
+  Function* ipowFn = ensure_fn(C, "bucle_arith_ipow", C.B.typeI64(),
+                               {C.B.typeI64(), C.B.typeI64(), i8PtrTy});
+  return C.B.call_v(*ipowFn,
+                    std::vector<ValueId>{base, exponent, C.B.const_cstr(oper)},
+                    C.B.typeI64());
+}
+
 void impl_emit_unary_op(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& operField,
@@ -2772,6 +2834,19 @@ void impl_emit_binary_op(LoweringContext& C,
     // same reading that typed the node's dimension. That decision comes first,
     // and the readings below are for a language that records none: they see
     // `p/q` and a folded integer only, so `-(1/2)` would read as 0.
+    //
+    // BUCHAR/1-67 (DG-1-67-A): an integer raised to an integer, with an
+    // integer result, never reaches the kernel below. Its meaning is the
+    // repeated product's, which binary64 cannot carry past 2^53.
+    const bool intPower =
+        nTy && ::bucle::sem::helpers::isIntegerFamilyKind(nTy->kind)
+        && lTy && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
+        && rTy && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind);
+    if (intPower && L != kNoValue && R != kNoValue) {
+      C.val[&node] = reduce_to_type_width(C, nTy,
+          impl_emit_int_power(C, oper, L, R, rTy, rhsNode, node));
+      return;
+    }
     double expDouble = 1.0;
     bool   expKnown  = false;
     if (C.S) {

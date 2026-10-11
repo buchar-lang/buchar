@@ -1,0 +1,65 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1232_integer_power_exact_and_wrapping\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-67 (DG-1-67-A): `int ^ int` is the repeated product - exact, and
+# wrapped modulo 2^64 past it, as `*` wraps. A negative exponent is the exact
+# reciprocal truncated toward zero. A proven exponent and a run-time one agree.
+# snippet-doc:begin integer_power
+var n: int = 3;
+print(n ^ 39);                   # 4052555153018976267
+print(2 ^ 63, n ^ 40);           # -9223372036854775808 -6289078614652622815
+print(2 ^ -1, -1 ^ -3, 1 ^ -5);  # 0 -1 1
+print(2. ^ 63);                  # 9.22337e+18
+# snippet-doc:end integer_power
+
+var three: int = 3;
+var two: int = 2;
+var e39: int = 39;
+print(3^39, three ^ e39);                              # 4052555153018976267 4052555153018976267
+var product: int = 1;
+for i in range(39):
+    product = product * 3;
+::
+print(3^39 == product);                                # true
+var e40: int = 40;
+print(3^40, three ^ e40);                              # -6289078614652622815 -6289078614652622815
+var e100: int = 100;
+print(three ^ 100, three ^ e100);                      # -2984622845537545263 -2984622845537545263
+var e62: int = 62;
+var e63: int = 63;
+var e64: int = 64;
+print(two ^ e62, two ^ e63, two ^ e64);                # 4611686018427387904 -9223372036854775808 0
+print(2^63, two ^ 64);                                 # -9223372036854775808 0
+var t: uint64 = 2^63;
+print(t);                                              # 9223372036854775808
+print(three ^ 0, 0 ^ 0, -3 ^ 3);                       # 1 1 -27
+
+# A negative exponent.
+var m1: int = -1;
+var n1: int = -1;
+var n3: int = -3;
+var n4: int = -4;
+var n5: int = -5;
+var n2: int = -2;
+var seven: int = 7;
+var one: int = 1;
+print(two ^ n1, m1 ^ n3, m1 ^ n4, one ^ n5, seven ^ n2, -7 ^ n1);   # 0 -1 1 1 0 0
+print(2 ^ -1, -1 ^ -3);                                # 0 -1
+
+# An unsigned 64-bit exponent is never negative: past 2^63 it is a large power.
+var big: uint64 = 2^63;
+print(three ^ big, two ^ big, -3 ^ (big + 1));         # 1 0 -3
+
+# Narrow operands give an `int`, computed at 64 bits.
+var b: uint8 = 200;
+var k: uint8 = 3;
+print(b ^ k);                                          # 8000000
+
+# A real operand keeps the real power.
+var f: float = 2.^63;
+print(f, two ^ 0.5, 2.5 ^ two);                        # 9.22337e+18 1.41421 6.25

@@ -3453,6 +3453,51 @@ forms.** `xor`, `nand`, `shl` and `shr` are keywords and `<<`/`>>` terminals.
 No identifier in the tests, the standard library, the examples or the
 benchmarks used the four words. `<<=` and `>>=` were not added.
 
+## Integer powers - DG-1-67-A
+
+`int ^ int` was computed as `bucle_math_pow(double, double)` and converted
+back with `fptosi`. That is exact only up to 2^53, so `3^39` printed a value
+eleven short of `3 * 3 * ... * 3`. At and past 2^63 the conversion was LLVM
+poison: above `-O 0`, `var t: uint64 = 2^63` printed a value that stayed fixed
+until a reboot. Both contradicted the arithmetic contract, under which integer
+arithmetic wraps at the declared width and is never undefined.
+
+**DG-1-67-A - what `int ^ int` means past `int64`. Resolved (BUCHAR/1-67):
+the repeated product's meaning, wrapped like `*`.** The result is exact, and
+past 2^63 it wraps modulo 2^64 exactly as the repeated product does.
+`two ^ 64` is 0, and a `uint64` exponent is never negative. The result type is
+still the promoting `int` that DG-1-40-A kept, so `var f: float = 2^63` holds
+-2^63; the real power is spelled `2.^63`. The options were:
+
+- **(A) Wrap like `*`, chosen.** This is the contract's own rule. It agrees
+  with the semantic folder, which already computed the exact value and declined
+  to fold an overflow. It changes no typing.
+- **(B) A runtime error on overflow.** That would be the language's first
+  overflow check, and it would make `^` disagree with `*`, which wraps without
+  one. DG-1-40-A recorded that no ordinary arithmetic is checked at any width.
+- **(C) A `float` result.** This retypes every `var p: int = a ^ n` and is
+  still inexact past 2^53, so it moves the defect rather than removing it.
+
+**A negative exponent (A1, chosen) keeps the meaning it already had:** the exact
+reciprocal truncated toward zero, as Fortran's integer `**` does. That is 1 for
+a base of 1, -1 or 1 for a base of -1 by parity, and 0 for any other base. A
+zero base has no reciprocal. `0 ^ n` with `n < 0` therefore takes the split
+DG-RT-J makes for a zero divisor. It is a compile error where a literal or an
+immutable binding states both operands, beside the zero-divisor and
+negative-shift checks in core `sem_ops.cpp`. Where only the run knows, it stops
+the program. Rejected: **(A2) a runtime error for every negative
+exponent**, as a negative shift count has. It would change `2 ^ -1` from 0 to
+a trap and would give no answer a program could rely on that A1 does not
+already give.
+
+Core owns the rule, as it owns the shift count's (DG-1-60-F). It is the `^`
+arm of core `impl_emit_binary_op`. An exponent the semantic pass proved
+non-negative is unrolled into square and multiply, so `n ^ 2` is one `mul`.
+Any other exponent calls `bucle_arith_ipow`, or `bucle_arith_upow` for an
+unsigned 64-bit exponent. Both are in the integer arithmetic fragment
+`bucle_arith_rt.c` rather than in `bucle_math_rt.c`, so that an integer power
+does not link the libm cluster.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

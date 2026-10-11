@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1233_integer_power_zero_negative_runtime\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-67 (DG-1-67-A): zero has no reciprocal, so an integer zero raised
+# to a negative power stops the program, as a zero divisor does.
+# snippet-doc:begin rejected_1
+var z: int = 0;
+var n: int = 1 - 3;
+print(z ^ n);   # runtime error: '^' raises zero to a negative power
+# snippet-doc:end rejected_1
