@@ -591,6 +591,20 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
         "negative shift count: the count of '" + oper + "' is "
             + std::to_string(rhsValue));
   }
+  // BUCHAR/1-67 (DG-1-67-A): the same split for an integer power. A negative
+  // exponent is the exact reciprocal truncated toward zero, which zero does not
+  // have, so a zero base under a negative exponent the source states is refused
+  // here and one only the run knows stops the program in bucle_arith_ipow. An
+  // unsigned exponent is never negative: a negative value folded for one is a
+  // power past 2^63.
+  std::int64_t lhsValue = 0;
+  if (oper == "^" && !helpers::isUnsignedIntKind(rhsType->kind)
+      && provenInt(rhsNode, true, rhsValue) && rhsValue < 0
+      && provenInt(lhsNode, true, lhsValue) && lhsValue == 0) {
+    helpers::addDiagnostic(s.sem, rhsNode,
+        "zero raised to a negative power: the exponent of '" + oper + "' is "
+            + std::to_string(rhsValue));
+  }
 }
 
 void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableName) {

@@ -614,6 +614,17 @@ var big: int64 = small;    # widening is implicit
 print(small + big);        # 200 — arithmetic is 64-bit
 ```
 
+A narrow result wraps at its width wherever it is read:
+
+```buchar
+var b: uint8 = 200;
+var c: int8 = 100;
+print(b * 2, b + b, c + c, c * 3);       # 144 144 -56 44
+print(b * 2 > 255, str(b + b));          # false 144
+var wide: int = b * 2;
+print(wide, int(b) * 2);                 # 144 400
+```
+
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
 numbers they are.
@@ -1279,6 +1290,30 @@ let quotient := a / b;
 let integer_quotient := a // b;
 let remainder := a % b;
 let power := a ^ 2;
+```
+
+An integer raised to an integer is an exact `int`. Past `int64` it wraps, as
+`*` does. A negative exponent truncates toward zero. A `float` operand gives a
+`float` power.
+
+```buchar
+var n: int = 3;
+print(n ^ 39);                   # 4052555153018976267
+print(2 ^ 63, n ^ 40);           # -9223372036854775808 -6289078614652622815
+print(2 ^ -1, -1 ^ -3, 1 ^ -5);  # 0 -1 1
+print(2. ^ 63);                  # 9.22337e+18
+```
+
+An integer zero raised to a negative power is a compile error where the source
+states both, and stops the program otherwise:
+
+```buchar
+print(0 ^ -1);       # error: zero raised to a negative power: the exponent of '^' is -1
+```
+```buchar
+var z: int = 0;
+var n: int = 1 - 3;
+print(z ^ n);   # runtime error: '^' raises zero to a negative power
 ```
 
 ### Linear algebra

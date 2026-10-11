@@ -2306,6 +2306,13 @@ void impl_load_symbol_value(LoweringContext& C,
 // eight. A complement, a `nand` and a `shl` set bits the type does not have at
 // all. One truncate and re-extend answers every case, and the optimizer drops
 // it wherever the bits were already right.
+//
+// BUCHAR/1-68 (DG-1-68-A): the arithmetic result is reduced the same way. `+`,
+// `-`, `*` and a quotient compute in 64 bits and leave the type's range as
+// readily - `uint8 200 * 2` is 400 and `int8 -128 / -1` is 128 - so a value
+// typed narrow is one its type can hold wherever it is read, not only once a
+// store has truncated it. A result typed wider is left alone, which is every
+// language that does not state a width.
 static ValueId reduce_to_type_width(LoweringContext& C,
                                     const ::bucle::sem::Type* semTy,
                                     ValueId value) {
@@ -2410,6 +2417,68 @@ static ValueId impl_emit_shift(LoweringContext& C, const std::string& oper,
   ValueId saturated = C.B.or_i64(masked,
       C.B.and_i64(C.B.const_i64(63), C.B.not_i64(keep)));
   return shiftBy(saturated);
+}
+
+// BUCHAR/1-67 (DG-1-67-A): an integer power, with the meaning the repeated
+// product has - exact, and wrapped modulo 2^64 past it - rather than a binary64
+// pow converted back, which was inexact past 2^53 and an `fptosi` poison value
+// past 2^63. A negative exponent is the exact reciprocal truncated toward zero,
+// and a zero base under one stops the program; both are the kernel's.
+//
+// An exponent the semantic pass proved non-negative is unrolled into square and
+// multiply here, so `n ^ 2` is one `mul` and no call. Any other exponent calls
+// the arith fragment: bucle_arith_upow for an unsigned 64-bit exponent, which
+// cannot be negative and must not be read as if it were, and
+// bucle_arith_ipow for everything else.
+static ValueId impl_emit_int_power(LoweringContext& C, const std::string& oper,
+                                   ValueId base, ValueId exponent,
+                                   const ::bucle::sem::Type* exponentTy,
+                                   const ::bucle::ast::BaseASTNode* exponentNode,
+                                   const ::bucle::ast::BaseASTNode& node) {
+  if (base == kNoValue || exponent == kNoValue) return kNoValue;
+  const bool unsignedExponent = impl_is_unsigned_wide(C, exponentTy);
+
+  // The proven exponent: the integer `powerExponent` records for this power
+  // node (BUCHAR/3-16), else the exponent's own folded value, read as a shift
+  // count is read. A negative constant
+  // of an unsigned 64-bit exponent is a power past 2^63, not a negative one.
+  long long constant = -1;
+  bool proven = false;
+  if (C.S) {
+    auto pe = C.S->powerExponent.find(&node);
+    if (pe != C.S->powerExponent.end() && pe->second.is_integer()) {
+      constant = pe->second.num;
+      proven = true;
+    }
+  }
+  if (!proven) proven = impl_shift_count_constant(C, exponentNode, constant);
+  if (proven && constant >= 0) {
+    // Left to right over the exponent's bits: square, then multiply when the
+    // bit is set. The leading bit needs neither, so 2 and 3 are one and two
+    // multiplications.
+    if (constant == 0) return C.B.const_i64(1);
+    int top = 62;
+    while (!((constant >> top) & 1)) --top;
+    ValueId acc = base;
+    for (int bit = top - 1; bit >= 0; --bit) {
+      acc = C.B.mul_i64(acc, acc);
+      if ((constant >> bit) & 1) acc = C.B.mul_i64(acc, base);
+    }
+    return acc;
+  }
+
+  if (unsignedExponent) {
+    Function* upowFn = ensure_fn(C, "bucle_arith_upow", C.B.typeI64(),
+                                 {C.B.typeI64(), C.B.typeI64()});
+    return C.B.call_v(*upowFn, std::vector<ValueId>{base, exponent},
+                      C.B.typeI64());
+  }
+  auto* i8PtrTy = C.B.typePtr(C.B.typeI8());
+  Function* ipowFn = ensure_fn(C, "bucle_arith_ipow", C.B.typeI64(),
+                               {C.B.typeI64(), C.B.typeI64(), i8PtrTy});
+  return C.B.call_v(*ipowFn,
+                    std::vector<ValueId>{base, exponent, C.B.const_cstr(oper)},
+                    C.B.typeI64());
 }
 
 void impl_emit_unary_op(LoweringContext& C,
@@ -2658,7 +2727,7 @@ void impl_emit_binary_op(LoweringContext& C,
     if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);   // 1-11/R1 (Tier B)
     return;
   }
-  if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
+  if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.mul_i64(L,R));  return; }
   // BUCLE/RUNTIME-7 (7-J), DG-RT-J. `intDivisor` reads the DIVISOR's own type
   // rather than the surrounding `fp` flag, which tags the BIR result and is
   // deliberately false for a PhysicalQuantity: `meter / second` arrives on the
@@ -2673,13 +2742,17 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "/")   {
     if (fp) { C.val[&node] = C.B.fdiv_f64(L,R); return; }
     if (intDivisor) impl_emit_nonzero_divisor_guard(C, "/", R);
-    C.val[&node] = unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R);
+    C.val[&node] = reduce_to_type_width(C, nTy,
+        unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R));
     return;
   }
   // BUCHAR/1-52: the unsigned forms for an unsignedOp (see above). The quotient
   // of two non-negative values needs no floor adjustment, so `//` is udiv too.
+  // A remainder is smaller in magnitude than its divisor and needs no reduction;
+  // a quotient does, for -128 divided by -1 at eight bits (DG-1-68-A).
   const auto intDiv = [&](ValueId a, ValueId b) {
-    return unsignedOp ? C.B.udiv_i64(a, b) : C.B.sdiv_i64(a, b);
+    return reduce_to_type_width(C, nTy,
+        unsignedOp ? C.B.udiv_i64(a, b) : C.B.sdiv_i64(a, b));
   };
   const auto intRem = [&](ValueId a, ValueId b) {
     return unsignedOp ? C.B.urem_i64(a, b) : C.B.srem_i64(a, b);
@@ -2722,8 +2795,8 @@ void impl_emit_binary_op(LoweringContext& C,
         impl_emit_shift(C, oper, L, R, lTy, rTy, rhsNode));
     return;
   }
-  if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : C.B.add_i64(L,R);  return; }
-  if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : C.B.sub_i64(L,R);  return; }
+  if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.add_i64(L,R));  return; }
+  if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : reduce_to_type_width(C, nTy, C.B.sub_i64(L,R));  return; }
   if (oper == "or")  {
     const bool boolOr = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolOr && C.currentFn) {
@@ -2772,6 +2845,19 @@ void impl_emit_binary_op(LoweringContext& C,
     // same reading that typed the node's dimension. That decision comes first,
     // and the readings below are for a language that records none: they see
     // `p/q` and a folded integer only, so `-(1/2)` would read as 0.
+    //
+    // BUCHAR/1-67 (DG-1-67-A): an integer raised to an integer, with an
+    // integer result, never reaches the kernel below. Its meaning is the
+    // repeated product's, which binary64 cannot carry past 2^53.
+    const bool intPower =
+        nTy && ::bucle::sem::helpers::isIntegerFamilyKind(nTy->kind)
+        && lTy && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
+        && rTy && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind);
+    if (intPower && L != kNoValue && R != kNoValue) {
+      C.val[&node] = reduce_to_type_width(C, nTy,
+          impl_emit_int_power(C, oper, L, R, rTy, rhsNode, node));
+      return;
+    }
     double expDouble = 1.0;
     bool   expKnown  = false;
     if (C.S) {

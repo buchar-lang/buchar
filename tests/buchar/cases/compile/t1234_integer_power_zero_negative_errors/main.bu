@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1234_integer_power_zero_negative_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-67 (DG-1-67-A): an integer zero raised to a negative power the
+# source states is refused, as a zero divisor is. A literal or an immutable
+# zero base is proof; a real base is IEEE-754 and gives an infinity, and an
+# unsigned exponent is never negative.
+let zero := 0;
+# snippet-doc:begin rejected_1
+print(0 ^ -1);       # error: zero raised to a negative power: the exponent of '^' is -1
+# snippet-doc:end rejected_1
+print(zero ^ -2);
+print(0 ^ (-3));
+print(0. ^ -1, 0 ^ 2, 2 ^ -1);
+var big: uint64 = 2^63;
+print(zero ^ big);
