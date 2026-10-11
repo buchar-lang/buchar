@@ -115,7 +115,7 @@ entry:
 ; Function Attrs: mustprogress nounwind willreturn memory(readwrite, target_mem0: none, target_mem1: none) uwtable
 define internal void @pascal_string_arc_destructor(ptr noundef readonly captures(none) %0) #1 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %3 = load ptr, ptr %2, align 8, !tbaa !20
+  %3 = load ptr, ptr %2, align 8, !tbaa !23
   tail call void @free(ptr noundef %3)
   ret void
 }
@@ -375,9 +375,12 @@ attributes #15 = { cold noreturn nounwind }
 !15 = !{i32 1, !"MaxTLSAlign", i32 65536}
 !16 = !{!17, !17, i64 0}
 !17 = !{!"long long", !9, i64 0}
-!18 = distinct !{!18, !19}
+!18 = distinct !{!18, !19, !20, !21, !22}
 !19 = !{!"llvm.loop.mustprogress"}
-!20 = !{!21, !22, i64 16}
-!21 = !{!"BucleString", !17, i64 0, !17, i64 8, !22, i64 16}
-!22 = !{!"p1 omnipotent char", !23, i64 0}
-!23 = !{!"any pointer", !9, i64 0}
+!20 = !{!"llvm.loop.vectorize.width", i32 1}
+!21 = !{!"llvm.loop.interleave.count", i32 1}
+!22 = !{!"llvm.loop.unroll.runtime.disable"}
+!23 = !{!24, !25, i64 16}
+!24 = !{!"BucleString", !17, i64 0, !17, i64 8, !25, i64 16}
+!25 = !{!"p1 omnipotent char", !26, i64 0}
+!26 = !{!"any pointer", !9, i64 0}

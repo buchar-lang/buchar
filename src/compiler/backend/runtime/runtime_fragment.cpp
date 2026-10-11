@@ -26,19 +26,25 @@
 #include "embedded_bucle_net_rt.hpp"
 #include "embedded_bucle_proc_rt.hpp"
 
+#include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/StringRef.h>
+#include <llvm/Analysis/LoopInfo.h>
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/Attributes.h>
+#include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/Dominators.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/GlobalValue.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/InstrTypes.h>
 #include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Metadata.h>
 #include <llvm/IR/Module.h>
 #include <llvm/Linker/Linker.h>
 #include <llvm/Support/Error.h>
 #include <llvm/Support/MemoryBuffer.h>
+#include <llvm/Transforms/Utils/LoopUtils.h>
 
 #include <algorithm>
 #include <map>
@@ -157,6 +163,88 @@ void stripFragmentCompileAttributes(llvm::Function& fn) {
         call->removeFnAttr(name);
       call->removeFnAttr(llvm::Attribute::NoBuiltin);
     }
+}
+
+// BUCLE/OPT-3 (DG-OPT-3-A). A fragment's loop transformations are decided once,
+// by the clang that compiled it, and this marks every loop with that decision
+// before the program's middle end can take it a second time.
+//
+// The contract was always that a fragment's vector width "is chosen here or not
+// at all" - by its TARGET in bucle_add_runtime_fragment - and before BUCLE/OPT-2
+// it held by accident: the middle end ran without a target, so its cost model
+// declined every loop. OPT-2 gave it the program CPU, and a loop clang kept
+// scalar for generic x86-64 was tried again with AVX2 costs. The rank product in
+// buchar_collections_rt.c, one to three iterations, gained an 8-wide body and
+// its guards, and creating, resizing and releasing a small dynarray ran 8-9%
+// slower. The x86-64-v3 unroller did the same to unrolling: a loop clang had
+// unrolled by 8 was unrolled again by 2.
+//
+// Three hints, each added only where the loop carries no decision of its own:
+//
+//   vectorize.width 1     what clang emits for `#pragma clang loop
+//   interleave.count 1    vectorize(disable) interleave(disable)`. Not
+//                         `isvectorized`, which states that the loop WAS
+//                         vectorized and which other passes read as such. A
+//                         loop clang vectorized already carries that mark and a
+//                         source pragma carries its own hint, so both are left
+//                         exactly as they are.
+//   unroll.runtime.disable  forbids only unrolling by a trip count unknown at
+//                         compile time, which is the decision clang has taken.
+//                         A full unroll stays open, so a fragment loop inlined
+//                         where its trip count is a constant still collapses.
+//                         Clang's own remainder loops carry unroll.disable and
+//                         are left alone.
+//
+// The loops are found by LoopInfo rather than by the !llvm.loop attachments
+// clang leaves, because clang does not attach one to every loop.
+//
+// One rule for every fragment, whatever its TARGET: a fragment built for
+// x86-64-v3 was decided at the program baseline already, so marking it changes
+// nothing, and `--cpu native` no longer widens any fragment loop - widening one
+// is what TARGET is for. Only bodies the link brings in are marked; a body an
+// IRBuilder definer fills afterwards is generated code and keeps the full
+// middle end. The hints travel with an inlined body into its caller and through
+// --lto's bitcode, so every path honours the one decision.
+//
+// The SLP vectorizer reads no loop metadata, so straight-line fragment code is
+// still re-vectorized for the program CPU; that is BUCLE/OPT-4.
+void freezeFragmentLoopDecisions(llvm::Function& fn) {
+  if (fn.isDeclaration()) return;
+  llvm::DominatorTree dominators(fn);
+  llvm::LoopInfo loops(dominators);
+  if (loops.empty()) return;
+
+  llvm::LLVMContext& context = fn.getContext();
+  llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+  const auto hint = [&](llvm::StringRef name, int value) {
+    llvm::Constant* const operand = llvm::ConstantInt::get(i32, value);
+    return llvm::MDNode::get(context,
+                             {llvm::MDString::get(context, name),
+                              llvm::ConstantAsMetadata::get(operand)});
+  };
+  llvm::MDNode* const noWidth      = hint("llvm.loop.vectorize.width", 1);
+  llvm::MDNode* const noInterleave = hint("llvm.loop.interleave.count", 1);
+  const llvm::StringRef runtimeUnrollOff = "llvm.loop.unroll.runtime.disable";
+  llvm::MDNode* const noRuntimeUnroll = llvm::MDNode::get(
+      context, {llvm::MDString::get(context, runtimeUnrollOff)});
+
+  for (llvm::Loop* loop : loops.getLoopsInPreorder()) {
+    llvm::SmallVector<llvm::StringRef, 2> replaced;
+    llvm::SmallVector<llvm::MDNode*, 3> decisions;
+    // Unspecified admits a lone width 1 or count 1, which is no decision; the
+    // pair replaces it rather than sitting beside it.
+    if (llvm::hasVectorizeTransformation(loop) == llvm::TM_Unspecified) {
+      replaced.append(
+          {"llvm.loop.vectorize.width", "llvm.loop.interleave.count"});
+      decisions.append({noWidth, noInterleave});
+    }
+    if (llvm::hasUnrollTransformation(loop) == llvm::TM_Unspecified &&
+        !llvm::getBooleanLoopAttribute(loop, runtimeUnrollOff))
+      decisions.push_back(noRuntimeUnroll);
+    if (decisions.empty()) continue;
+    loop->setLoopID(llvm::makePostTransformationMetadata(
+        context, loop->getLoopID(), replaced, decisions));
+  }
 }
 
 // BUCLE/RUNTIME-4: a symbol that some *other* fragment references must keep
@@ -689,8 +777,10 @@ bool linkRequiredRuntimeFragments(llvm::Module& module) {
     // stamp. Strip everything the link touched, which is everything the module
     // did not already have a body for.
     for (llvm::Function& fn : module)
-      if (fn.hasName() && !definedBefore.count(fn.getName().str()))
+      if (fn.hasName() && !definedBefore.count(fn.getName().str())) {
         stripFragmentCompileAttributes(fn);
+        freezeFragmentLoopDecisions(fn);
+      }
 
     internalizeUnrequested(module, before, required);
     linkedAny = true;

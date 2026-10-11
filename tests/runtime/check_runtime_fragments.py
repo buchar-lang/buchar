@@ -4,8 +4,8 @@
 
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Nine checks, all about the boundary between a runtime fragment and its host.
-Seven carry a numbered entry below; 7 and 8 are the private-fragment-header
+Ten checks, all about the boundary between a runtime fragment and its host.
+Eight carry a numbered entry below; 7 and 8 are the private-fragment-header
 and provider-ABI-header audits, whose rules live in AGENTS.md's LA4 rather
 than here.
 
@@ -131,10 +131,22 @@ than here.
    The claims are read off the registry and the union off a materialized module,
    by different code, which is what makes their agreement mean something.
 
+10. A fragment's loops reach the program as clang decided them.
+
+   BUCLE/OPT-3 (DG-OPT-3-A). The program's middle end tunes for the program
+   CPU, and it re-vectorized and re-unrolled fragment loops clang had already
+   decided - a rank loop of one to three iterations gained an 8-wide body, and
+   `chudnovsky` slowed. Core now marks every fragment loop at link time. No
+   harness can see the marking go: answers and goldens stay the same and the
+   program only gets slower. The check builds probes with `--lto=full`, whose
+   runtime object is bitcode from the same pipeline builder, and refuses a
+   fragment function holding a block the middle end's loop vectorizer or
+   runtime unroller named - a name the fragment's own bitcode never carries.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all nine checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all ten checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -607,6 +619,106 @@ def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
                 f"fragment rounds once where generated code rounds twice")
             continue
         print(f"[ok] {name} uncontracted")
+
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# 10. A fragment's loops reach the program as clang decided them.
+#
+# BUCLE/OPT-3 (DG-OPT-3-A). The program's middle end tunes for the program CPU,
+# and before this phase it re-vectorized and re-unrolled fragment loops clang
+# had already decided; freezeFragmentLoopDecisions in runtime_fragment.cpp now
+# marks every one at link time. Nothing a harness observes depends on it - same
+# answers, same goldens - so losing the marking would only show as a slower
+# program, which is why it is audited here.
+#
+# The runtime module's optimized IR is observable in one place: an --lto=full
+# build leaves program_runtime.obj as bitcode, optimized by the same pipeline
+# builder as every other path. The fragment bitcode clang emits carries no block
+# names, so a block the middle end's loop vectorizer or runtime unroller made is
+# recognizable by the name it was given. A fragment function holding more such
+# blocks than its own bitcode does was transformed a second time.
+#
+# The one legitimate way a mark could appear is a loop of a generated
+# (IRBuilder) runtime body inlined into a fragment function, which the marking
+# deliberately leaves open; no probe below reaches one.
+
+LOOP_PROGRAMS = [
+    # buchar_collections_rt: the rank loops OPT-3 was found on.
+    ("buchar", "tests/buchar/cases/compile/t1045_dynarray_growth_rank2_exposed_region/main.bu"),
+    # The direct solvers, structure, sparse and dense fragments, the last of
+    # which is built for x86-64-v3 and was still re-unrolled.
+    ("buchar", "tests/buchar/cases/compile/t999_direct_native_cholesky_laplacian/main.bu"),
+    # buchar_linalg_rt, the other x86-64-v3 fragment.
+    ("buchar", "tests/buchar/cases/compile/t642_linalg_matmul/main.bu"),
+    # bucle_bud_rt and the string hash.
+    ("buchar", "tests/buchar/cases/compile/t1037_assoc_bud_roundtrip/main.bu"),
+]
+
+_LOOP_REWRITE_BLOCK = re.compile(
+    r"^(?:vector\.body|[\w.]*\.(?:epil|prol)\.|[\w.]*unroll_iter)[\w.]*:", re.M)
+_FUNCTION_BODY = re.compile(r"^define [^@\n]*@([\w.$]+)\(.*?^}", re.M | re.S)
+_LINK_SUFFIX = re.compile(r"\.\d+$")
+
+
+def _loop_rewrites(ir: str) -> dict:
+    return {match.group(1): len(_LOOP_REWRITE_BLOCK.findall(match.group(0)))
+            for match in _FUNCTION_BODY.finditer(ir)}
+
+
+def check_fragment_loop_decisions(compiler: pathlib.Path) -> list:
+    disassembler = find_llvm_dis()
+    failures = []
+
+    # Every function a fragment defines, with the marks its own bitcode carries:
+    # none, under a clang that discards value names, but counted rather than
+    # assumed.
+    decided = {}
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{bitcode.stem}: llvm-dis failed: "
+                            f"{result.stderr.strip()}")
+            continue
+        decided.update(_loop_rewrites(result.stdout))
+
+    for language, relative in LOOP_PROGRAMS:
+        source = ROOT / relative
+        label = f"{language}/{source.parent.name}"
+        out_dir = OUT_ROOT / "loops" / source.parent.name
+        build(compiler, language, source, out_dir, ("--lto=full",))
+        runtime_obj = out_dir / RUNTIME_OBJ
+        if not runtime_obj.exists() or runtime_obj.read_bytes()[:2] != b"BC":
+            failures.append(f"{label}: --lto=full left no bitcode {RUNTIME_OBJ}")
+            continue
+        result = subprocess.run([disassembler, str(runtime_obj), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{label}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+
+        reached = 0
+        before = len(failures)
+        for name, count in sorted(_loop_rewrites(result.stdout).items()):
+            fragment_name = _LINK_SUFFIX.sub("", name)
+            if fragment_name not in decided:
+                continue
+            reached += 1
+            if count > decided[fragment_name]:
+                failures.append(
+                    f"{label}: fragment function {name} holds {count} loop "
+                    f"blocks the program's middle end vectorized or "
+                    f"runtime-unrolled; freezeFragmentLoopDecisions in "
+                    f"runtime_fragment.cpp must mark every fragment loop - "
+                    f"see BUCLE/OPT-3")
+        if reached == 0:
+            failures.append(f"{label}: reaches no fragment function, so it "
+                            f"audits nothing")
+        elif len(failures) == before:
+            print(f"[ok] {label} {reached} fragment functions keep clang's "
+                  f"loop decisions")
 
     return failures
 
@@ -1256,6 +1368,7 @@ def main() -> int:
     failures += check_jit_crt_attribution()
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)
+    failures += check_fragment_loop_decisions(compiler)
     failures += check_private_fragment_headers()
     failures += check_provider_abi_headers()
 

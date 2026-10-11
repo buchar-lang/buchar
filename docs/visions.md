@@ -240,7 +240,68 @@ CPU its stamped function attributes name, as clang's does.
 
 The cost is that C fragment bodies are re-optimized for a target clang did not
 compile them for: a loop clang kept scalar is tried again with AVX2 costs.
-That is `BUCLE/OPT-3`.
+That is `BUCLE/OPT-3`, resolved by DG-OPT-3-A below.
+
+### A fragment's loops are decided once - DG-OPT-3-A
+
+**DG-OPT-3-A - who keeps a fragment's loop decisions. Resolved (BUCLE/OPT-3):
+core, when it links the fragment, for every loop and every fragment.** The
+fragment mechanism always said a fragment's vector width "is chosen here or not
+at all", by its `TARGET`. Until `BUCLE/OPT-2` that held by accident, because a
+middle end without a target declined every loop. With the program CPU it took
+nine fragment loops clang had left scalar as fresh candidates, and it ran the
+runtime unroller again over loops clang had already unrolled: the rank product
+in `buchar_collections_rt.c`, one to three iterations, gained an 8-wide body
+and then a second unroll by 2.
+
+- **(1) A loop pragma in `buchar_collections_rt.c`.** Two lines, inside one
+  fragment. The pragma the queue entry proposed did not work as written: clang
+  runtime-unrolls the loop by 8 and the remainder loop it creates does not
+  inherit the hint, so the middle end vectorized the remainder instead. With
+  `unroll(disable)` added it holds, but only for the loops someone found; the
+  same shape sat unmarked in `bucle_bud_rt.c`.
+- **(2) Core marks every fragment loop with clang's decision at link time,
+  chosen.** One rule, stated where every fragment body enters a module, so it
+  covers fragments not yet written and makes the CMake contract enforced rather
+  than coincidental. Its price is one dominator tree and loop analysis per
+  linked fragment function.
+- **(3) Accept the cost.** Recorded as 3-5% on `chudnovsky`.
+
+What (2) gives up was measured rather than assumed. Its only newly vectorized
+loop outside the rank products was the permutation gather in `chol_solve`,
+`y[k] = work[order[k] * rhs_count + rhs]`. It was timed alone, both builds
+spliced into the same driver, interleaved five times, on synthetic factors,
+because a solve's cost depends only on the size, the factor's nonzeros, the
+right-hand sides and the access pattern:
+
+| Factor | nonzeros of L | gather vectorized | as clang left it | ratio |
+| --- | ---: | ---: | ---: | ---: |
+| chain, n = 100 000 | 200 k | 1344.8 us | 1357.2 us | 1.009 |
+| chain, permuted | 200 k | 1485.6 us | 1486.8 us | 1.001 |
+| band 100, n = 10 000 | 1.0 M | 1758.2 us | 1770.6 us | 1.007 |
+| diagonal, n = 100 000 | 100 k | 266.5 us | 279.2 us | 1.048 |
+
+On a real factor the gather is below the run-to-run noise of about 3%, because
+the two triangular solves are a chain of dependent divisions. Only a diagonal
+factor, where the gather is most of the work, gains: 4.8%.
+
+**The unroll decision is kept with the vectorization one.** Marking only
+`vectorize.width 1` and `interleave.count 1` stopped every new vector loop but
+left the rank product re-unrolled, 146 IR lines against clang's 83.
+`unroll.runtime.disable` brings it back to clang's size. It forbids only an
+unroll by a trip count unknown at compile time, so a fragment loop inlined
+where its trip count is a constant may still unroll fully.
+
+**One rule for every fragment, whatever its `TARGET`.** A fragment built for
+`x86-64-v3` was already decided at the program baseline, so the marking costs
+it nothing - yet `dense_factor`, in one, was still being re-unrolled. The
+consequence is that `--cpu native` no longer widens a fragment loop; `TARGET`
+does. A source `#pragma clang loop` is a decision and is left as written.
+
+**The SLP vectorizer is outside it.** It reads no loop metadata, and the
+attribute that stops it, `noimplicitfloat`, also stops the backend using vector
+registers for memory copies. Straight-line fragment code is still re-packed for
+the program CPU: `BUCLE/OPT-4`.
 
 ### Shared string representation — BucleString
 
