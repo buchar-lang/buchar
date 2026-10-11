@@ -73,6 +73,13 @@ shared-Context module analysis, owes the same brackets.
 by the `^` typing. A new site that asks what an exponent is reads it, and never
 the exponent's folded `constValue`, which is the integer `p / q`.
 
+**A `Num`'s `number` is exact only within 2^53.** Past it, an exact integer is
+`ratio.num` with `den == 1` (DG-3-17-A), so `hasRatio` alone no longer means a
+fraction. A site that asks for a fraction asks `isFraction`; a site that writes
+a `Num`'s digits, into text or into a literal, asks `isWideInteger` first; and a
+site that builds a term from a number literal reads its lexeme, never its
+`value`.
+
 **A symbolic formal can be passed only to a math builtin with a dimension
 rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`
 and `abs2`. Handing it to a user `def` is refused with *'expr_var' cannot be

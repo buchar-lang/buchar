@@ -35,6 +35,14 @@ std::string numText(double v) {
     return std::string(buf, res.ptr);
 }
 
+// The digits of a Num that is not a fraction. An exact integer past 2^53 spells
+// its own digits (BUCHAR/3-17): its double would print a neighbour, or an
+// exponent form a reader takes for a real.
+std::string intOrNumText(const TermPtr& t) {
+    if (t->hasRatio && t->ratio.den == 1) return std::to_string(t->ratio.num);
+    return numText(t->number);
+}
+
 // A compile-time string rendered back into the surface spelling a programmer
 // could have written. Every renderer needs it, and each writing it separately is
 // how they drift: `toText` and `renderText` must agree that `"1"` and `1` are
@@ -85,10 +93,11 @@ std::complex<double> cpxIntPow(std::complex<double> base, long long n) {
 
 // ── Exact rational arithmetic (BUCHAR/3-15) ──────────────────────────────────
 //
-// Every operand is bounded by 2^53, so an intermediate product is bounded by
-// 2^106 and does not fit int64. Each step is therefore checked, and a step that
-// would overflow reports failure: the caller then computes the same operation in
-// floating point, which is what it computed before exact rationals existed.
+// A fraction's parts are bounded by 2^53 and an integer's by int64, so an
+// intermediate product does not fit int64. Each step is therefore checked, and a
+// step that would overflow reports failure: the caller then computes the same
+// operation in floating point, which is what it computed before exact rationals
+// existed.
 
 constexpr std::int64_t kExactLimit = std::int64_t{ 1 } << 53;
 
@@ -121,13 +130,16 @@ bool checkedAdd(std::int64_t a, std::int64_t b, std::int64_t& out) {
     return true;
 }
 
-// Lowest terms, positive denominator, and inside the bound — or false.
+// Lowest terms, positive denominator, and inside the bound — or false. The
+// bound is 2^53 for a fraction and int64 for an integer (BUCHAR/3-17); INT64_MIN
+// is outside it, because neither its magnitude nor its negation is an int64.
 bool normalizedRatio(std::int64_t num, std::int64_t den, Rational& out) {
-    if (den == 0) return false;
+    constexpr std::int64_t kMin = std::numeric_limits<std::int64_t>::min();
+    if (den == 0 || num == kMin || den == kMin) return false;
     if (den < 0) { num = -num; den = -den; }
     const std::int64_t g = gcd64(num, den);
     if (g > 1) { num /= g; den /= g; }
-    if (magnitude(num) > kExactLimit || den > kExactLimit) return false;
+    if (den != 1 && (magnitude(num) > kExactLimit || den > kExactLimit)) return false;
     out = Rational{ num, den };
     return true;
 }
@@ -136,8 +148,10 @@ Real exactReal(const Rational& q) {
     Real r;
     r.exact = true;
     r.ratio = q;
-    // One division of two exactly representable operands: correctly rounded.
-    r.value = static_cast<double>(q.num) / static_cast<double>(q.den);
+    // One division of two exactly representable operands, or for an integer one
+    // conversion: correctly rounded either way.
+    r.value = q.den == 1 ? static_cast<double>(q.num)
+                         : static_cast<double>(q.num) / static_cast<double>(q.den);
     return r;
 }
 
@@ -311,9 +325,24 @@ Real powReal(const Real& a, double n) {
     return Real(std::pow(a.value, n));
 }
 
+Real integerReal(std::int64_t n) {
+    if (n == std::numeric_limits<std::int64_t>::min()) return Real(static_cast<double>(n));
+    return exactReal(Rational{ n, 1 });
+}
+
 bool isFraction(const Real& r) {
     return r.exact && r.ratio.den != 1;
 }
+
+namespace {
+
+// An exact integer the double beside it cannot hold (BUCHAR/3-17). Within 2^53
+// the double IS the integer, and the term keeps the shape it always had.
+bool isWideInteger(const Real& r) {
+    return r.exact && r.ratio.den == 1 && magnitude(r.ratio.num) > kExactLimit;
+}
+
+} // namespace
 
 // ── Construction ─────────────────────────────────────────────────────────────
 
@@ -325,7 +354,7 @@ TermPtr makeNum(double v) {
 }
 
 TermPtr makeReal(const Real& r) {
-    if (!isFraction(r)) return makeNum(r.value);
+    if (!isFraction(r) && !isWideInteger(r)) return makeNum(r.value);
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Num;
     t->number = r.value;
@@ -457,7 +486,11 @@ bool realValue(const TermPtr& t, Real& out) {
 }
 
 bool isFraction(const TermPtr& t) {
-    return isNum(t) && t->hasRatio;
+    return isNum(t) && t->hasRatio && t->ratio.den != 1;
+}
+
+bool isWideInteger(const TermPtr& t) {
+    return isNum(t) && t->hasRatio && t->ratio.den == 1;
 }
 
 bool isImaginaryUnit(const TermPtr& t) {
@@ -654,7 +687,7 @@ std::string toText(const TermPtr& t) {
             return out + close;
         }
         std::string onNum(const TermPtr& t) const {
-            if (!t->hasRatio) return numText(t->number);
+            if (!isFraction(t)) return intOrNumText(t);
             return "(" + std::to_string(t->ratio.num) + "/" +
                    std::to_string(t->ratio.den) + ")";
         }
@@ -1089,7 +1122,7 @@ int precedenceOf(const TermPtr& t) {
         int onNum(const TermPtr& t) const {
             if (t->number < 0.0) return kPrecUnary;
             // A fraction renders as the quotient it is (BUCHAR/3-15).
-            return t->hasRatio ? kPrecMul : kPrecAtom;
+            return isFraction(t) ? kPrecMul : kPrecAtom;
         }
         // The precedence of what it RENDERS as, which for a complex constant
         // is whatever its surface form renders as: `I` is an atom, `-I` binds
@@ -1129,8 +1162,8 @@ std::string renderBare(const TermPtr& t) {
             return out + close;
         }
         std::string onNum(const TermPtr& t) const {
-            if (t->hasRatio) return renderProduct(t, false);
-            return numText(t->number);
+            if (isFraction(t)) return renderProduct(t, false);
+            return intOrNumText(t);
         }
         std::string onCpx(const TermPtr& t) const {
             return renderBare(complexSurfaceForm(t));
@@ -1217,8 +1250,8 @@ enum : int {
 
 std::string renderLatexImpl(const TermPtr& t, int context);
 
-std::string latexNumber(double v) {
-    const std::string text = numText(v);
+std::string latexNumber(const TermPtr& t) {
+    const std::string text = intOrNumText(t);
     const std::size_t marker = text.find_first_of("eE");
     if (marker == std::string::npos) return text;
 
@@ -1356,8 +1389,8 @@ std::string renderLatexBare(const TermPtr& t) {
 
     struct V {
         std::string onNum(const TermPtr& t) const {
-            if (t->hasRatio) return latexProduct(t);   // `\frac{1}{3}` (3-15)
-            return latexNumber(t->number);
+            if (isFraction(t)) return latexProduct(t);   // `\frac{1}{3}` (3-15)
+            return latexNumber(t);
         }
         // `I` is set as an ordinary mathematical identifier rather than as
         // \mathrm{i}: the term carries the spelling BUCHAR uses, and @latex

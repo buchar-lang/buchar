@@ -859,6 +859,16 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
     }
 
     if (kind == "NumberLiteralASTNode") {
+        // BUCHAR/3-17 (DG-3-17-A). An integer lexeme is read from its text, as
+        // ordinary code reads it, and never through `value`: a double holds an
+        // integer exactly only to 2^53, so `9007199254740993` would reach the
+        // VM as its neighbour and an `@` result would disagree with the same
+        // expression outside `@`. A real spelling stays the double it denotes.
+        const ::bucle::sem::helpers::NumberLexeme lexeme =
+            ::bucle::sem::helpers::readNumberLexeme(scalarOf(n, "text"));
+        if (lexeme.status == ::bucle::sem::helpers::NumberLexeme::Status::Exact
+            && !lexeme.realSpelling)
+            return makeReal(integerReal(lexeme.value));
         double v = 0.0;
         n.getField("value", v);
         return makeNum(v);
@@ -1462,6 +1472,25 @@ std::unique_ptr<BaseASTNode> makeNumberNode(double v, const Synth& S) {
     return node;
 }
 
+// An exact integer past 2^53 (BUCHAR/3-17). `text` carries its digits, which
+// is what lowering and the literal-typing rule read; `value` is only its
+// rounded double, as it is for any literal that large. A negative one is a
+// unary minus over its magnitude, as source spells it: a lexeme carries no
+// sign, so `-9007199254740993` as one literal's text is not read as digits.
+std::unique_ptr<BaseASTNode> makeIntegerNode(std::int64_t v, const Synth& S) {
+    const std::int64_t magnitude = v < 0 ? -v : v;   // never INT64_MIN
+    auto node = makeNode("NumberLiteralASTNode", S);
+    node->setField("value", static_cast<double>(magnitude));
+    std::string text = std::to_string(magnitude);
+    if (S.realLiterals) text += '.';
+    node->setFieldStr("text", text);
+    if (v >= 0) return node;
+    auto negation = makeNode("UnaryOpASTNode", S);
+    negation->setFieldStr("op", "-");
+    negation->setField("OPERAND", node);
+    return negation;
+}
+
 std::unique_ptr<BaseASTNode> makeIdentifierNode(const std::string& name,
                                                 const std::string& role,
                                                 const Synth& S) {
@@ -1640,6 +1669,7 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
         // regardless of `S.realLiterals`, because `1 / 3` would be integer
         // division.
         std::unique_ptr<BaseASTNode> onNum(const TermPtr& t) const {
+            if (isWideInteger(t)) return makeIntegerNode(t->ratio.num, S);
             if (!t->hasRatio) return makeNumberNode(t->number, S);
             Synth R = S;
             R.realLiterals = true;
@@ -1729,7 +1759,7 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
             if (!isNum(e)) return astFromTerm(e, S);
             Synth E = S;
             E.realLiterals = false;
-            if (e->hasRatio)
+            if (isFraction(e))
                 return makeBinaryNode(
                     "/", makeNumberNode(static_cast<double>(e->ratio.num), E),
                     makeNumberNode(static_cast<double>(e->ratio.den), E), E);
@@ -2170,7 +2200,7 @@ constexpr int kMaxListingElements = 4096;
 // term rather than requiring a literal (as readCountLiteral does) is what lets
 // `let n_nodes = 8;` be written once and used as a bound everywhere.
 bool readListingBound(const BaseASTNode* node, const BaseASTNode& at, VM& C,
-                      Env& env, const std::string& what, double& out) {
+                      Env& env, const std::string& what, Real& out) {
     if (!node) {
         C.error(at, what + " is missing");
         return false;
@@ -2185,46 +2215,81 @@ bool readListingBound(const BaseASTNode* node, const BaseASTNode& at, VM& C,
                     "may use literals and 'let' constants but not a variable");
         return false;
     }
-    out = folded->number;
+    realValue(folded, out);
     return true;
 }
 
-// One index of `@table[i = a..b, step = d]`.
+// The same bound as its double, for a site whose limit is far below 2^53.
+bool readListingBound(const BaseASTNode* node, const BaseASTNode& at, VM& C,
+                      Env& env, const std::string& what, double& out) {
+    Real exact;
+    if (!readListingBound(node, at, C, env, what, exact)) return false;
+    out = exact.value;
+    return true;
+}
+
+// One index of `@table[i = a..b, step = d]`. The ends and the step carry their
+// exactness (BUCHAR/3-17), so a range of integers past 2^53 is counted and
+// stepped exactly rather than through their doubles.
 struct IndexRange {
     std::string name;
-    double lower = 0.0;
-    double upper = 0.0;
-    double step = 1.0;
+    Real lower{ 0.0 };
+    Real upper{ 0.0 };
+    Real step{ 1.0 };
 };
+
+bool isExactInteger(const Real& r) {
+    return r.exact && r.ratio.den == 1;
+}
+
+std::string boundText(const Real& r) {
+    return isExactInteger(r) ? std::to_string(r.ratio.num) : numText(r.value);
+}
 
 // The values this index takes, in order. Separated from the range so the count
 // is known before any element is built, which is what lets the size guard fire
 // before the work rather than after it.
 bool indexValues(const IndexRange& r, const BaseASTNode& at, VM& C,
-                 std::vector<double>& out) {
-    if (r.step == 0.0) {
+                 std::vector<Real>& out) {
+    if (r.step.value == 0.0) {
         C.error(at, "'step' must not be zero in '@...[" + r.name + " = ...]': "
                     "a zero step never reaches the end of the range");
         return false;
     }
+    // Integer ends and step are counted and stepped exactly (BUCHAR/3-17): past
+    // 2^53 their doubles would miscount the range and name neighbours of its
+    // values. Anything else, or a span that leaves int64, takes the doubles.
+    Real exactSpan;
+    const bool integral = isExactInteger(r.lower) && isExactInteger(r.upper) &&
+                          isExactInteger(r.step);
+    if (integral) exactSpan = divReal(addReal(r.upper, negReal(r.lower)), r.step);
+    const bool exact = integral && exactSpan.exact;
+
+    const double lower = r.lower.value;
+    const double upper = r.upper.value;
+    const double step = r.step.value;
     // A step pointing away from the upper bound is a mistake with a silent
     // reading — an empty listing — so it is reported instead. An empty listing
     // is still expressible as `{}`, which says so on purpose.
-    if ((r.upper - r.lower) != 0.0 && ((r.upper - r.lower) > 0.0) != (r.step > 0.0)) {
+    const bool runsAway =
+        exact ? exactSpan.ratio.num < 0
+              : (upper - lower) != 0.0 && ((upper - lower) > 0.0) != (step > 0.0);
+    if (runsAway) {
         C.error(at, "'step' runs away from the end of the range in '@...[" +
-                    r.name + " = ...]': the range goes from " + numText(r.lower) +
-                    " to " + numText(r.upper) + " but the step is " +
-                    numText(r.step));
+                    r.name + " = ...]': the range goes from " + boundText(r.lower) +
+                    " to " + boundText(r.upper) + " but the step is " +
+                    boundText(r.step));
         return false;
     }
 
     // The count is computed rather than discovered by iterating, so the guard
     // below is checked before anything is allocated.
-    const double span = (r.upper - r.lower) / r.step;
-    const double countReal = std::floor(span + 1e-9) + 1.0;
+    const double countReal =
+        exact ? static_cast<double>(exactSpan.ratio.num / exactSpan.ratio.den) + 1.0
+              : std::floor((upper - lower) / step + 1e-9) + 1.0;
     if (countReal > static_cast<double>(kMaxListingElements)) {
-        C.error(at, "'@...[" + r.name + " = " + numText(r.lower) + ".." +
-                    numText(r.upper) + "]' would produce " + numText(countReal) +
+        C.error(at, "'@...[" + r.name + " = " + boundText(r.lower) + ".." +
+                    boundText(r.upper) + "]' would produce " + numText(countReal) +
                     " elements, and the limit is " +
                     std::to_string(kMaxListingElements));
         return false;
@@ -2234,8 +2299,11 @@ bool indexValues(const IndexRange& r, const BaseASTNode& at, VM& C,
     out.reserve(static_cast<std::size_t>(count));
     // Accumulated as lower + k*step rather than by repeated addition: a repeated
     // `+= 0.1` drifts, and the index values end up in the emitted expression.
-    for (int k = 0; k < count; ++k)
-        out.push_back(r.lower + static_cast<double>(k) * r.step);
+    for (int k = 0; k < count; ++k) {
+        const double scale = static_cast<double>(k);
+        out.push_back(exact ? addReal(r.lower, mulReal(Real(scale), r.step))
+                            : Real(lower + scale * step));
+    }
     return true;
 }
 
@@ -2315,7 +2383,7 @@ bool buildTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
     }
 
     const IndexRange& r = ranges[depth];
-    std::vector<double> values;
+    std::vector<Real> values;
     if (!indexValues(r, symNode, C, values)) return false;
 
     // Saved and restored rather than erased: an outer @table's index of the same
@@ -2326,8 +2394,8 @@ bool buildTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
     const TermPtr saved = had ? previous->second : nullptr;
 
     bool ok = true;
-    for (const double v : values) {
-        env.subst[r.name] = makeNum(v);
+    for (const Real& v : values) {
+        env.subst[r.name] = makeReal(v);
         std::vector<TermPtr> inner;
         if (!buildTableElements(symNode, body, ranges, depth + 1, nest, C, env,
                                 budget, inner)) {
@@ -3864,9 +3932,12 @@ bool readDimIndexRanges(const BaseASTNode& symNode, const OperatorSig& sig,
 
         IndexRange range;
         range.name = p.key;
-        if (!readDimConstant(*p.value, env, range.lower) ||
-            !readDimConstant(*p.upper, env, range.upper) ||
-            (stepNode && !readDimConstant(*stepNode, env, range.step))) {
+        double lower = 0.0;
+        double upper = 0.0;
+        double step = 1.0;
+        if (!readDimConstant(*p.value, env, lower) ||
+            !readDimConstant(*p.upper, env, upper) ||
+            (stepNode && !readDimConstant(*stepNode, env, step))) {
             K.failed = true;
             C.error(symNode, "'@" + op + "' has a range whose values are not "
                              "known where '@dimcheck' checks the recipe; a "
@@ -3874,6 +3945,9 @@ bool readDimIndexRanges(const BaseASTNode& symNode, const OperatorSig& sig,
                              "time listing shape");
             return false;
         }
+        range.lower = lower;
+        range.upper = upper;
+        range.step = step;
         out.push_back(range);
     }
     return true;
@@ -3895,7 +3969,7 @@ bool buildDimTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
     }
 
     const IndexRange& range = ranges[depth];
-    std::vector<double> values;
+    std::vector<Real> values;
     if (!indexValues(range, symNode, C, values)) {
         K.failed = true;
         return false;
@@ -3909,9 +3983,9 @@ bool buildDimTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
     const double savedConstant = hadConstant ? constantIt->second : 0.0;
 
     bool ok = true;
-    for (const double value : values) {
+    for (const Real& value : values) {
         env.bound[range.name] = dimNone();
-        env.constants[range.name] = value;
+        env.constants[range.name] = value.value;
         std::vector<DimValue> inner;
         if (!buildDimTableElements(symNode, body, ranges, depth + 1, nest, C,
                                    env, K, budget, inner)) {

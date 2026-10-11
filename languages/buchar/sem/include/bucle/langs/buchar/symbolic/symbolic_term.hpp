@@ -149,15 +149,19 @@ enum class TermKind {
 };
 
 // An exact rational constant (BUCHAR/3-15, DG-3-15-A option A): `num / den` in
-// lowest terms with `den > 0`, both no larger in magnitude than 2^53.
+// lowest terms with `den > 0`. A fraction (`den > 1`) has both parts no larger
+// in magnitude than 2^53; an integer (`den == 1`) may be any int64 but INT64_MIN
+// (BUCHAR/3-17, DG-3-17-A).
 //
-// WHY THE BOUND IS 2^53 AND NOT THE RANGE OF int64. Every integer up to 2^53 is
-// a double exactly, so `double(num) / double(den)` is ONE IEEE division of two
-// exact operands and therefore the correctly rounded value of the rational. A
-// wider numerator would round before the division and the value carried beside
-// the rational would stop being the value it stands for. Arithmetic that would
+// WHY A FRACTION IS BOUNDED BY 2^53 AND NOT BY THE RANGE OF int64. Every integer
+// up to 2^53 is a double exactly, so `double(num) / double(den)` is ONE IEEE
+// division of two exact operands and therefore the correctly rounded value of
+// the rational. A wider numerator would round before the division and the value
+// carried beside the rational would stop being the value it stands for. An
+// integer needs no division: `double(num)` is one conversion, which is itself
+// correctly rounded, so the guarantee holds across int64. Arithmetic that would
 // leave the bound does not fail: it falls back to floating point, which is what
-// the same arithmetic did before this phase.
+// the same arithmetic did before exact values existed.
 struct Rational {
     std::int64_t num = 0;
     std::int64_t den = 1;
@@ -174,7 +178,9 @@ struct Rational {
 // integral argument, and so does every operation below on an integral result.
 // That keeps an integer's canonical key, rendering and arithmetic byte-identical
 // to what they were, and makes exactness a function of the value rather than of
-// the path that reached it. A non-integral value is exact only when exact
+// the path that reached it. An integer past 2^53 is exact only when an integer
+// lexeme or exact arithmetic produced it (BUCHAR/3-17): a double that large no
+// longer says which integer it was. A non-integral value is exact only when exact
 // arithmetic produced it — `1/3` from `1` and `3` — and never when a double was
 // all there was: a non-integral literal, a builtin fold, a non-integer power.
 // Inexact is contagious; it never becomes exact again except by landing on an
@@ -202,6 +208,9 @@ Real divReal(const Real& a, const Real& b);
 // `a ^ n` for an integer n. Exact when `a` is and the result stays in bounds;
 // otherwise `std::pow(a.value, n)`, exactly what the fold computed before.
 Real powReal(const Real& a, double n);
+// An integer read exactly, as an integer lexeme gives it (BUCHAR/3-17). Exact
+// for every int64 but INT64_MIN, which no lexeme denotes.
+Real integerReal(std::int64_t n);
 // A non-integral exact value, which is the one kind of Real that needs its own
 // term field and its own spelling.
 bool isFraction(const Real& r);
@@ -214,7 +223,9 @@ struct Term {
     double number = 0.0;            // Num; Cpx (the real part)
     // Num only (BUCHAR/3-15): the exact value when it is a non-integral rational,
     // in which case `number` is that rational correctly rounded. Absent for an
-    // integer, which is exact by its value, and for an inexact number. Beside
+    // integer within 2^53, which is exact by its value, and for an inexact
+    // number. Present with `den == 1` for an exact integer past 2^53
+    // (BUCHAR/3-17), whose `number` is no longer exact. Beside
     // `number` rather than replacing it for the reason Cpx's `imag` is: every
     // `->number` read in the VM keeps meaning "the real value" and stays right.
     bool hasRatio = false;
@@ -309,6 +320,10 @@ bool numericValue(const TermPtr& t, std::complex<double>& out);
 bool realValue(const TermPtr& t, Real& out);
 // True when t is a Num holding an exact non-integral rational.
 bool isFraction(const TermPtr& t);
+// True when t is a Num holding an exact integer past 2^53 (BUCHAR/3-17), which
+// `ratio.num` carries and `number` only approximates. Every site that writes a
+// Num's digits asks this before it reads `number`.
+bool isWideInteger(const TermPtr& t);
 // Is this the imaginary unit exactly? The shape test the Euler rules share.
 bool isImaginaryUnit(const TermPtr& t);
 // True when t is a listing. The one predicate the operator evaluators share,

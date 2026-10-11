@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1241_symbolic_wide_integer_exact\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-17): an integer past 2^53 is exact inside `@`, as it is
+# outside since BUCHAR/1-51. Each `@` line prints what the same expression
+# prints in ordinary code.
+
+# 1. A literal is read from its digits, not through a double.
+let a := @simplify(9007199254740993 + 0);
+print(a);                                     # 9007199254740993
+print(9007199254740993 + 0);                  # 9007199254740993
+
+# 2. Arithmetic that crosses 2^53 stays exact, up to the int64 limit.
+let b := @simplify(9007199254740992 + 1);
+print(b);                                     # 9007199254740993
+let c := @simplify(9223372036854775807 - 1);
+print(c);                                     # 9223372036854775806
+let d := @simplify(2^60 + 1);
+print(d);                                     # 1152921504606846977
+let q := @simplify(9007199254740993 / 3);
+print(q);                                     # 3002399751580331
+
+# 3. A negative one is materialised as a negation of its digits.
+let n := @simplify(-9007199254740993);
+print(n);                                     # -9007199254740993
+let m := @simplify(1 - 9007199254740995);
+print(m);                                     # -9007199254740994
+
+# 4. A nested operator and a `let` read the result back exactly.
+let g := @simplify(@simplify(9007199254740992 + 1) + 1);
+print(g);                                     # 9007199254740994
+let f := @simplify(a + 2);
+print(f);                                     # 9007199254740995
+
+# 5. A typed slot takes it as an int.
+let k: int = @simplify(9007199254740993 * 1);
+print(k);                                     # 9007199254740993
+
+# 6. Coefficients collect exactly, and the renderers spell the digits.
+print(@text(@simplify(9007199254740993 * x + x)));   # 9007199254740994 * x
+print(@text(9007199254740993));               # 9007199254740993
+print(@latex(-9007199254740993 * x));         # -9007199254740993 \cdot x
+
+
+# 7. A range of such integers is counted and stepped exactly.
+print(@text(@table[i = 9007199254740993..9007199254740995](i)));
+# {9007199254740993, 9007199254740994, 9007199254740995}
+print(@text(@sum[i = 9007199254740993..9007199254740994](i)));
+# 18014398509481987
+print(@text(@table[i = 9223372036854775805..9223372036854775807](i)));
+# {9223372036854775805, 9223372036854775806, 9223372036854775807}

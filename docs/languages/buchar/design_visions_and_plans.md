@@ -1589,6 +1589,36 @@ could not see this, because both modes agreed on every wrong answer.
   `k^(1/2)` is 1.41421. An integer exponent keeps `int`. Refusing the power was
   rejected: the exponent is known at compile time, so the type is decidable.
 
+### DG-3-17-A — an integer past 2^53 inside `@`
+
+**Resolved (BUCHAR/3-17): the exact rational widens to int64 for an integer.**
+The VM read an integer literal through its `double`, so
+`@simplify(9007199254740993 + 0)` printed `9007199254740992` while ordinary
+code, exact since BUCHAR/1-51, printed the literal. DG-3-15-A's bound exists so
+that one IEEE division of the two parts is the correctly rounded value. An
+integer needs no division, and `double(n)` is itself correctly rounded, so the
+bound costs an integer nothing it protects. An integer (`den == 1`) is now
+exact across int64 but INT64_MIN, and a fraction keeps the 2^53 bound. A
+literal enters the VM from its lexeme. A `Num` carries a ratio for such an
+integer only past 2^53, so every smaller integer keeps its key, rendering, and
+arithmetic byte for byte. Arithmetic that leaves int64 falls back to the double,
+as arithmetic that leaves the fraction bound already does. A wide integer
+materialises as its digits, with a negative one as a unary minus over them,
+because a lexeme carries no sign. An index range whose ends and step are exact
+integers is counted and stepped exactly; a real or fractional step keeps the
+doubles it had. The options were:
+
+- **(A) Widen the rational for an integer, chosen.** One exactness channel, and
+  `Real`, `Poly` and the folders reach it with no edit of their own. The sites
+  that asked "does this `Num` carry a ratio?" to mean "is this a fraction?" now
+  ask `isFraction`.
+- **(B) A separate `int64` field beside the rational.** It leaves DG-3-15-A
+  untouched, but every operation and every reader would then reconcile two
+  exactness channels whose overlap, an integer within 2^53, both claim.
+- **(C) Refuse an integer literal past 2^53 inside `@`.** It is the smallest
+  change, but `@` would then reject values that ordinary code accepts, and an
+  arithmetic result crossing 2^53 would still round silently.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions
