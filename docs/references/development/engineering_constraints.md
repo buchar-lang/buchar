@@ -81,8 +81,10 @@ that should be wider is widened by the fragment's `TARGET`, never by `--cpu`.
 A `#pragma clang loop` in fragment source is a decision and is kept, and a full
 unroll stays open where inlining makes a trip count constant. The marking is
 invisible to every harness, so `check_runtime_fragments.py` check 10 is its
-only guard. The SLP vectorizer reads no loop marking, so straight-line fragment
-code is still re-packed (`BUCLE/OPT-4`).
+only guard. The SLP vectorizer reads no loop marking and still runs over
+fragment code; measured as noise and kept (DG-OPT-4-A). A vector-count growth
+in a fragment is not evidence of SLP: switch SLP and partial unrolling off one
+at a time before attributing it.
 
 **An emitted name that carries a runtime prefix is not automatically runtime.**
 The owner prefix decides only who a symbol would belong to; each description's

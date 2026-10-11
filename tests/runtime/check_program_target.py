@@ -32,7 +32,7 @@ could fail a run.
 2. No emitted object contains an instruction outside `x86-64-v3`.
 
    DG-TC-B fixed the program baseline at `x86-64-v3`
-   (`kProgramCpuBaseline`, pipeline.cpp), which T2 introduced to close a real
+   (`kProgramCpuBaseline`, opt_pipeline.cpp), which T2 introduced to close a real
    hazard: the target machine was built with `getHostCPUName()`, so the
    compiler emitted for whatever CPU it ran on and two machines produced
    different programs from one source. `check_runtime_fragments.py` verifies
@@ -72,7 +72,7 @@ could fail a run.
 3. Everything that states the baseline states the same one.
 
    `x86-64-v3` is written down three times: `kProgramCpuBaseline` in
-   pipeline.cpp, which selects it; `cpuBaseline` in the sysroot's
+   opt_pipeline.cpp, which selects it; `cpuBaseline` in the sysroot's
    `toolchain.json`, which ships beside the compiler and describes what the
    sysroot was built for; and the `baseline` field of the vocabulary pinned
    here. Check 2 measures what was emitted and cannot notice that one of the
@@ -252,15 +252,18 @@ SKIP_MARKERS = ("expect_error", "expected.error.txt", "harness.skip")
 # that selects it, the sysroot manifest that ships beside the compiler, and the
 # vocabulary pinned here. Reading all three rather than restating one is the
 # same discipline check_runtime_fragments.py's check 6 applies to jit.cpp - the
-# audit follows the policy instead of holding a fourth copy of it.
-PIPELINE_SOURCE = ROOT / "src" / "compiler" / "backend" / "llvm" / "pipeline.cpp"
+# audit follows the policy instead of holding a fourth copy of it. BUCLE/OPT-2
+# moved the constant out of pipeline.cpp so the JIT's middle end can tune for it
+# without linking the LLD driver; reading the old file failed this check since.
+PIPELINE_SOURCE = (ROOT / "src" / "compiler" / "backend" / "llvm"
+                   / "opt_pipeline.cpp")
 _PIPELINE_BASELINE = re.compile(
     r'kProgramCpuBaseline\s*=\s*"([^"]+)"')
 SYSROOT_REL = pathlib.Path("lib/targets/x86_64-windows-ucrt")
 
 
 def check_baseline_agreement(compiler: pathlib.Path) -> list:
-    """Check 3: pipeline.cpp, the sysroot manifest and this baseline agree."""
+    """Check 3: opt_pipeline.cpp, the sysroot manifest and this baseline agree."""
     stated = {}
 
     source = PIPELINE_SOURCE.read_text(encoding="utf-8")
@@ -269,7 +272,7 @@ def check_baseline_agreement(compiler: pathlib.Path) -> list:
         return [f"expected exactly one kProgramCpuBaseline in "
                 f"{PIPELINE_SOURCE.relative_to(ROOT).as_posix()}, "
                 f"found {found or 'none'}"]
-    stated["pipeline.cpp kProgramCpuBaseline"] = found[0]
+    stated["opt_pipeline.cpp kProgramCpuBaseline"] = found[0]
 
     manifest = compiler.parent / SYSROOT_REL / "toolchain.json"
     if not manifest.is_file():
@@ -732,7 +735,7 @@ def write_baseline(mnemonics: collections.Counter) -> None:
                 "-O 2 for the x86-64-v3 program baseline (DG-TC-B). Recorded by "
                 "check_program_target.py --write-baseline; a mnemonic arriving "
                 "here is a codegen change, and one outside x86-64-v3 is a "
-                "defect. See pipeline.cpp kProgramCpuBaseline.",
+                "defect. See opt_pipeline.cpp kProgramCpuBaseline.",
         "baseline": "x86-64-v3",
         "mnemonics": sorted(mnemonics),
     }, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -752,7 +755,7 @@ def check_cpu_baseline(results: list, mnemonics: collections.Counter) -> list:
                 f"{row['language']}/{row['case']}: {len(found)} EVEX-encoded "
                 f"instructions ({', '.join(sorted(set(found))[:6])}) - EVEX is "
                 f"AVX-512/APX and the program baseline is x86-64-v3 "
-                f"(pipeline.cpp kProgramCpuBaseline); is --cpu native set, or "
+                f"(opt_pipeline.cpp kProgramCpuBaseline); is --cpu native set, or "
                 f"has the target machine gone back to getHostCPUName()?")
         if len(wide) > 5:
             failures.append(f"... and {len(wide) - 5} further cases with "

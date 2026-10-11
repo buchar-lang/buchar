@@ -207,7 +207,10 @@ void stripFragmentCompileAttributes(llvm::Function& fn) {
 // --lto's bitcode, so every path honours the one decision.
 //
 // The SLP vectorizer reads no loop metadata, so straight-line fragment code is
-// still re-vectorized for the program CPU; that is BUCLE/OPT-4.
+// still open to it at the program CPU. BUCLE/OPT-4 (DG-OPT-4-A) measured that
+// as noise and kept it: skipping SLP on fragment bodies cannot reach --lto's
+// link-time half, and noimplicitfloat, the attribute that stops it, is ORed
+// into every caller a fragment is inlined into.
 void freezeFragmentLoopDecisions(llvm::Function& fn) {
   if (fn.isDeclaration()) return;
   llvm::DominatorTree dominators(fn);
