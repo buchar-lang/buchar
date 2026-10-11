@@ -3,25 +3,23 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer
-@__bucle.src.1.w = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer, align 16
+@__bucle.src.1.w = local_unnamed_addr global { double, double } zeroinitializer, align 16
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 1.000000e+00, ptr @__bucle.src.1.z, align 8
-  store double 2.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
-  store double 3.000000e+00, ptr @__bucle.src.1.w, align 8
-  store double -4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.100000e+01) #6
-  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #6
+  store <2 x double> <double 1.000000e+00, double 2.000000e+00>, ptr @__bucle.src.1.z, align 16
+  store <2 x double> <double 3.000000e+00, double -4.000000e+00>, ptr @__bucle.src.1.w, align 16
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef 1.100000e+01) #7
+  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef 2.000000e+00) #7
   %putchar.i = tail call i32 @putchar(i32 105)
   %putchar.i149 = tail call i32 @putchar(i32 10)
-  %.unpack = load double, ptr @__bucle.src.1.w, align 8
+  %.unpack = load double, ptr @__bucle.src.1.w, align 16
   %.unpack138 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
-  %.unpack139 = load double, ptr @__bucle.src.1.z, align 8
+  %.unpack139 = load double, ptr @__bucle.src.1.z, align 16
   %.unpack140 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
   %2 = fmul double %.unpack, %.unpack139
   %3 = fmul double %.unpack138, %.unpack140
@@ -29,109 +27,111 @@ entry:
   %5 = fmul double %.unpack, %.unpack140
   %6 = fmul double %.unpack138, %.unpack139
   %7 = fadd double %6, %5
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %4) #6
-  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %7) #6
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %4) #7
+  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %7) #7
   %putchar.i150 = tail call i32 @putchar(i32 105)
   %putchar.i151 = tail call i32 @putchar(i32 10)
-  %.unpack141 = load double, ptr @__bucle.src.1.z, align 8
+  %.unpack141 = load double, ptr @__bucle.src.1.z, align 16
   %.unpack142 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
-  %.unpack143 = load double, ptr @__bucle.src.1.w, align 8
-  %.unpack144 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
-  %10 = tail call double @llvm.fabs.f64(double %.unpack143)
-  %11 = tail call double @llvm.fabs.f64(double %.unpack144)
-  %12 = fcmp ult double %10, %11
-  br i1 %12, label %26, label %13
+  %10 = load <2 x double>, ptr @__bucle.src.1.w, align 16
+  %11 = extractelement <2 x double> %10, i64 1
+  %12 = extractelement <2 x double> %10, i64 0
+  %13 = tail call <2 x double> @llvm.fabs.v2f64(<2 x double> %10)
+  %shift = shufflevector <2 x double> %13, <2 x double> poison, <2 x i32> <i32 1, i32 poison>
+  %14 = fcmp ult <2 x double> %13, %shift
+  %15 = extractelement <2 x i1> %14, i64 0
+  br i1 %15, label %29, label %16
 
-13:                                               ; preds = %entry
-  %14 = fdiv double %.unpack144, %.unpack143
-  %15 = fmul double %.unpack144, %14
-  %16 = fadd double %.unpack143, %15
-  %17 = fmul double %.unpack142, %14
-  %18 = fadd double %.unpack141, %17
-  %19 = fmul double %.unpack141, %14
-  %20 = fsub double %.unpack142, %19
-  %21 = insertelement <2 x double> poison, double %18, i64 0
-  %22 = insertelement <2 x double> %21, double %20, i64 1
-  %23 = insertelement <2 x double> poison, double %16, i64 0
-  %24 = shufflevector <2 x double> %23, <2 x double> poison, <2 x i32> zeroinitializer
-  %25 = fdiv <2 x double> %22, %24
+16:                                               ; preds = %entry
+  %17 = fdiv double %11, %12
+  %18 = fmul double %11, %17
+  %19 = fadd double %12, %18
+  %20 = fmul double %.unpack142, %17
+  %21 = fadd double %.unpack141, %20
+  %22 = fmul double %.unpack141, %17
+  %23 = fsub double %.unpack142, %22
+  %24 = insertelement <2 x double> poison, double %21, i64 0
+  %25 = insertelement <2 x double> %24, double %23, i64 1
+  %26 = insertelement <2 x double> poison, double %19, i64 0
+  %27 = shufflevector <2 x double> %26, <2 x double> poison, <2 x i32> zeroinitializer
+  %28 = fdiv <2 x double> %25, %27
   br label %buchar_complex_div.exit
 
-26:                                               ; preds = %entry
-  %27 = fdiv double %.unpack143, %.unpack144
-  %28 = fmul double %.unpack143, %27
-  %29 = fadd double %.unpack144, %28
-  %30 = fmul double %.unpack142, %27
-  %31 = fmul double %.unpack141, %27
-  %32 = fsub double %30, %.unpack141
-  %33 = fadd double %.unpack142, %31
-  %34 = insertelement <2 x double> poison, double %29, i64 0
-  %35 = shufflevector <2 x double> %34, <2 x double> poison, <2 x i32> zeroinitializer
-  %36 = insertelement <2 x double> poison, double %33, i64 0
-  %37 = insertelement <2 x double> %36, double %32, i64 1
-  %38 = fdiv <2 x double> %37, %35
+29:                                               ; preds = %entry
+  %30 = fdiv double %12, %11
+  %31 = fmul double %12, %30
+  %32 = fadd double %11, %31
+  %33 = fmul double %.unpack142, %30
+  %34 = fmul double %.unpack141, %30
+  %35 = fsub double %33, %.unpack141
+  %36 = fadd double %.unpack142, %34
+  %37 = insertelement <2 x double> poison, double %32, i64 0
+  %38 = shufflevector <2 x double> %37, <2 x double> poison, <2 x i32> zeroinitializer
+  %39 = insertelement <2 x double> poison, double %36, i64 0
+  %40 = insertelement <2 x double> %39, double %35, i64 1
+  %41 = fdiv <2 x double> %40, %38
   br label %buchar_complex_div.exit
 
-buchar_complex_div.exit:                          ; preds = %13, %26
-  %39 = phi <2 x double> [ %38, %26 ], [ %25, %13 ]
-  %.sroa.0.0.vec.extract = extractelement <2 x double> %39, i64 0
-  %.sroa.0.8.vec.extract = extractelement <2 x double> %39, i64 1
-  %40 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %.sroa.0.0.vec.extract) #6
-  %41 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.sroa.0.8.vec.extract) #6
+buchar_complex_div.exit:                          ; preds = %16, %29
+  %42 = phi <2 x double> [ %41, %29 ], [ %28, %16 ]
+  %.sroa.0.0.vec.extract = extractelement <2 x double> %42, i64 0
+  %.sroa.0.8.vec.extract = extractelement <2 x double> %42, i64 1
+  %43 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %.sroa.0.0.vec.extract) #7
+  %44 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %.sroa.0.8.vec.extract) #7
   %putchar.i152 = tail call i32 @putchar(i32 105)
   %putchar.i153 = tail call i32 @putchar(i32 10)
-  %.unpack145 = load double, ptr @__bucle.src.1.w, align 8
-  %.unpack146 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.w, i64 8), align 8
-  %42 = tail call double @llvm.fabs.f64(double %.unpack145)
-  %43 = tail call double @llvm.fabs.f64(double %.unpack146)
-  %44 = fcmp ult double %42, %43
-  br i1 %44, label %55, label %45
+  %45 = load <2 x double>, ptr @__bucle.src.1.w, align 16
+  %46 = extractelement <2 x double> %45, i64 1
+  %47 = extractelement <2 x double> %45, i64 0
+  %48 = tail call <2 x double> @llvm.fabs.v2f64(<2 x double> %45)
+  %shift165 = shufflevector <2 x double> %48, <2 x double> poison, <2 x i32> <i32 1, i32 poison>
+  %49 = fcmp ult <2 x double> %48, %shift165
+  %50 = extractelement <2 x i1> %49, i64 0
+  br i1 %50, label %61, label %51
 
-45:                                               ; preds = %buchar_complex_div.exit
-  %46 = fdiv double %.unpack146, %.unpack145
-  %47 = fmul double %.unpack146, %46
-  %48 = fadd double %.unpack145, %47
-  %49 = fmul double %.unpack145, %46
-  %50 = fsub double %.unpack146, %49
-  %51 = insertelement <2 x double> poison, double %48, i64 0
-  %52 = insertelement <2 x double> %51, double %50, i64 1
-  %53 = shufflevector <2 x double> %51, <2 x double> poison, <2 x i32> zeroinitializer
-  %54 = fdiv <2 x double> %52, %53
+51:                                               ; preds = %buchar_complex_div.exit
+  %52 = fdiv double %46, %47
+  %53 = fmul double %46, %52
+  %54 = fadd double %47, %53
+  %55 = fmul double %47, %52
+  %56 = fsub double %46, %55
+  %57 = insertelement <2 x double> poison, double %54, i64 0
+  %58 = insertelement <2 x double> %57, double %56, i64 1
+  %59 = shufflevector <2 x double> %57, <2 x double> poison, <2 x i32> zeroinitializer
+  %60 = fdiv <2 x double> %58, %59
   br label %buchar_complex_div.exit154
 
-55:                                               ; preds = %buchar_complex_div.exit
-  %56 = fdiv double %.unpack145, %.unpack146
-  %57 = fmul double %.unpack145, %56
-  %58 = fadd double %.unpack146, %57
-  %59 = fmul double %.unpack146, %56
-  %60 = fsub double %59, %.unpack145
-  %61 = insertelement <2 x double> poison, double %58, i64 0
-  %62 = shufflevector <2 x double> %61, <2 x double> poison, <2 x i32> zeroinitializer
-  %63 = insertelement <2 x double> %61, double %60, i64 1
-  %64 = fdiv <2 x double> %63, %62
+61:                                               ; preds = %buchar_complex_div.exit
+  %62 = fdiv double %47, %46
+  %63 = fmul double %47, %62
+  %64 = fadd double %46, %63
+  %65 = fmul double %46, %62
+  %66 = fsub double %65, %47
+  %67 = insertelement <2 x double> poison, double %64, i64 0
+  %68 = shufflevector <2 x double> %67, <2 x double> poison, <2 x i32> zeroinitializer
+  %69 = insertelement <2 x double> %67, double %66, i64 1
+  %70 = fdiv <2 x double> %69, %68
   br label %buchar_complex_div.exit154
 
-buchar_complex_div.exit154:                       ; preds = %45, %55
-  %65 = phi <2 x double> [ %64, %55 ], [ %54, %45 ]
-  %66 = extractelement <2 x double> %65, i64 0
-  %67 = extractelement <2 x double> %65, i64 1
-  %68 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %66) #6
-  %69 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %67) #6
+buchar_complex_div.exit154:                       ; preds = %51, %61
+  %71 = phi <2 x double> [ %70, %61 ], [ %60, %51 ]
+  %72 = extractelement <2 x double> %71, i64 0
+  %73 = extractelement <2 x double> %71, i64 1
+  %74 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %72) #7
+  %75 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %73) #7
   %putchar.i155 = tail call i32 @putchar(i32 105)
   %putchar.i156 = tail call i32 @putchar(i32 10)
-  %.unpack147 = load double, ptr @__bucle.src.1.z, align 8
-  %.unpack148 = load double, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
-  %70 = fmul double %.unpack148, 0.000000e+00
-  %71 = fadd double %.unpack147, %70
-  %72 = fmul double %.unpack147, 0.000000e+00
-  %73 = fsub double %.unpack148, %72
-  %74 = insertelement <2 x double> poison, double %71, i64 0
-  %75 = insertelement <2 x double> %74, double %73, i64 1
-  %76 = fmul <2 x double> %75, splat (double 5.000000e-01)
-  %77 = extractelement <2 x double> %76, i64 0
-  %78 = extractelement <2 x double> %76, i64 1
-  %79 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %77) #6
-  %80 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %78) #6
+  %76 = load <2 x double>, ptr @__bucle.src.1.z, align 16
+  %77 = fmul <2 x double> %76, zeroinitializer
+  %78 = shufflevector <2 x double> %77, <2 x double> poison, <2 x i32> <i32 1, i32 0>
+  %79 = fadd <2 x double> %76, %78
+  %80 = fsub <2 x double> %76, %78
+  %81 = shufflevector <2 x double> %79, <2 x double> %80, <2 x i32> <i32 0, i32 3>
+  %82 = fmul <2 x double> %81, splat (double 5.000000e-01)
+  %83 = extractelement <2 x double> %82, i64 0
+  %84 = extractelement <2 x double> %82, i64 1
+  %85 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %83) #7
+  %86 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %84) #7
   %putchar.i157 = tail call i32 @putchar(i32 105)
   %putchar.i158 = tail call i32 @putchar(i32 10)
   ret i64 0
@@ -146,8 +146,8 @@ entry:
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_complex_noeol(double noundef %0, double noundef %1) local_unnamed_addr #1 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #6
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #6
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1, double noundef %0) #7
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2, double noundef %1) #7
   %putchar = tail call i32 @putchar(i32 105)
   ret void
 }
@@ -204,13 +204,17 @@ define dso_local void @buchar_complex_div(double noundef %0, double noundef %1, 
 ; Function Attrs: nofree nounwind
 declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #5
 
+; Function Attrs: nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare <2 x double> @llvm.fabs.v2f64(<2 x double>) #6
+
 attributes #0 = { nofree nounwind uwtable }
 attributes #1 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #3 = { mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
 attributes #4 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: write) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #5 = { nofree nounwind }
-attributes #6 = { nounwind }
+attributes #6 = { nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
+attributes #7 = { nounwind }
 
 !llvm.dbg.cu = !{!0}
 !llvm.ident = !{!2}

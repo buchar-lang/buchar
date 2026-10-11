@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@__bucle.src.1.s = local_unnamed_addr global [4 x i64] zeroinitializer
+@__bucle.src.1.s = local_unnamed_addr global [4 x i64] zeroinitializer, align 32
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -56,7 +56,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   br label %.preheader.i
 
 .preheader.i:                                     ; preds = %.preheader.i, %pascal_strings_init.exit
-  %7 = phi i64 [ %14, %.preheader.i ], [ 97, %pascal_strings_init.exit ]
+  %7 = phi i64 [ 97, %pascal_strings_init.exit ], [ %21, %.preheader.i ]
   %8 = and i64 %7, 63
   %9 = shl nuw i64 1, %8
   %10 = lshr i64 %7, 6
@@ -65,34 +65,35 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %13 = or i64 %9, %12
   store i64 %13, ptr %11, align 8, !tbaa !16
   %14 = add nuw nsw i64 %7, 1
-  %exitcond = icmp eq i64 %14, 123
-  br i1 %exitcond, label %pascal_set_fill_range.exit, label %.preheader.i, !llvm.loop !18
+  %15 = and i64 %14, 63
+  %16 = shl nuw i64 1, %15
+  %17 = lshr i64 %14, 6
+  %18 = getelementptr inbounds nuw i64, ptr %6, i64 %17
+  %19 = load i64, ptr %18, align 8, !tbaa !16
+  %20 = or i64 %16, %19
+  store i64 %20, ptr %18, align 8, !tbaa !16
+  %21 = add nuw nsw i64 %7, 2
+  %exitcond.1 = icmp eq i64 %21, 123
+  br i1 %exitcond.1, label %pascal_set_fill_range.exit, label %.preheader.i, !llvm.loop !18
 
 pascal_set_fill_range.exit:                       ; preds = %.preheader.i
-  %15 = getelementptr inbounds nuw i8, ptr %6, i64 24
-  %16 = getelementptr inbounds nuw i8, ptr %6, i64 16
-  %17 = getelementptr inbounds nuw i8, ptr %6, i64 8
-  %18 = load i64, ptr %6, align 8
-  store i64 %18, ptr @__bucle.src.1.s, align 16
-  %19 = load i64, ptr %17, align 8
-  store i64 %19, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
-  %20 = load i64, ptr %16, align 8
-  store i64 %20, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 16), align 16
-  %21 = load i64, ptr %15, align 8
-  store i64 %21, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 24), align 8
-  %22 = lshr i64 %19, 33
-  %.lobit = and i64 %22, 1
-  %23 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
+  %22 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  %23 = load <4 x i64>, ptr %6, align 8
+  %24 = load i64, ptr %22, align 8
+  store <4 x i64> %23, ptr @__bucle.src.1.s, align 32
+  %25 = lshr i64 %24, 33
+  %.lobit = and i64 %25, 1
+  %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %24 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
-  %25 = lshr i64 %24, 58
-  %.lobit10 = and i64 %25, 1
-  %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
-  %putchar.i5 = tail call i32 @putchar(i32 10)
   %27 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
-  %28 = lshr i64 %27, 1
-  %.lobit11 = and i64 %28, 1
-  %29 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
+  %28 = lshr i64 %27, 58
+  %.lobit10 = and i64 %28, 1
+  %29 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
+  %putchar.i5 = tail call i32 @putchar(i32 10)
+  %30 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
+  %31 = lshr i64 %30, 1
+  %.lobit11 = and i64 %31, 1
+  %32 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
   %putchar.i7 = tail call i32 @putchar(i32 10)
   ret i32 0
 }

@@ -50,10 +50,10 @@ python benchmarks/cross_language/nbody/run.py --build dev
   `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static`. BUCHAR is built
   at `-O 2`, whose default CPU baseline is also `x86-64-v3`. BUCLE never fuses a
   multiply and an add, and clang would by default, so contraction is off for
-  C++. The flags match; the optimisers do not quite. BUCLE's middle end runs
-  without a target and without the SLP vectorizer (`BUCLE/OPT-2`), so no
-  BUCHAR loop is vectorized at `-O 2`, while clang vectorizes wherever it may.
-  Each benchmark's README says where that shows.
+  C++. The flags match, and so do the optimisers' targets: BUCLE's middle end
+  tunes for the same CPU and runs the loop and SLP vectorizers at `-O 2`, as
+  clang does (DG-OPT-2-A). It does not reassociate floating point, so neither
+  lane vectorizes an ordered sum.
 - **Nothing is accepted unchecked.** Every lane's answer is compared with the
   reference's - exactly for integers, to a stated tolerance for floating point.
   A lane that disagrees is reported `WRONG`, one that crashes `FAILED`, and

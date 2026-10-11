@@ -3,15 +3,14 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer, align 16
 @.str.1 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.2 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 3.000000e+00, ptr @__bucle.src.1.z, align 8
-  store double 4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
+  store <2 x double> <double 3.000000e+00, double 4.000000e+00>, ptr @__bucle.src.1.z, align 16
   %0 = tail call double @hypot(double noundef 3.000000e+00, double noundef 4.000000e+00) #10
   %1 = fadd double %0, 3.000000e+00
   %2 = fmul double %1, 5.000000e-01

@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@__bucle.src.6.values = local_unnamed_addr global [4 x i64] zeroinitializer
+@__bucle.src.6.values = local_unnamed_addr global [4 x i64] zeroinitializer, align 32
 @__bucle.src.10.indexvalue = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
@@ -52,10 +52,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store i64 0, ptr @__bucle.src.6.values, align 16
-  store i64 10, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 8), align 8
-  store i64 20, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 16), align 16
-  store i64 30, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.6.values, i64 24), align 8
+  store <4 x i64> <i64 0, i64 10, i64 20, i64 30>, ptr @__bucle.src.6.values, align 32
   store i64 0, ptr @__bucle.src.10.indexvalue, align 8
   br label %for.body5
 

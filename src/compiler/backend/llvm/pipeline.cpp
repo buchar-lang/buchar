@@ -85,11 +85,6 @@ namespace bucle::llvmutil {
 // regardless of which toolchain built bucle.exe/buchar.exe itself.
 static constexpr const char* kProgramTargetTriple = "x86_64-w64-windows-gnu";
 
-// Portable default CPU baseline (BUCLE/TOOLCHAIN DG-TC-B), matching the
-// AVX2+FMA baseline BUCLE/RUNTIME-7H already builds the numeric fragments at
-// (DG-RT-G). `--cpu native` opts into `getHostCPUName()` instead.
-static constexpr const char* kProgramCpuBaseline = "x86-64-v3";
-
 // The private target sysroot ships as `<exe dir>/lib/targets/x86_64-windows-ucrt/`
 // (see CMakeLists.txt's target-sysroot packaging step). Never an environment
 // variable or a build-machine absolute path (concept 4.2/4.3).
@@ -186,7 +181,7 @@ static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O, 
   const llvm::Target* T = llvm::TargetRegistry::lookupTarget(triple, err);
   if (!T) { llvm::errs() << "lookupTarget: " << err << "\n"; return nullptr; }
 
-  std::string cpu = cpuNative ? llvm::sys::getHostCPUName().str() : kProgramCpuBaseline;
+  std::string cpu = programCpuName(cpuNative);
 
   llvm::TargetOptions topts;
   auto RM = std::optional<llvm::Reloc::Model>(); // use default
@@ -216,10 +211,6 @@ std::string hostDataLayoutString() {
 
 std::string programTargetTriple() {
   return kProgramTargetTriple;
-}
-
-std::string programCpuName(bool cpuNative) {
-  return cpuNative ? llvm::sys::getHostCPUName().str() : kProgramCpuBaseline;
 }
 
 static bool setHostModuleLayout(llvm::Module& M, OptLevel O, bool cpuNative) {
@@ -502,7 +493,8 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
     }
     const bool thin = (opt.lto == LtoMode::Thin);
     if (!stampProgramTarget(M, opt.opt, opt.cpuNative)) return false;
-    runLtoPreLinkPipeline(M, opt.opt, thin);
+    if (!runLtoPreLinkPipeline(M, opt.opt, thin, programCpuName(opt.cpuNative)))
+      return false;
     if (opt.verify && llvm::verifyModule(M, &llvm::errs())) {
       llvm::errs() << "IR verification failed after optimisation.\n";
       return false;
@@ -516,7 +508,8 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
   // Middle-end optimisation runs ahead of the emission switch so that every
   // kind observes the same IR: `--emit ll` and `--emit bc` show what the object
   // is actually built from rather than the unoptimised lowering. O0 skips it.
-  runMiddleEndPipeline(M, opt.opt);
+  if (!runMiddleEndPipeline(M, opt.opt, programCpuName(opt.cpuNative)))
+    return false;
 
   if (opt.verify) {
     if (llvm::verifyModule(M, &llvm::errs())) {

@@ -86,9 +86,9 @@ information.
 ## What the gap is made of
 
 Vectorization, and nothing else. Clang packs `(x, y)` and `(vx, vy)` into
-two-wide vector operations with its SLP vectorizer; BUCLE's middle end runs
-without a target and without the SLP vectorizer (`BUCLE/OPT-2`), so BUCHAR's
-loop is scalar. At 5 000 000 steps, smallest of five:
+two-wide vector operations with its SLP vectorizer; before `BUCLE/OPT-2`,
+BUCLE's middle end ran without a target and without the SLP vectorizer, so
+BUCHAR's loop was scalar. At 5 000 000 steps, smallest of five:
 
 | Variant | seconds |
 | --- | ---: |
@@ -99,7 +99,16 @@ loop is scalar. At 5 000 000 steps, smallest of five:
 
 C++ without SLP runs at BUCHAR's speed, and BUCHAR built with `--lto` - whose
 link-time half LLD runs with a target and with SLP - runs at C++'s, with
-identical energies. The table above should close when `BUCLE/OPT-2` does.
+identical energies. `BUCLE/OPT-2` gave the `-O 2` middle end the target and
+the SLP vectorizer (DG-OPT-2-A), and the gap closed. Dev tree with `OPT-2`, the
+same machine, smallest of five:
+
+| steps | BUCHAR | C++ |
+| ---: | ---: | ---: |
+| 1 000 000 | 49 ms (0.98x) | 50 ms |
+| 5 000 000 | 0.253 s (1.01x) | 0.250 s |
+
+The *First results* table predates it.
 
 ## Layout
 

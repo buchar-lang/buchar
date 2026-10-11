@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@__bucle.src.8.original = local_unnamed_addr global { double, double } zeroinitializer
+@__bucle.src.8.original = local_unnamed_addr global { double, double } zeroinitializer, align 16
 @__bucle.src.9.copyvalue = local_unnamed_addr global { double, double } zeroinitializer
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
@@ -53,8 +53,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store double 3.000000e+00, ptr @__bucle.src.8.original, align 8
-  store double 4.000000e+00, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.8.original, i64 8), align 8
+  store <2 x double> <double 3.000000e+00, double 4.000000e+00>, ptr @__bucle.src.8.original, align 16
   tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) @__bucle.src.9.copyvalue, ptr noundef nonnull align 8 dereferenceable(16) @__bucle.src.8.original, i64 16, i1 false)
   store double 9.000000e+00, ptr @__bucle.src.9.copyvalue, align 8
   %6 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.f64, double 3.000000e+00)
