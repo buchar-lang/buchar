@@ -3389,6 +3389,22 @@ supplies no writer of its own. Rejected: **Tier-B keys** (`PrintU64`,
 pattern, but a second vocabulary for a spelling no language decides
 differently.
 
+### DG-1-66-A - who chooses an unsigned `min` or `max`
+
+`BUCHAR/1-66` found integer `min` and `max` still calling the language's
+`MinInt`/`MaxInt`, which compare `int64_t`, so `max(2^63, 2^62)` was `2^62`.
+
+Resolved: **core, inline, on the unsigned arm only.** When either operand is
+`impl_is_unsigned_wide`, core chooses the answer itself in a hoisted slot and
+two branches - a negative signed operand first, then an unsigned compare - and
+the signed arm still calls `MinInt`/`MaxInt`, so its BIR is unchanged.
+Rejected: **Tier-B twins** (`MinUInt` naming `buchar_min_u64`), for
+DG-1-52-C's reason - a second vocabulary for a choice no language makes
+differently. Rejected: **realizing BIR's declared `Op::Select`** in the builder
+and `bir_to_llvm` - new shared BIR surface for one builtin, when the
+slot-and-branch form `and` and `or` already use becomes a `select` under
+mem2reg.
+
 ### DG-1-60-F - where a shift's meaning is decided
 
 `BUCHAR/1-60` gave BUCHAR shifts. Core already lowered PASCALLI's `shl` and

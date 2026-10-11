@@ -3067,6 +3067,51 @@ static bool build_proc_request(
   return true;
 }
 
+// BUCHAR/1-66 (DG-1-66-A): integer `min` or `max` when either operand is read
+// unsigned across 64 bits (impl_is_unsigned_wide). The language's MinInt/MaxInt
+// compare signed, and C's conversion would read a negative signed operand as a
+// huge unsigned one, so the answer is chosen exactly here instead: a negative
+// signed operand is below every unsigned value, and two non-negative values
+// order the same unsigned. The result starts as the wide operand and is
+// replaced by the other when that one is the answer. The slot is hoisted to the
+// entry block, so a call in a loop does not grow the stack and mem2reg turns
+// the branches into selects.
+static ValueId impl_emit_unsigned_min_max(LoweringContext& C, bool isMax,
+                                          ValueId lhs,
+                                          const ::bucle::sem::Type* lhsTy,
+                                          ValueId rhs,
+                                          const ::bucle::sem::Type* rhsTy) {
+  const bool lhsWide = impl_is_unsigned_wide(C, lhsTy);
+  const ValueId wide  = lhsWide ? lhs : rhs;
+  const ValueId other = lhsWide ? rhs : lhs;
+  const bool otherWide = impl_is_unsigned_wide(C, lhsWide ? rhsTy : lhsTy);
+
+  Type* i64Ty = C.B.typeI64();
+  auto* preBB = C.B.BB;
+  ValueId slot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                       C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, slot, wide);
+  auto* cmpBB    = otherWide ? nullptr
+      : &C.B.createBlock(*C.currentFn, C.freshLabel("minmax.cmp"));
+  auto& takeBB   = C.B.createBlock(*C.currentFn, C.freshLabel("minmax.other"));
+  auto& mergeBB  = C.B.createBlock(*C.currentFn, C.freshLabel("minmax.merge"));
+  C.B.positionAtEnd(preBB);
+  if (cmpBB) {
+    // A negative signed operand is the minimum and never the maximum.
+    ValueId negative = C.B.icmp_i64(ICmpPred::SLT, other, C.B.const_i64(0));
+    C.B.cond_br(negative, isMax ? mergeBB.name : takeBB.name, cmpBB->name);
+    C.B.positionAtEnd(cmpBB);
+  }
+  ValueId otherWins = C.B.icmp_i64(isMax ? ICmpPred::UGT : ICmpPred::ULT,
+                                   other, wide);
+  C.B.cond_br(otherWins, takeBB.name, mergeBB.name);
+  C.B.positionAtEnd(&takeBB);
+  C.B.store_ty(i64Ty, slot, other);
+  C.B.br(mergeBB.name);
+  C.B.positionAtEnd(&mergeBB);
+  return C.B.load_ty(i64Ty, slot);
+}
+
 static void emit_std_function(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               ::bucle::sem::BuiltinKind builtin,
@@ -3559,6 +3604,13 @@ static void emit_std_function(LoweringContext& C,
       const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
       const bool integerResult =
           resultDomain == ::bucle::sem::NumericDomain::Integer;
+      if (integerResult && C.currentFn && !C.currentFn->blocks.empty()
+          && (impl_is_unsigned_wide(C, argTy)
+              || impl_is_unsigned_wide(C, arg1Ty))) {
+        C.val[&node] = impl_emit_unsigned_min_max(C, false, argV, argTy,
+                                                  a1, arg1Ty);
+        break;
+      }
       const std::string fn = getFn(integerResult ? "MinInt" : "Min");
       if (fn.empty()) break;
       Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();
@@ -3577,6 +3629,13 @@ static void emit_std_function(LoweringContext& C,
       const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
       const bool integerResult =
           resultDomain == ::bucle::sem::NumericDomain::Integer;
+      if (integerResult && C.currentFn && !C.currentFn->blocks.empty()
+          && (impl_is_unsigned_wide(C, argTy)
+              || impl_is_unsigned_wide(C, arg1Ty))) {
+        C.val[&node] = impl_emit_unsigned_min_max(C, true, argV, argTy,
+                                                  a1, arg1Ty);
+        break;
+      }
       const std::string fn = getFn(integerResult ? "MaxInt" : "Max");
       if (fn.empty()) break;
       Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();

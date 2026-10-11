@@ -3465,6 +3465,19 @@ diagnostic from the core literal-typing op into the expected-type hook and
 making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-36`'s path
 (DG-5-36-C) rather than a separate one.
 
+**DG-1-66-B - the type of an integer `min` or `max` beside a `uint64`.
+Resolved (BUCHAR/1-66): the type that holds the answer exactly.** `max` is a
+`uint64` when either operand is one, because it is at least that operand;
+`min` is a `uint64` only when both are, and `int` otherwise, because it is at
+most the other operand. Both choose exactly: a negative `int` is below every
+`uint64`, so `min(2^63, -1)` is `-1`. Every other integer pair stays `int`.
+Rejected: **the arithmetic common type**, under which the left operand wins at
+equal width, so `max(int, uint64)` would print signed and `max(uint64, int)`
+would not. Rejected: **`uint64` only when both are**, DG-1-52-B's rejected
+rule, which leaves `max(2^63, 1)` signed. Exactness departs from DG-1-52-A's
+C conversion for the orderings, under which `2^63 < -1` is true; `1-76` owns
+that disagreement.
+
 ## Bitwise words and shifts - DG-1-60-A through DG-1-60-E
 
 BUCHAR had no bitwise operator and no shift. `and` and `or` took `bool` only,

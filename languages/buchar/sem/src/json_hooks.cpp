@@ -12593,7 +12593,8 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
 // types and source locations are available. Lowering may then select a runtime
 // signature and insert representation conversions without deciding language
 // meaning. min/max use the same Integer < Real join as ordinary arithmetic;
-// the all-integer arm therefore stays exact, independently of argument order.
+// the all-integer arm therefore stays exact, independently of argument order,
+// and is `uint64` where that is the type holding the answer (BUCHAR/1-66).
 void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const auto callIt = s.sem.resolvedCall.find(s.currentNode);
@@ -12720,6 +12721,25 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
 
         const auto resultDomain = ::bucle::sem::joinDomains(
             ::bucle::sem::domainOf(types[0]), ::bucle::sem::domainOf(types[1]));
+        // BUCHAR/1-66 (DG-1-66-B): an integer result is the type that holds
+        // the answer exactly. `max` is at least its `uint64` operand, so one
+        // such operand makes it `uint64`; `min` is at most its other operand,
+        // so it is `uint64` only when both are, and `int` otherwise.
+        if (resultDomain == ::bucle::sem::NumericDomain::Integer) {
+            const auto unsignedWide = [](const ::bucle::sem::Type* t) {
+                return ::bucle::sem::helpers::isUnsignedIntKind(t->kind)
+                    && t->intWidth >= 64;
+            };
+            const bool lhsWide = unsignedWide(types[0]);
+            const bool rhsWide = unsignedWide(types[1]);
+            const bool wideResult = builtin == Bk::Max ? lhsWide || rhsWide
+                                                       : lhsWide && rhsWide;
+            if (wideResult) {
+                s.sem.resolvedType[s.currentNode] =
+                    lhsWide ? types[0] : types[1];
+                return;
+            }
+        }
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(
                 s.sem, resultDomain == ::bucle::sem::NumericDomain::Real
