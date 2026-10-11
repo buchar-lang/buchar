@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-69: an integer literal outside a narrow `list` element type's range
+# is refused at the literal, naming the range, at every list element position.
+# A fractional literal is still the ordinary mismatch.
+
+var bytes: list[uint8] = [256];             # error: value 256 is out of range for 'uint8'
+var small: list[int8] = [5, 200];           # error: value 200 is out of range for 'int8'
+var words: list[uint16] = [-1];             # error: value -1 is out of range for 'uint16'
+small.append(300);                          # error: value 300 is out of range for 'int8'
+bytes.append(-1);                           # error: value -1 is out of range for 'uint8'
+bytes.insert(0, 1000);                      # error: value 1000 is out of range for 'uint8'
+bytes.remove(-2);                           # error: value -2 is out of range for 'uint8'
+var built: list[uint8] = list[uint8](5, 999);   # error: value 999 is out of range for 'uint8'
+var rows: list[list[int8]] = [[1], [128]];  # error: value 128 is out of range for 'int8'
+bytes.append(1.5);                          # error: list element argument type does not match 'uint8'

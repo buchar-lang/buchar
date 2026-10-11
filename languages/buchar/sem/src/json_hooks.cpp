@@ -3654,10 +3654,11 @@ static bool buchar_propagate_list_literal_expected_type(
             }
             continue;
         }
-        // BUCHAR/1-51: `[1e1, 2.0]` fills a `list[int]` as every other
-        // expected-type position does.
-        if (elemTy && buchar_check_real_literal_in_int_slot(s, elemTy, elem))
-            continue;
+        // BUCHAR/1-13, 1-69: a constant filling a narrow slot is judged by
+        // range, so `[250]` fills a `list[uint8]` and `[200]` is refused for a
+        // `list[int8]`. The check also reads `[1e1, 2.0]` into a `list[int]`
+        // (BUCHAR/1-51).
+        if (buchar_check_narrow_int_literal(s, elemTy, elem)) continue;
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
@@ -8178,8 +8179,9 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
-        // BUCHAR/1-51: a real-spelled integral literal fills an integer element.
-        if (valNode && !buchar_check_real_literal_in_int_slot(s, elemTy, valNode)) {
+        // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged by
+        // range; a real-spelled integral literal fills an integer one (1-51).
+        if (valNode && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
             if (tit != s.sem.resolvedType.end()
                 && !buchar_list_elem_compatible(tit->second, elemTy))
@@ -10790,6 +10792,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     "list index argument must be an integer"});
         };
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
+            // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged
+            // by range, as the assoc arguments below are.
+            if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "list element argument type does not match '"

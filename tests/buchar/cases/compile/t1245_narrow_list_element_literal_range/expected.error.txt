@@ -1,0 +1,32 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:13:27: error: value 256 is out of range for 'uint8' (0 to 255)
+var bytes: list[uint8] = [256];             # error: value 256 is out of range for 'uint8'
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:14:29: error: value 200 is out of range for 'int8' (-128 to 127)
+var small: list[int8] = [5, 200];           # error: value 200 is out of range for 'int8'
+----------------------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:15:28: error: value -1 is out of range for 'uint16' (0 to 65535)
+var words: list[uint16] = [-1];             # error: value -1 is out of range for 'uint16'
+---------------------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:16:14: error: value 300 is out of range for 'int8' (-128 to 127)
+small.append(300);                          # error: value 300 is out of range for 'int8'
+-------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:17:14: error: value -1 is out of range for 'uint8' (0 to 255)
+bytes.append(-1);                           # error: value -1 is out of range for 'uint8'
+-------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:18:17: error: value 1000 is out of range for 'uint8' (0 to 255)
+bytes.insert(0, 1000);                      # error: value 1000 is out of range for 'uint8'
+----------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:19:14: error: value -2 is out of range for 'uint8' (0 to 255)
+bytes.remove(-2);                           # error: value -2 is out of range for 'uint8'
+-------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:20:41: error: value 999 is out of range for 'uint8' (0 to 255)
+var built: list[uint8] = list[uint8](5, 999);   # error: value 999 is out of range for 'uint8'
+----------------------------------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:21:37: error: value 128 is out of range for 'int8' (-128 to 127)
+var rows: list[list[int8]] = [[1], [128]];  # error: value 128 is out of range for 'int8'
+------------------------------------^
+<repo>\tests\buchar\cases\compile\t1245_narrow_list_element_literal_range\main.bu:22:14: error: list element argument type does not match 'uint8'
+bytes.append(1.5);                          # error: list element argument type does not match 'uint8'
+-------------^

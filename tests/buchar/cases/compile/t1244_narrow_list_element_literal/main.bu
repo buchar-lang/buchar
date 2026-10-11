@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1244_narrow_list_element_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-69: an integer literal fills a `list` element of a narrow integer
+# type when its value is in that type's range, as it fills an `array` or
+# `dynarray` element. Every list element position reads it the same way.
+
+# 1. A bracket literal, at the bounds of each narrow width.
+var bytes: list[uint8] = [0, 5, 250, 255];
+var words: list[uint16] = [65535];
+var longs: list[uint32] = [4000000000];
+var small: list[int8] = [-128, 127];
+var shorts: list[int16] = [-32768, 32767];
+var wide: list[uint64] = [1];
+print(bytes[0], bytes[1], bytes[2], bytes[3]);    # 0 5 250 255
+print(words[0], longs[0], small[0], small[1]);    # 65535 4000000000 -128 127
+print(shorts[0], shorts[1], wide[0]);             # -32768 32767 1
+
+# 2. The element methods: append, insert, remove.
+bytes.append(7);
+words.append(300);
+longs.append(1);
+small.append(-5);
+bytes.insert(0, 200);
+bytes.remove(5);
+print(bytes.len, bytes[0], bytes[4]);             # 5 200 7
+print(words[1], longs[1], small[2]);              # 300 1 -5
+
+# 3. The constructor, a nested literal, an element assignment.
+var built: list[uint8] = list[uint8](9, 254);
+var rows: list[list[uint16]] = [[1, 65535], [2]];
+built[0] = 128;
+print(built[0], built[1], rows[0][1], rows[1][0]);    # 128 254 65535 2
+
+# 4. A literal argument, a returned literal, a loop over the elements.
+def first_byte() -> list[uint8]:
+    return [9, 10];
+::
+def byte_sum(values: list[uint8]) -> int:
+    var total: int = 0;
+    for value in values:
+        total += int(value);
+    ::
+    return total;
+::
+print(first_byte()[1], byte_sum([200, 50, 5]));   # 10 255
+
+# 5. A real-spelled integral literal fills an integer element too.
+var counts: list[int] = [1e1];
+counts.append(2e1);
+print(counts[0], counts[1]);                      # 10 20
