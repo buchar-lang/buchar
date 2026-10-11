@@ -298,10 +298,58 @@ it nothing - yet `dense_factor`, in one, was still being re-unrolled. The
 consequence is that `--cpu native` no longer widens a fragment loop; `TARGET`
 does. A source `#pragma clang loop` is a decision and is left as written.
 
-**The SLP vectorizer is outside it.** It reads no loop metadata, and the
-attribute that stops it, `noimplicitfloat`, also stops the backend using vector
-registers for memory copies. Straight-line fragment code is still re-packed for
-the program CPU: `BUCLE/OPT-4`.
+**The SLP vectorizer is outside it.** It reads no loop metadata, so it still
+runs over straight-line fragment code; DG-OPT-4-A measured that and kept it.
+
+### SLP over fragment code is kept - DG-OPT-4-A
+
+**DG-OPT-4-A - whether the program's middle end may SLP-vectorize a fragment
+body. Resolved (BUCLE/OPT-4): yes; no mechanism.** `BUCLE/OPT-3` counted vector
+instructions in fragment bitcode run through `opt -O2` at `x86-64-v3` with its
+loop marking - `bucle_bud_rt` 212 to 423, `bucle_text_rt` 12 to 24, the three
+direct-solver fragments 7 to 19 - and charged the growth to SLP. Rerun with SLP
+and partial unrolling switched off one at a time, most of it is neither:
+
+- `bucle_bud_rt`'s doubling is partial unrolling. The CRC table loop in
+  `bud_crc_init`, which clang vectorized and which runs once per process, is
+  unrolled by 2 at each of its 16 inline sites: its trip count is known, and
+  `unroll.runtime.disable` deliberately forbids only an unroll by an unknown
+  one. Switching SLP off leaves bud's object code byte-identical.
+- `bucle_text_rt`'s doubling is inlining: clang's own vectorized quote count
+  in `text_field_room` lands in two callers. Nothing new is vectorized.
+- In real `-O 2` output SLP reaches three functions: `lu_factor` (20 `ymm`
+  instructions, 6 without it), `chol_analyze` (6, 4) and
+  `buchar_dynarray_new_shaped` (4, 2, a second path for a 32-byte shape copy).
+
+They were timed with a toggle that skipped SLP on linked fragment bodies alone,
+through a pass-instrumentation callback, both builds carrying the same marker
+and interleaved - seven rounds, six for the churn:
+
+| Probe | Phase | SLP kept | SLP skipped | ratio |
+| --- | --- | ---: | ---: | ---: |
+| LU, 120x120 convection-diffusion | factor, median | 184.8 ms | 185.6 ms | 1.004 |
+| Cholesky, 200x200 Laplacian | analyse, median | 18.92 ms | 18.96 ms | 1.002 |
+| Cholesky, 200x200 Laplacian | factor, median | 270.6 ms | 272.3 ms | 1.006 |
+| `dynarray` churn, rank 2 | create-resize-release, smallest | 167.2 ns | 163.6 ns | 0.979 |
+
+Every analyse, factor and solve lies within 1%, and the churn within its own
+round-to-round spread of about 2%.
+
+- **(1) Accept it, chosen.** Nothing measurable is lost, and fragment and
+  generated code stay under one optimizer, on every path, `--lto` included.
+- **(2) Skip SLP on fragment bodies** through the pass-instrumentation callback
+  the measurement used. About twenty lines that buy nothing measured; its
+  marker reaches IR goldens, and it cannot reach `--lto`'s link-time half,
+  which LLD runs, so `-O 2` and `--lto` would decide a fragment differently.
+- **(3) `noimplicitfloat`.** Rejected outright: the inliner ORs it into the
+  caller, so a fragment inlined into user code would switch off both
+  vectorizers and vector memory copies there too.
+- **(4) Freeze partial unrolling as well.** The only metadata that says so,
+  `unroll.disable` or `unroll.count 1`, also forbids the full unroll DG-OPT-3-A
+  keeps open, and the one loop it would protect is cold.
+
+What would reopen it is a fragment kernel whose hot loop body is straight-line
+code SLP re-packs - a measured regression, not a count.
 
 ### Shared string representation — BucleString
 

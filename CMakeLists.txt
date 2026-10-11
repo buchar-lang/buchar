@@ -730,7 +730,7 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 # every fragment loop at link time with the vectorization and runtime-unroll
 # decision clang took here, so the middle end takes neither a second time and
 # `--cpu native` widens no fragment loop. Widening one is this flag's job. The
-# SLP vectorizer reads no loop marking (BUCLE/OPT-4).
+# SLP vectorizer reads no loop marking and is kept (DG-OPT-4-A).
 #
 #   TARGET <arch>         passed to clang as -march=<arch>. Numerical fragments
 #                         pass x86-64-v3; collection, string, scalar and
