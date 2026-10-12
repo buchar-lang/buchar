@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1264_dynarray_alias_facts_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-5: the lowered form of a loop 6-3's lowering cannot hoist, because
+# it calls a user function. The BIR marks each element load and store `!typed`,
+# each `dynarray` parameter and handle read with its pointer facts, and the
+# array's creation call with the same facts. In the optimized IR the loop body
+# is the element loads and the store alone: every header read is on loop entry.
+def wrapped(s: int) -> int:
+    if s < 0:
+        return s + 1000000000;
+    ::
+    return s;
+::
+
+def subtract(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+    let n: int = a.dimensions(0);
+    var r: dynarray[int, n];
+    for i in range(n):
+        r[i] = wrapped(a[i] - b[i]);
+    ::
+    return r;
+::
+
+var x: dynarray[int, 3] = [5, 6, 7];
+var y: dynarray[int, 3] = [9, 1, 2];
+let z: dynarray[int, 1] = subtract(x, y);
+print(z[0]);
+print(z[2]);

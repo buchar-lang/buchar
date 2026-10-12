@@ -1,0 +1,120 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1263_dynarray_alias_facts\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-5: element accesses carry a type-based alias tag and handles carry
+# pointer facts, so the optimizer may keep a header in a register across an
+# element store. Every loop here calls a user function, which 6-3's lowering
+# refuses to hoist, so whatever is kept is the optimizer's own doing.
+
+def twice(v: int) -> int:
+    return 2 * v;
+::
+
+def half(v: float) -> float:
+    return v / 2.;
+::
+
+# An element written by generated code and read back by an inlined C kernel
+# in the same function: both name the element by the same C type, so the
+# kernel sees every store.
+def fill_and_sum(n: int) -> int:
+    var a: dynarray[int, n];
+    for i in range(n):
+        a[i] = twice(i);
+    ::
+    return sum(a);
+::
+
+def fill_and_sum_float(n: int) -> float:
+    var a: dynarray[float, n];
+    for i in range(n):
+        a[i] = half(float(i));
+    ::
+    return sum(a);
+::
+
+def fill_and_max_u64(n: int) -> uint64:
+    var a: dynarray[uint64, n];
+    for i in range(n):
+        a[i] = uint64(twice(i));
+    ::
+    a[0] = uint64(9223372036854775807) * uint64(2);
+    return maximum(a);
+::
+
+# Narrow elements are accessed at their storage width.
+def narrow(n: int) -> void:
+    var a: dynarray[int32, n];
+    var b: dynarray[int16, n];
+    var c: dynarray[uint8, n];
+    for i in range(n):
+        a[i] = int32(twice(i) - 3);
+        b[i] = int16(twice(i) + 1);
+        c[i] = uint8(twice(i) + 250);
+    ::
+    print(a[0]);
+    print(b[n - 1]);
+    print(c[2]);
+::
+
+# A copy between two parameters and a local, rank 2.
+def blend(x: dynarray[int, 1, 1], y: dynarray[int, 1, 1]) -> dynarray[int, 1, 1]:
+    let rows: int = x.dimensions(0);
+    let cols: int = x.dimensions(1);
+    var r: dynarray[int, rows, cols];
+    for i in range(rows):
+        for j in range(cols):
+            r[i, j] = x[i, j] + twice(y[i, j]);
+        ::
+    ::
+    return r;
+::
+
+# A callee resizes, then replaces, the global the loop indexes. Each pass
+# reads past the extent the array had when the loop began.
+var G: dynarray[int, 1];
+
+def grow_g() -> void:
+    G.resize(G.dimensions(0) + 1);
+    G[G.dimensions(0) - 1] = 100 * G.dimensions(0);
+::
+
+def replace_g() -> void:
+    var fresh: dynarray[int, G.dimensions(0) + 1];
+    for k in range(fresh.dimensions(0)):
+        fresh[k] = k + 7;
+    ::
+    G = fresh;
+::
+
+def walk_global() -> void:
+    for i in range(3):
+        grow_g();
+        G[i + 1] = G[i + 1] + 1;
+        print(G[i + 1]);
+    ::
+    for i in range(2):
+        replace_g();
+        print(G[G.dimensions(0) - 1]);
+    ::
+::
+
+print(fill_and_sum(5));
+print(fill_and_sum_float(4));
+print(fill_and_max_u64(3));
+narrow(3);
+var x: dynarray[int, 2, 2] = [1, 2, 3, 4];
+var y: dynarray[int, 2, 2] = [10, 20, 30, 40];
+let z: dynarray[int, 2, 2] = blend(x, y);
+print(z[1, 1]);
+G[0] = 1;
+walk_global();
+for i in range(2):
+    x[i, i] = twice(x[i, i]);
+::
+print(x[1, 1]);

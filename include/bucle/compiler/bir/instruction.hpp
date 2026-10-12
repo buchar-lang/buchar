@@ -9,6 +9,7 @@
 #ifndef BUCLE_BIR_INSTRUCTION_HPP
 #define BUCLE_BIR_INSTRUCTION_HPP
 
+#include <cstdint>
 #include <vector>
 #include <string>
 #include <bucle/compiler/bir/types.hpp>
@@ -43,6 +44,28 @@ enum class ICmpPred {
   SLT, SLE, SGT, SGE
 };
 
+// How a Load or Store may be told apart from other memory accesses (DG-6-5-A).
+// Typed asserts that the accessed memory is only ever read or written as the
+// access's own scalar type, or as bytes, by anything - generated code and C
+// runtime alike. The backend realizes it as the type-based alias tag a C
+// compiler gives that type, so a typed access and a runtime body that reads the
+// same object through a C lvalue share one type system. The claim is language
+// policy: core never decides that an access is typed, it only transports and
+// realizes the decision a language lowering supplies.
+enum class MemAccess { Untyped, Typed };
+
+// What a producer knows about a pointer it yields (DG-6-5-C): never null, how
+// many bytes from it may be read, and its alignment. Zero means unknown. The
+// claim must hold on every execution that reaches the instruction; the backend
+// realizes it as load metadata, call-site return attributes or parameter
+// attributes, which license the middle end to speculate reads through it.
+struct PointerFacts {
+  bool nonnull = false;
+  std::uint64_t dereferenceable = 0; // bytes
+  std::uint64_t align = 0;           // bytes
+  bool any() const { return nonnull || dereferenceable != 0 || align != 0; }
+};
+
 struct Instr {
   Op op;
   bool hasResult = false;
@@ -62,6 +85,10 @@ struct Instr {
   std::string callee;
   // valid iff op == Op::Icmp (ignored otherwise)
   ICmpPred icmpPred = ICmpPred::EQ;
+  // valid iff op == Op::Load or Op::Store
+  MemAccess access = MemAccess::Untyped;
+  // valid iff op == Op::Load, Op::Call or Op::CallIndirect producing a pointer
+  PointerFacts ptrFacts;
 };
 
 } // namespace bir

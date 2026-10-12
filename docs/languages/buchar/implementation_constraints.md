@@ -160,8 +160,27 @@ no fact proves is left to the middle end's range check elimination (DG-6-8-A).
 
 **A plain parameter is immutable, so a callee cannot change the header of an
 array passed by plain borrow** (DG-1-53-A). A callee still reaches every module
-global, so an array that is one stays exposed. This bounds the case `6-5`'s
-alias facts exist for.
+global, so an array that is one stays exposed.
+
+**A typed element address is a promise about every accessor** (DG-6-5-A).
+`mark_typed_dynarray_element` registers a `dynarray` element of a plain
+integer or real type, and every later load or store through that address at
+that type is tagged with the C type's alias tag. That is sound only while
+nothing reads or writes the element as another type: a C kernel reads it
+through an lvalue of the same C type or as bytes, and generated code never
+puns it. A new element kind whose storage is punned - as a `variant` payload
+is - stays unregistered, and so does any address derived from an element
+rather than the element itself.
+
+**A `dynarray` a program can read is never null** (DG-6-5-C). Parameters,
+source reads of a variable and the declaration's producing call state
+`nonnull` and a dereferenceable header, so a null reaching any of them is
+undefined behaviour rather than a crash. It holds because a read before a
+declaration is refused and every runtime constructor traps instead of
+returning null; a change that lets a declared `dynarray` start out null, or a
+runtime door that answers null with a `dynarray`, must remove the facts first.
+`kDynArrayFixedHeaderBytes` restates the header's fixed size, which
+`buchar_collections_rt.c` asserts.
 
 **A linalg kernel takes its suffix from the elements it reads.** The shared
 `sfx` in the linalg builtin arm comes from the result type, which is `float`
@@ -178,6 +197,14 @@ do. A global has no slot in a frame until then, and an arm that falls back to
 core on a miss gets core's generic store instead of its own (BUCHAR/1-76).
 
 ## Runtime
+
+**The `dynarray` header's integers are `dynarray_header_int`, never `int64_t`**
+(DG-6-5-B). It is `_BitInt(64)`, whose alias tag differs from an `int`
+element's `long long`, which is what lets the optimizer keep the header in a
+register across element stores. A field reached through an `int64_t*` would
+put two tags on one object and let a write be reordered past a read, so the
+extents are copied only as bytes. `check_runtime_fragments.py` check 11 fails
+if the two tags ever coincide or the header stops being read as `_BitInt(64)`.
 
 **A resource runtime door answers a NULL handle instead of dereferencing it**,
 with `io_invalid` / `net_invalid` - never opened, which is not `io_closed`. All

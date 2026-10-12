@@ -24,7 +24,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -383,6 +385,82 @@ static ValueId load_element_value(Context& C,
                                   ValueId elemAddr) {
   return ::bucle::lower::ops::impl_load_scalar(
       C, elemSemTy, sem_to_bir_inline(C, elemSemTy), elemAddr);
+}
+
+// BUCHAR/6-5 (DG-6-5-A): a `dynarray` element of a plain integer or real type
+// is only ever accessed as that type - by generated code, and by the C kernels
+// that read it through an lvalue of the same C type - or as bytes, so every
+// load and store through its address is typed. An inline aggregate is reached
+// through derived addresses and a `variant` payload is written as one type and
+// read as another, so neither qualifies; a handle element would share the
+// header's `any pointer` tag and gain nothing.
+static void mark_typed_dynarray_element(Context& C, ValueId elemAddr,
+                                        const ::bucle::sem::Type* elemSemTy) {
+  if (elemAddr == kNoValue || !elemSemTy || is_inline_aggregate_elem(elemSemTy))
+    return;
+  ::bucle::bir::Type* storageTy = sem_to_bir_inline(C, elemSemTy);
+  if (!storageTy || (storageTy->kind != ::bucle::bir::TypeKind::I
+                     && storageTy->kind != ::bucle::bir::TypeKind::F))
+    return;
+  C.B.mark_typed_address(elemAddr, storageTy);
+}
+
+// BUCHAR/6-5 (DG-6-5-C): what every `dynarray` a program can read guarantees.
+// A read before a declaration - a global's before its definition included - is
+// refused, so the null a slot holds until its declaration runs is read only by
+// the scope-exit release, which states no facts. The header is
+// kDynArrayFixedHeaderBytes of fixed fields and then one 8-byte extent per
+// axis; buchar_collections_rt.c asserts the fixed size, and an ARC payload is
+// 16-byte aligned.
+static constexpr std::uint64_t kDynArrayFixedHeaderBytes = 40;
+
+static ::bucle::bir::PointerFacts dynarray_handle_facts(
+    const ::bucle::sem::Type* ty) {
+  ::bucle::bir::PointerFacts facts;
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::DynArray) return facts;
+  const long long rank = ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+  facts.nonnull = true;
+  facts.dereferenceable =
+      kDynArrayFixedHeaderBytes + 8u * static_cast<std::uint64_t>(rank);
+  facts.align = 8;
+  return facts;
+}
+
+// The instruction defining `value` in the function being lowered. A fact is
+// stated where its value was just produced, so the search runs newest first.
+static ::bucle::bir::Instr* defining_instr(Context& C, ValueId value) {
+  if (!C.currentFn || value == kNoValue) return nullptr;
+  auto& blocks = C.currentFn->blocks;
+  for (auto bb = blocks.rbegin(); bb != blocks.rend(); ++bb)
+    for (auto it = bb->insts.rbegin(); it != bb->insts.rend(); ++it)
+      if (it->hasResult && it->id == value) return &*it;
+  return nullptr;
+}
+
+// BUCHAR/6-5 (DG-6-5-C): the facts of a value a declaration stores, stated on
+// the call that produced it. Promoting a local's slot to a register keeps
+// `nonnull` and drops dereferenceability, so a local's facts must sit at its
+// origin. Only a producer that cannot answer null qualifies: the runtime
+// constructors, which trap rather than fail, and a `def`, whose result is a
+// value it read or built.
+static void state_dynarray_origin_facts(Context& C, ValueId value,
+                                        const ::bucle::sem::Type* ty) {
+  const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(ty);
+  if (!facts.any()) return;
+  ::bucle::bir::Instr* origin = defining_instr(C, value);
+  if (!origin || origin->op != ::bucle::bir::Op::Call || !origin->ty
+      || origin->ty->kind != ::bucle::bir::TypeKind::Ptr)
+    return;
+  static const char* const kConstructors[] = {
+      "buchar_dynarray_new", "buchar_dynarray_new_shaped",
+      "buchar_dynarray_clone"};
+  bool qualifies = std::any_of(
+      std::begin(kConstructors), std::end(kConstructors),
+      [&](const char* name) { return origin->callee == name; });
+  for (const auto& entry : C.symToFn)
+    if (!qualifies && entry.second && entry.second->name == origin->callee)
+      qualifies = true;
+  if (qualifies) origin->ptrFacts = facts;
 }
 
 static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
@@ -888,15 +966,38 @@ static void lower_operand_items_once(Context& C,
     lower_operand_once(C, item);
 }
 
+// BUCHAR/6-5: a source read of a variable's handle, which states the handle's
+// facts. A `dynarray` variable's own slot is only ever accessed as a pointer,
+// or as bytes, so it is typed too: an element store then cannot clobber the
+// handle of a global, which is never promoted to a register, and a loop need
+// not re-read it. `typedSlot` is false for a `ref` referent, whose storage may
+// be a field this function does not own.
+static ValueId read_dynarray_handle(Context& C, ValueId slot,
+                                    const ::bucle::sem::Type* ty,
+                                    bool typedSlot) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(ty);
+  if (!facts.any()) return C.B.load_ty(ptrTy, slot);
+  if (typedSlot) C.B.mark_typed_address(slot, ptrTy);
+  const ValueId handle = C.B.load_ty(ptrTy, slot);
+  C.B.BB->insts.back().ptrFacts = facts;
+  return handle;
+}
+
 // Load the ARC-managed dynarray pointer (i8*) referenced by an object node.
 // A named binding loads its slot (the slot holds the pointer value); a nested
-// expression uses the value it already lowered to.
+// expression uses the value it already lowered to. A module global has no slot
+// in a function frame until one is materialised there, which is what the
+// identifier path would do, so it is done here and the read states its facts.
 static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* objNode) {
   if (!C.S || !objNode) return kNoValue;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   const ::bucle::sem::Symbol* sym = nullptr;
   auto sit = C.S->resolvedSymbol.find(objNode);
   if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
+  if (sym && !C.slots.count(sym) && sym->declaredType
+      && sym->declaredType->kind == ::bucle::sem::TypeKind::DynArray)
+    (void)::bucle::lower::ops::impl_materialize_global_slot(C, sym);
   if (sym && C.slots.count(sym)) {
     ValueId slot = C.slots.at(sym);
     if (sym->declaredType
@@ -904,9 +1005,12 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
       // A ref-to-collection parameter slot holds the caller's handle address;
       // load that address, then load the ARC payload pointer stored there.
       const ValueId handleAddress = C.B.load_ty(ptrTy, slot);
-      return C.B.load_ty(ptrTy, handleAddress);
+      const auto& referent = sym->declaredType->params;
+      return read_dynarray_handle(C, handleAddress,
+                                  referent.empty() ? nullptr : referent[0],
+                                  /*typedSlot=*/false);
     }
-    return C.B.load_ty(ptrTy, slot);
+    return read_dynarray_handle(C, slot, sym->declaredType, /*typedSlot=*/true);
   }
   auto vit = C.val.find(objNode);
   if ((vit == C.val.end() || vit->second == kNoValue) && C.lowerExprCallback) {
@@ -2825,6 +2929,18 @@ void impl_buchar_lower_def_fn(
     fn = &C.B.createFunction(linkName, ft);
   }
   C.symToFn[fnSym] = fn;
+
+  // BUCHAR/6-5 (DG-6-5-C): an argument is a value the caller could read, so a
+  // `dynarray` parameter - borrowed or `own` - receives a whole, non-null
+  // header. A `ref` parameter's type is a Reference and states nothing here.
+  for (std::size_t i = 0; i < params.size(); ++i) {
+    const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(
+        params[i].sym ? params[i].sym->declaredType : nullptr);
+    if (!facts.any()) continue;
+    const std::size_t index = i + (destRet ? 1u : 0u);
+    if (fn->paramFacts.size() <= index) fn->paramFacts.resize(index + 1);
+    fn->paramFacts[index] = facts;
+  }
 
   // Module export contract: everything is exported except names starting
   // with `_`. bir_to_llvm.cpp applies InternalLinkage (P5) to every function
@@ -4846,6 +4962,7 @@ void impl_buchar_lower_member_expr(
           isList ? std::string("buchar_list_addr")
                  : "buchar_dynarray_addr" + std::to_string(idxItems.size());
       ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
+      if (!isList) mark_typed_dynarray_element(C, elemAddr, elemSemTy);
       C.addr[&node] = elemAddr;
       if (is_inline_aggregate_elem(elemSemTy))
         C.val[&node] = elemAddr;
@@ -12364,6 +12481,7 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
   // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
   C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
   ValueId arr = construct_dynarray_value(C, semType, valNode, birType, typeNode);
+  state_dynarray_origin_facts(C, arr, semType);
   C.B.store_ty(birType, slot, arr);
 }
 
@@ -14116,6 +14234,7 @@ static void buchar_lower_subscript_impl(
           + std::to_string(idxItems.size());
       elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     }
+    mark_typed_dynarray_element(C, elemAddr, elemSemTy);
     C.addr[&node] = elemAddr;
     // An inline-aggregate element (static array, record, ...) is stored by value
     // in the buffer: expose its address as the element value so a chained

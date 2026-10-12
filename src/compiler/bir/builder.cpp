@@ -268,12 +268,28 @@ void Builder::memset_zero_hoisted(Type* inlineTy, ValueId slot,
   insertAt(std::move(M));
 }
 
+// Two scalar types the backend lowers to the same LLVM type. Types are not
+// uniqued, so identity would miss an equal type built by another helper.
+static bool same_scalar_type(const Type* a, const Type* b) {
+  if (!a || !b || a->kind != b->kind) return false;
+  if (a->kind == TypeKind::Ptr) return true;
+  return (a->kind == TypeKind::I || a->kind == TypeKind::F) && a->bits == b->bits;
+}
+
+static MemAccess access_through(const Builder& b, ValueId ptr, const Type* valTy) {
+  const auto it = b.typedAddresses.find(ptr);
+  if (it == b.typedAddresses.end() || !same_scalar_type(it->second, valTy))
+    return MemAccess::Untyped;
+  return MemAccess::Typed;
+}
+
 ValueId Builder::load_ty(Type* valTy, ValueId ptr) {
   Instr I;
   I.op = Op::Load;
   I.hasResult = true;
   I.ty = valTy;
   I.ops = {ptr};
+  I.access = access_through(*this, ptr, valTy);
   return emit(std::move(I)).id;
 }
 
@@ -283,7 +299,13 @@ void Builder::store_ty(Type* valTy, ValueId ptr, ValueId val) {
   I.hasResult = false;
   I.ty = valTy;
   I.ops = {ptr, val};
+  I.access = access_through(*this, ptr, valTy);
   emit(std::move(I));
+}
+
+void Builder::mark_typed_address(ValueId addr, Type* valTy) {
+  if (addr == kNoValue || !valTy) return;
+  typedAddresses[addr] = valTy;
 }
 
 ValueId Builder::call(Function& callee, std::initializer_list<ValueId> args, Type* retTy) {

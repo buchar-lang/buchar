@@ -13,6 +13,7 @@
 #include <bucle/compiler/bir/instruction.hpp>
 #include <initializer_list>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace bucle::bir {
@@ -22,6 +23,8 @@ struct Builder {
   Function* F = nullptr;
   BasicBlock* BB = nullptr;
   ValueId nextId = 1;
+  // Addresses a language has declared typed objects (mark_typed_address).
+  std::unordered_map<ValueId, Type*> typedAddresses;
 
   explicit Builder(Module* m) : M(m) {}
 
@@ -119,6 +122,12 @@ struct Builder {
   ValueId gep_array(Type* arrayTy, ValueId ptr, ValueId idx);
   ValueId load_ty(Type* valTy, ValueId ptr);
   void    store_ty(Type* valTy, ValueId ptr, ValueId val);
+  // Declare that `addr` addresses an object only ever accessed as `valTy`, or
+  // as bytes (DG-6-5-A). Every later load_ty / store_ty through exactly that
+  // value at a scalar type of the same kind and width is emitted
+  // MemAccess::Typed, whichever lowering helper emits it. A ValueId is unique
+  // in the module, so the registration cannot reach another address.
+  void    mark_typed_address(ValueId addr, Type* valTy);
   void    memcpy(ValueId dst, ValueId src, ValueId sizeBytes);
   void    memmove(ValueId dst, ValueId src, ValueId sizeBytes);
   void    memset(ValueId dst, ValueId byteValue, ValueId sizeBytes);

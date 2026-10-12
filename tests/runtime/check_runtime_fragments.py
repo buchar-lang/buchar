@@ -4,8 +4,8 @@
 
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Ten checks, all about the boundary between a runtime fragment and its host.
-Eight carry a numbered entry below; 7 and 8 are the private-fragment-header
+Eleven checks, all about the boundary between a runtime fragment and its host.
+Nine carry a numbered entry below; 7 and 8 are the private-fragment-header
 and provider-ABI-header audits, whose rules live in AGENTS.md's LA4 rather
 than here.
 
@@ -143,10 +143,21 @@ than here.
    fragment function holding a block the middle end's loop vectorizer or
    runtime unroller named - a name the fragment's own bitcode never carries.
 
+11. A typed access is tagged in the fragments' own type system.
+
+   BUCHAR/6-5 (DG-6-5-A, -B). A typed BIR access carries the alias tag clang
+   gives the matching C type, chosen by name; a name that drifted from clang's
+   would be assumed never to alias the fragment code reading the same object,
+   which miscompiles rather than fails. The check compiles a probe through the
+   fragment compiler and requires each of bir_to_llvm's names, and its root,
+   to be clang's, and requires `_BitInt(64)` - the dynarray header's integer
+   type - to stay distinct from `int64_t` and to reach the collections
+   fragment.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all ten checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all eleven checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -620,6 +631,176 @@ def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
             continue
         print(f"[ok] {name} uncontracted")
 
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# 11. A typed access is tagged in the fragments' own type system.
+#
+# BUCHAR/6-5 (DG-6-5-A). bir_to_llvm tags a typed BIR load or store with the
+# type-based alias tag clang gives the matching C type, by NAME, under clang's
+# root. Two tags under one root that differ by name are assumed never to alias,
+# so a name that drifts from clang's - a clang that spells int64_t's type
+# differently, or a target where int64_t is `long` - would let the optimizer
+# reorder a generated element store past a fragment's read of the same element.
+# That miscompiles instead of failing, so it is pinned here: every name
+# cTypeAliasName returns must be the one this toolchain's fragment compiler
+# gives the C type a fragment uses, and the root and character node must match.
+#
+# It also holds DG-6-5-B's premise. The dynarray header's integers are
+# `_BitInt(64)` because that tag differs from int64_t's; if a clang unified the
+# two, every element store would again alias the header, and the hoisting this
+# bought would be gone with no test failing.
+
+BIR_TO_LLVM = ROOT / "src" / "compiler" / "lowering" / "bir_to_llvm.cpp"
+# The C type a fragment reads for each LLVM access type cTypeAliasName knows.
+PROBE_C_TYPES = {
+    "isPointerTy()": "void*",
+    "isDoubleTy()": "double",
+    "isFloatTy()": "float",
+    "isIntegerTy(64)": "int64_t",
+    "isIntegerTy(32)": "int32_t",
+    "isIntegerTy(16)": "int16_t",
+}
+_ALIAS_NAME = re.compile(r'if \(T->(is\w+\(\d*\))\) return "([^"]+)";')
+_TBAA_ROOT = re.compile(r'createTBAARoot\("([^"]+)"\)')
+_TBAA_CHAR = re.compile(r'createTBAAScalarTypeNode\("([^"]+)", root\)')
+_MD_NODE = re.compile(r"^!(\d+) = !\{(.*)\}$", re.M)
+_TBAA_USE = re.compile(r"load [^\n]*!tbaa !(\d+)")
+
+
+def _fragment_clang(compiler: pathlib.Path) -> pathlib.Path:
+    """The clang bucle_add_runtime_fragment compiles with, from the build tree."""
+    cache = compiler.parents[2] / "CMakeCache.txt"
+    match = re.search(r"^CMAKE_C_COMPILER:[A-Z]+=(.+)$",
+                      cache.read_text(encoding="utf-8"), re.M)
+    if not match:
+        raise SystemExit(f"CMAKE_C_COMPILER not found in {cache}")
+    c_compiler = pathlib.Path(match.group(1).strip())
+    return c_compiler.with_name("clang" + c_compiler.suffix)
+
+
+def _tbaa_type_names(ir: str) -> list:
+    """The access-type name of every load tag in `ir`, in order."""
+    nodes = {number: body for number, body in _MD_NODE.findall(ir)}
+
+    def name_of(node: str) -> str:
+        first = nodes.get(node, "").split(",")[0].strip()
+        if first.startswith('!"'):
+            return first[2:-1]
+        return name_of(first.lstrip("!")) if first.startswith("!") else ""
+
+    names = []
+    for tag in _TBAA_USE.findall(ir):
+        operands = [part.strip() for part in nodes.get(tag, "").split(",")]
+        names.append(name_of(operands[1].lstrip("!")) if len(operands) > 1 else "")
+    return names
+
+
+def _tbaa_chain(ir: str, type_name: str) -> list:
+    """The names from `type_name`'s node up to its root."""
+    nodes = {number: body for number, body in _MD_NODE.findall(ir)}
+    by_name = {}
+    for number, body in nodes.items():
+        first = body.split(",")[0].strip()
+        if first.startswith('!"'):
+            by_name.setdefault(first[2:-1], number)
+    chain, node = [], by_name.get(type_name)
+    while node is not None:
+        parts = [part.strip() for part in nodes[node].split(",")]
+        chain.append(parts[0][2:-1])
+        node = parts[1].lstrip("!") if len(parts) > 1 else None
+    return chain
+
+
+def check_typed_access_names(compiler: pathlib.Path) -> list:
+    failures = []
+    source = BIR_TO_LLVM.read_text(encoding="utf-8")
+    start = source.find("static const char* cTypeAliasName")
+    body = source[start:source.find("\n}\n", start)] if start >= 0 else ""
+    expected = _ALIAS_NAME.findall(body)
+    root = _TBAA_ROOT.search(source)
+    char = _TBAA_CHAR.search(source)
+    if not expected or not root or not char:
+        return ["cTypeAliasName or its TBAA root could not be read from "
+                "bir_to_llvm.cpp, so the typed-access names went unchecked"]
+
+    probes = []
+    for predicate, _ in expected:
+        c_type = PROBE_C_TYPES.get(predicate)
+        if c_type is None:
+            failures.append(f"cTypeAliasName handles {predicate}, which this "
+                            f"check has no C type to probe for")
+            continue
+        probes.append(c_type)
+    probes.append("_BitInt(64)")
+
+    out_dir = OUT_ROOT / "tbaa"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    probe = out_dir / "probe.c"
+    probe.write_text(
+        '#include "bucle_rt_platform.h"\n' + "".join(
+            f"{c_type} probe_{index}({c_type}* p) {{ return *p; }}\n"
+            for index, c_type in enumerate(probes)), encoding="utf-8")
+    ir_path = out_dir / "probe.ll"
+    result = subprocess.run(
+        [str(_fragment_clang(compiler)), "-std=c17", "-O2", "-S", "-emit-llvm",
+         "-I", str(ROOT / "src" / "compiler" / "backend" / "runtime" / "fragments"),
+         str(probe), "-o", str(ir_path)],
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        return failures + [f"the TBAA probe did not compile: {result.stderr.strip()}"]
+    ir = ir_path.read_text(encoding="utf-8")
+    emitted = _tbaa_type_names(ir)
+    if len(emitted) != len(probes):
+        return failures + [f"the TBAA probe produced {len(emitted)} tagged "
+                           f"loads for {len(probes)} probes"]
+
+    for (predicate, name), actual in zip(expected, emitted):
+        c_type = PROBE_C_TYPES[predicate]
+        if actual != name:
+            failures.append(f"bir_to_llvm tags a {predicate} access \"{name}\", "
+                            f"but the fragment compiler tags {c_type} "
+                            f"\"{actual}\" - a typed access would be assumed "
+                            f"never to alias the C code reading the same object")
+        else:
+            print(f"[ok] typed {predicate} access shares {c_type}'s tag \"{name}\"")
+    chain = _tbaa_chain(ir, emitted[0]) if emitted else []
+    if chain[-2:] != [char.group(1), root.group(1)]:
+        failures.append(f"bir_to_llvm roots its tags at \"{char.group(1)}\" < "
+                        f"\"{root.group(1)}\", but the fragment compiler's "
+                        f"chain is {chain}")
+    else:
+        print(f"[ok] typed accesses share the fragments' TBAA root "
+              f"\"{root.group(1)}\"")
+
+    header_name = emitted[-1]
+    int64_name = dict(zip(probes, emitted)).get("int64_t")
+    if header_name == int64_name:
+        failures.append(f"_BitInt(64) and int64_t share the tag "
+                        f"\"{header_name}\", so the dynarray header aliases "
+                        f"every int element again (DG-6-5-B)")
+    else:
+        print(f"[ok] the dynarray header's \"{header_name}\" is distinct "
+              f"from an int element's \"{int64_name}\"")
+
+    # And the retype reached the fragment: its extent read carries that tag.
+    disassembler = find_llvm_dis()
+    bitcode = fragment_bitcode_dir(compiler) / "buchar_collections_rt.bc"
+    if bitcode.is_file():
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        function = re.search(
+            r"^define [^\n]*@buchar_dynarray_dimension_or\(.*?^}",
+            result.stdout, re.M | re.S)
+        tags = _tbaa_type_names(function.group(0) + "\n" + result.stdout) \
+            if function else []
+        if tags[:1] != [header_name]:
+            failures.append(f"buchar_dynarray_dimension_or reads an extent "
+                            f"tagged {tags[:1]}, not \"{header_name}\" - the "
+                            f"dynarray header is no longer dynarray_header_int")
+        else:
+            print(f"[ok] the dynarray header is read as \"{header_name}\"")
     return failures
 
 
@@ -1369,6 +1550,7 @@ def main() -> int:
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)
     failures += check_fragment_loop_decisions(compiler)
+    failures += check_typed_access_names(compiler)
     failures += check_private_fragment_headers()
     failures += check_provider_abi_headers()
 

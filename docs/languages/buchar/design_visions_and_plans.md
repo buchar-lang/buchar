@@ -3300,6 +3300,54 @@ Both chosen rules are Tier C, so the two pipelines agree by construction. Their
 soundness rests on 6-3's allowlist: a fact travels only past statements it
 accepts, and an error there is an unchecked access, not a stale check.
 
+## Alias facts for a loop the allowlist refuses - DG-6-5-A, -B and -C
+
+DG-6-3-A's option (A), kept as `6-5`. Hand-annotating the optimized IR of a
+`subtract` loop that calls a user function, and re-running `opt -O2`, measured
+what each fact buys: element TBAA alone hoisted one extent; pointer facts alone
+nothing; both together every header read, leaving two element loads and one
+store; `dereferenceable_or_null` in place of `nonnull` left every parameter's
+header in the loop. Two TBAA rules shape every option: tags under different
+roots always may alias, and differently named tags under one root never do.
+
+**DG-6-5-A - how BIR carries an alias class. Resolved (BUCHAR/6-5): a typed
+flag on `Load`/`Store`, realized in C's own type system.** A typed access
+asserts that its memory is only ever accessed as its own scalar type, or as
+bytes; `bir_to_llvm` derives the tag from the access type with clang's names
+under clang's root, so inlined fragment code and generated code share one type
+system and an element a C kernel reads as `double` or `int64_t` is the same
+object to both. The language chooses which accesses are typed; core names no
+language. The cost is a dependency on clang's spelling: if clang renamed
+`long long`, ours and its would be siblings that never alias, which miscompiles
+rather than fails, so `check_runtime_fragments.py` pins the names against the
+fragments' bitcode. Rejected: named classes under a private root, which are
+sound against C only because cross-root accesses always may alias - so the
+header reads inlined from C would still alias every element, unless lowering
+read the header itself and stated the fragment's layout a second time - and
+scoped `noalias` domains, which meet the same boundary.
+
+**DG-6-5-B - what retypes the header. Resolved (BUCHAR/6-5): `_BitInt(64)`.**
+`rank`, `cap`, `elemSize` and `shape[]` were `int64_t`, which clang tags
+`long long`, the tag of an `int` element. An `enum`, `uint64_t` and a wrapping
+struct all keep that tag; `_BitInt(64)` alone has its own, with the same size
+and alignment. `data` and `elemDesc` are `any pointer`, so a handle element
+gains nothing and is left untyped. Rejected: tagging `float` elements only,
+which leaves the integer loops that motivated the phase as they were.
+
+**DG-6-5-C - where pointer facts come from. Resolved (BUCHAR/6-5): a
+`dynarray` a program can read is never null.** LLVM speculates a header read
+only from a handle known `nonnull`, aligned and dereferenceable. A null handle
+exists only in a slot no source read reaches - the null-init before a
+declaration, which a scope-exit release reads - because a read before a
+declaration, of a global before its definition included, is refused. So a
+parameter, a source read of a variable, and the call that produces a value
+stored into one state `nonnull`, `align 8` and the header's size for the
+array's rank. Facts sit on the value's origin as well as on loads because
+promoting a slot to a register keeps `nonnull` and drops dereferenceability.
+Rejected: `dereferenceable_or_null`, measured to hoist nothing from a
+parameter, and a null check at loop entry, which returns loop knowledge to
+lowering.
+
 ## Appending to a string - DG-6-9-A and DG-6-9-B
 
 An assignment shares a string's payload by retaining it, so a string has value

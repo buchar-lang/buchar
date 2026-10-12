@@ -47,7 +47,7 @@ module bucle-module {
       %7 = gep.ptr(%4, %6)
       store.i64(%7, %5)
       %8 = const.i64 1
-      %9 = call ptr @buchar_dynarray_new_shaped(%8, %3, %4)
+      %9 = call ptr @buchar_dynarray_new_shaped(%8, %3, %4) !nonnull deref(48) align(8)
       %10 = const.i64 1
       %11 = const.i64 0
       %12 = call ptr @buchar_dynarray_flat_addr(%9, %11)
@@ -67,7 +67,7 @@ module bucle-module {
       %25 = gep.ptr(%22, %24)
       store.i64(%25, %23)
       %26 = const.i64 1
-      %27 = call ptr @buchar_dynarray_new_shaped(%26, %21, %22)
+      %27 = call ptr @buchar_dynarray_new_shaped(%26, %21, %22) !nonnull deref(48) align(8)
       %28 = const.f64 0.5
       %29 = const.i64 0
       %30 = call ptr @buchar_dynarray_flat_addr(%27, %29)
@@ -87,7 +87,7 @@ module bucle-module {
       %43 = gep.ptr(%40, %42)
       store.i64(%43, %41)
       %44 = const.i64 1
-      %45 = call ptr @buchar_dynarray_new_shaped(%44, %39, %40)
+      %45 = call ptr @buchar_dynarray_new_shaped(%44, %39, %40) !nonnull deref(48) align(8)
       %46 = const.f64 1
       %47 = const.f64 1
       %48 = alloca.ptr()
@@ -144,7 +144,7 @@ module bucle-module {
       %87 = gep.ptr(%85, %86)
       store.i64(%87, %77)
       %88 = const.i64 1
-      %89 = call ptr @buchar_dynarray_new_shaped(%88, %84, %85)
+      %89 = call ptr @buchar_dynarray_new_shaped(%88, %84, %85) !nonnull deref(48) align(8)
       %90 = const.i64 0
       %91 = call ptr @buchar_dynarray_flat_addr(%89, %90)
       %92 = const.i64 0
@@ -173,7 +173,7 @@ module bucle-module {
       %114 = gep.ptr(%112, %113)
       store.i64(%114, %110)
       %115 = const.i64 1
-      %116 = call ptr @buchar_dynarray_new_shaped(%115, %111, %112)
+      %116 = call ptr @buchar_dynarray_new_shaped(%115, %111, %112) !nonnull deref(48) align(8)
       %117 = const.i64 0
       %118 = call ptr @buchar_dynarray_flat_addr(%116, %117)
       %119 = const.i64 0
@@ -201,7 +201,7 @@ module bucle-module {
       %139 = gep.ptr(%137, %138)
       store.i64(%139, %135)
       %140 = const.i64 1
-      %141 = call ptr @buchar_dynarray_new_shaped(%140, %136, %137)
+      %141 = call ptr @buchar_dynarray_new_shaped(%140, %136, %137) !nonnull deref(48) align(8)
       %142 = const.i64 0
       %143 = call ptr @buchar_dynarray_flat_addr(%141, %142)
       %144 = const.i64 0
@@ -215,7 +215,7 @@ module bucle-module {
       store.ptr(%125, %141)
       %150 = load.ptr(%72)
       %151 = const.i64 0
-      %152 = load.ptr(%72)
+      %152 = load.ptr(%72) !typed !nonnull deref(48) align(8)
       %153 = call ptr @buchar_dynarray_addr1(%152, %151)
       %154 = load.struct complex(%153)
       %155 = alloca.ptr()
@@ -226,9 +226,9 @@ module bucle-module {
       %159 = load.f64(%158)
       call void @buchar_print_complex_noeol(%157, %159)
       call void @write_newline()
-      %160 = load.ptr(%72)
+      %160 = load.ptr(%72) !typed
       %161 = const.i64 2
-      %162 = load.ptr(%72)
+      %162 = load.ptr(%72) !typed !nonnull deref(48) align(8)
       %163 = call ptr @buchar_dynarray_addr1(%162, %161)
       %164 = load.struct complex(%163)
       %165 = alloca.ptr()
@@ -241,7 +241,7 @@ module bucle-module {
       call void @write_newline()
       %170 = load.ptr(%100)
       %171 = const.i64 2
-      %172 = load.ptr(%100)
+      %172 = load.ptr(%100) !typed !nonnull deref(48) align(8)
       %173 = call ptr @buchar_dynarray_addr1(%172, %171)
       %174 = load.struct complex(%173)
       %175 = alloca.ptr()
@@ -254,7 +254,7 @@ module bucle-module {
       call void @write_newline()
       %180 = load.ptr(%125)
       %181 = const.i64 0
-      %182 = load.ptr(%125)
+      %182 = load.ptr(%125) !typed !nonnull deref(48) align(8)
       %183 = call ptr @buchar_dynarray_addr1(%182, %181)
       %184 = load.struct complex(%183)
       %185 = alloca.ptr()
@@ -271,7 +271,7 @@ module bucle-module {
       %196 = gep.ptr(%193, %195)
       store.i64(%196, %194)
       %197 = const.i64 1
-      %198 = call ptr @buchar_dynarray_new_shaped(%197, %192, %193)
+      %198 = call ptr @buchar_dynarray_new_shaped(%197, %192, %193) !nonnull deref(48) align(8)
       %199 = const.i64 0
       %200 = const.i64 0
       %201 = call ptr @buchar_dynarray_flat_addr(%198, %200)
@@ -346,7 +346,7 @@ module bucle-module {
       call void @buchar_linalg_axpy_c128(%245, %246, %243, %247, %249, %250, %251, %236)
       %252 = load.ptr(%190)
       %253 = const.i64 2
-      %254 = load.ptr(%190)
+      %254 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %255 = call ptr @buchar_dynarray_addr1(%254, %253)
       %256 = load.struct complex(%255)
       %257 = alloca.ptr()
@@ -366,8 +366,8 @@ module bucle-module {
       store.f64(%266, %263)
       %267 = load.struct complex(%264)
       %268 = load.ptr(%19)
-      %269 = load.ptr(%190)
-      %270 = load.ptr(%190)
+      %269 = load.ptr(%190) !typed
+      %270 = load.ptr(%190) !typed
       %271 = const.i64 0
       %272 = call i64 @buchar_dynarray_dimension(%268, %271)
       %273 = const.i64 0
@@ -392,9 +392,9 @@ module bucle-module {
       %286 = const.i64 1
       %287 = const.i64 2
       call void @buchar_linalg_scale_c128(%281, %282, %284, %285, %286, %279, %287, %272)
-      %288 = load.ptr(%190)
+      %288 = load.ptr(%190) !typed
       %289 = const.i64 1
-      %290 = load.ptr(%190)
+      %290 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %291 = call ptr @buchar_dynarray_addr1(%290, %289)
       %292 = load.struct complex(%291)
       %293 = alloca.ptr()
@@ -407,8 +407,8 @@ module bucle-module {
       call void @write_newline()
       %298 = load.ptr(%37)
       %299 = const.i64 2
-      %300 = load.ptr(%190)
-      %301 = load.ptr(%190)
+      %300 = load.ptr(%190) !typed
+      %301 = load.ptr(%190) !typed
       %302 = const.i64 0
       %303 = call i64 @buchar_dynarray_dimension(%298, %302)
       %304 = const.i64 0
@@ -433,9 +433,9 @@ module bucle-module {
       %317 = const.i64 2
       %318 = const.i64 0
       call void @buchar_linalg_divide_c128(%312, %313, %315, %316, %317, %310, %318, %303)
-      %319 = load.ptr(%190)
+      %319 = load.ptr(%190) !typed
       %320 = const.i64 1
-      %321 = load.ptr(%190)
+      %321 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %322 = call ptr @buchar_dynarray_addr1(%321, %320)
       %323 = load.struct complex(%322)
       %324 = alloca.ptr()
@@ -448,8 +448,8 @@ module bucle-module {
       call void @write_newline()
       %329 = load.ptr(%1)
       %330 = load.ptr(%37)
-      %331 = load.ptr(%190)
-      %332 = load.ptr(%190)
+      %331 = load.ptr(%190) !typed
+      %332 = load.ptr(%190) !typed
       %333 = const.i64 0
       %334 = call i64 @buchar_dynarray_dimension(%329, %333)
       %335 = const.i64 0
@@ -485,9 +485,9 @@ module bucle-module {
       %355 = const.i64 1
       %356 = const.i64 2
       call void @buchar_linalg_hadamard_c128(%347, %348, %350, %351, %352, %354, %355, %356, %334)
-      %357 = load.ptr(%190)
+      %357 = load.ptr(%190) !typed
       %358 = const.i64 2
-      %359 = load.ptr(%190)
+      %359 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %360 = call ptr @buchar_dynarray_addr1(%359, %358)
       %361 = load.struct complex(%360)
       %362 = alloca.ptr()
@@ -499,8 +499,8 @@ module bucle-module {
       call void @buchar_print_complex_noeol(%364, %366)
       call void @write_newline()
       %367 = const.f64 2.5
-      %368 = load.ptr(%190)
-      %369 = load.ptr(%190)
+      %368 = load.ptr(%190) !typed
+      %369 = load.ptr(%190) !typed
       %370 = const.i64 0
       %371 = call i64 @buchar_dynarray_dimension(%369, %370)
       %372 = const.i64 1
@@ -511,9 +511,9 @@ module bucle-module {
       %376 = const.i64 1
       %377 = const.i64 1
       call void @buchar_linalg_fill_c128(%375, %376, %373, %377, %371)
-      %378 = load.ptr(%190)
+      %378 = load.ptr(%190) !typed
       %379 = const.i64 0
-      %380 = load.ptr(%190)
+      %380 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %381 = call ptr @buchar_dynarray_addr1(%380, %379)
       %382 = load.struct complex(%381)
       %383 = alloca.ptr()
@@ -525,8 +525,8 @@ module bucle-module {
       call void @buchar_print_complex_noeol(%385, %387)
       call void @write_newline()
       %388 = load.ptr(%1)
-      %389 = load.ptr(%190)
-      %390 = load.ptr(%190)
+      %389 = load.ptr(%190) !typed
+      %390 = load.ptr(%190) !typed
       %391 = const.i64 0
       %392 = call i64 @buchar_dynarray_dimension(%388, %391)
       %393 = const.i64 0
@@ -548,9 +548,9 @@ module bucle-module {
       %404 = const.i64 1
       %405 = const.i64 0
       call void @buchar_linalg_copy_c128(%400, %401, %403, %404, %405, %392)
-      %406 = load.ptr(%190)
+      %406 = load.ptr(%190) !typed
       %407 = const.i64 1
-      %408 = load.ptr(%190)
+      %408 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %409 = call ptr @buchar_dynarray_addr1(%408, %407)
       %410 = load.struct complex(%409)
       %411 = alloca.ptr()
@@ -571,8 +571,8 @@ module bucle-module {
       store.f64(%421, %418)
       %422 = load.struct complex(%419)
       %423 = load.ptr(%19)
-      %424 = load.ptr(%190)
-      %425 = load.ptr(%190)
+      %424 = load.ptr(%190) !typed
+      %425 = load.ptr(%190) !typed
       %426 = const.i64 0
       %427 = call i64 @buchar_dynarray_dimension(%416, %426)
       %428 = const.i64 0
@@ -611,9 +611,9 @@ module bucle-module {
       %450 = const.i64 1
       %451 = const.i64 1
       call void @buchar_linalg_axpby_c128(%441, %442, %444, %445, %446, %439, %447, %449, %450, %451, %427)
-      %452 = load.ptr(%190)
+      %452 = load.ptr(%190) !typed
       %453 = const.i64 2
-      %454 = load.ptr(%190)
+      %454 = load.ptr(%190) !typed !nonnull deref(48) align(8)
       %455 = call ptr @buchar_dynarray_addr1(%454, %453)
       %456 = load.struct complex(%455)
       %457 = alloca.ptr()
@@ -634,7 +634,7 @@ module bucle-module {
       %471 = gep.ptr(%465, %470)
       store.i64(%471, %469)
       %472 = const.i64 2
-      %473 = call ptr @buchar_dynarray_new_shaped(%472, %464, %465)
+      %473 = call ptr @buchar_dynarray_new_shaped(%472, %464, %465) !nonnull deref(56) align(8)
       %474 = const.f64 1
       %475 = const.f64 1
       %476 = alloca.ptr()
@@ -710,7 +710,7 @@ module bucle-module {
       store.ptr(%462, %473)
       %529 = const.i64 0
       %530 = load.ptr(%462)
-      %531 = load.ptr(%462)
+      %531 = load.ptr(%462) !typed !nonnull deref(56) align(8)
       %532 = const.i64 0
       %533 = call ptr @buchar_dynarray_flat_addr(%531, %532)
       %534 = const.i64 1
@@ -745,8 +745,8 @@ module bucle-module {
       %561 = load.struct view1(%552)
       store.struct view1(%528, %561)
       %563 = const.i64 0
-      %564 = load.ptr(%462)
-      %565 = load.ptr(%462)
+      %564 = load.ptr(%462) !typed
+      %565 = load.ptr(%462) !typed !nonnull deref(56) align(8)
       %566 = const.i64 0
       %567 = call ptr @buchar_dynarray_flat_addr(%565, %566)
       %568 = const.i64 1
@@ -825,7 +825,7 @@ module bucle-module {
       %632 = gep.ptr(%629, %631)
       store.i64(%632, %630)
       %633 = const.i64 1
-      %634 = call ptr @buchar_dynarray_new_shaped(%633, %628, %629)
+      %634 = call ptr @buchar_dynarray_new_shaped(%633, %628, %629) !nonnull deref(48) align(8)
       %635 = const.i64 2
       %636 = const.i64 0
       %637 = call ptr @buchar_dynarray_flat_addr(%634, %636)
@@ -874,10 +874,10 @@ module bucle-module {
       %669 = const.i64 1
       %670 = const.i64 0
       call void @buchar_linalg_axpy_c128(%661, %665, %659, %666, %668, %669, %670, %650)
-      %671 = load.ptr(%462)
+      %671 = load.ptr(%462) !typed
       %672 = const.i64 0
       %673 = const.i64 0
-      %674 = load.ptr(%462)
+      %674 = load.ptr(%462) !typed !nonnull deref(56) align(8)
       %675 = call ptr @buchar_dynarray_addr2(%674, %672, %673)
       %676 = load.struct complex(%675)
       %677 = alloca.ptr()
@@ -888,10 +888,10 @@ module bucle-module {
       %681 = load.f64(%680)
       call void @buchar_print_complex_noeol(%679, %681)
       call void @write_newline()
-      %682 = load.ptr(%462)
+      %682 = load.ptr(%462) !typed
       %683 = const.i64 1
       %684 = const.i64 0
-      %685 = load.ptr(%462)
+      %685 = load.ptr(%462) !typed !nonnull deref(56) align(8)
       %686 = call ptr @buchar_dynarray_addr2(%685, %683, %684)
       %687 = load.struct complex(%686)
       %688 = alloca.ptr()
