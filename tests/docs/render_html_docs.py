@@ -89,6 +89,8 @@ NAV_GROUPS = (
                    "finite_differences")),
     ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
     ("Going further", ("enable_external_direct_solvers", "compiler-output")),
+    ("How BUCHAR is built", ("front_end", "semantics_and_bir",
+                             "llvm_back_end", "jit")),
 )
 
 # The example pages are not named in NAV_GROUPS. A flat group served the six

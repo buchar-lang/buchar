@@ -3,7 +3,7 @@
 
 # DOCS/WEB-5 - the rendered pages' brand belongs offline, not on the site
 
-**Commit:** pending (2026-10-12)
+**Commit:** `da28784e` (2026-10-12)
 
 Every rendered page put the brand - the mark and the name - as the first child
 of `nav.sidebar`. Offline that is the corpus's only identity; on

@@ -153,6 +153,14 @@ docs/markdown/languages/buchar/user/getting_started.md
 docs/markdown/languages/buchar/user/performance.md
 docs/markdown/languages/buchar/user/symbolic_workflows.md
 docs/markdown/legal/compiler-output.md
+docs/markdown/technology/front_end.md
+docs/markdown/technology/jit.md
+docs/markdown/technology/llvm_back_end.md
+docs/markdown/technology/semantics_and_bir.md
+docs/technology/front_end.html
+docs/technology/jit.html
+docs/technology/llvm_back_end.html
+docs/technology/semantics_and_bir.html
 editors/LICENSE
 editors/buchar-language-bu-0.9.0.vsix
 editors/emacs/README.md

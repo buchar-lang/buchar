@@ -58,6 +58,10 @@ RENDERED_PAGES = (
     "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
+    "docs/technology/front_end.md",
+    "docs/technology/semantics_and_bir.md",
+    "docs/technology/llvm_back_end.md",
+    "docs/technology/jit.md",
     "docs/languages/buchar/examples/basic/01_hello.md",
     "docs/languages/buchar/examples/basic/02_read_and_answer.md",
     "docs/languages/buchar/examples/basic/03_machin_pi.md",
@@ -159,6 +163,18 @@ REASON = {
         "DG-INSTALL-1-E's E1: a how-to nobody can read is not a route. Its "
         "Part 3, the pack build, was split out - a physicist installing a "
         "compiler does not build LLVM to get a sparse solver",
+    # DG-WEB-6-A: how the compiler is built, for a reader outside the
+    # repository; the site's Technology and For-teachers pages cite them.
+    "docs/technology/front_end.md":
+        "how one grammar becomes two parsers that agree, and how the "
+        "syntax tree is built",
+    "docs/technology/semantics_and_bir.md":
+        "how a program is checked and lowered to BIR, the compiler's own "
+        "internal representation",
+    "docs/technology/llvm_back_end.md":
+        "how BIR becomes an optimised, self-contained Windows executable",
+    "docs/technology/jit.md":
+        "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
 }

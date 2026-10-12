@@ -2176,6 +2176,33 @@ and a site wrapper that must replace the slot rather than insert at a marker -
 one still searching for the old marker by substring finds the begin marker and
 keeps the offline header beside its own.
 
+### DG-WEB-6-A - the technology pages ship
+
+Resolved (2026-10-12): **(T1) a section of the shipped corpus.** The four pages
+describing how the compiler is built - the front end, the semantic layer and
+BIR, the LLVM back end, and the JIT - live in `docs/technology/`, are named in
+`shipped_docs.py`, and form the sidebar group *How BUCHAR is built*.
+`DG-INSTALL-1-H` was amended to admit them. The site carries the installer's
+set (`DG-WEB-1-B`, B1), so shipping them is also how the site gets them, and
+the renderer, the closure checks and the export needed no new kind of page.
+
+Rejected: **(T2) pages in the web export only.** It leaves the installer as it
+was, but breaks B1 - the site would carry pages the installed corpus does not -
+and needs a second page set in the export and on the site. A reader of the
+installed documentation is as entitled to them as a visitor.
+
+### DG-WEB-6-B - architecture only, until the source is published
+
+Resolved (2026-10-12): **(P1) architecture only.** The technology pages
+describe mechanisms - the grammar language, the AST machine, BIR, the tiers of
+lowering, the runtime model, the JIT - and carry no source excerpt and no
+repository path, so nothing in them depends on what `OTHER/IP-1`'s `DG-IP-B`
+withholds. They are revisited when `OTHER/IP-1` lands.
+
+Rejected: **(P2) architecture with source excerpts and paths.** It is more
+convincing to a technical reader, and it publishes parts of a tree whose
+publication has not been decided.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

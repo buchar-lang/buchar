@@ -93,6 +93,16 @@ other two are how the chassis is kept general.
 * [`concepts/semantic_json_passes.md`](./concepts/semantic_json_passes.md)
 * [`references/architecture/language_generation_contract.md`](./references/architecture/language_generation_contract.md)
 
+### Technology
+
+How the compiler is built, for a reader outside the repository. These pages
+ship with a release.
+
+* [`technology/front_end.md`](./technology/front_end.md)
+* [`technology/semantics_and_bir.md`](./technology/semantics_and_bir.md)
+* [`technology/llvm_back_end.md`](./technology/llvm_back_end.md)
+* [`technology/jit.md`](./technology/jit.md)
+
 ### References
 
 * [`references/readme.md`](./references/readme.md)
