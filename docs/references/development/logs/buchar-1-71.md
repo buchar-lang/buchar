@@ -3,7 +3,7 @@
 
 # BUCHAR/1-71 - declaration-name rules: reserved constants, no masking, one declaration per scope
 
-**Commit:** `pending`
+**Commit:** `b8f85bb0` (2026-10-12)
 **Date:** 2026-10-12
 
 One phase for the two declaration-name rules and the field-name binding that

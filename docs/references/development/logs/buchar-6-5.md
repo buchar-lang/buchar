@@ -3,7 +3,7 @@
 
 # BUCHAR/6-5 - `dynarray` element accesses carry alias facts
 
-**Commit:** `pending` (2026-10-12)
+**Commit:** `f044c44d` (2026-10-12)
 
 `6-3` hoists a loop's `dynarray` headers in lowering only when an allowlist
 proves the body cannot change one, so a loop that calls a user function, or

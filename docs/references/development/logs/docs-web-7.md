@@ -3,7 +3,7 @@
 
 # DOCS/WEB-7 - editor packages in the release export
 
-**Commit:** pending (2026-10-12)
+**Commit:** `4b0ecb61` (2026-10-12)
 
 `buchar-lang.org`'s Development page links one download per editor, and the
 adapters under `editors/` reached a reader only through the installer. A

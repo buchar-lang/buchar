@@ -3,7 +3,7 @@
 
 # BUCHAR/1-70 - `list` elements and bracket literals: typing, narrowing, and refs
 
-**Commit:** `pending`
+**Commit:** `940852d5` (2026-10-11)
 
 One phase for four queued defects about what a collection element position
 accepts, and how the slot a bracket literal fills types it. It absorbs the

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-76 - exact mixed-sign comparisons, unsigned linalg reductions, global `variant` stores
 
-**Commit:** `pending` (2026-10-12)
+**Commit:** `c1d39e7c` (2026-10-12)
 
 One phase for three silent wrong values found by `BUCHAR/1-63` and
 `BUCHAR/1-66`. It absorbs the codes `1-74` and `1-77`, which earlier logs
