@@ -2148,6 +2148,66 @@ until a release is cut. Rejected: **beside the renderer in `tests/docs/`**,
 which keeps documentation tooling together but puts release data in a
 documentation tool.
 
+### DG-WEB-3-A, -B, -C, -D - benchmark pages
+
+Resolved (2026-10-12), with the maintainer, before `DOCS/WEB-3` was built.
+
+**-A: (A1) pages in the shipped corpus.** Each recorded cross-language
+benchmark has a page generated from a master, beside one method page per set,
+and they join `shipped_docs.py`, so the installer and the site carry them alike
+(`DG-WEB-1-B`, B1) and the site's build needs no new section. The figures are
+the one part with no shipped home: an example page's figures resolve because
+`examples/buchar/` ships beside `docs/`, and `benchmarks/` does not ship. The
+renderer therefore copies each figure a page shows from the benchmark's
+`content/` into the rendered tree beside the page, by one rule in
+`shipped_docs.benchmark_figure_destination`, which `check_release_current.py`
+reads too. Nothing new enters the install set or the export, so this is not
+class Q. Rejected: **shipping `content/` as an image component beside `docs/`**,
+the examples' own shape, which changes `install_set.py` and adds an export
+section for files the docs component can carry. Rejected: **(A2) a web-only
+export section**, which breaks B1. Rejected: **(A3) records and figures only,
+pages written by the site**, which has the site state facts about the compiler
+that `DG-WEB-1-I` gives to this repository.
+
+**-B: (F1) a standard-library SVG writer** in `benchmarks/generate_content.py`.
+It draws only the three kinds of figure the pages need - time relative to C++
+with the reference row drawn apart, seconds against size on log-log axes, and a
+paired comparison - is byte-deterministic by construction, and needs nothing
+installed. Its lane colours were checked for colour-vision separation against
+`docs.css`'s light and dark grounds, and an SVG carries its own
+`prefers-color-scheme` block, which is the only theme rule `docs.css` has, so an
+`<img>` follows its page. Rejected: **(F2) matplotlib**, a heavy dependency
+styled apart from `docs.css` whose SVG must be made deterministic by hand.
+**(F3) BUCHAR's `io.plot`** is reconsidered when it gains bar charts; until
+then, a figure about the compiler would also be drawn by the compiler under
+test.
+
+**-C: (R1) one reference machine, re-recorded for each release.** A record is
+the reproducible artefact, not the run: timings are never reproduced byte for
+byte, so `--record <machine>` keeps the results with the commit, the dirty
+state, the compilers, their versions and flags, Python and NumPy, the CPU, the
+OS, the date, the trials and the sizes, and every page shows it. The release
+routine records every benchmark on the reference machine from a clean tree
+before the release commit is chosen, and `check_release_current.py` refuses a
+record made from a dirty tree, older than a change to its benchmark's sources
+or the set's driver, or not what its content was drawn from.
+`generate_content.py` refuses a benchmark holding two records rather than
+choosing between them. Rejected: **(R2) several machines side by side**, which
+shows spread but doubles what must be recorded and explained. Rejected: **(R3)
+a recording for every benchmark change**, always current, but a slow
+recording per change.
+
+**-D: one generated method page per set.** The rules every benchmark keeps -
+one program per lane, a reference row never ranked or a C++ oracle, the
+smallest of `--trials`, one LLVM with `-ffp-contract=off` for C++, every answer
+checked, one machine per release - are stated once, for a reader outside the
+repository, on the method page, and a benchmark's own master states only what
+is particular to it. `benchmarks/cross_language/README.md` links to that page
+for the rules and keeps the driver and authoring material a contributor needs.
+Rejected: **the method repeated on every page**, which drifts. Rejected: **the
+page pulling its rules from the README**, which keeps the README the authority
+but publishes text written for a repository reader.
+
 ### DG-WEB-5-A - the offline header is the slot the site fills
 
 Resolved: **(W3) a slot with fallback content.** `bucle:shell-header`, a single

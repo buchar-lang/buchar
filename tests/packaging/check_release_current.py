@@ -20,6 +20,9 @@ This compares them instead. It reads files only, and fails when:
 * the export names another commit or a dirty tree, does not match its own
   manifest, carries another release record, or holds example bundles that
   differ from `examples/` as the worktree holds them now;
+* a benchmark record was made from a dirty tree, predates a change to its
+  benchmark's sources, or is not what its `content/` was drawn from, or the
+  export's benchmark figures differ from that content (DG-WEB-3-C);
 * the import's manifest is not the export's, byte for byte, or the import
   does not match it.
 
@@ -42,6 +45,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src" / "scripts" / "windows" / "packaging"))
 sys.path.insert(0, str(ROOT / "tests" / "docs"))
+sys.path.insert(0, str(ROOT / "benchmarks"))
+import generate_content  # noqa: E402
 import release  # noqa: E402
 import shipped_docs  # noqa: E402
 
@@ -173,6 +178,90 @@ def check_export(report: release.Report, export: Path, record_path: Path,
     return manifest_path
 
 
+def benchmark_sources_changed(folder: Path, commit: str) -> list[str]:
+    """Commits since `commit` that changed what a benchmark's record measured.
+
+    Its sources are its folder - less the record, the content drawn from it and
+    the README, none of which a run reads - and the set's shared driver. A
+    commit `git` cannot place below HEAD counts as a change: the record then
+    describes no commit this tree holds.
+    """
+    try:
+        release.git("merge-base", "--is-ancestor", commit, "HEAD")
+    except RuntimeError:
+        return [f"{commit[:8]} is not an ancestor of HEAD"]
+    rel = folder.relative_to(ROOT).as_posix()
+    log = release.git(
+        "log", "--format=%h", f"{commit}..HEAD", "--", rel,
+        f":(exclude){rel}/results", f":(exclude){rel}/content",
+        f":(exclude){rel}/README.md",
+        (folder.parent / "driver.py").relative_to(ROOT).as_posix())
+    return log.split()
+
+
+def check_benchmarks(report: release.Report, export: Path | None) -> None:
+    """DG-WEB-3-C: every record clean and current, its content drawn from it,
+    and the export's figures the content's.
+
+    A benchmark's figures are one machine's timings, so unlike an example's
+    results they cannot be regenerated here and compared. What can be proven
+    is that the record was made on a clean tree from the sources HEAD holds,
+    that `content/` is what that record draws, and that the export carries
+    that content - the release routine re-records, and this proves it did.
+    """
+    stale, current = [], 0
+    for folder in generate_content.benchmark_folders():
+        name = folder.relative_to(ROOT / "benchmarks").as_posix()
+        try:
+            record = generate_content.load_record(folder)
+            expected = generate_content.expected(folder)
+        except generate_content.ContentError as error:
+            stale.append(str(error))
+            continue
+        provenance = record["provenance"]
+        if provenance["dirty"]:
+            stale.append(f"{name}'s record was made from a dirty worktree "
+                         f"at {provenance['commit'][:8]}; record it again")
+            continue
+        changed = benchmark_sources_changed(folder, provenance["commit"])
+        if changed:
+            stale.append(f"{name}'s record predates its sources "
+                         f"({', '.join(changed[:3])}); record it again")
+            continue
+        content = generate_content.differences(folder, expected)
+        if content:
+            stale.append(f"{content[0]}; run benchmarks/generate_content.py")
+            continue
+        current += 1
+    if stale:
+        report.fail(f"benchmark records are not current: {summary(stale)}")
+    else:
+        report.ok(f"{current} benchmark records are clean, current, and drawn "
+                  f"into their content")
+
+    if export is None:
+        return
+    # The export carries the figures its pages show, which the render copied
+    # from content/; each must still be that content, byte for byte.
+    exported = export / "docs" / shipped_docs.BENCHMARK_PAGES
+    differences, compared = [], 0
+    for copied in sorted(exported.rglob("*.svg")) if exported.is_dir() else []:
+        set_name, name, file = copied.relative_to(exported).parts
+        source = (ROOT / shipped_docs.BENCHMARK_ROOT / set_name / name
+                  / "content" / file)
+        compared += 1
+        if not source.is_file():
+            differences.append(f"no longer in the tree {set_name}/{name}/{file}")
+        elif source.read_bytes() != copied.read_bytes():
+            differences.append(f"changed {set_name}/{name}/{file}")
+    if differences:
+        report.fail(f"exported benchmark figures differ from their content: "
+                    f"{summary(differences)}")
+    else:
+        report.ok(f"exported benchmark figures equal their content "
+                  f"({compared} figures)")
+
+
 def check_import(report: release.Report, imported: Path,
                  export_manifest: Path) -> None:
     manifest_path = imported / MANIFEST
@@ -230,8 +319,9 @@ def main() -> int:
         report.ok("the worktree is clean")
 
     check_record(report, record_path, preset, head)
-    export_manifest = check_export(report, args.export_root.resolve() / version,
-                                   record_path, head)
+    export = args.export_root.resolve() / version
+    export_manifest = check_export(report, export, record_path, head)
+    check_benchmarks(report, export if export_manifest is not None else None)
     if args.site is None:
         report.skip("site import not checked; pass --site <buchar-lang-worktree>")
     elif export_manifest is not None:

@@ -65,15 +65,19 @@ def main() -> int:
     toolchain = driver.resolve_toolchain(args)
     lanes = [
         driver.Lane("BUCHAR", [str(driver.build_buchar(
-            toolchain, HERE / "heat.bu", WORK / "buchar"))]),
+            toolchain, HERE / "heat.bu", WORK / "buchar"))],
+            source=HERE / "heat.bu"),
         driver.Lane("BUCHAR (units)", [str(driver.build_buchar(
-            toolchain, HERE / "heat_units.bu", WORK / "buchar"))]),
+            toolchain, HERE / "heat_units.bu", WORK / "buchar"))],
+            source=HERE / "heat_units.bu"),
         driver.Lane("C++", [str(driver.build_cpp(
-            toolchain, HERE / "heat.cpp", WORK / "cpp"))]),
+            toolchain, HERE / "heat.cpp", WORK / "cpp"))],
+            source=HERE / "heat.cpp"),
         driver.Lane("Python", [sys.executable, str(HERE / "heat.py")],
-                    max_size=args.python_max_size),
+                    max_size=args.python_max_size,
+                    source=HERE / "heat.py"),
     ]
-    results, failures = driver.sweep(
+    run = driver.sweep(
         sizes=sizes, size_key="n",
         size_label=lambda size: f"n = {size}, {size * size} nodes x 100 steps",
         lanes=lanes,
@@ -81,7 +85,7 @@ def main() -> int:
         reference_label="NumPy",
         check=driver.within(TOLERANCE), trials=args.trials,
         timeout=args.timeout)
-    return driver.finish(args, toolchain, results, failures)
+    return driver.finish(args, toolchain, run, HERE, libraries=("numpy",))
 
 
 if __name__ == "__main__":

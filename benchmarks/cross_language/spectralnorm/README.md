@@ -57,20 +57,16 @@ The reference is itself checked before it is trusted: at `n = 100` and
 **NumPy is required**, as the reference row and the oracle at every size. The
 pure-Python lane stops at `--python-max-size` (1000).
 
-## First results
+## Results
 
-Dev tree at `77e22838`, one Windows 10 machine, smallest of
-three trials, every lane agreeing with the reference:
+The recorded results - the table, the figures and the record that produced them -
+are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_language/spectralnorm.md).
+`run.py --record <machine>` writes the record, `results/<machine>.json`, and
+`benchmarks/generate_content.py` draws the page's tables and figures from it.
+This README keeps no copy, so each number has one source.
 
-| n | BUCHAR | C++ | Python lane | NumPy (reference) |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.64 ms (1.42x) | 0.45 ms | 82 ms (181x) | 0.21 ms |
-| 1000 | 67 ms (1.34x) | 50 ms | 11.5 s (229x) | 67 ms |
-| 5500 | 2.08 s (1.44x) | 1.45 s | skipped | 2.09 s |
-
-The ratio is to C++. NumPy builds the whole matrix each trial - 242 MB at
-`n = 5500` - and spends most of its time doing so; the products themselves are
-the fast part.
+NumPy builds the whole matrix each trial - 242 MB at `n = 5500` - and spends
+most of its time doing so; the products themselves are the fast part.
 
 ## BUCHAR inlines the call
 
@@ -86,15 +82,8 @@ about 3%.
 
 ## After the shift
 
-`BUCHAR/1-60` gave BUCHAR `shr`, and every lane's `/ 2` became a shift by one.
-Dev tree, same machine, smallest of three, every lane agreeing with the
-reference:
-
-| n | BUCHAR | C++ | Python lane | NumPy (reference) |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.59 ms (1.32x) | 0.45 ms | 88 ms (194x) | 0.21 ms |
-| 1000 | 64 ms (1.31x) | 49 ms | 13.1 s (269x) | 54 ms |
-| 5500 | 2.04 s (1.37x) | 1.49 s | skipped | 2.28 s |
+`BUCHAR/1-60` gave BUCHAR `shr`, and every lane's `/ 2` became a shift by one. The
+recorded results are measured with the shift.
 
 The gain is a few percent, inside run-to-run spread, and not the 15% the
 `-fwrapv` rows below suggest: the division alone was not that cost. The loop

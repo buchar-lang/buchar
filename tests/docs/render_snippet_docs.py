@@ -45,6 +45,28 @@ example its header names. An SVG figure is embedded; an HTML film or a PDF is
 linked, because neither renders inline. Figures are numbered in page order.
 ``example-source`` shows the main program unless ``file`` names another source
 of the same language inside the example - a module the program imports.
+
+BENCHMARK PAGES (DOCS/WEB-3). A master below
+``docs/languages/<language>/authoring/benchmarks/<set>/`` renders below
+``docs/languages/<language>/benchmarks/<set>/``. One whose header names a
+benchmark folder describes that benchmark::
+
+    <!-- snippet-doc {"output":"../../../benchmarks/<set>/<name>.md",
+                      "benchmark":"benchmarks/<set>/<name>"} -->
+
+and draws on its record and on the content
+``benchmarks/generate_content.py`` drew from it, alone::
+
+    <!-- benchmark-source {"lane":"BUCHAR"} -->
+    <!-- benchmark-table {"file":"content/results.md"} -->
+    <!-- benchmark-figure {"file":"content/ratio.svg","caption":"..."} -->
+    <!-- benchmark-provenance {} -->
+
+A header without ``benchmark`` - the set's method page - may use none of them.
+A benchmark is a third contract beside the other two: its numbers are a timing,
+reproducible only as a record, so the renderer refuses a benchmark with no
+record, content that is no longer what its record draws, and a lane the record
+does not name. ``benchmark-source`` shows the program a recorded lane ran.
 """
 
 from __future__ import annotations
@@ -58,13 +80,24 @@ import sys
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "benchmarks"))
+import generate_content  # noqa: E402  (needs the path above)
+
 MASTER_GLOB = "*/authoring/*_master.md"
 EXAMPLE_MASTER_GLOB = "*/authoring/examples/*/*_master.md"
+BENCHMARK_MASTER_GLOB = "*/authoring/benchmarks/*/*_master.md"
 HEADER_RE = re.compile(r"^<!-- snippet-doc (?P<json>\{.*\}) -->$")
 DIRECTIVE_RE = re.compile(r"^<!-- snippet (?P<json>\{.*\}) -->$")
 EXAMPLE_DIRECTIVE_RE = re.compile(
     r"^<!-- example-(?P<kind>source|console|figure) (?P<json>\{.*\}) -->$"
 )
+BENCHMARK_DIRECTIVE_RE = re.compile(
+    r"^<!-- benchmark-(?P<kind>source|table|figure|provenance) "
+    r"(?P<json>\{.*\}) -->$"
+)
+# A benchmark lane's fence, by its source's suffix.
+BENCHMARK_FENCE = {".bu": ("buchar", "#"), ".cpp": ("cpp", "//"),
+                   ".py": ("python", "#")}
 FIGURE_LINK_TEXT = {
     ".html": "Open the page",
     ".pdf": "Open the PDF",
@@ -416,6 +449,138 @@ def _render_example(kind: str, data: dict[str, str], example: tuple[pathlib.Path
             f"[{FIGURE_LINK_TEXT[path.suffix]}]({target}).")
 
 
+def _is_benchmark_master(master: pathlib.Path) -> bool:
+    relative = master.resolve().relative_to(_authoring_root().resolve()).parts
+    return len(relative) > 2 and relative[1:3] == ("authoring", "benchmarks")
+
+
+def _benchmark(value: str, master: pathlib.Path, line: int) -> tuple[pathlib.Path, dict]:
+    """The benchmark folder a header names, and its record.
+
+    Refused: a folder that is not a benchmark, one with no record, and one
+    whose content is not what its record draws now - a page quoting stale
+    content would publish numbers no record holds.
+    """
+    folder = (ROOT / value).resolve()
+    if (not _inside(folder, ROOT / "benchmarks") or not folder.is_dir()
+            or not (folder / "run.py").is_file()):
+        raise RenderError(
+            f"{master}:{line}: benchmark must be an existing folder below "
+            f"benchmarks/ holding a run.py"
+        )
+    try:
+        record = generate_content.load_record(folder)
+        expected = generate_content.expected(folder)
+    except generate_content.ContentError as error:
+        raise RenderError(f"{master}:{line}: {error}") from error
+    _check_benchmark_content(folder, expected, master, line)
+    return folder, record
+
+
+def _check_benchmark_content(folder: pathlib.Path, expected: dict[str, str],
+                             master: pathlib.Path, line: int) -> None:
+    stale = generate_content.differences(folder, expected)
+    if stale:
+        raise RenderError(
+            f"{master}:{line}: {stale[0]}; run python "
+            f"benchmarks/generate_content.py"
+        )
+
+
+def _strip_python_banner(lines: list[str]) -> list[str]:
+    """Drop a Python file's interpreter line and SPDX tags, as `_strip_banner`
+    drops the repository banner from a source with block comments."""
+    rest = list(lines)
+    if rest and rest[0].startswith("#!"):
+        rest.pop(0)
+    while rest and rest[0].startswith("# SPDX-"):
+        rest.pop(0)
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    return rest
+
+
+def _without_comment_head(text: str) -> str:
+    """A content fragment without its SPDX and generated-file comments."""
+    lines = text.splitlines()
+    while lines and (lines[0].startswith("<!--") or not lines[0].strip()):
+        lines.pop(0)
+    return "\n".join(lines).rstrip("\n")
+
+
+def _content_file(folder: pathlib.Path, data: dict[str, str], suffix: str,
+                  master: pathlib.Path, line: int) -> pathlib.Path:
+    """A file in the benchmark's own `content/`, of the one accepted suffix."""
+    if "file" not in data:
+        raise RenderError(f"{master}:{line}: directive needs file")
+    path = (folder / data["file"]).resolve()
+    if not _inside(path, folder / "content"):
+        raise RenderError(
+            f"{master}:{line}: {data['file']} is outside the content/ of the "
+            f"benchmark the header names"
+        )
+    if path.suffix != suffix:
+        raise RenderError(f"{master}:{line}: {data['file']} is not a {suffix}")
+    if not path.is_file():
+        raise RenderError(f"{master}:{line}: {data['file']} does not exist")
+    return path
+
+
+def _render_benchmark(kind: str, data: dict[str, str],
+                      benchmark: tuple[pathlib.Path, dict],
+                      output: pathlib.Path, figure: int,
+                      master: pathlib.Path, line: int) -> str:
+    folder, record = benchmark
+    allowed = {
+        "source": {"lane"},
+        "table": {"file"},
+        "figure": {"file", "caption"},
+        "provenance": set(),
+    }[kind]
+    unexpected = set(data) - allowed
+    if unexpected:
+        raise RenderError(
+            f"{master}:{line}: benchmark-{kind} supports only "
+            f"{sorted(allowed)}; unexpected={sorted(unexpected)}"
+        )
+
+    if kind == "source":
+        lanes = {lane["name"]: lane for lane in record["lanes"]}
+        if data.get("lane") not in lanes:
+            raise RenderError(
+                f"{master}:{line}: the record names no lane "
+                f"{data.get('lane')!r}; it names {sorted(lanes)}"
+            )
+        source = (folder / lanes[data["lane"]]["source"]).resolve()
+        if not _inside(source, folder) or source.suffix not in BENCHMARK_FENCE:
+            raise RenderError(
+                f"{master}:{line}: lane {data['lane']!r} has no source to show"
+            )
+        fence, comment = BENCHMARK_FENCE[source.suffix]
+        lines = source.read_text(encoding="utf-8").splitlines()
+        lines = (_strip_python_banner(lines) if source.suffix == ".py"
+                 else _strip_banner(lines, comment))
+        return f"```{fence}\n" + "\n".join(lines).rstrip("\n") + "\n```"
+
+    if kind in ("table", "provenance"):
+        path = (_content_file(folder, data, ".md", master, line)
+                if kind == "table"
+                else _content_file(folder, {"file": "content/provenance.md"},
+                                   ".md", master, line))
+        return _without_comment_head(path.read_text(encoding="utf-8"))
+
+    caption = data.get("caption", "").strip()
+    if not caption:
+        raise RenderError(f"{master}:{line}: benchmark-figure needs a caption")
+    if "[" in caption or "]" in caption:
+        raise RenderError(
+            f"{master}:{line}: a caption is image alt text and cannot hold brackets"
+        )
+    path = _content_file(folder, data, ".svg", master, line)
+    target = pathlib.PurePath(os.path.relpath(path, output.parent)).as_posix()
+    return f"![{caption}]({target})\n\n*Figure {figure}.* {caption}"
+
+
 def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     text = master.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -429,7 +594,10 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     header_line, header_match = headers[0]
     header = _json(header_match, master, header_line)
     example_master = _is_example_master(master)
+    benchmark_master = _is_benchmark_master(master)
     expected = {"output", "example"} if example_master else {"output"}
+    if benchmark_master and "benchmark" in header:
+        expected = {"output", "benchmark"}
     if set(header) != expected:
         raise RenderError(
             f"{master}:{header_line}: header needs exactly {sorted(expected)}"
@@ -444,8 +612,16 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             f"{master}:{header_line}: an example page, and only an example "
             f"page, renders below {examples_root.relative_to(ROOT).as_posix()}/"
         )
+    benchmarks_root = docs_root / _master_language(master) / "benchmarks"
+    if _inside(output, benchmarks_root) != benchmark_master:
+        raise RenderError(
+            f"{master}:{header_line}: a benchmark page, and only a benchmark "
+            f"page, renders below {benchmarks_root.relative_to(ROOT).as_posix()}/"
+        )
     example = (_example_program(header["example"], master, header_line)
                if example_master else None)
+    benchmark = (_benchmark(header["benchmark"], master, header_line)
+                 if "benchmark" in header else None)
 
     rendered: list[str] = []
     figures = 0
@@ -456,6 +632,21 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
         if directive:
             rendered.append(_render_snippet(
                 _json(directive, master, line_number), master, line_number
+            ))
+            continue
+        benchmark_directive = BENCHMARK_DIRECTIVE_RE.fullmatch(line)
+        if benchmark_directive:
+            if benchmark is None:
+                raise RenderError(
+                    f"{master}:{line_number}: benchmark directives need a "
+                    f"master whose header names a benchmark"
+                )
+            kind = benchmark_directive.group("kind")
+            if kind == "figure":
+                figures += 1
+            rendered.append(_render_benchmark(
+                kind, _json(benchmark_directive, master, line_number),
+                benchmark, output, figures, master, line_number
             ))
             continue
         example_directive = EXAMPLE_DIRECTIVE_RE.fullmatch(line)
@@ -486,7 +677,8 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
 def masters() -> list[pathlib.Path]:
     authoring_root = _authoring_root()
     return (sorted(authoring_root.glob(MASTER_GLOB))
-            + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB)))
+            + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB))
+            + sorted(authoring_root.glob(BENCHMARK_MASTER_GLOB)))
 
 
 def run(check: bool) -> int:
@@ -520,7 +712,7 @@ def run(check: bool) -> int:
 
 
 def self_test() -> int:
-    """Negative controls for the example source kind, run rather than assumed.
+    """Negative controls for the example and benchmark kinds, run rather than assumed.
 
     Each asserts that a defect is *refused*. A renderer that silently accepted
     a figure from another example, or an example as a harness snippet, would
@@ -569,6 +761,46 @@ def self_test() -> int:
             lambda: _render_snippet({"source": f"{hello}/main.bu",
                                      "outcome": "compile-pass"}, master, 1))
 
+    # The benchmark kind. heat2d is recorded and the controls read it; none
+    # writes anything.
+    bench_master = (_authoring_root() / "buchar" / "authoring" / "benchmarks"
+                    / "cross_language" / "self_test_master.md")
+    bench_output = (_authoring_root() / "buchar" / "benchmarks"
+                    / "cross_language" / "self_test.md")
+    heat = "benchmarks/cross_language/heat2d"
+    folder = ROOT / heat
+    try:
+        bench = _benchmark(heat, bench_master, 1)
+    except RenderError as error:
+        failures.append(f"refused: the recorded heat2d benchmark: {error}")
+        bench = None
+    if bench is not None:
+        draw = lambda kind, data: _render_benchmark(
+            kind, data, bench, bench_output, 1, bench_master, 1)
+        accepted("a recorded lane's source", lambda: draw("source", {"lane": "BUCHAR"}))
+        accepted("the record's table", lambda: draw("table", {"file": "content/results.md"}))
+        accepted("the record's provenance", lambda: draw("provenance", {}))
+        accepted("the record's figure",
+                 lambda: draw("figure", {"file": "content/ratio.svg", "caption": "c"}))
+        refused("an unknown lane", lambda: draw("source", {"lane": "Fortran"}))
+        refused("a figure from another benchmark",
+                lambda: draw("figure", {"file": "../nbody/content/ratio.svg",
+                                        "caption": "c"}))
+        refused("a table outside content/",
+                lambda: draw("table", {"file": "README.md"}))
+        refused("a figure that is not an SVG",
+                lambda: draw("figure", {"file": "content/results.md", "caption": "c"}))
+        refused("an unknown directive field",
+                lambda: draw("provenance", {"machine": "other"}))
+        stale = generate_content.expected(folder)
+        stale["results.md"] += "a number no record holds\n"
+        refused("stale content",
+                lambda: _check_benchmark_content(folder, stale, bench_master, 1))
+    refused("a benchmark with no record",
+            lambda: _benchmark("benchmarks/buchar/linear_solve", bench_master, 1))
+    refused("a folder that is not a benchmark",
+            lambda: _benchmark("benchmarks/cross_language", bench_master, 1))
+
     for failure in failures:
         print(f"ERROR: {failure}", file=sys.stderr)
     if not failures:
@@ -581,7 +813,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true",
                         help="report stale outputs without writing")
     parser.add_argument("--self-test", action="store_true",
-                        help="run the example source kind's negative controls")
+                        help="run the example and benchmark kinds' negative controls")
     args = parser.parse_args()
     if args.self_test:
         return self_test()

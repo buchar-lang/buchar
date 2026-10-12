@@ -25,50 +25,49 @@ python benchmarks/cross_language/nbody/run.py --build dev
 
 ## The rules every benchmark keeps
 
-- **One program, not one answer.** Every lane runs the same algorithm over the
-  same data structure, loop for loop, so a figure measures how the language
-  executes it. A lane is written the way a programmer would write it, and
-  routes around a BUCHAR defect only when the natural form would not compile or
-  would compute the wrong answer, saying so in its source. A defect that only
-  costs time stays in, and is recorded in `docs/todo.md`.
-- **A reference row is a tuned library**, run beside the lanes and never ranked
-  with them. It says where a tuned implementation stands, and it is the source
-  of truth for every lane's answer. It comes from Python's standard library
-  unless the standard library has nothing tuned for the job; `heat2d`'s is
-  NumPy for that reason, and it is required there. Where no library has
-  anything tuned at all, as for `nbody`, the C++ lane is the oracle instead:
-  it runs first, must reproduce the published answers wherever a size has
-  them, and stays a ranked lane.
-- **The clock is inside each program**: `now()`,
-  `std::chrono::steady_clock`, `time.perf_counter`. Each program repeats its
-  computation `--trials` times and prints the smallest bracket - the smallest,
-  because every error on a clock adds. Process wall time is recorded beside it
-  as `seconds_process`; it is not the measurement, it shows what start-up,
-  input and output add.
-- **The two compiled lanes share one LLVM.** C++ is built by the compiler that
-  built the selected BUCHAR tree, read from its `CMakeCache.txt`, with
-  `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static`. BUCHAR is built
-  at `-O 2`, whose default CPU baseline is also `x86-64-v3`. BUCLE never fuses a
-  multiply and an add, and clang would by default, so contraction is off for
-  C++. The flags match, and so do the optimisers' targets: BUCLE's middle end
-  tunes for the same CPU and runs the loop and SLP vectorizers at `-O 2`, as
-  clang does (DG-OPT-2-A). It does not reassociate floating point, so neither
-  lane vectorizes an ordered sum.
-- **Nothing is accepted unchecked.** Every lane's answer is compared with the
-  reference's - exactly for integers, to a stated tolerance for floating point.
-  A lane that disagrees is reported `WRONG`, one that crashes `FAILED`, and
-  either fails the run. A size a slow lane is capped below is `SKIPPED`, never
-  left out.
+They are stated once, for a reader outside this repository, on the generated
+page [How the cross-language benchmarks are measured](../../docs/languages/buchar/benchmarks/cross_language/method.md),
+whose master is
+`docs/languages/buchar/authoring/benchmarks/cross_language/00_method_master.md`:
+one program per lane, written as a programmer would write it; a reference row
+that is a tuned library and is never ranked, or a C++ oracle where none exists;
+the clock inside each program and the smallest of `--trials`; one LLVM for both
+compiled lanes, with `-ffp-contract=off` for C++; and every answer checked. A
+change to a rule is made there. A lane routes around a BUCHAR defect only when
+the natural form would not compile or would compute the wrong answer, saying so
+in its source; a defect that only costs time stays in, and is recorded in
+`docs/todo.md`.
 
-No figure in any README here is a portable claim; each is one machine's, at
-the commit its README names.
+## Recorded results and their pages
+
+A run's results are kept only as a record. `--record <machine>` writes
+`<benchmark>/results/<machine>.json` - the results with the commit and whether
+the tree was dirty, the BUCHAR tree and the C++ compiler with versions and
+flags, Python's version and NumPy's where a reference needs it, the CPU, the
+OS, the date, the trials and the sizes - and refuses a run in which a lane
+failed or disagreed. The records are tracked, and they are the only source of
+a published number.
+
+```powershell
+python benchmarks/cross_language/heat2d/run.py --build stable --record <machine>
+python benchmarks/generate_content.py           # draw content/ from the records
+python tests/docs/render_snippet_docs.py        # render the pages
+```
+
+`benchmarks/generate_content.py` draws each benchmark's `content/` - the SVG
+figures and the Markdown tables - from its record, byte for byte, and
+`--check` refuses content that no longer matches. Each benchmark's page is
+generated from a master under
+`docs/languages/buchar/authoring/benchmarks/cross_language/`, and quotes that
+content. One reference machine records every benchmark, again for each release
+(DG-WEB-3-C); a benchmark holding two records is refused rather than drawn.
 
 ## The shared driver
 
 `driver.py` holds what every `run.py` would otherwise repeat: the common
 options, locating `bucle` and the tree's C++ compiler, building the BUCHAR and
 C++ lanes, running a program with an optional stdin file, the sweep over sizes,
-the table and the JSON. A benchmark's `run.py` supplies its sizes, its lanes,
+the table, the JSON and the record. A benchmark's `run.py` supplies its sizes, its lanes,
 its reference - or the lane that is its oracle - its check, and where it
 needs one, its input.
 
@@ -86,6 +85,7 @@ Options every `run.py` accepts:
 | `--cxx PATH` | the C++ compiler, when the tree's `CMakeCache.txt` cannot name it |
 | `--timeout S` | seconds allowed to one program run, default 1800 |
 | `--json PATH` | also write every result, with the C++ flags, to this file |
+| `--record MACHINE` | keep the run and its provenance as the tracked record `results/MACHINE.json` |
 
 Everything built or written goes under `local/tmp/benchmarks/<benchmark>/`.
 
@@ -93,6 +93,8 @@ Everything built or written goes under `local/tmp/benchmarks/<benchmark>/`.
 
 A new directory holds the programs - one per lane, plus a reference - a
 `run.py` built on `driver.py`, and a README in the shape of the existing ones:
-what is measured, why the comparison is fair, how it is checked, the first
-results and what the gap is made of. The Python lane is the readable statement
+what is measured, why the comparison is fair, how it is checked and what the
+gap is made of. Its lanes name their sources, so a record can say which
+program each lane ran. Once it has a record, it joins the pages with a master
+beside the others and an entry in `tests/docs/shipped_docs.py`. The Python lane is the readable statement
 of the algorithm; the other lanes follow it line for line.

@@ -43,6 +43,7 @@ contributors.
 - [Text formatting](reference/text_formatting.md)
 - [Symbolic workflows](user/symbolic_workflows.md)
 - [Performance](user/performance.md)
+- [Cross-language benchmarks](benchmarks/cross_language/method.md)
 - [Coming from Python, MATLAB, or Fortran](user/coming_from_python_matlab_fortran.md)
 - [BUCHAR style](buchar_style_contract.md)
 

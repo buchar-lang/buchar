@@ -108,6 +108,12 @@ RENDERED_PAGES = (
     "docs/languages/buchar/examples/pde/09_fdm_globalization.md",
     "docs/languages/buchar/examples/pde/10_fdm_evolution_film.md",
     "docs/languages/buchar/examples/pde/11_fdm_evolution_served.md",
+    "docs/languages/buchar/benchmarks/cross_language/method.md",
+    "docs/languages/buchar/benchmarks/cross_language/chudnovsky.md",
+    "docs/languages/buchar/benchmarks/cross_language/heat2d.md",
+    "docs/languages/buchar/benchmarks/cross_language/knucleotide.md",
+    "docs/languages/buchar/benchmarks/cross_language/nbody.md",
+    "docs/languages/buchar/benchmarks/cross_language/spectralnorm.md",
 )
 
 # DG-WEB-1-M: every example page ships for one reason, stated once.
@@ -115,6 +121,14 @@ _EXAMPLE_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-01: the example's purpose, source, "
     "console and figures beside the reading copy it describes; generated "
     "from a master under docs/languages/buchar/authoring/examples/"
+)
+
+# DG-WEB-3-A: every benchmark page ships for one reason, stated once.
+_BENCHMARK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
+    "C++ and Python also run, measured on one machine and shown with the "
+    "record that produced it; generated from a master under "
+    "docs/languages/buchar/authoring/benchmarks/"
 )
 
 REASON = {
@@ -177,6 +191,8 @@ REASON = {
         "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
+    **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/benchmarks/")},
 }
 
 
@@ -195,6 +211,35 @@ EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
 NOT_SHIPPED = (
     "examples/buchar/README.md",
 )
+
+
+# --- Benchmark figures --------------------------------------------------------
+#
+# DG-WEB-3-A. `benchmarks/` does not ship, so a benchmark page's figure has no
+# shipped directory to be linked in, as an example page's has. The renderer
+# copies each figure a page shows from the content `benchmarks/
+# generate_content.py` drew into the rendered tree beside that page, and
+# `check_release_current.py` compares the exported copies with the tree. Both
+# read the one rule below.
+
+BENCHMARK_ROOT = "benchmarks"
+BENCHMARK_SETS = ("cross_language",)
+BENCHMARK_PAGES = "languages/buchar/benchmarks"
+
+
+def benchmark_figure_destination(key: str) -> str | None:
+    """Where the rendered tree carries a benchmark figure, or None.
+
+    `benchmarks/<set>/<name>/content/<file>.svg` renders to
+    `languages/buchar/benchmarks/<set>/<name>/<file>.svg`, a folder beside
+    the page `<set>/<name>.html`, relative to the documentation root.
+    """
+    parts = key.split("/")
+    if (len(parts) != 5 or parts[0] != BENCHMARK_ROOT
+            or parts[1] not in BENCHMARK_SETS or parts[3] != "content"
+            or not parts[4].endswith(".svg")):
+        return None
+    return f"{BENCHMARK_PAGES}/{parts[1]}/{parts[2]}/{parts[4]}"
 
 
 # --- Licences ---------------------------------------------------------------

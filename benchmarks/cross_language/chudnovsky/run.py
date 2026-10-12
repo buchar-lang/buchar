@@ -61,13 +61,16 @@ def main() -> int:
     toolchain = driver.resolve_toolchain(args)
     lanes = [
         driver.Lane("BUCHAR", [str(driver.build_buchar(
-            toolchain, HERE / "pi.bu", WORK / "buchar"))]),
+            toolchain, HERE / "pi.bu", WORK / "buchar"))],
+            source=HERE / "pi.bu"),
         driver.Lane("C++", [str(driver.build_cpp(
-            toolchain, HERE / "pi.cpp", WORK / "cpp"))]),
+            toolchain, HERE / "pi.cpp", WORK / "cpp"))],
+            source=HERE / "pi.cpp"),
         driver.Lane("Python", [sys.executable, str(HERE / "pi.py")],
-                    max_size=args.python_max_digits),
+                    max_size=args.python_max_digits,
+                    source=HERE / "pi.py"),
     ]
-    results, failures = driver.sweep(
+    run = driver.sweep(
         sizes=driver.parse_sizes(args.digits), size_key="digits",
         size_label=lambda size: f"{size} digits",
         lanes=lanes,
@@ -75,7 +78,7 @@ def main() -> int:
         reference_label="Python int",
         check=same_digits, trials=args.trials, timeout=args.timeout,
         validate_reference=reference_is_pi)
-    return driver.finish(args, toolchain, results, failures)
+    return driver.finish(args, toolchain, run, HERE)
 
 
 if __name__ == "__main__":

@@ -81,13 +81,16 @@ def main() -> int:
     toolchain = driver.resolve_toolchain(args)
     lanes = [
         driver.Lane("BUCHAR", [str(driver.build_buchar(
-            toolchain, HERE / "knucleotide.bu", WORK / "buchar"))]),
+            toolchain, HERE / "knucleotide.bu", WORK / "buchar"))],
+            source=HERE / "knucleotide.bu"),
         driver.Lane("C++", [str(driver.build_cpp(
-            toolchain, HERE / "knucleotide.cpp", WORK / "cpp"))]),
+            toolchain, HERE / "knucleotide.cpp", WORK / "cpp"))],
+            source=HERE / "knucleotide.cpp"),
         driver.Lane("Python", [sys.executable, str(HERE / "knucleotide.py")],
-                    max_size=args.python_max_length),
+                    max_size=args.python_max_length,
+                    source=HERE / "knucleotide.py"),
     ]
-    results, failures = driver.sweep(
+    run = driver.sweep(
         sizes=driver.parse_sizes(args.lengths), size_key="length",
         size_label=lambda size: f"{size} bases",
         lanes=lanes,
@@ -95,7 +98,7 @@ def main() -> int:
         reference_label="Counter",
         check=driver.exact, trials=args.trials, timeout=args.timeout,
         stdin_for=write_sequence)
-    return driver.finish(args, toolchain, results, failures)
+    return driver.finish(args, toolchain, run, HERE)
 
 
 if __name__ == "__main__":

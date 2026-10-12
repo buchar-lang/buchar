@@ -3,7 +3,7 @@
 
 # DOCS/WEB-6 - technology pages for a reader outside the repository
 
-**Commit:** pending (2026-10-12)
+**Commit:** `65e42353` (2026-10-12)
 
 `buchar-lang.org`'s Technology and For-teachers pages may state nothing about
 the compiler that a page in their import does not, and the shipped corpus said

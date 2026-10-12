@@ -123,6 +123,19 @@ EXAMPLE_BUNDLE_TITLES = {
             "and evolving in time."),
 }
 
+# The benchmark pages (DOCS/WEB-3) are reached the way the example pages are:
+# the sidebar lists the sets, and a generated benchmarks index lists the pages.
+BENCHMARKS_PREFIX = "docs/languages/buchar/benchmarks/"
+BENCHMARKS_INDEX = shipped_docs.BENCHMARK_PAGES + "/index.html"
+
+# Set titles and one-line summaries, in shipped_docs.BENCHMARK_SETS order.
+BENCHMARK_SET_TITLES = {
+    "cross_language": ("Cross-language",
+                       "One program written in BUCHAR, C++ and Python and "
+                       "timed on one machine: integers, stencils, hash "
+                       "tables, records and calls."),
+}
+
 # A page whose own H1 is written for a repository reader, or whose file name
 # reads better than its title in a navigation list.
 # DG-HELP-1-G3: the order buchar-for-ai.md concatenates its pages in. The
@@ -330,6 +343,12 @@ def rewrite(target: str, key: str, link_map: dict[str, str]) -> str:
         # steps that reached an example from a Markdown page reaches it from
         # the rendered page as well. Rewriting it would break it.
         return target
+    elif (figure := shipped_docs.benchmark_figure_destination(rel)) is not None:
+        # A benchmark figure (DG-WEB-3-A). `benchmarks/` does not ship, so the
+        # figure is copied into the rendered tree beside its page, and the
+        # build collects what this render referenced.
+        _BENCHMARK_FIGURES[figure] = rel
+        destination = figure
     else:
         raise RenderError(
             f"{key}: '{target}' is not in the shipped set and is not an "
@@ -349,6 +368,10 @@ def shipped_example_keys() -> frozenset[str]:
 
 
 _EXAMPLE_KEYS: frozenset[str] | None = None
+
+# Output path -> repository path of every benchmark figure the current build
+# referenced; `build` empties it, and copies what it holds.
+_BENCHMARK_FIGURES: dict[str, str] = {}
 
 
 ASSET_MAP: dict[str, str] = {
@@ -407,6 +430,10 @@ def render_nav(titles: dict[str, str], current: str,
     if examples:
         listed.update(examples)
         blocks.append(render_example_nav(examples, current, here))
+    benchmarks = [k for k in keys if is_benchmark_page(k)]
+    if benchmarks:
+        listed.update(benchmarks)
+        blocks.append(render_benchmark_nav(benchmarks, current, here))
     rest = [k for k in keys if k not in listed]
     if rest:
         blocks.append("<h2>More</h2>\n<ul>\n"
@@ -463,6 +490,33 @@ def render_example_nav(examples: list[str], current: str,
     return "<h2>Examples</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
 
 
+def is_benchmark_page(key: str) -> bool:
+    return key.startswith(BENCHMARKS_PREFIX)
+
+
+def benchmark_set(key: str) -> str:
+    return key[len(BENCHMARKS_PREFIX):].split("/", 1)[0]
+
+
+def render_benchmark_nav(benchmarks: list[str], current: str,
+                         here: str | None) -> str:
+    """The Benchmarks group: the index, then one entry per set."""
+    prefix = nav_prefix(current, here)
+    index_mark = ' aria-current="page"' if here == BENCHMARKS_INDEX else ""
+    items = [f'<li><a href="{prefix}{BENCHMARKS_INDEX}"{index_mark}>'
+             f'All benchmarks</a></li>']
+    present = {benchmark_set(k) for k in benchmarks}
+    mine = benchmark_set(current) if is_benchmark_page(current) else None
+    for name in shipped_docs.BENCHMARK_SETS:
+        if name not in present:
+            continue
+        mark = ' aria-current="true"' if name == mine else ""
+        items.append(f'<li><a href="{prefix}{BENCHMARKS_INDEX}#{name}"{mark}>'
+                     f'{html.escape(BENCHMARK_SET_TITLES[name][0])}'
+                     f'</a></li>')
+    return "<h2>Benchmarks</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
+
+
 def first_paragraph(source: str) -> str:
     lines = check_doc_closure.strip_code(source.splitlines())
     for line in lines:
@@ -506,6 +560,7 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
     """Render every page. Returns output path -> file contents."""
     keys = keys if keys is not None else shipped_docs.rendered_page_keys()
     link_map = {key: out_path(key) for key in keys}
+    _BENCHMARK_FIGURES.clear()
     md = make_parser()
     template = (ASSETS / "page.html").read_text(encoding="utf-8")
 
@@ -537,6 +592,11 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
     if any(is_example_page(k) for k in keys):
         files[EXAMPLES_INDEX] = build_examples_index(template, titles,
                                                      sources, version)
+    if any(is_benchmark_page(k) for k in keys):
+        files[BENCHMARKS_INDEX] = build_benchmarks_index(template, titles,
+                                                         sources, version)
+    for figure, rel in sorted(_BENCHMARK_FIGURES.items()):
+        files[figure] = (ROOT / rel).read_text(encoding="utf-8")
     files["all.html"] = build_all(template, titles, bodies, version)
     if BASE == "docs/":
         files.update(markdown_payload(version))
@@ -566,6 +626,17 @@ def build_index(template: str, titles: dict[str, str],
                 f'<li class="card"><a href="{EXAMPLES_INDEX}#{bundle}">'
                 f'{html.escape(name)}</a>'
                 f'<p>{html.escape(summary)} {len(pages)} programs.</p></li>')
+        cards.append("</ul>")
+    sets = benchmark_sets(titles)
+    if sets:
+        cards.append("<h2>Benchmarks</h2>")
+        cards.append('<ul class="card-grid">')
+        for name, _pages in sets:
+            title, summary = BENCHMARK_SET_TITLES[name]
+            cards.append(
+                f'<li class="card"><a href="{BENCHMARKS_INDEX}#{name}">'
+                f'{html.escape(title)}</a>'
+                f'<p>{html.escape(summary)}</p></li>')
         cards.append("</ul>")
     content = ("<h1>BUCHAR documentation</h1>\n"
                "<p>Everything in this release, rendered from the same pages "
@@ -648,6 +719,49 @@ def build_examples_index(template: str, titles: dict[str, str],
                             "its source, output and figures.",
                 ROOT=prefix_to_root(EXAMPLES_INDEX),
                 NAV=render_nav(titles, "", EXAMPLES_INDEX),
+                TOC=render_toc(outline), CONTENT="\n".join(parts),
+                VERSION=html.escape(version))
+
+
+def benchmark_sets(titles: dict[str, str]) -> list[tuple[str, list[str]]]:
+    """The benchmark pages grouped by set, in the shipped set's order."""
+    grouped = []
+    for name in shipped_docs.BENCHMARK_SETS:
+        pages = [k for k in titles
+                 if is_benchmark_page(k) and benchmark_set(k) == name]
+        if pages:
+            grouped.append((name, pages))
+    return grouped
+
+
+def build_benchmarks_index(template: str, titles: dict[str, str],
+                           sources: dict[str, str], version: str) -> str:
+    """One card per benchmark page, grouped by set (DOCS/WEB-3)."""
+    base = BENCHMARKS_INDEX.rsplit("/", 1)[0] + "/"
+    outline = []
+    parts = ["<h1>BUCHAR benchmarks</h1>",
+             "<p>How fast BUCHAR runs a program that another language also "
+             "runs. Every figure is one machine's, recorded for this release, "
+             "and every page shows the record that produced it.</p>"]
+    for name, pages in benchmark_sets(titles):
+        title, summary = BENCHMARK_SET_TITLES[name]
+        outline.append((2, name, title))
+        parts.append(f'<h2 id="{name}">{html.escape(title)}</h2>')
+        parts.append(f"<p>{html.escape(summary)}</p>")
+        parts.append('<ul class="card-grid">')
+        for key in pages:
+            parts.append(
+                f'<li class="card"><a href="{out_path(key)[len(base):]}">'
+                f'{html.escape(titles[key])}</a>'
+                f'<p>{html.escape(lead_sentence(sources[key]))}</p></li>')
+        parts.append("</ul>")
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="benchmarks", TITLE="BUCHAR benchmarks",
+                DESCRIPTION="BUCHAR's speed against C++ and Python on the "
+                            "same programs, with the record behind every "
+                            "figure.",
+                ROOT=prefix_to_root(BENCHMARKS_INDEX),
+                NAV=render_nav(titles, "", BENCHMARKS_INDEX),
                 TOC=render_toc(outline), CONTENT="\n".join(parts),
                 VERSION=html.escape(version))
 
@@ -936,6 +1050,21 @@ def self_test() -> int:
          'index.html" aria-current="page">All examples'
          in render_example_nav([EXAMPLES_PREFIX + "math/x.md"], "",
                                EXAMPLES_INDEX)),
+        # DOCS/WEB-3: the benchmark group and figures, checked the same way.
+        ("the Benchmarks group links each set into the benchmarks index",
+         'href="../../../languages/buchar/benchmarks/index.html'
+         '#cross_language"'
+         in render_benchmark_nav([BENCHMARKS_PREFIX + "cross_language/x.md"],
+                                 "", BENCHMARKS_INDEX)),
+        ("a benchmark figure renders beside its page",
+         shipped_docs.benchmark_figure_destination(
+             "benchmarks/cross_language/x/content/ratio.svg")
+         == "languages/buchar/benchmarks/cross_language/x/ratio.svg"),
+        ("only a content SVG of a shipped set is a benchmark figure",
+         shipped_docs.benchmark_figure_destination(
+             "benchmarks/cross_language/x/results/r.json") is None
+         and shipped_docs.benchmark_figure_destination(
+             "benchmarks/other_set/x/content/ratio.svg") is None),
     ]
 
     failures = [name for name, ok in checks if not ok]
