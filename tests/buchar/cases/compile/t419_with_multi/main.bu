@@ -7,15 +7,16 @@
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
 # 5-7: several `;`-separated bindings with sequential visibility — a later
-# binding sees the earlier ones (`b := a + 1`). The block binding `a` shadows the
-# enclosing `var a`; the shadow ends at `::`. The separator is ';' (sequential),
-# not ',' (which BUCHAR reserves for co-equal/parallel item lists).
-var a: int = 100;
+# binding sees the earlier ones (`b := a + 1`). The bindings end at `::`, and
+# none may reuse the name of a value already declared (BUCHAR/1-71). The
+# separator is ';' (sequential), not ',' (which BUCHAR reserves for
+# co-equal/parallel item lists).
+var outer: int = 100;
 
 with a := 5; b := a + 1; c := b * 2:
-    print(a);          # 5   (block binding, shadows outer a=100)
-    print(b);          # 6   (sees block a)
+    print(a);          # 5
+    print(b);          # 6   (sees a)
     print(c);          # 12  (sees b)
 ::
 
-print(a);              # 100 (enclosing var, shadow ended)
+print(outer);          # 100 (the enclosing value is untouched)

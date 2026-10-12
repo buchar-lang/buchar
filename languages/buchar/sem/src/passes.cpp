@@ -385,7 +385,7 @@ static bool buchar_resolve_names_process(
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
   // rule: bind_identifier_uses
-  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(ident_role_eq(node, "module_path")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(ident_role_eq(node, "module_path")) && !(ident_role_eq(node, "field_name")) && !(ident_role_eq(node, "arg_name")) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
       hook_buchar_resolve_imported_identifier(_s);
   }
@@ -453,7 +453,7 @@ static bool buchar_resolve_builtins_process(
       ::bucle::sem::ops::impl_sem_bind_builtin(_s, "CALLEE", true);
   }
   // rule: bind_value_builtin_identifier
-  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(ident_role_eq(node, "module_path")) && !(sem.resolvedCall.count(&node) > 0) && !(sem.resolvedSymbol.count(&node) > 0)) {
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(ident_role_eq(node, "module_path")) && !(ident_role_eq(node, "field_name")) && !(ident_role_eq(node, "arg_name")) && !(sem.resolvedCall.count(&node) > 0) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_builtin_identifier(_s, "valueBuiltins");
   }
   // rule: validate_call

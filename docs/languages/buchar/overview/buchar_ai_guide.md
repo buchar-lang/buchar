@@ -190,17 +190,17 @@ with a := 5:
 ::
 print(x);                   # 10
 
-var a: int = 100;
 with a := 5; b := a + 1; c := b * 2:   # ';' separated, sequential visibility
-    print(a);               # 5   — the block binding shadows the outer `a`
-    print(b);               # 6   — sees the block `a`
+    print(a);               # 5
+    print(b);               # 6   — sees `a`
     print(c);               # 12  — sees `b`
 ::
-print(a);                   # 100 — the shadow ends at `::`
 ```
 
 Each binding is immutable and uses `:=`. A later binding sees the earlier ones.
-The separator is `;`, since `,` is reserved for co-equal item lists.
+The separator is `;`, since `,` is reserved for co-equal item lists. The
+bindings end at `::`, and none may reuse the name of a value already declared
+(see *Names are not masked*).
 
 ### Break and continue
 
@@ -514,8 +514,10 @@ for i in range(3):
 ::
 ```
 
-No declaration may take the name of a predefined constant: not `let` or `var`,
-not a `for` element or index, and not a `case type` binder.
+No declaration may take the name of a predefined constant: not `let`, `var`,
+`def`, `type` or `expr`, not a parameter, not a `for` element or index, not a
+`with` or `case type` binder, and not a symbolic range index such as the `k` of
+`@sum[k = 1..n]`. A record field may take one, since it is a member name.
 
 ```buchar
 let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
@@ -531,6 +533,11 @@ match o:
         print(I);
     else:
         print(0);
+::
+```
+```buchar
+def scale(e: float) -> float:   # error: 'e' is a reserved builtin constant and cannot be redeclared
+    return e * 2.;
 ::
 ```
 
@@ -705,6 +712,48 @@ let answer: int = 42;
 var counter: int = 0;
 counter = counter + 1;
 ```
+
+### Names are not masked
+
+A name is declared once per scope, and an inner declaration never hides a value.
+Inside one `def` body with its parameters, or inside the top-level code, a
+block, loop, `with` or `case type` binding may not reuse the name of a value
+declared before it in an enclosing scope. Sibling scopes may reuse a name, and a
+`def`'s parameters and locals may reuse a top-level name:
+
+```buchar
+def tally(xs: list[int]) -> int:
+    var total: int = 0;
+    for x in xs:                   # a sibling loop may reuse `x`
+        total += x;
+    ::
+    for x in xs:
+        total += x * 10;
+    ::
+    return total;
+::
+
+def offset(g: int) -> int:         # a parameter may reuse a top-level name
+    return g + 1;
+::
+```
+```buchar
+var count: int = 1;
+if count > 0:
+    var count: int = 2;   # error: 'count' would hide the outer 'count'
+::
+```
+```buchar
+with count := 5:          # error: 'count' would hide the outer 'count'
+    print(count);
+::
+```
+```buchar
+var count: int = 3;       # error: 'count' is already declared in this scope
+```
+
+An `expr` formal and a symbolic range index are dummy variables of a
+compile-time term, so they may share a value's name.
 
 ### Grouped declaration
 
@@ -2579,9 +2628,9 @@ print(force_text);                    # -k * x
 @text(@simplify(x + x));              # 2 * x
 
 using SI:
-    expr force(xx) = @simplify(@d[xx](energy));
-    @text[mode=plain](force(x));      # 2 * k * x
-    @text[mode=units](force(x));      # 2 * k * x [newton]
+    expr force_si(xx) = @simplify(@d[xx](energy));
+    @text[mode=plain](force_si(x));   # 2 * k * x
+    @text[mode=units](force_si(x));   # 2 * k * x [newton]
 ::
 ```
 ```buchar

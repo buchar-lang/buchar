@@ -35,6 +35,15 @@ reaches LLVM as an aggregate and fails IR verification.
 statement list only so that the block-integrity pass can refuse it. A phase
 that admits nested functions starts from DG-2-2-A's list of what that takes.
 
+**The declaration-name rules read symbols, and run before name resolution.**
+`validate_reserved_names` finds every declaration through the symbol whose
+`declNode` it is, so a new declaring site is covered only if it declares a
+symbol with its declaring node recorded. It also takes an identifier already
+bound to another node's symbol as a second declaration in one scope, which
+holds only while nothing but declaring identifiers is bound - a pass that binds
+uses must stay after it. A symbolic range index never becomes a symbol; its
+reserved-name check lives in `validateSymbolic` (DG-1-71-A).
+
 **A math builtin carries one of two dimension rules, chosen deliberately.**
 `mathFnsRequiringDimensionless()` names exactly the callable one-argument
 functions, and its name is meant literally. A phase binding a new math builtin

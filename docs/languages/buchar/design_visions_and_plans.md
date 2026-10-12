@@ -661,6 +661,57 @@ locals - needs a static link or a closure environment, its ARC lifetime, a
 meaning for a function value that outlives the frame, and an answer for `ref`
 and `own` on a captured binding. That is a language feature of its own.
 
+### DG-1-71-A — declaration-name rules: which sites, and how far no-masking reaches
+
+Two rules govern a declared name. A predefined constant's name - `pi`, `e`,
+`I` - may not be redeclared, and BUCHAR has no masking of names. Both had been
+enforced by enumerating node types, and each enumeration missed sites: a
+parameter, a `def`, a `type`, an `expr` formal and a symbolic range index could
+take `e`, and nothing refused an inner declaration hiding an outer one, or even
+a second declaration of a name in one scope, which silently reused the first
+declaration's symbol. A `def pi()` reached LLVM as a call that failed
+verification.
+
+**Resolved: the rules are read from the declarations, not from node types.**
+Every site that declares a name leaves a symbol whose declaring node is known,
+so one walk over the tree, consulting a table of those nodes, applies the
+reserved-name rule to every declaration and the no-masking rule to every value
+declaration. A new declaring site is covered without being named. A second
+declaration in one scope - of a value, a `def` or a `type` - is a diagnostic of
+its own, and it subsumes the `for` loop's older element-and-index duplicate
+check. A second `def f` had been dropped silently, and a `var f` after a
+`def f` reached BIR as a function address.
+
+**No-masking spans one frame.** A frame is a `def` body with its parameters, or
+the top-level code. Inside it, a block, loop, `with` or `case type` binding may
+not reuse the name of a value an enclosing scope of the frame declared before
+it; sibling scopes may. A `def`'s parameters and locals may reuse a top-level
+name. Three reaches were weighed:
+
+- *Frame-bounded* (chosen). Moves the cases that hide a top-level value from a
+  top-level block - a `with` binding and a `using`-block `expr` among them -
+  and keeps a `def`'s parameter names independent of what the file and its
+  imports happen to declare.
+- *Global*. Also refuses a parameter or local named like an earlier top-level
+  or imported value. An import could then forbid a parameter name in an
+  unrelated function, and ordinary parameter names in the suite moved with it.
+- *Frame-bounded with `with` exempt*. Kept the documented `with` shadow, but
+  exempted the one construct that exists to introduce names, so a binding
+  could still silently stand in for a value.
+
+**A symbolic binder is a declaration for the reserved-name rule only.** A range
+index (`@sum[k = a..b]`, `@product`, `@table`, a definite `@integrate`) and an
+`expr` formal may not take a predefined constant's name - `@sum[I = 1..2](I)`
+summed the indices and never meant the imaginary unit. They stay exempt from
+no-masking: each is the dummy variable of a compile-time term, an `expr`
+formal deliberately wins over a same-named value, and a range index is
+eliminated before scopes exist, so holding it to the rule would need a lexical
+scope pass of its own inside the symbolic VM. A bare parameter such as the `x`
+of `@d[x]` names a free symbol and binds nothing.
+
+A record field and a constructor label are member names, not declarations.
+Name resolution now leaves both unbound, so a field may be named `e`.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder
@@ -1910,12 +1961,12 @@ conventional index name. BUCHAR names are case-sensitive, so the lowercase `i`
 stays free as an index, which is what makes the uppercase spelling affordable.
 
 `let I := ...` does *not* shadow the constant: BUCHAR refuses to redeclare any
-value builtin at the top level, and `I` inherits that rule from `pi` and `e`
+value builtin, and `I` inherits that rule from `pi` and `e`
 unchanged. An earlier reading of the value-builtin binding - that it skips
 declaration roles and therefore permits shadowing - described the binding op but
 not the language, because a separate hook reports the redeclaration first. The
-constraint is real but narrow: a *parameter* or a nested binding named `I` is
-accepted, so only the top-level name is reserved.
+constraint covers every declaration, a parameter and a nested binding included
+(DG-1-71-A).
 
 Components are read through `real(z)` and `imag(z)` rather than exposed as
 fields, so the two-`f64` representation stays private and can change. `z ^ n` is

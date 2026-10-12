@@ -20,6 +20,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/module_path.hpp>
+#include <bucle/langs/buchar/sem/package.hpp>
 
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
@@ -4730,6 +4731,18 @@ Eval evaluateDimCheck(const BaseASTNode& symNode, const BaseASTNode& operandNode
     return Eval::Ok;
 }
 
+// BUCHAR/1-71: the predefined constants' names, which a range binder may not
+// take. Read from the package's value-builtin table, the one list semantics
+// refuses every other declaration of those names against.
+std::set<std::string> reservedConstantNames() {
+    std::set<std::string> names;
+    const auto& tables = ::bucle::langs::buchar::sem::get_buchar_semantic_package().tables;
+    const auto it = tables.find("valueBuiltins");
+    if (it != tables.end() && it->is_object())
+        for (const auto& item : it->items()) names.insert(item.key());
+    return names;
+}
+
 // Evaluate one symbolic operator into the VM result alternative its signature
 // declares. `env` carries the inlining stack and formal bindings of whatever
 // context asked for it. A `Failed` return has already recorded a positioned
@@ -4740,7 +4753,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // semantic rule keeps it on the only path that can still see the node.
     if (C.shapeChecked.insert(&symNode).second) {
         std::vector<Diagnostic> shape;
-        validateSymbolic(&symNode, shape);
+        validateSymbolic(&symNode, reservedConstantNames(), shape);
         if (!shape.empty()) {
             for (const auto& d : shape)
                 C.error(d.node ? *d.node : symNode, d.message);

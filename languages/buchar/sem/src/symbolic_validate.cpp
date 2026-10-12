@@ -13,6 +13,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
 #include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -158,6 +159,7 @@ std::size_t countOperands(const ::bucle::ast::BaseASTNode* symNode) {
 } // namespace
 
 void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
+                      const std::set<std::string>& reservedNames,
                       std::vector<Diagnostic>& out) {
     if (!symNode) return;
 
@@ -229,6 +231,13 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
             out.push_back({p.node,
                 "parameter '" + p.key + "' of '@" + opName
                 + "' requires a range 'a..b'"});
+            continue;
+        }
+
+        if (p.isRange && reservedNames.count(p.key)) {
+            out.push_back({p.node,
+                "'" + p.key + "' is a reserved builtin constant and cannot be "
+                "bound by '@" + opName + "'"});
             continue;
         }
 

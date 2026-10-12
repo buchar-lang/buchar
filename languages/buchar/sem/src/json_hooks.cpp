@@ -31,6 +31,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -9347,25 +9348,9 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
         s.sem.valueCategory[idxNodes[i]] = ::bucle::sem::ValueCategory::RValue;
     }
 
-    // Duplicate-name check across the element name and the index list.
-    std::string elemName;
-    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
-    s.currentNode->getField("NAME", nameNode);
-    if (nameNode) nameNode->getField("name", elemName);
-    for (std::size_t i = 0; i < idxNames.size(); ++i) {
-        if (!elemName.empty() && idxNames[i] == elemName) {
-            ::bucle::sem::helpers::addDiagnostic(s.sem, idxNodes[i],
-                "for-loop index name '" + idxNames[i]
-                + "' duplicates the element name");
-        }
-        for (std::size_t j = 0; j < i; ++j) {
-            if (idxNames[i] == idxNames[j]) {
-                ::bucle::sem::helpers::addDiagnostic(s.sem, idxNodes[i],
-                    "duplicate for-loop index name '" + idxNames[i] + "'");
-                break;
-            }
-        }
-    }
+    // BUCHAR/1-71: an index that repeats the element name or another index is
+    // a second declaration in the loop's scope, which the declaration-name
+    // rules in validate_reserved_names report.
 
     if (info.kind == ::bucle::sem::IterationKind::IntegerRange) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
@@ -12202,13 +12187,6 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
         if (argNameNode) {
             std::string argFieldName;
             argNameNode->getFieldStr("name", argFieldName);
-            // BUCHAR/1-70: the label names a field, not a variable. Name
-            // resolution binds it to any variable of the same spelling, and
-            // lowering then read that variable - `R(d = 1)` before a global
-            // `d` was declared stopped as a read of storage that did not exist
-            // yet. Unbound, it is what every other label already is.
-            s.sem.resolvedSymbol.erase(argNameNode);
-            s.sem.resolvedType.erase(argNameNode);
 
             bool found = false;
             for (std::size_t i = 0; i < recTy->fieldNames.size(); ++i) {
@@ -12309,11 +12287,85 @@ static void fwd_collect_children(
 
 // ── BUCHAR-SV: Reserved builtin name enforcement ─────────────────────────────
 
+// BUCHAR/1-71: a user declaration, found by its declaring node. Every site
+// that declares a name - `let`, `var`, `def`, `type`, a parameter, a `for`
+// element or index, a `with` binding, a `case type` binder, a tuple or grouped
+// target, an `expr` formal - leaves one, so the declaration-name rules read
+// this table rather than an enumeration of node types a new site would miss.
+struct BucharDecl {
+    const ::bucle::sem::Symbol* symbol = nullptr;
+    std::string key;   // the scope's canonical spelling
+};
+
+using BucharDeclTable =
+    std::unordered_map<const ::bucle::ast::BaseASTNode*, BucharDecl>;
+
+static bool buchar_is_value_symbol(const ::bucle::sem::Symbol& sym) {
+    return sym.kind == ::bucle::sem::SymbolKind::Variable
+        || sym.kind == ::bucle::sem::SymbolKind::Constant
+        || sym.kind == ::bucle::sem::SymbolKind::Parameter;
+}
+
+static BucharDeclTable buchar_collect_decls(const ::bucle::sem::Context& sem) {
+    BucharDeclTable out;
+    for (const auto& scope : sem.scopes) {
+        if (!scope) continue;
+        for (const auto& [key, sym] : scope->names) {
+            if (!sym || !sym->declNode || sym->scope != scope.get()) continue;
+            if (sym->kind == ::bucle::sem::SymbolKind::Builtin) continue;
+            out.emplace(sym->declNode, BucharDecl{sym, key});
+        }
+    }
+    return out;
+}
+
+// True when `outer` is already declared where `inner` is: a declaration later
+// in the same file is not yet visible, one from another file always is.
+static bool buchar_decl_precedes(const ::bucle::ast::BaseASTNode& outer,
+                                 const ::bucle::ast::BaseASTNode& inner) {
+    if (!outer.hasToken() || !inner.hasToken()) return true;
+    const auto a = outer.getToken().loc;
+    const auto b = inner.getToken().loc;
+    if (a.fileId != b.fileId) return true;
+    if (a.line != b.line) return a.line < b.line;
+    return a.column < b.column;
+}
+
+// BUCHAR/1-71: the value an inner declaration would hide, or null. The rule
+// spans one frame - a `def` body with its parameters, or the top-level code -
+// so a parameter or local of a `def` may still reuse a global's name, and the
+// search stops at the routine scope. An `expr` formal is the dummy variable of
+// a compile-time term and is not held to the rule (DG-1-71-A).
+static const ::bucle::sem::Symbol* buchar_masked_outer_value(
+    const ::bucle::sem::Symbol& inner, const std::string& key) {
+    if (!inner.scope || !inner.declNode) return nullptr;
+    if (fwd_nmatch(*inner.declNode, "FormalParamASTNode")) return nullptr;
+    for (const auto* child = inner.scope;
+         child->kind != ::bucle::sem::ScopeKind::Routine && child->parent;
+         child = child->parent) {
+        const auto* scope = child->parent;
+        auto it = scope->names.find(key);
+        if (it == scope->names.end() || !it->second) continue;
+        const auto* outer = it->second;
+        if (!buchar_is_value_symbol(*outer) || !outer->declNode) return nullptr;
+        if (!buchar_decl_precedes(*outer->declNode, *inner.declNode)) return nullptr;
+        return outer;
+    }
+    return nullptr;
+}
+
+static std::string buchar_decl_line_text(const ::bucle::sem::Symbol& sym) {
+    if (!sym.declNode || !sym.declNode->hasToken()) return "";
+    return " at line " + std::to_string(sym.declNode->getToken().loc.line);
+}
+
 static void validate_reserved_names_walk(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
     const std::unordered_set<std::string>& reservedValues,
-    const std::unordered_set<std::string>& reservedFunctions) {
+    const std::unordered_set<std::string>& reservedFunctions,
+    const BucharDeclTable& decls,
+    std::unordered_set<const ::bucle::ast::BaseASTNode*>& reservedReported) {
 
     if (fwd_nmatch(node, "EnumTypeASTNode")) {
         std::unordered_set<std::string> enumerators;
@@ -12322,6 +12374,9 @@ static void validate_reserved_names_walk(
             const auto* enumValue = fwd_child(*valueItem, "ITEM");
             const auto* nameNode = enumValue ? fwd_child(*enumValue, "IDENT") : nullptr;
             std::string identName;
+            // BUCHAR/1-71: an enumerator's name is judged here, not again by
+            // the declaration rules below.
+            if (nameNode) reservedReported.insert(nameNode);
             if (nameNode && nameNode->getField("name", identName)
                 && !enumerators.insert(identName).second) {
                 ::bucle::sem::helpers::addDiagnostic(
@@ -12332,12 +12387,52 @@ static void validate_reserved_names_walk(
     }
 
     auto rejectReservedValueName = [&](const ::bucle::ast::BaseASTNode* nameNode) {
-        if (!nameNode) return;
+        if (!nameNode || reservedReported.count(nameNode)) return;
         std::string identName;
-        if (nameNode->getField("name", identName) && reservedValues.count(identName))
-            ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
-                "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
+        if (!nameNode->getField("name", identName) || !reservedValues.count(identName))
+            return;
+        reservedReported.insert(nameNode);
+        ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+            "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
     };
+
+    // BUCHAR/1-71: the declaration-name rules, at every declaration. A
+    // parameter, a `def` or a `type` named `e` made `e` something other than
+    // Euler's number, which `let e` was already refused for. An inner value
+    // declaration may not hide an outer one, because BUCHAR has no masking of
+    // names; and a second declaration of a name in one scope reused the first
+    // one's symbol and was accepted silently.
+    auto declIt = decls.find(&node);
+    if (declIt != decls.end()) {
+        const auto& decl = declIt->second;
+        if (reservedValues.count(decl.symbol->name)) {
+            rejectReservedValueName(&node);
+        } else if (buchar_is_value_symbol(*decl.symbol)) {
+            if (const auto* outer = buchar_masked_outer_value(*decl.symbol, decl.key))
+                ::bucle::sem::helpers::addDiagnostic(sem, &node,
+                    "'" + decl.symbol->name + "' would hide the '" + decl.symbol->name
+                        + "' declared" + buchar_decl_line_text(*outer)
+                        + "; an inner declaration may not reuse an outer name");
+        }
+    } else if (fwd_nmatch(node, "IdentifierASTNode")
+               || fwd_nmatch(node, "FormalParamASTNode")) {
+        // Before name resolution only a declaring identifier is bound, so one
+        // bound to a symbol another node declared is a second declaration - of
+        // a value, a `def` or a `type` alike. A second `def f` was dropped
+        // silently, and a `var f` after it reached BIR as a function address.
+        auto symIt = sem.resolvedSymbol.find(&node);
+        const auto* sym = symIt == sem.resolvedSymbol.end() ? nullptr : symIt->second;
+        if (sym && sym->declNode && sym->declNode != &node
+            && sym->kind != ::bucle::sem::SymbolKind::Builtin
+            && !reservedReported.count(&node)) {
+            std::string identName;
+            node.getField("name", identName);
+            if (!reservedValues.count(identName))
+                ::bucle::sem::helpers::addDiagnostic(sem, &node,
+                    "'" + identName + "' is already declared in this scope"
+                        + buchar_decl_line_text(*sym));
+        }
+    }
 
     if (fwd_nmatch(node, "LetValueDeclASTNode") ||
         fwd_nmatch(node, "VarValueDeclASTNode"))
@@ -12385,7 +12480,8 @@ static void validate_reserved_names_walk(
     std::vector<const ::bucle::ast::BaseASTNode*> children;
     fwd_collect_children(node, children);
     for (const auto* ch : children)
-        validate_reserved_names_walk(*ch, sem, reservedValues, reservedFunctions);
+        validate_reserved_names_walk(*ch, sem, reservedValues, reservedFunctions,
+                                     decls, reservedReported);
 }
 
 void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s) {
@@ -12400,7 +12496,10 @@ void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s) {
         for (const auto& [k, v] : s.package.tables["builtins"].items())
             reservedFunctions.insert(k);
     }
-    validate_reserved_names_walk(*s.currentNode, s.sem, reservedValues, reservedFunctions);
+    const BucharDeclTable decls = buchar_collect_decls(s.sem);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> reservedReported;
+    validate_reserved_names_walk(*s.currentNode, s.sem, reservedValues, reservedFunctions,
+                                 decls, reservedReported);
 }
 
 // ── BUCHAR-SV: Unresolvable call detection ────────────────────────────────────
@@ -14208,19 +14307,6 @@ static void check_forward_refs_walk(
         if (bodyNode)
             check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress,
                                     reservedValueNames);
-        return;
-    }
-
-    // BUCHAR/1-70: a record field's NAME and a named argument's label are
-    // member names, not uses of a variable. Name resolution binds them to any
-    // variable of the same spelling, so `d: int` in a record, or `R(d = 1)`,
-    // was reported as a use of a global `d` declared later.
-    if (fwd_nmatch(node, "FieldDeclASTNode") || fwd_nmatch(node, "ArgItemASTNode")) {
-        for (const char* cf : {"TYPE", "DEFAULT", "VALUE", "NEXT"}) {
-            const auto* ch = fwd_child(node, cf);
-            if (ch) check_forward_refs_walk(*ch, sem, nextOrder, inProgress,
-                                            reservedValueNames);
-        }
         return;
     }
 
