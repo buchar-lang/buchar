@@ -817,6 +817,22 @@ def write(files: dict[str, str], out: Path) -> int:
     return len(written)
 
 
+SHELL_HEADER_BEGIN = "<!-- bucle:shell-header-begin "
+SHELL_HEADER_END = "<!-- bucle:shell-header-end -->"
+
+
+def shell_header_slot_holds_brand(page: str) -> bool:
+    """True when `page` has exactly one header slot and the brand only in it."""
+    if (page.count(SHELL_HEADER_BEGIN) != 1
+            or page.count(SHELL_HEADER_END) != 1
+            or "<!-- bucle:shell-header " in page):
+        return False
+    begin = page.index(SHELL_HEADER_BEGIN)
+    end = page.index(SHELL_HEADER_END)
+    return (begin < end and page.count('class="brand"') == 1
+            and 'class="brand"' in page[begin:end])
+
+
 def self_test() -> int:
     """Assert what the fixture corpus must produce (BUCLE/HELP-1 H2).
 
@@ -885,8 +901,17 @@ def self_test() -> int:
         ("per-page contents emitted for a long page",
          'class="toc"' in page),
         ("shell injection points present for DOCS/WEB-1",
-         "bucle:shell-head" in page and "bucle:shell-header" in page
-         and "bucle:shell-footer" in page),
+         "<!-- bucle:shell-head " in page
+         and "<!-- bucle:shell-footer " in page),
+        # DG-WEB-5-A, W3: the header is a slot whose default content is the
+        # offline header, and a site replaces the whole slot. So on every page
+        # the pair is there once and in order, the brand is inside it and
+        # nowhere else - outside, the site would show it a second time - and
+        # the single marker it replaced is gone, because a wrapper still
+        # inserting at that one would keep the offline header beside its own.
+        ("every page carries one header slot holding the only brand",
+         all(shell_header_slot_holds_brand(text)
+             for name, text in files.items() if name.endswith(".html"))),
         ("every template placeholder filled",
          "{{" not in page),
         ("all.html carries every page", "constructs.html" in files["all.html"]

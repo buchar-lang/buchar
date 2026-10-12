@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-32 - the statements the website will quote agree
 
-**Commit:** pending (2026-10-11)
+**Commit:** `aae917ee` (2026-10-11)
 
 `buchar-lang.org` states nothing about the compiler that a page in its import
 does not, so four pairs of pages that contradicted each other had to agree

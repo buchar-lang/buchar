@@ -2148,6 +2148,34 @@ until a release is cut. Rejected: **beside the renderer in `tests/docs/`**,
 which keeps documentation tooling together but puts release data in a
 documentation tool.
 
+### DG-WEB-5-A - the offline header is the slot the site fills
+
+Resolved: **(W3) a slot with fallback content.** `bucle:shell-header`, a single
+marker the site inserted its header at, became the pair
+`bucle:shell-header-begin` ... `bucle:shell-header-end`. Between them is the
+offline header - a top bar carrying the brand, moved out of the sidebar - and a
+site that wraps the page replaces everything in the slot with its own header.
+Offline the bar is the corpus's only identity; on the site it is gone, so a
+documentation page shows the mark once.
+
+The measured problem: the brand was the first child of `nav.sidebar` on every
+page, so on the site it sat directly under the site header's own mark. The site
+may only insert at the markers, so the fix had to be the renderer's. The rule
+the pair states is general - whatever only the offline copy shows goes inside
+the slot - and `render_html_docs.py --self-test` refuses a page with no slot,
+two slots, the old single marker, or a brand outside the slot.
+
+Rejected: **(W1) a web variant of every page**, a `--target web` render without
+the brand. It gives up DG-HELP-1-K's *one generator, two destinations, same
+bytes*, and `check_release_current.py`, which sees rendered docs only through
+commit and dirty state, could not notice the two variants drifting. Rejected:
+**(W2) a marked offline-only region** the site drops: the same bytes too, but a
+rule for one element rather than for the relationship, which is that the site's
+header replaces the offline one. The cost W3 pays is a changed offline layout,
+and a site wrapper that must replace the slot rather than insert at a marker -
+one still searching for the old marker by substring finds the begin marker and
+keeps the offline header beside its own.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control
