@@ -13,3 +13,5 @@ print(big // 3, big % 10);       # 3074457345618258602 8
 print(big > half);               # true
 let none: uint64 = 0;
 print(none - 1);                 # 18446744073709551615
+let below: int = -1;
+print(below < none, none == below);  # true false

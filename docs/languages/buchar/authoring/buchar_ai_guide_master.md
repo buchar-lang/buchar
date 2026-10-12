@@ -305,7 +305,8 @@ A narrow result wraps at its width wherever it is read:
 
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
-numbers they are.
+numbers they are. A negative signed value is below, and unequal to, every
+`uint64`.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai277_unsigned_integers/main.bu","outcome":"compile-pass"} -->
 

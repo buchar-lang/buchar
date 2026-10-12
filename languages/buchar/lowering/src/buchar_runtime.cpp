@@ -537,6 +537,10 @@ void registerBucharRuntime() {
        "buchar_linalg_sum_f64",       "buchar_linalg_sum_i64",
        "buchar_linalg_min_f64",       "buchar_linalg_min_i64",
        "buchar_linalg_max_f64",       "buchar_linalg_max_i64",
+       // BUCHAR/1-76: the unsigned twins of the three reductions whose answer
+       // depends on the element's top bit.
+       "buchar_linalg_norm_u64",      "buchar_linalg_min_u64",
+       "buchar_linalg_max_u64",
        // BUCLE/RUNTIME-7 (7-K): the elementwise map family. Sixteen names for
        // fifteen builtins - only `abs` has an integer twin, magnitude being the
        // one member whose per-element form already accepts an int.

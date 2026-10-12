@@ -1,0 +1,49 @@
+# =============================================
+# File: testsuchar\cases\compile\t1260_global_variant_function_store\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-76: assigning a module-level `variant` inside a function stores the
+# tagged value, as the same assignment does at top level, and releases a held
+# string it replaces.
+
+var g: variant = 0;
+var h: variant = "held";
+
+def set_int() -> void:
+    g = 1;
+::
+
+def set_float() -> void:
+    g = 2.5;
+::
+
+def set_from_local() -> void:
+    let k: int = 7;
+    g = k;
+::
+
+def set_from_variant() -> void:
+    g = h;
+    h = "x" + "yz";
+::
+
+set_int();
+print(g);                   # 1
+set_float();
+print(g);                   # 2.5
+set_from_local();
+print(g);                   # 7
+
+var s: string = "abcd";
+s += "efgh";
+g = s;
+s = "";
+set_int();
+print(g);                   # 1
+
+set_from_variant();
+print(g, h);                # held xyz

@@ -664,7 +664,8 @@ print(wide, int(b) * 2);                 # 144 400
 
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
-numbers they are.
+numbers they are. A negative signed value is below, and unequal to, every
+`uint64`.
 
 ```buchar
 let half: uint64 = 4611686018427387904;
@@ -674,6 +675,8 @@ print(big // 3, big % 10);       # 3074457345618258602 8
 print(big > half);               # true
 let none: uint64 = 0;
 print(none - 1);                 # 18446744073709551615
+let below: int = -1;
+print(below < none, none == below);  # true false
 ```
 
 A literal must fit the type it is declared with.

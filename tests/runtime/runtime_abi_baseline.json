@@ -878,12 +878,22 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_max_u64",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_min_f64",
    "sig": "double(ptr, i64, i64)"
   },
   {
    "owner": "buchar",
    "name": "buchar_linalg_min_i64",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_min_u64",
    "sig": "i64(ptr, i64, i64)"
   },
   {
@@ -899,6 +909,11 @@
   {
    "owner": "buchar",
    "name": "buchar_linalg_norm_i64",
+   "sig": "double(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_norm_u64",
    "sig": "double(ptr, i64, i64)"
   },
   {

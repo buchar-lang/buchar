@@ -7862,6 +7862,22 @@ static ::bucle::sem::NumericDomain buchar_linalg_domain(
   return ::bucle::sem::domainOf(ty);
 }
 
+// BUCHAR/1-76: whether a collection's elements are integers read unsigned
+// across 64 bits. A reduction whose answer depends on the top bit - an
+// extremum, or a norm's conversion to double - then takes its `_u64` kernel;
+// one that only wraps, as `sum` and `dot` do, keeps the single integer kernel.
+static bool buchar_linalg_is_u64(const Context& C,
+                                 const ::bucle::sem::Type* ty) {
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Reference
+      && !ty->params.empty())
+    ty = ty->params[0];
+  if (ty && (ty->kind == ::bucle::sem::TypeKind::DynArray
+             || ty->kind == ::bucle::sem::TypeKind::View)
+      && !ty->params.empty())
+    ty = ty->params[0];
+  return ::bucle::lower::ops::impl_is_unsigned_wide(C, ty);
+}
+
 static bool buchar_linalg_is_f64(const ::bucle::sem::Type* ty) {
   return buchar_linalg_domain(ty) == ::bucle::sem::NumericDomain::Real;
 }
@@ -9458,8 +9474,8 @@ static bool buchar_lower_linalg_call(Context& C,
     }
     case BK::Norm: {
       // Always f64 out, whatever the element width: a 2-norm is a square root.
-      if (buchar_linalg_domain(typeOf(args[0]))
-          == ::bucle::sem::NumericDomain::Complex) {
+      const auto normDomain = buchar_linalg_domain(typeOf(args[0]));
+      if (normDomain == ::bucle::sem::NumericDomain::Complex) {
         C.val[&node] = dynarray_rt_call(
             C, "buchar_linalg_norm_c128", f64Ty,
             {ptrTy, i64Ty, i64Ty},
@@ -9467,8 +9483,16 @@ static bool buchar_lower_linalg_call(Context& C,
              buchar_linalg_vec_stride(C, vec[0]), aLen});
         return true;
       }
+      // BUCHAR/1-76: the kernel follows the OPERAND's elements. The shared
+      // suffix reads the result, which is `float` for every norm that is not a
+      // quantity's, so an `int` vector reached the f64 kernel and its integer
+      // bits were summed as doubles.
+      const char* normSfx =
+          normDomain == ::bucle::sem::NumericDomain::Real ? "_f64"
+          : buchar_linalg_is_u64(C, typeOf(args[0]))      ? "_u64"
+                                                          : "_i64";
       C.val[&node] = dynarray_rt_call(
-          C, std::string("buchar_linalg_norm") + sfx, f64Ty,
+          C, std::string("buchar_linalg_norm") + normSfx, f64Ty,
           {ptrTy, i64Ty, i64Ty},
           {buchar_linalg_vec_data(C, vec[0]),
            buchar_linalg_vec_stride(C, vec[0]), aLen});
@@ -9714,8 +9738,12 @@ static bool buchar_lower_linalg_call(Context& C,
       const char* kernel = (bk == BK::Sum) ? "buchar_linalg_sum"
                          : (bk == BK::Minimum) ? "buchar_linalg_min"
                                                : "buchar_linalg_max";
+      // BUCHAR/1-76: an extremum of `uint64` elements compares by magnitude.
+      const char* reduceSfx =
+          bk != BK::Sum && buchar_linalg_is_u64(C, typeOf(args[0])) ? "_u64"
+                                                                     : sfx;
       C.val[&node] = dynarray_rt_call(
-          C, std::string(kernel) + sfx, elemTy, {ptrTy, i64Ty, i64Ty},
+          C, std::string(kernel) + reduceSfx, elemTy, {ptrTy, i64Ty, i64Ty},
           {buchar_linalg_vec_data(C, vec[0]),
            buchar_linalg_vec_stride(C, vec[0]), aLen});
       return true;
@@ -15107,7 +15135,13 @@ void impl_buchar_lower_assign(
     ValueId address = kNoValue;
     auto ait = C.addr.find(lhsNode);
     if (ait != C.addr.end()) address = ait->second;
-    if (address == kNoValue && lhsSym) address = slot_for(C, lhsSym);
+    // BUCHAR/1-76: a module global has no slot in a function frame until its
+    // address is materialized there. Without this the lookup missed, the store
+    // below declined, and core wrote the raw scalar over the tag/payload pair.
+    if (address == kNoValue && lhsSym) {
+      (void)::bucle::lower::ops::impl_materialize_global_slot(C, lhsSym);
+      address = slot_for(C, lhsSym);
+    }
     if (address == kNoValue && C.lowerExprCallback) {
       C.lowerExprCallback(lhsNode);
       ait = C.addr.find(lhsNode);

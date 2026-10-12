@@ -2101,6 +2101,28 @@ bool buchar_operand_type_is_inconclusive(const ::bucle::sem::Type* t) {
         || t->kind == ::bucle::sem::TypeKind::Expression;
 }
 
+// BUCHAR/1-76: a bracket literal has no self-type - the slot it fills types it
+// (BUCHAR/1-10) - so one standing where no slot claims it, as an operator's
+// operand or a builtin's argument, kept no type at all. A null type passes
+// every compatibility test, so the literal reached lowering unjudged:
+// `print([1, 2])` printed nothing and `[1] == [1]` failed LLVM emission. It is
+// reported here, at the literal, and typed `error` so nothing cascades.
+bool buchar_reject_untyped_bracket_literal(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    if (!node || !fwd_nmatch(*node, "ArrayLiteralASTNode")) return false;
+    const auto it = sem.resolvedType.find(node);
+    if (it != sem.resolvedType.end() && it->second) return false;
+    if (!buchar_already_diagnosed_at(sem, node)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            sem, node,
+            "a bracket literal has no type here: '[...]' takes its type from "
+            "the declaration, parameter or element it initializes");
+    }
+    sem.resolvedType[node] =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+    return true;
+}
+
 } // namespace
 
 void hook_buchar_resolve_variant_type(::bucle::sem::SemOpState& s) {
@@ -2254,6 +2276,22 @@ void hook_buchar_validate_variant_match(::bucle::sem::SemOpState& s) {
 
 void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
+    if (!buchar_already_diagnosed_at(s.sem, s.currentNode)) {
+        const ::bucle::ast::BaseASTNode* operand = nullptr;
+        const ::bucle::ast::BaseASTNode* lhs = nullptr;
+        const ::bucle::ast::BaseASTNode* rhs = nullptr;
+        s.currentNode->getField("OPERAND", operand);
+        if (!operand) buchar_binary_operands(s.currentNode, lhs, rhs);
+        const bool rejected =
+            buchar_reject_untyped_bracket_literal(s.sem, operand)
+            | buchar_reject_untyped_bracket_literal(s.sem, lhs)
+            | buchar_reject_untyped_bracket_literal(s.sem, rhs);
+        if (rejected) {
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+            return;
+        }
+    }
     const auto nit = s.sem.resolvedType.find(s.currentNode);
     if (nit == s.sem.resolvedType.end() || !nit->second) return;
     if (nit->second->kind != ::bucle::sem::TypeKind::Error) return;
@@ -13229,7 +13267,17 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
     // or a dimensioned one is this hook's as well as a complex one. Only the
     // collection forms are left to that hook.
     const bool scalarNorm = builtin == Bk::Norm && hasMagnitudeScalar;
-    if (overload && !hasComplexOperand && !scalarNorm) return;
+    // BUCHAR/1-76: `abs` takes one number or quantity. Nothing checked any
+    // other argument, so a collection, a string or a bool reached lowering's
+    // integer helper and failed LLVM verification instead of being diagnosed.
+    bool invalidAbs = false;
+    if (builtin == Bk::Abs && !hasComplexOperand && !hasMagnitudeScalar
+        && values.size() == 1) {
+        const auto typeIt = s.sem.resolvedType.find(values.front());
+        invalidAbs = typeIt != s.sem.resolvedType.end() && typeIt->second
+            && typeIt->second->kind != ::bucle::sem::TypeKind::Error;
+    }
+    if (overload && !hasComplexOperand && !scalarNorm && !invalidAbs) return;
 
     if (values.size() != 1) {
         ::bucle::sem::helpers::addDiagnostic(
@@ -13272,8 +13320,9 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, values.front(),
             std::string("'") + name
-                + (magnitude ? "' requires a number or a physical quantity, got '"
-                             : "' requires a complex argument, got '")
+                + (magnitude || builtin == Bk::Abs
+                       ? "' requires a number or a physical quantity, got '"
+                       : "' requires a complex argument, got '")
                 + argumentType->name + "'");
         s.sem.resolvedType[s.currentNode] = errorType;
         return;
@@ -13638,7 +13687,20 @@ static void buchar_validate_resolved_call_arguments(
 
 void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    if (s.sem.resolvedCall.count(s.currentNode)) return;
+    if (s.sem.resolvedCall.count(s.currentNode)) {
+        // BUCHAR/1-76: a builtin has no parameter slot to type a bracket
+        // literal argument; one its own hook did not claim is reported here,
+        // unless that hook already reported the call.
+        if (buchar_subtree_diagnosed(s.sem, s.currentNode)) return;
+        bool rejected = false;
+        for (const auto* value :
+             buchar_call_args(fwd_child(*s.currentNode, "ARGS")))
+            rejected |= buchar_reject_untyped_bracket_literal(s.sem, value);
+        if (rejected)
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
 
     const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
     s.currentNode->getField("CALLEE", calleeNode);

@@ -163,6 +163,20 @@ array passed by plain borrow** (DG-1-53-A). A callee still reaches every module
 global, so an array that is one stays exposed. This bounds the case `6-5`'s
 alias facts exist for.
 
+**A linalg kernel takes its suffix from the elements it reads.** The shared
+`sfx` in the linalg builtin arm comes from the result type, which is `float`
+for `norm` of an `int` vector, so an arm whose result domain differs from its
+operand's chooses its own suffix from the operand (BUCHAR/1-76). An arm whose
+answer depends on an element's top bit - an extremum, a conversion to
+`float` - takes `_u64` for a `uint64` element through `buchar_linalg_is_u64`;
+one that only wraps, as `sum` and `dot` do, keeps `_i64`.
+
+**A module global needs its slot materialized in each function frame.** A
+language arm that resolves an assignment target through `C.slots` calls
+`impl_materialize_global_slot` first, as the string-append and `variant` arms
+do. A global has no slot in a frame until then, and an arm that falls back to
+core on a miss gets core's generic store instead of its own (BUCHAR/1-76).
+
 ## Runtime
 
 **A resource runtime door answers a NULL handle instead of dereferencing it**,

@@ -1979,6 +1979,30 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. BUCLE/RUNTIME-7 (7-F): each buffer this kernel walks carries an element stride beside it, so a borrowed `view` operand reaches it without being copied out first. A stride counts elements, never bytes; a whole dynarray payload and a row of a row-major matrix both pass 1, a column of an m-by-n matrix passes n. The kernel branches once on all-unit strides into the loop it ran before, so the contiguous path is unchanged."
     },
     {
+      "name": "linalg_norm_u64",
+      "legacyName": "buchar_linalg_norm_u64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a",
+          "type": "buf:const u64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCHAR/1-76: the 2-norm of a `uint64` vector, the unsigned twin of linalg_norm_i64. Each element converts to double by magnitude, where the signed conversion read one at or above 2^63 as negative. A stride counts elements, never bytes, as for every kernel here."
+    },
+    {
       "name": "linalg_sum_f64",
       "legacyName": "buchar_linalg_sum_f64",
       "domain": "linalg",
@@ -2075,6 +2099,30 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-G): whole-vector minimum. The real twin follows the non-finite contract's rule 2 as a SELECTION rather than as a combining reduction - a NaN anywhere gives that NaN, because nothing is ordered against it, while an infinity wins only when it is the extremum. This deliberately diverges from the scalar `min`/`max` builtins, which lower to libm fmin/fmax and hide a NaN; 7-J owns whether the two should converge. An empty operand has no answer, so lowering traps through buchar_linalg_empty_error before the call. BUCLE/RUNTIME-7 (7-F): each buffer this kernel walks carries an element stride beside it, so a borrowed `view` operand reaches it without being copied out first. A stride counts elements, never bytes; a whole dynarray payload and a row of a row-major matrix both pass 1, a column of an m-by-n matrix passes n. The kernel branches once on all-unit strides into the loop it ran before, so the contiguous path is unchanged."
     },
     {
+      "name": "linalg_min_u64",
+      "legacyName": "buchar_linalg_min_u64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "u64",
+      "params": [
+        {
+          "name": "a",
+          "type": "buf:const u64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCHAR/1-76: whole-vector minimum of a `uint64` vector, the unsigned twin of linalg_min_i64. The element is read by magnitude, so a value at or above 2^63 orders above every smaller one rather than below zero. An empty operand has no answer, so lowering traps through buchar_linalg_empty_error before the call. A stride counts elements, never bytes, as for every kernel here."
+    },
+    {
       "name": "linalg_max_f64",
       "legacyName": "buchar_linalg_max_f64",
       "domain": "linalg",
@@ -2121,6 +2169,30 @@
       "state": "none",
       "provenance": "ir",
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-G): whole-vector maximum. The real twin follows the non-finite contract's rule 2 as a SELECTION rather than as a combining reduction - a NaN anywhere gives that NaN, because nothing is ordered against it, while an infinity wins only when it is the extremum. This deliberately diverges from the scalar `min`/`max` builtins, which lower to libm fmin/fmax and hide a NaN; 7-J owns whether the two should converge. An empty operand has no answer, so lowering traps through buchar_linalg_empty_error before the call. BUCLE/RUNTIME-7 (7-F): each buffer this kernel walks carries an element stride beside it, so a borrowed `view` operand reaches it without being copied out first. A stride counts elements, never bytes; a whole dynarray payload and a row of a row-major matrix both pass 1, a column of an m-by-n matrix passes n. The kernel branches once on all-unit strides into the loop it ran before, so the contiguous path is unchanged."
+    },
+    {
+      "name": "linalg_max_u64",
+      "legacyName": "buchar_linalg_max_u64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "u64",
+      "params": [
+        {
+          "name": "a",
+          "type": "buf:const u64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCHAR/1-76: whole-vector maximum of a `uint64` vector, the unsigned twin of linalg_max_i64. The element is read by magnitude, so a value at or above 2^63 orders above every smaller one rather than below zero. An empty operand has no answer, so lowering traps through buchar_linalg_empty_error before the call. A stride counts elements, never bytes, as for every kernel here."
     },
     {
       "name": "linalg_outer_f64",

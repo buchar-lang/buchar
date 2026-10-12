@@ -3506,7 +3506,8 @@ every operation whose answer depends on the top bit.** `print`, `str()`, `/`,
 `float()`, the math builtins and the complex widenings. An operation is unsigned
 when either integer operand is a `uint64`, as the join already makes `uint64 +
 int` a `uint64`. `+`, `-`, `*` and equality need no change: their bits are the
-same either way. Rejected: only `print` and `//`, which the defect was first
+same either way. DG-1-76-A revised the orderings and equality between a
+`uint64` and a signed operand. Rejected: only `print` and `//`, which the defect was first
 reported as - it leaves `%`, `<` and `float(n)` wrong beside them.
 
 **DG-1-52-D - a literal at or above 2^63. Resolved (BUCHAR/1-52): still
@@ -3528,6 +3529,35 @@ would not. Rejected: **`uint64` only when both are**, DG-1-52-B's rejected
 rule, which leaves `max(2^63, 1)` signed. Exactness departs from DG-1-52-A's
 C conversion for the orderings, under which `2^63 < -1` is true; `1-76` owns
 that disagreement.
+
+**DG-1-76-A - a comparison between a `uint64` and a signed integer. Resolved
+(BUCHAR/1-76): exact, for all six comparisons.** A negative signed operand is
+below, and unequal to, every `uint64`; otherwise both compare by magnitude. So
+`0 < -1` is false, `2^64 - 1 == -1` is false, and the orderings agree with
+DG-1-66-B's `min` and `max`. Core emits it beside `impl_emit_unsigned_min_max`,
+under the same `unsignedIntegers` contract, as the unsigned predicate with the
+negative case forced; a pair of the same signedness is unchanged. The options
+were:
+
+- **(A) Exact orderings and equality, chosen.** The six comparisons stay one
+  consistent order: `a <= b and b <= a` is `a == b`. It costs one signed test
+  and one logical op, only where the static signedness differs.
+- **(B) Exact orderings only.** Equality keeps DG-1-52-A's bitwise reading, so
+  `2^64 - 1` and `-1` are equal while neither is below the other.
+- **(C) Keep C's conversion and document it.** `min(0, -1)` is `-1` while
+  `0 < -1` is true - the silent disagreement the phase was opened for.
+- **(D) Reject a mixed-sign comparison.** Exact by construction, but it
+  refuses `u > -1` and `count < n` that read correctly once exact.
+
+**DG-1-76-B - `minimum`, `maximum` and `norm` of a `uint64` vector. Resolved
+(BUCHAR/1-76): unsigned kernels.** `buchar_linalg_min_u64`, `_max_u64` and
+`_norm_u64` in the linalg fragment, chosen by the element type. A vector has
+one element type, so DG-1-76-A's mixed-sign question does not reach a
+reduction; only the kernel's signedness does. `sum` and `dot` wrap identically
+either way and keep one integer kernel. Rejected: **the reduction lowered
+inline**, as DG-1-66-A lowers scalar `min`. It is a second shape for one family
+of reductions, it gives up the kernels' unit-stride vectorization, and the
+suffix selection already exists for `_i64`, `_f64` and `_c128`.
 
 ## Bitwise words and shifts - DG-1-60-A through DG-1-60-E
 

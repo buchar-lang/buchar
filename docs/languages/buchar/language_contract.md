@@ -169,6 +169,8 @@ Collection literals copy their values. A bracket literal takes its type from
 the slot it fills - a declaration, a tuple element, a record field, a
 parameter, or a collection element. Where nothing supplies one, in a `:=`
 declaration or a `for` range, it is a `list` of its unified element type.
+Anywhere else - an operator's operand, or a builtin's argument - it has no
+type, and is a semantic error.
 Every collection element follows the numeric rule of every other slot: a wider
 integer needs a cast, and an integer literal must lie in the element type's
 range. A `ref` never points into storage a `list` or `dynarray` owns, however
@@ -208,6 +210,10 @@ The language defines:
 
 Operators are type-directed. Unsupported operand pairs are semantic errors;
 they do not fall through to backend diagnostics.
+
+A comparison between a `uint64` and a signed integer is exact, as `min` and
+`max` are: a negative value is below, and unequal to, every `uint64`, and two
+non-negative values compare by magnitude.
 
 ## 8. Physical dimensions and units
 
