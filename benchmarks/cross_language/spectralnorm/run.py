@@ -73,13 +73,16 @@ def main() -> int:
     toolchain = driver.resolve_toolchain(args)
     lanes = [
         driver.Lane("BUCHAR", [str(driver.build_buchar(
-            toolchain, HERE / "spectralnorm.bu", WORK / "buchar"))]),
+            toolchain, HERE / "spectralnorm.bu", WORK / "buchar"))],
+            source=HERE / "spectralnorm.bu"),
         driver.Lane("C++", [str(driver.build_cpp(
-            toolchain, HERE / "spectralnorm.cpp", WORK / "cpp"))]),
+            toolchain, HERE / "spectralnorm.cpp", WORK / "cpp"))],
+            source=HERE / "spectralnorm.cpp"),
         driver.Lane("Python", [sys.executable, str(HERE / "spectralnorm.py")],
-                    max_size=args.python_max_size),
+                    max_size=args.python_max_size,
+                    source=HERE / "spectralnorm.py"),
     ]
-    results, failures = driver.sweep(
+    run = driver.sweep(
         sizes=driver.parse_sizes(args.sizes), size_key="n",
         size_label=lambda size: f"n = {size}, 10 iterations",
         lanes=lanes,
@@ -87,7 +90,7 @@ def main() -> int:
         reference_label="NumPy",
         check=driver.within(TOLERANCE), trials=args.trials,
         timeout=args.timeout, validate_reference=reference_is_published)
-    return driver.finish(args, toolchain, results, failures)
+    return driver.finish(args, toolchain, run, HERE, libraries=("numpy",))
 
 
 if __name__ == "__main__":

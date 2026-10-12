@@ -71,13 +71,16 @@ def main() -> int:
     toolchain = driver.resolve_toolchain(args)
     lanes = [
         driver.Lane("BUCHAR", [str(driver.build_buchar(
-            toolchain, HERE / "nbody.bu", WORK / "buchar"))]),
+            toolchain, HERE / "nbody.bu", WORK / "buchar"))],
+            source=HERE / "nbody.bu"),
         driver.Lane("C++", [str(driver.build_cpp(
-            toolchain, HERE / "nbody.cpp", WORK / "cpp"))]),
+            toolchain, HERE / "nbody.cpp", WORK / "cpp"))],
+            source=HERE / "nbody.cpp"),
         driver.Lane("Python", [sys.executable, str(HERE / "nbody.py")],
-                    max_size=args.python_max_steps),
+                    max_size=args.python_max_steps,
+                    source=HERE / "nbody.py"),
     ]
-    results, failures = driver.sweep(
+    run = driver.sweep(
         sizes=driver.parse_sizes(args.steps), size_key="steps",
         size_label=lambda size: f"{size} steps",
         lanes=lanes, reference=None,
@@ -85,7 +88,7 @@ def main() -> int:
         check=driver.within(TOLERANCE), trials=args.trials,
         timeout=args.timeout, validate_reference=oracle_is_published,
         oracle="C++")
-    return driver.finish(args, toolchain, results, failures)
+    return driver.finish(args, toolchain, run, HERE)
 
 
 if __name__ == "__main__":

@@ -57,27 +57,16 @@ returns at the end of input, so a short input gives a wrong report rather than a
 program that never ends. The pure-Python lane stops at `--python-max-length`
 (1 000 000), which the default lengths do not exceed.
 
-## First results
+## Results
 
-Dev tree at `6cbca80d`, one Windows 10 machine, smallest of three trials,
-every report identical to the reference:
+The recorded results - the table, the figures and the record that produced them -
+are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_language/knucleotide.md).
+`run.py --record <machine>` writes the record, `results/<machine>.json`, and
+`benchmarks/generate_content.py` draws the page's tables and figures from it.
+This README keeps no copy, so each number has one source.
 
-| bases | BUCHAR | C++ | Python lane | `Counter` (reference) |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 000 | 258 ms (2.7x) | 97 ms | 214 ms (2.2x) | 233 ms |
-| 1 000 000 | 1.76 s (2.7x) | 0.64 s | 1.97 s (3.1x) | 2.24 s |
-
-The ratio is to C++. Python is unusually close here because its `dict` and its
-string slicing are C, and the loop around them is all the interpreter runs.
-`Counter` is no faster than the plain `dict` loop: its C tally saves the loop,
-and the slicing it is fed still runs in Python.
-
-**The process column tells a second story.** At 1 000 000 bases the BUCHAR
-process takes 10.4 s for 5.3 s of timed work, and most of the difference is
-reading the input: 16 667 appends of a 60-byte line to a growing string take
-4.2 s, because every append copies the whole string, against 14 ms to read
-those lines. That is `BUCHAR/6-9` in `docs/todo.md`; it is outside the bracket
-and is left in, as a programmer would write it.
+Python is unusually close here because its `dict` and its string slicing are C,
+and the loop around them is all the interpreter runs.
 
 ## What the gap is made of
 

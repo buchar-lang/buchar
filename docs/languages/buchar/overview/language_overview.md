@@ -36,8 +36,10 @@ rank, resize, runtime-extent, aggregate, and module coverage. Lists and sets hav
 active runtime operations and supported composite element/key paths. Broader
 slicing, non-owning views, untested collection APIs, and sets of sets remain
 outside the implemented surface.
-Symbolic-expression nodes parse and are checked in limited ways, but the
-Symbolic VM stage described by the language contract is not complete.
+Symbolic operators run at compile time: they are eliminated before ordinary
+semantic checking and rendered back to source-shaped code before lowering, so no
+symbolic node reaches BIR. Active coverage determines the supported operator
+surface.
 
 ## Source Boundaries
 

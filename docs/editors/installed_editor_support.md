@@ -32,6 +32,22 @@ Two of them do more than colour text. The VS Code package and the Vim and
 Emacs modes drive `buchar` itself, so a compile is a keystroke and a
 diagnostic is a jump. The rest are syntax definitions.
 
+## One editor's support, without the installer
+
+Each release also publishes these files as downloads of their own, beside the
+installer and listed in its `SHA256SUMS.txt`: the `.vsix` as it is, and one
+`buchar-<version>-editor-<name>.zip` each for Vim, Emacs, Kate, Notepad++ and
+Pulsar. A zip holds an `editors` folder laid out exactly as an installation's,
+with its `LICENSE`, and an `INSTALL.txt`. Extract it, point `$buchar` at the
+folder you extracted into — the one that holds `editors` — and every command
+below works as written:
+
+```powershell
+$buchar = "$env:USERPROFILE\Downloads\buchar-<version>-editor-vim"
+```
+
+Compiling from the editor still needs `buchar` on `PATH`.
+
 ## VS Code and VSCodium
 
 The extension installs itself through the editor's own registry, so updating

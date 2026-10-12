@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/nbody",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "65e423539968eff5d8315c479df2196f819c5177",
+    "dirty": true,
+    "date": "2026-10-12",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.15",
+    "libraries": {}
+  },
+  "trials": 3,
+  "size_key": "steps",
+  "sizes": [
+    1000,
+    1000000,
+    50000000
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "nbody.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "nbody.cpp",
+      "max_size": null
+    },
+    {
+      "name": "Python",
+      "source": "nbody.py",
+      "max_size": 1000000
+    }
+  ],
+  "reference": null,
+  "oracle": {
+    "lane": "C++",
+    "label": "published energies where the size has them"
+  },
+  "results": [
+    {
+      "steps": 1000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 6.46e-05,
+          "seconds_process": 0.018651600112207234,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 6.73e-05,
+          "seconds_process": 0.020121300010941923,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0083496,
+          "seconds_process": 0.08574819995556027,
+          "lane": "Python"
+        }
+      ],
+      "oracle": "C++"
+    },
+    {
+      "steps": 1000000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0665392,
+          "seconds_process": 0.22825239994563162,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0668467,
+          "seconds_process": 0.2178431999636814,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 9.04107,
+          "seconds_process": 29.061951600015163,
+          "lane": "Python"
+        }
+      ],
+      "oracle": "C++"
+    },
+    {
+      "steps": 50000000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 3.66492,
+          "seconds_process": 11.221023200079799,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 3.57279,
+          "seconds_process": 11.514093999983743,
+          "lane": "C++"
+        },
+        {
+          "lane": "Python",
+          "status": "skipped"
+        }
+      ],
+      "oracle": "C++"
+    }
+  ]
+}

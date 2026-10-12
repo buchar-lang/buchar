@@ -69,21 +69,16 @@ standard library has no tuned array kernel to replace it. Without NumPy the
 driver stops before building anything. The pure-Python lane stops at
 `--python-max-size` (300).
 
-## First results
+## Results
 
-Dev tree at `6cbca80d`, one Windows 10 machine, smallest of three trials,
-every lane agreeing with the reference:
+The recorded results - the table, the figures and the record that produced them -
+are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_language/heat2d.md).
+`run.py --record <machine>` writes the record, `results/<machine>.json`, and
+`benchmarks/generate_content.py` draws the page's tables and figures from it.
+This README keeps no copy, so each number has one source.
 
-| n | BUCHAR | BUCHAR (units) | C++ | Python lane | NumPy (reference) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 2.39 ms (5.2x) | 1.76 ms (3.8x) | 0.46 ms | 270 ms (587x) | 7.1 ms |
-| 300 | 23.3 ms (3.1x) | 18.5 ms (2.4x) | 7.5 ms | 2.69 s (356x) | 465 ms |
-| 1000 | 415 ms (2.0x) | 306 ms (1.4x) | 211 ms | skipped | 3.28 s |
-
-The ratio is to C++. The C++ figure moves by up to 70% between runs at
-`n = 300` on this machine; the BUCHAR figures by less. NumPy is slower than
-every compiled lane because each of its operators writes a whole temporary
-grid: a step is about eight passes over memory where a lane makes one.
+NumPy is slower than every compiled lane because each of its operators writes a whole
+temporary grid: a step is about eight passes over memory where a lane makes one.
 
 ## Units cost nothing
 

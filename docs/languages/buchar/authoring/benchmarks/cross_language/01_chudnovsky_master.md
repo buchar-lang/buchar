@@ -1,0 +1,74 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+<!-- snippet-doc {"output":"../../../benchmarks/cross_language/chudnovsky.md","benchmark":"benchmarks/cross_language/chudnovsky"} -->
+# Chudnovsky pi - integer arithmetic on a hand-written bignum
+
+Pi to 100 000 decimal digits by the Chudnovsky series with binary splitting,
+written as the same program in BUCHAR, C++ and Python. The question is how fast
+BUCHAR executes a program that C++ also executes, not how fast it can compute
+pi.
+
+The rules every benchmark here keeps are on
+[How the cross-language benchmarks are measured](method.md).
+
+## Why every lane carries its own bignum
+
+Published Chudnovsky benchmarks for C, Rust and Go call GMP, so what they time
+is GMP: hand-tuned assembly with FFT multiplication, the same library under
+every language. BUCHAR has no arbitrary-precision integer, so taking part in
+that comparison would set hand-written BUCHAR against GMP and say nothing about
+BUCHAR.
+
+So every lane runs **the same algorithm over the same hand-written bignum**,
+function for function and loop for loop, and the figures measure code
+generation. Python's built-in `int` - a C library with Karatsuba
+multiplication - runs beside them as the reference row: it shows where a tuned
+bignum stands, it is the source of truth for the digits, and it is never
+ranked with the lanes.
+
+## The program
+
+- **Limbs.** A magnitude is base-10^9 limbs in 64-bit signed integers, least
+  significant first. Two limbs multiply to less than 10^18, so no lane needs a
+  128-bit product, and the decimal digits fall straight out of the limbs.
+- **Multiplication** is schoolbook below 32 limbs and Karatsuba above.
+- **The series** is binary splitting over `P`, `Q` and `T`. Only `T` can be
+  negative, so only it carries a sign.
+- **The final step divides by nothing.** `pi = 426880 sqrt(10005) Q / T` is
+  evaluated in fixed point. `1/sqrt(10005)` and `1/T` come from Newton
+  iterations that double their precision each step, so the whole program needs
+  only multiplication. Three guard limbs are carried and dropped.
+
+The BUCHAR lane is about 450 lines, most of them the bignum, and is not
+reproduced here.
+
+## How it is checked
+
+The reference's leading digits are compared with a constant written out
+independently of every program, and every lane's complete digit string must
+then equal the reference's. Formatting the digits is outside the timed
+bracket. The pure-Python lane stops at 10 000 digits.
+
+## Results
+
+<!-- benchmark-table {"file":"content/results.md"} -->
+
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int, the reference row, is drawn apart: it is a tuned C library, not a lane."} -->
+
+<!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against the number of digits, both axes logarithmic."} -->
+
+Python's `int` is faster than both compiled lanes, which is what a reference
+row is for: it is tuned C, and the lanes are the same straightforward bignum in
+three languages. The pure-Python lane runs that bignum in the interpreter.
+
+## Recorded with
+
+<!-- benchmark-provenance {} -->
+
+## What this does not measure
+
+- **A tuned bignum.** No lane uses FFT or Toom-Cook multiplication, and none
+  should be compared with GMP figures published elsewhere.
+- **Anything multi-threaded.** Every lane is sequential.
+- **Memory.** Time only.

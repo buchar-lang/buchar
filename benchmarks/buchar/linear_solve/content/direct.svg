@@ -1,0 +1,165 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="532" viewBox="0 0 720 532" role="img" aria-labelledby="title desc">
+<title id="title">Direct solvers: factorisation and solve against unknowns</title>
+<desc id="desc">Laplacian, lu: native n 400 1.26 ms, n 1 600 13.5 ms, n 6 400 158 ms, n 25 600 2.25 s; SuperLU n 400 1.92 ms, n 1 600 6.63 ms, n 6 400 28.0 ms, n 25 600 163 ms; oneMKL n 400 2.88 ms, n 1 600 13.9 ms, n 6 400 72.3 ms, n 25 600 248 ms. Laplacian, llt: native n 400 335 µs, n 1 600 3.06 ms, n 6 400 26.6 ms, n 25 600 385 ms; SuperLU unavailable; oneMKL n 400 2.30 ms, n 1 600 10.7 ms, n 6 400 72.9 ms, n 25 600 199 ms. Laplacian, ldlt: native n 400 392 µs, n 1 600 2.88 ms, n 6 400 26.8 ms, n 25 600 338 ms; SuperLU unavailable; oneMKL n 400 2.30 ms, n 1 600 11.1 ms, n 6 400 58.6 ms, n 25 600 201 ms. convection-diffusion, lu: native n 400 1.23 ms, n 1 600 16.0 ms, n 6 400 146 ms, n 25 600 2.32 s; SuperLU n 400 1.19 ms, n 1 600 6.76 ms, n 6 400 27.8 ms, n 25 600 177 ms; oneMKL n 400 2.59 ms, n 1 600 14.4 ms, n 6 400 56.7 ms, n 25 600 249 ms</desc>
+<style>
+svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
+      --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
+@media (prefers-color-scheme: dark) {
+  svg { --ground: #17181a; --ink: #e4e2dd; --soft: #a3a099; --grid: #2a2c30; --axis: #45484d;
+        --ref: #8f8c85; --buchar: #d95926; --cpp: #3987e5; --python: #19a88a; }
+}
+text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
+       "Helvetica Neue", Arial, sans-serif; font-size: 13px; fill: var(--ink); }
+.soft { fill: var(--soft); }
+.value { paint-order: stroke; stroke: var(--ground); stroke-width: 4px;
+         stroke-linejoin: round; }
+.title { font-size: 15px; font-weight: 600; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.base { stroke: var(--soft); stroke-width: 1.5; }
+.k-buchar { --c: var(--buchar); }
+.k-cpp { --c: var(--cpp); }
+.k-python { --c: var(--python); }
+.k-ref { --c: var(--ref); }
+.k-native { --c: var(--buchar); }
+.k-superlu { --c: var(--cpp); }
+.k-onemkl { --c: var(--python); }
+.small { font-size: 11px; }
+.bar { fill: var(--c); }
+.bar.variant { fill-opacity: .45; stroke: var(--c); stroke-width: 1.5; }
+.line { fill: none; stroke: var(--c); stroke-width: 2;
+        stroke-linejoin: round; stroke-linecap: round; }
+.line.variant, .line.k-ref { stroke-dasharray: 6 4; }
+.mark { fill: var(--c); }
+.mark.variant { fill: none; stroke: var(--c); stroke-width: 2; }
+</style>
+<text x="0" y="20" class="title">Direct solvers: factorisation and solve against unknowns</text>
+<text x="0" y="40" class="soft">Both axes logarithmic, every panel on the same axes; lower is faster.</text>
+<line class="line k-native" x1="0" y1="62" x2="28" y2="62"/>
+<circle class="mark k-native" cx="14" cy="62" r="4.5"/>
+<text x="36" y="66.5">native</text>
+<line class="line k-superlu" x1="236" y1="62" x2="264" y2="62"/>
+<rect class="mark k-superlu" x="246" y="58" width="8" height="8"/>
+<text x="272" y="66.5">SuperLU</text>
+<line class="line k-onemkl" x1="472" y1="62" x2="500" y2="62"/>
+<polygon class="mark k-onemkl" points="486,57 491,66 481,66"/>
+<text x="508" y="66.5">oneMKL (optional)</text>
+<text x="64" y="100" class="title">Laplacian, lu</text>
+<line class="grid" x1="64" y1="253" x2="373" y2="253"/>
+<text x="56" y="257" class="soft small" text-anchor="end">1 ms</text>
+<line class="grid" x1="64" y1="214.3" x2="373" y2="214.3"/>
+<text x="56" y="218.3" class="soft small" text-anchor="end">10 ms</text>
+<line class="grid" x1="64" y1="175.7" x2="373" y2="175.7"/>
+<text x="56" y="179.7" class="soft small" text-anchor="end">100 ms</text>
+<line class="grid" x1="64" y1="137" x2="373" y2="137"/>
+<text x="56" y="141" class="soft small" text-anchor="end">1 s</text>
+<line class="grid" x1="89.2" y1="110" x2="89.2" y2="280"/>
+<text x="89.2" y="295" class="soft small" text-anchor="middle">400</text>
+<line class="grid" x1="175.4" y1="110" x2="175.4" y2="280"/>
+<text x="175.4" y="295" class="soft small" text-anchor="middle">1 600</text>
+<line class="grid" x1="261.6" y1="110" x2="261.6" y2="280"/>
+<text x="261.6" y="295" class="soft small" text-anchor="middle">6 400</text>
+<line class="grid" x1="347.8" y1="110" x2="347.8" y2="280"/>
+<text x="347.8" y="295" class="soft small" text-anchor="middle">25 600</text>
+<line class="axis" x1="64" y1="280" x2="373" y2="280"/>
+<polyline class="line k-native" points="89.2,249.1 175.4,209.3 261.6,168 347.8,123.4"/>
+<circle class="mark k-native" cx="89.2" cy="249.1" r="4.5"/>
+<circle class="mark k-native" cx="175.4" cy="209.3" r="4.5"/>
+<circle class="mark k-native" cx="261.6" cy="168" r="4.5"/>
+<circle class="mark k-native" cx="347.8" cy="123.4" r="4.5"/>
+<polyline class="line k-superlu" points="89.2,242 175.4,221.2 261.6,197 347.8,167.4"/>
+<rect class="mark k-superlu" x="85.2" y="238" width="8" height="8"/>
+<rect class="mark k-superlu" x="171.4" y="217.2" width="8" height="8"/>
+<rect class="mark k-superlu" x="257.6" y="193" width="8" height="8"/>
+<rect class="mark k-superlu" x="343.8" y="163.4" width="8" height="8"/>
+<polyline class="line k-onemkl" points="89.2,235.2 175.4,208.8 261.6,181.1 347.8,160.4"/>
+<polygon class="mark k-onemkl" points="89.2,230.2 94.2,239.2 84.2,239.2"/>
+<polygon class="mark k-onemkl" points="175.4,203.8 180.4,212.8 170.4,212.8"/>
+<polygon class="mark k-onemkl" points="261.6,176.1 266.6,185.1 256.6,185.1"/>
+<polygon class="mark k-onemkl" points="347.8,155.4 352.8,164.4 342.8,164.4"/>
+<text x="391" y="100" class="title">Laplacian, llt</text>
+<line class="grid" x1="391" y1="253" x2="700" y2="253"/>
+<line class="grid" x1="391" y1="214.3" x2="700" y2="214.3"/>
+<line class="grid" x1="391" y1="175.7" x2="700" y2="175.7"/>
+<line class="grid" x1="391" y1="137" x2="700" y2="137"/>
+<line class="grid" x1="416.2" y1="110" x2="416.2" y2="280"/>
+<text x="416.2" y="295" class="soft small" text-anchor="middle">400</text>
+<line class="grid" x1="502.4" y1="110" x2="502.4" y2="280"/>
+<text x="502.4" y="295" class="soft small" text-anchor="middle">1 600</text>
+<line class="grid" x1="588.6" y1="110" x2="588.6" y2="280"/>
+<text x="588.6" y="295" class="soft small" text-anchor="middle">6 400</text>
+<line class="grid" x1="674.8" y1="110" x2="674.8" y2="280"/>
+<text x="674.8" y="295" class="soft small" text-anchor="middle">25 600</text>
+<line class="axis" x1="391" y1="280" x2="700" y2="280"/>
+<polyline class="line k-native" points="416.2,271.3 502.4,234.2 588.6,197.9 674.8,153.1"/>
+<circle class="mark k-native" cx="416.2" cy="271.3" r="4.5"/>
+<circle class="mark k-native" cx="502.4" cy="234.2" r="4.5"/>
+<circle class="mark k-native" cx="588.6" cy="197.9" r="4.5"/>
+<circle class="mark k-native" cx="674.8" cy="153.1" r="4.5"/>
+<text x="696" y="122" class="soft small" text-anchor="end">SuperLU: unavailable</text>
+<polyline class="line k-onemkl" points="416.2,239 502.4,213.2 588.6,181 674.8,164.1"/>
+<polygon class="mark k-onemkl" points="416.2,234 421.2,243 411.2,243"/>
+<polygon class="mark k-onemkl" points="502.4,208.2 507.4,217.2 497.4,217.2"/>
+<polygon class="mark k-onemkl" points="588.6,176 593.6,185 583.6,185"/>
+<polygon class="mark k-onemkl" points="674.8,159.1 679.8,168.1 669.8,168.1"/>
+<text x="64" y="324" class="title">Laplacian, ldlt</text>
+<line class="grid" x1="64" y1="477" x2="373" y2="477"/>
+<text x="56" y="481" class="soft small" text-anchor="end">1 ms</text>
+<line class="grid" x1="64" y1="438.3" x2="373" y2="438.3"/>
+<text x="56" y="442.3" class="soft small" text-anchor="end">10 ms</text>
+<line class="grid" x1="64" y1="399.7" x2="373" y2="399.7"/>
+<text x="56" y="403.7" class="soft small" text-anchor="end">100 ms</text>
+<line class="grid" x1="64" y1="361" x2="373" y2="361"/>
+<text x="56" y="365" class="soft small" text-anchor="end">1 s</text>
+<line class="grid" x1="89.2" y1="334" x2="89.2" y2="504"/>
+<text x="89.2" y="519" class="soft small" text-anchor="middle">400</text>
+<line class="grid" x1="175.4" y1="334" x2="175.4" y2="504"/>
+<text x="175.4" y="519" class="soft small" text-anchor="middle">1 600</text>
+<line class="grid" x1="261.6" y1="334" x2="261.6" y2="504"/>
+<text x="261.6" y="519" class="soft small" text-anchor="middle">6 400</text>
+<line class="grid" x1="347.8" y1="334" x2="347.8" y2="504"/>
+<text x="347.8" y="519" class="soft small" text-anchor="middle">25 600</text>
+<line class="axis" x1="64" y1="504" x2="373" y2="504"/>
+<polyline class="line k-native" points="89.2,492.7 175.4,459.3 261.6,421.8 347.8,379.2"/>
+<circle class="mark k-native" cx="89.2" cy="492.7" r="4.5"/>
+<circle class="mark k-native" cx="175.4" cy="459.3" r="4.5"/>
+<circle class="mark k-native" cx="261.6" cy="421.8" r="4.5"/>
+<circle class="mark k-native" cx="347.8" cy="379.2" r="4.5"/>
+<text x="369" y="346" class="soft small" text-anchor="end">SuperLU: unavailable</text>
+<polyline class="line k-onemkl" points="89.2,463 175.4,436.6 261.6,408.6 347.8,388"/>
+<polygon class="mark k-onemkl" points="89.2,458 94.2,467 84.2,467"/>
+<polygon class="mark k-onemkl" points="175.4,431.6 180.4,440.6 170.4,440.6"/>
+<polygon class="mark k-onemkl" points="261.6,403.6 266.6,412.6 256.6,412.6"/>
+<polygon class="mark k-onemkl" points="347.8,383 352.8,392 342.8,392"/>
+<text x="391" y="324" class="title">convection-diffusion, lu</text>
+<line class="grid" x1="391" y1="477" x2="700" y2="477"/>
+<line class="grid" x1="391" y1="438.3" x2="700" y2="438.3"/>
+<line class="grid" x1="391" y1="399.7" x2="700" y2="399.7"/>
+<line class="grid" x1="391" y1="361" x2="700" y2="361"/>
+<line class="grid" x1="416.2" y1="334" x2="416.2" y2="504"/>
+<text x="416.2" y="519" class="soft small" text-anchor="middle">400</text>
+<line class="grid" x1="502.4" y1="334" x2="502.4" y2="504"/>
+<text x="502.4" y="519" class="soft small" text-anchor="middle">1 600</text>
+<line class="grid" x1="588.6" y1="334" x2="588.6" y2="504"/>
+<text x="588.6" y="519" class="soft small" text-anchor="middle">6 400</text>
+<line class="grid" x1="674.8" y1="334" x2="674.8" y2="504"/>
+<text x="674.8" y="519" class="soft small" text-anchor="middle">25 600</text>
+<line class="axis" x1="391" y1="504" x2="700" y2="504"/>
+<polyline class="line k-native" points="416.2,473.5 502.4,430.4 588.6,393.3 674.8,346.9"/>
+<circle class="mark k-native" cx="416.2" cy="473.5" r="4.5"/>
+<circle class="mark k-native" cx="502.4" cy="430.4" r="4.5"/>
+<circle class="mark k-native" cx="588.6" cy="393.3" r="4.5"/>
+<circle class="mark k-native" cx="674.8" cy="346.9" r="4.5"/>
+<polyline class="line k-superlu" points="416.2,474 502.4,444.9 588.6,421.1 674.8,390.1"/>
+<rect class="mark k-superlu" x="412.2" y="470" width="8" height="8"/>
+<rect class="mark k-superlu" x="498.4" y="440.9" width="8" height="8"/>
+<rect class="mark k-superlu" x="584.6" y="417.1" width="8" height="8"/>
+<rect class="mark k-superlu" x="670.8" y="386.1" width="8" height="8"/>
+<polyline class="line k-onemkl" points="416.2,461 502.4,432.2 588.6,409.2 674.8,384.3"/>
+<polygon class="mark k-onemkl" points="416.2,456 421.2,465 411.2,465"/>
+<polygon class="mark k-onemkl" points="502.4,427.2 507.4,436.2 497.4,436.2"/>
+<polygon class="mark k-onemkl" points="588.6,404.2 593.6,413.2 583.6,413.2"/>
+<polygon class="mark k-onemkl" points="674.8,379.3 679.8,388.3 669.8,388.3"/>
+</svg>

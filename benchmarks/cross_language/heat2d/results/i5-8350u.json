@@ -1,0 +1,173 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/heat2d",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "65e423539968eff5d8315c479df2196f819c5177",
+    "dirty": true,
+    "date": "2026-10-12",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.15",
+    "libraries": {
+      "numpy": "2.2.5"
+    }
+  },
+  "trials": 3,
+  "size_key": "n",
+  "sizes": [
+    100,
+    300,
+    1000
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "heat.bu",
+      "max_size": null
+    },
+    {
+      "name": "BUCHAR (units)",
+      "source": "heat_units.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "heat.cpp",
+      "max_size": null
+    },
+    {
+      "name": "Python",
+      "source": "heat.py",
+      "max_size": 300
+    }
+  ],
+  "reference": {
+    "label": "NumPy",
+    "source": "heat_reference.py"
+  },
+  "oracle": null,
+  "results": [
+    {
+      "n": 100,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0005839,
+          "seconds_process": 0.03222260007169098,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0004744,
+          "seconds_process": 0.020993700018152595,
+          "lane": "BUCHAR (units)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0004649,
+          "seconds_process": 0.022907600039616227,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.235674,
+          "seconds_process": 0.845586699899286,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.007122,
+        "seconds_process": 0.4352309999521822
+      }
+    },
+    {
+      "n": 300,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0047631,
+          "seconds_process": 0.029641399974934757,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0048524,
+          "seconds_process": 0.030313200084492564,
+          "lane": "BUCHAR (units)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0045902,
+          "seconds_process": 0.029305699979886413,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 2.63742,
+          "seconds_process": 8.240944100078195,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.331386,
+        "seconds_process": 1.2517802000511438
+      }
+    },
+    {
+      "n": 1000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.218819,
+          "seconds_process": 0.7205347999697551,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.186869,
+          "seconds_process": 0.6074296000879258,
+          "lane": "BUCHAR (units)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.183266,
+          "seconds_process": 0.6446086000651121,
+          "lane": "C++"
+        },
+        {
+          "lane": "Python",
+          "status": "skipped"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 3.87475,
+        "seconds_process": 12.753415700048208
+      }
+    }
+  ]
+}

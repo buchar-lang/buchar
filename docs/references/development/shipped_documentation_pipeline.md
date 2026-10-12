@@ -142,6 +142,7 @@ which is what keeps a documentation change checkable by anyone.
 | Hand the corpus to the website | `src/scripts/windows/packaging/web_export.py --build <dev\|stable>`, which renders it again into `out/web-export/<version>/` beside the examples, the release record and the identity |
 | Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |
 | Change how a page looks | `docs/authoring/docs.css` or `docs/authoring/page.html` |
+| Add something only the offline copy shows | inside the `bucle:shell-header-begin` ... `-end` slot of `page.html`: a site wrapping the page replaces the slot whole (`DG-WEB-5-A`), and `render_html_docs.py --self-test` refuses a page whose brand sits outside it |
 | Change what an agent is told | `docs/authoring/for-ai/AGENTS.md`; `CLAUDE.md` is generated from it |
 | Change the bundle's contents or order | `BUNDLE_ORDER` in `render_html_docs.py`, and the header in `docs/authoring/for-ai/` |
 | Add a Markdown construct the corpus has never used | the allowlist in `scan_doc_constructs.py`, plus a fixture in `tests/docs/fixtures/` |

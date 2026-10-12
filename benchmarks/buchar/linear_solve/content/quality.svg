@@ -1,0 +1,215 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="962" viewBox="0 0 720 962" role="img" aria-labelledby="title desc">
+<title id="title">The residual each solver reaches, n = 25 600</title>
+<desc id="desc">Laplacian: cg 3.1e-2; jacobi 4.7e-2; pcg 3.1e-2; bicgstab 4.9e-3; gmres 1.1e-6; minres 7.4e-3; tfqmr 1.9e-1; lsqr 1.0e-1; lsmr 1.1e-1; iccg 4.3e-3; icminres 9.3e-4; ilubicgstab 2.1e-4; pgmres 1.4e-15; fgmres 2.1e-15; lu (native) 1.1e-14; lu (SuperLU) 3.1e-15; lu (oneMKL) 1.5e-15; llt (native) 8.2e-15; llt (SuperLU) unavailable; llt (oneMKL) 1.8e-15; ldlt (native) 8.1e-15; ldlt (SuperLU) unavailable; ldlt (oneMKL) 1.8e-15. convection-diffusion: jacobi 2.3e-3; bicgstab 1.1e-13; gmres 4.0e-16; tfqmr 6.9e-12; lsqr 2.2e-3; lsmr 2.9e-3; ilubicgstab 2.0e-15; pgmres 3.3e-16; fgmres 1.3e-15; lu (native) 3.1e-15; lu (SuperLU) 1.7e-15; lu (oneMKL) 7.1e-16</desc>
+<style>
+svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
+      --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
+@media (prefers-color-scheme: dark) {
+  svg { --ground: #17181a; --ink: #e4e2dd; --soft: #a3a099; --grid: #2a2c30; --axis: #45484d;
+        --ref: #8f8c85; --buchar: #d95926; --cpp: #3987e5; --python: #19a88a; }
+}
+text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
+       "Helvetica Neue", Arial, sans-serif; font-size: 13px; fill: var(--ink); }
+.soft { fill: var(--soft); }
+.value { paint-order: stroke; stroke: var(--ground); stroke-width: 4px;
+         stroke-linejoin: round; }
+.title { font-size: 15px; font-weight: 600; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.base { stroke: var(--soft); stroke-width: 1.5; }
+.k-buchar { --c: var(--buchar); }
+.k-cpp { --c: var(--cpp); }
+.k-python { --c: var(--python); }
+.k-ref { --c: var(--ref); }
+.k-native { --c: var(--buchar); }
+.k-superlu { --c: var(--cpp); }
+.k-onemkl { --c: var(--python); }
+.small { font-size: 11px; }
+.bar { fill: var(--c); }
+.bar.variant { fill-opacity: .45; stroke: var(--c); stroke-width: 1.5; }
+.line { fill: none; stroke: var(--c); stroke-width: 2;
+        stroke-linejoin: round; stroke-linecap: round; }
+.line.variant, .line.k-ref { stroke-dasharray: 6 4; }
+.mark { fill: var(--c); }
+.mark.variant { fill: none; stroke: var(--c); stroke-width: 2; }
+</style>
+<text x="0" y="20" class="title">The residual each solver reaches, n = 25 600</text>
+<text x="0" y="40" class="soft">||A x - b|| / ||b||, logarithmic; lower is more accurate. Iterative methods stop after 50 iterations.</text>
+<line class="line k-native" x1="0" y1="62" x2="28" y2="62"/>
+<circle class="mark k-native" cx="14" cy="62" r="4.5"/>
+<text x="36" y="66.5">native</text>
+<line class="line k-superlu" x1="236" y1="62" x2="264" y2="62"/>
+<rect class="mark k-superlu" x="246" y="58" width="8" height="8"/>
+<text x="272" y="66.5">SuperLU</text>
+<line class="line k-onemkl" x1="472" y1="62" x2="500" y2="62"/>
+<polygon class="mark k-onemkl" points="486,57 491,66 481,66"/>
+<text x="508" y="66.5">oneMKL (optional)</text>
+<line class="grid" x1="196" y1="84" x2="196" y2="922"/>
+<text x="196" y="938" class="soft small" text-anchor="middle">1e-16</text>
+<line class="grid" x1="219.4" y1="84" x2="219.4" y2="922"/>
+<line class="grid" x1="242.8" y1="84" x2="242.8" y2="922"/>
+<text x="242.8" y="938" class="soft small" text-anchor="middle">1e-14</text>
+<line class="grid" x1="266.1" y1="84" x2="266.1" y2="922"/>
+<line class="grid" x1="289.5" y1="84" x2="289.5" y2="922"/>
+<text x="289.5" y="938" class="soft small" text-anchor="middle">1e-12</text>
+<line class="grid" x1="312.9" y1="84" x2="312.9" y2="922"/>
+<line class="grid" x1="336.2" y1="84" x2="336.2" y2="922"/>
+<text x="336.2" y="938" class="soft small" text-anchor="middle">1e-10</text>
+<line class="grid" x1="359.6" y1="84" x2="359.6" y2="922"/>
+<line class="grid" x1="383" y1="84" x2="383" y2="922"/>
+<text x="383" y="938" class="soft small" text-anchor="middle">1e-8</text>
+<line class="grid" x1="406.4" y1="84" x2="406.4" y2="922"/>
+<line class="grid" x1="429.8" y1="84" x2="429.8" y2="922"/>
+<text x="429.8" y="938" class="soft small" text-anchor="middle">1e-6</text>
+<line class="grid" x1="453.1" y1="84" x2="453.1" y2="922"/>
+<line class="grid" x1="476.5" y1="84" x2="476.5" y2="922"/>
+<text x="476.5" y="938" class="soft small" text-anchor="middle">1e-4</text>
+<line class="grid" x1="499.9" y1="84" x2="499.9" y2="922"/>
+<line class="grid" x1="523.2" y1="84" x2="523.2" y2="922"/>
+<text x="523.2" y="938" class="soft small" text-anchor="middle">1e-2</text>
+<line class="grid" x1="546.6" y1="84" x2="546.6" y2="922"/>
+<line class="grid" x1="570" y1="84" x2="570" y2="922"/>
+<text x="570" y="938" class="soft small" text-anchor="middle">1</text>
+<line class="axis" x1="196" y1="922" x2="570" y2="922"/>
+<text x="383" y="956" class="soft" text-anchor="middle">relative residual</text>
+<text x="0" y="101" class="title">Laplacian</text>
+<text x="186" y="125.5" text-anchor="end">cg</text>
+<line class="grid" x1="196" y1="121" x2="534.8" y2="121"/>
+<circle class="mark k-native" cx="534.8" cy="121" r="4.5"/>
+<text x="582" y="125.5">3.1e-2</text>
+<text x="186" y="147.5" text-anchor="end">jacobi</text>
+<line class="grid" x1="196" y1="143" x2="538.9" y2="143"/>
+<circle class="mark k-native" cx="538.9" cy="143" r="4.5"/>
+<text x="582" y="147.5">4.7e-2</text>
+<text x="186" y="169.5" text-anchor="end">pcg</text>
+<line class="grid" x1="196" y1="165" x2="534.8" y2="165"/>
+<circle class="mark k-native" cx="534.8" cy="165" r="4.5"/>
+<text x="582" y="169.5">3.1e-2</text>
+<text x="186" y="191.5" text-anchor="end">bicgstab</text>
+<line class="grid" x1="196" y1="187" x2="515.9" y2="187"/>
+<circle class="mark k-native" cx="515.9" cy="187" r="4.5"/>
+<text x="582" y="191.5">4.9e-3</text>
+<text x="186" y="213.5" text-anchor="end">gmres</text>
+<line class="grid" x1="196" y1="209" x2="430.3" y2="209"/>
+<circle class="mark k-native" cx="430.3" cy="209" r="4.5"/>
+<text x="582" y="213.5">1.1e-6</text>
+<text x="186" y="235.5" text-anchor="end">minres</text>
+<line class="grid" x1="196" y1="231" x2="520.2" y2="231"/>
+<circle class="mark k-native" cx="520.2" cy="231" r="4.5"/>
+<text x="582" y="235.5">7.4e-3</text>
+<text x="186" y="257.5" text-anchor="end">tfqmr</text>
+<line class="grid" x1="196" y1="253" x2="553.3" y2="253"/>
+<circle class="mark k-native" cx="553.3" cy="253" r="4.5"/>
+<text x="582" y="257.5">1.9e-1</text>
+<text x="186" y="279.5" text-anchor="end">lsqr</text>
+<line class="grid" x1="196" y1="275" x2="546.7" y2="275"/>
+<circle class="mark k-native" cx="546.7" cy="275" r="4.5"/>
+<text x="582" y="279.5">1.0e-1</text>
+<text x="186" y="301.5" text-anchor="end">lsmr</text>
+<line class="grid" x1="196" y1="297" x2="547.8" y2="297"/>
+<circle class="mark k-native" cx="547.8" cy="297" r="4.5"/>
+<text x="582" y="301.5">1.1e-1</text>
+<text x="186" y="323.5" text-anchor="end">iccg</text>
+<line class="grid" x1="196" y1="319" x2="514.6" y2="319"/>
+<circle class="mark k-native" cx="514.6" cy="319" r="4.5"/>
+<text x="582" y="323.5">4.3e-3</text>
+<text x="186" y="345.5" text-anchor="end">icminres</text>
+<line class="grid" x1="196" y1="341" x2="499.1" y2="341"/>
+<circle class="mark k-native" cx="499.1" cy="341" r="4.5"/>
+<text x="582" y="345.5">9.3e-4</text>
+<text x="186" y="367.5" text-anchor="end">ilubicgstab</text>
+<line class="grid" x1="196" y1="363" x2="484.1" y2="363"/>
+<circle class="mark k-native" cx="484.1" cy="363" r="4.5"/>
+<text x="582" y="367.5">2.1e-4</text>
+<text x="186" y="389.5" text-anchor="end">pgmres</text>
+<line class="grid" x1="196" y1="385" x2="223" y2="385"/>
+<circle class="mark k-native" cx="223" cy="385" r="4.5"/>
+<text x="582" y="389.5">1.4e-15</text>
+<text x="186" y="411.5" text-anchor="end">fgmres</text>
+<line class="grid" x1="196" y1="407" x2="226.8" y2="407"/>
+<circle class="mark k-native" cx="226.8" cy="407" r="4.5"/>
+<text x="582" y="411.5">2.1e-15</text>
+<text x="186" y="433.5" text-anchor="end">lu (native)</text>
+<line class="grid" x1="196" y1="429" x2="243.6" y2="429"/>
+<circle class="mark k-native" cx="243.6" cy="429" r="4.5"/>
+<text x="582" y="433.5">1.1e-14</text>
+<text x="186" y="455.5" text-anchor="end">lu (SuperLU)</text>
+<line class="grid" x1="196" y1="451" x2="230.9" y2="451"/>
+<rect class="mark k-superlu" x="226.9" y="447" width="8" height="8"/>
+<text x="582" y="455.5">3.1e-15</text>
+<text x="186" y="477.5" text-anchor="end">lu (oneMKL)</text>
+<line class="grid" x1="196" y1="473" x2="223.3" y2="473"/>
+<polygon class="mark k-onemkl" points="223.3,468 228.3,477 218.3,477"/>
+<text x="582" y="477.5">1.5e-15</text>
+<text x="186" y="499.5" text-anchor="end">llt (native)</text>
+<line class="grid" x1="196" y1="495" x2="240.8" y2="495"/>
+<circle class="mark k-native" cx="240.8" cy="495" r="4.5"/>
+<text x="582" y="499.5">8.2e-15</text>
+<text x="186" y="521.5" text-anchor="end">llt (SuperLU)</text>
+<text x="200" y="521.5" class="soft">unavailable</text>
+<text x="186" y="543.5" text-anchor="end">llt (oneMKL)</text>
+<line class="grid" x1="196" y1="539" x2="225.5" y2="539"/>
+<polygon class="mark k-onemkl" points="225.5,534 230.5,543 220.5,543"/>
+<text x="582" y="543.5">1.8e-15</text>
+<text x="186" y="565.5" text-anchor="end">ldlt (native)</text>
+<line class="grid" x1="196" y1="561" x2="240.6" y2="561"/>
+<circle class="mark k-native" cx="240.6" cy="561" r="4.5"/>
+<text x="582" y="565.5">8.1e-15</text>
+<text x="186" y="587.5" text-anchor="end">ldlt (SuperLU)</text>
+<text x="200" y="587.5" class="soft">unavailable</text>
+<text x="186" y="609.5" text-anchor="end">ldlt (oneMKL)</text>
+<line class="grid" x1="196" y1="605" x2="225.4" y2="605"/>
+<polygon class="mark k-onemkl" points="225.4,600 230.4,609 220.4,609"/>
+<text x="582" y="609.5">1.8e-15</text>
+<text x="0" y="641" class="title">convection-diffusion</text>
+<text x="186" y="665.5" text-anchor="end">jacobi</text>
+<line class="grid" x1="196" y1="661" x2="508.2" y2="661"/>
+<circle class="mark k-native" cx="508.2" cy="661" r="4.5"/>
+<text x="582" y="665.5">2.3e-3</text>
+<text x="186" y="687.5" text-anchor="end">bicgstab</text>
+<line class="grid" x1="196" y1="683" x2="267.5" y2="683"/>
+<circle class="mark k-native" cx="267.5" cy="683" r="4.5"/>
+<text x="582" y="687.5">1.1e-13</text>
+<text x="186" y="709.5" text-anchor="end">gmres</text>
+<line class="grid" x1="196" y1="705" x2="210.1" y2="705"/>
+<circle class="mark k-native" cx="210.1" cy="705" r="4.5"/>
+<text x="582" y="709.5">4.0e-16</text>
+<text x="186" y="731.5" text-anchor="end">tfqmr</text>
+<line class="grid" x1="196" y1="727" x2="309" y2="727"/>
+<circle class="mark k-native" cx="309" cy="727" r="4.5"/>
+<text x="582" y="731.5">6.9e-12</text>
+<text x="186" y="753.5" text-anchor="end">lsqr</text>
+<line class="grid" x1="196" y1="749" x2="507.8" y2="749"/>
+<circle class="mark k-native" cx="507.8" cy="749" r="4.5"/>
+<text x="582" y="753.5">2.2e-3</text>
+<text x="186" y="775.5" text-anchor="end">lsmr</text>
+<line class="grid" x1="196" y1="771" x2="510.7" y2="771"/>
+<circle class="mark k-native" cx="510.7" cy="771" r="4.5"/>
+<text x="582" y="775.5">2.9e-3</text>
+<text x="186" y="797.5" text-anchor="end">ilubicgstab</text>
+<line class="grid" x1="196" y1="793" x2="226.5" y2="793"/>
+<circle class="mark k-native" cx="226.5" cy="793" r="4.5"/>
+<text x="582" y="797.5">2.0e-15</text>
+<text x="186" y="819.5" text-anchor="end">pgmres</text>
+<line class="grid" x1="196" y1="815" x2="208.2" y2="815"/>
+<circle class="mark k-native" cx="208.2" cy="815" r="4.5"/>
+<text x="582" y="819.5">3.3e-16</text>
+<text x="186" y="841.5" text-anchor="end">fgmres</text>
+<line class="grid" x1="196" y1="837" x2="221.7" y2="837"/>
+<circle class="mark k-native" cx="221.7" cy="837" r="4.5"/>
+<text x="582" y="841.5">1.3e-15</text>
+<text x="186" y="863.5" text-anchor="end">lu (native)</text>
+<line class="grid" x1="196" y1="859" x2="230.8" y2="859"/>
+<circle class="mark k-native" cx="230.8" cy="859" r="4.5"/>
+<text x="582" y="863.5">3.1e-15</text>
+<text x="186" y="885.5" text-anchor="end">lu (SuperLU)</text>
+<line class="grid" x1="196" y1="881" x2="224.8" y2="881"/>
+<rect class="mark k-superlu" x="220.8" y="877" width="8" height="8"/>
+<text x="582" y="885.5">1.7e-15</text>
+<text x="186" y="907.5" text-anchor="end">lu (oneMKL)</text>
+<line class="grid" x1="196" y1="903" x2="215.9" y2="903"/>
+<polygon class="mark k-onemkl" points="215.9,898 220.9,907 210.9,907"/>
+<text x="582" y="907.5">7.1e-16</text>
+</svg>

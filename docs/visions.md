@@ -2148,6 +2148,176 @@ until a release is cut. Rejected: **beside the renderer in `tests/docs/`**,
 which keeps documentation tooling together but puts release data in a
 documentation tool.
 
+### DG-WEB-3-A, -B, -C, -D - benchmark pages
+
+Resolved (2026-10-12), with the maintainer, before `DOCS/WEB-3` was built.
+
+**-A: (A1) pages in the shipped corpus.** Each recorded cross-language
+benchmark has a page generated from a master, beside one method page per set,
+and they join `shipped_docs.py`, so the installer and the site carry them alike
+(`DG-WEB-1-B`, B1) and the site's build needs no new section. The figures are
+the one part with no shipped home: an example page's figures resolve because
+`examples/buchar/` ships beside `docs/`, and `benchmarks/` does not ship. The
+renderer therefore copies each figure a page shows from the benchmark's
+`content/` into the rendered tree beside the page, by one rule in
+`shipped_docs.benchmark_figure_destination`, which `check_release_current.py`
+reads too. Nothing new enters the install set or the export, so this is not
+class Q. Rejected: **shipping `content/` as an image component beside `docs/`**,
+the examples' own shape, which changes `install_set.py` and adds an export
+section for files the docs component can carry. Rejected: **(A2) a web-only
+export section**, which breaks B1. Rejected: **(A3) records and figures only,
+pages written by the site**, which has the site state facts about the compiler
+that `DG-WEB-1-I` gives to this repository.
+
+**-B: (F1) a standard-library SVG writer** in `benchmarks/generate_content.py`.
+It draws only the three kinds of figure the pages need - time relative to C++
+with the reference row drawn apart, seconds against size on log-log axes, and a
+paired comparison - is byte-deterministic by construction, and needs nothing
+installed. Its lane colours were checked for colour-vision separation against
+`docs.css`'s light and dark grounds, and an SVG carries its own
+`prefers-color-scheme` block, which is the only theme rule `docs.css` has, so an
+`<img>` follows its page. Rejected: **(F2) matplotlib**, a heavy dependency
+styled apart from `docs.css` whose SVG must be made deterministic by hand.
+**(F3) BUCHAR's `io.plot`** is reconsidered when it gains bar charts; until
+then, a figure about the compiler would also be drawn by the compiler under
+test.
+
+**-C: (R1) one reference machine, re-recorded for each release.** A record is
+the reproducible artefact, not the run: timings are never reproduced byte for
+byte, so `--record <machine>` keeps the results with the commit, the dirty
+state, the compilers, their versions and flags, Python and NumPy, the CPU, the
+OS, the date, the trials and the sizes, and every page shows it. The release
+routine records every benchmark on the reference machine from a clean tree
+before the release commit is chosen, and `check_release_current.py` refuses a
+record made from a dirty tree, older than a change to its benchmark's sources
+or the set's driver, or not what its content was drawn from.
+`generate_content.py` refuses a benchmark holding two records rather than
+choosing between them. Rejected: **(R2) several machines side by side**, which
+shows spread but doubles what must be recorded and explained. Rejected: **(R3)
+a recording for every benchmark change**, always current, but a slow
+recording per change.
+
+**-D: one generated method page per set.** The rules every benchmark keeps -
+one program per lane, a reference row never ranked or a C++ oracle, the
+smallest of `--trials`, one LLVM with `-ffp-contract=off` for C++, every answer
+checked, one machine per release - are stated once, for a reader outside the
+repository, on the method page, and a benchmark's own master states only what
+is particular to it. `benchmarks/cross_language/README.md` links to that page
+for the rules and keeps the driver and authoring material a contributor needs.
+Rejected: **the method repeated on every page**, which drifts. Rejected: **the
+page pulling its rules from the README**, which keeps the README the authority
+but publishes text written for a repository reader.
+
+### DG-WEB-4-A - the oneMKL lane, and the `buchar` set's pages
+
+Resolved (2026-10-12), with the maintainer, before `DOCS/WEB-4` was built.
+
+**(K2) published, marked optional.** The linear-solve page shows the in-tree
+solvers, the SuperLU pack every installation ships, and the oneMKL lane. That
+lane is labelled *optional* in every legend and on every page that names it,
+and the record carries its provider's name and version, read from the table of
+the library the run loaded, and its licence, the Intel Simplified Software
+License. The page links `howto/enable_external_direct_solvers.md` for how to
+enable it. It is what the provider ABI is for, and showing it is the point;
+the cost is a lane a reader reproduces only with Intel's library. Rejected:
+**(K1) in-tree and SuperLU only**, every figure reproducible from an install,
+but silent on what an external provider buys. Rejected: **(K3) everything
+unmarked**, which reads as though oneMKL ships, and it does not.
+
+**The set's pages: a method page and one page per benchmark.** `DG-WEB-3-D`'s
+method page per set holds the rules - one program and several implementations,
+the in-process clock, every answer's status and residual checked, one thread,
+optional backends marked, one machine. `linear_solve.md` carries the speed,
+accuracy and quality modes as sections of one page, because accuracy is read
+against speed: a method cheaper per iteration can still be slower to an
+answer. Rejected: **a page per mode**, which splits that comparison across
+pages. Rejected: **one page without a method page**, which departs from
+`DG-WEB-3-D` for a set of one.
+
+### DG-WEB-5-A - the offline header is the slot the site fills
+
+Resolved: **(W3) a slot with fallback content.** `bucle:shell-header`, a single
+marker the site inserted its header at, became the pair
+`bucle:shell-header-begin` ... `bucle:shell-header-end`. Between them is the
+offline header - a top bar carrying the brand, moved out of the sidebar - and a
+site that wraps the page replaces everything in the slot with its own header.
+Offline the bar is the corpus's only identity; on the site it is gone, so a
+documentation page shows the mark once.
+
+The measured problem: the brand was the first child of `nav.sidebar` on every
+page, so on the site it sat directly under the site header's own mark. The site
+may only insert at the markers, so the fix had to be the renderer's. The rule
+the pair states is general - whatever only the offline copy shows goes inside
+the slot - and `render_html_docs.py --self-test` refuses a page with no slot,
+two slots, the old single marker, or a brand outside the slot.
+
+Rejected: **(W1) a web variant of every page**, a `--target web` render without
+the brand. It gives up DG-HELP-1-K's *one generator, two destinations, same
+bytes*, and `check_release_current.py`, which sees rendered docs only through
+commit and dirty state, could not notice the two variants drifting. Rejected:
+**(W2) a marked offline-only region** the site drops: the same bytes too, but a
+rule for one element rather than for the relationship, which is that the site's
+header replaces the offline one. The cost W3 pays is a changed offline layout,
+and a site wrapper that must replace the slot rather than insert at a marker -
+one still searching for the old marker by substring finds the begin marker and
+keeps the offline header beside its own.
+
+### DG-WEB-6-A - the technology pages ship
+
+Resolved (2026-10-12): **(T1) a section of the shipped corpus.** The four pages
+describing how the compiler is built - the front end, the semantic layer and
+BIR, the LLVM back end, and the JIT - live in `docs/technology/`, are named in
+`shipped_docs.py`, and form the sidebar group *How BUCHAR is built*.
+`DG-INSTALL-1-H` was amended to admit them. The site carries the installer's
+set (`DG-WEB-1-B`, B1), so shipping them is also how the site gets them, and
+the renderer, the closure checks and the export needed no new kind of page.
+
+Rejected: **(T2) pages in the web export only.** It leaves the installer as it
+was, but breaks B1 - the site would carry pages the installed corpus does not -
+and needs a second page set in the export and on the site. A reader of the
+installed documentation is as entitled to them as a visitor.
+
+### DG-WEB-6-B - architecture only, until the source is published
+
+Resolved (2026-10-12): **(P1) architecture only.** The technology pages
+describe mechanisms - the grammar language, the AST machine, BIR, the tiers of
+lowering, the runtime model, the JIT - and carry no source excerpt and no
+repository path, so nothing in them depends on what `OTHER/IP-1`'s `DG-IP-B`
+withholds. They are revisited when `OTHER/IP-1` lands.
+
+Rejected: **(P2) architecture with source excerpts and paths.** It is more
+convincing to a technical reader, and it publishes parts of a tree whose
+publication has not been decided.
+
+### DG-WEB-7-A - editor downloads sit with the release record
+
+Resolved (2026-10-12): **(E1) with the release record, and no marketplace
+yet.** A release carries one download per editor adapter - the `.vsix` as it
+is, and a zip each for Vim, Emacs, KSyntaxHighlighting, Notepad++ and Pulsar,
+holding an installation-shaped `editors/`, its `LICENSE` and an install note -
+under `editors/` beside its record. The record's artefacts and its
+`SHA256SUMS.txt` list them, and the web export carries them under
+`release/editors/`, the one place the site may take download data from.
+
+`release.py` makes them, not `web_export.py`: the record and its checksums are
+written once, and the export must carry that record byte for byte, so a
+download added at export time could not be listed by the record that vouches
+for it. They are made from the staged image's `editors/`, which is what the
+installer ships, so a download says nothing the installer does not - Emacs
+therefore ships as source, not as `build_package.ps1`'s `.elc`, which is tied
+to the Emacs that compiled it. Two inputs are release-step products nothing
+rebuilds on its own, the `.vsix` and the Pulsar package, so each download is
+compared with `editors/` when the release is cut and again by
+`check_release_current.py`.
+
+Rejected: **(E2) a new export section in every export.** It is present before
+a release, but the site may not publish download data from an export that is
+not publishable, so it gains nothing. Deferred: **(E3) also publish the `.vsix`
+to Open VSX and the VS Code Marketplace.** It makes the package installable
+from inside the editor, at the cost of a publisher account each and an
+outward-facing act that is the maintainer's; it is reconsidered after
+`OTHER/IP-1`.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

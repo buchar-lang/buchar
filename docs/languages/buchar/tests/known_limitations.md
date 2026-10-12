@@ -41,9 +41,12 @@ or future `Vector`/`Matrix` form is implemented.
 
 ## Symbolic Expressions
 
-Symbolic AST nodes parse, and some declarations are semantically checked. The
-full Symbolic VM stage that eliminates symbolic nodes before BIR lowering is not
-complete.
+Symbolic operators run at compile time: they are eliminated before ordinary
+semantic checking and rendered back to source-shaped code before lowering, so no
+symbolic node reaches BIR. The supported operator surface is what active cases
+cover, and an operator declines what it cannot decide with a positioned
+compile-time diagnostic; the user-visible limits are in
+`docs/languages/buchar/user/current_limits.md`.
 
 ## Unit Conversion Surface
 

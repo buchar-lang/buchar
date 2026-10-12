@@ -1,0 +1,121 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/knucleotide",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "65e423539968eff5d8315c479df2196f819c5177",
+    "dirty": true,
+    "date": "2026-10-12",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.15",
+    "libraries": {}
+  },
+  "trials": 3,
+  "size_key": "length",
+  "sizes": [
+    100000,
+    1000000
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "knucleotide.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "knucleotide.cpp",
+      "max_size": null
+    },
+    {
+      "name": "Python",
+      "source": "knucleotide.py",
+      "max_size": 1000000
+    }
+  ],
+  "reference": {
+    "label": "Counter",
+    "source": "knucleotide_reference.py"
+  },
+  "oracle": null,
+  "results": [
+    {
+      "length": 100000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.253943,
+          "seconds_process": 0.9097112000454217,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0979017,
+          "seconds_process": 0.37270040006842464,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.241265,
+          "seconds_process": 0.8799432999221608,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.188553,
+        "seconds_process": 0.6763999999966472
+      }
+    },
+    {
+      "length": 1000000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 1.76977,
+          "seconds_process": 5.50917059998028,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.658646,
+          "seconds_process": 2.303169299964793,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 2.00273,
+          "seconds_process": 6.737832100014202,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 2.06485,
+        "seconds_process": 6.770836099982262
+      }
+    }
+  ]
+}

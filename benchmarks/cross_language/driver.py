@@ -31,12 +31,25 @@ A BENCHMARK WITH NO TUNED LIBRARY names an oracle lane instead of a reference.
 That lane runs first at every size, its tokens must satisfy the benchmark's
 validation - published values, where a size has them - and every other lane is
 compared with it. It stays a ranked lane; no reference row is printed.
+
+A RECORD IS THE REPRODUCIBLE ARTEFACT, NOT THE RUN. Timing cannot be
+reproduced byte for byte, as an example's results are, so `--record <machine>`
+keeps what a run measured together with what is needed to judge it - the
+commit and whether the tree was dirty, the BUCHAR tree and the C++ compiler
+with their versions and flags, Python's version and the libraries a reference
+needs, the CPU, the OS, the date, the trials and the sizes - as the tracked
+`<benchmark>/results/<machine>.json`. A run in which any lane failed or
+disagreed is never recorded. `benchmarks/generate_content.py` draws every
+figure and table from the records and from nothing else.
 """
 
 import argparse
+import datetime
+import importlib.metadata
 import json
 import os
 import pathlib
+import platform
 import subprocess
 import sys
 import time
@@ -54,10 +67,15 @@ CXX_FLAGS = ["-O2", "-std=c++17", f"-march={CPU_BASELINE}",
 
 @dataclass
 class Lane:
-    """One language's program; sizes above `max_size` are shown as skipped."""
+    """One language's program; sizes above `max_size` are shown as skipped.
+
+    `source` is the program's file inside the benchmark; a record names it so
+    that a page can show the lane it measured.
+    """
     name: str
     command: list[str]
     max_size: int | None = None
+    source: pathlib.Path | None = None
 
 
 @dataclass
@@ -86,6 +104,9 @@ def add_common_arguments(parser: argparse.ArgumentParser) -> None:
                         help="seconds allowed to one program run")
     parser.add_argument("--json", type=pathlib.Path,
                         help="also write every result to this file")
+    parser.add_argument("--record", metavar="MACHINE",
+                        help="keep the run and its provenance as the tracked "
+                             "record results/MACHINE.json")
 
 
 def parse_sizes(text: str) -> list[int]:
@@ -184,6 +205,18 @@ def within(relative: float) -> Callable[[list[str], list[str]], bool]:
     return check
 
 
+@dataclass
+class Sweep:
+    """What one sweep measured, and what a record needs to describe it."""
+    results: list[dict]
+    failures: int
+    size_key: str
+    lanes: list[Lane]
+    reference: list[str] | None
+    reference_label: str
+    oracle: str | None
+
+
 def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
           lanes: list[Lane], reference: list[str] | None, reference_label: str,
           check: Callable[[list[str], list[str]], bool], trials: int,
@@ -191,7 +224,7 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
           stdin_for: Callable[[int], pathlib.Path] | None = None,
           validate_reference: Callable[[int, list[str]], str | None] | None = None,
           oracle: str | None = None,
-          ) -> tuple[list[dict], int]:
+          ) -> Sweep:
     """Run every lane at every size against the oracle; print the tables.
 
     The oracle is the `reference` program, or, when `reference` is None, the
@@ -257,18 +290,143 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
               f"{expected['seconds']:>12.4g}{'':>10}"
               f"{expected['seconds_process']:>12.3f}")
         results.append({size_key: size, "lanes": rows, "reference": expected})
-    return results, failures
+    return Sweep(results, failures, size_key, lanes, reference,
+                 reference_label, oracle)
 
 
-def finish(args: argparse.Namespace, toolchain: Toolchain, results: list[dict],
-           failures: int) -> int:
-    """Write the JSON if asked; the exit status is whether every lane agreed."""
+def git(*arguments: str) -> str:
+    result = subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True,
+                            text=True)
+    if result.returncode != 0:
+        sys.exit(f"error: git {' '.join(arguments)} failed:\n{result.stderr}")
+    return result.stdout.strip()
+
+
+def worktree_dirty() -> bool:
+    """Whether anything but benchmark records and content differs from HEAD.
+
+    Those two are excluded because recording the benchmarks one after another
+    writes them: the second record must not call the tree dirty because the
+    first was written.
+    """
+    return bool(git("status", "--porcelain", "--", ".",
+                    ":(exclude,glob)benchmarks/*/*/results/**",
+                    ":(exclude,glob)benchmarks/*/*/content/**"))
+
+
+def first_line(command: list[str]) -> str:
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    lines = (result.stdout or result.stderr).strip().splitlines()
+    return lines[0].strip() if lines else "unknown"
+
+
+def buchar_version(bucle: pathlib.Path) -> dict[str, str]:
+    """The release and LLVM lines of `bucle version`."""
+    result = subprocess.run([str(bucle), "version"], cwd=ROOT,
+                            capture_output=True, text=True)
+    version = {"release": "unknown", "llvm": "unknown"}
+    for line in result.stdout.splitlines():
+        words = line.split()
+        if len(words) == 2 and words[0] == "bucle":
+            version["release"] = words[1]
+        elif len(words) == 2 and words[0] == "LLVM":
+            version["llvm"] = words[1]
+    return version
+
+
+def cpu_name() -> str:
+    """The CPU's model name; `platform.processor()` gives only its family."""
+    if sys.platform == "win32":
+        import winreg
+        try:
+            with winreg.OpenKey(
+                    winreg.HKEY_LOCAL_MACHINE,
+                    r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+                name = winreg.QueryValueEx(key, "ProcessorNameString")[0]
+                return " ".join(str(name).split())
+        except OSError:
+            pass
+    return platform.processor() or "unknown"
+
+
+def record(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
+           benchmark: pathlib.Path, libraries: tuple[str, ...]) -> pathlib.Path:
+    """Write the run and its provenance to `results/<machine>.json`.
+
+    Paths are kept relative - the tree to the repository, each source to the
+    benchmark, the C++ compiler by name - because a record is published and
+    the absolute paths are one machine's.
+    """
+    for lane in run.lanes:
+        if lane.source is None:
+            sys.exit(f"error: the lane {lane.name} names no source, so it "
+                     "cannot be recorded")
+    tree = toolchain.bucle.parents[2]
+    reference = None
+    if run.reference is not None:
+        reference = {"label": run.reference_label,
+                     "source": pathlib.Path(run.reference[-1])
+                     .relative_to(benchmark).as_posix()}
+    data = {
+        "format": 1,
+        "benchmark": benchmark.relative_to(ROOT / "benchmarks").as_posix(),
+        "machine": args.record,
+        "provenance": {
+            "commit": git("rev-parse", "HEAD"),
+            "dirty": worktree_dirty(),
+            "date": datetime.date.today().isoformat(),
+            "cpu": cpu_name(),
+            "os": platform.platform(),
+            "buchar": {"tree": tree.name, **buchar_version(toolchain.bucle),
+                       "flags": ["-O", str(toolchain.optimization)],
+                       "cpu_baseline": CPU_BASELINE},
+            "cxx": {"compiler": toolchain.compiler.name,
+                    "version": first_line([str(toolchain.compiler),
+                                           "--version"]),
+                    "flags": CXX_FLAGS},
+            "python": platform.python_version(),
+            "libraries": {name: importlib.metadata.version(name)
+                          for name in libraries},
+        },
+        "trials": args.trials,
+        "size_key": run.size_key,
+        "sizes": [entry[run.size_key] for entry in run.results],
+        "lanes": [{"name": lane.name,
+                   "source": lane.source.relative_to(benchmark).as_posix(),
+                   "max_size": lane.max_size} for lane in run.lanes],
+        "reference": reference,
+        "oracle": ({"lane": run.oracle, "label": run.reference_label}
+                   if run.oracle else None),
+        "results": run.results,
+    }
+    path = benchmark / "results" / f"{args.record}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8",
+                    newline="\n")
+    return path
+
+
+def finish(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
+           benchmark: pathlib.Path, libraries: tuple[str, ...] = ()) -> int:
+    """Write the JSON and the record if asked; the exit status is whether
+    every lane agreed.
+
+    `benchmark` is the folder of the calling run.py, and `libraries` the
+    Python packages its reference needs, whose versions a record keeps.
+    """
     if args.json:
         args.json.write_text(json.dumps(
             {"build": str(toolchain.bucle), "cxx": str(toolchain.compiler),
              "cxx_flags": CXX_FLAGS, "trials": args.trials,
-             "results": results}, indent=2) + "\n", encoding="utf-8")
-    if failures:
-        print(f"\n{failures} lane run(s) failed or disagreed with the reference")
+             "results": run.results}, indent=2) + "\n", encoding="utf-8")
+    if run.failures:
+        print(f"\n{run.failures} lane run(s) failed or disagreed with the "
+              "reference")
+        if args.record:
+            print("nothing recorded: a record keeps only a run in which every "
+                  "lane agreed")
         return 1
+    if args.record:
+        path = record(args, toolchain, run, benchmark, libraries)
+        print(f"\nrecorded {path.relative_to(ROOT).as_posix()}")
     return 0

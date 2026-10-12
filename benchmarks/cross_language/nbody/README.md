@@ -60,18 +60,13 @@ operations - C++ is built with `-ffp-contract=off` to keep them so - and the
 three agree exactly at every size each runs. The pure-Python lane stops at
 `--python-max-steps` (1 000 000).
 
-## First results
+## Results
 
-Dev tree at `77e22838`, one Windows 10 machine, smallest of three trials, every
-lane agreeing with C++ and C++ with the published energies:
-
-| steps | BUCHAR | C++ | Python lane |
-| ---: | ---: | ---: | ---: |
-| 1000 | 78 us (1.22x) | 64 us | 7.3 ms (114x) |
-| 1 000 000 | 82 ms (1.23x) | 66 ms | 8.74 s (132x) |
-| 50 000 000 | 4.53 s (1.28x) | 3.55 s | skipped |
-
-The ratio is to C++.
+The recorded results - the table, the figures and the record that produced them -
+are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_language/nbody.md).
+`run.py --record <machine>` writes the record, `results/<machine>.json`, and
+`benchmarks/generate_content.py` draws the page's tables and figures from it.
+This README keeps no copy, so each number has one source.
 
 ## Records cost nothing
 
@@ -108,7 +103,7 @@ same machine, smallest of five:
 | 1 000 000 | 49 ms (0.98x) | 50 ms |
 | 5 000 000 | 0.253 s (1.01x) | 0.250 s |
 
-The *First results* table predates it.
+The recorded results postdate it.
 
 ## Layout
 

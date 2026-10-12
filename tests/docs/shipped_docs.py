@@ -58,6 +58,10 @@ RENDERED_PAGES = (
     "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
+    "docs/technology/front_end.md",
+    "docs/technology/semantics_and_bir.md",
+    "docs/technology/llvm_back_end.md",
+    "docs/technology/jit.md",
     "docs/languages/buchar/examples/basic/01_hello.md",
     "docs/languages/buchar/examples/basic/02_read_and_answer.md",
     "docs/languages/buchar/examples/basic/03_machin_pi.md",
@@ -104,6 +108,14 @@ RENDERED_PAGES = (
     "docs/languages/buchar/examples/pde/09_fdm_globalization.md",
     "docs/languages/buchar/examples/pde/10_fdm_evolution_film.md",
     "docs/languages/buchar/examples/pde/11_fdm_evolution_served.md",
+    "docs/languages/buchar/benchmarks/cross_language/method.md",
+    "docs/languages/buchar/benchmarks/cross_language/chudnovsky.md",
+    "docs/languages/buchar/benchmarks/cross_language/heat2d.md",
+    "docs/languages/buchar/benchmarks/cross_language/knucleotide.md",
+    "docs/languages/buchar/benchmarks/cross_language/nbody.md",
+    "docs/languages/buchar/benchmarks/cross_language/spectralnorm.md",
+    "docs/languages/buchar/benchmarks/buchar/method.md",
+    "docs/languages/buchar/benchmarks/buchar/linear_solve.md",
 )
 
 # DG-WEB-1-M: every example page ships for one reason, stated once.
@@ -111,6 +123,21 @@ _EXAMPLE_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-01: the example's purpose, source, "
     "console and figures beside the reading copy it describes; generated "
     "from a master under docs/languages/buchar/authoring/examples/"
+)
+
+# DG-WEB-3-A: every benchmark page of a set ships for one reason, stated once.
+_BENCHMARK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
+    "C++ and Python also run, measured on one machine and shown with the "
+    "record that produced it; generated from a master under "
+    "docs/languages/buchar/authoring/benchmarks/"
+)
+_BUCHAR_BENCHMARK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-12, for DOCS/WEB-4's second set: which "
+    "of BUCHAR's own solvers and backends answers fastest and most "
+    "accurately, measured on one machine and shown with the record that "
+    "produced it; generated from a master under "
+    "docs/languages/buchar/authoring/benchmarks/"
 )
 
 REASON = {
@@ -159,8 +186,24 @@ REASON = {
         "DG-INSTALL-1-E's E1: a how-to nobody can read is not a route. Its "
         "Part 3, the pack build, was split out - a physicist installing a "
         "compiler does not build LLVM to get a sparse solver",
+    # DG-WEB-6-A: how the compiler is built, for a reader outside the
+    # repository; the site's Technology and For-teachers pages cite them.
+    "docs/technology/front_end.md":
+        "how one grammar becomes two parsers that agree, and how the "
+        "syntax tree is built",
+    "docs/technology/semantics_and_bir.md":
+        "how a program is checked and lowered to BIR, the compiler's own "
+        "internal representation",
+    "docs/technology/llvm_back_end.md":
+        "how BIR becomes an optimised, self-contained Windows executable",
+    "docs/technology/jit.md":
+        "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
+    **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/benchmarks/cross_language/")},
+    **{page: _BUCHAR_BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/benchmarks/buchar/")},
 }
 
 
@@ -179,6 +222,35 @@ EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
 NOT_SHIPPED = (
     "examples/buchar/README.md",
 )
+
+
+# --- Benchmark figures --------------------------------------------------------
+#
+# DG-WEB-3-A. `benchmarks/` does not ship, so a benchmark page's figure has no
+# shipped directory to be linked in, as an example page's has. The renderer
+# copies each figure a page shows from the content `benchmarks/
+# generate_content.py` drew into the rendered tree beside that page, and
+# `check_release_current.py` compares the exported copies with the tree. Both
+# read the one rule below.
+
+BENCHMARK_ROOT = "benchmarks"
+BENCHMARK_SETS = ("cross_language", "buchar")
+BENCHMARK_PAGES = "languages/buchar/benchmarks"
+
+
+def benchmark_figure_destination(key: str) -> str | None:
+    """Where the rendered tree carries a benchmark figure, or None.
+
+    `benchmarks/<set>/<name>/content/<file>.svg` renders to
+    `languages/buchar/benchmarks/<set>/<name>/<file>.svg`, a folder beside
+    the page `<set>/<name>.html`, relative to the documentation root.
+    """
+    parts = key.split("/")
+    if (len(parts) != 5 or parts[0] != BENCHMARK_ROOT
+            or parts[1] not in BENCHMARK_SETS or parts[3] != "content"
+            or not parts[4].endswith(".svg")):
+        return None
+    return f"{BENCHMARK_PAGES}/{parts[1]}/{parts[2]}/{parts[4]}"
 
 
 # --- Licences ---------------------------------------------------------------

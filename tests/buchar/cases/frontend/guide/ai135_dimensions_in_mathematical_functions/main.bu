@@ -24,7 +24,7 @@ using SI:
 
     # atan2 instead requires its two arguments to AGREE, because only y / x has
     # to cancel; the angle it returns carries no dimension either way. min and
-    # max agree the same way, but hand back the dimension they were given.
+    # max of two lengths is a length: they keep the dimension they were given.
     print(atan2(dy, dx));          # 2.49809
     print(min(dy, dx));            # -4 [meter]
 

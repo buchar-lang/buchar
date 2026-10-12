@@ -21,17 +21,23 @@
      nothing below it may be required for the page to render correctly. -->
 </head>
 <body>
-<!-- bucle:shell-header - DOCS/WEB-1 injects site navigation here. -->
 <a class="skip" href="#content">Skip to content</a>
-<div class="page">
-<nav class="sidebar" aria-label="Documentation">
+<!-- bucle:shell-header-begin - the offline header, and the default content of
+     the slot DOCS/WEB-1 fills: a site wrapping this page replaces everything up
+     to bucle:shell-header-end with its own header (DG-WEB-5-A). Offline it is
+     the page's only identity, so nothing outside the slot may carry it. -->
+<header class="offline-header">
 <a class="brand" href="{{ROOT}}index.html">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="{{ROOT}}assets/mark_on_dark.png">
-<img src="{{ROOT}}assets/mark_on_light.png" alt="" width="44" height="44">
+<img src="{{ROOT}}assets/mark_on_light.png" alt="" width="32" height="32">
 </picture>
 <span>BUCHAR</span>
 </a>
+</header>
+<!-- bucle:shell-header-end -->
+<div class="page">
+<nav class="sidebar" aria-label="Documentation">
 {{NAV}}
 <p class="sidebar-foot"><a href="{{ROOT}}all.html">Everything on one page</a></p>
 </nav>

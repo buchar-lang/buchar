@@ -77,18 +77,13 @@ variables are `top` and `scaled` in every lane.
 
 Everything built or written goes under `local/tmp/benchmarks/chudnovsky/`.
 
-## First results
+## Results
 
-Dev tree at `a083665a`, one Windows 10 machine, smallest of three trials, every
-lane's digits identical to the reference:
-
-| digits | BUCHAR | C++ | Python lane | Python `int` (reference) |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 1.90 ms (6.2x) | 0.31 ms | 17.4 ms (57x) | 0.14 ms |
-| 10 000 | 73.5 ms (6.7x) | 11.0 ms | 779 ms (71x) | 5.3 ms |
-| 100 000 | 3.15 s (7.1x) | 0.44 s | skipped | 0.22 s |
-
-The ratio is to C++. No figure here is a portable claim.
+The recorded results - the table, the figures and the record that produced them -
+are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_language/chudnovsky.md).
+`run.py --record <machine>` writes the record, `results/<machine>.json`, and
+`benchmarks/generate_content.py` draws the page's tables and figures from it.
+This README keeps no copy, so each number has one source.
 
 ## What the gap is made of
 
@@ -136,8 +131,10 @@ which is how the two divisions were found. Profiling the C++ lane the same way
 gives the comparison.
 
 The benchmark keeps writing `BASE` and calling `resize` the way a programmer
-would, and does not route around any of them. It exists to make them visible,
-and the table above should move as they are fixed.
+would, and does not route around any of them. It exists to make them visible.
+The analysis above was made at `a083665a`, when BUCHAR ran at 7.1x C++; all
+three defects have since landed, and the recorded results are the current
+figure.
 
 ## Layout
 

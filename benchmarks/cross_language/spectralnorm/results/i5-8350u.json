@@ -1,0 +1,150 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/spectralnorm",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "65e423539968eff5d8315c479df2196f819c5177",
+    "dirty": true,
+    "date": "2026-10-12",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.15",
+    "libraries": {
+      "numpy": "2.2.5"
+    }
+  },
+  "trials": 3,
+  "size_key": "n",
+  "sizes": [
+    100,
+    1000,
+    5500
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "spectralnorm.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "spectralnorm.cpp",
+      "max_size": null
+    },
+    {
+      "name": "Python",
+      "source": "spectralnorm.py",
+      "max_size": 1000
+    }
+  ],
+  "reference": {
+    "label": "NumPy",
+    "source": "spectralnorm_reference.py"
+  },
+  "oracle": null,
+  "results": [
+    {
+      "n": 100,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0008472,
+          "seconds_process": 0.023784899967722595,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0004646,
+          "seconds_process": 0.029512999928556383,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.100908,
+          "seconds_process": 0.4186667000176385,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.0002399,
+        "seconds_process": 0.2814172999933362
+      }
+    },
+    {
+      "n": 1000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0627195,
+          "seconds_process": 0.21558650000952184,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.046301,
+          "seconds_process": 0.16543769999407232,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 11.4223,
+          "seconds_process": 35.399297500029206,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.0590146,
+        "seconds_process": 0.41545199998654425
+      }
+    },
+    {
+      "n": 5500,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 1.82281,
+          "seconds_process": 5.866440100013278,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 1.4945,
+          "seconds_process": 4.55495940009132,
+          "lane": "C++"
+        },
+        {
+          "lane": "Python",
+          "status": "skipped"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 1.9525,
+        "seconds_process": 6.32073469995521
+      }
+    }
+  ]
+}

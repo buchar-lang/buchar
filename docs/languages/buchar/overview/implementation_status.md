@@ -60,9 +60,12 @@ This page summarizes the current state from the language tree and tests. Treat
 * Unit conversion support covers the current stdlib systems and tested
   `using`/`rebase`/`show` flows; the broader language-contract unit surface is
   still evolving.
-* The direct-factor lifecycle currently uses the deterministic in-tree dense
-  reference backend. Optional production sparse providers, ordering/fill
-  policies, and high-level direct-solver wrappers remain future work.
+* Direct factorisation ships a native sparse LU and a native sparse Cholesky
+  (LLT and pivot-free LDLT), which the default `native` policy selects. QR is
+  served only by the dense reference backend, which is never a fallback and runs
+  only when selected explicitly. SuperLU and oneMKL PARDISO are optional
+  external providers, reached only under the `auto` and `external_required`
+  policies; see `docs/howto/enable_external_direct_solvers.md`.
 
 ## Known Validation Shape
 

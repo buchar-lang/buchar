@@ -14,7 +14,10 @@ wrong once, so it is one command rather than a comment describing one:
     verify   tests/packaging/check_signatures.py over the files that ship -
              the extracted archive and the installer's staged payload - and
              the installer itself
-    record   <name>-SHA256SUMS.txt and <name>-release.json
+    editors  one download per editor adapter, from the image's editors/
+             (editor_packages.py, DG-WEB-7-A)
+    record   <name>-SHA256SUMS.txt and <name>-release.json, listing the
+             archive, the installer and every editor download
     channel  the winget manifest, when --installer-url is given
 
 **The verify step checks what shipped, not what was staged.** CPack packages
@@ -64,6 +67,7 @@ import time
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import editor_packages  # noqa: E402
 import winget_manifest  # noqa: E402
 
 
@@ -277,10 +281,47 @@ def main() -> int:
                     "(--trust none), so there is no signature to check - "
                     "and nothing produced here is publishable")
 
+    # DG-WEB-7-A: the editor downloads sit with the record, so the one place
+    # the website may take download data from lists them. They are made from
+    # the image, which is what the installer ships, and compared with
+    # editors/, because the .vsix and the Pulsar package are release inputs
+    # that nothing rebuilds on its own.
+    editor_dir = package_dir / editor_packages.FOLDER
+    print(f"\n--- editors: {shown(image / 'editors')} -> {shown(editor_dir)}",
+          flush=True)
+    if editor_dir.exists():
+        if not any(root in editor_dir.parents
+                   for root in (ROOT / "out", ROOT / "local")):
+            report.fail(f"editors: {shown(editor_dir)} exists outside out/ "
+                        f"and local/, and is not removed here")
+            return 1
+        shutil.rmtree(editor_dir)
+    try:
+        editors = editor_packages.build(image / "editors", editor_dir, version)
+    except editor_packages.PackageError as error:
+        report.fail(f"editors: {error}")
+        return 1
+    stale = [difference for editor, path in editors
+             for difference in editor_packages.differences(path, version,
+                                                           editor)]
+    if stale:
+        report.fail(f"editors: {len(stale)} difference(s) from editors/, so a "
+                    f"release input is stale; rebuild it "
+                    f"(installer_from_scratch.md step 5): "
+                    f"{'; '.join(stale[:5])}")
+    else:
+        report.ok(f"editors: {len(editors)} downloads, equal to editors/")
+
     artefacts = [
         {"kind": kind, "file": path.name, "bytes": path.stat().st_size,
          "sha256": sha256(path)}
         for kind, path in (("archive", archive), ("installer", installer))
+    ]
+    artefacts += [
+        {"kind": editor_packages.KIND, "editor": editor,
+         "file": f"{editor_packages.FOLDER}/{path.name}",
+         "bytes": path.stat().st_size, "sha256": sha256(path)}
+        for editor, path in editors
     ]
     unpublishable: list[str] = []
     if args.trust != "release":
