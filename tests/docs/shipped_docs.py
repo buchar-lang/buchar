@@ -114,6 +114,8 @@ RENDERED_PAGES = (
     "docs/languages/buchar/benchmarks/cross_language/knucleotide.md",
     "docs/languages/buchar/benchmarks/cross_language/nbody.md",
     "docs/languages/buchar/benchmarks/cross_language/spectralnorm.md",
+    "docs/languages/buchar/benchmarks/buchar/method.md",
+    "docs/languages/buchar/benchmarks/buchar/linear_solve.md",
 )
 
 # DG-WEB-1-M: every example page ships for one reason, stated once.
@@ -123,11 +125,18 @@ _EXAMPLE_PAGE_REASON = (
     "from a master under docs/languages/buchar/authoring/examples/"
 )
 
-# DG-WEB-3-A: every benchmark page ships for one reason, stated once.
+# DG-WEB-3-A: every benchmark page of a set ships for one reason, stated once.
 _BENCHMARK_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
     "C++ and Python also run, measured on one machine and shown with the "
     "record that produced it; generated from a master under "
+    "docs/languages/buchar/authoring/benchmarks/"
+)
+_BUCHAR_BENCHMARK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-12, for DOCS/WEB-4's second set: which "
+    "of BUCHAR's own solvers and backends answers fastest and most "
+    "accurately, measured on one machine and shown with the record that "
+    "produced it; generated from a master under "
     "docs/languages/buchar/authoring/benchmarks/"
 )
 
@@ -192,7 +201,9 @@ REASON = {
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
     **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
-       if page.startswith("docs/languages/buchar/benchmarks/")},
+       if page.startswith("docs/languages/buchar/benchmarks/cross_language/")},
+    **{page: _BUCHAR_BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/benchmarks/buchar/")},
 }
 
 
@@ -223,7 +234,7 @@ NOT_SHIPPED = (
 # read the one rule below.
 
 BENCHMARK_ROOT = "benchmarks"
-BENCHMARK_SETS = ("cross_language",)
+BENCHMARK_SETS = ("cross_language", "buchar")
 BENCHMARK_PAGES = "languages/buchar/benchmarks"
 
 

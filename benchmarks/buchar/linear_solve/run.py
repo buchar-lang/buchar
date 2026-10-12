@@ -53,28 +53,43 @@ would enable it. It is never silently replaced by the native solver: the
 external lanes ask for dfp_external_required, which refuses rather than falls
 back.
 
+A RECORD IS WHAT A PAGE IS DRAWN FROM (DOCS/WEB-4). `--record <machine>` runs
+all three modes and keeps them, with their provenance, as the tracked
+`results/<machine>.json` in the format `benchmarks/cross_language/driver.py`
+writes - `format` 1, `provenance`, `lanes`, `results` - whose provenance
+helpers it borrows. Each external backend adds its provider's name and version,
+read from the table of the very library the run loaded, and its licence. A run
+in which any lane failed is never recorded. `benchmarks/generate_content.py`
+draws the benchmark's figures and tables from that record and nothing else.
+
 Usage:
     python benchmarks/buchar/linear_solve/run.py --build dev
     python benchmarks/buchar/linear_solve/run.py --build dev --mode accuracy
     python benchmarks/buchar/linear_solve/run.py --build dev --mode quality
     python benchmarks/buchar/linear_solve/run.py --build dev --onemkl
     python benchmarks/buchar/linear_solve/run.py --build dev --sizes 40,80 --json r.json
+    python benchmarks/buchar/linear_solve/run.py --build stable --onemkl         --sizes 20,40,80,160 --max-iterations 2000 --record <machine>
 
 Run it from anywhere; it re-roots itself at the repository, which BUCHAR module
 resolution requires in order to find languages/buchar/stdlib.
 """
 
 import argparse
+import ctypes
+import datetime
 import json
 import os
 import pathlib
+import platform
 import subprocess
 import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests" / "harness"))
+sys.path.insert(0, str(ROOT / "benchmarks" / "cross_language"))
 import bucle_locator  # noqa: E402  (needs the path above)
+import driver  # noqa: E402  (the record's provenance helpers)
 
 HERE = ROOT / "benchmarks" / "buchar" / "linear_solve"
 WORK = ROOT / "local" / "tmp" / "benchmarks" / "linear_solve"
@@ -136,6 +151,18 @@ DECLINED = {
     "laplacian2d": frozenset(),
     "convdiff2d": frozenset({1, 3, 6, 10, 11, 15, 22, 23, 24, 25,
                              32, 33, 34, 35}),
+}
+
+
+# What a record says about each external backend beyond what its library
+# reports. `optional` marks a backend built on a library BUCHAR does not ship:
+# every BUCHAR installation carries the SuperLU pack, while Intel's runtime is
+# Intel's to license and must be added by the reader (DG-WEB-4-A, K2).
+PROVIDER_TERMS = {
+    "superlu": {"licence": "BSD-3-Clause (Lawrence Berkeley National "
+                           "Laboratory)", "optional": False},
+    "onemkl": {"licence": "Intel Simplified Software License",
+               "optional": True},
 }
 
 
@@ -239,6 +266,39 @@ def stage_onemkl(adapter):
         print(done.stdout + done.stderr, file=sys.stderr)
         return None
     return staged if staged.is_file() else None
+
+
+class ProviderTable(ctypes.Structure):
+    """The leading fields of `buchar_direct_provider_v1`, through `version`.
+
+    languages/buchar/providers/buchar_direct_provider_v1.h freezes this prefix
+    for every ABI version, so reading it needs nothing else from the header.
+    """
+    _fields_ = [("abi_version", ctypes.c_uint32),
+                ("struct_size", ctypes.c_uint32),
+                ("target_arch", ctypes.c_uint32),
+                ("reserved", ctypes.c_uint32),
+                ("capabilities", ctypes.c_uint64),
+                ("name", ctypes.c_char_p),
+                ("version", ctypes.c_char_p)]
+
+
+def provider_identity(library):
+    """The name and version a provider's own table reports.
+
+    Read from the library the run loaded, so the version is the one that ran -
+    for oneMKL, the runtime staged beside the adapter rather than the SDK it
+    was compiled against.
+    """
+    module = ctypes.CDLL(str(library))
+    query = module.buchar_direct_provider_v1_query
+    query.restype = ctypes.POINTER(ProviderTable)
+    query.argtypes = [ctypes.c_uint32]
+    table = query(1)
+    if not table:
+        raise SystemExit(f"error: {library} offers no version-1 table")
+    return {"name": table.contents.name.decode("ascii"),
+            "version": table.contents.version.decode("ascii")}
 
 
 # ---------------------------------------------------------------------------
@@ -425,9 +485,17 @@ def report_row(row, mode):
           f"{row['verdict']:<12}{residual}")
 
 
+def iteration_budget(args, mode):
+    """The pinned count in speed and quality modes; the cap in accuracy mode."""
+    if mode == "accuracy" and args.max_iterations is not None:
+        return args.max_iterations
+    return args.iterations
+
+
 def sweep(built, backends, sizes, lanes, args, mode):
     numeric_mode = 1 if mode == "accuracy" else 0
     trials = 1 if mode == "quality" else args.trials
+    iterations = iteration_budget(args, mode)
     rows = []
     for problem in PROBLEMS:
         executable = built[problem]
@@ -436,7 +504,7 @@ def sweep(built, backends, sizes, lanes, args, mode):
             # in any result - nothing is subtracted now - but it is the one
             # fixed cost every lane pays before its bracket opens, so it is
             # worth naming rather than leaving inside the process time.
-            setup = measure(executable, None, k, 0, 1, args.iterations,
+            setup = measure(executable, None, k, 0, 1, iterations,
                             args.restart, trials, args.tolerance, 0)
             print(f"\n{problem}  k={k}  dofs={setup['dofs']}  "
                   f"nnz={setup['nnz']}  "
@@ -449,14 +517,14 @@ def sweep(built, backends, sizes, lanes, args, mode):
                     name, unit, kind = LANES[lane]
 
                     result = timed(
-                        executable, provider, k, lane, args.iterations,
+                        executable, provider, k, lane, iterations,
                         args.restart, trials, args.tolerance, numeric_mode,
                         1 if mode == "quality" else args.repeats,
                         args.min_seconds, args.max_repeats)
 
                     state = verdict(kind, result["status"], result["seconds"],
                                     mode)
-                    work = (args.iterations if unit == "iteration" else 1)
+                    work = (iterations if unit == "iteration" else 1)
                     per_repeat = (result["seconds"] / result["repeats"]
                                   if result["seconds"] is not None
                                   and result["seconds"] >= 0 else None)
@@ -467,7 +535,7 @@ def sweep(built, backends, sizes, lanes, args, mode):
                         "kind": kind, "unit": unit, "mode": mode,
                         "repeats": result["repeats"],
                         "trials": trials,
-                        "pinned_iterations": (args.iterations
+                        "pinned_iterations": (iterations
                                               if mode == "speed"
                                               and unit == "iteration"
                                               else None),
@@ -484,15 +552,87 @@ def sweep(built, backends, sizes, lanes, args, mode):
                         "residual": result["residual"],
                         "seconds": result["seconds"],
                         "seconds_per_repeat": per_repeat,
+                        # Only a speed figure is divided by its work; an
+                        # accuracy figure is the whole solve.
                         "seconds_per_unit": ((per_repeat / work)
                                              if per_repeat is not None and work
-                                             else None),
+                                             and mode == "speed" else None),
                         "seconds_assembly": setup["seconds"],
                         "seconds_process": result["process"],
                         "verdict": state,
                     })
                     report_row(rows[-1], mode)
     return rows
+
+
+# ---------------------------------------------------------------------------
+# the record
+
+MODES = ("speed", "accuracy", "quality")
+
+# What a record keeps of a row. The rest - the method's name, kind and unit,
+# the status text, the mode's tolerance - is the lane table's or the settings',
+# and repeating it in every row would only give the two a way to disagree.
+RECORD_FIELDS = ("problem", "k", "dofs", "nnz", "backend", "lane", "status",
+                 "verdict", "iterations", "residual", "repeats", "seconds",
+                 "seconds_per_unit", "seconds_assembly", "seconds_process")
+
+
+def record(args, bucle, backends, sizes, results):
+    """Write the three modes and their provenance to `results/<machine>.json`.
+
+    Every path is relative, as `driver.record` keeps them: a record is
+    published, and the absolute paths are one machine's.
+    """
+    bucle = pathlib.Path(bucle)
+    providers = []
+    for backend, library in backends:
+        if library is None:
+            continue
+        providers.append({"backend": backend, **provider_identity(library),
+                          **PROVIDER_TERMS[backend]})
+    data = {
+        "format": 1,
+        "benchmark": HERE.relative_to(ROOT / "benchmarks").as_posix(),
+        "machine": args.record,
+        "provenance": {
+            "commit": driver.git("rev-parse", "HEAD"),
+            "dirty": driver.worktree_dirty(),
+            "date": datetime.date.today().isoformat(),
+            "cpu": driver.cpu_name(),
+            "os": platform.platform(),
+            "buchar": {"tree": bucle.parents[2].name,
+                       **driver.buchar_version(bucle),
+                       "flags": ["-O", str(args.optimization)],
+                       "cpu_baseline": driver.CPU_BASELINE},
+            "python": platform.python_version(),
+            "libraries": {},
+            "providers": providers,
+        },
+        "trials": args.trials,
+        "size_key": "k",
+        "sizes": sizes,
+        "settings": {"iterations": args.iterations,
+                     "max_iterations": iteration_budget(args, "accuracy"),
+                     "restart": args.restart,
+                     "tolerance": args.tolerance,
+                     "min_seconds": args.min_seconds,
+                     "max_repeats": args.max_repeats},
+        "programs": [{"problem": problem, "source": f"{problem}.bu"}
+                     for problem in PROBLEMS],
+        "backends": [backend for backend, _ in backends],
+        "lanes": [{"id": lane, "name": LANES[lane][0], "unit": LANES[lane][1],
+                   "kind": LANES[lane][2]}
+                  for lane in sorted(LANES) if lane != 0],
+        "results": {mode: [{field: row[field] for field in RECORD_FIELDS}
+                           for row in rows]
+                    for mode, rows in results.items()},
+    }
+    path = HERE / "results" / f"{args.record}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8",
+                    newline="\n")
+    return path
 
 
 # ---------------------------------------------------------------------------
@@ -508,8 +648,12 @@ def main():
     parser.add_argument("--lanes", default=None,
                         help="comma-separated lane ids; every lane otherwise")
     parser.add_argument("--iterations", type=int, default=50,
-                        help="pinned iterations per solve in speed mode; the "
-                             "iteration cap in accuracy mode")
+                        help="pinned iterations per solve in speed and quality "
+                             "modes; the iteration cap in accuracy mode unless "
+                             "--max-iterations sets one")
+    parser.add_argument("--max-iterations", type=int, default=None,
+                        help="the iteration cap in accuracy mode; --iterations "
+                             "otherwise")
     parser.add_argument("--restart", type=int, default=30,
                         help="GMRES restart depth")
     parser.add_argument("--trials", type=int, default=7,
@@ -524,12 +668,12 @@ def main():
                         help="ceiling on that growth")
     parser.add_argument("--tolerance", type=float, default=1.0e-8,
                         help="relative residual an accuracy lane must reach")
-    parser.add_argument("--mode", choices=("speed", "accuracy", "quality"),
-                        default="speed",
-                        help="speed times pinned work per iteration; accuracy "
-                             "times the whole solve to --tolerance and reports "
-                             "the iterations it took; quality runs each lane "
-                             "once and reports status and residual only")
+    parser.add_argument("--mode", choices=MODES, default=None,
+                        help="speed (the default) times pinned work per "
+                             "iteration; accuracy times the whole solve to "
+                             "--tolerance and reports the iterations it took; "
+                             "quality runs each lane once and reports status "
+                             "and residual only")
     parser.add_argument("--onemkl", action="store_true",
                         help="stage the oneMKL pack (several hundred MiB of "
                              "Intel runtime) and include it")
@@ -537,7 +681,14 @@ def main():
                         choices=(0, 1, 2, 3),
                         help="optimisation level for the benchmark programs")
     parser.add_argument("--json", default=None, help="also write rows here")
+    parser.add_argument("--record", metavar="MACHINE",
+                        help="run every mode and keep the run and its "
+                             "provenance as the tracked record "
+                             "results/MACHINE.json")
     args = parser.parse_args()
+    if args.record and (args.mode or args.lanes or args.repeats is not None):
+        parser.error("--record runs every mode and every lane with grown "
+                     "repeats; it takes no --mode, --lanes or --repeats")
 
     build = args.build or os.environ.get("BUCLE_BUILD") or "dev"
     bucle = bucle_locator.resolve_or_exit(args.build, ROOT, announce=True)
@@ -551,7 +702,13 @@ def main():
         print(f"  skipped {name}: {reason}")
 
     built = build_programs(bucle, args.optimization)
-    rows = sweep(built, backends, sizes, lanes, args, args.mode)
+    modes = MODES if args.record else (args.mode or "speed",)
+    results = {}
+    for mode in modes:
+        if len(modes) > 1:
+            print(f"\n=== {mode} ===")
+        results[mode] = sweep(built, backends, sizes, lanes, args, mode)
+    rows = [row for mode in modes for row in results[mode]]
 
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps(rows, indent=2),
@@ -571,10 +728,19 @@ def main():
     for row in slow:
         reached = ("unknown" if row["residual"] is None
                    else f"{row['residual']:.2e}")
-        print(f"  no convergence within {args.iterations} iterations: "
+        print(f"  no convergence within "
+              f"{iteration_budget(args, 'accuracy')} iterations: "
               f"{row['problem']} {row['backend']} {row['method']} "
               f"(residual {reached})")
-    return 1 if bad else 0
+    if bad:
+        if args.record:
+            print("nothing recorded: a record keeps only a run in which every "
+                  "lane produced a result")
+        return 1
+    if args.record:
+        path = record(args, bucle, backends, sizes, results)
+        print(f"\nrecorded {path.relative_to(ROOT).as_posix()}")
+    return 0
 
 
 if __name__ == "__main__":

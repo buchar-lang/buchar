@@ -2208,6 +2208,32 @@ Rejected: **the method repeated on every page**, which drifts. Rejected: **the
 page pulling its rules from the README**, which keeps the README the authority
 but publishes text written for a repository reader.
 
+### DG-WEB-4-A - the oneMKL lane, and the `buchar` set's pages
+
+Resolved (2026-10-12), with the maintainer, before `DOCS/WEB-4` was built.
+
+**(K2) published, marked optional.** The linear-solve page shows the in-tree
+solvers, the SuperLU pack every installation ships, and the oneMKL lane. That
+lane is labelled *optional* in every legend and on every page that names it,
+and the record carries its provider's name and version, read from the table of
+the library the run loaded, and its licence, the Intel Simplified Software
+License. The page links `howto/enable_external_direct_solvers.md` for how to
+enable it. It is what the provider ABI is for, and showing it is the point;
+the cost is a lane a reader reproduces only with Intel's library. Rejected:
+**(K1) in-tree and SuperLU only**, every figure reproducible from an install,
+but silent on what an external provider buys. Rejected: **(K3) everything
+unmarked**, which reads as though oneMKL ships, and it does not.
+
+**The set's pages: a method page and one page per benchmark.** `DG-WEB-3-D`'s
+method page per set holds the rules - one program and several implementations,
+the in-process clock, every answer's status and residual checked, one thread,
+optional backends marked, one machine. `linear_solve.md` carries the speed,
+accuracy and quality modes as sections of one page, because accuracy is read
+against speed: a method cheaper per iteration can still be slower to an
+answer. Rejected: **a page per mode**, which splits that comparison across
+pages. Rejected: **one page without a method page**, which departs from
+`DG-WEB-3-D` for a set of one.
+
 ### DG-WEB-5-A - the offline header is the slot the site fills
 
 Resolved: **(W3) a slot with fallback content.** `bucle:shell-header`, a single

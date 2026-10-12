@@ -104,7 +104,9 @@ from a dirty tree or older than a change to its benchmark's sources.
 
 ```powershell
 python benchmarks/cross_language/chudnovsky/run.py --build stable --record <machine>
-# ... and every other benchmark with a results/ folder
+# ... and every other cross-language benchmark with a results/ folder
+python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
+  --sizes 20,40,80,160 --max-iterations 2000 --record <machine>
 ```
 
 ## Step 2 - provider packs

@@ -134,6 +134,10 @@ BENCHMARK_SET_TITLES = {
                        "One program written in BUCHAR, C++ and Python and "
                        "timed on one machine: integers, stencils, hash "
                        "tables, records and calls."),
+    "buchar": ("BUCHAR against itself",
+               "BUCHAR's own routes to one answer timed side by side: "
+               "iterative methods, its native direct solver and external "
+               "solver libraries."),
 }
 
 # A page whose own H1 is written for a repository reader, or whose file name

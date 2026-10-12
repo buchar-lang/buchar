@@ -77,6 +77,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -551,7 +552,9 @@ def _render_benchmark(kind: str, data: dict[str, str],
                 f"{master}:{line}: the record names no lane "
                 f"{data.get('lane')!r}; it names {sorted(lanes)}"
             )
-        source = (folder / lanes[data["lane"]]["source"]).resolve()
+        # A solver benchmark's lanes are methods, not programs, and name none.
+        named = lanes[data["lane"]].get("source")
+        source = (folder / named).resolve() if named else folder
         if not _inside(source, folder) or source.suffix not in BENCHMARK_FENCE:
             raise RenderError(
                 f"{master}:{line}: lane {data['lane']!r} has no source to show"
@@ -761,8 +764,9 @@ def self_test() -> int:
             lambda: _render_snippet({"source": f"{hello}/main.bu",
                                      "outcome": "compile-pass"}, master, 1))
 
-    # The benchmark kind. heat2d is recorded and the controls read it; none
-    # writes anything.
+    # The benchmark kind. heat2d is recorded and the controls read it; only the
+    # control for a benchmark with no record writes, a transient folder,
+    # because every benchmark in the tree is recorded.
     bench_master = (_authoring_root() / "buchar" / "authoring" / "benchmarks"
                     / "cross_language" / "self_test_master.md")
     bench_output = (_authoring_root() / "buchar" / "benchmarks"
@@ -796,8 +800,14 @@ def self_test() -> int:
         stale["results.md"] += "a number no record holds\n"
         refused("stale content",
                 lambda: _check_benchmark_content(folder, stale, bench_master, 1))
-    refused("a benchmark with no record",
-            lambda: _benchmark("benchmarks/buchar/linear_solve", bench_master, 1))
+    with tempfile.TemporaryDirectory(dir=ROOT / "benchmarks" / "buchar",
+                                     prefix="self-test-") as unrecorded:
+        (pathlib.Path(unrecorded) / "run.py").write_text("", encoding="utf-8")
+        refused("a benchmark with no record",
+                lambda: _benchmark(pathlib.Path(unrecorded).relative_to(ROOT)
+                                   .as_posix(), bench_master, 1))
+    accepted("the recorded solver benchmark",
+             lambda: _benchmark("benchmarks/buchar/linear_solve", bench_master, 1))
     refused("a folder that is not a benchmark",
             lambda: _benchmark("benchmarks/cross_language", bench_master, 1))
 

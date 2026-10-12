@@ -15,6 +15,7 @@ python benchmarks/buchar/linear_solve/run.py --build dev
 python benchmarks/buchar/linear_solve/run.py --build dev --mode accuracy
 python benchmarks/buchar/linear_solve/run.py --build dev --mode quality
 python benchmarks/buchar/linear_solve/run.py --build dev --onemkl --sizes 40,80
+python benchmarks/buchar/linear_solve/run.py --build dev --mode accuracy --max-iterations 2000
 ```
 
 ## The clock is inside the program
@@ -73,7 +74,8 @@ building it, and this figure is what they pay in total. For a direct lane the
 bracket holds the ordering, the numeric factorisation and the triangular
 solves, for the same reason.
 
-A lane that does not reach the tolerance within `--iterations` is reported as
+A lane that does not reach the tolerance within `--max-iterations` (or
+`--iterations`, when that is not given) is reported as
 `unconverged` with the residual it did reach. That is a finding about the
 method - jacobi on a Laplacian is the textbook case - not a defect, and it does
 not fail the run.
@@ -215,19 +217,31 @@ That is the capability negotiation working, not a failure.
 - **Anything about a machine other than the one it ran on.** No figure here is
   a portable claim.
 
-## Reading the results
+## Recorded results and their page
 
-The interesting comparison is not one number but how a number scales. On the
-Laplacian, going from n=1600 to n=6400 - four times the unknowns - LU
-factor-and-solve grew about 12x on the native solver and about 4x on both
-external providers. That gap is the fill-reducing ordering the native solver
-does not yet have, and it is the kind of thing this benchmark exists to make
-visible: at n=1600 the native LU looks competitive, and at n=6400 it is five
-times slower than SuperLU.
+The published results are kept only as a record, and the page
+[Linear solve](../../../docs/languages/buchar/benchmarks/buchar/linear_solve.md)
+is drawn from it, beside the set's
+[method page](../../../docs/languages/buchar/benchmarks/buchar/method.md).
+`--record <machine>` runs all three modes and writes `results/<machine>.json`
+in the format the cross-language records use - the rows of every mode, with the
+commit and whether the tree was dirty, the BUCHAR tree with its version and
+flags, the CPU, the OS, the date, the trials, the iteration budgets and the
+sizes - and refuses a run in which any lane failed. Each external backend adds
+its provider's name and version, read from the table of the library the run
+loaded, and its licence; oneMKL is marked optional, because BUCHAR does not
+ship Intel's runtime (DG-WEB-4-A). It takes no `--mode`, `--lanes` or
+`--repeats`, because a page shows every mode and lane.
 
-Accuracy mode makes a second kind of comparison possible, and it disagrees with
-the first often enough to be worth running. At n=1600 on the Laplacian, `iccg`
-costs roughly twice a `cg` iteration and needs 42 of them against `cg`'s 112 -
-so `cg` is the faster method per iteration and `iccg` reaches the answer in
-about the same time while being far less sensitive to the operator. A speed
-table alone cannot say that, and neither can an iteration count alone.
+```powershell
+python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
+  --sizes 20,40,80,160 --max-iterations 2000 --record <machine>
+python benchmarks/generate_content.py           # draw content/ from the record
+python tests/docs/render_snippet_docs.py        # render the pages
+```
+
+`benchmarks/generate_content.py` draws `content/` from the record: a table per
+mode, the provenance, the iterative and direct speed figures, and the accuracy
+and quality figures at the largest size. The page's master is
+`docs/languages/buchar/authoring/benchmarks/buchar/01_linear_solve_master.md`.
+One reference machine records it, again for each release (DG-WEB-3-C).

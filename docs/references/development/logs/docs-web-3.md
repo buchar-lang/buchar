@@ -3,7 +3,7 @@
 
 # DOCS/WEB-3 - benchmark pages: the pipeline, and the cross-language set
 
-**Commit:** pending (2026-10-12)
+**Commit:** `179a7d6a` (2026-10-12)
 
 The five cross-language benchmarks had results only as hand-written *First
 results* tables, one machine at one commit each, and `driver.py --json` wrote

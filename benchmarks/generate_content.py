@@ -150,8 +150,9 @@ def load_record(folder: pathlib.Path) -> dict:
     if record.get("benchmark") != name:
         raise ContentError(f"{path.relative_to(ROOT).as_posix()}: records "
                            f"{record.get('benchmark')!r}, not {name!r}")
-    for lane in record["lanes"]:
-        family(lane["name"])
+    if name not in SOLVER_BENCHMARKS:
+        for lane in record["lanes"]:
+            family(lane["name"])
     return record
 
 
@@ -305,14 +306,15 @@ def text(x: float, y: float, content: str, *, cls: str = "",
             f"{html.escape(content)}</text>")
 
 
-def svg(height: float, title: str, description: str, body: list[str]) -> str:
+def svg(height: float, title: str, description: str, body: list[str],
+        style: str = STYLE) -> str:
     return (SPDX_XML
             + f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" '
               f'height="{num(height)}" viewBox="0 0 {WIDTH} {num(height)}" '
               f'role="img" aria-labelledby="title desc">\n'
             + f'<title id="title">{html.escape(title)}</title>\n'
             + f'<desc id="desc">{html.escape(description)}</desc>\n'
-            + STYLE + "\n".join(body) + "\n</svg>\n")
+            + style + "\n".join(body) + "\n</svg>\n")
 
 
 def classes(lane: str | None) -> str:
@@ -534,12 +536,551 @@ def marker(cx: float, cy: float, lane: str | None, cls: str) -> str:
             f'{num(cx - 5.5)},{num(cy)}"/>')
 
 
+# --- The solver benchmarks (DOCS/WEB-4) -------------------------------------
+#
+# A solver benchmark measures BUCHAR against itself: there is no C++ lane to
+# draw anything relative to. One record holds three modes, each a list of rows -
+# one per problem, size, backend and solver lane - and the figures answer the
+# three modes' questions: how a solver's cost grows with the problem (speed),
+# what reaching an accuracy costs (accuracy), and what residual each solver
+# leaves (quality). Hue is the backend that answered, in every figure; the
+# problem a line belongs to is told apart by the variant stroke, never by hue.
+
+SOLVER_BENCHMARKS = ("buchar/linear_solve",)
+
+# Each backend's label, its slot among the three validated hues, and its marker.
+# The native solver is BUCHAR's own and takes BUCHAR's hue. A backend not named
+# here stops the script, as a lane with no family does.
+BACKEND = {"native": ("native", "native", "circle"),
+           "superlu": ("SuperLU", "superlu", "square"),
+           "onemkl": ("oneMKL", "onemkl", "triangle")}
+
+# Each problem's label, and whether its lines take the variant stroke.
+PROBLEM = {"laplacian2d": ("Laplacian", False),
+           "convdiff2d": ("convection-diffusion", True)}
+
+# The same three slots the cross-language figures use, named for backends.
+SOLVER_STYLE = STYLE.replace(
+    ".k-ref { --c: var(--ref); }\n",
+    ".k-ref { --c: var(--ref); }\n"
+    ".k-native { --c: var(--buchar); }\n"
+    ".k-superlu { --c: var(--cpp); }\n"
+    ".k-onemkl { --c: var(--python); }\n"
+    ".small { font-size: 11px; }\n")
+
+
+def backend_of(name: str) -> tuple[str, str, str]:
+    if name not in BACKEND:
+        raise ContentError(f"backend {name!r} has no colour; give it one in "
+                           "BACKEND")
+    return BACKEND[name]
+
+
+def problem_of(name: str) -> tuple[str, bool]:
+    if name not in PROBLEM:
+        raise ContentError(f"problem {name!r} has no label; give it one in "
+                           "PROBLEM")
+    return PROBLEM[name]
+
+
+def method_order(lane: int) -> int:
+    """An external lane sorts beside the native lane of the same method."""
+    return lane - 10 if lane >= 30 else lane
+
+
+def fmt_exp(value: float, digits: int = 1) -> str:
+    """`3.0e-15`: scientific notation without the exponent's padding."""
+    mantissa, exponent = f"{value:.{digits}e}".split("e")
+    return f"{mantissa}e{int(exponent)}"
+
+
+def dofs_of(record: dict) -> dict[int, int]:
+    """Each grid parameter's unknowns, as the programs reported them."""
+    return {row["k"]: row["dofs"]
+            for rows in record["results"].values() for row in rows}
+
+
+def solver_groups(record: dict, mode: str) -> list[tuple[tuple, dict]]:
+    """A mode's rows by (problem, lane, backend), each keyed by size, in
+    reading order: problem, then method, then backend."""
+    problems = [program["problem"] for program in record["programs"]]
+    backends = record["backends"]
+    groups: dict[tuple, dict] = {}
+    for row in record["results"][mode]:
+        groups.setdefault((row["problem"], row["lane"], row["backend"]),
+                          {})[row["k"]] = row
+    return sorted(groups.items(),
+                  key=lambda item: (problems.index(item[0][0]),
+                                    method_order(item[0][1]),
+                                    backends.index(item[0][2])))
+
+
+def solving_lanes(record: dict) -> set[int]:
+    """The lanes that produce a solution: exactly those accuracy mode runs,
+    since an analysis or a factorisation alone has no time to an answer."""
+    return {row["lane"] for row in record["results"]["accuracy"]}
+
+
+def backend_label(record: dict, backend: str) -> str:
+    """A backend's label, marked where its library does not ship (K2)."""
+    optional = any(provider["backend"] == backend and provider["optional"]
+                   for provider in record["provenance"]["providers"])
+    return backend_of(backend)[0] + (" (optional)" if optional else "")
+
+
+def solver_label(lane: dict, backend: str) -> str:
+    if lane["kind"].startswith("direct"):
+        return f"{lane['name'].split()[0]} ({backend_of(backend)[0]})"
+    return lane["name"]
+
+
+# --- Solver tables ------------------------------------------------------------
+
+def solver_table(record: dict, mode: str, cell, note: str,
+                 lanes_wanted: set[int] | None = None) -> str:
+    lanes = {lane["id"]: lane for lane in record["lanes"]}
+    dofs = dofs_of(record)
+    head = (["Problem", "Solver", "Backend"]
+            + [f"n = {fmt_size(dofs[k])}" for k in record["sizes"]])
+    lines = ["| " + " | ".join(head) + " |",
+             "| --- | --- | --- | " + " | ".join("---:" for _ in
+                                                  record["sizes"]) + " |"]
+    shown = None
+    for (problem, lane, backend), by_size in solver_groups(record, mode):
+        if lanes_wanted is not None and lane not in lanes_wanted:
+            continue
+        label = problem_of(problem)[0] if problem != shown else ""
+        shown = problem
+        cells = [label, lanes[lane]["name"], backend_label(record, backend)]
+        cells += [cell(by_size[k]) if k in by_size else "-"
+                  for k in record["sizes"]]
+        lines.append("| " + " | ".join(cells) + " |")
+    return fragment(record, "\n".join(lines) + "\n\n" + note + "\n")
+
+
+def speed_cell(row: dict) -> str:
+    if row["verdict"] != "ok" or row["seconds_per_unit"] is None:
+        return row["verdict"]
+    return fmt_seconds(row["seconds_per_unit"])
+
+
+def accuracy_cell(row: dict) -> str:
+    if row["verdict"] == "unconverged":
+        return f"no convergence ({fmt_exp(row['residual'])})"
+    if row["verdict"] != "ok":
+        return row["verdict"]
+    if row["iterations"] is None:
+        return fmt_seconds(row["seconds"])
+    return f"{fmt_seconds(row['seconds'])}, {row['iterations']} it"
+
+
+def quality_cell(row: dict) -> str:
+    if row["verdict"] != "ok":
+        return row["verdict"]
+    return fmt_exp(row["residual"])
+
+
+def solver_tables(record: dict) -> dict[str, str]:
+    settings = record["settings"]
+    trials = record["trials"]
+    speed = (f"Time per iteration for an iterative method, and per call for a "
+             f"factorisation or a direct solver's phase; the smallest of "
+             f"{trials} trials. Every iterative method runs a pinned "
+             f"{settings['iterations']} iterations, and a GMRES iteration is "
+             f"a restart cycle of up to {settings['restart']} inner steps. "
+             f"*unavailable* is a lane the backend does not offer.")
+    accuracy = (f"Time to a relative residual of "
+                f"{fmt_exp(settings['tolerance'], 0)}, the smallest of "
+                f"{trials} trials, with the iterations it took. It includes "
+                f"every preconditioner or factorisation the method builds, and "
+                f"a direct solver's analysis, factorisation and solve. A method "
+                f"that does not converge within "
+                f"{fmt_size(settings['max_iterations'])} iterations shows the "
+                f"residual it reached.")
+    quality = (f"The relative residual ||A x - b|| / ||b|| of one run: after "
+               f"{settings['iterations']} pinned iterations for an iterative "
+               f"method, and after one solve for a direct one.")
+    solving = solving_lanes(record)
+    return {"speed.md": solver_table(record, "speed", speed_cell, speed),
+            "accuracy.md": solver_table(record, "accuracy", accuracy_cell,
+                                        accuracy),
+            "quality.md": solver_table(record, "quality", quality_cell,
+                                       quality, solving)}
+
+
+def solver_provenance(record: dict) -> str:
+    p = record["provenance"]
+    commit = f"`{p['commit'][:8]}`"
+    if p["dirty"]:
+        commit += ", with uncommitted changes"
+    buchar = p["buchar"]
+    settings = record["settings"]
+    dofs = dofs_of(record)
+    rows = [
+        ("Machine", f"{record['machine']}: {p['cpu']}"),
+        ("Operating system", p["os"]),
+        ("Recorded", f"{p['date']}, at commit {commit}"),
+        ("BUCHAR", f"{buchar['release']} on LLVM {buchar['llvm']}, "
+                   f"`{' '.join(buchar['flags'])}`, CPU baseline "
+                   f"{buchar['cpu_baseline']} ({buchar['tree']}); its native "
+                   f"direct solver is compiled into every program"),
+    ]
+    for provider in p["providers"]:
+        backend_of(provider["backend"])
+        text = (f"{provider['name']}, {provider['version']}; "
+                f"{provider['licence']}")
+        if provider["optional"]:
+            text += ("; optional - BUCHAR does not ship this library, and a "
+                     "reader needs their own copy to reproduce its rows")
+        rows.append((backend_of(provider["backend"])[0], text))
+    rows += [
+        ("Python", f"Python {p['python']}, driving the runs"),
+        ("Trials", f"the smallest of {record['trials']}, each timed inside "
+                   "the program; one run in quality mode"),
+        ("Iterations", f"{settings['iterations']} pinned in speed and quality "
+                       f"modes; at most {fmt_size(settings['max_iterations'])} "
+                       f"to reach {fmt_exp(settings['tolerance'], 0)} in "
+                       f"accuracy mode; GMRES restarts every "
+                       f"{settings['restart']}"),
+        ("Sizes", f"{record['size_key']} = "
+                  + ", ".join(fmt_size(k) for k in record["sizes"])
+                  + ", so n = "
+                  + ", ".join(fmt_size(dofs[k]) for k in record["sizes"])
+                  + " unknowns"),
+    ]
+    lines = ["| Recorded with | |", "| --- | --- |"]
+    lines += [f"| {key} | {value} |" for key, value in rows]
+    return fragment(record, "\n".join(lines) + "\n")
+
+
+# --- Solver figures -----------------------------------------------------------
+
+def shape_mark(shape: str, cx: float, cy: float, cls: str) -> str:
+    if shape == "circle":
+        return (f'<circle class="mark {cls}" cx="{num(cx)}" cy="{num(cy)}" '
+                f'r="4.5"/>')
+    if shape == "square":
+        return (f'<rect class="mark {cls}" x="{num(cx - 4)}" y="{num(cy - 4)}" '
+                f'width="8" height="8"/>')
+    return (f'<polygon class="mark {cls}" points="{num(cx)},{num(cy - 5)} '
+            f'{num(cx + 5)},{num(cy + 4)} {num(cx - 5)},{num(cy + 4)}"/>')
+
+
+def decade_ticks(low: float, high: float) -> tuple[float, float, list[float]]:
+    """Whole decades around [low, high]; for a span the 1-2-5 grid lacks."""
+    lower = 10.0 ** math.floor(math.log10(low))
+    upper = 10.0 ** math.ceil(math.log10(high))
+    if upper <= lower:
+        upper = lower * 10
+    count = round(math.log10(upper / lower))
+    return lower, upper, [lower * 10.0 ** i for i in range(count + 1)]
+
+
+def legend(items: list[tuple[str, str, str, bool]], y: float) -> list[str]:
+    """One row of legend entries: (classes, shape, label, line)."""
+    body = []
+    for index, (cls, shape, label, line) in enumerate(items):
+        lx = index * 236.0
+        if line:
+            body.append(f'<line class="line {cls}" x1="{num(lx)}" '
+                        f'y1="{num(y)}" x2="{num(lx + 28)}" y2="{num(y)}"/>')
+        body.append(shape_mark(shape, lx + 14, y, cls))
+        body.append(text(lx + 36, y + 4.5, label))
+    return body
+
+
+def multiples_chart(title: str, subtitle: str,
+                    keys: list[tuple[str, str, str, bool]],
+                    panels: list[tuple[str, list]], columns: int,
+                    plot_height: float) -> str:
+    """Small multiples on shared logarithmic axes: seconds against unknowns.
+
+    `panels` holds (heading, series), and a series is (classes, shape, label,
+    points, status): its points as (unknowns, seconds), and the status that
+    stands in for a series with no point.
+    """
+    values = [v for _h, series in panels for s in series for _n, v in s[3]]
+    sizes = sorted({n for _h, series in panels for s in series
+                    for n, _v in s[3]})
+    if not values:
+        raise ContentError(f"{title}: no measurement to draw")
+    y_low, y_high, y_ticks = log_ticks(min(values), max(values))
+    x_low, x_high = min(sizes) / 1.5, max(sizes) * 1.5
+
+    # The right margin keeps the last size's label inside the figure.
+    left, gap, margin = 64.0, 18.0, 20.0
+    width = (WIDTH - left - margin - gap * (columns - 1)) / columns
+    top = 84.0
+    block = 26 + plot_height + 28
+    rows = math.ceil(len(panels) / columns)
+    height = top + rows * block
+
+    body = [text(0, 20, title, cls="title"), text(0, 40, subtitle, cls="soft")]
+    body += legend(keys, 62)
+    descriptions = []
+    for index, (heading, series) in enumerate(panels):
+        px = left + (index % columns) * (width + gap)
+        py = top + (index // columns) * block
+        plot_top = py + 26
+        bottom = plot_top + plot_height
+
+        def x(value: float, px: float = px) -> float:
+            return px + (math.log10(value) - math.log10(x_low)) \
+                / (math.log10(x_high) - math.log10(x_low)) * width
+
+        def y(value: float, bottom: float = bottom) -> float:
+            return bottom - (math.log10(value) - math.log10(y_low)) \
+                / (math.log10(y_high) - math.log10(y_low)) * plot_height
+
+        body.append(text(px, py + 16, heading, cls="title"))
+        for tick in y_ticks:
+            body.append(f'<line class="grid" x1="{num(px)}" y1="{num(y(tick))}" '
+                        f'x2="{num(px + width)}" y2="{num(y(tick))}"/>')
+            if index % columns == 0:
+                body.append(text(px - 8, y(tick) + 4, tick_seconds(tick),
+                                 cls="soft small", anchor="end"))
+        for size in sizes:
+            body.append(f'<line class="grid" x1="{num(x(size))}" '
+                        f'y1="{num(plot_top)}" x2="{num(x(size))}" '
+                        f'y2="{num(bottom)}"/>')
+            body.append(text(x(size), bottom + 15, fmt_size(size),
+                             cls="soft small", anchor="middle"))
+        body.append(f'<line class="axis" x1="{num(px)}" y1="{num(bottom)}" '
+                    f'x2="{num(px + width)}" y2="{num(bottom)}"/>')
+        missing = 0
+        for cls, shape, label, points, status in series:
+            if not points:
+                missing += 1
+                body.append(text(px + width - 4, plot_top + 12 * missing,
+                                 f"{label}: {status}", cls="soft small",
+                                 anchor="end"))
+                continue
+            if len(points) > 1:
+                path = " ".join(f"{num(x(n))},{num(y(v))}" for n, v in points)
+                body.append(f'<polyline class="line {cls}" points="{path}"/>')
+            body.extend(shape_mark(shape, x(n), y(v), cls) for n, v in points)
+        descriptions.append(f"{heading}: " + "; ".join(
+            f"{label} " + (", ".join(f"n {fmt_size(n)} {fmt_seconds(v)}"
+                                     for n, v in points) or status)
+            for _cls, _shape, label, points, status in series))
+    return svg(height, title, ". ".join(descriptions), body, SOLVER_STYLE)
+
+
+def dot_chart(title: str, subtitle: str,
+              keys: list[tuple[str, str, str, bool]],
+              groups: list[tuple[str, list]], axis: str,
+              ticks: tuple[float, float, list[float]], tick_label) -> str:
+    """One dot per solver on a logarithmic axis, grouped by problem.
+
+    A group's rows are (label, classes, shape, value, text): the dot sits at
+    `value`, and `text` is printed in the value column - the figure itself, or
+    the status of a row with no dot.
+    """
+    lower, upper, axis_ticks = ticks
+    left, right = 196.0, WIDTH - 150.0
+    row_height = 22.0
+    top = 84.0
+    height = top + sum(26 + row_height * len(rows) + 8
+                       for _h, rows in groups) + 40
+    bottom = height - 40
+
+    def x(value: float) -> float:
+        return left + (math.log10(value) - math.log10(lower)) \
+            / (math.log10(upper) - math.log10(lower)) * (right - left)
+
+    body = [text(0, 20, title, cls="title"), text(0, 40, subtitle, cls="soft")]
+    body += legend(keys, 62)
+    step = max(1, math.ceil(len(axis_ticks) / 9))
+    for index, tick in enumerate(axis_ticks):
+        body.append(f'<line class="grid" x1="{num(x(tick))}" y1="{num(top)}" '
+                    f'x2="{num(x(tick))}" y2="{num(bottom)}"/>')
+        if (len(axis_ticks) - 1 - index) % step == 0:
+            body.append(text(x(tick), bottom + 16, tick_label(tick),
+                             cls="soft small", anchor="middle"))
+    body.append(f'<line class="axis" x1="{num(left)}" y1="{num(bottom)}" '
+                f'x2="{num(right)}" y2="{num(bottom)}"/>')
+    body.append(text((left + right) / 2, bottom + 34, axis, cls="soft",
+                     anchor="middle"))
+    y = top
+    descriptions = []
+    for heading, rows in groups:
+        body.append(text(0, y + 17, heading, cls="title"))
+        y += 26
+        for label, cls, shape, value, note in rows:
+            middle = y + row_height / 2
+            body.append(text(left - 10, middle + 4.5, label, anchor="end"))
+            if value is None:
+                body.append(text(left + 4, middle + 4.5, note, cls="soft"))
+            else:
+                body.append(f'<line class="grid" x1="{num(left)}" '
+                            f'y1="{num(middle)}" x2="{num(x(value))}" '
+                            f'y2="{num(middle)}"/>')
+                body.append(shape_mark(shape, x(value), middle, cls))
+                body.append(text(right + 12, middle + 4.5, note))
+            y += row_height
+        y += 8
+        descriptions.append(f"{heading}: " + "; ".join(
+            f"{label} {note}" for label, _c, _s, _v, note in rows))
+    return svg(height, title, ". ".join(descriptions), body, SOLVER_STYLE)
+
+
+def backend_keys(record: dict) -> list[tuple[str, str, str, bool]]:
+    keys = []
+    for backend in record["backends"]:
+        _label, cls, shape = backend_of(backend)
+        keys.append((f"k-{cls}", shape, backend_label(record, backend), True))
+    return keys
+
+
+def iterative_chart(record: dict) -> str:
+    """Speed: time per iteration against unknowns, a panel per method."""
+    lanes = {lane["id"]: lane for lane in record["lanes"]}
+    dofs = dofs_of(record)
+    label, cls, shape = backend_of("native")
+    panels: dict[int, list] = {}
+    for (problem, lane, _backend), by_size in solver_groups(record, "speed"):
+        if lanes[lane]["kind"] != "iterative":
+            continue
+        name, variant = problem_of(problem)
+        points = [(dofs[k], row["seconds_per_unit"])
+                  for k, row in sorted(by_size.items())
+                  if row["verdict"] == "ok" and row["seconds_per_unit"]]
+        status = next(iter(by_size.values()))["verdict"]
+        panels.setdefault(lane, []).append(
+            (f"k-{cls}" + (" variant" if variant else ""), shape, name,
+             points, status))
+    keys = [(f"k-{cls}" + (" variant" if variant else ""), shape, name, True)
+            for name, variant in PROBLEM.values()]
+    return multiples_chart(
+        "Iterative methods: time per iteration against unknowns",
+        "Both axes logarithmic, every panel on the same axes; lower is "
+        "faster.", keys,
+        [(lanes[lane]["name"], series) for lane, series in panels.items()],
+        columns=4, plot_height=110)
+
+
+def direct_chart(record: dict) -> str:
+    """Speed: one factorisation and solve against unknowns, per backend."""
+    lanes = {lane["id"]: lane for lane in record["lanes"]}
+    dofs = dofs_of(record)
+    panels: dict[tuple, list] = {}
+    for (problem, lane, backend), by_size in solver_groups(record, "speed"):
+        if (not lanes[lane]["kind"].startswith("direct")
+                or not lanes[lane]["name"].endswith("factor+solve")):
+            continue
+        label, cls, shape = backend_of(backend)
+        points = [(dofs[k], row["seconds_per_unit"])
+                  for k, row in sorted(by_size.items())
+                  if row["verdict"] == "ok" and row["seconds_per_unit"]]
+        status = next(iter(by_size.values()))["verdict"]
+        panels.setdefault((problem, method_order(lane)), []).append(
+            (f"k-{cls}", shape, label, points, status))
+    return multiples_chart(
+        "Direct solvers: factorisation and solve against unknowns",
+        "Both axes logarithmic, every panel on the same axes; lower is "
+        "faster.", backend_keys(record),
+        [(f"{problem_of(problem)[0]}, "
+          f"{lanes[lane]['name'].split()[0]}", series)
+         for (problem, lane), series in panels.items()],
+        columns=2, plot_height=170)
+
+
+def dot_groups(record: dict, mode: str, value, note) -> list[tuple[str, list]]:
+    """The largest size's solving lanes, one group per problem."""
+    lanes = {lane["id"]: lane for lane in record["lanes"]}
+    largest = max(record["sizes"])
+    solving = solving_lanes(record)
+    groups: dict[str, list] = {}
+    for (problem, lane, backend), by_size in solver_groups(record, mode):
+        if lane not in solving or largest not in by_size:
+            continue
+        row = by_size[largest]
+        _label, cls, shape = backend_of(backend)
+        groups.setdefault(problem_of(problem)[0], []).append(
+            (solver_label(lanes[lane], backend), f"k-{cls}", shape,
+             value(row), note(row)))
+    return list(groups.items())
+
+
+def accuracy_chart(record: dict) -> str:
+    settings = record["settings"]
+    n = fmt_size(dofs_of(record)[max(record["sizes"])])
+
+    def value(row: dict) -> float | None:
+        return row["seconds"] if row["verdict"] == "ok" else None
+
+    def note(row: dict) -> str:
+        if row["verdict"] == "unconverged":
+            return (f"no convergence in {fmt_size(settings['max_iterations'])}"
+                    f" iterations; reached {fmt_exp(row['residual'])}")
+        if row["verdict"] != "ok":
+            return row["verdict"]
+        if row["iterations"] is None:
+            return fmt_seconds(row["seconds"])
+        return f"{fmt_seconds(row['seconds'])}, {row['iterations']} it"
+
+    groups = dot_groups(record, "accuracy", value, note)
+    values = [r[3] for _h, rows in groups for r in rows if r[3] is not None]
+    if not values:
+        raise ContentError("accuracy: no solver converged to draw")
+    return dot_chart(
+        f"Time to a relative residual of {fmt_exp(settings['tolerance'], 0)}, "
+        f"n = {n}",
+        "Logarithmic; lower is faster. Every preconditioner and factorisation "
+        "a solver builds is inside its time.",
+        backend_keys(record), groups, "seconds",
+        log_ticks(min(values), max(values)), tick_seconds)
+
+
+def quality_chart(record: dict) -> str:
+    settings = record["settings"]
+    n = fmt_size(dofs_of(record)[max(record["sizes"])])
+
+    def value(row: dict) -> float | None:
+        return (row["residual"] if row["verdict"] == "ok"
+                and row["residual"] > 0 else None)
+
+    def note(row: dict) -> str:
+        return (fmt_exp(row["residual"]) if row["verdict"] == "ok"
+                else row["verdict"])
+
+    groups = dot_groups(record, "quality", value, note)
+    values = [r[3] for _h, rows in groups for r in rows if r[3] is not None]
+    if not values:
+        raise ContentError("quality: no residual to draw")
+    return dot_chart(
+        f"The residual each solver reaches, n = {n}",
+        f"||A x - b|| / ||b||, logarithmic; lower is more accurate. "
+        f"Iterative methods stop after {settings['iterations']} iterations.",
+        backend_keys(record), groups, "relative residual",
+        decade_ticks(min(values), max(values)),
+        lambda tick: ("1" if round(math.log10(tick)) == 0
+                      else f"1e{round(math.log10(tick))}"))
+
+
+def solver_content(record: dict) -> dict[str, str]:
+    for row in (r for rows in record["results"].values() for r in rows):
+        backend_of(row["backend"])
+        problem_of(row["problem"])
+    files = solver_tables(record)
+    files.update({
+        "provenance.md": solver_provenance(record),
+        "iterative.svg": iterative_chart(record),
+        "direct.svg": direct_chart(record),
+        "accuracy.svg": accuracy_chart(record),
+        "quality.svg": quality_chart(record),
+    })
+    return files
+
+
 # --- One benchmark ----------------------------------------------------------
 
 def expected(folder: pathlib.Path) -> dict[str, str]:
     """Every file `content/` must hold, as text, from the record alone."""
     record = load_record(folder)
     name = folder.relative_to(BENCHMARKS).as_posix()
+    if name in SOLVER_BENCHMARKS:
+        return solver_content(record)
     lanes = [lane["name"] for lane in record["lanes"]]
     if BASELINE_LANE not in lanes:
         raise ContentError(f"{name} has no {BASELINE_LANE} lane to draw "
