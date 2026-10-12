@@ -9,6 +9,7 @@
 #include <bucle/compiler/bir/verifier.hpp>
 #include <bucle/compiler/bir/module.hpp>
 
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 
@@ -39,6 +40,10 @@ bool producesPointer(const Instr& instruction) {
   }
 }
 
+bool isPowerOfTwoOrZero(std::uint64_t value) {
+  return (value & (value - 1)) == 0;
+}
+
 VerifyResult fail(const Function& function, const BasicBlock& block,
                   std::size_t instructionIndex, const std::string& message) {
   return {false, "function '" + function.name + "', block '" + block.name
@@ -63,6 +68,25 @@ VerifyResult verify(const Module& module) {
 
   for (const Function& function : module.funcs) {
     std::unordered_map<ValueId, ValueInfo> values;
+
+    // Parameter facts are realized as parameter attributes, which LLVM accepts
+    // only on a pointer parameter that exists.
+    for (std::size_t param = 0; param < function.paramFacts.size(); ++param) {
+      if (!function.paramFacts[param].any()) continue;
+      const Type* fnTy = function.type;
+      const bool isPointerParam =
+          fnTy && fnTy->kind == TypeKind::Function
+          && param + 1 < fnTy->params.size() && fnTy->params[param]
+          && fnTy->params[param]->kind == TypeKind::Ptr;
+      if (!isPointerParam)
+        return {false, "function '" + function.name + "': facts for parameter "
+                         + std::to_string(param)
+                         + ", which is not a pointer parameter"};
+      if (!isPowerOfTwoOrZero(function.paramFacts[param].align))
+        return {false, "function '" + function.name + "': parameter "
+                         + std::to_string(param)
+                         + " has an alignment that is not a power of two"};
+    }
 
     for (const BasicBlock& block : function.blocks) {
       for (std::size_t index = 0; index < block.insts.size(); ++index) {
@@ -180,6 +204,36 @@ VerifyResult verify(const Module& module) {
           if (!instruction.ty || instruction.ty->kind != TypeKind::I)
             return fail(function, block, index,
                         "sizeof result must be an integer");
+        }
+
+        // DG-6-5-A/C: an access class names the scalar type an access reads or
+        // writes, and pointer facts describe a pointer an instruction yields.
+        // The backend derives a type tag from the first and attaches the second
+        // as load metadata or call-site return attributes, so either on a shape
+        // they cannot describe would be dropped there in silence.
+        if (instruction.access == MemAccess::Typed) {
+          if (instruction.op != Op::Load && instruction.op != Op::Store)
+            return fail(function, block, index,
+                        "only a load or a store may be a typed access");
+          if (!instruction.ty
+              || (instruction.ty->kind != TypeKind::I
+                  && instruction.ty->kind != TypeKind::F
+                  && instruction.ty->kind != TypeKind::Ptr))
+            return fail(function, block, index,
+                        "a typed access must read or write a scalar");
+        }
+        if (instruction.ptrFacts.any()) {
+          if (instruction.op != Op::Load && instruction.op != Op::Call
+              && instruction.op != Op::CallIndirect)
+            return fail(function, block, index,
+                        "pointer facts belong to a load or a call");
+          if (!instruction.hasResult || !instruction.ty
+              || instruction.ty->kind != TypeKind::Ptr)
+            return fail(function, block, index,
+                        "pointer facts require a pointer result");
+          if (!isPowerOfTwoOrZero(instruction.ptrFacts.align))
+            return fail(function, block, index,
+                        "a pointer's alignment must be a power of two");
         }
 
         if (instruction.hasResult && instruction.id != kNoValue) {

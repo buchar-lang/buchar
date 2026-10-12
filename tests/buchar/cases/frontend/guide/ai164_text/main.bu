@@ -16,7 +16,7 @@ print(force_text);                    # -k * x
 @text(@simplify(x + x));              # 2 * x
 
 using SI:
-    expr force(xx) = @simplify(@d[xx](energy));
-    @text[mode=plain](force(x));      # 2 * k * x
-    @text[mode=units](force(x));      # 2 * k * x [newton]
+    expr force_si(xx) = @simplify(@d[xx](energy));
+    @text[mode=plain](force_si(x));   # 2 * k * x
+    @text[mode=units](force_si(x));   # 2 * k * x [newton]
 ::

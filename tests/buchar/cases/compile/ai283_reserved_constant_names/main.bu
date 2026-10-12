@@ -24,3 +24,8 @@ match o:
         print(0);
 ::
 # snippet-doc:end rejected_3
+# snippet-doc:begin rejected_4
+def scale(e: float) -> float:   # error: 'e' is a reserved builtin constant and cannot be redeclared
+    return e * 2.;
+::
+# snippet-doc:end rejected_4

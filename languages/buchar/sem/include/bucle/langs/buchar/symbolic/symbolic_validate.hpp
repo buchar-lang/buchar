@@ -9,6 +9,7 @@
 #ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_VALIDATE_HPP
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_VALIDATE_HPP
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -31,7 +32,13 @@ struct Diagnostic {
 //
 // This is shape validation only. Whether an operator can actually be *evaluated*
 // at compile time is the Symbolic VM's business (BUCHAR-3-1).
+//
+// BUCHAR/1-71: a parameter written `name = a..b` binds `name` over the range, so
+// it is a declaration and may not take a predefined constant's name - inside the
+// operand `I` would no longer be the imaginary unit. `reservedNames` carries
+// those names; the caller reads them from the semantic package.
 void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
+                      const std::set<std::string>& reservedNames,
                       std::vector<Diagnostic>& out);
 
 } // namespace bucle::langs::buchar::symbolic

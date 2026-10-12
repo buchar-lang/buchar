@@ -3001,6 +3001,40 @@ void impl_emit_binary_op(LoweringContext& C,
       if (oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
       if (oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
     }
+    // BUCHAR/1-76: a comparison between an unsigned 64-bit operand and a signed
+    // one is exact, as impl_emit_unsigned_min_max is: a negative signed operand
+    // is below, and unequal to, every unsigned value, and otherwise both read
+    // the same unsigned. C's conversion would read it as a huge unsigned one,
+    // so `0 < -1` was true while `min(0, -1)` was -1. Both values exist here,
+    // so the answer is the unsigned predicate with the negative case forced.
+    const bool lhsSigned = lTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind)
+        && !::bucle::sem::helpers::isUnsignedIntKind(lTy->kind);
+    const bool rhsSigned = rTy
+        && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
+        && !::bucle::sem::helpers::isUnsignedIntKind(rTy->kind);
+    if (unsignedOp && lhsSigned != rhsSigned) {
+      ICmpPred pred;
+      if      (oper == "="  || oper == "==") pred = ICmpPred::EQ;
+      else if (oper == "<>" || oper == "!=") pred = ICmpPred::NE;
+      else if (oper == "<")                  pred = ICmpPred::ULT;
+      else if (oper == "<=")                 pred = ICmpPred::ULE;
+      else if (oper == ">")                  pred = ICmpPred::UGT;
+      else if (oper == ">=")                 pred = ICmpPred::UGE;
+      else { C.val[&node] = L; return; }
+      // Whether the comparison holds when the signed operand is negative: the
+      // signed side is then the smaller, and never the equal one.
+      const bool holdsWhenNegative = pred == ICmpPred::NE
+          || (lhsSigned ? (pred == ICmpPred::ULT || pred == ICmpPred::ULE)
+                        : (pred == ICmpPred::UGT || pred == ICmpPred::UGE));
+      ValueId negative = C.B.icmp_i64(ICmpPred::SLT, lhsSigned ? L : R,
+                                      C.B.const_i64(0));
+      ValueId magnitude = C.B.icmp_i64(pred, L, R);
+      C.val[&node] = holdsWhenNegative
+          ? C.B.or_i64(negative, magnitude)
+          : C.B.and_i64(C.B.xor_i64(negative, C.B.const_i1(true)), magnitude);
+      return;
+    }
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
     // BUCHAR/1-52: an unsignedOp orders by magnitude.
@@ -3450,6 +3484,10 @@ static void emit_std_function(LoweringContext& C,
         if (fn.empty()) break;
         Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
         C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      } else if (impl_is_unsigned_wide(C, argTy)) {
+        // BUCHAR/1-76: an unsigned value is its own magnitude. The signed
+        // helper negated one at or above 2^63.
+        C.val[&node] = argV;
       } else {
         const std::string fn = getFn("Abs");
         if (fn.empty()) break;

@@ -111,6 +111,31 @@ static void printOperands(const Instr& I, std::ostream& os) {
   }
 }
 
+// Pointer facts (DG-6-5-C), space-separated: `nonnull deref(48) align(8)`.
+static std::string fmtFacts(const PointerFacts& facts) {
+  std::string out;
+  auto add = [&](const std::string& item) {
+    if (!out.empty()) out += " ";
+    out += item;
+  };
+  if (facts.nonnull) add("nonnull");
+  if (facts.dereferenceable)
+    add("deref(" + std::to_string(facts.dereferenceable) + ")");
+  if (facts.align) add("align(" + std::to_string(facts.align) + ")");
+  return out;
+}
+
+// The access class (DG-6-5-A) and pointer facts a memory access or call
+// carries: ` !typed`, then ` !<facts>`. Nothing is printed for an untyped access
+// with no facts, so a producer that states neither prints what it did before.
+static void printAnnotations(const Instr& I, std::ostream& os) {
+  if ((I.op == Op::Load || I.op == Op::Store) && I.access == MemAccess::Typed)
+    os << " !typed";
+  if ((I.op == Op::Load || I.op == Op::Call || I.op == Op::CallIndirect)
+      && I.ptrFacts.any())
+    os << " !" << fmtFacts(I.ptrFacts);
+}
+
 static void printInstr(const Instr& I, std::ostream& os) {
   if (I.hasResult) os << "%" << I.id << " = ";
 
@@ -234,7 +259,11 @@ void print(const Module& M, std::ostream& os) {
   for (auto& f : M.funcs) {
     if (f.type && f.type->kind == TypeKind::Function && !f.type->params.empty()) {
       const Type* ret = f.type->params.back();
-      os << "  func " << f.name << "(): " << fmtType(ret) << " {\n";
+      os << "  func " << f.name << "(): " << fmtType(ret);
+      for (std::size_t i = 0; i < f.paramFacts.size(); ++i)
+        if (f.paramFacts[i].any())
+          os << " !arg" << i << "(" << fmtFacts(f.paramFacts[i]) << ")";
+      os << " {\n";
     } else {
       os << "  func " << f.name << " {\n";
     }
@@ -243,6 +272,7 @@ void print(const Module& M, std::ostream& os) {
       for (auto& I : bb.insts) {
         os << "      ";
         printInstr(I, os);
+        printAnnotations(I, os);
         os << "\n";
       }
     }

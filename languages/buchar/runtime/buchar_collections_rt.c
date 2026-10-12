@@ -75,15 +75,40 @@
  *
  * BUCHAR/6-4: slots [product(shape), cap) are spare capacity. They own nothing
  * and their bytes are unspecified, so everything that walks elements - the
- * destructor, clone, hash and equality - counts product(shape), never `cap`. */
+ * destructor, clone, hash and equality - counts product(shape), never `cap`.
+ *
+ * BUCHAR/6-5 (DG-6-5-B): the header's integers are `dynarray_header_int`, not
+ * `int64_t`. Generated code tags an `int` element as the C type `long long`,
+ * which is `int64_t` here, so with `int64_t` fields every element store might
+ * have overwritten an extent and a loop re-read the header after each one.
+ * `_BitInt(64)` is the one 64-bit integer clang gives an alias tag of its own -
+ * an enum, `uint64_t` and a wrapping struct all keep `long long`'s. Size and
+ * alignment are unchanged, and every field is read and written through this
+ * type alone: a field reached through an `int64_t*` would put two tags on one
+ * object and let the optimizer reorder the write past the read. The extents
+ * are only ever copied as bytes. */
+typedef _BitInt(64) dynarray_header_int;
+_Static_assert(sizeof(dynarray_header_int) == sizeof(int64_t)
+               && _Alignof(dynarray_header_int) == _Alignof(int64_t),
+               "dynarray_header_int must lay out as int64_t");
+
 struct BucharDynArray {
-  void*    data;      /* flat row-major store, cap * elemSize bytes, or null */
-  int64_t  rank;      /* compile-time rank, >= 1                             */
-  int64_t  cap;       /* allocated element slots, >= product(shape)          */
-  int64_t  elemSize;
-  void*    elemDesc;
-  int64_t  shape[];   /* rank extents; product(shape) is the live count      */
+  void*               data;     /* flat row-major store, cap * elemSize bytes,
+                                   or null                                     */
+  dynarray_header_int rank;     /* compile-time rank, >= 1                     */
+  dynarray_header_int cap;      /* allocated element slots, >= product(shape)  */
+  dynarray_header_int elemSize;
+  void*               elemDesc;
+  dynarray_header_int shape[];  /* rank extents; product(shape) is the live
+                                   count                                       */
 };
+
+/* BUCHAR/6-5 (DG-6-5-C): lowering states that a handle may be read for this
+ * many bytes plus 8 per axis - kDynArrayFixedHeaderBytes in
+ * languages/buchar/lowering/src/lower_ops.cpp. A field added here without
+ * moving that constant would license reads past the header. */
+_Static_assert(sizeof(struct BucharDynArray) == 40,
+               "the fixed dynarray header is 40 bytes");
 
 struct BucharList {
   void*   data;       /* contiguous store, cap * elemSize bytes, or null */

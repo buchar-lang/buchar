@@ -14,10 +14,8 @@ with a := 5:
 ::
 print(x);                   # 10
 
-var a: int = 100;
 with a := 5; b := a + 1; c := b * 2:   # ';' separated, sequential visibility
-    print(a);               # 5   — the block binding shadows the outer `a`
-    print(b);               # 6   — sees the block `a`
+    print(a);               # 5
+    print(b);               # 6   — sees `a`
     print(c);               # 12  — sees `b`
 ::
-print(a);                   # 100 — the shadow ends at `::`

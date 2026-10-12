@@ -41,8 +41,17 @@ expr energy := mass * velocity^2;
 - `expr` binds a compile-time symbolic expression.
 - A typed declaration uses `:` and `=`. An inferred declaration uses `:=`.
 - `pi`, `e`, and `I` are predefined constants. No declaration may take one of
-  their names: not `let` or `var`, not a `for` element or index, and not a
-  `case type` binder.
+  their names: not `let`, `var`, `def`, `type`, or `expr`, not a parameter or an
+  `expr` formal, not a `for` element or index, not a `with` or `case type`
+  binder, and not a symbolic range index such as the `k` of `@sum[k = a..b]`.
+  A record field is a member name, not a declaration, and may take one.
+- A name is declared once per scope, and no declaration hides a value already
+  declared in its frame. A frame is one `def` body with its parameters, or the
+  top-level code. Inside a frame, a block, loop, `with` or `case type` binding
+  may not reuse the name of a value an enclosing scope of that frame declared
+  before it. Sibling scopes may reuse a name, and a `def`'s parameters and
+  locals may reuse a top-level name. An `expr` formal and a symbolic range index
+  are dummy variables of a compile-time term: they may share a value's name.
 - Parenthesised names support grouped and tuple declarations.
 - `type` introduces aliases and named aggregate types.
 - Integer arithmetic wraps at the declared width. It is never undefined.
@@ -156,7 +165,17 @@ BUCHAR provides owning collections and non-owning aliases:
 - `view[T, ...]` is a non-owning strided slice of existing dense storage.
 - `ref[T]` aliases existing storage.
 
-Collection literals copy their values. Conversions between collection kinds
+Collection literals copy their values. A bracket literal takes its type from
+the slot it fills - a declaration, a tuple element, a record field, a
+parameter, or a collection element. Where nothing supplies one, in a `:=`
+declaration or a `for` range, it is a `list` of its unified element type.
+Anywhere else - an operator's operand, or a builtin's argument - it has no
+type, and is a semantic error.
+Every collection element follows the numeric rule of every other slot: a wider
+integer needs a cast, and an integer literal must lie in the element type's
+range. A `ref` never points into storage a `list` or `dynarray` owns, however
+deep in a field or element chain, because a structural operation may move that
+storage. Conversions between collection kinds
 preserve the element type and validate rank and extents. A rank-1 view is
 accepted by vector functions, including writable `ref` destinations. Owning
 collections participate in `swap(ref a, ref b)` when their types agree; views
@@ -191,6 +210,10 @@ The language defines:
 
 Operators are type-directed. Unsupported operand pairs are semantic errors;
 they do not fall through to backend diagnostics.
+
+A comparison between a `uint64` and a signed integer is exact, as `min` and
+`max` are: a negative value is below, and unequal to, every `uint64`, and two
+non-negative values compare by magnitude.
 
 ## 8. Physical dimensions and units
 
@@ -257,7 +280,9 @@ runtime symbolic object.
 
 Several symbolic outputs may be bound at once. Operator parameters, binders,
 ranges, operand arity, result shape, and result type are checked before ordinary
-semantic analysis continues. A symbolic result must become an ordinary
+semantic analysis continues. A parameter written `name = a..b` binds `name`
+over the range within the operand; a bare parameter such as the `x` of `@d[x]`
+names a free symbol and binds nothing. A symbolic result must become an ordinary
 source-compatible value before lowering.
 
 ## 11. Files and persistent data

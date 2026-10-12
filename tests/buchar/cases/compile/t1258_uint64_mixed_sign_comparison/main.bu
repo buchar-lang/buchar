@@ -1,0 +1,45 @@
+# =============================================
+# File: testsuchar\cases\compile\t1258_uint64_mixed_sign_comparison\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-76: a comparison between a `uint64` and a signed integer is exact,
+# as `min` and `max` are. A negative signed operand is below, and unequal to,
+# every `uint64`; otherwise both are read by magnitude.
+
+let quarter: uint64 = 4611686018427387904;
+let big: uint64 = quarter + quarter;        # 2^63
+let zero: uint64 = 0;
+let all_ones: uint64 = zero - 1;            # 2^64 - 1
+let neg: int = -1;
+let one: int = 1;
+let small: int8 = -3;
+
+print(big < neg, neg < big, big > neg, neg > big);       # false true true false
+print(big <= neg, neg <= big, big >= neg, neg >= big);   # false true true false
+print(min(big, neg), max(big, neg));                     # -1 9223372036854775808
+print(zero < neg, neg < zero, zero == neg, zero != neg); # false true false true
+print(all_ones == neg, neg == all_ones, all_ones != neg);  # false false true
+print(all_ones > neg, neg < all_ones);                   # true true
+print(zero < one, one < zero, big > one, one >= big);    # true false true false
+print(small < zero, zero > small, small == zero);        # true true false
+print(zero < -1, -1 < zero, zero == -1);                 # false true false
+
+def below(u: uint64, s: int) -> bool:
+    return s < u;
+::
+print(below(zero, -5), below(zero, 5));                  # true false
+
+var count: int = 0;
+var u: uint64 = 3;
+while u > neg:
+    count = count + 1;
+    if u == 0:
+        break;
+    ::
+    u = u - 1;
+::
+print(count);                                            # 4

@@ -135,6 +135,17 @@ builds. It also sets LLVM's process-wide `irce-skip-profitability-checks`;
 nothing else in BUCLE parses LLVM's command line, and anything that starts to
 must not set that option a second time.
 
+**A typed BIR access is tagged by clang's names, and the names are a soundness
+contract** (DG-6-5-A). `bir_to_llvm`'s `cTypeAliasName` gives a typed load or
+store the alias tag clang gives the matching C type, under clang's root, so
+generated code and an inlined fragment share one type system. A tag differing
+from clang's by spelling alone is assumed never to alias it, which miscompiles
+rather than fails; `check_runtime_fragments.py` check 11 compiles a probe
+through the fragment compiler and refuses any drift. A new access type gets a
+probe there before it gets a name. Core never decides that an access is typed
+or that a pointer is non-null: `Builder::mark_typed_address`,
+`Instr::ptrFacts` and `Function::paramFacts` transport a language's claim.
+
 ## Harness, goldens and audits
 
 **A heap-balance marker is a claim, and the harness checks it both ways.**

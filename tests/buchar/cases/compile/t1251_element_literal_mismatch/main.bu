@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: once a tuple element or a record constructor field types a
+# bracket literal, that literal's elements, count and range are checked there,
+# at the literal, rather than reaching lowering unbuilt.
+
+type Holder = record:
+    cells: array[int, 2];
+    keys: set[int];
+::
+
+def take(t: tuple[int, list[int]]) -> int:
+    return 0;
+::
+
+var a: tuple[int, list[int]] = (1, [1.5, 2]);      # error: list element initializer type does not match 'int'
+var b: tuple[int, list[int8]] = (1, [200]);        # error: value 200 is out of range for 'int8'
+var c: tuple[int, list[int]] = (1, ["x"]);         # error: list element initializer type does not match 'int'
+print(take((1, [2.5])));                           # error: list element initializer type does not match 'int'
+print(take((1, [2], 3)));                          # error: tuple literal has 3 element(s) but declared type has 2 element(s)
+var h: Holder = Holder(cells = [3, 1, 4]);         # error: array initializer has 3 element(s) but declared size is 2
+var k: Holder = Holder(keys = [1.5]);              # error: set element initializer type does not match 'int'
+var pairs: list[tuple[int, list[int]]] = [(1, [0.5])];   # error: list element initializer type does not match 'int'

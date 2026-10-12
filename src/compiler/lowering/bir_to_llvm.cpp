@@ -13,18 +13,23 @@
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/types.hpp>
 
+#include <llvm/IR/Attributes.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Instructions.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/Type.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DataLayout.h>
 #include <llvm/IR/GlobalVariable.h>
+#include <llvm/IR/MDBuilder.h>
+#include <llvm/IR/Metadata.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/Alignment.h>
 #include <llvm/Support/ModRef.h>
 
+#include <cstdint>
 #include <unordered_map>
 #include <string>
 #include <memory>
@@ -32,6 +37,91 @@
 #include <utility>
 
 namespace bucle::lowering {
+
+// ---------- helpers: memory access facts (DG-6-5-A, DG-6-5-C) ----------
+
+// The name clang's C type-based alias analysis gives the C type an access of
+// this LLVM type has in a runtime fragment, or nullptr where no tag is worth
+// stating: an i8 or i1 access is a character type, which aliases everything.
+// The names are clang's and the mapping is this target's - `int64_t` is
+// `long long` under LLP64 - and both are a soundness contract rather than a
+// convention: a tag that differs from the fragments' by spelling alone sits
+// under the same root as theirs and is therefore assumed never to alias them.
+// tests/runtime/check_runtime_fragments.py compiles the C types through the
+// fragment compiler and fails if any name here is not the one it emits.
+static const char* cTypeAliasName(llvm::Type* T) {
+  if (T->isPointerTy()) return "any pointer";
+  if (T->isDoubleTy()) return "double";
+  if (T->isFloatTy()) return "float";
+  if (T->isIntegerTy(64)) return "long long";
+  if (T->isIntegerTy(32)) return "int";
+  if (T->isIntegerTy(16)) return "short";
+  return nullptr;
+}
+
+// The scalar access tag clang emits for a C lvalue of the same type. MDNodes
+// are uniqued by content, so this is the very node an inlined fragment body
+// carries, and generated and C-authored accesses share one type system.
+static llvm::MDNode* typedAccessTag(llvm::LLVMContext& C, llvm::Type* T) {
+  const char* name = cTypeAliasName(T);
+  if (!name) return nullptr;
+  llvm::MDBuilder MDB(C);
+  llvm::MDNode* root = MDB.createTBAARoot("Simple C/C++ TBAA");
+  llvm::MDNode* omnipotentChar =
+      MDB.createTBAAScalarTypeNode("omnipotent char", root);
+  llvm::MDNode* scalar = MDB.createTBAAScalarTypeNode(name, omnipotentChar);
+  return MDB.createTBAAStructTagNode(scalar, scalar, 0);
+}
+
+static void tagTypedAccess(llvm::Instruction* I, llvm::Type* accessTy,
+                           const bucle::bir::Instr& source) {
+  if (source.access != bucle::bir::MemAccess::Typed) return;
+  if (llvm::MDNode* tag = typedAccessTag(I->getContext(), accessTy))
+    I->setMetadata(llvm::LLVMContext::MD_tbaa, tag);
+}
+
+static llvm::MDNode* i64Metadata(llvm::LLVMContext& C, std::uint64_t value) {
+  return llvm::MDNode::get(C, llvm::ConstantAsMetadata::get(llvm::ConstantInt::get(
+                                  llvm::Type::getInt64Ty(C), value)));
+}
+
+// A loaded pointer's facts as load metadata. `nonnull` takes `noundef` with it:
+// promoting the slot to a register keeps the fact only when both are present.
+static void attachLoadFacts(llvm::LoadInst* LI,
+                            const bucle::bir::PointerFacts& facts) {
+  if (!facts.any() || !LI->getType()->isPointerTy()) return;
+  llvm::LLVMContext& C = LI->getContext();
+  if (facts.nonnull) {
+    LI->setMetadata(llvm::LLVMContext::MD_nonnull, llvm::MDNode::get(C, {}));
+    LI->setMetadata(llvm::LLVMContext::MD_noundef, llvm::MDNode::get(C, {}));
+  }
+  if (facts.dereferenceable)
+    LI->setMetadata(llvm::LLVMContext::MD_dereferenceable,
+                    i64Metadata(C, facts.dereferenceable));
+  if (facts.align)
+    LI->setMetadata(llvm::LLVMContext::MD_align, i64Metadata(C, facts.align));
+}
+
+// The same facts as attributes, for a call's result or a parameter.
+static llvm::AttrBuilder pointerFactAttrs(llvm::LLVMContext& C,
+                                          const bucle::bir::PointerFacts& facts) {
+  llvm::AttrBuilder attrs(C);
+  if (facts.nonnull) {
+    attrs.addAttribute(llvm::Attribute::NonNull);
+    attrs.addAttribute(llvm::Attribute::NoUndef);
+  }
+  if (facts.dereferenceable)
+    attrs.addDereferenceableAttr(facts.dereferenceable);
+  if (facts.align)
+    attrs.addAlignmentAttr(llvm::Align(facts.align));
+  return attrs;
+}
+
+static void attachCallFacts(llvm::CallInst* CI,
+                            const bucle::bir::PointerFacts& facts) {
+  if (!facts.any() || !CI->getType()->isPointerTy()) return;
+  CI->addRetAttrs(pointerFactAttrs(CI->getContext(), facts));
+}
 
 // ---------- helpers: type lowering ----------
 
@@ -276,6 +366,12 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
       LF->setDoesNotThrow();
     }
 
+    // What every caller guarantees about a pointer argument (DG-6-5-C).
+    for (std::size_t i = 0; i < F.paramFacts.size() && i < LF->arg_size(); ++i)
+      if (F.paramFacts[i].any() && LF->getArg(i)->getType()->isPointerTy())
+        LF->addParamAttrs(static_cast<unsigned>(i),
+                          pointerFactAttrs(C, F.paramFacts[i]));
+
     FMap[&F] = LF;
   }
 
@@ -492,6 +588,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               args.push_back(V ? V : llvm::UndefValue::get(llvm::Type::getInt64Ty(C)));
             }
             llvm::CallInst* CI = B.CreateCall(fnTy, fnPtr, args);
+            attachCallFacts(CI, I.ptrFacts);
             if (!fnTy->getReturnType()->isVoidTy()) putIfHasResult(I, CI);
             break;
           }
@@ -533,6 +630,10 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
             }
 
             llvm::CallInst* CI = B.CreateCall(Callee, args);
+            // Facts at the call site rather than on the declaration: the
+            // declaration is replaced when a runtime body is linked in, and a
+            // call-site attribute survives that.
+            attachCallFacts(CI, I.ptrFacts);
             if (!Callee->getReturnType()->isVoidTy()) putIfHasResult(I, CI);
             break;
           }
@@ -886,8 +987,10 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               llvm::Value* Ptr = valueOrNull(I.ops[0]);
               if (!Ptr) break;
               llvm::Type* valTy = lowerType(I.ty, C);
-              llvm::Value* V = B.CreateLoad(valTy, Ptr);
-              putIfHasResult(I, V);
+              llvm::LoadInst* LI = B.CreateLoad(valTy, Ptr);
+              tagTypedAccess(LI, valTy, I);
+              attachLoadFacts(LI, I.ptrFacts);
+              putIfHasResult(I, LI);
               break;
             }
 
@@ -918,7 +1021,8 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
                     Val = B.CreateTrunc(Val, slotTy);
                 }
               }
-              B.CreateStore(Val, Ptr);
+              llvm::StoreInst* SI = B.CreateStore(Val, Ptr);
+              tagTypedAccess(SI, Val->getType(), I);
               break;
             }
 

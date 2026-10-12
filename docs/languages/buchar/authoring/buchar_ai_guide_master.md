@@ -51,6 +51,10 @@ derived from compile/runtime cases.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai005_for_over_a_collection/main.bu","outcome":"frontend-pass"} -->
 
+A bare bracket literal is iterated as the `list` that `:=` infers from it:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1253_for_bracket_literal/main.bu","outcome":"compile-pass","region":"for_literal"} -->
+
 ### Nested loops and multidimensional index
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai006_nested_loops_and_multidimensional_index/main.bu","outcome":"frontend-pass"} -->
@@ -94,7 +98,9 @@ mutable source and cannot iterate a `set`, whose elements are keys.
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai012_with_block_scope_with_bindings/main.bu","outcome":"frontend-pass"} -->
 
 Each binding is immutable and uses `:=`. A later binding sees the earlier ones.
-The separator is `;`, since `,` is reserved for co-equal item lists.
+The separator is `;`, since `,` is reserved for co-equal item lists. The
+bindings end at `::`, and none may reuse the name of a value already declared
+(see *Names are not masked*).
 
 ### Break and continue
 
@@ -234,12 +240,15 @@ case-sensitive, so the lowercase `i` stays free as an ordinary identifier.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai033_complex_numbers/main.bu","outcome":"frontend-pass"} -->
 
-No declaration may take the name of a predefined constant: not `let` or `var`,
-not a `for` element or index, and not a `case type` binder.
+No declaration may take the name of a predefined constant: not `let`, `var`,
+`def`, `type` or `expr`, not a parameter, not a `for` element or index, not a
+`with` or `case type` binder, and not a symbolic range index such as the `k` of
+`@sum[k = 1..n]`. A record field may take one, since it is a member name.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_2"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai283_reserved_constant_names/main.bu","outcome":"compile-error","region":"rejected_4"} -->
 
 `+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
 `int` or a `float` widens the other operand.
@@ -296,7 +305,8 @@ A narrow result wraps at its width wherever it is read:
 
 A `uint64` holds every value up to 18446744073709551615, including those past
 the largest `int`, and prints, divides, and compares them as the unsigned
-numbers they are.
+numbers they are. A negative signed value is below, and unequal to, every
+`uint64`.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai277_unsigned_integers/main.bu","outcome":"compile-pass"} -->
 
@@ -320,6 +330,22 @@ program.
 ### Mutable and immutable declarations
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai049_mutable_and_immutable_declarations/main.bu","outcome":"frontend-pass"} -->
+
+### Names are not masked
+
+A name is declared once per scope, and an inner declaration never hides a value.
+Inside one `def` body with its parameters, or inside the top-level code, a
+block, loop, `with` or `case type` binding may not reuse the name of a value
+declared before it in an enclosing scope. Sibling scopes may reuse a name, and a
+`def`'s parameters and locals may reuse a top-level name:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1257_declaration_name_rules_accepted/main.bu","outcome":"compile-pass","region":"reuse"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai284_names_are_not_masked/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai284_names_are_not_masked/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai284_names_are_not_masked/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+
+An `expr` formal and a symbolic range index are dummy variables of a
+compile-time term, so they may share a value's name.
 
 ### Grouped declaration
 

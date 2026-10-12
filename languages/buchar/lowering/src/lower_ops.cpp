@@ -24,7 +24,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -385,6 +387,82 @@ static ValueId load_element_value(Context& C,
       C, elemSemTy, sem_to_bir_inline(C, elemSemTy), elemAddr);
 }
 
+// BUCHAR/6-5 (DG-6-5-A): a `dynarray` element of a plain integer or real type
+// is only ever accessed as that type - by generated code, and by the C kernels
+// that read it through an lvalue of the same C type - or as bytes, so every
+// load and store through its address is typed. An inline aggregate is reached
+// through derived addresses and a `variant` payload is written as one type and
+// read as another, so neither qualifies; a handle element would share the
+// header's `any pointer` tag and gain nothing.
+static void mark_typed_dynarray_element(Context& C, ValueId elemAddr,
+                                        const ::bucle::sem::Type* elemSemTy) {
+  if (elemAddr == kNoValue || !elemSemTy || is_inline_aggregate_elem(elemSemTy))
+    return;
+  ::bucle::bir::Type* storageTy = sem_to_bir_inline(C, elemSemTy);
+  if (!storageTy || (storageTy->kind != ::bucle::bir::TypeKind::I
+                     && storageTy->kind != ::bucle::bir::TypeKind::F))
+    return;
+  C.B.mark_typed_address(elemAddr, storageTy);
+}
+
+// BUCHAR/6-5 (DG-6-5-C): what every `dynarray` a program can read guarantees.
+// A read before a declaration - a global's before its definition included - is
+// refused, so the null a slot holds until its declaration runs is read only by
+// the scope-exit release, which states no facts. The header is
+// kDynArrayFixedHeaderBytes of fixed fields and then one 8-byte extent per
+// axis; buchar_collections_rt.c asserts the fixed size, and an ARC payload is
+// 16-byte aligned.
+static constexpr std::uint64_t kDynArrayFixedHeaderBytes = 40;
+
+static ::bucle::bir::PointerFacts dynarray_handle_facts(
+    const ::bucle::sem::Type* ty) {
+  ::bucle::bir::PointerFacts facts;
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::DynArray) return facts;
+  const long long rank = ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+  facts.nonnull = true;
+  facts.dereferenceable =
+      kDynArrayFixedHeaderBytes + 8u * static_cast<std::uint64_t>(rank);
+  facts.align = 8;
+  return facts;
+}
+
+// The instruction defining `value` in the function being lowered. A fact is
+// stated where its value was just produced, so the search runs newest first.
+static ::bucle::bir::Instr* defining_instr(Context& C, ValueId value) {
+  if (!C.currentFn || value == kNoValue) return nullptr;
+  auto& blocks = C.currentFn->blocks;
+  for (auto bb = blocks.rbegin(); bb != blocks.rend(); ++bb)
+    for (auto it = bb->insts.rbegin(); it != bb->insts.rend(); ++it)
+      if (it->hasResult && it->id == value) return &*it;
+  return nullptr;
+}
+
+// BUCHAR/6-5 (DG-6-5-C): the facts of a value a declaration stores, stated on
+// the call that produced it. Promoting a local's slot to a register keeps
+// `nonnull` and drops dereferenceability, so a local's facts must sit at its
+// origin. Only a producer that cannot answer null qualifies: the runtime
+// constructors, which trap rather than fail, and a `def`, whose result is a
+// value it read or built.
+static void state_dynarray_origin_facts(Context& C, ValueId value,
+                                        const ::bucle::sem::Type* ty) {
+  const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(ty);
+  if (!facts.any()) return;
+  ::bucle::bir::Instr* origin = defining_instr(C, value);
+  if (!origin || origin->op != ::bucle::bir::Op::Call || !origin->ty
+      || origin->ty->kind != ::bucle::bir::TypeKind::Ptr)
+    return;
+  static const char* const kConstructors[] = {
+      "buchar_dynarray_new", "buchar_dynarray_new_shaped",
+      "buchar_dynarray_clone"};
+  bool qualifies = std::any_of(
+      std::begin(kConstructors), std::end(kConstructors),
+      [&](const char* name) { return origin->callee == name; });
+  for (const auto& entry : C.symToFn)
+    if (!qualifies && entry.second && entry.second->name == origin->callee)
+      qualifies = true;
+  if (qualifies) origin->ptrFacts = facts;
+}
+
 static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
                                               const std::string& name) {
   for (auto& f : M.funcs)
@@ -611,6 +689,23 @@ static ValueId buchar_inline_aggregate_source_address(
   return tmp;
 }
 
+// The Tier-B deep-clone function for a cloneable ARC collection kind. A `string`
+// and a `resource` are retained instead, and have none. BUCHAR/1-70: shared by
+// the declaration copy-in below and the tuple unpack, whose private list of
+// kinds had stopped at `string`/`dynarray`/`list`.
+static const char* buchar_arc_clone_fn(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  switch (t ? t->kind : K::Error) {
+    case K::List:         return "buchar_list_clone";
+    case K::HashSet:      return "buchar_set_clone";
+    case K::HashMap:      return "buchar_assoc_clone";
+    case K::DynArray:     return "buchar_dynarray_clone";
+    case K::SparseArray:  return "buchar_sparsearray_clone";
+    case K::SparseMatrix: return "buchar_sparsematrix_clone";
+    default:              return nullptr;
+  }
+}
+
 // B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
 // its initializer is a borrowed lvalue — retain a `string`, deep-clone a `list` —
 // so the new variable independently owns it (value semantics) and scope-exit
@@ -672,14 +767,7 @@ static ValueId copyin_arc_decl_value(Context& C,
   // 1-11/R2b: both sparse kinds join the same test. They previously cloned
   // unconditionally at their two declaration sites, which moved no rvalue and so
   // abandoned the constructor's +1 result — the whole 4-block sparse leak.
-  const char* cloneFn =
-      (semType->kind == K::HashSet)      ? "buchar_set_clone"
-    : (semType->kind == K::HashMap)      ? "buchar_assoc_clone"
-    : (semType->kind == K::DynArray)     ? "buchar_dynarray_clone"
-    : (semType->kind == K::SparseArray)  ? "buchar_sparsearray_clone"
-    : (semType->kind == K::SparseMatrix) ? "buchar_sparsematrix_clone"
-                                         : "buchar_list_clone";
-  return dynarray_rt_call(C, cloneFn, p, {p}, {storeVal});
+  return dynarray_rt_call(C, buchar_arc_clone_fn(semType), p, {p}, {storeVal});
 }
 
 // BUCHAR/1-3E: prepare one expression value for a typed aggregate slot. ARC
@@ -878,15 +966,38 @@ static void lower_operand_items_once(Context& C,
     lower_operand_once(C, item);
 }
 
+// BUCHAR/6-5: a source read of a variable's handle, which states the handle's
+// facts. A `dynarray` variable's own slot is only ever accessed as a pointer,
+// or as bytes, so it is typed too: an element store then cannot clobber the
+// handle of a global, which is never promoted to a register, and a loop need
+// not re-read it. `typedSlot` is false for a `ref` referent, whose storage may
+// be a field this function does not own.
+static ValueId read_dynarray_handle(Context& C, ValueId slot,
+                                    const ::bucle::sem::Type* ty,
+                                    bool typedSlot) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(ty);
+  if (!facts.any()) return C.B.load_ty(ptrTy, slot);
+  if (typedSlot) C.B.mark_typed_address(slot, ptrTy);
+  const ValueId handle = C.B.load_ty(ptrTy, slot);
+  C.B.BB->insts.back().ptrFacts = facts;
+  return handle;
+}
+
 // Load the ARC-managed dynarray pointer (i8*) referenced by an object node.
 // A named binding loads its slot (the slot holds the pointer value); a nested
-// expression uses the value it already lowered to.
+// expression uses the value it already lowered to. A module global has no slot
+// in a function frame until one is materialised there, which is what the
+// identifier path would do, so it is done here and the read states its facts.
 static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* objNode) {
   if (!C.S || !objNode) return kNoValue;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   const ::bucle::sem::Symbol* sym = nullptr;
   auto sit = C.S->resolvedSymbol.find(objNode);
   if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
+  if (sym && !C.slots.count(sym) && sym->declaredType
+      && sym->declaredType->kind == ::bucle::sem::TypeKind::DynArray)
+    (void)::bucle::lower::ops::impl_materialize_global_slot(C, sym);
   if (sym && C.slots.count(sym)) {
     ValueId slot = C.slots.at(sym);
     if (sym->declaredType
@@ -894,9 +1005,12 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
       // A ref-to-collection parameter slot holds the caller's handle address;
       // load that address, then load the ARC payload pointer stored there.
       const ValueId handleAddress = C.B.load_ty(ptrTy, slot);
-      return C.B.load_ty(ptrTy, handleAddress);
+      const auto& referent = sym->declaredType->params;
+      return read_dynarray_handle(C, handleAddress,
+                                  referent.empty() ? nullptr : referent[0],
+                                  /*typedSlot=*/false);
     }
-    return C.B.load_ty(ptrTy, slot);
+    return read_dynarray_handle(C, slot, sym->declaredType, /*typedSlot=*/true);
   }
   auto vit = C.val.find(objNode);
   if ((vit == C.val.end() || vit->second == kNoValue) && C.lowerExprCallback) {
@@ -2816,6 +2930,18 @@ void impl_buchar_lower_def_fn(
   }
   C.symToFn[fnSym] = fn;
 
+  // BUCHAR/6-5 (DG-6-5-C): an argument is a value the caller could read, so a
+  // `dynarray` parameter - borrowed or `own` - receives a whole, non-null
+  // header. A `ref` parameter's type is a Reference and states nothing here.
+  for (std::size_t i = 0; i < params.size(); ++i) {
+    const ::bucle::bir::PointerFacts facts = dynarray_handle_facts(
+        params[i].sym ? params[i].sym->declaredType : nullptr);
+    if (!facts.any()) continue;
+    const std::size_t index = i + (destRet ? 1u : 0u);
+    if (fn->paramFacts.size() <= index) fn->paramFacts.resize(index + 1);
+    fn->paramFacts[index] = facts;
+  }
+
   // Module export contract: everything is exported except names starting
   // with `_`. bir_to_llvm.cpp applies InternalLinkage (P5) to every function
   // not in exportedFunctions when C.M.isUnit is set.
@@ -3719,22 +3845,18 @@ void impl_buchar_lower_tuple_unpack(
           // reference the source tuple still owns (a double-free). `string` →
           // retain (shared-immutable); a value collection → deep clone (value
           // semantics — B3b (1)). POD elements are unchanged.
-          using EK = ::bucle::sem::TypeKind;
-          const bool elemIsArc = elemSemTy
-              && (elemSemTy->kind == EK::String
-                  || elemSemTy->kind == EK::DynArray
-                  || elemSemTy->kind == EK::List);
+          // BUCHAR/1-70: every ARC-owning kind, not only `string`/`dynarray`/
+          // `list` - a `set` or `assoc` element was shared with the source tuple
+          // and released by both.
+          const bool elemIsArc = ::bucle::sem::helpers::isArcOwning(elemSemTy);
           // BUCLE/RUNTIME-9: only a BORROWED source is copied in. An owned rvalue
           // tuple hands its leaves over — see the classifier above.
-          if (elemSemTy && srcBorrowed) {
+          if (elemIsArc && srcBorrowed) {
             auto* p = C.B.typePtr(C.B.typeI8());
-            if (elemSemTy->kind == EK::String) {
+            if (const char* cloneFn = buchar_arc_clone_fn(elemSemTy))
+              elemVal = dynarray_rt_call(C, cloneFn, p, {p}, {elemVal});
+            else
               elemVal = C.B.arc_retain(elemVal);
-            } else if (elemSemTy->kind == EK::DynArray) {
-              elemVal = dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {elemVal});
-            } else if (elemSemTy->kind == EK::List) {
-              elemVal = dynarray_rt_call(C, "buchar_list_clone", p, {p}, {elemVal});
-            }
           }
           // B3b (4): reassigning a pre-existing owning ARC target releases its old
           // value before overwriting (mirrors the `string` assignment branch); the
@@ -4840,6 +4962,7 @@ void impl_buchar_lower_member_expr(
           isList ? std::string("buchar_list_addr")
                  : "buchar_dynarray_addr" + std::to_string(idxItems.size());
       ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
+      if (!isList) mark_typed_dynarray_element(C, elemAddr, elemSemTy);
       C.addr[&node] = elemAddr;
       if (is_inline_aggregate_elem(elemSemTy))
         C.val[&node] = elemAddr;
@@ -6551,7 +6674,28 @@ static void impl_buchar_lower_record_construct(
                        && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
                 // A static-array field argument (`Row(values=[1, 2])`) initialises
                 // the inline array storage element-by-element.
-                store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
+                //
+                // BUCHAR/1-70: semantics now types this literal against the field,
+                // so the engine's post-order walk has already built it into a
+                // buffer of its own, as it does a tuple literal's element
+                // (BUCHAR/1-22). Re-materialising it built every element twice and
+                // leaked the first set; take the buffer and move its leaves in.
+                ValueId litAddr = kNoValue;
+                if (node_type_is(*valueNode, "ArrayLiteralASTNode")) {
+                    auto lait = C.addr.find(valueNode);
+                    if (lait != C.addr.end()) litAddr = lait->second;
+                    if (litAddr == kNoValue) {
+                        auto lvit = C.val.find(valueNode);
+                        if (lvit != C.val.end()) litAddr = lvit->second;
+                    }
+                }
+                if (litAddr != kNoValue) {
+                    C.B.memcpy(fieldPtr, litAddr,
+                               C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
+                    C.consumeArcAggregateTemp(litAddr);
+                } else {
+                    store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
+                }
             } else if (fSemTy
                        && (fSemTy->kind == ::bucle::sem::TypeKind::Record
                            || fSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
@@ -7833,6 +7977,22 @@ static ::bucle::sem::NumericDomain buchar_linalg_domain(
       && !ty->params.empty())
     ty = ty->params[0];
   return ::bucle::sem::domainOf(ty);
+}
+
+// BUCHAR/1-76: whether a collection's elements are integers read unsigned
+// across 64 bits. A reduction whose answer depends on the top bit - an
+// extremum, or a norm's conversion to double - then takes its `_u64` kernel;
+// one that only wraps, as `sum` and `dot` do, keeps the single integer kernel.
+static bool buchar_linalg_is_u64(const Context& C,
+                                 const ::bucle::sem::Type* ty) {
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Reference
+      && !ty->params.empty())
+    ty = ty->params[0];
+  if (ty && (ty->kind == ::bucle::sem::TypeKind::DynArray
+             || ty->kind == ::bucle::sem::TypeKind::View)
+      && !ty->params.empty())
+    ty = ty->params[0];
+  return ::bucle::lower::ops::impl_is_unsigned_wide(C, ty);
 }
 
 static bool buchar_linalg_is_f64(const ::bucle::sem::Type* ty) {
@@ -9431,8 +9591,8 @@ static bool buchar_lower_linalg_call(Context& C,
     }
     case BK::Norm: {
       // Always f64 out, whatever the element width: a 2-norm is a square root.
-      if (buchar_linalg_domain(typeOf(args[0]))
-          == ::bucle::sem::NumericDomain::Complex) {
+      const auto normDomain = buchar_linalg_domain(typeOf(args[0]));
+      if (normDomain == ::bucle::sem::NumericDomain::Complex) {
         C.val[&node] = dynarray_rt_call(
             C, "buchar_linalg_norm_c128", f64Ty,
             {ptrTy, i64Ty, i64Ty},
@@ -9440,8 +9600,16 @@ static bool buchar_lower_linalg_call(Context& C,
              buchar_linalg_vec_stride(C, vec[0]), aLen});
         return true;
       }
+      // BUCHAR/1-76: the kernel follows the OPERAND's elements. The shared
+      // suffix reads the result, which is `float` for every norm that is not a
+      // quantity's, so an `int` vector reached the f64 kernel and its integer
+      // bits were summed as doubles.
+      const char* normSfx =
+          normDomain == ::bucle::sem::NumericDomain::Real ? "_f64"
+          : buchar_linalg_is_u64(C, typeOf(args[0]))      ? "_u64"
+                                                          : "_i64";
       C.val[&node] = dynarray_rt_call(
-          C, std::string("buchar_linalg_norm") + sfx, f64Ty,
+          C, std::string("buchar_linalg_norm") + normSfx, f64Ty,
           {ptrTy, i64Ty, i64Ty},
           {buchar_linalg_vec_data(C, vec[0]),
            buchar_linalg_vec_stride(C, vec[0]), aLen});
@@ -9687,8 +9855,12 @@ static bool buchar_lower_linalg_call(Context& C,
       const char* kernel = (bk == BK::Sum) ? "buchar_linalg_sum"
                          : (bk == BK::Minimum) ? "buchar_linalg_min"
                                                : "buchar_linalg_max";
+      // BUCHAR/1-76: an extremum of `uint64` elements compares by magnitude.
+      const char* reduceSfx =
+          bk != BK::Sum && buchar_linalg_is_u64(C, typeOf(args[0])) ? "_u64"
+                                                                     : sfx;
       C.val[&node] = dynarray_rt_call(
-          C, std::string(kernel) + sfx, elemTy, {ptrTy, i64Ty, i64Ty},
+          C, std::string(kernel) + reduceSfx, elemTy, {ptrTy, i64Ty, i64Ty},
           {buchar_linalg_vec_data(C, vec[0]),
            buchar_linalg_vec_stride(C, vec[0]), aLen});
       return true;
@@ -12309,6 +12481,7 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
   // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
   C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
   ValueId arr = construct_dynarray_value(C, semType, valNode, birType, typeNode);
+  state_dynarray_origin_facts(C, arr, semType);
   C.B.store_ty(birType, slot, arr);
 }
 
@@ -14061,6 +14234,7 @@ static void buchar_lower_subscript_impl(
           + std::to_string(idxItems.size());
       elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     }
+    mark_typed_dynarray_element(C, elemAddr, elemSemTy);
     C.addr[&node] = elemAddr;
     // An inline-aggregate element (static array, record, ...) is stored by value
     // in the buffer: expose its address as the element value so a chained
@@ -15080,7 +15254,13 @@ void impl_buchar_lower_assign(
     ValueId address = kNoValue;
     auto ait = C.addr.find(lhsNode);
     if (ait != C.addr.end()) address = ait->second;
-    if (address == kNoValue && lhsSym) address = slot_for(C, lhsSym);
+    // BUCHAR/1-76: a module global has no slot in a function frame until its
+    // address is materialized there. Without this the lookup missed, the store
+    // below declined, and core wrote the raw scalar over the tag/payload pair.
+    if (address == kNoValue && lhsSym) {
+      (void)::bucle::lower::ops::impl_materialize_global_slot(C, lhsSym);
+      address = slot_for(C, lhsSym);
+    }
     if (address == kNoValue && C.lowerExprCallback) {
       C.lowerExprCallback(lhsNode);
       ait = C.addr.find(lhsNode);

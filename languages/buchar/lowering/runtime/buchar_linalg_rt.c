@@ -760,6 +760,17 @@ double buchar_linalg_norm_i64(const int64_t* a, int64_t sa, int64_t n) {
   return bucle_rt_sqrt(ssq);
 }
 
+/* BUCHAR/1-76: unsigned twin. A `uint64` element at or above 2^63 converts to
+ * double by magnitude, where the signed conversion read it as negative. */
+double buchar_linalg_norm_u64(const uint64_t* a, int64_t sa, int64_t n) {
+  double ssq = 0.0;
+  for (bu_i64 i = 0; i < n; ++i) {
+    const double x = (double)a[i * sa];
+    ssq += x * x;
+  }
+  return bucle_rt_sqrt(ssq);
+}
+
 /* -- whole-vector reductions (BUCLE/RUNTIME-7, 7-G) ---------------------- */
 
 /* Three reductions beside `dot` and `norm`, each collapsing a rank-1 operand to
@@ -874,6 +885,31 @@ bu_i64 buchar_linalg_min_i64(const int64_t* a, int64_t sa, int64_t n) {
 
 bu_i64 buchar_linalg_max_i64(const int64_t* a, int64_t sa, int64_t n) {
   bu_i64 best = a[0];
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) if (best < a[i]) best = a[i];
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) if (best < a[i * sa]) best = a[i * sa];
+  return best;
+}
+
+/* BUCHAR/1-76: the unsigned twins, for a `uint64` element. The element type is
+ * the answer's type, so a `uint64` vector's extremum is read by magnitude: the
+ * signed compare above put 2^63 below 2^62. The 64-bit element is the same
+ * width either way, so only the comparison and the conversion to double differ;
+ * `sum` and `dot` wrap identically and keep their one integer kernel. */
+uint64_t buchar_linalg_min_u64(const uint64_t* a, int64_t sa, int64_t n) {
+  uint64_t best = a[0];
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) if (a[i] < best) best = a[i];
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) if (a[i * sa] < best) best = a[i * sa];
+  return best;
+}
+
+uint64_t buchar_linalg_max_u64(const uint64_t* a, int64_t sa, int64_t n) {
+  uint64_t best = a[0];
   if (sa == 1) {
     for (bu_i64 i = 1; i < n; ++i) if (best < a[i]) best = a[i];
     return best;

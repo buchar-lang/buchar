@@ -1,0 +1,20 @@
+# =============================================
+# File: testsuchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-76: a bracket literal takes its type from the slot it fills. As an
+# operator's operand or a builtin's argument it fills none, so it is refused at
+# the literal rather than dropped.
+
+print([1, 2]);                              # error: a bracket literal has no type here
+print(str([1]));                            # error: a bracket literal has no type here
+print(round([1.5]));                        # error: a bracket literal has no type here
+print(min([1], 2));                         # error: a bracket literal has no type here
+let n: int = 1 + [1];                       # error: a bracket literal has no type here
+var a: array[int, 2] = [1, 2];
+let same: bool = a == [1, 2];               # error: a bracket literal has no type here
+print(-[1]);                                # error: a bracket literal has no type here

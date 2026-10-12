@@ -9,3 +9,6 @@ for pi in xs:        # error: 'pi' is a reserved builtin constant and cannot be 
 <repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:21:19: error: 'I' is a reserved builtin constant and cannot be redeclared
     case type int I: # error: 'I' is a reserved builtin constant and cannot be redeclared
 ------------------^
+<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:28:11: error: 'e' is a reserved builtin constant and cannot be redeclared
+def scale(e: float) -> float:   # error: 'e' is a reserved builtin constant and cannot be redeclared
+----------^

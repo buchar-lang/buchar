@@ -194,11 +194,11 @@ def standing(xv: float, tv: float, cv: float) -> float:
 # An energy for the table: six decimals while it is of the order of the
 # initial one, and a mantissa and exponent once an unstable run has made it
 # too large for the column.
-def energy_text(e: float) -> string:
-    if abs(e) < 1000.:
-        return fmt_fixed(e, 6);
+def energy_text(en: float) -> string:
+    if abs(en) < 1000.:
+        return fmt_fixed(en, 6);
     ::
-    return fmt_sci(e, 4);
+    return fmt_sci(en, 4);
 ::
 
 def ordinal(k: int) -> string:

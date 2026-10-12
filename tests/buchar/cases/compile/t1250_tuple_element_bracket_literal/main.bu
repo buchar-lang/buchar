@@ -1,0 +1,78 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1250_tuple_element_bracket_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-70: a bracket literal filling a `list`, `set`, `dynarray` or `assoc`
+# element of a tuple is typed by that element and built, wherever the tuple
+# literal stands - a declaration, an assignment, a return, a call argument, a
+# record constructor field, a record field default, a `list` element and an
+# element method. Unpacking a `set` or `assoc` element copies it.
+
+type Holder = record:
+    t: tuple[int, list[int]];
+    d: tuple[string, set[int]] = ("d", [4, 4, 5]);
+::
+
+def make() -> tuple[int, list[int]]:
+    return (7, [1, 2, 3, 4]);
+::
+def total(t: tuple[string, list[float]]) -> float:
+    let (s, xs) := t;
+    var acc: float = 0.;
+    for x in xs:
+        acc += x;
+    ::
+    return acc;
+::
+
+# 1. Declaration and assignment, the list first or second.
+var a: tuple[int, list[int]] = (1, [4, 5, 6]);
+let (n, xs) := a;
+print(n, xs.len, xs[0], xs[2]);                 # 1 3 4 6
+var b: tuple[list[int], int] = ([8, 9], 2);
+let (ys, m) := b;
+print(ys.len, ys[1], m);                        # 2 9 2
+a = (2, [9]);
+let (n2, xs2) := a;
+print(n2, xs2.len, xs2[0]);                     # 2 1 9
+
+# 2. The other bracket-constructible element kinds, and a nested tuple.
+var c: tuple[set[int], int] = ([3, 1, 3], 5);
+let (st, k) := c;
+print(st.len, st.contains(3), k);               # 2 true 5
+var d: tuple[dynarray[int, 2], string] = ([1, 2], "z");
+let (dy, z) := d;
+print(dy[1], z);                                # 2 z
+var en: tuple[assoc[string, int], int] = ([("a", 1)], 0);
+let (table, e2) := en;
+print(table["a"], e2);                          # 1 0
+var f: tuple[int, tuple[list[int8], int]] = (1, ([100, -100], 2));
+let (f1, inner) := f;
+let (small, f2) := inner;
+print(f1, small[0], small[1], f2);              # 1 100 -100 2
+var g: tuple[list[list[int]], int] = ([[1, 2], [3]], 0);
+let (rows, g2) := g;
+print(rows.len, rows[0][1], rows[1][0], g2);    # 2 2 3 0
+
+# 3. A return value and a call argument.
+let (q, ql) := make();
+print(q, ql.len, ql[3]);                        # 7 4 4
+print(total(("w", [1.5, 2.5])));                # 4
+
+# 4. A record constructor field and a record field default.
+var h: Holder = Holder(t = (3, [5, 6]));
+let (h1, hl) := h.t;
+let (hs, hset) := h.d;
+print(h1, hl.len, hl[1], hs, hset.len);         # 3 2 6 d 2
+
+# 5. A list element and an element method.
+var pairs: list[tuple[int, list[int]]] = [(1, [5, 6])];
+pairs.append((2, [7]));
+pairs[0] = (3, [8, 9, 10]);
+let (p0, pl0) := pairs[0];
+let (p1, pl1) := pairs[1];
+print(pairs.len, p0, pl0.len, p1, pl1[0]);      # 2 3 3 2 7

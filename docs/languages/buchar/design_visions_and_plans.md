@@ -661,6 +661,57 @@ locals - needs a static link or a closure environment, its ARC lifetime, a
 meaning for a function value that outlives the frame, and an answer for `ref`
 and `own` on a captured binding. That is a language feature of its own.
 
+### DG-1-71-A — declaration-name rules: which sites, and how far no-masking reaches
+
+Two rules govern a declared name. A predefined constant's name - `pi`, `e`,
+`I` - may not be redeclared, and BUCHAR has no masking of names. Both had been
+enforced by enumerating node types, and each enumeration missed sites: a
+parameter, a `def`, a `type`, an `expr` formal and a symbolic range index could
+take `e`, and nothing refused an inner declaration hiding an outer one, or even
+a second declaration of a name in one scope, which silently reused the first
+declaration's symbol. A `def pi()` reached LLVM as a call that failed
+verification.
+
+**Resolved: the rules are read from the declarations, not from node types.**
+Every site that declares a name leaves a symbol whose declaring node is known,
+so one walk over the tree, consulting a table of those nodes, applies the
+reserved-name rule to every declaration and the no-masking rule to every value
+declaration. A new declaring site is covered without being named. A second
+declaration in one scope - of a value, a `def` or a `type` - is a diagnostic of
+its own, and it subsumes the `for` loop's older element-and-index duplicate
+check. A second `def f` had been dropped silently, and a `var f` after a
+`def f` reached BIR as a function address.
+
+**No-masking spans one frame.** A frame is a `def` body with its parameters, or
+the top-level code. Inside it, a block, loop, `with` or `case type` binding may
+not reuse the name of a value an enclosing scope of the frame declared before
+it; sibling scopes may. A `def`'s parameters and locals may reuse a top-level
+name. Three reaches were weighed:
+
+- *Frame-bounded* (chosen). Moves the cases that hide a top-level value from a
+  top-level block - a `with` binding and a `using`-block `expr` among them -
+  and keeps a `def`'s parameter names independent of what the file and its
+  imports happen to declare.
+- *Global*. Also refuses a parameter or local named like an earlier top-level
+  or imported value. An import could then forbid a parameter name in an
+  unrelated function, and ordinary parameter names in the suite moved with it.
+- *Frame-bounded with `with` exempt*. Kept the documented `with` shadow, but
+  exempted the one construct that exists to introduce names, so a binding
+  could still silently stand in for a value.
+
+**A symbolic binder is a declaration for the reserved-name rule only.** A range
+index (`@sum[k = a..b]`, `@product`, `@table`, a definite `@integrate`) and an
+`expr` formal may not take a predefined constant's name - `@sum[I = 1..2](I)`
+summed the indices and never meant the imaginary unit. They stay exempt from
+no-masking: each is the dummy variable of a compile-time term, an `expr`
+formal deliberately wins over a same-named value, and a range index is
+eliminated before scopes exist, so holding it to the rule would need a lexical
+scope pass of its own inside the symbolic VM. A bare parameter such as the `x`
+of `@d[x]` names a free symbol and binds nothing.
+
+A record field and a constructor label are member names, not declarations.
+Name resolution now leaves both unbound, so a field may be named `e`.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder
@@ -1910,12 +1961,12 @@ conventional index name. BUCHAR names are case-sensitive, so the lowercase `i`
 stays free as an index, which is what makes the uppercase spelling affordable.
 
 `let I := ...` does *not* shadow the constant: BUCHAR refuses to redeclare any
-value builtin at the top level, and `I` inherits that rule from `pi` and `e`
+value builtin, and `I` inherits that rule from `pi` and `e`
 unchanged. An earlier reading of the value-builtin binding - that it skips
 declaration roles and therefore permits shadowing - described the binding op but
 not the language, because a separate hook reports the redeclaration first. The
-constraint is real but narrow: a *parameter* or a nested binding named `I` is
-accepted, so only the top-level name is reserved.
+constraint covers every declaration, a parameter and a nested binding included
+(DG-1-71-A).
 
 Components are read through `real(z)` and `imag(z)` rather than exposed as
 fields, so the two-`f64` representation stays private and can change. `z ^ n` is
@@ -3249,6 +3300,54 @@ Both chosen rules are Tier C, so the two pipelines agree by construction. Their
 soundness rests on 6-3's allowlist: a fact travels only past statements it
 accepts, and an error there is an unchecked access, not a stale check.
 
+## Alias facts for a loop the allowlist refuses - DG-6-5-A, -B and -C
+
+DG-6-3-A's option (A), kept as `6-5`. Hand-annotating the optimized IR of a
+`subtract` loop that calls a user function, and re-running `opt -O2`, measured
+what each fact buys: element TBAA alone hoisted one extent; pointer facts alone
+nothing; both together every header read, leaving two element loads and one
+store; `dereferenceable_or_null` in place of `nonnull` left every parameter's
+header in the loop. Two TBAA rules shape every option: tags under different
+roots always may alias, and differently named tags under one root never do.
+
+**DG-6-5-A - how BIR carries an alias class. Resolved (BUCHAR/6-5): a typed
+flag on `Load`/`Store`, realized in C's own type system.** A typed access
+asserts that its memory is only ever accessed as its own scalar type, or as
+bytes; `bir_to_llvm` derives the tag from the access type with clang's names
+under clang's root, so inlined fragment code and generated code share one type
+system and an element a C kernel reads as `double` or `int64_t` is the same
+object to both. The language chooses which accesses are typed; core names no
+language. The cost is a dependency on clang's spelling: if clang renamed
+`long long`, ours and its would be siblings that never alias, which miscompiles
+rather than fails, so `check_runtime_fragments.py` pins the names against the
+fragments' bitcode. Rejected: named classes under a private root, which are
+sound against C only because cross-root accesses always may alias - so the
+header reads inlined from C would still alias every element, unless lowering
+read the header itself and stated the fragment's layout a second time - and
+scoped `noalias` domains, which meet the same boundary.
+
+**DG-6-5-B - what retypes the header. Resolved (BUCHAR/6-5): `_BitInt(64)`.**
+`rank`, `cap`, `elemSize` and `shape[]` were `int64_t`, which clang tags
+`long long`, the tag of an `int` element. An `enum`, `uint64_t` and a wrapping
+struct all keep that tag; `_BitInt(64)` alone has its own, with the same size
+and alignment. `data` and `elemDesc` are `any pointer`, so a handle element
+gains nothing and is left untyped. Rejected: tagging `float` elements only,
+which leaves the integer loops that motivated the phase as they were.
+
+**DG-6-5-C - where pointer facts come from. Resolved (BUCHAR/6-5): a
+`dynarray` a program can read is never null.** LLVM speculates a header read
+only from a handle known `nonnull`, aligned and dereferenceable. A null handle
+exists only in a slot no source read reaches - the null-init before a
+declaration, which a scope-exit release reads - because a read before a
+declaration, of a global before its definition included, is refused. So a
+parameter, a source read of a variable, and the call that produces a value
+stored into one state `nonnull`, `align 8` and the header's size for the
+array's rank. Facts sit on the value's origin as well as on loads because
+promoting a slot to a register keeps `nonnull` and drops dereferenceability.
+Rejected: `dereferenceable_or_null`, measured to hoist nothing from a
+parameter, and a null check at loop entry, which returns loop knowledge to
+lowering.
+
 ## Appending to a string - DG-6-9-A and DG-6-9-B
 
 An assignment shares a string's payload by retaining it, so a string has value
@@ -3455,7 +3554,8 @@ every operation whose answer depends on the top bit.** `print`, `str()`, `/`,
 `float()`, the math builtins and the complex widenings. An operation is unsigned
 when either integer operand is a `uint64`, as the join already makes `uint64 +
 int` a `uint64`. `+`, `-`, `*` and equality need no change: their bits are the
-same either way. Rejected: only `print` and `//`, which the defect was first
+same either way. DG-1-76-A revised the orderings and equality between a
+`uint64` and a signed operand. Rejected: only `print` and `//`, which the defect was first
 reported as - it leaves `%`, `<` and `float(n)` wrong beside them.
 
 **DG-1-52-D - a literal at or above 2^63. Resolved (BUCHAR/1-52): still
@@ -3477,6 +3577,35 @@ would not. Rejected: **`uint64` only when both are**, DG-1-52-B's rejected
 rule, which leaves `max(2^63, 1)` signed. Exactness departs from DG-1-52-A's
 C conversion for the orderings, under which `2^63 < -1` is true; `1-76` owns
 that disagreement.
+
+**DG-1-76-A - a comparison between a `uint64` and a signed integer. Resolved
+(BUCHAR/1-76): exact, for all six comparisons.** A negative signed operand is
+below, and unequal to, every `uint64`; otherwise both compare by magnitude. So
+`0 < -1` is false, `2^64 - 1 == -1` is false, and the orderings agree with
+DG-1-66-B's `min` and `max`. Core emits it beside `impl_emit_unsigned_min_max`,
+under the same `unsignedIntegers` contract, as the unsigned predicate with the
+negative case forced; a pair of the same signedness is unchanged. The options
+were:
+
+- **(A) Exact orderings and equality, chosen.** The six comparisons stay one
+  consistent order: `a <= b and b <= a` is `a == b`. It costs one signed test
+  and one logical op, only where the static signedness differs.
+- **(B) Exact orderings only.** Equality keeps DG-1-52-A's bitwise reading, so
+  `2^64 - 1` and `-1` are equal while neither is below the other.
+- **(C) Keep C's conversion and document it.** `min(0, -1)` is `-1` while
+  `0 < -1` is true - the silent disagreement the phase was opened for.
+- **(D) Reject a mixed-sign comparison.** Exact by construction, but it
+  refuses `u > -1` and `count < n` that read correctly once exact.
+
+**DG-1-76-B - `minimum`, `maximum` and `norm` of a `uint64` vector. Resolved
+(BUCHAR/1-76): unsigned kernels.** `buchar_linalg_min_u64`, `_max_u64` and
+`_norm_u64` in the linalg fragment, chosen by the element type. A vector has
+one element type, so DG-1-76-A's mixed-sign question does not reach a
+reduction; only the kernel's signedness does. `sum` and `dot` wrap identically
+either way and keep one integer kernel. Rejected: **the reduction lowered
+inline**, as DG-1-66-A lowers scalar `min`. It is a second shape for one family
+of reductions, it gives up the kernels' unit-stride vectorization, and the
+suffix selection already exists for `_i64`, `_f64` and `_c128`.
 
 ## Bitwise words and shifts - DG-1-60-A through DG-1-60-E
 
@@ -3629,6 +3758,28 @@ target was right only because its low byte was. A `uint16` local inside a
 `def` read its neighbour and stored 65535 for `65535 + 2`. The arm now reads
 and writes through the narrow-aware load and store that every other access
 uses.
+
+## A bracket literal with no slot - DG-1-70-A
+
+`for x in [1, 2]:` reported *for-in range is not iterable*, although
+`var xs := [1, 2];` had held a `list[int]` since BUCHAR/1-10. Neither the
+contract nor the guide said whether a bare literal could be iterated.
+
+**DG-1-70-A - what a `for` over a bare bracket literal iterates. Resolved
+(BUCHAR/1-70): the `list` that `:=` infers.** The range is typed by the same
+helper as a `:=` initializer: leaves unified, `int` beside `float` to
+`float`, one `list` level per bracket level. An empty or mixed literal is
+refused at the literal, and the diagnostic says to iterate a typed variable.
+The inferred list is a temporary, so `for ref` over one is refused as any
+`for ref` over an immutable collection is. The options were:
+
+- **(A) Infer as `:=` does, chosen.** BUCHAR/1-10 had already answered what a
+  bracket literal is when no slot types it. DG-INIT-F's rule that one
+  validator owns every value position then leaves one answer, and a second
+  inference rule for one position would be the split regime DG-INIT-F removed.
+- **(B) Refuse, and name the fix.** This keeps a `for` range typed only by its
+  source, but makes `for x in [1, 2]` an error where `let xs := [1, 2]; for x
+  in xs` is not - two spellings of one list with different acceptance.
 
 ## Withdrawn directions
 

@@ -1,0 +1,59 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:15:11: error: 'e' is a reserved builtin constant and cannot be redeclared
+def scale(e: float) -> float:                  # error: reserved
+----------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:19:5: error: 'pi' is a reserved builtin constant and cannot be redeclared
+def pi() -> int:                               # error: reserved
+----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:23:6: error: 'I' is a reserved builtin constant and cannot be redeclared
+type I = int;                                  # error: reserved
+-----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:24:6: error: 'e' is a reserved builtin constant and cannot be redeclared
+expr e(x) = x * 2.;                            # error: reserved
+-----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:25:11: error: 'pi' is a reserved builtin constant and cannot be redeclared
+expr area(pi) = pi * 2.;                       # error: reserved
+----------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:27:19: error: 'x' is already declared in this scope at line 27
+def twice(x: int, x: int) -> int:              # error: already declared
+------------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:32:9: error: 'n' is already declared in this scope at line 31
+    var n: int = 2;                            # error: already declared
+--------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:37:5: error: 'total' is already declared in this scope at line 36
+var total: int = 1;                            # error: already declared
+----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:42:5: error: 'once' is already declared in this scope at line 39
+def once() -> int:                             # error: already declared
+----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:45:5: error: 'once' is already declared in this scope at line 39
+var once: int = 3;                             # error: already declared
+----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:47:6: error: 'Size' is already declared in this scope at line 46
+type Size = float;                             # error: already declared
+-----^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:54:13: error: 'x' would hide the 'x' declared at line 50; an inner declaration may not reuse an outer name
+        var x: int = 2;                        # error: hides x
+------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:57:9: error: 'x' would hide the 'x' declared at line 50; an inner declaration may not reuse an outer name
+    for x in xs:                               # error: hides x
+--------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:60:14: error: 'x' would hide the 'x' declared at line 50; an inner declaration may not reuse an outer name
+    for v at x in xs:                          # error: hides x
+-------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:63:14: error: 'y' is already declared in this scope at line 63
+    for y at y in xs:                          # error: already declared
+-------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:66:10: error: 'x' would hide the 'x' declared at line 50; an inner declaration may not reuse an outer name
+    with x := 3:                               # error: hides x
+---------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:70:23: error: 'x' would hide the 'x' declared at line 50; an inner declaration may not reuse an outer name
+        case type int x:                       # error: hides x
+----------------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:78:17: error: 'inner' would hide the 'inner' declared at line 76; an inner declaration may not reuse an outer name
+            let inner: int = 5;                # error: hides inner
+----------------^
+<repo>\tests\buchar\cases\compile\t1255_declaration_name_rules_rejected\main.bu:86:5: error: 'limit' would hide the 'limit' declared at line 85; an inner declaration may not reuse an outer name
+for limit in [1, 2]:                           # error: hides limit
+----^

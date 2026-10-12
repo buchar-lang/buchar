@@ -1897,6 +1897,18 @@
                 }
               },
               {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "field_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "arg_name"
+                }
+              },
+              {
                 "op": "if_bound",
                 "args": {
                   "fact": {
@@ -2089,6 +2101,18 @@
                 "op": "match_identifier_role",
                 "args": {
                   "role": "module_path"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "field_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "arg_name"
                 }
               },
               {

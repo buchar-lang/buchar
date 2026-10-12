@@ -1,0 +1,78 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1257_declaration_name_rules_accepted\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-71: what the declaration-name rules leave legal. Sibling blocks may
+# reuse a name; a `def`'s parameters and locals may reuse a top-level name; a
+# declaration that follows an inner block does not hide that block's name; an
+# `expr` formal may share a value's name; a record field and its constructor
+# label may be named like a predefined constant; and a symbolic range index of
+# any other name is bound.
+
+let g: int = 5;
+
+# snippet-doc:begin reuse
+def tally(xs: list[int]) -> int:
+    var total: int = 0;
+    for x in xs:                   # a sibling loop may reuse `x`
+        total += x;
+    ::
+    for x in xs:
+        total += x * 10;
+    ::
+    return total;
+::
+
+def offset(g: int) -> int:         # a parameter may reuse a top-level name
+    return g + 1;
+::
+# snippet-doc:end reuse
+
+def sibling_blocks() -> int:
+    var total: int = 0;
+    if total == 0:
+        let step: int = 1;
+        total += step;
+    ::
+    if total == 1:
+        let step: int = 2;
+        total += step;
+    ::
+    return total;
+::
+
+def local_like_global() -> int:
+    let g: int = 9;
+    return g;
+::
+
+def later_outer() -> int:
+    if true:
+        let late: int = 4;
+        print(late);
+    ::
+    let late: int = 6;
+    return late;
+::
+
+type Holder = record:
+    e: int;
+    pi: float;
+::
+
+var w: float = 100.;
+expr scaled(w) = w * 2.;
+
+var h: Holder = Holder(e = 3, pi = 1.5);
+print(tally([1, 2]));              # 33
+print(offset(7), g);               # 8 5
+print(sibling_blocks());           # 3
+print(local_like_global(), g);     # 9 5
+print(later_outer());              # 4 then 6
+print(h.e, h.pi, e > 2.);          # 3 1.5 true
+print(scaled(4.), w);              # 8 100
+print(@sum[k = 1..3](k));          # 6
