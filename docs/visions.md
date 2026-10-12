@@ -2289,6 +2289,35 @@ Rejected: **(P2) architecture with source excerpts and paths.** It is more
 convincing to a technical reader, and it publishes parts of a tree whose
 publication has not been decided.
 
+### DG-WEB-7-A - editor downloads sit with the release record
+
+Resolved (2026-10-12): **(E1) with the release record, and no marketplace
+yet.** A release carries one download per editor adapter - the `.vsix` as it
+is, and a zip each for Vim, Emacs, KSyntaxHighlighting, Notepad++ and Pulsar,
+holding an installation-shaped `editors/`, its `LICENSE` and an install note -
+under `editors/` beside its record. The record's artefacts and its
+`SHA256SUMS.txt` list them, and the web export carries them under
+`release/editors/`, the one place the site may take download data from.
+
+`release.py` makes them, not `web_export.py`: the record and its checksums are
+written once, and the export must carry that record byte for byte, so a
+download added at export time could not be listed by the record that vouches
+for it. They are made from the staged image's `editors/`, which is what the
+installer ships, so a download says nothing the installer does not - Emacs
+therefore ships as source, not as `build_package.ps1`'s `.elc`, which is tied
+to the Emacs that compiled it. Two inputs are release-step products nothing
+rebuilds on its own, the `.vsix` and the Pulsar package, so each download is
+compared with `editors/` when the release is cut and again by
+`check_release_current.py`.
+
+Rejected: **(E2) a new export section in every export.** It is present before
+a release, but the site may not publish download data from an export that is
+not publishable, so it gains nothing. Deferred: **(E3) also publish the `.vsix`
+to Open VSX and the VS Code Marketplace.** It makes the package installable
+from inside the editor, at the cost of a publisher account each and an
+outward-facing act that is the maintainer's; it is reconsidered after
+`OTHER/IP-1`.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

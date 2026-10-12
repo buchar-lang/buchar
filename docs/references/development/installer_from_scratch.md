@@ -26,7 +26,7 @@ as `AGENTS.md` describes.
 4  freshness gates      submitted sources, example results, benchmark content, pages match the tree
 5  release inputs       HTML docs, VS Code .vsix, Pulsar package
 6  check inputs         install_set.py lists nothing missing
-7  cut the release      release.py: stage -> audit -> package -> record
+7  cut the release      release.py: stage -> audit -> package -> editors -> record
 8  export for the web   web_export.py, bound to the release record
 9  import into the site buchar-lang: import_export.py, build_site.py
 10 prove it is current  check_release_current.py: everything is HEAD, clean
@@ -218,6 +218,11 @@ The documentation render comes after step 4 so that it renders the pages step 4
 proved current. The image installs whatever `out/docs/html/` holds when
 step 7 runs.
 
+The `.vsix` and the Pulsar package are also the release's editor downloads
+(step 7), and an old one is the case this matters for: it installs and
+highlights, just not the language `HEAD` accepts. Step 7 compares both with
+`editors/` and fails its `editors` step when either is stale.
+
 ## Step 6 - confirm nothing is missing
 
 ```powershell
@@ -256,7 +261,8 @@ It runs these steps in order and stops at the first failure:
 | audit | `check_install_image.py`: complete, relocatable, works from a non-ASCII path and read-only, licences, no build paths | `[ok]` lines |
 | package | `cpack`: zip + Inno Setup installer | `out/package/buchar-<version>-win-x64.zip`, `...-setup.exe` |
 | verify | skipped: an unsigned build has no signature to check | `[skip]` line |
-| record | checksums and a release record | `...-SHA256SUMS.txt`, `...-release.json` |
+| editors | one download per editor, from the image's `editors/`, each compared with `editors/` in the tree | `out/package/editors/buchar-<version>-editor-<name>.zip` and the `.vsix` |
+| record | checksums and a release record, listing the zip, the installer and every editor download | `...-SHA256SUMS.txt`, `...-release.json` |
 
 The final line reads `N checks, 0 failed, ...`. The record says
 *not publishable*, which is correct for an unsigned build, and it does not
@@ -303,7 +309,9 @@ What it does, and why each switch matters:
 - `--release-record` binds the export to the release from step 7. The export
   is refused when the record was cut from another commit, so the image and
   the export cannot describe two different trees. It also carries the
-  checksums into the export's `release/`.
+  checksums into the export's `release/`, and the editor downloads the record
+  lists into `release/editors/`. A record that lists none is refused: cut the
+  release again.
 - `--replace` replaces an earlier export of the same version. Without it the
   command refuses, and the old export stays exactly as it was.
 
@@ -348,7 +356,10 @@ It ends with `N checks, 0 failed, 0 skipped` and exits 0 only when:
 
 - the worktree is still clean, so no step 4 gate left a change;
 - the release record was cut from `HEAD` on a clean tree with this preset, and
-  the zip and installer on disk are the ones it records;
+  the zip, the installer and the editor downloads on disk are the ones it
+  records;
+- the record lists one download per editor, each equal to `editors/` as the
+  worktree holds it now, and the export carries those downloads unchanged;
 - the export was made from `HEAD` on a clean tree, matches its own manifest,
   carries this release record, and its example bundles equal `examples/` as
   the worktree holds them now;

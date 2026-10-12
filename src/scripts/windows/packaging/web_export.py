@@ -9,8 +9,9 @@ this one produces only through this folder (DG-WEB-1-J):
     out/web-export/<version>/
       docs/           BUCLE/HELP-1's corpus, rendered by this command
       examples/       examples/buchar/<the shipped bundles>, sources and results
-      release/        <name>-release.json, <name>-SHA256SUMS.txt, and the
-                      winget manifest - only when a release record is named
+      release/        <name>-release.json, <name>-SHA256SUMS.txt, the editor
+                      downloads under editors/, and the winget manifest -
+                      only when a release record is named
       identity/       graphics/web/*, and licenses/ as the build stages it
       manifest.json   version, commit, dirty, trust, publishable, and the
                       SHA-256 and size of every other file
@@ -33,6 +34,14 @@ record's own verdict. With no record there is nothing to download, so the
 export says `publishable: false` and `trust: none`, and `release/` is absent.
 An unpublishable winget manifest is never exported.
 
+**The editor downloads come from the record, not from `editors/` (DG-WEB-7-A
+E1).** `release.py` makes them from the image it staged and lists them in the
+record and its checksums, so the site's Development page links files whose
+hashes the release already published. This copies what the record lists and
+refuses a record that lists none, or a download that is missing or no longer
+has its recorded hash: an export never carries a download its record does not
+vouch for.
+
 Run, after building the preset and rendering once with the documentation
 environment (docs/references/development/documentation_toolchain_setup.md):
 
@@ -52,6 +61,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import editor_packages  # noqa: E402
 import release  # noqa: E402
 
 ROOT = release.ROOT
@@ -71,13 +81,28 @@ def fail(message: str) -> int:
 
 
 def release_files(record_path: Path, record: dict) -> list[tuple[Path, str]]:
-    """The release record, its checksums, and its publishable winget manifest."""
+    """The release record, its checksums, its editor downloads, and its
+    publishable winget manifest."""
     stem = record_path.name.removesuffix("-release.json")
     files = [(record_path, record_path.name)]
     sums = record_path.with_name(f"{stem}-SHA256SUMS.txt")
     if not sums.is_file():
         raise FileNotFoundError(f"{release.shown(sums)} is missing beside the record")
     files.append((sums, sums.name))
+    editors = [artefact for artefact in record["artefacts"]
+               if artefact["kind"] == editor_packages.KIND]
+    if not editors:
+        raise ValueError("the record lists no editor downloads; cut the "
+                         "release again with release.py")
+    for artefact in editors:
+        path = record_path.parent / artefact["file"]
+        if not path.is_file():
+            raise FileNotFoundError(f"{release.shown(path)} is missing beside "
+                                    f"the record")
+        if release.sha256(path) != artefact["sha256"]:
+            raise ValueError(f"{release.shown(path)} no longer has the hash "
+                             f"the record lists")
+        files.append((path, artefact["file"]))
     winget = record_path.parent / "winget"
     if record["publishable"] and winget.is_dir():
         for path in sorted(winget.rglob("*.yaml")):
@@ -166,7 +191,7 @@ def main() -> int:
                                      record["publishable"])
         try:
             files_from_release = release_files(record_path, record)
-        except FileNotFoundError as error:
+        except (FileNotFoundError, ValueError) as error:
             return fail(str(error))
 
     out = args.out.resolve()

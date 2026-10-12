@@ -3,7 +3,7 @@
 
 # DOCS/WEB-4 - benchmark pages for BUCHAR's own benchmarks
 
-**Commit:** pending (2026-10-12)
+**Commit:** `8865590a` (2026-10-12)
 
 `benchmarks/buchar/linear_solve/` measured BUCHAR's solvers against one
 another, but had no record and no page; its README carried one run's numbers
