@@ -1,0 +1,66 @@
+# =============================================
+# File: benchmarks\cross_language\matmul\matmul.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# matmul.bu - the dense matrix product C = A B as a loop, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. matmul.cpp, matmul.py and this file are the
+# same triple loop in i-k-j order, loop for loop; matmul.py's docstring
+# describes the matrices, the product and the checksum. The matrices are
+# `matrix[float, n, n]`, and C is declared in the call, as the operator lane's
+# product is allocated in it.
+#
+# Usage: matmul.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the checksum.
+
+def fill(n: int, seed: int) -> matrix[float, 1, 1]:
+    var m: matrix[float, n, n];
+    for i in range(n):
+        for j in range(n):
+            m[i, j] = float((7 * i + 3 * j + seed) % 10 + 1);
+        ::
+    ::
+    return m;
+::
+
+def multiply(a: matrix[float, 1, 1], b: matrix[float, 1, 1],
+             n: int) -> matrix[float, 1, 1]:
+    var c: matrix[float, n, n];
+    for i in range(n):
+        for p in range(n):
+            let aip: float = a[i, p];
+            for j in range(n):
+                c[i, j] += aip * b[p, j];
+            ::
+        ::
+    ::
+    return c;
+::
+
+def checksum(m: matrix[float, 1, 1], n: int) -> float:
+    var total: float = 0.;
+    for i in range(n):
+        for j in range(n):
+            total += m[i, j] * float((i + 2 * j) % 5 + 1);
+        ::
+    ::
+    return total;
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+let a: matrix[float, n, n] = fill(n, 1);
+let b: matrix[float, n, n] = fill(n, 4);
+var best: float = 1.0e300;
+var c: matrix[float, n, n];
+for trial in range(trials):
+    let started: float = now();
+    c = multiply(a, b, n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(int(checksum(c, n)));

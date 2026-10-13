@@ -16,7 +16,9 @@ each benchmark's own page says what it measures and how its answer is checked.
 | [Heat stencil](heat2d.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
 | [Interpreter](interpreter.md) | a `match` over an `enum` of opcodes, executed over a thousand million times | none - C++ is the oracle |
 | [k-nucleotide](knucleotide.md) | `assoc[string, int]`, string slicing, reference-counted strings | `collections.Counter` |
+| [LU factorisation](lu.md) | a triangular loop nest over `matrix[float, n, n]`, and an array assigned once per trial | NumPy |
 | [Mandelbrot](mandelbrot.md) | `complex` arithmetic in a hot loop, against C++ with and without the guards its complex type carries | NumPy |
+| [Matrix product](matmul.md) | a triple loop over `matrix[float, n, n]`, against BUCHAR's own `a * b` | NumPy |
 | [N-body](nbody.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |
 | [Spectral norm](spectralnorm.md) | floating-point arithmetic over `dynarray[float, 1]` behind a call per element | NumPy |
 

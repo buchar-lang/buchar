@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-5 - interpreter, and a named type that costs a loop its hoisting
 
-**Commit:** `65ff554d` (2026-10-13)
+**Commit:** `b2401d56` (2026-10-13)
 
 The fifth phase of `benchmarks/cross_language/`. It adds `interpreter`, a
 stack-machine bytecode interpreter whose dispatch is a `match` over an `enum`,

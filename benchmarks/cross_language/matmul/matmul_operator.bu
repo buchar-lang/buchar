@@ -1,0 +1,58 @@
+# =============================================
+# File: benchmarks\cross_language\matmul\matmul_operator.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# matmul_operator.bu - the dense matrix product C = A B as `a * b`, the BUCHAR
+# (operator) lane.
+#
+# THE SAME PROGRAM AS matmul.bu, with the loop replaced by the language's own
+# product. The question this lane answers is whether a BUCHAR programmer
+# should write the loop at all. `a * b` on two `matrix[float]` operands calls
+# the runtime's product, which allocates C in the call, as matmul.bu does, and
+# runs the same i-k-j loop. Everything outside multiply() is matmul.bu's.
+#
+# Usage: matmul_operator.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the checksum.
+
+def fill(n: int, seed: int) -> matrix[float, 1, 1]:
+    var m: matrix[float, n, n];
+    for i in range(n):
+        for j in range(n):
+            m[i, j] = float((7 * i + 3 * j + seed) % 10 + 1);
+        ::
+    ::
+    return m;
+::
+
+def multiply(a: matrix[float, 1, 1], b: matrix[float, 1, 1],
+             n: int) -> matrix[float, 1, 1]:
+    return a * b;
+::
+
+def checksum(m: matrix[float, 1, 1], n: int) -> float:
+    var total: float = 0.;
+    for i in range(n):
+        for j in range(n):
+            total += m[i, j] * float((i + 2 * j) % 5 + 1);
+        ::
+    ::
+    return total;
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+let a: matrix[float, n, n] = fill(n, 1);
+let b: matrix[float, n, n] = fill(n, 4);
+var best: float = 1.0e300;
+var c: matrix[float, n, n];
+for trial in range(trials):
+    let started: float = now();
+    c = multiply(a, b, n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(int(checksum(c, n)));

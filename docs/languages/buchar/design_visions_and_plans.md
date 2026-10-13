@@ -3264,6 +3264,30 @@ running the sum directly in C++ to show what interpreting costs over native
 execution, rejected for the same reason - the README states that cost from a
 probe instead.
 
+**DG-BENCHMARK-6-A - what checks `lu`. Resolved (BUCHAR/BENCHMARK-6): NumPy's
+rank-1 updates.** The reference factors the same matrix without pivoting, one
+column division and one outer product subtracted from the trailing block per
+step - the library `matmul` already requires, written as its users write it.
+Each entry goes through the lanes' operations in the lanes' order of `k`, so
+it is bit-identical to the loops at every size and the check stays exact.
+Rejected: `scipy.linalg.lu_factor`, a second third-party library and a
+pivoting LAPACK factorisation, whose factors differ from the lanes' and could
+be compared only through a solve; and no reference row, with the C++ lane as
+the oracle as `DG-BENCHMARK-3-A` allows, which the probe made unnecessary by
+showing the NumPy updates bit-identical. The original entry had asked for SciPy
+only because it assumed no NumPy form would agree exactly.
+
+**DG-BENCHMARK-6-B - `matmul` and `lu` in one phase. Resolved
+(BUCHAR/BENCHMARK-6): two benchmarks, delivered together.** The driver reads
+one `seconds` per program, and BUCHAR has no dense factorisation to set beside
+the loop - the `direct_*` builtins take a `sparsematrix` and keep their
+factors opaque - so one program timing the product and then the LU could not
+give the operator lane a comparable figure. `matmul/` and `lu/` are therefore
+two directories, each with its record and page, sharing the fill, the
+checksum and the reference library. Rejected: two phases, which would have
+split one specification and one probe; and the product alone, which drops the
+triangular loop nest - the shape that turned out to keep its range checks.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

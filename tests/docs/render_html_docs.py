@@ -133,8 +133,8 @@ BENCHMARK_SET_TITLES = {
     "cross_language": ("Cross-language",
                        "One program written in BUCHAR, C++ and Python and "
                        "timed on one machine: integers, stencils, hash "
-                       "tables, records, calls, complex arithmetic and "
-                       "dispatch."),
+                       "tables, records, calls, complex arithmetic, "
+                       "dispatch and dense linear algebra."),
     "buchar": ("BUCHAR against itself",
                "BUCHAR's own routes to one answer timed side by side: "
                "iterative methods, its native direct solver and external "
