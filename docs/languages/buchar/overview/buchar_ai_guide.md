@@ -2241,7 +2241,8 @@ using SI:
 
     # atan2 instead requires its two arguments to AGREE, because only y / x has
     # to cancel; the angle it returns carries no dimension either way. min and
-    # max of two lengths is a length: they keep the dimension they were given.
+    # max require the same agreement and keep the dimension they were given:
+    # of two lengths, a length.
     print(atan2(dy, dx));          # 2.49809
     print(min(dy, dx));            # -4 [meter]
 
@@ -2259,6 +2260,9 @@ using SI:
 ```
 ```buchar
     print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
+```
+```buchar
+    print(min(dy, t));             # error: arguments to 'min' must have the same dimension
 ```
 ```buchar
 basedim SI = meter kilogram second;

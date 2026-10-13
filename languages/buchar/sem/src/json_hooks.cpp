@@ -2594,6 +2594,7 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
 //
 // For transcendental / trig / exp-log functions: argument must be dimensionless.
 // For sqrt(q): accepted as syntactic sugar for q^(1/2); result type becomes q^(1/2).
+// For atan2, min and max: the two arguments must agree in dimension.
 // ─────────────────────────────────────────────────────────────────────────────
 
 void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
@@ -2614,13 +2615,16 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     // returned early and `sqrt(q)` silently kept the table's `float`, dropping
     // the dimension instead of halving it.
     bool isSqrt = false;
+    bool isMinMax = false;
     bool isCheckedMath = false;
     {
         auto callIt = s.sem.resolvedCall.find(s.currentNode);
-        if (callIt != s.sem.resolvedCall.end() &&
-            callIt->second.builtin == ::bucle::sem::BuiltinKind::Sqrt) {
-            isSqrt = true;
-            isCheckedMath = true;
+        if (callIt != s.sem.resolvedCall.end()) {
+            using Bk = ::bucle::sem::BuiltinKind;
+            const Bk builtin = callIt->second.builtin;
+            isSqrt = builtin == Bk::Sqrt;
+            isMinMax = builtin == Bk::Min || builtin == Bk::Max;
+            isCheckedMath = isSqrt;
         }
     }
     std::string calleeName;
@@ -2628,11 +2632,14 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     // Two rules, not one. `atan2`'s operands are a ratio rather than an argument
     // each, so what must cancel is y / x and the members of the dimensionless set
     // do not describe it; symbolic_dim.cpp's comment carries the reasoning.
+    // `min` and `max` carry the same agreement rule and return their operands'
+    // dimension: BUCHAR/2-3 found this hook the one site of the three that did
+    // not apply it, so a meter and a second came back labelled a meter.
     bool requiresEqual = false;
     if (!isCheckedMath) {
         if (mathFnsRequiringDimensionless().count(calleeName)) {
             isCheckedMath = true;
-        } else if (mathFnRequiresEqualDimensions(calleeName)) {
+        } else if (mathFnRequiresEqualDimensions(calleeName) || isMinMax) {
             isCheckedMath = true;
             requiresEqual = true;
         }
@@ -2676,16 +2683,32 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         // Arity is validate_value_builtin's to report; saying it twice for one
         // call would put two diagnostics in the golden for one mistake.
         if (argValues.size() != 2 || !argTypes[0] || !argTypes[1]) return;
+        // A quantity beside a plain number is validate_value_builtin's to
+        // refuse for `min` and `max`, by representation; reporting it here too
+        // would put two diagnostics in the golden for one mistake.
+        const auto isQuantity = [](const ::bucle::sem::Type* ty) {
+            return ty->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        };
+        if (isMinMax && (!isQuantity(argTypes[0]) || !isQuantity(argTypes[1])))
+            return;
         const DimVector lhs = dimensionOf(argTypes[0]);
         const DimVector rhs = dimensionOf(argTypes[1]);
-        // Equal dimensions - including both dimensionless - leave the builtin
-        // table's `float`, which is right: an angle in radians has no dimension
-        // whatever the two operands measured.
+        // Equal dimensions - including both dimensionless - leave the type the
+        // call already has: `atan2`'s builtin `float`, which is right because
+        // an angle in radians has no dimension whatever the two operands
+        // measured, and `min`/`max`'s first operand.
         if (dimEq(lhs, rhs)) return;
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "arguments to '" + calleeName + "' must have the same dimension, "
-            "because only their ratio has to cancel; got " + dimStr(lhs)
-            + " and " + dimStr(rhs)});
+            "arguments to '" + calleeName + "' must have the same dimension"
+            + std::string(isMinMax ? ""
+                                   : ", because only their ratio has to cancel")
+            + "; got " + dimStr(lhs) + " and " + dimStr(rhs)});
+        // The call has no dimension to give a `min` or `max` result, so it is
+        // typed `error` rather than as its first operand, which would draw a
+        // second diagnostic wherever that value is used.
+        if (isMinMax)
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
     }
 

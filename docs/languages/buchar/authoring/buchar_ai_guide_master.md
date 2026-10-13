@@ -1019,6 +1019,7 @@ A `def` is declared only at the top level, never inside `using`:
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai135_dimensions_in_mathematical_functions/main.bu","outcome":"frontend-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai136_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai136_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/ai136_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_3"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai268_dimensions_in_mathematical_functions/main.bu","outcome":"compile-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai269_dimensions_in_mathematical_functions/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
