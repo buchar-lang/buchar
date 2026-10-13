@@ -770,12 +770,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgePowerExponent    = std::move(sem.powerExponent);
   auto bridgeResolvedCall     = std::move(sem.resolvedCall);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
-  auto bridgeDimVectors       = std::move(sem.dimVectors);
-  auto bridgeDimScales        = std::move(sem.dimScales);
+  auto bridgeDimNamespaces    = std::move(sem.dimNamespaces);
   auto bridgeDimPrefixes      = std::move(sem.dimPrefixes);
   auto bridgeConversionRules  = std::move(sem.conversionRules);
-  auto bridgeDimDeclaredNames = std::move(sem.dimDeclaredNames);
-  auto bridgeDimCanonicalUnit   = std::move(sem.dimCanonicalUnit);
   auto bridgeDimVecKeyToDimName = std::move(sem.dimVecKeyToDimName);
   const std::string savedSourceFilePath    = sem.sourceFilePath;
   // BUCLE/MODPATH-1: where modules are looked for is an input like the source
@@ -826,12 +823,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.powerExponent   = std::move(bridgePowerExponent);
   sem.resolvedCall    = std::move(bridgeResolvedCall);
   sem.dimSystems      = std::move(bridgeDimSystems);
-  sem.dimVectors      = std::move(bridgeDimVectors);
-  sem.dimScales       = std::move(bridgeDimScales);
+  sem.dimNamespaces   = std::move(bridgeDimNamespaces);
   sem.dimPrefixes       = std::move(bridgeDimPrefixes);
   sem.conversionRules   = std::move(bridgeConversionRules);
-  sem.dimDeclaredNames    = std::move(bridgeDimDeclaredNames);
-  sem.dimCanonicalUnit    = std::move(bridgeDimCanonicalUnit);
   sem.dimVecKeyToDimName  = std::move(bridgeDimVecKeyToDimName);
 
   prepareSemanticContextForPackage(package, sem);

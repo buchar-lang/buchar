@@ -6212,11 +6212,13 @@ void impl_buchar_lower_member_expr(
       if (unitIt == C.S->dotSpecifierUnits.end()) return;
       const std::string& unitName = unitIt->second;
 
-      // factor = typeScale / uScale  (declared-type units → target unit U)
+      // factor = typeScale / uScale  (declared-type units → target unit U).
+      // U is read as semantics read it: in the node's own system (BUCHAR/2-5).
       double uScale = 1.0;
       {
-        auto sit = C.S->dimScales.find(unitName);
-        if (sit != C.S->dimScales.end()) uScale = sit->second;
+        const auto unit =
+            ::bucle::langs::buchar::sem::buchar_lookup_dim_name(*C.S, &node, unitName);
+        if (unit.entry) uScale = unit.entry->scale;
       }
       double factor = typeScale / uScale;
       ValueId scaledVal = objVal;
@@ -14392,10 +14394,15 @@ void impl_buchar_lower_rebase(
   std::string targetName;
   node.getFieldStr("target_name", targetName);
 
-  // Determine source system from the active stack.
-  const std::string& srcName = C.S->activeDimSystemStack.empty()
-      ? C.S->activeDimSystem
-      : C.S->activeDimSystemStack.back();
+  // BUCHAR/2-4: the source system is the enclosing `using` block's own.
+  const auto* usingScope =
+      ::bucle::langs::buchar::sem::buchar_enclosing_using_scope(*C.S, &node);
+  if (!usingScope || !usingScope->owner) {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  std::string srcName;
+  usingScope->owner->getFieldStr("system_name", srcName);
 
   // Find the rule set.
   auto ruleKey = std::make_pair(srcName, targetName);
@@ -14407,12 +14414,9 @@ void impl_buchar_lower_rebase(
   }
   const auto& ruleMap = rit->second;
 
-  // Get the quantity inventory of the innermost using scope.
-  if (C.S->usingInventoryStack.empty()) {
-    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
-    return;
-  }
-  const auto& inventory = C.S->usingInventoryStack.back();
+  // The quantities of the enclosing `using` block, visible from here.
+  const auto inventory =
+      ::bucle::langs::buchar::sem::buchar_conversion_inventory(*C.S, &node);
 
   // Build shadow slots for each quantity in the inventory.
   // Each entry: (sym, origSlot, totalFactor) — factor is needed for back-conversion on exit.
@@ -14564,9 +14568,14 @@ void impl_buchar_lower_show(
   std::string targetName;
   node.getFieldStr("target_name", targetName);
 
-  const std::string& srcName = C.S->activeDimSystemStack.empty()
-      ? C.S->activeDimSystem
-      : C.S->activeDimSystemStack.back();
+  const auto* usingScope =
+      ::bucle::langs::buchar::sem::buchar_enclosing_using_scope(*C.S, &node);
+  if (!usingScope || !usingScope->owner) {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  std::string srcName;
+  usingScope->owner->getFieldStr("system_name", srcName);
 
   auto ruleKey = std::make_pair(srcName, targetName);
   auto rit = C.S->conversionRules.find(ruleKey);
@@ -14576,11 +14585,8 @@ void impl_buchar_lower_show(
   }
   const auto& ruleMap = rit->second;
 
-  if (C.S->usingInventoryStack.empty()) {
-    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
-    return;
-  }
-  const auto& inventory = C.S->usingInventoryStack.back();
+  const auto inventory =
+      ::bucle::langs::buchar::sem::buchar_conversion_inventory(*C.S, &node);
 
   struct ShadowEntry { const ::bucle::sem::Symbol* sym; ValueId origSlot; };
   std::vector<ShadowEntry> shadows;

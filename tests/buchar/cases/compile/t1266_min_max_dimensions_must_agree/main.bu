@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-3: `min` and `max` require their two arguments to agree in
+# dimension, as `atan2` does, and keep that dimension. A meter and a second
+# were accepted and the answer labelled a meter, whichever of the two it was.
+# Each mistake draws one diagnostic: the refused call is typed `error`, so
+# neither a declaration nor an enclosing call reports it a second time.
+
+import physics.units.si_units;
+
+using SI:
+    let a: meter = 2.;
+    let b: meter = 5.;
+    let t: second = 3.;
+
+    print(min(a, b));                  # 2 [meter]
+    print(max(a, b));                  # 5 [meter]
+
+    print(min(a, t));                  # error: arguments to 'min'
+    print(max(t, a));                  # error: arguments to 'max'
+    print(min(max(a, b), t));          # error: arguments to 'min'
+    let x: second = max(a, t);         # error: arguments to 'max'
+::

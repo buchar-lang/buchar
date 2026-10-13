@@ -54,6 +54,13 @@ operands. Both modes must get the same answer - the concrete hook in
 `json_hooks.cpp`, `@dimcheck`'s path in `symbolic_pass.cpp` and `expr` body
 inference's `buchar_symbolic_builtin_type` are three sites and one rule.
 
+**A unit or dimension name is read through `buchar_lookup_dim_name`, never
+from `dimNamespaces` directly** (DG-2-5-A). One name can mean two things in two
+systems, and only the lookup knows which system a node is in. A site with a
+type in hand asks `Context::findDimension` with the type's vector instead, and
+a rule's `SYS.name` asks `buchar_lookup_system_dim_name`. Lowering asks with
+the node semantics asked with, so both read the same entry.
+
 **A qualified `alias.name[i]` node carries the export's symbol, not the
 element's.** The parser folds the subscript into the MemberExpr, and semantics
 stamps the selected export on that node, while its OBJECT is the alias - a

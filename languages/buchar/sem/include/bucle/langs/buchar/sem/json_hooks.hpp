@@ -10,7 +10,10 @@
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP
 
 #include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
 
 #include <string>
 #include <vector>
@@ -62,7 +65,7 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s);
 // ── BUCHAR-2: Physical dimension system ──────────────────────────────────────
 
 // Register a dimensional system: reads system_name and BASES chain from
-// BasedimDeclASTNode; populates sem.dimSystems and sem.dimVectors.
+// BasedimDeclASTNode; populates sem.dimSystems and the system's sem.dimNamespaces entry.
 void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s);
 
 // Register a compound dimension alias: reads name and DIM_EXPR from DimDeclASTNode;
@@ -71,7 +74,7 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s);
 
 // Register a concrete scaled unit alias: reads name and DIM_EXPR from UnitDeclASTNode;
 // evaluates the unit expression (may include prefix multipliers or numeric scale factors)
-// and registers both the dimension vector and conversion scale in sem.dimVectors/dimScales.
+// and registers its dimension vector and conversion scale in sem.dimNamespaces.
 void hook_buchar_declare_unit(::bucle::sem::SemOpState& s);
 
 // Declare a FormalParamASTNode (name scalar) as a Parameter symbol so that the
@@ -87,7 +90,7 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s);
 
 // Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1 desugaring).
-// Overrides the result if the name is in sem.dimVectors; no-op otherwise.
+// Overrides the result if the name is a declared unit or dimension; no-op otherwise.
 void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
 
 // Record the exact exponent of a power node in sem.powerExponent (BUCHAR/3-16),
@@ -427,6 +430,39 @@ bool buchar_symbolic_body_builtin(::bucle::sem::BuiltinKind builtin);
 // so one value never carries two different unit spellings in one program.
 std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
                                        ::bucle::sem::Context& sem);
+
+// BUCHAR/2-4: the `using` block a `rebase` or `show` converts out of - the
+// nearest Using scope on the node's own scope chain, never past its frame - or
+// nullptr outside every `using`. Its owner's `system_name` is the source system.
+const ::bucle::sem::Scope* buchar_enclosing_using_scope(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
+
+// BUCHAR/2-5 (DG-2-5-A): a unit or dimension name as `node` sees it. The
+// enclosing `using` block's system answers first, then the systems declared in
+// the node's own file, then every system; the first of those that declares the
+// name answers, and only if all of its systems agree on what it means. When they
+// do not, `entry` is null and `conflicting` names them. Both null and empty: no
+// system declares the name.
+struct BucharDimNameLookup {
+  const ::bucle::sem::DimNameEntry* entry = nullptr;
+  std::vector<std::string> conflicting;
+};
+BucharDimNameLookup buchar_lookup_dim_name(const ::bucle::sem::Context& sem,
+                                           const ::bucle::ast::BaseASTNode* node,
+                                           const std::string& name);
+
+// BUCHAR/2-5: the name as `system` declares it - a rule's `SI.kilogram` - or as
+// no system does; null if neither declares it.
+const ::bucle::sem::DimNameEntry* buchar_lookup_system_dim_name(
+    const ::bucle::sem::Context& sem, const std::string& system,
+    const std::string& name);
+
+// BUCHAR/2-4: the quantities that `rebase` or `show` converts - those declared
+// inside its own `using` block and visible from it - in declaration order.
+// Both are exposed for lowering, which performs the conversion semantics
+// validated, and must take the same block as its source.
+std::vector<const ::bucle::sem::Symbol*> buchar_conversion_inventory(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
 
 // ── BUCHAR/1-18A: the I/O surface ──────────────────────────────────────────
 //

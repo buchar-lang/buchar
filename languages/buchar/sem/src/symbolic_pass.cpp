@@ -3668,7 +3668,7 @@ Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
 // A SECOND INTERPRETER over a recipe's body, beside `runDerive`'s value one and
 // sharing its binding fold under a swapped abstract domain. A dimension here is
 // a vector of rational exponents over a basis of the recipe's OWN formals — no
-// unit system, no `using SYSTEM:`, no entry in `sem.dimVectors`, which is just
+// unit system, no `using SYSTEM:`, no entry in `sem.dimNamespaces`, which is just
 // as well because `collect_decls` has not run yet and that map is empty.
 //
 // WHY IT CANNOT RUN THE RECIPE AND INSPECT THE ANSWER. The cheap design — bind

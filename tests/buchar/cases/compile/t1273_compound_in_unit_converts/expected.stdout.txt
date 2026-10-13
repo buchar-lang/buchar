@@ -1,0 +1,3 @@
+10 [kilogram*meter*second^-1]
+120000 [kilogram*meter*second^-1]
+60 [foot*second^-1*slug]

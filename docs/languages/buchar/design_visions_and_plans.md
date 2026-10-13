@@ -661,6 +661,45 @@ locals - needs a static link or a closure environment, its ARC lifetime, a
 meaning for a function value that outlives the frame, and an answer for `ref`
 and `own` on a captured binding. That is a language feature of its own.
 
+### DG-2-5-A — a unit or dimension name is looked up in a system
+
+Every `basedim`, `dim` and `unit` an import declared went into one table per
+attribute, keyed by the bare name, so the last declaration of a name won
+everywhere. Importing `physics.units.conv.grav_fps_si_conv`, even aliased or
+through another module, made `kilogram`, `mass` and `force` inside `using SI:`
+GravFPS's: `mass` was a slug, and `print` named an SI force `pound_force`. The
+bridge's own `rule slug = 14.5939029372 * SI.kilogram;` read GravFPS's
+`kilogram` unit, so an SI-to-GravFPS rebase did not convert mass.
+
+**Resolved: each system has its own table of names, and a lookup chooses the
+table.** `sem::Context::dimNamespaces` maps a system to its names; a name with
+two meanings lives in two tables. A `dim` or `unit` belongs to the systems
+whose bases cover its vector - not to the system of its file, because one file
+may declare two systems and then a `dim` of either. A dimensionless name, or one
+no system covers, goes into the system-free table. A lookup walks tiers: the
+enclosing `using` block's system, then the systems whose `basedim` is in the
+same file, then all systems. The system-free table takes part in each tier.
+The first tier that declares the name answers. Two systems declaring a name
+alike (`minute`, `second`) is not an ambiguity. Two declaring it differently
+is one, refused with *'mass' is declared differently by systems 'GravFPS' and
+'SI'*. A rule's `SI.kilogram` is looked up in SI alone. Where a type is shown,
+its vector selects the system whose `force` it is.
+
+The same-file tier is what keeps a unit module self-consistent: `cgs_units`
+reads its own base `gram` in `dim mass = gram`, though SI's `unit gram` is
+already declared when a bridge imports SI first. Outside a `using` block a
+`def` signature or a record field may name a unit, which is how
+DG-1-50-A left dimension-checked signatures possible, and only agreement makes
+a name unambiguous there.
+
+Two alternatives were rejected. Qualifying the existing tables' keys with the
+system (`SI·kilogram`) would have kept the context's field types, at the cost
+of building and splitting key strings at every one of some sixty sites. Making
+an aliased or transitive import export no bare names would have changed what
+every import means, broken the cases and the Orbiter example that read the
+bridge's units, and still collided when both unit modules are imported
+directly.
+
 ### DG-1-71-A — declaration-name rules: which sites, and how far no-masking reaches
 
 Two rules govern a declared name. A predefined constant's name - `pi`, `e`,

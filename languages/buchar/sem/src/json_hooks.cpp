@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -988,6 +989,203 @@ static DimResult dimResultPow(const DimResult& v, ::bucle::sem::Rational r) {
     return result;
 }
 
+// ── Unit and dimension names per system (BUCHAR/2-5, DG-2-5-A) ──────────────
+//
+// A name lives in the namespace of every system that declares it, so one name
+// may carry two meanings (`kilogram` is SI's base and a GravFPS unit). A lookup
+// walks tiers of systems: the enclosing `using` block's, then the systems whose
+// `basedim` is in the node's own file, then all of them. The first tier that
+// declares the name answers, and it answers only if every system in it agrees
+// on the name's vector and scale. The "" namespace takes part in every tier.
+
+static bool sameDimMeaning(const ::bucle::sem::DimNameEntry& a,
+                           const ::bucle::sem::DimNameEntry& b) {
+    if (a.vec != b.vec) return false;
+    const double tol = 1e-12 * std::max(std::abs(a.scale), std::abs(b.scale));
+    return std::abs(a.scale - b.scale) <= tol;
+}
+
+static std::uint32_t dimNodeFileId(const ::bucle::ast::BaseASTNode* node) {
+    return (node && node->hasToken()) ? node->getToken().loc.fileId : 0;
+}
+
+// The tiers of systems a name used at `node` is looked up in, in order.
+static std::vector<std::vector<std::string>> dimLookupTiers(
+        const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    std::vector<std::vector<std::string>> tiers;
+    if (const auto* usingScope = buchar_enclosing_using_scope(sem, node)) {
+        std::string system;
+        if (usingScope->owner) usingScope->owner->getField("system_name", system);
+        if (sem.dimNamespaces.count(system)) tiers.push_back({system, ""});
+    }
+    const std::uint32_t fileId = dimNodeFileId(node);
+    std::vector<std::string> home;
+    for (const auto& [system, ns] : sem.dimNamespaces)
+        if (!system.empty() && ns.declFileId == fileId) home.push_back(system);
+    if (!home.empty()) {
+        home.push_back("");
+        tiers.push_back(std::move(home));
+    }
+    std::vector<std::string> all;
+    for (const auto& systemNames : sem.dimNamespaces) all.push_back(systemNames.first);
+    tiers.push_back(std::move(all));
+    return tiers;
+}
+
+// Resolve `name` within one tier. Returns false if no system in it declares it.
+static bool lookupDimNameInTier(const ::bucle::sem::Context& sem,
+                                const std::vector<std::string>& tier,
+                                const std::string& name,
+                                BucharDimNameLookup& out) {
+    std::vector<std::pair<std::string, const ::bucle::sem::DimNameEntry*>> found;
+    for (const auto& system : tier) {
+        auto nsIt = sem.dimNamespaces.find(system);
+        if (nsIt == sem.dimNamespaces.end()) continue;
+        auto it = nsIt->second.names.find(name);
+        if (it != nsIt->second.names.end()) found.push_back({system, &it->second});
+    }
+    if (found.empty()) return false;
+    for (const auto& [system, entry] : found) {
+        if (sameDimMeaning(*entry, *found.front().second)) continue;
+        for (const auto& candidate : found) out.conflicting.push_back(candidate.first);
+        return true;
+    }
+    out.entry = found.front().second;
+    return true;
+}
+
+BucharDimNameLookup buchar_lookup_dim_name(const ::bucle::sem::Context& sem,
+                                           const ::bucle::ast::BaseASTNode* node,
+                                           const std::string& name) {
+    BucharDimNameLookup out;
+    for (const auto& tier : dimLookupTiers(sem, node))
+        if (lookupDimNameInTier(sem, tier, name, out)) break;
+    return out;
+}
+
+const ::bucle::sem::DimNameEntry* buchar_lookup_system_dim_name(
+        const ::bucle::sem::Context& sem, const std::string& system,
+        const std::string& name) {
+    BucharDimNameLookup out;
+    lookupDimNameInTier(sem, {system, ""}, name, out);
+    return out.entry;
+}
+
+// Whether any system declares `name`, whatever it means there.
+static bool anySystemDeclaresDimName(const ::bucle::sem::Context& sem,
+                                     const std::string& name) {
+    for (const auto& systemNames : sem.dimNamespaces)
+        if (systemNames.second.names.count(name)) return true;
+    return false;
+}
+
+// A dimension tree is typed once per node, and every node re-evaluates the
+// names below it, so a name's diagnostic is reported once at its own location.
+static void reportDimNameOnce(::bucle::sem::Context& sem,
+                              const ::bucle::ast::BaseASTNode* node,
+                              const std::string& message) {
+    const auto loc = node->getToken().loc;
+    for (const auto& d : sem.errors)
+        if (d.message == message && d.loc.fileId == loc.fileId
+            && d.loc.line == loc.line && d.loc.column == loc.column) return;
+    sem.errors.push_back({loc, 1, message});
+}
+
+static const char* const kDimNameConflict = "' is declared differently by systems ";
+
+static std::string dimNameConflictMessage(const std::string& name,
+                                          const std::vector<std::string>& systems) {
+    std::string list;
+    for (std::size_t i = 0; i < systems.size(); ++i) {
+        if (i > 0) list += (i + 1 == systems.size()) ? " and " : ", ";
+        list += "'" + systems[i] + "'";
+    }
+    return "'" + name + kDimNameConflict + list
+        + "; use it inside a 'using' block that selects one of them";
+}
+
+// A binding refused for holding a quantity outside `using` is refused for the
+// reason that also makes its type's names ambiguous, so the names' conflicts
+// under its TYPE are a cascade of that one refusal (DG-1-50-A, DG-2-5-A).
+static void dropDimNameConflictsUnder(::bucle::sem::Context& sem,
+                                      const ::bucle::ast::BaseASTNode* typeNode) {
+    if (!typeNode) return;
+    struct Locations : ::bucle::ast::BaseASTNode::IVisitor {
+        std::vector<::bucle::lex::SourceLocation> locs;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+            const ::bucle::ast::BaseASTNode& node, int) override {
+            if (node.hasToken()) locs.push_back(node.getToken().loc);
+            return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+        }
+    } under;
+    typeNode->traverse(under);
+    auto isConflictUnder = [&](const ::bucle::sem::SemDiagnostic& d) {
+        if (d.message.find(kDimNameConflict) == std::string::npos) return false;
+        for (const auto& loc : under.locs)
+            if (loc.fileId == d.loc.fileId && loc.line == d.loc.line
+                && loc.column == d.loc.column) return true;
+        return false;
+    };
+    sem.errors.erase(std::remove_if(sem.errors.begin(), sem.errors.end(),
+                                    isConflictUnder),
+                     sem.errors.end());
+}
+
+// The systems a `dim` or `unit` declared at `node` with vector `vec` belongs
+// to: those whose bases cover the vector, preferring the enclosing `using`
+// block's system and then the systems of the declaring file. A dimensionless
+// name, or one no system covers, is system-free.
+static std::vector<std::string> dimNameOwners(const ::bucle::sem::Context& sem,
+                                              const ::bucle::ast::BaseASTNode* node,
+                                              const DimVector& vec) {
+    if (vec.empty()) return {""};
+    auto covers = [&](const std::string& system) {
+        auto sysIt = sem.dimSystems.find(system);
+        if (sysIt == sem.dimSystems.end()) return false;
+        for (const auto& [base, exponent] : vec)
+            if (std::find(sysIt->second.begin(), sysIt->second.end(), base)
+                == sysIt->second.end()) return false;
+        return true;
+    };
+    for (const auto& tier : dimLookupTiers(sem, node)) {
+        std::vector<std::string> owners;
+        for (const auto& system : tier)
+            if (!system.empty() && covers(system)) owners.push_back(system);
+        if (!owners.empty()) return owners;
+    }
+    return {""};
+}
+
+static void registerDimName(::bucle::sem::Context& sem,
+                            const ::bucle::ast::BaseASTNode* node,
+                            const std::string& name,
+                            const ::bucle::sem::DimNameEntry& entry) {
+    for (const auto& system : dimNameOwners(sem, node, entry.vec))
+        sem.dimNamespaces[system].names[name] = entry;
+}
+
+// The registered name with this vector and scale that names a dimension
+// expression, by the tiers a name at `node` is looked up in: the first tier
+// with one answers with its alphabetically first.
+static std::string dimAliasFor(const ::bucle::sem::Context& sem,
+                               const ::bucle::ast::BaseASTNode* node,
+                               const DimVector& vec, double scale) {
+    for (const auto& tier : dimLookupTiers(sem, node)) {
+        std::string best;
+        for (const auto& system : tier) {
+            auto nsIt = sem.dimNamespaces.find(system);
+            if (nsIt == sem.dimNamespaces.end()) continue;
+            for (const auto& [alias, entry] : nsIt->second.names) {
+                if (entry.vec != vec || std::abs(entry.scale - scale) >= 1e-12) continue;
+                if (best.empty() || alias < best) best = alias;
+                break;
+            }
+        }
+        if (!best.empty()) return best;
+    }
+    return {};
+}
+
 // Recursively evaluate a dim exponent rational arithmetic subtree.
 // Handles DimNumberASTNode, DimUnaryOpASTNode{"-"}, and DimBinaryOpASTNode{+,-,*,/}.
 // Returns Rational(1) and pushes an error on unrecognised forms.
@@ -1063,21 +1261,19 @@ static DimResult evalDimResult(
                 return r;
             }
         }
-        // Is it a registered dimension?
-        {
-            auto dit = s.sem.dimVectors.find(dimName);
-            if (dit != s.sem.dimVectors.end()) {
-                DimResult r;
-                r.vec  = dit->second;
-                r.canonicalName = dimName;
-                // Retrieve pre-stored scale if available
-                auto sit = s.sem.dimScales.find(dimName);
-                r.scale = (sit != s.sem.dimScales.end()) ? sit->second : 1.0;
-                return r;
-            }
+        // Is it a registered dimension, as the node's system declares it?
+        const BucharDimNameLookup found =
+            buchar_lookup_dim_name(s.sem, s.currentNode, dimName);
+        if (found.entry) {
+            DimResult r;
+            r.vec   = found.entry->vec;
+            r.scale = found.entry->scale;
+            r.canonicalName = dimName;
+            return r;
         }
-        s.sem.errors.push_back({node->getToken().loc, 1,
-            "unknown dimension or prefix '" + dimName + "'"});
+        reportDimNameOnce(s.sem, node, found.conflicting.empty()
+            ? "unknown dimension or prefix '" + dimName + "'"
+            : dimNameConflictMessage(dimName, found.conflicting));
         return {};
     }
     if (typeName.find("DimNumberASTNode") != std::string::npos) {
@@ -1100,18 +1296,9 @@ static DimResult evalDimResult(
         DimResult rv = evalDimResult(rhs, s);
         DimResult result = (op == "*") ? dimResultMul(lv, rv) : dimResultDiv(lv, rv);
         // Look up a registered alias that matches this DimVector+scale.
-        if (result.canonicalName.empty()) {
-            for (const auto& [alias, dv] : s.sem.dimVectors) {
-                if (dv == result.vec) {
-                    auto sit = s.sem.dimScales.find(alias);
-                    double sc = (sit != s.sem.dimScales.end()) ? sit->second : 1.0;
-                    if (std::abs(sc - result.scale) < 1e-12) {
-                        result.canonicalName = alias;
-                        break;
-                    }
-                }
-            }
-        }
+        if (result.canonicalName.empty())
+            result.canonicalName =
+                dimAliasFor(s.sem, s.currentNode, result.vec, result.scale);
         return result;
     }
     if (typeName.find("DimPowerASTNode") != std::string::npos) {
@@ -1191,15 +1378,13 @@ void hook_buchar_apply_source_unit(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    auto dvIt = s.sem.dimVectors.find(t->name);
-    if (dvIt == s.sem.dimVectors.end()) return;
-
-    // Base dimensions have no dimScales entry — their scale is 1.0 by definition.
-    auto dsIt = s.sem.dimScales.find(t->name);
-    double declScale = (dsIt != s.sem.dimScales.end()) ? dsIt->second : 1.0;
+    // The declared type carries its own vector and scale. Reading them by the
+    // type's name would miss a compound type such as `force * time`, which no
+    // declaration names (BUCHAR/2-5).
+    const double declScale = t->scale;
 
     DimResult srcDr = evalDimResult(sourceUnitNode, s);
-    if (srcDr.vec != dvIt->second) {
+    if (srcDr.vec != t->dimVec) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, sourceUnitNode,
             "source unit '" + (srcDr.canonicalName.empty() ? "?" : srcDr.canonicalName)
             + "' has a different dimension than declared type '" + t->name + "'");
@@ -1219,6 +1404,11 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("system_name", sysName);
     if (sysName.empty()) return;
 
+    // The bases are names of this system alone: `gram` is CGS's base whatever
+    // SI's `unit gram` means (BUCHAR/2-5).
+    auto& ns = s.sem.dimNamespaces[sysName];
+    ns.declFileId = dimNodeFileId(s.currentNode);
+
     // Walk BASES linked list (BaseNameItemASTNode chain).
     std::vector<std::string> bases;
     const ::bucle::ast::BaseASTNode* item = nullptr;
@@ -1229,21 +1419,14 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
         item->getField("dim_name", dimName);
         if (!dimName.empty()) {
             bases.push_back(dimName);
-            // Unit vector for this base dimension.
-            s.sem.dimVectors[dimName] = {{dimName, ::bucle::sem::Rational(1)}};
-            // Register dim-vec → name mapping (first-declared wins).
+            // Unit vector for this base dimension; each base dim is its own
+            // canonical unit.
             DimVector bv = {{dimName, ::bucle::sem::Rational(1)}};
+            ns.names[dimName] = {bv, 1.0, dimName};
+            // Register dim-vec → name mapping (first-declared wins).
             std::string bk = dimStr(bv);
             if (!s.sem.dimVecKeyToDimName.count(bk))
                 s.sem.dimVecKeyToDimName[bk] = dimName;
-            // Each base dim is its own canonical unit.
-            s.sem.dimCanonicalUnit[dimName] = dimName;
-            // A basedim declaration supersedes any prior unit registration
-            // (e.g. si_units.bu declares "unit gram = milli * kilogram" with
-            // scale 0.001, but cgs_units.bu's "basedim CGS = ... gram ..."
-            // makes gram a scale-free base — erase the stale scale entry so
-            // the PU-A scale-free check does not reject "dim mass = gram".
-            s.sem.dimScales.erase(dimName);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         item->getField("NEXT", next);
@@ -1286,13 +1469,8 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     if (!s.sem.dimVecKeyToDimName.count(vecKey))
         s.sem.dimVecKeyToDimName[vecKey] = dimName;
     // Canonical unit: simple-name RHS → use that name; compound → self.
-    s.sem.dimCanonicalUnit[dimName] = canonRhsName.empty() ? dimName : canonRhsName;
-    // Override canonical name with the declared alias name.
-    dr.canonicalName = dimName;
-    s.sem.dimVectors[dimName] = dr.vec;
-    s.sem.dimScales[dimName]  = dr.scale;
-    // PU-G1: track dim-keyword declared names for type-annotation enforcement.
-    s.sem.dimDeclaredNames.insert(dimName);
+    registerDimName(s.sem, s.currentNode, dimName,
+        {dr.vec, dr.scale, canonRhsName.empty() ? dimName : canonRhsName});
 }
 
 void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {
@@ -1303,10 +1481,8 @@ void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* expr = nullptr;
     s.currentNode->getField("DIM_EXPR", expr);
     DimResult dr = evalDimResult(expr, s);
-    // Override canonical name with the declared unit alias name.
-    dr.canonicalName = unitName;
-    s.sem.dimVectors[unitName] = dr.vec;
-    s.sem.dimScales[unitName]  = dr.scale;
+    // A unit names a scale, so it has no canonical display unit of its own.
+    registerDimName(s.sem, s.currentNode, unitName, {dr.vec, dr.scale, {}});
 }
 
 void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
@@ -1383,13 +1559,19 @@ void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s) {
     std::string n;
     s.currentNode->getField("name", n);
 
-    auto it = s.sem.dimVectors.find(n);
-    if (it == s.sem.dimVectors.end()) return;  // not a dim name, leave as-is
+    const BucharDimNameLookup found = buchar_lookup_dim_name(s.sem, s.currentNode, n);
+    if (!found.conflicting.empty()) {
+        reportDimNameOnce(s.sem, s.currentNode,
+            dimNameConflictMessage(n, found.conflicting));
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    if (!found.entry) return;  // not a dim name, leave as-is
     DimResult dr;
-    dr.vec  = it->second;
+    dr.vec   = found.entry->vec;
+    dr.scale = found.entry->scale;
     dr.canonicalName = n;
-    auto sit = s.sem.dimScales.find(n);
-    dr.scale = (sit != s.sem.dimScales.end()) ? sit->second : 1.0;
     const ::bucle::sem::Type* qt = ensureQuantityType(s.sem, dr);
     s.sem.resolvedType[s.currentNode] = qt;
     ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
@@ -2594,6 +2776,7 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
 //
 // For transcendental / trig / exp-log functions: argument must be dimensionless.
 // For sqrt(q): accepted as syntactic sugar for q^(1/2); result type becomes q^(1/2).
+// For atan2, min and max: the two arguments must agree in dimension.
 // ─────────────────────────────────────────────────────────────────────────────
 
 void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
@@ -2614,13 +2797,16 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     // returned early and `sqrt(q)` silently kept the table's `float`, dropping
     // the dimension instead of halving it.
     bool isSqrt = false;
+    bool isMinMax = false;
     bool isCheckedMath = false;
     {
         auto callIt = s.sem.resolvedCall.find(s.currentNode);
-        if (callIt != s.sem.resolvedCall.end() &&
-            callIt->second.builtin == ::bucle::sem::BuiltinKind::Sqrt) {
-            isSqrt = true;
-            isCheckedMath = true;
+        if (callIt != s.sem.resolvedCall.end()) {
+            using Bk = ::bucle::sem::BuiltinKind;
+            const Bk builtin = callIt->second.builtin;
+            isSqrt = builtin == Bk::Sqrt;
+            isMinMax = builtin == Bk::Min || builtin == Bk::Max;
+            isCheckedMath = isSqrt;
         }
     }
     std::string calleeName;
@@ -2628,11 +2814,14 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     // Two rules, not one. `atan2`'s operands are a ratio rather than an argument
     // each, so what must cancel is y / x and the members of the dimensionless set
     // do not describe it; symbolic_dim.cpp's comment carries the reasoning.
+    // `min` and `max` carry the same agreement rule and return their operands'
+    // dimension: BUCHAR/2-3 found this hook the one site of the three that did
+    // not apply it, so a meter and a second came back labelled a meter.
     bool requiresEqual = false;
     if (!isCheckedMath) {
         if (mathFnsRequiringDimensionless().count(calleeName)) {
             isCheckedMath = true;
-        } else if (mathFnRequiresEqualDimensions(calleeName)) {
+        } else if (mathFnRequiresEqualDimensions(calleeName) || isMinMax) {
             isCheckedMath = true;
             requiresEqual = true;
         }
@@ -2676,16 +2865,44 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         // Arity is validate_value_builtin's to report; saying it twice for one
         // call would put two diagnostics in the golden for one mistake.
         if (argValues.size() != 2 || !argTypes[0] || !argTypes[1]) return;
+        // BUCHAR/2-6: a plain `int` or `float` beside a quantity is a
+        // dimensionless operand, as `expr` body inference reads it, so
+        // `max(a / b, 1.)` agrees and `max(a, 1.)` of a meter does not. Any
+        // other operand is validate_value_builtin's to refuse by
+        // representation; reporting it here too would put two diagnostics in
+        // the golden for one mistake.
+        const auto isQuantityOrNumber = [](const ::bucle::sem::Type* ty) {
+            if (ty->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                return true;
+            const auto domain = ::bucle::sem::domainOf(ty);
+            return buchar_type_is_numeric(ty)
+                && (domain == ::bucle::sem::NumericDomain::Integer
+                    || domain == ::bucle::sem::NumericDomain::Real);
+        };
+        if (isMinMax
+            && (!isQuantityOrNumber(argTypes[0])
+                || !isQuantityOrNumber(argTypes[1])))
+            return;
         const DimVector lhs = dimensionOf(argTypes[0]);
         const DimVector rhs = dimensionOf(argTypes[1]);
-        // Equal dimensions - including both dimensionless - leave the builtin
-        // table's `float`, which is right: an angle in radians has no dimension
-        // whatever the two operands measured.
+        // Equal dimensions - including both dimensionless - leave the type the
+        // call already has: `atan2`'s builtin `float`, which is right because
+        // an angle in radians has no dimension whatever the two operands
+        // measured, and `min`/`max`'s first operand, which
+        // validate_value_builtin replaces with the quantity when only the
+        // other operand is one.
         if (dimEq(lhs, rhs)) return;
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "arguments to '" + calleeName + "' must have the same dimension, "
-            "because only their ratio has to cancel; got " + dimStr(lhs)
-            + " and " + dimStr(rhs)});
+            "arguments to '" + calleeName + "' must have the same dimension"
+            + std::string(isMinMax ? ""
+                                   : ", because only their ratio has to cancel")
+            + "; got " + dimStr(lhs) + " and " + dimStr(rhs)});
+        // The call has no dimension to give a `min` or `max` result, so it is
+        // typed `error` rather than as its first operand, which would draw a
+        // second diagnostic wherever that value is used.
+        if (isMinMax)
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
     }
 
@@ -2790,7 +3007,7 @@ void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s) {
     const auto* firstNode = leftmostDimNode(typeNode);
     if (!firstNode) firstNode = typeNode;
     const std::string& label = t->canonicalName.empty() ? t->name : t->canonicalName;
-    if (s.sem.dimVectors.count(label)) {
+    if (anySystemDeclaresDimName(s.sem, label)) {
         s.sem.errors.push_back({firstNode->getToken().loc, 1,
             "'" + label + "' has a non-unit scale factor; "
             "only coherent (scale-1) unit expressions may be used as type annotations."});
@@ -4500,6 +4717,9 @@ void hook_buchar_require_quantity_in_using(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, nameNode,
             "'" + nm + what + ", and a quantity is defined only inside a "
             "'using <system>:' block");
+        const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+        node.getField("TYPE", typeNode);
+        dropDimNameConflictsUnder(s.sem, typeNode);
     }
 }
 
@@ -8660,6 +8880,21 @@ void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = type;
 }
 
+// The unit a rule's `SYS.dim_name` names, as SYS declares it (BUCHAR/2-5):
+// `SI.kilogram` is SI's base even where GravFPS declares a `kilogram` unit.
+// A member with no readable system falls back to the rule's source system.
+static const ::bucle::sem::DimNameEntry* ruleMemberDimName(
+        const ::bucle::ast::BaseASTNode* node, const std::string& srcSystem,
+        const ::bucle::sem::Context& sem) {
+    std::string memberName, system;
+    node->getField("member_name", memberName);
+    const ::bucle::ast::BaseASTNode* object = nullptr;
+    node->getField("OBJECT", object);
+    if (object) object->getField("name", system);
+    if (system.empty()) system = srcSystem;
+    return buchar_lookup_system_dim_name(sem, system, memberName);
+}
+
 // Evaluate a constant-foldable factor expression in a conversion rule RHS.
 // Handles: numeric literals, prefix names, MemberExprASTNode (SYS.dim_name),
 // BinaryOpASTNode (*, /), UnaryOpASTNode (-).
@@ -8689,11 +8924,9 @@ static double evalRuleFactor(const ::bucle::ast::BaseASTNode* node,
         return 1.0; // base dim reference → scale 1.0
     }
     if (typeName.find("MemberExprASTNode") != std::string::npos) {
-        // SYS.dim_name — the base unit of SYS; scale = dimScales[dim_name] (or 1.0)
-        std::string memberName;
-        node->getField("member_name", memberName);
-        auto sit = s.sem.dimScales.find(memberName);
-        return (sit != s.sem.dimScales.end()) ? sit->second : 1.0;
+        // SYS.dim_name — a unit of SYS; its scale (1.0 for a base)
+        const auto* entry = ruleMemberDimName(node, srcSystem, s.sem);
+        return entry ? entry->scale : 1.0;
     }
     if (typeName.find("BinaryOpASTNode") != std::string::npos) {
         std::string op;
@@ -8721,7 +8954,7 @@ static double evalRuleFactor(const ::bucle::ast::BaseASTNode* node,
 
 // Compute the base-dim composition of a rule RHS expression (the SRC.unit part).
 // Mirrors evalRuleFactor but accumulates dimension exponents instead of a numeric scale.
-// NumberLiteral/Identifier (prefix) → empty (no dims); MemberExpr → dimVectors lookup;
+// NumberLiteral/Identifier (prefix) → empty (no dims); MemberExpr → SYS's vector;
 // BinaryOp * → add exponents; BinaryOp / → subtract RHS exponents; UnaryOp - → passthrough.
 static std::map<std::string, ::bucle::sem::Rational> evalRuleSrcDimVec(
     const ::bucle::ast::BaseASTNode* node,
@@ -8736,10 +8969,8 @@ static std::map<std::string, ::bucle::sem::Rational> evalRuleSrcDimVec(
     if (typeName.find("IdentifierASTNode") != std::string::npos)    return {};
 
     if (typeName.find("MemberExprASTNode") != std::string::npos) {
-        std::string memberName;
-        node->getField("member_name", memberName);
-        auto it = s.sem.dimVectors.find(memberName);
-        return (it != s.sem.dimVectors.end()) ? it->second : DimVec{};
+        const auto* entry = ruleMemberDimName(node, srcSystem, s.sem);
+        return entry ? entry->vec : DimVec{};
     }
     if (typeName.find("BinaryOpASTNode") != std::string::npos) {
         std::string op;
@@ -8811,15 +9042,55 @@ void hook_buchar_declare_rules(::bucle::sem::SemOpState& s) {
     }
 }
 
+// BUCHAR/2-4: the block a conversion belongs to is found by scope, like the
+// quantity rule above, and for the same reason: `activeDimSystemStack` and
+// `usingInventoryStack` are pushed by collect_decls and never popped, and the
+// quantities reach the inventory in resolve_types, when the last `using` of the
+// whole program is the stack's top.
+const ::bucle::sem::Scope* buchar_enclosing_using_scope(
+        const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    auto it = sem.owningScope.find(node);
+    const ::bucle::sem::Scope* scope =
+        it != sem.owningScope.end() ? it->second : nullptr;
+    for (; scope && scope->kind != ::bucle::sem::ScopeKind::Routine;
+         scope = scope->parent) {
+        if (scope->kind == ::bucle::sem::ScopeKind::Using) return scope;
+    }
+    return nullptr;
+}
+
+std::vector<const ::bucle::sem::Symbol*> buchar_conversion_inventory(
+        const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    std::vector<const ::bucle::sem::Symbol*> inventory;
+    const auto* usingScope = buchar_enclosing_using_scope(sem, node);
+    auto it = sem.owningScope.find(node);
+    if (!usingScope || it == sem.owningScope.end() || !it->second) return inventory;
+    // The scopes between the node and its block, both ends included: what is
+    // visible from the node and declared inside the block.
+    std::unordered_set<const ::bucle::sem::Scope*> visible;
+    for (const auto* scope = it->second->parent; scope; scope = scope->parent) {
+        visible.insert(scope);
+        if (scope == usingScope) break;
+    }
+    for (const auto& entry : sem.usingInventoryStack)
+        for (const auto* sym : entry)
+            if (sym && visible.count(sym->scope)) inventory.push_back(sym);
+    return inventory;
+}
+
 // Validate `rebase DST:` — check rules exist for all base dims.
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    if (s.sem.activeDimSystemStack.empty()) {
+    const auto* usingScope = buchar_enclosing_using_scope(s.sem, s.currentNode);
+    if (!usingScope || !usingScope->owner) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "rebase: must be used inside a 'using' block"});
         return;
     }
-    std::string srcName = s.sem.activeDimSystemStack.back();
+    std::string srcName;
+    usingScope->owner->getField("system_name", srcName);
+    // An unknown system was reported by its own `using`.
+    if (s.sem.dimSystems.find(srcName) == s.sem.dimSystems.end()) return;
     std::string dstName;
     s.currentNode->getField("target_name", dstName);
     if (s.sem.dimSystems.find(dstName) == s.sem.dimSystems.end()) {
@@ -8859,12 +9130,15 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
 // exist for the target system.
 void hook_buchar_declare_show(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    if (s.sem.activeDimSystemStack.empty()) {
+    const auto* usingScope = buchar_enclosing_using_scope(s.sem, s.currentNode);
+    if (!usingScope || !usingScope->owner) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "show: must be used inside a 'using' block"});
         return;
     }
-    std::string srcName = s.sem.activeDimSystemStack.back();
+    std::string srcName;
+    usingScope->owner->getField("system_name", srcName);
+    if (s.sem.dimSystems.find(srcName) == s.sem.dimSystems.end()) return;
     std::string dstName;
     s.currentNode->getField("target_name", dstName);
     if (s.sem.dimSystems.find(dstName) == s.sem.dimSystems.end()) {
@@ -9600,8 +9874,8 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
     // Physical-dimension names (systems, base/compound dims, derived units,
     // prefixes) are not scope value symbols; they are resolved against the
     // dimension registry, so exclude any identifier that names one.
-    if (s.sem.dimSystems.count(name) || s.sem.dimVectors.count(name)
-        || s.sem.dimScales.count(name) || s.sem.dimPrefixes.count(name))
+    if (s.sem.dimSystems.count(name) || anySystemDeclaresDimName(s.sem, name)
+        || s.sem.dimPrefixes.count(name))
         return;
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
         "unknown identifier '" + name + "'");
@@ -10485,11 +10759,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         const std::string typeCanName =
             objTy->canonicalName.empty() ? objTy->name : objTy->canonicalName;
 
-        // Determine the dim name: if the type's own name is a dim-declared name
-        // (present in dimCanonicalUnit), use it directly.  For unit-declared types
+        // Determine the dim name: if the type's own name is a dimension with the
+        // type's vector, use it directly.  For unit-declared types
         // (e.g. electronvolt), look up the first dim declared for the same vec.
         auto computeDimName = [&]() -> std::string {
-            if (sem.dimCanonicalUnit.count(typeCanName))
+            if (sem.findDimension(typeCanName, objTy->dimVec))
                 return typeCanName;
             std::string vk = dimStr(objTy->dimVec);
             auto it = sem.dimVecKeyToDimName.find(vk);
@@ -10506,8 +10780,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 if (memberName == "dim") {
                     strVal = dimName;
                 } else { // .unit
-                    auto cit = sem.dimCanonicalUnit.find(dimName);
-                    strVal = (cit != sem.dimCanonicalUnit.end()) ? cit->second : typeCanName;
+                    const auto* dim = sem.findDimension(dimName, objTy->dimVec);
+                    strVal = dim ? dim->canonicalUnit : typeCanName;
                 }
             }
             ::bucle::sem::ConstValue cv;
@@ -10558,15 +10832,22 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     "'" + memberName + "[...]' argument must be a simple unit name");
                 return;
             }
-            // Validate: must be a registered dimension or unit.
-            if (!sem.dimVectors.count(unitArgName)) {
+            // Validate: must be a registered dimension or unit, as the
+            // node's system declares it.
+            const BucharDimNameLookup unitArg =
+                buchar_lookup_dim_name(sem, s.currentNode, unitArgName);
+            if (!unitArg.conflicting.empty()) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    dimNameConflictMessage(unitArgName, unitArg.conflicting));
+                return;
+            }
+            if (!unitArg.entry) {
                 ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
                     "'" + unitArgName + "' is not a declared unit or dimension");
                 return;
             }
             // Validate: compatible dimension.
-            const auto& uVec = sem.dimVectors.at(unitArgName);
-            if (uVec != objTy->dimVec) {
+            if (unitArg.entry->vec != objTy->dimVec) {
                 ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
                     "unit '" + unitArgName + "' has incompatible dimension");
                 return;
@@ -12954,12 +13235,16 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     if (isMinMax) {
         // Preserve the established dimensioned min/max path. Both values are
         // f64 magnitudes and the existing arg0 result retains their quantity
-        // type; mixing a quantity with an ordinary scalar is not that path.
-        if (types[0]->kind == ::bucle::sem::TypeKind::PhysicalQuantity
-            && types[1]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
-            return;
+        // type.
+        const bool lhsQuantity =
+            types[0]->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        const bool rhsQuantity =
+            types[1]->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        if (lhsQuantity && rhsQuantity) return;
 
         for (std::size_t i = 0; i < types.size(); ++i) {
+            if (types[i]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                continue;
             const auto domain = ::bucle::sem::domainOf(types[i]);
             if (buchar_type_is_numeric(types[i])
                 && (domain == ::bucle::sem::NumericDomain::Integer
@@ -12970,6 +13255,23 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
                 "argument " + std::to_string(i + 1) + " to '" + name
                     + "' must be 'int' or 'float', got '" + types[i]->name + "'");
             s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+
+        // BUCHAR/2-6: a quantity beside a plain number. Whether the two agree
+        // in dimension is hook_buchar_math_fn_dimensionless_check's question,
+        // which reads the number as dimensionless and has already typed a
+        // mismatch `error`. What agrees is a dimensionless quantity, and the
+        // answer keeps its type in either position, as `expr` gives it. Its
+        // scale is one - a scaled unit is refused as a type - so its magnitude
+        // compares with the number as it stands, and lowering widens the
+        // number to f64.
+        if (lhsQuantity || rhsQuantity) {
+            const auto callTypeIt = s.sem.resolvedType.find(s.currentNode);
+            if (callTypeIt != s.sem.resolvedType.end() && callTypeIt->second
+                && callTypeIt->second->kind == ::bucle::sem::TypeKind::Error)
+                return;
+            s.sem.resolvedType[s.currentNode] = lhsQuantity ? types[0] : types[1];
             return;
         }
 
@@ -14032,7 +14334,7 @@ std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
         ty.canonicalName.empty() ? ty.name : ty.canonicalName;
 
     std::string dimName;
-    if (sem.dimCanonicalUnit.count(typeCanName)) {
+    if (sem.findDimension(typeCanName, ty.dimVec)) {
         dimName = typeCanName;
     } else {
         const std::string vk = dimStr(ty.dimVec);
@@ -14042,8 +14344,8 @@ std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
         if (it == sem.dimVecKeyToDimName.end()) return dimStrDisplay(ty.dimVec);
         dimName = it->second;
     }
-    auto cit = sem.dimCanonicalUnit.find(dimName);
-    return (cit != sem.dimCanonicalUnit.end()) ? cit->second : typeCanName;
+    const auto* dim = sem.findDimension(dimName, ty.dimVec);
+    return dim ? dim->canonicalUnit : typeCanName;
 }
 
 // BUCHAR-3-2A: the shared half of SEX-3c — everything needed to answer "what

@@ -1,0 +1,8 @@
+1 [dimensionless]
+1 [dimensionless]
+1 [dimensionless]
+0.4 [dimensionless]
+2 [dimensionless]
+3 [dimensionless]
+-2 [meter]
+2.5 [dimensionless]

@@ -15,7 +15,9 @@ for the exact forms of `basedim`, `dim`, `unit`, `prefix`, `using`, `rules`,
 - `dim` names a scale-free dimension expression.
 - `unit` names a scaled unit expression.
 - `prefix` names a numeric unit scale.
-- `using SYSTEM:` gives declarations and literals a coherent system.
+- `using SYSTEM:` gives declarations and literals a coherent system, and its
+  unit and dimension names: inside `using SI:`, `kilogram` and `mass` are SI's
+  even when another imported system declares them too.
 - `rules A -> B:` supplies base-unit conversion rules between systems.
 - `show SYSTEM:` changes presentation inside a scope without changing stored
   values.
@@ -151,7 +153,11 @@ presentation, not physical meaning.
 - Adding or comparing different dimensions is rejected at the operator.
 - A `dim` cannot contain a numeric scale or prefix; use `unit` for a scaled
   alias.
-- `in unit` requires a unit compatible with the declared dimension.
+- `in unit` requires a unit compatible with the declared dimension, simple or
+  compound.
+- Outside a `using` block, such as in a `def` signature, a name that two
+  imported systems declare differently is refused; a name they declare alike,
+  such as `minute`, is accepted.
 - Transcendental functions reject dimensioned inputs except where the language
   guide names a dimension rule such as `sqrt` or `atan2`.
 - Conversion between systems requires an imported bridge containing that

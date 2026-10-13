@@ -46,27 +46,6 @@ data carries the supported recursive value schema, but not borrowed views or
 live resource handles. File operations return status values; ignoring a status
 is a compile-time error.
 
-## Physical units
-
-Dimension checking does not yet cover every path. `min` and `max` accept
-arguments of different dimensions and give the result the first argument's
-dimension: `max(a, t)` of 2 meters and 3 seconds prints `3 [meter]`.
-
-Unit and dimension names are global, and the last import wins. A program that
-imports the `physics.units.conv.grav_fps_si_conv` bridge, directly or through
-another module, sees GravFPS's `kilogram`, `gram`, `minute`, `hour`, `day`,
-`length`, `mass`, `time`, `force` and the other shared names even inside
-`using SI:`. With that bridge imported, a compound `in` unit is not converted:
-`let k: force * time = 10. in newton * second;` in `using SI:` stores 10 pound-force
-seconds. A simple `in newton` is refused instead.
-
-`rebase` and `show` convert correctly when a file has one top-level `using`
-block. With two, one in the first block converts nothing, and one in the second
-also converts the first block's quantities, so a quantity it does not show can
-refuse the program with `cannot fully convert`. Inside a `def`, a `rebase` or
-`show` in a later `using` block takes the earlier blocks' quantities the same
-way.
-
 ## Native providers
 
 The built-in numerical path is always available. Optional native direct-solver

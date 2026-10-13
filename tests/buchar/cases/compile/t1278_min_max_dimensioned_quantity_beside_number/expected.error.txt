@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1278_min_max_dimensioned_quantity_beside_number\main.bu:20:14: error: arguments to 'max' must have the same dimension; got quantity[meter] and dimensionless
+    print(max(a, 1.));                 # error: arguments to 'max'
+-------------^
+<repo>\tests\buchar\cases\compile\t1278_min_max_dimensioned_quantity_beside_number\main.bu:21:14: error: arguments to 'min' must have the same dimension; got dimensionless and quantity[meter]
+    print(min(1, a));                  # error: arguments to 'min'
+-------------^
+<repo>\tests\buchar\cases\compile\t1278_min_max_dimensioned_quantity_beside_number\main.bu:22:23: error: arguments to 'max' must have the same dimension; got quantity[meter] and dimensionless
+    let x: meter = max(a, 1.);         # error: arguments to 'max'
+----------------------^
+<repo>\tests\buchar\cases\compile\t1278_min_max_dimensioned_quantity_beside_number\main.bu:23:22: error: argument 2 to 'max' must be 'int' or 'float', got 'string'
+    print(max(a / b, "s"));            # error: argument 2 to 'max'
+---------------------^
+<repo>\tests\buchar\cases\compile\t1278_min_max_dimensioned_quantity_beside_number\main.bu:24:18: error: argument 2 to 'min' must be 'int' or 'float', got 'bool'
+    print(min(a, true));               # error: argument 2 to 'min'
+-----------------^
