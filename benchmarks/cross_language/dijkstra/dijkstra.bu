@@ -1,0 +1,205 @@
+# =============================================
+# File: benchmarks\cross_language\dijkstra\dijkstra.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# dijkstra.bu - shortest paths and breadth-first search on a grid, the BUCHAR
+# lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. dijkstra.cpp, dijkstra.py and this file are
+# the same two searches, loop for loop; dijkstra.py's docstring describes the
+# grid, the searches and the answer. The heap is two `dynarray[int, 1]` that
+# grow by `resize`, passed with its size by `ref`; the breadth-first queue is
+# a `list[int]` that grows by `append` and is read through a head index.
+#
+# Usage: dijkstra.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the two sums.
+
+let INFINITY: int = 4611686018427387904;
+
+def build_weights(n: int, ref right: dynarray[int, 1],
+                  ref down: dynarray[int, 1]) -> void:
+    var seed: int = 42;
+    for r in range(n):
+        for c in range(n):
+            let v: int = r * n + c;
+            if c < n - 1:
+                seed = (seed * 3877 + 29573) % 139968;
+                right[v] = 1 + seed % 100;
+            ::
+            if r < n - 1:
+                seed = (seed * 3877 + 29573) % 139968;
+                down[v] = 1 + seed % 100;
+            ::
+        ::
+    ::
+::
+
+def heap_push(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
+              ref size: int, d: int, v: int) -> void:
+    if size == heap_dist.dimensions(0):
+        heap_dist.resize(2 * size + 1);
+        heap_node.resize(2 * size + 1);
+    ::
+    var i: int = size;
+    while i > 0:
+        let parent: int = (i - 1) shr 1;
+        if heap_dist[parent] <= d:
+            break;
+        ::
+        heap_dist[i] = heap_dist[parent];
+        heap_node[i] = heap_node[parent];
+        i = parent;
+    ::
+    heap_dist[i] = d;
+    heap_node[i] = v;
+    size += 1;
+::
+
+def heap_pop(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
+             ref size: int) -> void:
+    size -= 1;
+    let last_dist: int = heap_dist[size];
+    let last_node: int = heap_node[size];
+    var i: int = 0;
+    while true:
+        var child: int = 2 * i + 1;
+        if child >= size:
+            break;
+        ::
+        if child + 1 < size:
+            if heap_dist[child + 1] < heap_dist[child]:
+                child += 1;
+            ::
+        ::
+        if heap_dist[child] >= last_dist:
+            break;
+        ::
+        heap_dist[i] = heap_dist[child];
+        heap_node[i] = heap_node[child];
+        i = child;
+    ::
+    heap_dist[i] = last_dist;
+    heap_node[i] = last_node;
+::
+
+def dijkstra(right: dynarray[int, 1], down: dynarray[int, 1], n: int) -> int:
+    var dist: dynarray[int, n * n];
+    for v in range(n * n):
+        dist[v] = INFINITY;
+    ::
+    var heap_dist: dynarray[int, 0];
+    var heap_node: dynarray[int, 0];
+    var size: int = 0;
+    dist[0] = 0;
+    heap_push(ref heap_dist, ref heap_node, ref size, 0, 0);
+    while size > 0:
+        let d: int = heap_dist[0];
+        let u: int = heap_node[0];
+        heap_pop(ref heap_dist, ref heap_node, ref size);
+        if d > dist[u]:
+            continue;
+        ::
+        let r: int = u // n;
+        let c: int = u % n;
+        if c < n - 1:
+            let nd: int = d + right[u];
+            if nd < dist[u + 1]:
+                dist[u + 1] = nd;
+                heap_push(ref heap_dist, ref heap_node, ref size, nd, u + 1);
+            ::
+        ::
+        if r < n - 1:
+            let nd: int = d + down[u];
+            if nd < dist[u + n]:
+                dist[u + n] = nd;
+                heap_push(ref heap_dist, ref heap_node, ref size, nd, u + n);
+            ::
+        ::
+        if c > 0:
+            let nd: int = d + right[u - 1];
+            if nd < dist[u - 1]:
+                dist[u - 1] = nd;
+                heap_push(ref heap_dist, ref heap_node, ref size, nd, u - 1);
+            ::
+        ::
+        if r > 0:
+            let nd: int = d + down[u - n];
+            if nd < dist[u - n]:
+                dist[u - n] = nd;
+                heap_push(ref heap_dist, ref heap_node, ref size, nd, u - n);
+            ::
+        ::
+    ::
+    var total: int = 0;
+    for v in range(n * n):
+        total += dist[v];
+    ::
+    return total;
+::
+
+def breadth_first(n: int) -> int:
+    var depth: dynarray[int, n * n];
+    for v in range(n * n):
+        depth[v] = -1;
+    ::
+    var queue: list[int];
+    depth[0] = 0;
+    queue.append(0);
+    var head: int = 0;
+    while head < queue.len:
+        let u: int = queue[head];
+        head += 1;
+        let r: int = u // n;
+        let c: int = u % n;
+        if c < n - 1:
+            if depth[u + 1] == -1:
+                depth[u + 1] = depth[u] + 1;
+                queue.append(u + 1);
+            ::
+        ::
+        if r < n - 1:
+            if depth[u + n] == -1:
+                depth[u + n] = depth[u] + 1;
+                queue.append(u + n);
+            ::
+        ::
+        if c > 0:
+            if depth[u - 1] == -1:
+                depth[u - 1] = depth[u] + 1;
+                queue.append(u - 1);
+            ::
+        ::
+        if r > 0:
+            if depth[u - n] == -1:
+                depth[u - n] = depth[u] + 1;
+                queue.append(u - n);
+            ::
+        ::
+    ::
+    var total: int = 0;
+    for v in range(n * n):
+        total += depth[v];
+    ::
+    return total;
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+var right: dynarray[int, n * n];
+var down: dynarray[int, n * n];
+build_weights(n, ref right, ref down);
+var best: float = 1.0e300;
+var distances: int = 0;
+var depths: int = 0;
+for trial in range(trials):
+    let started: float = now();
+    distances = dijkstra(right, down, n);
+    depths = breadth_first(n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(distances, depths);

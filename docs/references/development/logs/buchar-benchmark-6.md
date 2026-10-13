@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-6 - matmul and lu, and three costs the loops do not show
 
-**Commit:** pending (2026-10-13)
+**Commit:** `06afaa0d` (2026-10-13)
 
 The sixth phase of `benchmarks/cross_language/`. It adds `matmul`, the dense
 product as an `i-k-j` triple loop with a second BUCHAR lane that writes

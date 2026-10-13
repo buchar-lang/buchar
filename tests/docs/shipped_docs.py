@@ -110,6 +110,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/examples/pde/11_fdm_evolution_served.md",
     "docs/languages/buchar/benchmarks/cross_language/method.md",
     "docs/languages/buchar/benchmarks/cross_language/chudnovsky.md",
+    "docs/languages/buchar/benchmarks/cross_language/dijkstra.md",
     "docs/languages/buchar/benchmarks/cross_language/heat2d.md",
     "docs/languages/buchar/benchmarks/cross_language/interpreter.md",
     "docs/languages/buchar/benchmarks/cross_language/knucleotide.md",

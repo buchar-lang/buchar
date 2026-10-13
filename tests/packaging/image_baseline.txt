@@ -39,6 +39,9 @@ docs/languages/buchar/benchmarks/buchar/method.html
 docs/languages/buchar/benchmarks/cross_language/chudnovsky.html
 docs/languages/buchar/benchmarks/cross_language/chudnovsky/ratio.svg
 docs/languages/buchar/benchmarks/cross_language/chudnovsky/seconds.svg
+docs/languages/buchar/benchmarks/cross_language/dijkstra.html
+docs/languages/buchar/benchmarks/cross_language/dijkstra/ratio.svg
+docs/languages/buchar/benchmarks/cross_language/dijkstra/seconds.svg
 docs/languages/buchar/benchmarks/cross_language/heat2d.html
 docs/languages/buchar/benchmarks/cross_language/heat2d/ratio.svg
 docs/languages/buchar/benchmarks/cross_language/heat2d/seconds.svg
@@ -133,6 +136,7 @@ docs/markdown/howto/enable_external_direct_solvers.md
 docs/markdown/languages/buchar/benchmarks/buchar/linear_solve.md
 docs/markdown/languages/buchar/benchmarks/buchar/method.md
 docs/markdown/languages/buchar/benchmarks/cross_language/chudnovsky.md
+docs/markdown/languages/buchar/benchmarks/cross_language/dijkstra.md
 docs/markdown/languages/buchar/benchmarks/cross_language/heat2d.md
 docs/markdown/languages/buchar/benchmarks/cross_language/interpreter.md
 docs/markdown/languages/buchar/benchmarks/cross_language/knucleotide.md

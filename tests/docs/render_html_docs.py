@@ -134,7 +134,7 @@ BENCHMARK_SET_TITLES = {
                        "One program written in BUCHAR, C++ and Python and "
                        "timed on one machine: integers, stencils, hash "
                        "tables, records, calls, complex arithmetic, "
-                       "dispatch and dense linear algebra."),
+                       "dispatch, dense linear algebra and graph search."),
     "buchar": ("BUCHAR against itself",
                "BUCHAR's own routes to one answer timed side by side: "
                "iterative methods, its native direct solver and external "
