@@ -3,7 +3,7 @@
 
 # BUCHAR/2-5 - unit and dimension names resolve per system
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `33b65b2d` (2026-10-13)
 
 Importing `physics.units.conv.grav_fps_si_conv`, directly or through another
 module, made `kilogram`, `mass`, `force` and every other shared name inside

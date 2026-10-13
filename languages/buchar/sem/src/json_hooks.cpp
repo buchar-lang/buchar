@@ -2865,20 +2865,32 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         // Arity is validate_value_builtin's to report; saying it twice for one
         // call would put two diagnostics in the golden for one mistake.
         if (argValues.size() != 2 || !argTypes[0] || !argTypes[1]) return;
-        // A quantity beside a plain number is validate_value_builtin's to
-        // refuse for `min` and `max`, by representation; reporting it here too
-        // would put two diagnostics in the golden for one mistake.
-        const auto isQuantity = [](const ::bucle::sem::Type* ty) {
-            return ty->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        // BUCHAR/2-6: a plain `int` or `float` beside a quantity is a
+        // dimensionless operand, as `expr` body inference reads it, so
+        // `max(a / b, 1.)` agrees and `max(a, 1.)` of a meter does not. Any
+        // other operand is validate_value_builtin's to refuse by
+        // representation; reporting it here too would put two diagnostics in
+        // the golden for one mistake.
+        const auto isQuantityOrNumber = [](const ::bucle::sem::Type* ty) {
+            if (ty->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                return true;
+            const auto domain = ::bucle::sem::domainOf(ty);
+            return buchar_type_is_numeric(ty)
+                && (domain == ::bucle::sem::NumericDomain::Integer
+                    || domain == ::bucle::sem::NumericDomain::Real);
         };
-        if (isMinMax && (!isQuantity(argTypes[0]) || !isQuantity(argTypes[1])))
+        if (isMinMax
+            && (!isQuantityOrNumber(argTypes[0])
+                || !isQuantityOrNumber(argTypes[1])))
             return;
         const DimVector lhs = dimensionOf(argTypes[0]);
         const DimVector rhs = dimensionOf(argTypes[1]);
         // Equal dimensions - including both dimensionless - leave the type the
         // call already has: `atan2`'s builtin `float`, which is right because
         // an angle in radians has no dimension whatever the two operands
-        // measured, and `min`/`max`'s first operand.
+        // measured, and `min`/`max`'s first operand, which
+        // validate_value_builtin replaces with the quantity when only the
+        // other operand is one.
         if (dimEq(lhs, rhs)) return;
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "arguments to '" + calleeName + "' must have the same dimension"
@@ -13223,12 +13235,16 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     if (isMinMax) {
         // Preserve the established dimensioned min/max path. Both values are
         // f64 magnitudes and the existing arg0 result retains their quantity
-        // type; mixing a quantity with an ordinary scalar is not that path.
-        if (types[0]->kind == ::bucle::sem::TypeKind::PhysicalQuantity
-            && types[1]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
-            return;
+        // type.
+        const bool lhsQuantity =
+            types[0]->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        const bool rhsQuantity =
+            types[1]->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        if (lhsQuantity && rhsQuantity) return;
 
         for (std::size_t i = 0; i < types.size(); ++i) {
+            if (types[i]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                continue;
             const auto domain = ::bucle::sem::domainOf(types[i]);
             if (buchar_type_is_numeric(types[i])
                 && (domain == ::bucle::sem::NumericDomain::Integer
@@ -13239,6 +13255,23 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
                 "argument " + std::to_string(i + 1) + " to '" + name
                     + "' must be 'int' or 'float', got '" + types[i]->name + "'");
             s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+
+        // BUCHAR/2-6: a quantity beside a plain number. Whether the two agree
+        // in dimension is hook_buchar_math_fn_dimensionless_check's question,
+        // which reads the number as dimensionless and has already typed a
+        // mismatch `error`. What agrees is a dimensionless quantity, and the
+        // answer keeps its type in either position, as `expr` gives it. Its
+        // scale is one - a scaled unit is refused as a type - so its magnitude
+        // compares with the number as it stands, and lowering widens the
+        // number to f64.
+        if (lhsQuantity || rhsQuantity) {
+            const auto callTypeIt = s.sem.resolvedType.find(s.currentNode);
+            if (callTypeIt != s.sem.resolvedType.end() && callTypeIt->second
+                && callTypeIt->second->kind == ::bucle::sem::TypeKind::Error)
+                return;
+            s.sem.resolvedType[s.currentNode] = lhsQuantity ? types[0] : types[1];
             return;
         }
 

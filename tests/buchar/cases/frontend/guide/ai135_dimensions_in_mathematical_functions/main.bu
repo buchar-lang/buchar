@@ -25,9 +25,11 @@ using SI:
     # atan2 instead requires its two arguments to AGREE, because only y / x has
     # to cancel; the angle it returns carries no dimension either way. min and
     # max require the same agreement and keep the dimension they were given:
-    # of two lengths, a length.
+    # of two lengths, a length. A plain number is dimensionless, so it agrees
+    # with a ratio of like quantities, and the answer keeps the ratio's type.
     print(atan2(dy, dx));          # 2.49809
     print(min(dy, dx));            # -4 [meter]
+    print(max(t / tau, 1.));       # 1 [dimensionless]
 
     # sqrt takes a dimensioned argument and halves its exponents.
     print(sqrt(area));             # 4 [meter]
