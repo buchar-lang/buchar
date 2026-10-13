@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1271_rebase_and_show_outside_using\main.bu:27:8: error: rebase: must be used inside a 'using' block
+rebase CGS:                            # error: must be used inside
+-------^
+<repo>\tests\buchar\cases\compile\t1271_rebase_and_show_outside_using\main.bu:31:6: error: show: must be used inside a 'using' block
+show CGS:                              # error: must be used inside
+-----^

@@ -8834,15 +8834,55 @@ void hook_buchar_declare_rules(::bucle::sem::SemOpState& s) {
     }
 }
 
+// BUCHAR/2-4: the block a conversion belongs to is found by scope, like the
+// quantity rule above, and for the same reason: `activeDimSystemStack` and
+// `usingInventoryStack` are pushed by collect_decls and never popped, and the
+// quantities reach the inventory in resolve_types, when the last `using` of the
+// whole program is the stack's top.
+const ::bucle::sem::Scope* buchar_enclosing_using_scope(
+        const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    auto it = sem.owningScope.find(node);
+    const ::bucle::sem::Scope* scope =
+        it != sem.owningScope.end() ? it->second : nullptr;
+    for (; scope && scope->kind != ::bucle::sem::ScopeKind::Routine;
+         scope = scope->parent) {
+        if (scope->kind == ::bucle::sem::ScopeKind::Using) return scope;
+    }
+    return nullptr;
+}
+
+std::vector<const ::bucle::sem::Symbol*> buchar_conversion_inventory(
+        const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    std::vector<const ::bucle::sem::Symbol*> inventory;
+    const auto* usingScope = buchar_enclosing_using_scope(sem, node);
+    auto it = sem.owningScope.find(node);
+    if (!usingScope || it == sem.owningScope.end() || !it->second) return inventory;
+    // The scopes between the node and its block, both ends included: what is
+    // visible from the node and declared inside the block.
+    std::unordered_set<const ::bucle::sem::Scope*> visible;
+    for (const auto* scope = it->second->parent; scope; scope = scope->parent) {
+        visible.insert(scope);
+        if (scope == usingScope) break;
+    }
+    for (const auto& entry : sem.usingInventoryStack)
+        for (const auto* sym : entry)
+            if (sym && visible.count(sym->scope)) inventory.push_back(sym);
+    return inventory;
+}
+
 // Validate `rebase DST:` — check rules exist for all base dims.
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    if (s.sem.activeDimSystemStack.empty()) {
+    const auto* usingScope = buchar_enclosing_using_scope(s.sem, s.currentNode);
+    if (!usingScope || !usingScope->owner) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "rebase: must be used inside a 'using' block"});
         return;
     }
-    std::string srcName = s.sem.activeDimSystemStack.back();
+    std::string srcName;
+    usingScope->owner->getField("system_name", srcName);
+    // An unknown system was reported by its own `using`.
+    if (s.sem.dimSystems.find(srcName) == s.sem.dimSystems.end()) return;
     std::string dstName;
     s.currentNode->getField("target_name", dstName);
     if (s.sem.dimSystems.find(dstName) == s.sem.dimSystems.end()) {
@@ -8882,12 +8922,15 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
 // exist for the target system.
 void hook_buchar_declare_show(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    if (s.sem.activeDimSystemStack.empty()) {
+    const auto* usingScope = buchar_enclosing_using_scope(s.sem, s.currentNode);
+    if (!usingScope || !usingScope->owner) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "show: must be used inside a 'using' block"});
         return;
     }
-    std::string srcName = s.sem.activeDimSystemStack.back();
+    std::string srcName;
+    usingScope->owner->getField("system_name", srcName);
+    if (s.sem.dimSystems.find(srcName) == s.sem.dimSystems.end()) return;
     std::string dstName;
     s.currentNode->getField("target_name", dstName);
     if (s.sem.dimSystems.find(dstName) == s.sem.dimSystems.end()) {

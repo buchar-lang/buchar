@@ -10,7 +10,10 @@
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP
 
 #include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
 
 #include <string>
 #include <vector>
@@ -427,6 +430,19 @@ bool buchar_symbolic_body_builtin(::bucle::sem::BuiltinKind builtin);
 // so one value never carries two different unit spellings in one program.
 std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
                                        ::bucle::sem::Context& sem);
+
+// BUCHAR/2-4: the `using` block a `rebase` or `show` converts out of - the
+// nearest Using scope on the node's own scope chain, never past its frame - or
+// nullptr outside every `using`. Its owner's `system_name` is the source system.
+const ::bucle::sem::Scope* buchar_enclosing_using_scope(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
+
+// BUCHAR/2-4: the quantities that `rebase` or `show` converts - those declared
+// inside its own `using` block and visible from it - in declaration order.
+// Both are exposed for lowering, which performs the conversion semantics
+// validated, and must take the same block as its source.
+std::vector<const ::bucle::sem::Symbol*> buchar_conversion_inventory(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
 
 // ── BUCHAR/1-18A: the I/O surface ──────────────────────────────────────────
 //

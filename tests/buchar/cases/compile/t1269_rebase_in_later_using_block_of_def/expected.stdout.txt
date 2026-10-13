@@ -1,0 +1,6 @@
+300 [centimeter]
+7 [gram]
+5 [gram]
+200 [centimeter]
+400 [centimeter]
+4 [meter]

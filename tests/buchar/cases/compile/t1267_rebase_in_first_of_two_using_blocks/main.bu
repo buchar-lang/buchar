@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile$1\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-4: `show` and `rebase` convert the quantities of their own `using`
+# block. Followed by a second top-level block in another system, both converted
+# nothing: they read the system and the quantities of the program's last block.
+
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+
+rules SI -> CGS:
+    rule centimeter = 1/100  * SI.meter;
+    rule gram       = 1/1000 * SI.kilogram;
+    rule second     = SI.second;
+::
+
+using SI:
+    var d: meter = 2.;
+    show CGS:
+        print(d);                      # 200 [centimeter]
+    ::
+    rebase CGS:
+        print(d);                      # 200 [centimeter]
+        d = 2. * d;
+        print(d);                      # 400 [centimeter]
+    ::
+    print(d);                          # 4 [meter]
+::
+
+using CGS:
+    let w: gram = 5.;
+    print(w);                          # 5 [gram]
+::

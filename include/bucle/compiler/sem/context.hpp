@@ -121,8 +121,8 @@ struct Context {
   std::map<std::string, double> dimScales;
   // Declared prefix multipliers: kilo → 1e3, milli → 1e-3, etc.
   std::map<std::string, double> dimPrefixes;
-  // Currently active dimension system — stack to support nested `using` blocks.
-  // Back() = innermost active system; empty = none active.
+  // Dimension systems of the `using` blocks reached so far, never popped, so
+  // back() is not the innermost active system; a node's block is found by scope.
   std::vector<std::string> activeDimSystemStack;
   // Backward-compat accessor (set by setbase; shadows stack if non-empty).
   std::string activeDimSystem;
@@ -135,8 +135,9 @@ struct Context {
   };
   // Conversion rules: (source_system, target_system) → (dst_dim_name → entry).
   std::map<std::pair<std::string,std::string>, std::map<std::string, ConversionRuleEntry>> conversionRules;
-  // Quantity inventory per active `using` scope (innermost at back()).
-  // Each entry is the list of PhysicalQuantity symbols declared in that scope.
+  // Quantity inventory: PhysicalQuantity symbols declared inside `using`
+  // scopes, in declaration order. One entry is pushed per `using`, but none is
+  // popped, so an entry does not identify its block; select by Symbol::scope.
   std::vector<std::vector<const Symbol*>> usingInventoryStack;
   // Source-unit conversion factors for `var/let x: U = v in SrcUnit;` (BUCHAR-PU-B).
   // Maps the declaration node (VarValueDeclASTNode / LetValueDeclASTNode) to the

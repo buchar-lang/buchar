@@ -1,0 +1,54 @@
+# =============================================
+# File: tests\buchar\cases\compile$1\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-4: inside a `def`, `show` and `rebase` in a later `using` block
+# convert that block's quantities alone; they took the earlier blocks' as well.
+# A conversion in the first block, which was already right, stays so.
+
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+
+rules SI -> CGS:
+    rule centimeter = 1/100  * SI.meter;
+    rule gram       = 1/1000 * SI.kilogram;
+    rule second     = SI.second;
+::
+
+def first_block() -> void:
+    using SI:
+        var d: meter = 3.;
+        rebase CGS:
+            print(d);                  # 300 [centimeter]
+        ::
+    ::
+    using CGS:
+        let w: gram = 7.;
+        print(w);                      # 7 [gram]
+    ::
+::
+
+def later_block() -> void:
+    using CGS:
+        let w: gram = 5.;
+        print(w);                      # 5 [gram]
+    ::
+    using SI:
+        var d: meter = 2.;
+        show CGS:
+            print(d);                  # 200 [centimeter]
+        ::
+        rebase CGS:
+            d = 2. * d;
+            print(d);                  # 400 [centimeter]
+        ::
+        print(d);                      # 4 [meter]
+    ::
+::
+
+first_block();
+later_block();
