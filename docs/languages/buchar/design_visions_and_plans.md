@@ -3288,6 +3288,23 @@ checksum and the reference library. Rejected: two phases, which would have
 split one specification and one probe; and the product alone, which drops the
 triangular loop nest - the shape that turned out to keep its range checks.
 
+**DG-BENCHMARK-8-A - what checks `symbolic_jacobian`. Resolved
+(BUCHAR/BENCHMARK-8): the C++ lane as the oracle, held to the published
+root.** No library has a tuned Newton iteration over this system, so
+`DG-BENCHMARK-3-A` applies, as `DG-BENCHMARK-5-A` applied it: the C++ lane
+runs first at every size, the root it reaches from Burden and Faires' start
+`(0.1, 0.1, -0.1)` must be the published `(1/2, 0, -pi/6)` to `2 x 10^-9`, and
+every other lane must equal its count of converged starts exactly, its sum of
+the roots to a relative 1e-9, and its textbook root to one printed unit. There
+is no reference row. Each program prints that textbook root, computed once
+outside its timed trials, so the published answer has something to be checked
+against; the lattice's count and sum have no published value. Rejected: SymPy's
+`lambdify` as a reference row - a third-party library that is not a tuned one,
+answering how fast Python's own symbolic route runs, a different question from
+whether `@d` costs BUCHAR anything; and the hand-written Python lane as the
+oracle, which the original entry recommended before `DG-BENCHMARK-3-A` existed,
+and which stops at `side = 47`, leaving the largest size unchecked.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

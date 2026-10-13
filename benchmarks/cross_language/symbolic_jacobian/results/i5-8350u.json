@@ -1,0 +1,159 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/symbolic_jacobian",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "0bf42b59096459bfc01f7fa5ff93b54224511c15",
+    "dirty": true,
+    "date": "2026-10-13",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.16",
+    "libraries": {}
+  },
+  "trials": 3,
+  "size_key": "side",
+  "sizes": [
+    22,
+    47,
+    100
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "jacobian_symbolic.bu",
+      "max_size": null
+    },
+    {
+      "name": "BUCHAR (hand-written)",
+      "source": "jacobian_hand.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "jacobian.cpp",
+      "max_size": null
+    },
+    {
+      "name": "Python",
+      "source": "jacobian.py",
+      "max_size": 47
+    }
+  ],
+  "reference": null,
+  "oracle": {
+    "lane": "C++",
+    "label": "the published root from Burden and Faires' start"
+  },
+  "results": [
+    {
+      "side": 22,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0067318,
+          "seconds_process": 0.036017999998875894,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0067655,
+          "seconds_process": 0.03590300000360003,
+          "lane": "BUCHAR (hand-written)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0060424,
+          "seconds_process": 0.056955300002300646,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.534854,
+          "seconds_process": 1.7288637999954517,
+          "lane": "Python"
+        }
+      ],
+      "oracle": "C++"
+    },
+    {
+      "side": 47,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0671381,
+          "seconds_process": 0.2169763999991119,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0672398,
+          "seconds_process": 0.21481940000376198,
+          "lane": "BUCHAR (hand-written)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0626049,
+          "seconds_process": 0.1995117999977083,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 5.88913,
+          "seconds_process": 18.944279299998016,
+          "lane": "Python"
+        }
+      ],
+      "oracle": "C++"
+    },
+    {
+      "side": 100,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.686913,
+          "seconds_process": 2.2100886999978684,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.669386,
+          "seconds_process": 2.069254300004104,
+          "lane": "BUCHAR (hand-written)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.589933,
+          "seconds_process": 1.8297359999996843,
+          "lane": "C++"
+        },
+        {
+          "lane": "Python",
+          "status": "skipped"
+        }
+      ],
+      "oracle": "C++"
+    }
+  ]
+}

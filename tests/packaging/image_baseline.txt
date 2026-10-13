@@ -68,6 +68,10 @@ docs/languages/buchar/benchmarks/cross_language/nbody/seconds.svg
 docs/languages/buchar/benchmarks/cross_language/spectralnorm.html
 docs/languages/buchar/benchmarks/cross_language/spectralnorm/ratio.svg
 docs/languages/buchar/benchmarks/cross_language/spectralnorm/seconds.svg
+docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian.html
+docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian/ratio.svg
+docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian/seconds.svg
+docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian/symbolic.svg
 docs/languages/buchar/benchmarks/index.html
 docs/languages/buchar/buchar_style_contract.html
 docs/languages/buchar/examples/basic/01_hello.html
@@ -146,6 +150,7 @@ docs/markdown/languages/buchar/benchmarks/cross_language/matmul.md
 docs/markdown/languages/buchar/benchmarks/cross_language/method.md
 docs/markdown/languages/buchar/benchmarks/cross_language/nbody.md
 docs/markdown/languages/buchar/benchmarks/cross_language/spectralnorm.md
+docs/markdown/languages/buchar/benchmarks/cross_language/symbolic_jacobian.md
 docs/markdown/languages/buchar/buchar_style_contract.md
 docs/markdown/languages/buchar/examples/basic/01_hello.md
 docs/markdown/languages/buchar/examples/basic/02_read_and_answer.md

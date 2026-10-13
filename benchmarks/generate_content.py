@@ -26,7 +26,9 @@ the pages need, with nothing to install:
   rule, in a neutral grey, and never ranked with the lanes.
 * `seconds.svg` - seconds against size on logarithmic axes, one line per lane.
 * a paired figure, where `PAIRS` names one - for `heat2d`, the units lane
-  relative to the plain BUCHAR lane: the run-time cost of checked dimensions.
+  relative to the plain BUCHAR lane: the run-time cost of checked dimensions;
+  for `symbolic_jacobian`, the lane whose Jacobian `@d` derives relative to
+  the lane that writes it by hand.
 
 The colours are `docs.css`'s ground and ink, with a categorical set validated
 for colour-vision deficiency in both modes; an SVG carries its own
@@ -66,6 +68,10 @@ PAIRS = {
     "cross_language/heat2d": (
         ("units.svg", "BUCHAR (units)", "BUCHAR",
          "BUCHAR with units, relative to BUCHAR without"),
+    ),
+    "cross_language/symbolic_jacobian": (
+        ("symbolic.svg", "BUCHAR", "BUCHAR (hand-written)",
+         "BUCHAR's derived Jacobian, relative to one written by hand"),
     ),
 }
 

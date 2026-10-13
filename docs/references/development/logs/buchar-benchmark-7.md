@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-7 - dijkstra, and two costs a heap and a queue expose
 
-**Commit:** pending (2026-10-13)
+**Commit:** `0bf42b59` (2026-10-13)
 
 The seventh phase of `benchmarks/cross_language/`. It adds `dijkstra`, a
 lazy-deletion Dijkstra over a hand-written binary heap in two

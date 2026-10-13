@@ -22,6 +22,7 @@ each benchmark's own page says what it measures and how its answer is checked.
 | [Matrix product](matmul.md) | a triple loop over `matrix[float, n, n]`, against BUCHAR's own `a * b` | NumPy |
 | [N-body](nbody.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |
 | [Spectral norm](spectralnorm.md) | floating-point arithmetic over `dynarray[float, 1]` behind a call per element | NumPy |
+| [Symbolic Jacobian](symbolic_jacobian.md) | Newton's method with a Jacobian that `@d` derives while compiling, against the same Jacobian written by hand | none - C++ is the oracle |
 
 ## One program, not one answer
 

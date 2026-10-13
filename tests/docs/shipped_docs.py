@@ -119,6 +119,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/benchmarks/cross_language/matmul.md",
     "docs/languages/buchar/benchmarks/cross_language/nbody.md",
     "docs/languages/buchar/benchmarks/cross_language/spectralnorm.md",
+    "docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian.md",
     "docs/languages/buchar/benchmarks/buchar/method.md",
     "docs/languages/buchar/benchmarks/buchar/linear_solve.md",
 )
