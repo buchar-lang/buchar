@@ -3,7 +3,7 @@
 
 # BUCHAR/2-6 - `min` and `max` admit a dimensionless quantity beside a number
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `28a6578d` (2026-10-13)
 
 `max(a / b, 1.)` of two meters was refused with *argument 1 to 'max' must be
 'int' or 'float', got 'dimensionless'*, while the same call inside an `expr`

@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-8 - symbolic_jacobian, a derivative that costs nothing at run time
 
-**Commit:** pending (2026-10-13)
+**Commit:** `22d791cf` (2026-10-13)
 
 The eighth phase of `benchmarks/cross_language/`, and the last of the set
 offered when `BENCHMARK-2` was planned. It adds `symbolic_jacobian`: Newton's
