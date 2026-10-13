@@ -139,6 +139,11 @@ same default and rejections.
 
 On Windows, executable emission currently links through LLVM/LLD and the CRT-based console runtime path.
 
+An executable build writes no object until its main module and every imported
+unit have compiled. A unit that fails in its own pipeline fails the build with
+exit code 4 and leaves none of the program's objects behind - not the
+importer's, and not one compiled or restored from `--unit-cache-dir` before it.
+
 For executable builds with imported units, `--unit-cache-dir` stores immutable
 dependency-object entries below the named directory. Concurrent compilers may
 compute the same miss, but publish complete object-and-metadata entries

@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1265_module_own_pass_error_importer\geo.bu:14:5: error: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+let d: length = 2.5;    # error: a quantity outside a 'using' block
+----^
