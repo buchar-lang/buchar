@@ -3390,6 +3390,38 @@ became one `new_shaped` call carrying the extents, replacing core's
 `new` / `set_extent` / `commit` protocol, because a store cannot join an
 allocation that already exists.
 
+## Where a `dynarray`'s inline store starts - DG-6-11-A
+
+**DG-6-11-A - how the inline store is aligned for 32-byte vector access.
+Resolved (BUCHAR/6-11): from the object's address, (A').** DG-6-3-B put the
+store `round16(40 + 8 rank)` past the payload, which a 16-byte ARC header
+follows. In a 32-byte-aligned block - the heap's large blocks - a rank-2 or
+rank-3 store therefore began 16 bytes past a boundary, half of every 32-byte
+load and store spanned two cache lines, and `matmul` at `n = 300` paid 15% for
+it on the i5-8350U.
+
+- **(A) A constant offset rounded for a 32-byte-aligned block.** One line, but
+  it trades one assumption about the heap for another: a block placed 16 bytes
+  off a boundary, as small ones can be, would lose the alignment it has.
+- **(A') The first 32-byte boundary past the extents, computed from the
+  object's address, chosen.** Every array reserves 31 bytes of slack, so the
+  store is aligned whatever the heap returns and still shares the one
+  allocation. The cost is the slack and an add-and-mask wherever the fragment
+  asks whether a store is inline. Lowering never computes the offset - it reads
+  `data` - so the change is the fragment's alone and parity holds unchanged.
+- **(B) An aligned ARC allocation door.** A core change to the object model's
+  allocation and release, and to the `calloc` naming the allocation-tracing
+  redirect relies on, for a guarantee (A') gives inside one fragment.
+- **(C) An out-of-line aligned store above a size.** Brings back the second
+  allocation DG-6-3-B removed, with an aligned allocate and free pair besides.
+
+32 bytes is the vector width of the `x86-64-v3` program baseline; 64 would
+cost up to 48 bytes an array for a width no program is built for. The slack is
+reserved even for an array created without a store, because its null `data` is
+compared with the computed address, and an address past the object could be a
+neighbouring block's store. A store moved out of line by a resize is the
+allocator's, 16-byte aligned, as before.
+
 ## Bounds checks a loop proves - DG-6-6-A
 
 **DG-6-6-A - which in-range fact lowering states. Resolved (BUCHAR/6-6): the

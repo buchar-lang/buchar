@@ -55,15 +55,15 @@ must print exactly the reference's checksum. The pure-Python lane stops at
 
 | n | BUCHAR | BUCHAR (operator) | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 218 µs (1.2x) | 171 µs (0.98x) | 175 µs | 73.4 ms (420x) | 212 µs |
-| 300 | 5.75 ms (1.3x) | 5.72 ms (1.3x) | 4.52 ms | 2.33 s (515x) | 847 µs |
-| 1 000 | 431 ms (0.94x) | 433 ms (0.94x) | 458 ms | skipped | 19.4 ms |
+| 100 | 104 µs (0.77x) | 99.3 µs (0.73x) | 136 µs | 46.9 ms (344x) | 132 µs |
+| 300 | 3.70 ms (0.94x) | 3.74 ms (0.95x) | 3.96 ms | 1.34 s (340x) | 664 µs |
+| 1 000 | 169 ms (0.96x) | 171 ms (0.97x) | 177 ms | skipped | 9.72 ms |
 
 Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
-![Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are slower than C++ at n = 300 and faster at n = 1000; pure Python is several hundred times slower.](../../../../../benchmarks/cross_language/matmul/content/ratio.svg)
+![Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower.](../../../../../benchmarks/cross_language/matmul/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are slower than C++ at n = 300 and faster at n = 1000; pure Python is several hundred times slower.
+*Figure 1.* Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower.
 
 ![Seconds against n, both axes logarithmic. The compiled lanes lie close together and rise as n cubed; NumPy's line lies well below them.](../../../../../benchmarks/cross_language/matmul/content/seconds.svg)
 
@@ -81,19 +81,18 @@ generated different code.
 - **At `n = 1000`** `B` is larger than the processor's last cache and is
   read from memory once per row of `C`. Memory sets the pace, every lane runs
   within a few percent of every other, and which comes first is chance.
-- **At `n = 300`** the matrices stay in cache, and both BUCHAR lanes are
-  slower than C++ by the same amount. A `matrix` keeps its elements in the
-  same allocation as its description, and there the first element lands 16
-  bytes past a 32-byte boundary, so half of the 32-byte loads and stores span
-  two cache lines. C++'s vectors happened to be 32-byte aligned. Made to start
-  16 bytes later, C++ runs at the operator lane's speed.
-- **At `n = 100`** the loop lane lost to where its loop landed in memory: the
-  same machine code, 16 bytes further on, runs at C++'s speed. Here, too, the
-  heap places small matrices differently from run to run.
+- **At `n = 300`** the matrices stay in cache, and both BUCHAR lanes are a
+  few percent faster than C++. A `matrix` keeps its elements in the same
+  allocation as its description, starting on a 32-byte boundary, so no
+  32-byte load or store spans two cache lines; C++'s vectors are aligned
+  wherever the heap puts them.
+- **At `n = 100`** the C++ lane lost to where its loop landed in memory: the
+  same source, built with its branches padded off 32-byte boundaries, runs as
+  fast as the BUCHAR lanes. Which compiled lane leads at this size is decided
+  by placement, not by the code.
 
 The answer to the second question is the operator. It is the same loop,
-compiled by clang, and it was as fast as the BUCHAR loop or faster at every
-size.
+compiled by clang, and it was as fast as the BUCHAR loop at every size.
 
 ## The BUCHAR lane
 
@@ -162,12 +161,12 @@ print(int(checksum(c, n)));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
+| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
 | Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `b2401d56`, with uncommitted changes |
+| Recorded | 2026-10-14, at commit `426fcaa8`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.16, NumPy 2.2.5 |
+| Python | Python 3.13.0, NumPy 2.5.4 |
 | Trials | the smallest of 3, each timed inside the program |
 | Sizes | n = 100, 300, 1 000 |
 

@@ -246,15 +246,33 @@ void buchar_dynarray_init(void) {
   kBucharDynArrayTypeId = bucle_arc_register_type((void*)&kBucharDynArrayDesc);
 }
 
-/* Where the inline store starts: after the extents, rounded up to 16 so an
- * element is aligned at least as well as the calloc'd buffer it replaces. */
-static int64_t dynarray_inline_offset(int64_t rank) {
-  const int64_t end = (int64_t)sizeof(struct BucharDynArray) + rank * 8;
-  return (end + 15) & ~(int64_t)15;
+/* BUCHAR/6-11 (DG-6-11-A): the inline store starts at the first 32-byte
+ * boundary past the extents, found from the object's own address, so no 32-byte
+ * vector access to it spans two cache lines whatever alignment the heap gave the
+ * block. A constant offset can only assume one. Rounded to 16 it put a rank-2
+ * or rank-3 store 16 bytes past a boundary in every 32-byte-aligned block - the
+ * large ones - and `matmul` at n = 300 paid 15% for it; rounded to suit those,
+ * it would misalign the stores of the blocks the heap places 16 bytes off.
+ *
+ * Every array reserves the slack, store or not, so the address this computes is
+ * inside the object or one past it. An array created without a store holds a
+ * null `data` that is compared against it, and a reach past the object could
+ * equal the store of a neighbouring heap block. */
+enum { kDynArrayInlineAlign = 32 };
+
+/* The payload bytes before the inline store, at most: the fixed fields, the
+ * extents, and the slack the rounding below can consume. */
+static int64_t dynarray_inline_reserve(int64_t rank) {
+  return (int64_t)sizeof(struct BucharDynArray) + rank * 8
+       + (kDynArrayInlineAlign - 1);
 }
 
+/* Rounded as a pointer, never through an integer: the result keeps the
+ * allocation's provenance, so the optimizer still knows the store is the
+ * object's own memory. */
 static void* dynarray_inline_data(struct BucharDynArray* self) {
-  return (char*)self + dynarray_inline_offset(self->rank);
+  char* const end = (char*)self->shape + self->rank * 8;
+  return __builtin_align_up(end, kDynArrayInlineAlign);
 }
 
 static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
@@ -283,11 +301,11 @@ void buchar_dynarray_arc_destructor(void* payload) {
 static struct BucharDynArray* dynarray_alloc(int64_t rank, int64_t elem_size,
                                              int64_t inline_bytes) {
   buchar_dynarray_init();
-  const int64_t offset = dynarray_inline_offset(rank);
-  if (inline_bytes > INT64_MAX - offset)
+  const int64_t reserve = dynarray_inline_reserve(rank);
+  if (inline_bytes > INT64_MAX - reserve)
     bucle_rt_extent_error("dynarray", inline_bytes);
   struct BucharDynArray* self = bucle_arc_alloc_zeroed_checked(
-      kBucharDynArrayTypeId, offset + inline_bytes, "dynarray");
+      kBucharDynArrayTypeId, reserve + inline_bytes, "dynarray");
   self->rank     = rank;
   self->elemSize = elem_size;
   return self;
@@ -342,7 +360,7 @@ BucharDynArray* buchar_dynarray_new_shaped(int64_t rank, int64_t elem_size,
    * bucle_rt_bytes_checked refuses one past SIZE_MAX. Cast unchecked, 2^60
    * eight-byte elements became a negative size, and the refusal printed a
    * negative count (BUCHAR/6-7). */
-  if (bytes > (size_t)(INT64_MAX - dynarray_inline_offset(rank)))
+  if (bytes > (size_t)(INT64_MAX - dynarray_inline_reserve(rank)))
     bucle_rt_extent_error("dynarray", product);
   struct BucharDynArray* self =
       dynarray_alloc(rank, elem_size, (int64_t)bytes);
