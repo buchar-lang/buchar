@@ -12,11 +12,13 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/rational.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/sem/value.hpp>
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -68,6 +70,28 @@ struct ModuleSearchRoot {
   std::string path;
 };
 
+// One unit or dimension name as one dimension system declares it
+// (BUCHAR/2-5, DG-2-5-A).
+struct DimNameEntry {
+  // Base-dimension exponents of the name.
+  std::map<std::string, Rational> vec;
+  // Factor to the system's coherent unit (dim km = kilo*meter -> 1000).
+  double scale = 1.0;
+  // The display unit of a base or of a `dim`: its single-name right-hand side,
+  // or the dim itself. Empty for a `unit`, which names a scale, not a dimension.
+  std::string canonicalUnit;
+};
+
+// The unit and dimension names of one dimension system. Two systems may declare
+// one name with two meanings (`kilogram` is SI's base and a GravFPS unit), so a
+// name is looked up in a system, never in one table for all of them.
+struct DimNamespace {
+  // The file whose `basedim` declared the system: a declaration in that file
+  // outside any `using` block prefers this system's names.
+  std::uint32_t declFileId = 0;
+  std::map<std::string, DimNameEntry> names;
+};
+
 struct Context {
   std::string languageKey;
   // Identifier case policy: true = case-sensitive (Pascalli default).
@@ -115,10 +139,10 @@ struct Context {
   // Physical dimension system registry — BUCHAR-2.
   // Named dimensional systems: system_name → ordered list of base dim names.
   std::map<std::string, std::vector<std::string>> dimSystems;
-  // All registered dimension vectors (base + compound): dim_name → exponent map.
-  std::map<std::string, std::map<std::string, Rational>> dimVectors;
-  // Scale factors for named derived units (dim km = kilo*meter → scale 1000).
-  std::map<std::string, double> dimScales;
+  // Unit and dimension names per system (BUCHAR/2-5, DG-2-5-A): system_name →
+  // its names. The "" entry holds the names no system's bases cover, such as a
+  // dimensionless unit.
+  std::map<std::string, DimNamespace> dimNamespaces;
   // Declared prefix multipliers: kilo → 1e3, milli → 1e-3, etc.
   std::map<std::string, double> dimPrefixes;
   // Dimension systems of the `using` blocks reached so far, never popped, so
@@ -147,14 +171,6 @@ struct Context {
   // dimStr(vec) → first-declared dim name for that dimension vector.
   // Populated only by dim/basedim declarations; unit declarations do not update it.
   std::map<std::string, std::string> dimVecKeyToDimName;
-  // Canonical unit per dim name (BUCHAR-PU-D).
-  // dim_name → the declared RHS unit name (or dim_name itself for compound/self RHS).
-  // Populated by dim and basedim declarations.
-  std::map<std::string, std::string> dimCanonicalUnit;
-  // Names declared with the `dim` keyword (BUCHAR-PU-G1).
-  // Used to enforce that only dim-declared names appear in var/let type annotations.
-  // basedim names and unit names are NOT in this set.
-  std::unordered_set<std::string> dimDeclaredNames;
   // Unit argument for .view[U] / .mag[U] dot-specifiers (BUCHAR-PU-D).
   // Maps the MemberExprASTNode to the resolved unit name stored during sem.
   std::unordered_map<const bucle::ast::BaseASTNode*, std::string> dotSpecifierUnits;
@@ -214,6 +230,13 @@ struct Context {
     types.push_back(std::move(type));
     return raw;
   }
+
+  // The dimension (a base or a `dim`) called `name` whose vector is `vec`, in
+  // whichever system declares it; null if none does. A quantity type carries
+  // its vector, which tells two systems' `force` apart wherever the type is
+  // displayed.
+  const DimNameEntry* findDimension(const std::string& name,
+                                    const std::map<std::string, Rational>& vec) const;
 };
 
 } // namespace bucle::sem

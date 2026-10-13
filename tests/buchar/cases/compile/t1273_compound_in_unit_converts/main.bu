@@ -1,0 +1,25 @@
+# =============================================
+# File: testsuchar\cases\compile\t1273_compound_in_unit_converts\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-5: a compound `in` unit converts like a simple one. The declared
+# type `force * time` names no declaration, and the conversion read the type's
+# scale by that name, found none, and stored the literal unconverted.
+
+import physics.units.conv.grav_fps_si_conv;
+
+using SI:
+    let k: force * time = 10. in newton * second;
+    print(k);
+    let j: force * time = 2. in kilonewton * minute;
+    print(j);
+::
+
+using GravFPS:
+    let p: force * time = 1. in pound_force * minute;
+    print(p);
+::

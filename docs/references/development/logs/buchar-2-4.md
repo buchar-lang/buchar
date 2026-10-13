@@ -3,7 +3,7 @@
 
 # BUCHAR/2-4 - `rebase` and `show` convert only their own block's quantities
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `2e6dfb18` (2026-10-13)
 
 With two top-level `using` blocks, a `rebase` or `show` in the first converted
 nothing, and one in the second also converted the first block's quantities,

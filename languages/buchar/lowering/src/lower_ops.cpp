@@ -6212,11 +6212,13 @@ void impl_buchar_lower_member_expr(
       if (unitIt == C.S->dotSpecifierUnits.end()) return;
       const std::string& unitName = unitIt->second;
 
-      // factor = typeScale / uScale  (declared-type units → target unit U)
+      // factor = typeScale / uScale  (declared-type units → target unit U).
+      // U is read as semantics read it: in the node's own system (BUCHAR/2-5).
       double uScale = 1.0;
       {
-        auto sit = C.S->dimScales.find(unitName);
-        if (sit != C.S->dimScales.end()) uScale = sit->second;
+        const auto unit =
+            ::bucle::langs::buchar::sem::buchar_lookup_dim_name(*C.S, &node, unitName);
+        if (unit.entry) uScale = unit.entry->scale;
       }
       double factor = typeScale / uScale;
       ValueId scaledVal = objVal;

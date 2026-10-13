@@ -46,16 +46,6 @@ data carries the supported recursive value schema, but not borrowed views or
 live resource handles. File operations return status values; ignoring a status
 is a compile-time error.
 
-## Physical units
-
-Unit and dimension names are global, and the last import wins. A program that
-imports the `physics.units.conv.grav_fps_si_conv` bridge, directly or through
-another module, sees GravFPS's `kilogram`, `gram`, `minute`, `hour`, `day`,
-`length`, `mass`, `time`, `force` and the other shared names even inside
-`using SI:`. With that bridge imported, a compound `in` unit is not converted:
-`let k: force * time = 10. in newton * second;` in `using SI:` stores 10 pound-force
-seconds. A simple `in newton` is refused instead.
-
 ## Native providers
 
 The built-in numerical path is always available. Optional native direct-solver

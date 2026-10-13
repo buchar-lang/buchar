@@ -4003,11 +4003,11 @@ static void emit_std_function(LoweringContext& C,
               if (unitName.empty())
                 unitName = ty_i->canonicalName.empty() ? ty_i->name : ty_i->canonicalName;
               // Resolve abstract dim name (e.g. "force") to canonical display unit
-              // (e.g. "newton") via dimCanonicalUnit so print shows the concrete unit.
+              // (e.g. "newton") so print shows the concrete unit. The type's
+              // vector selects the system whose `force` it is.
               if (C.S) {
-                auto cit = C.S->dimCanonicalUnit.find(unitName);
-                if (cit != C.S->dimCanonicalUnit.end() && !cit->second.empty())
-                  unitName = cit->second;
+                if (const auto* dim = C.S->findDimension(unitName, ty_i->dimVec))
+                  unitName = dim->canonicalUnit;
               }
               // Unnamed compound type: strip the internal "quantity[...]" wrapper
               // and display the base-dimension formula (e.g. "kilogram*second^-2").
@@ -4098,11 +4098,11 @@ static void emit_std_function(LoweringContext& C,
             if (unitName.empty())
               unitName = argTy->canonicalName.empty() ? argTy->name : argTy->canonicalName;
             // Resolve abstract dim name (e.g. "force") to canonical display unit
-            // (e.g. "newton") via dimCanonicalUnit so print shows the concrete unit.
+            // (e.g. "newton") so print shows the concrete unit. The type's
+            // vector selects the system whose `force` it is.
             if (C.S) {
-              auto cit = C.S->dimCanonicalUnit.find(unitName);
-              if (cit != C.S->dimCanonicalUnit.end() && !cit->second.empty())
-                unitName = cit->second;
+              if (const auto* dim = C.S->findDimension(unitName, argTy->dimVec))
+                unitName = dim->canonicalUnit;
             }
             // Unnamed compound type: strip the internal "quantity[...]" wrapper
             // and display the base-dimension formula (e.g. "kilogram*second^-2").

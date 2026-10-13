@@ -24,11 +24,9 @@
           "unitInitSet",
           "unitFinalSet",
           "dimSystems",
-          "dimVectors",
-          "dimScales",
+          "dimNamespaces",
           "dimPrefixes",
-          "conversionRules",
-          "dimDeclaredNames"
+          "conversionRules"
         ]
       },
       {

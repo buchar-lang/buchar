@@ -1,0 +1,22 @@
+# =============================================
+# File: testsuchar\cases\compile\t1276_si_to_grav_fps_rebase\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-5: the bridge's `rule slug = 14.5939029372 * SI.kilogram;` reads
+# SI's kilogram. The rule read GravFPS's `kilogram` unit instead, so the factor
+# came out as one slug per slug and an SI mass rebased unconverted.
+
+import physics.units.conv.grav_fps_si_conv;
+
+using SI:
+    var m: mass = 14.5939029372;
+    var d: length = 0.3048;
+    rebase GravFPS:
+        print(m);
+        print(d);
+    ::
+::

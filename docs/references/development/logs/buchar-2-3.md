@@ -3,7 +3,7 @@
 
 # BUCHAR/2-3 - `min` and `max` require arguments of one dimension
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `23790eb5` (2026-10-13)
 
 `min(a, t)` of a meter and a second compiled and printed `2 [meter]`, and
 `max(t, a)` printed `3 [second]`: the answer took the first argument's label,

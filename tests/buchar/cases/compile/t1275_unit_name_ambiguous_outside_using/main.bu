@@ -1,0 +1,25 @@
+# =============================================
+# File: testsuchar\cases\compile\t1275_unit_name_ambiguous_outside_using\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/2-5: outside every `using` block a name resolves only when the systems
+# declaring it agree. `minute` is sixty seconds in SI and in GravFPS; `mass`
+# and `force` are not one thing in both, and took the last import's meaning.
+
+import physics.units.conv.grav_fps_si_conv;
+
+def wait(t: quantity[minute]) -> void:
+    print(t);
+::
+
+def weigh(m: quantity[mass]) -> void:                # error: declared differently
+    print(m);
+::
+
+type sample = record:
+    load: quantity[force];                           # error: declared differently
+::
