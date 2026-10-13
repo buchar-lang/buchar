@@ -1112,16 +1112,39 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   return 0;
 }
 
+// BUCLE/UNIT-FAIL-1: a program build writes no object until every module of the
+// program has compiled. Main runs first, because its ModuleResolutionPass is
+// what names the units, so an object written as soon as main lowered would
+// outlive a unit that then fails in its own pipeline - and so would the object
+// of every unit compiled or restored before it. Each module is therefore held
+// with what its object needs, and the whole set is written only once nothing
+// failed.
+struct PendingProgramObject {
+  bucle::llvmutil::InMemoryModule module;
+  std::string sourcePath;
+  // A unit-cache hit: the entry's object, copied into place instead of
+  // emitting `module`, which stays empty.
+  fs::path cachedObject;
+  // A unit-cache miss: once its object is written it is published under this
+  // key, with the requirements the unit itself asked for.
+  bool publish = false;
+  UnitCacheKey cacheKey;
+  ::bucle::runtime::ProgramRuntimeRequirements unitRuntime;
+};
+
 // Ask the content-addressed cache before parsing a dependency. The importing
 // main module has already run ModuleResolutionPass, so its semantic scope
 // injection remains normal. Runtime requirements collected on the miss are
 // restored from the entry metadata and merged into the same program-wide union.
-static UnitCacheProbe restore_cached_unit_object(
+// A hit is only recorded in `pending`; its object is restored with the rest of
+// the program's objects.
+static UnitCacheProbe probe_cached_unit_object(
     const CompileOptions& objOpt,
     const std::string& unitPath,
     const std::vector<std::string>& dependencyPaths,
     UnitCacheKey& key,
-    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime) {
+    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime,
+    PendingProgramObject& pending) {
   std::string error;
   if (!objOpt.unit_cache_dir
       || !make_unit_cache_key(objOpt, unitPath, dependencyPaths, key, error)) {
@@ -1146,12 +1169,8 @@ static UnitCacheProbe restore_cached_unit_object(
     return probe;
   }
 
-  const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
-      unitPath, objOpt.output_dir, ".obj");
-  if (!restore_unit_cache_object(cachedObject, outputObject, error)) {
-    std::cerr << "--unit-cache-dir: " << error << "\n";
-    return UnitCacheProbe::Error;
-  }
+  pending.sourcePath = unitPath;
+  pending.cachedObject = cachedObject;
   programRuntime.mergeFrom(cachedRuntime);
   if (objOpt.verbosity > 0)
     std::cout << "unit object cache hit: "
@@ -1159,47 +1178,77 @@ static UnitCacheProbe restore_cached_unit_object(
   return UnitCacheProbe::Hit;
 }
 
-// A miss follows the original hardcoded unit path exactly through LLVM
-// lowering. Requirements are collected into a per-unit set for publication and
-// then merged into the program union before the usual runtime module and link.
-static bool compile_and_publish_unit_object(
+// Compile one module of a program build into memory. A miss follows the
+// original hardcoded unit path exactly through LLVM lowering; its requirements
+// are collected into a per-unit set for publication and then merged into the
+// program union before the usual runtime module and link.
+static bool compile_program_module(
     const bucle::ast::BaseASTNode& root,
     const std::string& languageKey,
     const CompileOptions& objOpt,
-    const std::string& unitPath,
-    const UnitCacheKey& key,
-    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime) {
-  ::bucle::runtime::ProgramRuntimeRequirements unitRuntime;
-  bucle::llvmutil::InMemoryModule module;
+    const std::string& path,
+    const std::filesystem::path& semanticContractPath,
+    const std::filesystem::path& loweringContractPath,
+    std::vector<std::string>* outUnitFilePaths,
+    const UnitCacheKey* cacheKey,
+    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime,
+    PendingProgramObject& pending) {
+  pending.sourcePath = path;
+  pending.publish = (cacheKey != nullptr);
+  if (cacheKey) pending.cacheKey = *cacheKey;
+  ::bucle::runtime::ProgramRuntimeRequirements& runtime =
+      cacheKey ? pending.unitRuntime : programRuntime;
   const int status = run_pipeline_on_ast(
-      root, languageKey, objOpt, unitPath, {}, {}, nullptr, &module,
-      &unitRuntime);
+      root, languageKey, objOpt, path, semanticContractPath,
+      loweringContractPath, outUnitFilePaths, &pending.module, &runtime);
   if (status != 0) return false;
-  if (!objOpt.unit_cache_dir || !module.context || !module.module) {
-    std::cerr << "--unit-cache-dir: internal unit cache state is incomplete\n";
-    return false;
-  }
-  const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
-      unitPath, objOpt.output_dir, ".obj");
+  if (cacheKey) programRuntime.mergeFrom(pending.unitRuntime);
+  return true;
+}
 
-  bucle::llvmutil::EmitOptions emit;
-  emit.kind        = bucle::llvmutil::EmitKind::OBJ;
-  emit.opt         = toLlOpt(objOpt.opt);
-  emit.outDir      = objOpt.output_dir;
-  emit.baseInput   = unitPath;
-  emit.verify      = objOpt.verify_llvm;
-  emit.cpuNative   = objOpt.cpu_native;
-  emit.verboseLink = objOpt.verbosity > 0;
-  emit.lto         = toLlLto(objOpt.lto);
-  if (!bucle::llvmutil::optimizeAndEmit(*module.context, *module.module, emit))
-    return false;
+// Write every held object of a program build, in compile order: restore each
+// unit-cache hit, emit every compiled module, and publish each unit-cache miss
+// once its object exists.
+static bool write_program_objects(const CompileOptions& objOpt,
+                                  std::vector<PendingProgramObject>& pending) {
+  for (PendingProgramObject& object : pending) {
+    if (!object.cachedObject.empty()) {
+      const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
+          object.sourcePath, objOpt.output_dir, ".obj");
+      std::string error;
+      if (!restore_unit_cache_object(object.cachedObject, outputObject, error)) {
+        std::cerr << "--unit-cache-dir: " << error << "\n";
+        return false;
+      }
+      continue;
+    }
 
-  programRuntime.mergeFrom(unitRuntime);
-  std::string error;
-  if (!publish_unit_cache_object(*objOpt.unit_cache_dir, key, outputObject,
-                                 unitRuntime, error)) {
-    std::cerr << "--unit-cache-dir: " << error << "\n";
-    return false;
+    bucle::llvmutil::EmitOptions emit;
+    emit.kind        = bucle::llvmutil::EmitKind::OBJ;
+    emit.opt         = toLlOpt(objOpt.opt);
+    emit.outDir      = objOpt.output_dir;
+    emit.baseInput   = object.sourcePath;
+    emit.verify      = objOpt.verify_llvm;
+    emit.cpuNative   = objOpt.cpu_native;
+    emit.verboseLink = objOpt.verbosity > 0;
+    emit.lto         = toLlLto(objOpt.lto);
+    if (!bucle::llvmutil::optimizeAndEmit(*object.module.context,
+                                          *object.module.module, emit))
+      return false;
+    if (!object.publish) continue;
+
+    if (!objOpt.unit_cache_dir) {
+      std::cerr << "--unit-cache-dir: internal unit cache state is incomplete\n";
+      return false;
+    }
+    const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
+        object.sourcePath, objOpt.output_dir, ".obj");
+    std::string error;
+    if (!publish_unit_cache_object(*objOpt.unit_cache_dir, object.cacheKey,
+                                   outputObject, object.unitRuntime, error)) {
+      std::cerr << "--unit-cache-dir: " << error << "\n";
+      return false;
+    }
   }
   return true;
 }
@@ -1302,6 +1351,7 @@ static int run_compile_impl(const CompileOptions& opt,
       objOpt.emit = EmitKind::OBJ;
 
       std::vector<std::string> allObjPaths;
+      std::vector<PendingProgramObject> pendingObjects;
       bool anyFailed = false;
       ::bucle::runtime::ProgramRuntimeRequirements programRuntime;
 
@@ -1322,17 +1372,15 @@ static int run_compile_impl(const CompileOptions& opt,
           std::cout << "-- AST --\n";
           printAST(*root, p);
         }
-        if (cacheKey) {
-          return compile_and_publish_unit_object(
-              *root, *opt.language, objOpt, path, *cacheKey, programRuntime);
-        }
-        bucle::llvmutil::InMemoryModule module;
-        const int status = run_pipeline_on_ast(
-            *root, *opt.language, objOpt, path, {}, {}, outUnitPaths,
-            inMemoryProgram ? &module : nullptr, &programRuntime);
-        if (status != 0) return false;
+        PendingProgramObject pending;
+        if (!compile_program_module(*root, *opt.language, objOpt, path, {}, {},
+                                    outUnitPaths, cacheKey, programRuntime,
+                                    pending))
+          return false;
         if (inMemoryProgram)
-          inMemoryProgram->modules.push_back(std::move(module));
+          inMemoryProgram->modules.push_back(std::move(pending.module));
+        else
+          pendingObjects.push_back(std::move(pending));
         return true;
       };
 
@@ -1352,14 +1400,17 @@ static int run_compile_impl(const CompileOptions& opt,
           const bool cacheEligible = !inMemoryProgram && objOpt.unit_cache_dir
               && !objOpt.print_ast && !objOpt.print_sem && !objOpt.print_bir;
           if (cacheEligible) {
-            const UnitCacheProbe probe = restore_cached_unit_object(
-                objOpt, unitPath, dependencyPaths, cacheKey, programRuntime);
+            PendingProgramObject cached;
+            const UnitCacheProbe probe = probe_cached_unit_object(
+                objOpt, unitPath, dependencyPaths, cacheKey, programRuntime,
+                cached);
             if (probe == UnitCacheProbe::Error) {
               anyFailed = true;
               dependencyPaths.push_back(unitPath);
               continue;
             }
             if (probe == UnitCacheProbe::Hit) {
+              pendingObjects.push_back(std::move(cached));
               allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
                   unitPath, objOpt.output_dir, ".obj"));
               dependencyPaths.push_back(unitPath);
@@ -1385,6 +1436,7 @@ static int run_compile_impl(const CompileOptions& opt,
                                         inMemoryProgram);
       }
       if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+      if (!write_program_objects(objOpt, pendingObjects)) return 4;
 
       std::vector<std::string> hostLibraries;
       if (const int rt = finalize_program_runtime(opt, programRuntime,
@@ -1562,6 +1614,7 @@ static int run_compile_impl(const CompileOptions& opt,
     CompileOptions objOpt = opt;
     objOpt.emit = EmitKind::OBJ;
     std::vector<std::string> allObjPaths;
+    std::vector<PendingProgramObject> pendingObjects;
     bool anyFailed = false;
     ::bucle::runtime::ProgramRuntimeRequirements programRuntime;
 
@@ -1580,14 +1633,16 @@ static int run_compile_impl(const CompileOptions& opt,
         std::cout << "-- AST --\n";
         printAST(*root, p);
       }
-      bucle::llvmutil::InMemoryModule module;
-      const int status = run_pipeline_on_ast(
-          *root, langKey, objOpt, path, semanticContractPath,
-          loweringContractPath, outUnitPaths,
-          inMemoryProgram ? &module : nullptr, &programRuntime);
-      if (status != 0) return false;
+      PendingProgramObject pending;
+      if (!compile_program_module(*root, langKey, objOpt, path,
+                                  semanticContractPath, loweringContractPath,
+                                  outUnitPaths, nullptr, programRuntime,
+                                  pending))
+        return false;
       if (inMemoryProgram)
-        inMemoryProgram->modules.push_back(std::move(module));
+        inMemoryProgram->modules.push_back(std::move(pending.module));
+      else
+        pendingObjects.push_back(std::move(pending));
       return true;
     };
 
@@ -1617,14 +1672,17 @@ static int run_compile_impl(const CompileOptions& opt,
         const bool cacheEligible = !inMemoryProgram && hcOpt.unit_cache_dir
             && !hcOpt.print_ast && !hcOpt.print_sem && !hcOpt.print_bir;
         if (cacheEligible) {
-          const UnitCacheProbe probe = restore_cached_unit_object(
-              hcOpt, unitPath, dependencyPaths, cacheKey, programRuntime);
+          PendingProgramObject cached;
+          const UnitCacheProbe probe = probe_cached_unit_object(
+              hcOpt, unitPath, dependencyPaths, cacheKey, programRuntime,
+              cached);
           if (probe == UnitCacheProbe::Error) {
             anyFailed = true;
             dependencyPaths.push_back(unitPath);
             continue;
           }
           if (probe == UnitCacheProbe::Hit) {
+            pendingObjects.push_back(std::move(cached));
             allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
                 unitPath, objOpt.output_dir, ".obj"));
             dependencyPaths.push_back(unitPath);
@@ -1639,23 +1697,20 @@ static int run_compile_impl(const CompileOptions& opt,
           dependencyPaths.push_back(unitPath);
           continue;
         }
-        bucle::llvmutil::InMemoryModule module;
-        const bool compiled = missKey
-            ? compile_and_publish_unit_object(
-                  *unitRoot, langKey, hcOpt, unitPath, *missKey, programRuntime)
-            : run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath, {}, {},
-                                  nullptr,
-                                  inMemoryProgram ? &module : nullptr,
-                                  &programRuntime) == 0;
-        if (!compiled) {
+        PendingProgramObject pending;
+        if (!compile_program_module(*unitRoot, langKey, hcOpt, unitPath, {}, {},
+                                    nullptr, missKey, programRuntime,
+                                    pending)) {
           anyFailed = true;
           dependencyPaths.push_back(unitPath);
           continue;
         }
-        if (inMemoryProgram)
-          inMemoryProgram->modules.push_back(std::move(module));
-        else
+        if (inMemoryProgram) {
+          inMemoryProgram->modules.push_back(std::move(pending.module));
+        } else {
+          pendingObjects.push_back(std::move(pending));
           allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+        }
         dependencyPaths.push_back(unitPath);
       }
     }
@@ -1667,6 +1722,7 @@ static int run_compile_impl(const CompileOptions& opt,
                                       inMemoryProgram);
     }
     if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+    if (!write_program_objects(objOpt, pendingObjects)) return 4;
 
     std::vector<std::string> hostLibraries;
     if (const int rt = finalize_program_runtime(opt, programRuntime,
