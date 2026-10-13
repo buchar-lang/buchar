@@ -14,6 +14,7 @@ each benchmark's own page says what it measures and how its answer is checked.
 | --- | --- | --- |
 | [Chudnovsky pi](chudnovsky.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
 | [Heat stencil](heat2d.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
+| [Interpreter](interpreter.md) | a `match` over an `enum` of opcodes, executed over a thousand million times | none - C++ is the oracle |
 | [k-nucleotide](knucleotide.md) | `assoc[string, int]`, string slicing, reference-counted strings | `collections.Counter` |
 | [Mandelbrot](mandelbrot.md) | `complex` arithmetic in a hot loop, against C++ with and without the guards its complex type carries | NumPy |
 | [N-body](nbody.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |

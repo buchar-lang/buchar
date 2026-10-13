@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-4 - mandelbrot, and a C++ lane held to BUCHAR's guarantees
 
-**Commit:** pending (2026-10-13)
+**Commit:** `b6a71a7a` (2026-10-13)
 
 The fourth phase of `benchmarks/cross_language/`. It adds `mandelbrot`, which
 asks what BUCHAR's `complex` compiles to in a hot loop, records it on the

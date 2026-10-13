@@ -3250,6 +3250,20 @@ Rejected: the Benchmarks Game's bit-packed P4 output as a digest, which puts
 integer bit packing in the bracket and could not be held to the published file,
 which is not in the repository; and both, for the same cost.
 
+**DG-BENCHMARK-5-A - what checks `interpreter`. Resolved (BUCHAR/BENCHMARK-5):
+the C++ lane as the oracle, held to the published sums.** No library interprets
+the benchmark's bytecode, so `DG-BENCHMARK-3-A` applies: the C++ lane runs first
+at every size, its sum must equal the published sum of the primes below `n`
+(OEIS A046731) at each of the three sizes, and every other lane must equal it
+exactly. There is no reference row. The specification, written before
+`DG-BENCHMARK-3-A`, had named one: the same sum computed directly in Python,
+labelled as not a library. Rejected: that row, which would have made a
+reference row something other than a tuned library and needed the method page
+and the generated tables to say so for one benchmark; and a reference row
+running the sum directly in C++ to show what interpreting costs over native
+execution, rejected for the same reason - the README states that cost from a
+probe instead.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

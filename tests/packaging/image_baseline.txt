@@ -43,6 +43,9 @@ docs/languages/buchar/benchmarks/cross_language/heat2d.html
 docs/languages/buchar/benchmarks/cross_language/heat2d/ratio.svg
 docs/languages/buchar/benchmarks/cross_language/heat2d/seconds.svg
 docs/languages/buchar/benchmarks/cross_language/heat2d/units.svg
+docs/languages/buchar/benchmarks/cross_language/interpreter.html
+docs/languages/buchar/benchmarks/cross_language/interpreter/ratio.svg
+docs/languages/buchar/benchmarks/cross_language/interpreter/seconds.svg
 docs/languages/buchar/benchmarks/cross_language/knucleotide.html
 docs/languages/buchar/benchmarks/cross_language/knucleotide/ratio.svg
 docs/languages/buchar/benchmarks/cross_language/knucleotide/seconds.svg
@@ -125,6 +128,7 @@ docs/markdown/languages/buchar/benchmarks/buchar/linear_solve.md
 docs/markdown/languages/buchar/benchmarks/buchar/method.md
 docs/markdown/languages/buchar/benchmarks/cross_language/chudnovsky.md
 docs/markdown/languages/buchar/benchmarks/cross_language/heat2d.md
+docs/markdown/languages/buchar/benchmarks/cross_language/interpreter.md
 docs/markdown/languages/buchar/benchmarks/cross_language/knucleotide.md
 docs/markdown/languages/buchar/benchmarks/cross_language/mandelbrot.md
 docs/markdown/languages/buchar/benchmarks/cross_language/method.md

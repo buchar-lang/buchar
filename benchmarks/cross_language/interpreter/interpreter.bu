@@ -1,0 +1,107 @@
+# =============================================
+# File: benchmarks\cross_language\interpreter\interpreter.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# interpreter.bu - a bytecode interpreter summing the primes below n, the BUCHAR
+# lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. interpreter.cpp, interpreter.py and this file
+# are the same interpreter running the same bytecode, loop for loop;
+# interpreter.py's docstring describes the machine and lists the bytecode. The
+# opcodes are an `enum` and the dispatch is a `match` over every enumerator,
+# with no `else`. BUCHAR has no conversion from `int` to an enumeration, so the
+# program assembles its bytecode as an array of enumerators beside an array of
+# integer operands, as the other lanes do.
+#
+# Usage: interpreter.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the sum.
+
+type opcode = enum[op_push, op_load, op_store, op_add, op_sub, op_mul, op_mod,
+                   op_lt, op_jmp, op_jz, op_halt];
+
+def execute(code: dynarray[opcode, 1], arg: dynarray[int, 1], n: int) -> int:
+    var stack: dynarray[int, 16];
+    var variables: dynarray[int, 8];
+    variables[0] = n;
+    var pc: int = 0;
+    var sp: int = 0;
+    while true:
+        let op: opcode = code[pc];
+        let a: int = arg[pc];
+        pc += 1;
+        match op:
+            case op_push:
+                stack[sp] = a;
+                sp += 1;
+            case op_load:
+                stack[sp] = variables[a];
+                sp += 1;
+            case op_store:
+                sp -= 1;
+                variables[a] = stack[sp];
+            case op_add:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] + stack[sp];
+            case op_sub:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] - stack[sp];
+            case op_mul:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] * stack[sp];
+            case op_mod:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] % stack[sp];
+            case op_lt:
+                sp -= 1;
+                stack[sp - 1] = int(stack[sp - 1] < stack[sp]);
+            case op_jmp:
+                pc = a;
+            case op_jz:
+                sp -= 1;
+                if stack[sp] == 0:
+                    pc = a;
+                ::
+            case op_halt:
+                return variables[1];
+        ::
+    ::
+    # Never reached: op_halt returns. The check that every path returns does
+    # not know that `while true` with no `break` never ends, and refuses the
+    # function without this line.
+    return variables[1];
+::
+
+var code: dynarray[opcode, 37] = [
+    op_push, op_store, op_push, op_store,
+    op_load, op_load, op_sub, op_jz, op_push, op_store,
+    op_load, op_load, op_mul, op_load, op_push, op_add, op_lt, op_jz,
+    op_load, op_load, op_mod, op_jz,
+    op_load, op_push, op_add, op_store, op_jmp,
+    op_load, op_load, op_add, op_store,
+    op_load, op_push, op_add, op_store, op_jmp,
+    op_halt];
+var arg: dynarray[int, 37] = [
+    0, 1, 2, 2,
+    0, 2, 0, 36, 2, 3,
+    3, 3, 0, 2, 1, 0, 0, 27,
+    2, 3, 0, 31,
+    3, 1, 0, 3, 10,
+    1, 2, 0, 1,
+    2, 1, 0, 2, 4,
+    0];
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var total: int = 0;
+for trial in range(trials):
+    let started: float = now();
+    total = execute(code, arg, n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(total);
