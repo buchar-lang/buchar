@@ -10,16 +10,28 @@ written as the same program in BUCHAR, C++ and Python, timed on one machine.
 | Benchmark | What it exercises in BUCHAR | Reference row |
 | --- | --- | --- |
 | [`chudnovsky/`](chudnovsky/README.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
+| [`dijkstra/`](dijkstra/README.md) | a hand-written binary heap over `dynarray[int, 1]`, and a `list[int]` grown by `append` as a breadth-first queue | `heapq` |
 | [`heat2d/`](heat2d/README.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
+| [`interpreter/`](interpreter/README.md) | a `match` over an `enum` of opcodes in a bytecode interpreter; `dynarray` indexing in its handlers | none - C++ is the oracle |
 | [`knucleotide/`](knucleotide/README.md) | `assoc[string, int]`, string slicing, ARC strings | `collections.Counter` |
+| [`lu/`](lu/README.md) | a triangular loop nest over `matrix[float, n, n]`: LU factorisation without pivoting | NumPy |
+| [`mandelbrot/`](mandelbrot/README.md) | `complex` arithmetic in a hot loop, against C++ with and without the guards `std::complex` carries | NumPy |
+| [`matmul/`](matmul/README.md) | a triple loop over `matrix[float, n, n]`, against BUCHAR's own `a * b` | NumPy |
 | [`spectralnorm/`](spectralnorm/README.md) | floating-point arithmetic over `dynarray[float, 1]` behind a call per element | NumPy |
+| [`symbolic_jacobian/`](symbolic_jacobian/README.md) | Newton's method over `array[float, 3, 3]` with a Jacobian that `@d` derives while compiling, against the same Jacobian written by hand | none - C++ is the oracle |
 | [`nbody/`](nbody/README.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |
 
 ```powershell
 python benchmarks/cross_language/chudnovsky/run.py --build dev
+python benchmarks/cross_language/dijkstra/run.py --build dev
 python benchmarks/cross_language/heat2d/run.py --build dev
+python benchmarks/cross_language/interpreter/run.py --build dev
 python benchmarks/cross_language/knucleotide/run.py --build dev
+python benchmarks/cross_language/lu/run.py --build dev
+python benchmarks/cross_language/mandelbrot/run.py --build dev
+python benchmarks/cross_language/matmul/run.py --build dev
 python benchmarks/cross_language/spectralnorm/run.py --build dev
+python benchmarks/cross_language/symbolic_jacobian/run.py --build dev
 python benchmarks/cross_language/nbody/run.py --build dev
 ```
 

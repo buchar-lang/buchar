@@ -1,0 +1,160 @@
+# =============================================
+# File: benchmarks\cross_language\symbolic_jacobian\jacobian_hand.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# jacobian_hand.bu - Newton's method from a lattice of starts, the BUCHAR lane
+# with its Jacobian written by hand.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. jacobian_symbolic.bu, jacobian.cpp,
+# jacobian.py and this file are the same algorithm, loop for loop;
+# jacobian.py's docstring describes it. This file writes the residual and the
+# Jacobian out, as the C++ and Python lanes do, with sin(yz) and e^(-xy)
+# computed once; jacobian_symbolic.bu is this file with both taken from one
+# `expr` and `@d`. `e` is a reserved constant, so e^(-xy) is named `ex`.
+#
+# Usage: jacobian_hand.exe <side> <trials>
+# Prints `seconds <smallest trial>`, then the number of converged starts, the
+# sum of x + y + z over their roots, and the root from (0.1, 0.1, -0.1), each
+# real as int(value * 10^9), because a printed float carries six digits.
+
+let STEPS: int = 50;
+let BOUND: float = 10.;
+let TOLERANCE: float = 1.0e-12;
+
+def residual(x: float, y: float, z: float, ref f: array[float, 3]) -> void:
+    f[0] = 3. * x - cos(y * z) - 0.5;
+    f[1] = x * x - 81. * (y + 0.1) * (y + 0.1) + sin(z) + 1.06;
+    f[2] = exp(-x * y) + 20. * z + (10. * pi - 3.) / 3.;
+::
+
+def jacobian(x: float, y: float, z: float, ref j: array[float, 3, 3]) -> void:
+    let s: float = sin(y * z);
+    let ex: float = exp(-x * y);
+    j[0, 0] = 3.;
+    j[0, 1] = z * s;
+    j[0, 2] = y * s;
+    j[1, 0] = 2. * x;
+    j[1, 1] = -162. * (y + 0.1);
+    j[1, 2] = cos(z);
+    j[2, 0] = -y * ex;
+    j[2, 1] = -x * ex;
+    j[2, 2] = 20.;
+::
+
+# Solve a d = b in place; false when a pivot is exactly zero.
+def solve(ref a: array[float, 3, 3], ref b: array[float, 3],
+          ref d: array[float, 3]) -> bool:
+    for k in range(3):
+        var p: int = k;
+        for r in range(k + 1, 3):
+            if abs(a[r, k]) > abs(a[p, k]):
+                p = r;
+            ::
+        ::
+        if a[p, k] == 0.:
+            return false;
+        ::
+        if p != k:
+            for c in range(3):
+                let held: float = a[k, c];
+                a[k, c] = a[p, c];
+                a[p, c] = held;
+            ::
+            let held: float = b[k];
+            b[k] = b[p];
+            b[p] = held;
+        ::
+        for i in range(k + 1, 3):
+            let m: float = a[i, k] / a[k, k];
+            for c in range(k, 3):
+                a[i, c] -= m * a[k, c];
+            ::
+            b[i] -= m * b[k];
+        ::
+    ::
+    for q in range(3):
+        let i: int = 2 - q;
+        var s: float = 0.;
+        for c in range(i + 1, 3):
+            s += a[i, c] * d[c];
+        ::
+        d[i] = (b[i] - s) / a[i, i];
+    ::
+    return true;
+::
+
+# Newton from (x0, y0, z0); true, with the root in `root`, if it converged.
+def newton(x0: float, y0: float, z0: float,
+           ref root: array[float, 3]) -> bool:
+    var x: float = x0;
+    var y: float = y0;
+    var z: float = z0;
+    var f: array[float, 3];
+    var j: array[float, 3, 3];
+    var d: array[float, 3];
+    for step in range(STEPS):
+        residual(x, y, z, ref f);
+        jacobian(x, y, z, ref j);
+        if not solve(ref j, ref f, ref d):
+            return false;
+        ::
+        x -= d[0];
+        y -= d[1];
+        z -= d[2];
+        if abs(x) > BOUND or abs(y) > BOUND or abs(z) > BOUND:
+            return false;
+        ::
+        if abs(d[0]) < TOLERANCE and abs(d[1]) < TOLERANCE
+                and abs(d[2]) < TOLERANCE:
+            root[0] = x;
+            root[1] = y;
+            root[2] = z;
+            return true;
+        ::
+    ::
+    return false;
+::
+
+# Newton from every lattice point: the converged starts and their roots' sum.
+def lattice(side: int) -> tuple[int, float]:
+    var converged: int = 0;
+    var total: float = 0.;
+    var root: array[float, 3];
+    for l in range(side):
+        let z: float = -2. + 4. * (float(l) + 0.5) / float(side);
+        for jj in range(side):
+            let y: float = -2. + 4. * (float(jj) + 0.5) / float(side);
+            for i in range(side):
+                let x: float = -2. + 4. * (float(i) + 0.5) / float(side);
+                if newton(x, y, z, ref root):
+                    converged += 1;
+                    total += root[0] + root[1] + root[2];
+                ::
+            ::
+        ::
+    ::
+    return converged, total;
+::
+
+let side: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var converged: int = 0;
+var total: float = 0.;
+for trial in range(trials):
+    let started: float = now();
+    converged, total = lattice(side);
+    best = min(best, now() - started);
+::
+var root: array[float, 3];
+newton(0.1, 0.1, -0.1, ref root);
+print("seconds", best);
+print(converged);
+print(int(total * 1.0e9));
+print(int(root[0] * 1.0e9));
+print(int(root[1] * 1.0e9));
+print(int(root[2] * 1.0e9));

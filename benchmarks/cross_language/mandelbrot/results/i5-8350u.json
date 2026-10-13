@@ -1,0 +1,176 @@
+{
+  "format": 1,
+  "benchmark": "cross_language/mandelbrot",
+  "machine": "i5-8350u",
+  "provenance": {
+    "commit": "8bfcfedee15634e3255c0ad5decc37b4bcb96d40",
+    "dirty": true,
+    "date": "2026-10-13",
+    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "os": "Windows-10-10.0.19045-SP0",
+    "buchar": {
+      "tree": "llvm-mingw-release-dev-win",
+      "release": "0.1.0",
+      "llvm": "22.1.8",
+      "flags": [
+        "-O",
+        "2"
+      ],
+      "cpu_baseline": "x86-64-v3"
+    },
+    "cxx": {
+      "compiler": "x86_64-w64-mingw32-clang++.exe",
+      "version": "clang version 22.1.8",
+      "flags": [
+        "-O2",
+        "-std=c++17",
+        "-march=x86-64-v3",
+        "-ffp-contract=off",
+        "-static"
+      ]
+    },
+    "python": "3.13.16",
+    "libraries": {
+      "numpy": "2.2.5"
+    }
+  },
+  "trials": 3,
+  "size_key": "n",
+  "sizes": [
+    200,
+    1000,
+    4000
+  ],
+  "lanes": [
+    {
+      "name": "BUCHAR",
+      "source": "mandelbrot.bu",
+      "max_size": null
+    },
+    {
+      "name": "C++",
+      "source": "mandelbrot.cpp",
+      "max_size": null
+    },
+    {
+      "name": "C++ (unguarded)",
+      "source": "mandelbrot_unguarded.cpp",
+      "max_size": null,
+      "flags": [
+        "-fcx-limited-range"
+      ]
+    },
+    {
+      "name": "Python",
+      "source": "mandelbrot.py",
+      "max_size": 1000
+    }
+  ],
+  "reference": {
+    "label": "NumPy",
+    "source": "mandelbrot_reference.py"
+  },
+  "oracle": null,
+  "results": [
+    {
+      "n": 200,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0035453,
+          "seconds_process": 0.04345359999933862,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0040156,
+          "seconds_process": 0.027413300002081087,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0035494,
+          "seconds_process": 0.024610299999039853,
+          "lane": "C++ (unguarded)"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.247681,
+          "seconds_process": 0.8404810000029102,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.0116235,
+        "seconds_process": 0.25875819999782834
+      }
+    },
+    {
+      "n": 1000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 0.0871392,
+          "seconds_process": 0.27145759999984875,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0992014,
+          "seconds_process": 0.30754480000177864,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 0.0874318,
+          "seconds_process": 0.27117640000142273,
+          "lane": "C++ (unguarded)"
+        },
+        {
+          "status": "ran",
+          "seconds": 6.16846,
+          "seconds_process": 18.81893389999823,
+          "lane": "Python"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 0.212125,
+        "seconds_process": 0.8600765000010142
+      }
+    },
+    {
+      "n": 4000,
+      "lanes": [
+        {
+          "status": "ran",
+          "seconds": 1.38204,
+          "seconds_process": 4.161519299999782,
+          "lane": "BUCHAR"
+        },
+        {
+          "status": "ran",
+          "seconds": 1.5814,
+          "seconds_process": 4.758439500001259,
+          "lane": "C++"
+        },
+        {
+          "status": "ran",
+          "seconds": 1.38793,
+          "seconds_process": 4.176717700000154,
+          "lane": "C++ (unguarded)"
+        },
+        {
+          "lane": "Python",
+          "status": "skipped"
+        }
+      ],
+      "reference": {
+        "status": "ran",
+        "seconds": 2.82336,
+        "seconds_process": 9.014096300001256
+      }
+    }
+  ]
+}

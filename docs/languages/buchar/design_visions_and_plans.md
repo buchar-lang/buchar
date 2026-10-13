@@ -3261,6 +3261,89 @@ takes hours at the published 50 000 000 steps; and the published values alone,
 which leave every other size checked only by lanes that could agree on a wrong
 answer - the weakness `DG-BENCHMARK-2-A` already refused.
 
+**DG-BENCHMARK-4-A - C++ that keeps a guarantee BUCHAR does not. Resolved
+(BUCHAR/BENCHMARK-4): two C++ lanes.** `mandelbrot`'s probe found that C++ as
+written carries two checks BUCHAR's `complex` does not: clang follows the
+inline product with C's Annex G NaN recovery, a test of each component and a
+`__muldc3` call, and libc++'s `std::norm` tests both components for infinity
+before squaring. Neither can fire in the program. `-fcx-limited-range` removes
+the first, as `-ffp-contract=off` matches BUCHAR's contraction; no flag removes
+the second. The benchmark therefore keeps `C++` as written, the baseline every
+ratio is drawn against, and adds `C++ (unguarded)`: the same program built with
+`-fcx-limited-range` and with the squared magnitude written out. The first pair
+of lanes measures what the guards cost and the second pair code generation
+alone. A lane carries its own flags and a record keeps them beside it. Rejected:
+the flag on the only C++ lane, which removes the smaller of the two guards and
+leaves the larger unexplained; C++ at its default alone, which reports the
+guards' cost as a BUCHAR advantage in code generation; and the escape test
+written out in the only C++ lane, which departs from the natural program with
+nothing in the figure to say so.
+
+**DG-BENCHMARK-4-B - what `mandelbrot` checks. Resolved (BUCHAR/BENCHMARK-4):
+two counts, not the published bitmap.** Every lane prints the number of points
+that never escape and the sum of the escape iterations of those that do, both
+compared exactly. The sum is the stricter check of the complex arithmetic - a
+point escaping one iteration early changes it, where the bitmap records only
+membership - and nothing but the complex loop is inside the timed bracket.
+Rejected: the Benchmarks Game's bit-packed P4 output as a digest, which puts
+integer bit packing in the bracket and could not be held to the published file,
+which is not in the repository; and both, for the same cost.
+
+**DG-BENCHMARK-5-A - what checks `interpreter`. Resolved (BUCHAR/BENCHMARK-5):
+the C++ lane as the oracle, held to the published sums.** No library interprets
+the benchmark's bytecode, so `DG-BENCHMARK-3-A` applies: the C++ lane runs first
+at every size, its sum must equal the published sum of the primes below `n`
+(OEIS A046731) at each of the three sizes, and every other lane must equal it
+exactly. There is no reference row. The specification, written before
+`DG-BENCHMARK-3-A`, had named one: the same sum computed directly in Python,
+labelled as not a library. Rejected: that row, which would have made a
+reference row something other than a tuned library and needed the method page
+and the generated tables to say so for one benchmark; and a reference row
+running the sum directly in C++ to show what interpreting costs over native
+execution, rejected for the same reason - the README states that cost from a
+probe instead.
+
+**DG-BENCHMARK-6-A - what checks `lu`. Resolved (BUCHAR/BENCHMARK-6): NumPy's
+rank-1 updates.** The reference factors the same matrix without pivoting, one
+column division and one outer product subtracted from the trailing block per
+step - the library `matmul` already requires, written as its users write it.
+Each entry goes through the lanes' operations in the lanes' order of `k`, so
+it is bit-identical to the loops at every size and the check stays exact.
+Rejected: `scipy.linalg.lu_factor`, a second third-party library and a
+pivoting LAPACK factorisation, whose factors differ from the lanes' and could
+be compared only through a solve; and no reference row, with the C++ lane as
+the oracle as `DG-BENCHMARK-3-A` allows, which the probe made unnecessary by
+showing the NumPy updates bit-identical. The original entry had asked for SciPy
+only because it assumed no NumPy form would agree exactly.
+
+**DG-BENCHMARK-6-B - `matmul` and `lu` in one phase. Resolved
+(BUCHAR/BENCHMARK-6): two benchmarks, delivered together.** The driver reads
+one `seconds` per program, and BUCHAR has no dense factorisation to set beside
+the loop - the `direct_*` builtins take a `sparsematrix` and keep their
+factors opaque - so one program timing the product and then the LU could not
+give the operator lane a comparable figure. `matmul/` and `lu/` are therefore
+two directories, each with its record and page, sharing the fill, the
+checksum and the reference library. Rejected: two phases, which would have
+split one specification and one probe; and the product alone, which drops the
+triangular loop nest - the shape that turned out to keep its range checks.
+
+**DG-BENCHMARK-8-A - what checks `symbolic_jacobian`. Resolved
+(BUCHAR/BENCHMARK-8): the C++ lane as the oracle, held to the published
+root.** No library has a tuned Newton iteration over this system, so
+`DG-BENCHMARK-3-A` applies, as `DG-BENCHMARK-5-A` applied it: the C++ lane
+runs first at every size, the root it reaches from Burden and Faires' start
+`(0.1, 0.1, -0.1)` must be the published `(1/2, 0, -pi/6)` to `2 x 10^-9`, and
+every other lane must equal its count of converged starts exactly, its sum of
+the roots to a relative 1e-9, and its textbook root to one printed unit. There
+is no reference row. Each program prints that textbook root, computed once
+outside its timed trials, so the published answer has something to be checked
+against; the lattice's count and sum have no published value. Rejected: SymPy's
+`lambdify` as a reference row - a third-party library that is not a tuned one,
+answering how fast Python's own symbolic route runs, a different question from
+whether `@d` costs BUCHAR anything; and the hand-written Python lane as the
+oracle, which the original entry recommended before `DG-BENCHMARK-3-A` existed,
+and which stops at `side = 47`, leaving the largest size unchecked.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

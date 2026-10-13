@@ -1,0 +1,55 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="268" viewBox="0 0 720 268" role="img" aria-labelledby="title desc">
+<title id="title">BUCHAR&#x27;s derived Jacobian, relative to one written by hand</title>
+<desc id="desc">side = 22: BUCHAR 1.00x; side = 47: BUCHAR 1.00x; side = 100: BUCHAR 1.0x</desc>
+<style>
+svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
+      --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
+@media (prefers-color-scheme: dark) {
+  svg { --ground: #17181a; --ink: #e4e2dd; --soft: #a3a099; --grid: #2a2c30; --axis: #45484d;
+        --ref: #8f8c85; --buchar: #d95926; --cpp: #3987e5; --python: #19a88a; }
+}
+text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
+       "Helvetica Neue", Arial, sans-serif; font-size: 13px; fill: var(--ink); }
+.soft { fill: var(--soft); }
+.value { paint-order: stroke; stroke: var(--ground); stroke-width: 4px;
+         stroke-linejoin: round; }
+.title { font-size: 15px; font-weight: 600; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.base { stroke: var(--soft); stroke-width: 1.5; }
+.k-buchar { --c: var(--buchar); }
+.k-cpp { --c: var(--cpp); }
+.k-python { --c: var(--python); }
+.k-ref { --c: var(--ref); }
+.bar { fill: var(--c); }
+.bar.variant { fill-opacity: .45; stroke: var(--c); stroke-width: 1.5; }
+.line { fill: none; stroke: var(--c); stroke-width: 2;
+        stroke-linejoin: round; stroke-linecap: round; }
+.line.variant, .line.k-ref { stroke-dasharray: 6 4; }
+.mark { fill: var(--c); }
+.mark.variant { fill: none; stroke: var(--c); stroke-width: 2; }
+</style>
+<text x="0" y="20" class="title">BUCHAR&#x27;s derived Jacobian, relative to one written by hand</text>
+<text x="0" y="40" class="soft">Time relative to BUCHAR (hand-written), logarithmic: right of the line is slower, left is faster.</text>
+<line class="grid" x1="170" y1="58" x2="170" y2="238"/>
+<text x="170" y="256" class="soft" text-anchor="middle">0.5x</text>
+<line class="grid" x1="413" y1="58" x2="413" y2="238"/>
+<text x="413" y="256" class="soft" text-anchor="middle">1x</text>
+<line class="grid" x1="656" y1="58" x2="656" y2="238"/>
+<text x="656" y="256" class="soft" text-anchor="middle">2x</text>
+<line class="base" x1="413" y1="58" x2="413" y2="238"/>
+<text x="0" y="75" class="title">side = 22</text>
+<text x="160" y="100" text-anchor="end">BUCHAR</text>
+<rect class="bar k-buchar" x="411.2" y="89" width="1.8" height="14" rx="2"/>
+<text x="405.2" y="100" class="value" text-anchor="end">1.00x</text>
+<text x="0" y="135" class="title">side = 47</text>
+<text x="160" y="160" text-anchor="end">BUCHAR</text>
+<rect class="bar k-buchar" x="412.5" y="149" width="1.5" height="14" rx="2"/>
+<text x="406.5" y="160" class="value" text-anchor="end">1.00x</text>
+<text x="0" y="195" class="title">side = 100</text>
+<text x="160" y="220" text-anchor="end">BUCHAR</text>
+<rect class="bar k-buchar" x="413" y="209" width="9.1" height="14" rx="2"/>
+<text x="428.1" y="220" class="value">1.0x</text>
+</svg>

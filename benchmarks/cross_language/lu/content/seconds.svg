@@ -1,0 +1,81 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title desc">
+<title id="title">lu: seconds against size</title>
+<desc id="desc">BUCHAR: 100 137 µs, 300 2.35 ms, 1 000 179 ms; C++: 100 77.5 µs, 300 2.12 ms, 1 000 182 ms; Python: 100 24.4 ms, 300 765 ms; NumPy (reference): 100 2.01 ms, 300 25.8 ms, 1 000 1.20 s</desc>
+<style>
+svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
+      --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
+@media (prefers-color-scheme: dark) {
+  svg { --ground: #17181a; --ink: #e4e2dd; --soft: #a3a099; --grid: #2a2c30; --axis: #45484d;
+        --ref: #8f8c85; --buchar: #d95926; --cpp: #3987e5; --python: #19a88a; }
+}
+text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
+       "Helvetica Neue", Arial, sans-serif; font-size: 13px; fill: var(--ink); }
+.soft { fill: var(--soft); }
+.value { paint-order: stroke; stroke: var(--ground); stroke-width: 4px;
+         stroke-linejoin: round; }
+.title { font-size: 15px; font-weight: 600; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.base { stroke: var(--soft); stroke-width: 1.5; }
+.k-buchar { --c: var(--buchar); }
+.k-cpp { --c: var(--cpp); }
+.k-python { --c: var(--python); }
+.k-ref { --c: var(--ref); }
+.bar { fill: var(--c); }
+.bar.variant { fill-opacity: .45; stroke: var(--c); stroke-width: 1.5; }
+.line { fill: none; stroke: var(--c); stroke-width: 2;
+        stroke-linejoin: round; stroke-linecap: round; }
+.line.variant, .line.k-ref { stroke-dasharray: 6 4; }
+.mark { fill: var(--c); }
+.mark.variant { fill: none; stroke: var(--c); stroke-width: 2; }
+</style>
+<text x="0" y="20" class="title">lu: seconds against size</text>
+<text x="0" y="40" class="soft">Seconds against size, both axes logarithmic; lower is faster.</text>
+<line class="line k-buchar" x1="0" y1="58" x2="28" y2="58"/>
+<circle class="mark k-buchar" cx="14" cy="58" r="4.5"/>
+<text x="36" y="62.5">BUCHAR</text>
+<line class="line k-cpp" x1="236" y1="58" x2="264" y2="58"/>
+<rect class="mark k-cpp" x="246" y="54" width="8" height="8"/>
+<text x="272" y="62.5">C++</text>
+<line class="line k-python" x1="472" y1="58" x2="500" y2="58"/>
+<polygon class="mark k-python" points="486,53 491,62 481,62"/>
+<text x="508" y="62.5">Python</text>
+<line class="line k-ref" x1="0" y1="80" x2="28" y2="80"/>
+<polygon class="mark k-ref" points="14,74.5 19.5,80 14,85.5 8.5,80"/>
+<text x="36" y="84.5">NumPy (reference)</text>
+<line class="grid" x1="78" y1="382.4" x2="696" y2="382.4"/>
+<text x="70" y="386.9" class="soft" text-anchor="end">100 µs</text>
+<line class="grid" x1="78" y1="317.2" x2="696" y2="317.2"/>
+<text x="70" y="321.7" class="soft" text-anchor="end">1 ms</text>
+<line class="grid" x1="78" y1="252" x2="696" y2="252"/>
+<text x="70" y="256.5" class="soft" text-anchor="end">10 ms</text>
+<line class="grid" x1="78" y1="186.8" x2="696" y2="186.8"/>
+<text x="70" y="191.3" class="soft" text-anchor="end">100 ms</text>
+<line class="grid" x1="78" y1="121.6" x2="696" y2="121.6"/>
+<text x="70" y="126.1" class="soft" text-anchor="end">1 s</text>
+<line class="grid" x1="128.2" y1="102" x2="128.2" y2="402"/>
+<text x="128.2" y="420" class="soft" text-anchor="middle">100</text>
+<line class="grid" x1="375.2" y1="102" x2="375.2" y2="402"/>
+<text x="375.2" y="420" class="soft" text-anchor="middle">300</text>
+<line class="grid" x1="645.8" y1="102" x2="645.8" y2="402"/>
+<text x="645.8" y="420" class="soft" text-anchor="middle">1 000</text>
+<line class="axis" x1="78" y1="402" x2="696" y2="402"/>
+<text x="387" y="440" class="soft" text-anchor="middle">n</text>
+<polyline class="line k-buchar" points="128.2,373.5 375.2,293 645.8,170.3"/>
+<circle class="mark k-buchar" cx="128.2" cy="373.5" r="4.5"/>
+<circle class="mark k-buchar" cx="375.2" cy="293" r="4.5"/>
+<circle class="mark k-buchar" cx="645.8" cy="170.3" r="4.5"/>
+<polyline class="line k-cpp" points="128.2,389.6 375.2,296 645.8,169.8"/>
+<rect class="mark k-cpp" x="124.2" y="385.6" width="8" height="8"/>
+<rect class="mark k-cpp" x="371.2" y="292" width="8" height="8"/>
+<rect class="mark k-cpp" x="641.8" y="165.8" width="8" height="8"/>
+<polyline class="line k-python" points="128.2,226.7 375.2,129.2"/>
+<polygon class="mark k-python" points="128.2,221.7 133.2,230.7 123.2,230.7"/>
+<polygon class="mark k-python" points="375.2,124.2 380.2,133.2 370.2,133.2"/>
+<polyline class="line k-ref" points="128.2,297.5 375.2,225.1 645.8,116.4"/>
+<polygon class="mark k-ref" points="128.2,292 133.7,297.5 128.2,303 122.7,297.5"/>
+<polygon class="mark k-ref" points="375.2,219.6 380.7,225.1 375.2,230.6 369.7,225.1"/>
+<polygon class="mark k-ref" points="645.8,110.9 651.3,116.4 645.8,121.9 640.3,116.4"/>
+</svg>

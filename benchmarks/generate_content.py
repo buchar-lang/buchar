@@ -26,7 +26,9 @@ the pages need, with nothing to install:
   rule, in a neutral grey, and never ranked with the lanes.
 * `seconds.svg` - seconds against size on logarithmic axes, one line per lane.
 * a paired figure, where `PAIRS` names one - for `heat2d`, the units lane
-  relative to the plain BUCHAR lane: the run-time cost of checked dimensions.
+  relative to the plain BUCHAR lane: the run-time cost of checked dimensions;
+  for `symbolic_jacobian`, the lane whose Jacobian `@d` derives relative to
+  the lane that writes it by hand.
 
 The colours are `docs.css`'s ground and ink, with a categorical set validated
 for colour-vision deficiency in both modes; an SVG carries its own
@@ -66,6 +68,10 @@ PAIRS = {
     "cross_language/heat2d": (
         ("units.svg", "BUCHAR (units)", "BUCHAR",
          "BUCHAR with units, relative to BUCHAR without"),
+    ),
+    "cross_language/symbolic_jacobian": (
+        ("symbolic.svg", "BUCHAR", "BUCHAR (hand-written)",
+         "BUCHAR's derived Jacobian, relative to one written by hand"),
     ),
 }
 
@@ -163,6 +169,11 @@ def family(lane: str) -> tuple[str, bool]:
         raise ContentError(f"lane {lane!r} has no colour; give its family one "
                            "in FAMILY")
     return FAMILY[base], bool(rest)
+
+
+def family_name(lane: str) -> str:
+    """The lane a variant is a variant of: its name before the parenthesis."""
+    return lane.partition(" (")[0]
 
 
 def lane_rows(entry: dict) -> dict[str, dict]:
@@ -269,6 +280,13 @@ def provenance_table(record: dict) -> str:
                    f"`{' '.join(buchar['flags'])}`, CPU baseline "
                    f"{buchar['cpu_baseline']} ({buchar['tree']})"),
         ("C++", f"{cxx['version']}, `{' '.join(cxx['flags'])}`"),
+    ]
+    # A lane built with flags of its own is named beside the ones every lane
+    # of its language shares.
+    rows += [(lane["name"], f"as {family_name(lane['name'])}, and "
+                            f"`{' '.join(lane['flags'])}`")
+             for lane in record["lanes"] if lane.get("flags")]
+    rows += [
         ("Python", python),
         ("Trials", f"the smallest of {record['trials']}, each timed inside "
                    "the program"),
