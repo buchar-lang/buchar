@@ -3,7 +3,7 @@
 
 # BUCLE/UNIT-FAIL-1 - a failing imported unit leaves no object of its program behind
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `bc689ae3` (2026-10-13)
 
 When an imported module failed in its own pipeline - a semantic or
 block-integrity error in `geo.bu` - an `--emit exe` build exited 4 but first
