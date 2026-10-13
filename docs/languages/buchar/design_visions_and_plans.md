@@ -3222,6 +3222,34 @@ takes hours at the published 50 000 000 steps; and the published values alone,
 which leave every other size checked only by lanes that could agree on a wrong
 answer - the weakness `DG-BENCHMARK-2-A` already refused.
 
+**DG-BENCHMARK-4-A - C++ that keeps a guarantee BUCHAR does not. Resolved
+(BUCHAR/BENCHMARK-4): two C++ lanes.** `mandelbrot`'s probe found that C++ as
+written carries two checks BUCHAR's `complex` does not: clang follows the
+inline product with C's Annex G NaN recovery, a test of each component and a
+`__muldc3` call, and libc++'s `std::norm` tests both components for infinity
+before squaring. Neither can fire in the program. `-fcx-limited-range` removes
+the first, as `-ffp-contract=off` matches BUCHAR's contraction; no flag removes
+the second. The benchmark therefore keeps `C++` as written, the baseline every
+ratio is drawn against, and adds `C++ (unguarded)`: the same program built with
+`-fcx-limited-range` and with the squared magnitude written out. The first pair
+of lanes measures what the guards cost and the second pair code generation
+alone. A lane carries its own flags and a record keeps them beside it. Rejected:
+the flag on the only C++ lane, which removes the smaller of the two guards and
+leaves the larger unexplained; C++ at its default alone, which reports the
+guards' cost as a BUCHAR advantage in code generation; and the escape test
+written out in the only C++ lane, which departs from the natural program with
+nothing in the figure to say so.
+
+**DG-BENCHMARK-4-B - what `mandelbrot` checks. Resolved (BUCHAR/BENCHMARK-4):
+two counts, not the published bitmap.** Every lane prints the number of points
+that never escape and the sum of the escape iterations of those that do, both
+compared exactly. The sum is the stricter check of the complex arithmetic - a
+point escaping one iteration early changes it, where the bitmap records only
+membership - and nothing but the complex loop is inside the timed bracket.
+Rejected: the Benchmarks Game's bit-packed P4 output as a digest, which puts
+integer bit packing in the bracket and could not be held to the published file,
+which is not in the repository; and both, for the same cost.
+
 ## `dynarray` element access and layout - DG-6-3-A and DG-6-3-B
 
 **DG-6-3-A - how a loop stops re-reading the header. Resolved (BUCHAR/6-3):

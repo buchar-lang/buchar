@@ -1,0 +1,59 @@
+# =============================================
+# File: benchmarks\cross_language\mandelbrot\mandelbrot.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# mandelbrot.bu - the Mandelbrot set on a grid, the BUCHAR lane.
+#
+# ONE PROGRAM, SEVERAL LANGUAGES. mandelbrot.cpp, mandelbrot.py and this file
+# are the same algorithm, loop for loop; mandelbrot.py's docstring describes
+# it. z and c are `complex`, z * z + c is the language's own complex
+# arithmetic, and the escape test is abs2(z), the squared magnitude.
+#
+# Usage: mandelbrot.exe <n> <trials>
+# Prints `seconds <smallest trial>`, then the number of points that never
+# escape and the sum of the escape iterations of those that do.
+
+let ITERATIONS: int = 50;
+let LIMIT: float = 4.;
+
+def mandelbrot(n: int) -> tuple[int, int]:
+    var inside: int = 0;
+    var escapes: int = 0;
+    for y in range(n):
+        let ci: float = 2. * float(y) / float(n) - 1.;
+        for x in range(n):
+            let c: complex = complex(2. * float(x) / float(n) - 1.5, ci);
+            var z: complex = complex(0., 0.);
+            var escaped: bool = false;
+            for k in range(1, ITERATIONS + 1):
+                z = z * z + c;
+                if abs2(z) > LIMIT:
+                    escapes += k;
+                    escaped = true;
+                    break;
+                ::
+            ::
+            if not escaped:
+                inside += 1;
+            ::
+        ::
+    ::
+    return inside, escapes;
+::
+
+let n: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var inside: int = 0;
+var escapes: int = 0;
+for trial in range(trials):
+    let started: float = now();
+    inside, escapes = mandelbrot(n);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(inside, escapes);

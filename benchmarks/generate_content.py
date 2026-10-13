@@ -165,6 +165,11 @@ def family(lane: str) -> tuple[str, bool]:
     return FAMILY[base], bool(rest)
 
 
+def family_name(lane: str) -> str:
+    """The lane a variant is a variant of: its name before the parenthesis."""
+    return lane.partition(" (")[0]
+
+
 def lane_rows(entry: dict) -> dict[str, dict]:
     return {row["lane"]: row for row in entry["lanes"]}
 
@@ -269,6 +274,13 @@ def provenance_table(record: dict) -> str:
                    f"`{' '.join(buchar['flags'])}`, CPU baseline "
                    f"{buchar['cpu_baseline']} ({buchar['tree']})"),
         ("C++", f"{cxx['version']}, `{' '.join(cxx['flags'])}`"),
+    ]
+    # A lane built with flags of its own is named beside the ones every lane
+    # of its language shares.
+    rows += [(lane["name"], f"as {family_name(lane['name'])}, and "
+                            f"`{' '.join(lane['flags'])}`")
+             for lane in record["lanes"] if lane.get("flags")]
+    rows += [
         ("Python", python),
         ("Trials", f"the smallest of {record['trials']}, each timed inside "
                    "the program"),

@@ -20,7 +20,10 @@ THE TWO COMPILED LANES SHARE ONE LLVM. C++ is built by the compiler that built
 the selected BUCHAR tree, read from that tree's CMakeCache.txt, at the CPU
 baseline BUCHAR targets by default (x86-64-v3) and with floating-point
 contraction off, because BUCHAR never fuses a multiply and an add. BUCHAR is
-built at `-O 2`. Neither gets a flag the other lacks.
+built at `-O 2`. Neither gets a flag the other lacks. A benchmark may add a
+second C++ lane, a variant named `C++ (<what differs>)`, built with a flag that
+holds C++ to a rule of BUCHAR's that the first lane does not keep; the lane
+carries that flag, and a record keeps it beside the lane.
 
 NOTHING IS ACCEPTED UNCHECKED. Every lane's tokens are compared with the
 reference's; a lane that disagrees is reported as WRONG, its time is not
@@ -70,12 +73,15 @@ class Lane:
     """One language's program; sizes above `max_size` are shown as skipped.
 
     `source` is the program's file inside the benchmark; a record names it so
-    that a page can show the lane it measured.
+    that a page can show the lane it measured. `flags` are the compiler flags
+    the lane was built with beyond its language's common ones - the ones
+    passed to build_cpp - so that a record can say so.
     """
     name: str
     command: list[str]
     max_size: int | None = None
     source: pathlib.Path | None = None
+    flags: tuple[str, ...] = ()
 
 
 @dataclass
@@ -149,14 +155,18 @@ def build_buchar(toolchain: Toolchain, source: pathlib.Path,
 
 
 def build_cpp(toolchain: Toolchain, source: pathlib.Path,
-              out: pathlib.Path) -> pathlib.Path:
+              out: pathlib.Path, extra_flags: tuple[str, ...] = ()
+              ) -> pathlib.Path:
+    """Build a C++ lane with CXX_FLAGS, and `extra_flags` after them; a lane
+    built with extra flags names the same ones in its `flags`."""
     out.mkdir(parents=True, exist_ok=True)
     executable = out / (source.stem + ".exe")
     environment = dict(os.environ)
     environment["PATH"] = (str(toolchain.compiler.parent) + os.pathsep
                            + environment["PATH"])
     result = subprocess.run(
-        [str(toolchain.compiler), *CXX_FLAGS, str(source), "-o", str(executable)],
+        [str(toolchain.compiler), *CXX_FLAGS, *extra_flags, str(source), "-o",
+         str(executable)],
         cwd=ROOT, capture_output=True, text=True, env=environment)
     if result.returncode != 0 or not executable.exists():
         sys.exit(f"error: the C++ lane {source.name} did not build:\n"
@@ -349,6 +359,16 @@ def cpu_name() -> str:
     return platform.processor() or "unknown"
 
 
+def lane_record(lane: Lane, benchmark: pathlib.Path) -> dict:
+    """A lane as a record keeps it; `flags` only for a lane that has any."""
+    entry = {"name": lane.name,
+             "source": lane.source.relative_to(benchmark).as_posix(),
+             "max_size": lane.max_size}
+    if lane.flags:
+        entry["flags"] = list(lane.flags)
+    return entry
+
+
 def record(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
            benchmark: pathlib.Path, libraries: tuple[str, ...]) -> pathlib.Path:
     """Write the run and its provenance to `results/<machine>.json`.
@@ -391,9 +411,7 @@ def record(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
         "trials": args.trials,
         "size_key": run.size_key,
         "sizes": [entry[run.size_key] for entry in run.results],
-        "lanes": [{"name": lane.name,
-                   "source": lane.source.relative_to(benchmark).as_posix(),
-                   "max_size": lane.max_size} for lane in run.lanes],
+        "lanes": [lane_record(lane, benchmark) for lane in run.lanes],
         "reference": reference,
         "oracle": ({"lane": run.oracle, "label": run.reference_label}
                    if run.oracle else None),
@@ -417,7 +435,10 @@ def finish(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
     if args.json:
         args.json.write_text(json.dumps(
             {"build": str(toolchain.bucle), "cxx": str(toolchain.compiler),
-             "cxx_flags": CXX_FLAGS, "trials": args.trials,
+             "cxx_flags": CXX_FLAGS,
+             "lane_flags": {lane.name: list(lane.flags)
+                            for lane in run.lanes if lane.flags},
+             "trials": args.trials,
              "results": run.results}, indent=2) + "\n", encoding="utf-8")
     if run.failures:
         print(f"\n{run.failures} lane run(s) failed or disagreed with the "

@@ -15,6 +15,7 @@ each benchmark's own page says what it measures and how its answer is checked.
 | [Chudnovsky pi](chudnovsky.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
 | [Heat stencil](heat2d.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
 | [k-nucleotide](knucleotide.md) | `assoc[string, int]`, string slicing, reference-counted strings | `collections.Counter` |
+| [Mandelbrot](mandelbrot.md) | `complex` arithmetic in a hot loop, against C++ with and without the guards its complex type carries | NumPy |
 | [N-body](nbody.md) | `record` fields through an `array` of records, `sqrt`, a loop that allocates nothing | none - C++ is the oracle |
 | [Spectral norm](spectralnorm.md) | floating-point arithmetic over `dynarray[float, 1]` behind a call per element | NumPy |
 
@@ -62,6 +63,12 @@ BUCHAR never fuses a multiply and an add into one instruction, and clang would
 by default, so contraction is off for C++. Both optimisers tune for the same
 CPU and run the loop and SLP vectorizers. Neither reassociates floating-point
 arithmetic, so neither vectorizes a sum that must be taken in order.
+
+Where standard C++ keeps a guarantee that BUCHAR does not give, a benchmark may
+add a second C++ lane held to BUCHAR's rule - built with one more flag, or
+written without the guarded library call - beside the C++ lane as written. Its
+page says what it changes and why, its record names the flag, and its figures
+draw it in C++'s colour, dashed. The C++ lane as written remains the baseline.
 
 ## Nothing is accepted unchecked
 
