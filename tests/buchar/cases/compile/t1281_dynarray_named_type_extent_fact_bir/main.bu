@@ -1,0 +1,47 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1281_dynarray_named_type_extent_fact_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-10: a declaration whose type is written by name, between an
+# array's declaration and its loop, keeps BUCHAR/6-6's extent fact. In
+# `scale`, `a`'s extent is the let `n` and `r`'s is its creation extent `n`
+# past an alias, an enum and a record declaration, so `a[i]` and `r[i]` over
+# `range(n)` are addressed with no check, as in `scale_plain`.
+type real = float;
+type tag = enum[t_a, t_b];
+type pair = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+def scale_plain(a: dynarray[int, 1]) -> dynarray[int, 1]:
+    let n: int = a.dimensions(0);
+    var r: dynarray[int, n];
+    let f: float = 2.;
+    for i in range(n):
+        r[i] = a[i] * 2;
+    ::
+    return r;
+::
+
+def scale(a: dynarray[int, 1], q: pair) -> dynarray[int, 1]:
+    let n: int = a.dimensions(0);
+    var r: dynarray[int, n];
+    let f: real = 2.;
+    var k: tag = t_b;
+    let p: pair = q;
+    for i in range(n):
+        r[i] = a[i] * 2;
+    ::
+    return r;
+::
+
+let a: dynarray[int, 3] = [1, 2, 3];
+let s: dynarray[int, 1] = scale_plain(a);
+let t: dynarray[int, 1] = scale(a, pair(x=1.0, y=2.0));
+print(s[0], s[1], s[2]);    # 2 4 6
+print(t[0], t[1], t[2]);    # 2 4 6

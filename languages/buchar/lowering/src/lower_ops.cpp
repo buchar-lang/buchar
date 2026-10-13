@@ -11301,6 +11301,15 @@ struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
     // declaration lowers and which this walk would see as ordinary operands -
     // but it holds none a loop could hoist through, so it is skipped whole.
     if (node_type_is(n, "TypeASTNode")) return VisitCtl::SkipChildren;
+    // A type written by name - an enum, a record, an alias, a dimension - and a
+    // declaration's `in` source unit parse as a dimension expression. Semantics
+    // resolves it and lowering emits nothing for it, so it is a type spelling
+    // too (BUCHAR/6-10).
+    static const char* const kDimSpelling[] = {
+        "DimNameASTNode", "DimBinaryOpASTNode", "DimUnaryOpASTNode",
+        "DimPowerASTNode", "DimNumberASTNode"};
+    for (const char* kind : kDimSpelling)
+      if (node_type_is(n, kind)) return VisitCtl::SkipChildren;
 
     if (node_type_is(n, "ForASTNode")) {
       // The loop variable and `at` locators are rebound every iteration.

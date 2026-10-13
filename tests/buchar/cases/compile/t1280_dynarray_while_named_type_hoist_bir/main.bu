@@ -1,0 +1,71 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1280_dynarray_while_named_type_hoist_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-10: an interpreter's dispatch loop. `let op: opcode = code[pc];`
+# names an enum, and the loop stays hoisted: every access goes through
+# buchar_dynarray_at1, and `stack` and `variables` are checked against their
+# constant creation extents 16 and 8 rather than an extent read from a header.
+type opcode = enum[op_push, op_load, op_store, op_add, op_sub, op_jmp, op_jz,
+                   op_halt];
+
+def execute(code: dynarray[opcode, 1], arg: dynarray[int, 1], n: int) -> int:
+    var stack: dynarray[int, 16];
+    var variables: dynarray[int, 8];
+    variables[0] = n;
+    var pc: int = 0;
+    var sp: int = 0;
+    while true:
+        let op: opcode = code[pc];
+        let a: int = arg[pc];
+        pc += 1;
+        match op:
+            case op_push:
+                stack[sp] = a;
+                sp += 1;
+            case op_load:
+                stack[sp] = variables[a];
+                sp += 1;
+            case op_store:
+                sp -= 1;
+                variables[a] = stack[sp];
+            case op_add:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] + stack[sp];
+            case op_sub:
+                sp -= 1;
+                stack[sp - 1] = stack[sp - 1] - stack[sp];
+            case op_jmp:
+                pc = a;
+            case op_jz:
+                sp -= 1;
+                if stack[sp] == 0:
+                    pc = a;
+                ::
+            case op_halt:
+                return variables[1];
+        ::
+    ::
+    return variables[1];
+::
+
+# variables[1] = 0; while variables[0] != 0: variables[1] += variables[0];
+# variables[0] -= 1.
+let code: dynarray[opcode, 14] = [
+    op_push, op_store,
+    op_load, op_jz,
+    op_load, op_load, op_add, op_store,
+    op_load, op_push, op_sub, op_store, op_jmp,
+    op_halt];
+let arg: dynarray[int, 14] = [
+    0, 1,
+    0, 13,
+    1, 0, 0, 1,
+    0, 1, 0, 0, 2,
+    0];
+print(execute(code, arg, 10));     # 55
+print(execute(code, arg, 0));      # 0

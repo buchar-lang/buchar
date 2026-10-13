@@ -75,34 +75,36 @@ offsets. A `match` on `int` literals produces the identical `switch`.
 ## What the gap is made of
 
 The handlers, not the dispatch. The C++ lane and BUCHAR variants,
-`n = 1 000 000`, smallest of three, two rounds, on the reference machine:
+`n = 1 000 000`, smallest of three, two rounds, on the recording machine
+(i7-10700):
 
 | Variant | seconds |
 | --- | ---: |
-| C++, as written | 2.27-2.35 |
-| C++, libc++ hardening (`-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST`) | 2.92-3.20 |
-| BUCHAR, `let op := code[pc];` | 3.03-3.15 |
-| BUCHAR, as written: `let op: opcode = code[pc];` | 4.45-4.55 |
+| C++, as written | 1.45-1.51 |
+| C++, libc++ hardening (`-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST`) | 1.53-1.62 |
+| BUCHAR, as written: `let op: opcode = code[pc];` | 1.52 |
+| BUCHAR, `let op := code[pc];` | 1.53-1.58 |
 
 - **Bounds checks.** BUCHAR checks every index into the stack and the
   variables, which C++ does not. C++ with libc++'s bounds checks runs within
-  the spread of BUCHAR without the defect below. This is the language
-  contract.
-- **A defect, about 45%.** A declaration with a named type inside a loop -
-  `let op: opcode` - turns off `6-3`'s header hoisting for every `dynarray` in
-  the loop: the type spelling is a `DimNameASTNode`, which the hoisting scan
-  does not know. Each access then multiplies by a stride loaded from the header
-  and checks both ends of the range, where a hoisted one shifts by 3 and makes
-  one unsigned comparison against the constant 16. The lane keeps the
-  annotated form, as the style contract writes declarations; `BUCHAR/6-10`
-  is specified to fix the defect, with the measurements of its cost and reach
-  in `docs/references/phases/buchar-6-10.md`.
+  the spread of BUCHAR. This is the language contract, and it is the whole of
+  the remaining gap.
+- **A fixed defect.** Until `BUCHAR/6-10`, a declaration with a named type
+  inside a loop - `let op: opcode` - turned off `6-3`'s header hoisting for
+  every `dynarray` in the loop: the type spelling is a `DimNameASTNode`, which
+  the hoisting scan did not know. Each access then multiplied by a stride
+  loaded from the header and checked both ends of the range, where a hoisted
+  one shifts by 3 and makes one unsigned comparison against the constant 16.
+  The lane as written took 2.02-2.03 s on the same machine; the annotated and
+  inferred forms now compile to the same loop. The measurements of the
+  defect's cost and reach are in
+  `docs/references/development/logs/buchar-6-10.spec.md`.
 
 ## What interpreting costs
 
 The specification's reference row would have shown it; `DG-BENCHMARK-5-A`
 leaves it here instead. The same trial division written directly, without the
-bytecode, smallest of three on the reference machine:
+bytecode, smallest of three on an i5-8350U:
 
 | | interpreted | direct | ratio |
 | --- | ---: | ---: | ---: |

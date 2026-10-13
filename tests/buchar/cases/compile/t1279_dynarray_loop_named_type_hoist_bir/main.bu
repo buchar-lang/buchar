@@ -1,0 +1,76 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1279_dynarray_loop_named_type_hoist_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-10: a declaration whose type is written by name keeps its loop
+# hoisted. Each loop below declares an alias, an enum, a record or a quantity
+# - simple, compound, and converted with `in` - and every access is addressed
+# through buchar_dynarray_at1 and vectorized, exactly as `with_float`'s is.
+basedim SI = meter kilogram second;
+dim length = meter;
+prefix kilo = 1e3;
+unit kilometer = kilo * meter;
+
+type real = float;
+type tag = enum[t_a, t_b];
+type pair = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+def with_float(a: dynarray[float, 1], ref b: dynarray[float, 1]) -> void:
+    for i in range(a.dimensions(0)):
+        let x: float = a[i];
+        b[i] = x * 2. + a[i];
+    ::
+::
+
+def with_alias(a: dynarray[float, 1], ref b: dynarray[float, 1]) -> void:
+    for i in range(a.dimensions(0)):
+        let x: real = a[i];
+        b[i] = x * 2. + a[i];
+    ::
+::
+
+def with_enum(a: dynarray[float, 1], ref b: dynarray[float, 1]) -> void:
+    for i in range(a.dimensions(0)):
+        var k: tag = t_b;
+        b[i] = a[i] * 3.;
+    ::
+::
+
+def with_record(a: dynarray[float, 1], ref b: dynarray[float, 1], q: pair) -> void:
+    for i in range(a.dimensions(0)):
+        let p: pair = q;
+        b[i] = a[i] * 4.;
+    ::
+::
+
+def with_quantity(a: dynarray[float, 1], ref b: dynarray[float, 1]) -> void:
+    using SI:
+        for i in range(a.dimensions(0)):
+            let x: length = a[i];
+            let v: meter / second^2 = a[i];
+            let w: meter * second^-2 = a[i];
+            let d: meter = a[i] in kilometer;
+            b[i] = a[i] * 5.;
+        ::
+    ::
+::
+
+let a: dynarray[float, 3] = [1., 2., 3.];
+var b: dynarray[float, 3];
+with_float(a, ref b);
+print(b[0], b[1], b[2]);
+with_alias(a, ref b);
+print(b[0], b[1], b[2]);
+with_enum(a, ref b);
+print(b[0], b[1], b[2]);
+with_record(a, ref b, pair(x=1.0, y=2.0));
+print(b[0], b[1], b[2]);
+with_quantity(a, ref b);
+print(b[0], b[1], b[2]);

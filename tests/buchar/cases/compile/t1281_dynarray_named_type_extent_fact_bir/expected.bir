@@ -1,0 +1,282 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %111 = op.ptr()
+      %112 = ptr.null.ptr()
+      store.ptr(%111, %112)
+      %114 = alloca.ptr()
+      %129 = op.ptr()
+      %130 = ptr.null.ptr()
+      store.ptr(%129, %130)
+      %133 = op.ptr()
+      %134 = ptr.null.ptr()
+      store.ptr(%133, %134)
+      %138 = alloca.ptr()
+      %113 = sizeof.i64()
+      %115 = const.i64 3
+      %116 = const.i64 0
+      %117 = gep.ptr(%114, %116)
+      store.i64(%117, %115)
+      %118 = const.i64 1
+      %119 = call ptr @buchar_dynarray_new_shaped(%118, %113, %114) !nonnull deref(48) align(8)
+      %120 = const.i64 1
+      %121 = const.i64 0
+      %122 = call ptr @buchar_dynarray_flat_addr(%119, %121)
+      store.i64(%122, %120)
+      %123 = const.i64 2
+      %124 = const.i64 1
+      %125 = call ptr @buchar_dynarray_flat_addr(%119, %124)
+      store.i64(%125, %123)
+      %126 = const.i64 3
+      %127 = const.i64 2
+      %128 = call ptr @buchar_dynarray_flat_addr(%119, %127)
+      store.i64(%128, %126)
+      store.ptr(%111, %119)
+      %131 = load.ptr(%111)
+      %132 = call ptr @__bucle.src.11.scale_plain(%131) !nonnull deref(48) align(8)
+      store.ptr(%129, %132)
+      %135 = load.ptr(%111)
+      %136 = const.f64 1
+      %137 = const.f64 2
+      %139 = gep.struct.struct pair(%138)
+      %140 = const.f64 0
+      store.f64(%139, %140)
+      %141 = gep.struct.struct pair(%138)
+      %142 = const.f64 0
+      store.f64(%141, %142)
+      %143 = gep.struct.struct pair(%138)
+      store.f64(%143, %136)
+      %144 = gep.struct.struct pair(%138)
+      store.f64(%144, %137)
+      %145 = call ptr @__bucle.src.5.scale(%135, %138) !nonnull deref(48) align(8)
+      store.ptr(%133, %145)
+      %146 = load.ptr(%129)
+      %147 = const.i64 0
+      %148 = load.ptr(%129) !typed !nonnull deref(48) align(8)
+      %149 = call ptr @buchar_dynarray_addr1(%148, %147)
+      %150 = load.i64(%149) !typed
+      %151 = load.ptr(%129) !typed
+      %152 = const.i64 1
+      %153 = load.ptr(%129) !typed !nonnull deref(48) align(8)
+      %154 = call ptr @buchar_dynarray_addr1(%153, %152)
+      %155 = load.i64(%154) !typed
+      %156 = load.ptr(%129) !typed
+      %157 = const.i64 2
+      %158 = load.ptr(%129) !typed !nonnull deref(48) align(8)
+      %159 = call ptr @buchar_dynarray_addr1(%158, %157)
+      %160 = load.i64(%159) !typed
+      call void @buchar_print_i64_noeol(%150)
+      call void @buchar_print_sep()
+      call void @buchar_print_i64_noeol(%155)
+      call void @buchar_print_sep()
+      call void @buchar_print_i64_noeol(%160)
+      call void @write_newline()
+      %161 = load.ptr(%133)
+      %162 = const.i64 0
+      %163 = load.ptr(%133) !typed !nonnull deref(48) align(8)
+      %164 = call ptr @buchar_dynarray_addr1(%163, %162)
+      %165 = load.i64(%164) !typed
+      %166 = load.ptr(%133) !typed
+      %167 = const.i64 1
+      %168 = load.ptr(%133) !typed !nonnull deref(48) align(8)
+      %169 = call ptr @buchar_dynarray_addr1(%168, %167)
+      %170 = load.i64(%169) !typed
+      %171 = load.ptr(%133) !typed
+      %172 = const.i64 2
+      %173 = load.ptr(%133) !typed !nonnull deref(48) align(8)
+      %174 = call ptr @buchar_dynarray_addr1(%173, %172)
+      %175 = load.i64(%174) !typed
+      call void @buchar_print_i64_noeol(%165)
+      call void @buchar_print_sep()
+      call void @buchar_print_i64_noeol(%170)
+      call void @buchar_print_sep()
+      call void @buchar_print_i64_noeol(%175)
+      call void @write_newline()
+      %176 = op.ptr()
+      %177 = load.ptr(%176)
+      arc.release(%177)
+      %178 = op.ptr()
+      %179 = load.ptr(%178)
+      arc.release(%179)
+      %180 = op.ptr()
+      %181 = load.ptr(%180)
+      arc.release(%181)
+      %182 = const.i64 0
+      ret.i64 %182
+  }
+  func __bucle.src.11.scale_plain(): ptr !arg0(nonnull deref(48) align(8)) {
+    entry:
+      %5 = alloca.ptr()
+      %10 = alloca.ptr()
+      %11 = ptr.null.ptr()
+      store.ptr(%10, %11)
+      %14 = alloca.ptr()
+      %19 = alloca.ptr()
+      %27 = alloca.ptr()
+      %1 = alloca.ptr()
+      %2 = arg 0
+      %3 = arc.retain.ptr(%2)
+      %4 = alloca.ptr()
+      store.ptr(%4, %3)
+      %6 = load.ptr(%4)
+      %7 = const.i64 0
+      %8 = load.ptr(%4) !typed !nonnull deref(48) align(8)
+      %9 = call i64 @buchar_dynarray_dimension(%8, %7)
+      store.i64(%5, %9)
+      %12 = load.i64(%5)
+      %13 = sizeof.i64()
+      %15 = const.i64 0
+      %16 = gep.ptr(%14, %15)
+      store.i64(%16, %12)
+      %17 = const.i64 1
+      %18 = call ptr @buchar_dynarray_new_shaped(%17, %13, %14) !nonnull deref(48) align(8)
+      store.ptr(%10, %18)
+      %20 = const.f64 2
+      store.f64(%19, %20)
+      %21 = load.ptr(%10) !typed !nonnull deref(48) align(8)
+      %22 = call ptr @buchar_dynarray_data(%21)
+      %23 = load.i64(%5)
+      %24 = load.ptr(%4) !typed !nonnull deref(48) align(8)
+      %25 = call ptr @buchar_dynarray_data(%24)
+      %26 = load.i64(%5)
+      %28 = const.i64 0
+      store.i64(%27, %28)
+      br for.header0
+    for.header0:
+      %29 = load.i64(%5)
+      %30 = load.i64(%27)
+      %31 = icmp.slt.i1 %30, %29
+      condbr %31, for.body1, for.exit3
+    for.body1:
+      %32 = load.ptr(%4) !typed
+      %33 = load.i64(%27)
+      %34 = sizeof.i64()
+      %35 = mul.i64 %33, %34
+      %36 = gep.ptr(%25, %35)
+      %37 = load.i64(%36) !typed
+      %38 = const.i64 2
+      %39 = mul.i64 %37, %38
+      %40 = load.ptr(%10) !typed
+      %41 = load.i64(%27)
+      %42 = sizeof.i64()
+      %43 = mul.i64 %41, %42
+      %44 = gep.ptr(%22, %43)
+      %45 = load.i64(%44) !typed
+      store.i64(%44, %39) !typed
+      br for.step2
+    for.step2:
+      %46 = load.i64(%27)
+      %47 = const.i64 1
+      %48 = add.i64 %46, %47
+      store.i64(%27, %48)
+      br for.header0
+    for.exit3:
+      %49 = load.ptr(%10) !typed
+      %50 = load.ptr(%4) !typed
+      arc.release(%50)
+      store.ptr(%1, %49)
+      %51 = load.ptr(%1)
+      ret.ptr %51
+  }
+  func __bucle.src.5.scale(): ptr !arg0(nonnull deref(48) align(8)) {
+    entry:
+      %57 = alloca.ptr()
+      %59 = alloca.ptr()
+      %64 = alloca.ptr()
+      %65 = ptr.null.ptr()
+      store.ptr(%64, %65)
+      %68 = alloca.ptr()
+      %73 = alloca.ptr()
+      %75 = alloca.ptr()
+      %77 = alloca.ptr()
+      %86 = alloca.ptr()
+      %52 = alloca.ptr()
+      %53 = arg 0
+      %54 = arc.retain.ptr(%53)
+      %55 = alloca.ptr()
+      store.ptr(%55, %54)
+      %56 = arg 1
+      %58 = sizeof.struct pair()
+      memcpy %57, %56, %58
+      %60 = load.ptr(%55)
+      %61 = const.i64 0
+      %62 = load.ptr(%55) !typed !nonnull deref(48) align(8)
+      %63 = call i64 @buchar_dynarray_dimension(%62, %61)
+      store.i64(%59, %63)
+      %66 = load.i64(%59)
+      %67 = sizeof.i64()
+      %69 = const.i64 0
+      %70 = gep.ptr(%68, %69)
+      store.i64(%70, %66)
+      %71 = const.i64 1
+      %72 = call ptr @buchar_dynarray_new_shaped(%71, %67, %68) !nonnull deref(48) align(8)
+      store.ptr(%64, %72)
+      %74 = const.f64 2
+      store.f64(%73, %74)
+      %76 = const.i64 1
+      store.i64(%75, %76)
+      %78 = load.struct pair(%57)
+      %79 = sizeof.struct pair()
+      memcpy %77, %57, %79
+      %80 = load.ptr(%64) !typed !nonnull deref(48) align(8)
+      %81 = call ptr @buchar_dynarray_data(%80)
+      %82 = load.i64(%59)
+      %83 = load.ptr(%55) !typed !nonnull deref(48) align(8)
+      %84 = call ptr @buchar_dynarray_data(%83)
+      %85 = load.i64(%59)
+      %87 = const.i64 0
+      store.i64(%86, %87)
+      br for.header4
+    for.header4:
+      %88 = load.i64(%59)
+      %89 = load.i64(%86)
+      %90 = icmp.slt.i1 %89, %88
+      condbr %90, for.body5, for.exit7
+    for.body5:
+      %91 = load.ptr(%55) !typed
+      %92 = load.i64(%86)
+      %93 = sizeof.i64()
+      %94 = mul.i64 %92, %93
+      %95 = gep.ptr(%84, %94)
+      %96 = load.i64(%95) !typed
+      %97 = const.i64 2
+      %98 = mul.i64 %96, %97
+      %99 = load.ptr(%64) !typed
+      %100 = load.i64(%86)
+      %101 = sizeof.i64()
+      %102 = mul.i64 %100, %101
+      %103 = gep.ptr(%81, %102)
+      %104 = load.i64(%103) !typed
+      store.i64(%103, %98) !typed
+      br for.step6
+    for.step6:
+      %105 = load.i64(%86)
+      %106 = const.i64 1
+      %107 = add.i64 %105, %106
+      store.i64(%86, %107)
+      br for.header4
+    for.exit7:
+      %108 = load.ptr(%64) !typed
+      %109 = load.ptr(%55) !typed
+      arc.release(%109)
+      store.ptr(%52, %108)
+      %110 = load.ptr(%52)
+      ret.ptr %110
+  }
+  func buchar_dynarray_dimension(): i64 {
+  }
+  func buchar_dynarray_new_shaped(): ptr {
+  }
+  func buchar_dynarray_data(): ptr {
+  }
+  func buchar_dynarray_flat_addr(): ptr {
+  }
+  func buchar_dynarray_addr1(): ptr {
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+  func buchar_print_sep(): void {
+  }
+  func write_newline(): void {
+  }
+}
