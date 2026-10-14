@@ -3,7 +3,7 @@
 
 # BUCHAR/6-11 - a dynarray's inline store starts on a 32-byte boundary
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `d0d51451` (2026-10-14)
 
 A `dynarray` created with its extents keeps its elements in its own ARC block
 (`6-3`), and the store started `round16(40 + 8 rank)` past the payload, behind

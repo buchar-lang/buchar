@@ -3,7 +3,7 @@
 
 # BUCHAR/6-10 - a type spelled by name keeps a loop's hoisting
 
-**Commit:** `pending` (2026-10-13)
+**Commit:** `426fcaa8` (2026-10-13)
 
 A `let`/`var` whose type is written by name - an alias, an enum, a record, a
 dimension - inside a loop cost every `dynarray` there its `6-3` hoisting, its

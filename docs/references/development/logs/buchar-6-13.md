@@ -3,7 +3,7 @@
 
 # BUCHAR/6-13 - an append inlines and keeps a loop's hoisting
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `28bd87ce` (2026-10-14)
 
 `list.append` was a call of `buchar_list_append`, which LLVM kept out of line
 although its body is in the program module: the doubling loop and the checked

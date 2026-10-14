@@ -3,7 +3,7 @@
 
 # BUCHAR/6-12 - an assignment copies into a collection's own storage
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `6f8010ca` (2026-10-14)
 
 An assignment from a borrowed collection cloned the source, released the
 target and stored the clone. `factors = a;` between two `matrix[float, n, n]`
