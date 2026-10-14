@@ -134,7 +134,14 @@ once. A destination that owns its elements takes all three steps, release,
 store, copy-in; a staging buffer handed to a container runtime takes none
 (DG-1-22-C). And a per-type witness suffix is built by `witness_type_key`,
 never from `Type::name`: every tuple type is named "tuple", so a name-derived
-suffix let one type's body walk another type's layout.
+suffix let one type's body walk another type's layout. A site that copies an
+aggregate in also *emits* its witness rather than only looking it up: BUCHAR
+through `buchar_copy_aggregate`, core from the language's Tier-B table
+(`ensure_aggregate_witness_from_table`), whose names include `variant_copyin`,
+`variant_retain` and `variant_destroy`. A witness exists only once some site
+emits it, a `def` is lowered before the program's own declarations, and a copy
+that found none copied non-string leaves as bytes (`1-79`). The witness is
+emitted once by name, so every producer passes the full set of names.
 
 **Every site that lists ARC kinds lists all of them.** Construction
 (`construct_arc_value_at`), a container's element witness (the fixed markers,

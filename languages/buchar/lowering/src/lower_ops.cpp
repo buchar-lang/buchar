@@ -588,6 +588,26 @@ static std::string ensure_buchar_sparse_elem_witness(
   return {};
 }
 
+// BUCHAR/1-79: core's `impl_copy_aggregate` copies a borrowed aggregate in
+// through the type's witness, which it finds by name and never emits; with none
+// it copies a non-string leaf as bytes, so the copy shares it. Whether a witness
+// existed depended on which site had lowered first - a `def` precedes the
+// program's own declarations - so every BUCHAR copy-in ensures it here. A
+// string-only aggregate keeps core's inline walk, and a staging buffer copies
+// nothing in, so neither emits one.
+static bool buchar_copy_aggregate(Context& C, const ::bucle::sem::Type* storeSemTy,
+                                  ValueId destination,
+                                  const ::bucle::ast::BaseASTNode* sourceNode,
+                                  bool sourceIsBorrowed = true,
+                                  bool destinationIsStagingBuffer = false) {
+  if (sourceIsBorrowed && !destinationIsStagingBuffer && storeSemTy
+      && !::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+    (void)ensure_buchar_aggregate_elem_witness(C, storeSemTy);
+  return ::bucle::lower::ops::impl_copy_aggregate(
+      C, storeSemTy, destination, sourceNode, sourceIsBorrowed,
+      destinationIsStagingBuffer);
+}
+
 // The witness a container installs for an element that no fixed per-kind
 // marker covers: a sparse element's, else an ARC-owning aggregate's, else ""
 // for a POD element, which installs nothing.
@@ -1730,7 +1750,7 @@ struct GlobalValueLowerer {
       // 5-26: move an owned aggregate rvalue (a constructor temp), copy in a
       // borrowed one — the same classification the record-field-argument path
       // already applies.
-      if (!::bucle::lower::ops::impl_copy_aggregate(
+      if (!buchar_copy_aggregate(
               C, d.semTy, ptr, d.valueNode,
               arc_init_is_borrowed(C, d.valueNode))) {
         auto vit = C.val.find(d.valueNode);
@@ -2452,7 +2472,7 @@ void impl_buchar_lower_value_decl(
           // FS-6(c): an inline aggregate element (e.g. a record embedding a fixed
           // string) is bulk-copied from its constructed storage into the element
           // slot; record construct exposes only an address (no SSA value).
-          if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+          if (buchar_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
             ++idx;
             continue;
           }
@@ -2643,7 +2663,7 @@ void impl_buchar_lower_value_decl(
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
     // 5-26: an owned aggregate rvalue (`var r: R = R();`) is moved, not cloned.
-    if (::bucle::lower::ops::impl_copy_aggregate(
+    if (buchar_copy_aggregate(
             C, semType, slot, valNode, arc_init_is_borrowed(C, valNode)))
       return;
     auto it = C.val.find(valNode);
@@ -2827,7 +2847,7 @@ void impl_buchar_lower_grouped_value_decl(
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
     // 5-26: an owned aggregate rvalue is moved, not cloned (see the single-decl
     // path above).
-    if (::bucle::lower::ops::impl_copy_aggregate(
+    if (buchar_copy_aggregate(
             C, semType, slot, valueNode, arc_init_is_borrowed(C, valueNode)))
       continue;
     auto vit = C.val.find(valueNode);
@@ -3713,7 +3733,7 @@ void impl_buchar_lower_tuple_literal(
       } else if (is_inline_aggregate_elem(elemSemTy)) {
         // Inline record/tuple element: bulk aggregate copy from its address.
         lower_operand_once(C, item);
-        if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr,
+        if (!buchar_copy_aggregate(C, elemSemTy, fieldPtr,
                                                      item)) {
           // BUCHAR/1-24: the core helper resolves an address or declines, and a
           // by-value call result has none - `(make_pt(), 9)` left the element
@@ -6014,7 +6034,7 @@ void impl_buchar_lower_member_expr(
       // buchar_list_insert, which copy in through the list's marked element
       // witness. Bulk-copy only — copying in here as well retained every ARC leaf
       // twice, and nothing ever destroys this buffer.
-      if (::bucle::lower::ops::impl_copy_aggregate(
+      if (buchar_copy_aggregate(
               C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
               /*destinationIsStagingBuffer=*/true))
         return tmp;
@@ -6532,7 +6552,7 @@ static void store_static_array_literal(
       continue;
     }
     C.lowerExprCallback(leaf);
-    if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+    if (buchar_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
       ++idx;
       continue;
     }
@@ -12523,6 +12543,12 @@ static ValueId construct_dynarray_value(Context& C,
       valNode && node_type_is(*valNode, "ArrayLiteralASTNode")
       && elemSemTy
       && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion;
+  // BUCHAR/1-79: core copies a borrowed aggregate element of the literal in
+  // through the element type's witness, which it finds by name and never emits.
+  // The marker below emits it, but only after population, so a `def` lowered
+  // before any other site had emitted it copied `[src[0], src[1]]` as bytes:
+  // the array aliased its source's leaves and released them a second time.
+  (void)ensure_buchar_aggregate_elem_witness(C, elemSemTy);
   ValueId arr = variantLiteral
       ? construct_variant_dynarray_literal(C, semType, valNode, extentsPtr)
       : ::bucle::lower::ops::impl_dynarray_value_from_init(
@@ -12674,7 +12700,7 @@ static void append_list_elements(
       }
       if (srcAddr != kNoValue)
         C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-    } else if (!::bucle::lower::ops::impl_copy_aggregate(
+    } else if (!buchar_copy_aggregate(
                    C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
                    /*destinationIsStagingBuffer=*/true)) {
       auto vit = C.val.find(argN);
@@ -13494,7 +13520,7 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
     }
     if (srcAddr != kNoValue)
       C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-  } else if (!::bucle::lower::ops::impl_copy_aggregate(
+  } else if (!buchar_copy_aggregate(
                  C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
                  /*destinationIsStagingBuffer=*/true)) {
     // 1-22 (DG-1-22-C): staging buffer — the set runtime copies in through the

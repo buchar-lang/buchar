@@ -1,0 +1,70 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1292_aggregate_copy_emits_its_witness\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-79: copying a record whose leaves are more than strings copies its
+# collection and `variant` leaves in through the type's witness, and the copy
+# now emits that witness if no earlier site did. A copy that only looked it up
+# copied the leaves as bytes: the two values shared a list, and both released
+# it. Whether a witness existed depended on lowering order, so every `def` here
+# precedes the program's own declarations of `tagged`. `t1293` covers the
+# assignment that emits it from core's table.
+
+type tagged = record:
+    v: variant;
+    items: list[int];
+::
+type box = record:
+    t: tagged;
+    n: int;
+::
+
+def fill(ref d: dynarray[tagged, 2], src: dynarray[tagged, 2]) -> void:
+    d = [src[0], src[1]];
+::
+
+def rebuilt(src: dynarray[tagged, 2]) -> dynarray[tagged, 2]:
+    var d: dynarray[tagged, 2] = [src[0], src[1]];
+    return d;
+::
+
+def as_static(src: dynarray[tagged, 2]) -> int:
+    var a: array[tagged, 2] = [src[0], src[1]];
+    a[0].items.append(5);
+    var b: array[tagged, 2];
+    b = [src[0], src[1]];
+    b[0].items.append(5);
+    b[0].items.append(6);
+    return a[0].items.len * 10 + b[0].items.len;
+::
+
+def in_tuple(src: dynarray[tagged, 2]) -> int:
+    var t: tuple[tagged, int] = (src[0], 1);
+    let (x, n) := t;
+    return x.items.len * 10 + n;
+::
+
+def in_box(src: dynarray[tagged, 2]) -> int:
+    var b: box;
+    b.t = src[0];
+    b.t.items.append(5);
+    return b.t.items.len;
+::
+
+# Copies made inside functions lowered before every declaration below.
+var source: dynarray[tagged, 2];
+source[0].v = "hello";
+source[0].items.append(1);
+source[1].v = 2.5;
+var dst: dynarray[tagged, 2];
+fill(ref dst, source);
+let again: dynarray[tagged, 2] = rebuilt(source);
+print(as_static(source), in_tuple(source), in_box(source));  # 23 11 2
+source[0].v = 7;
+source[0].items.append(2);
+print(dst[0].v, dst[1].v, dst[0].items.len);                 # hello 2.5 1
+print(again[0].v, again[0].items.len, source[0].items.len);  # hello 1 2

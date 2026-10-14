@@ -6559,6 +6559,46 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
   return src;  // move
 }
 
+// BUCHAR/1-79: ensure an ARC-owning aggregate's element witness from the
+// language's Tier-B table, and return it, or nullptr when the type owns no ARC
+// or the table names no collection clones. The witness is emitted once by name,
+// so whichever site emits it first fixes its body for every later caller: core
+// takes every name the language's own emission passes, `variant` included,
+// rather than a subset. A site that only looked a witness up copied a type no
+// earlier declaration had emitted one for as bytes, sharing its collections.
+static Function* ensure_aggregate_witness_from_table(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys) {
+  if (!semTy || !::bucle::sem::helpers::transitivelyOwnsArc(semTy))
+    return nullptr;
+  if (Function* w = aggregate_witness_if_defined(C, semTy)) return w;
+  const auto name = [&](const char* key) -> std::string {
+    for (const auto& [k, fn] : fnKeys)
+      if (k == key) return fn;
+    return std::string();
+  };
+  const std::string dynCloneFn = name("dynarray");
+  const std::string listCloneFn = name("list");
+  if (dynCloneFn.empty() || listCloneFn.empty()) return nullptr;
+  const std::string setCloneFn = name("set");
+  const std::string mapCloneFn = name("assoc");
+  const std::string variantCopyinFn = name("variant_copyin");
+  const std::string variantRetainFn = name("variant_retain");
+  const std::string variantDestroyFn = name("variant_destroy");
+  const std::string sparseArrayCloneFn = name("sparsearray");
+  const std::string sparseMatrixCloneFn = name("sparsematrix");
+  const auto orNull = [](const std::string& fn) {
+    return fn.empty() ? nullptr : fn.c_str();
+  };
+  if (impl_ensure_aggregate_elem_witness(
+          C, semTy, dynCloneFn.c_str(), listCloneFn.c_str(), orNull(setCloneFn),
+          orNull(mapCloneFn), orNull(variantCopyinFn), orNull(variantRetainFn),
+          orNull(variantDestroyFn), orNull(sparseArrayCloneFn),
+          orNull(sparseMatrixCloneFn)).empty())
+    return nullptr;
+  return aggregate_witness_if_defined(C, semTy);
+}
+
 // BUCHAR/1-12: install the element-ARC discipline on a collection the caller has
 // just built from scratch, so its destructor releases what it owns. Which marker
 // applies is decided by the element's TypeKind (generic, Tier A); the marker and
@@ -6616,21 +6656,9 @@ static void emit_collection_elem_mark(
     (void)C.B.call(*mwf, {coll, C.B.fn_addr(wname, fnPtrTy)}, voidTy);
     return;
   }
-  const std::string dynCloneFn = name("dynarray");
-  const std::string listCloneFn = name("list");
-  const std::string setCloneFn = name("set");
-  const std::string mapCloneFn = name("assoc");
-  const std::string sparseArrayCloneFn = name("sparsearray");
-  const std::string sparseMatrixCloneFn = name("sparsematrix");
-  if (dynCloneFn.empty() || listCloneFn.empty()) return;
-  const auto orNull = [](const std::string& fn) {
-    return fn.empty() ? nullptr : fn.c_str();
-  };
-  const std::string wname = impl_ensure_aggregate_elem_witness(
-      C, elemSemTy, dynCloneFn.c_str(), listCloneFn.c_str(),
-      orNull(setCloneFn), orNull(mapCloneFn), nullptr, nullptr, nullptr,
-      orNull(sparseArrayCloneFn), orNull(sparseMatrixCloneFn));
-  if (wname.empty()) return;
+  Function* w = ensure_aggregate_witness_from_table(C, elemSemTy, fnKeys);
+  if (!w) return;
+  const std::string wname = w->name;
   ValueId waddr = C.B.fn_addr(wname, fnPtrTy);
   Function* mwf = ensure_fn(C, markWitnessFn, voidTy, {ptrTy, ptrTy});
   (void)C.B.call(*mwf, {coll, waddr}, voidTy);
@@ -6904,7 +6932,8 @@ void impl_assign_value_at(LoweringContext& C,
     // leaves are released before the new ones land. The declaration path needs no
     // such step (its buffer is fresh), which is why this cannot simply call it.
     if (::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
-      if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
+      if (Function* w = ensure_aggregate_witness_from_table(C, storeSemTy,
+                                                            collectionCloneFns))
         call_aggregate_witness(C, w, kWitnessDestroy, addrV);
       else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
         emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
@@ -6925,6 +6954,9 @@ void impl_assign_value_at(LoweringContext& C,
       return;
     }
 
+    // BUCHAR/1-79: each element is copied in by `impl_copy_aggregate`, which
+    // finds the element type's witness by name and never emits it.
+    (void)ensure_aggregate_witness_from_table(C, elemSemTy, collectionCloneFns);
     long long idx = 0;
     for (const auto* leaf : leaves) {
       if (idx >= total) break;
@@ -7030,7 +7062,12 @@ void impl_assign_value_at(LoweringContext& C,
       // inline walk if the witness was not emitted (string-only).
       const bool arcArray =
           ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy);
-      Function* w = arcArray ? aggregate_witness_if_defined(C, storeSemTy) : nullptr;
+      // BUCHAR/1-79: emitted here when no earlier site did. `ts[1] = ts[0]` over
+      // `array[tagged, 2]` met no witness for `tagged`, whose only declaration
+      // was the array's, and copied its collection leaves as bytes.
+      Function* w = arcArray ? ensure_aggregate_witness_from_table(
+                                   C, storeSemTy, collectionCloneFns)
+                             : nullptr;
       if (arcArray) {
         if (w) call_aggregate_witness(C, w, kWitnessDestroy, addrV);
         else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
@@ -7203,6 +7240,11 @@ void impl_assign_value_at(LoweringContext& C,
           extentsPtr = &extents;
         }
       }
+      // BUCHAR/1-79: populating a literal copies each borrowed aggregate
+      // element in through its witness, found by name only.
+      if (!storeSemTy->params.empty())
+        (void)ensure_aggregate_witness_from_table(C, storeSemTy->params[0],
+                                                  collectionCloneFns);
       ValueId owned = impl_dynarray_value_from_init(
           C, storeSemTy, rhsNode, rhsV, fns, extentsPtr);
       // BUCHAR/1-12: an array built here from a literal is brand new, so it
