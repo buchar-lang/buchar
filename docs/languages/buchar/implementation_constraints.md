@@ -136,6 +136,16 @@ store, copy-in; a staging buffer handed to a container runtime takes none
 never from `Type::name`: every tuple type is named "tuple", so a name-derived
 suffix let one type's body walk another type's layout.
 
+**Every site that lists ARC kinds lists all of them.** Construction
+(`construct_arc_value_at`), a container's element witness (the fixed markers,
+else `ensure_buchar_elem_witness`), a value copy (`clone_own_collection`), a
+literal's element clone (`DynArrayRuntimeFns`, in the declaration's names and in
+core's read of the assignment table) and the statement frame each switch on the
+kind, and a kind a switch omits falls to the POD branch: null on first use,
+shared by two owners, or never released. The sparse kinds were missing from
+every one of them (`1-77`). A new ARC-owning kind is not done until each of these
+covers it, with a heap-balanced case per position.
+
 **A string payload is written in place only after a uniqueness test.** An
 assignment shares the payload by retaining it. `bucle_string_arc_append` is
 that test for an append, so a new site that grows or edits a string in place

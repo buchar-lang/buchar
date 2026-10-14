@@ -4790,6 +4790,57 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   return name;
 }
 
+// BUCHAR/1-77: the element witness of a bare pointer element whose kind has no
+// fixed runtime witness, keyed by the language's clone for that kind (Tier B).
+// Same op contract as the aggregate witness: op 0 copies the element in by
+// `*slot = cloneFn(*slot)`, leaving a null slot alone; op 1 retains; op 2
+// releases.
+std::string impl_ensure_pointer_elem_witness(LoweringContext& C,
+                                             const std::string& cloneFn) {
+  if (cloneFn.empty()) return {};
+  const std::string name =
+      "__arc_ptr_elem_witness_" + sanitize_witness_ident(cloneFn);
+  for (const auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return name;   // emit-once
+
+  auto* savedF  = C.B.F;
+  auto* savedBB = C.B.BB;
+  auto* savedFn = C.currentFn;
+
+  Type* i64Ty = C.B.typeI64();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function& W = C.B.createFunction(name, C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy}));
+  (void)C.B.createBlock(W, "entry");
+  ValueId op   = C.B.arg(0, i64Ty);
+  ValueId slot = C.B.arg(1, ptrTy);
+  ValueId p    = C.B.load_ty(ptrTy, slot);
+  C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(2)),
+              "destroy", "chk_retain");
+  (void)C.B.createBlock(W, "chk_retain");
+  C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(1)),
+              "retain", "chk_null");
+  (void)C.B.createBlock(W, "chk_null");
+  C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, p, C.B.ptr_null(ptrTy)),
+              "done", "copyin");
+  (void)C.B.createBlock(W, "copyin");
+  Function* cf = ensure_fn(C, cloneFn, ptrTy, {ptrTy});
+  C.B.store_ty(ptrTy, slot, C.B.call(*cf, {p}, ptrTy));
+  C.B.ret_void();
+  (void)C.B.createBlock(W, "retain");
+  (void)C.B.arc_retain(p);
+  C.B.ret_void();
+  (void)C.B.createBlock(W, "destroy");
+  C.B.arc_release(p);
+  C.B.ret_void();
+  (void)C.B.createBlock(W, "done");
+  C.B.ret_void();
+
+  C.B.F = savedF;
+  C.B.BB = savedBB;
+  C.currentFn = savedFn;
+  return name;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR-5-5 (S-2): per-type set key witness (Option 1).
 //
@@ -6394,16 +6445,21 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         // supply keeps the previous move.
         ValueId elemVal = impl_widen_to_complex(
             C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
+        // BUCHAR/1-77: a sparse element is a value collection too, and was moved
+        // as a pointer, so `[k, k]` over a sparse variable aliased it.
+        using K = ::bucle::sem::TypeKind;
         if (elemSemTy &&
-            (elemSemTy->kind == ::bucle::sem::TypeKind::List ||
-             elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
-             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
-             elemSemTy->kind == ::bucle::sem::TypeKind::HashMap)) {
+            (elemSemTy->kind == K::List || elemSemTy->kind == K::DynArray ||
+             elemSemTy->kind == K::HashSet || elemSemTy->kind == K::HashMap ||
+             elemSemTy->kind == K::SparseArray ||
+             elemSemTy->kind == K::SparseMatrix)) {
           const std::string& elemCloneFn =
-              elemSemTy->kind == ::bucle::sem::TypeKind::List    ? fns.listCloneFn
-            : elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ? fns.setCloneFn
-            : elemSemTy->kind == ::bucle::sem::TypeKind::HashMap ? fns.mapCloneFn
-                                                                 : fns.cloneFn;
+              elemSemTy->kind == K::List         ? fns.listCloneFn
+            : elemSemTy->kind == K::HashSet      ? fns.setCloneFn
+            : elemSemTy->kind == K::HashMap      ? fns.mapCloneFn
+            : elemSemTy->kind == K::SparseArray  ? fns.sparseArrayCloneFn
+            : elemSemTy->kind == K::SparseMatrix ? fns.sparseMatrixCloneFn
+                                                 : fns.cloneFn;
           if (!C.consumeArcTemp(elemVal) && !elemCloneFn.empty() &&
               impl_source_is_borrowed_lvalue(C, leaf)) {
             auto* ptrTy = C.B.typePtr(C.B.typeI8());
@@ -6530,6 +6586,22 @@ static void emit_collection_elem_mark(
   // described by its per-type witness rather than by a fixed marker.
   const std::string markWitnessFn = name("dynarray_mark_witness");
   if (markWitnessFn.empty()) return;
+  auto* i64Ty = C.B.typeI64();
+  auto* fnPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {i64Ty, ptrTy}));
+
+  // BUCHAR/1-77: a sparse element has no fixed marker either, and left
+  // unmarked the array never released one.
+  std::string pointerCloneFn;
+  if (elemSemTy->kind == ::bucle::sem::TypeKind::SparseArray)
+    pointerCloneFn = name("sparsearray");
+  else if (elemSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix)
+    pointerCloneFn = name("sparsematrix");
+  if (!pointerCloneFn.empty()) {
+    const std::string wname = impl_ensure_pointer_elem_witness(C, pointerCloneFn);
+    Function* mwf = ensure_fn(C, markWitnessFn, voidTy, {ptrTy, ptrTy});
+    (void)C.B.call(*mwf, {coll, C.B.fn_addr(wname, fnPtrTy)}, voidTy);
+    return;
+  }
   const std::string dynCloneFn = name("dynarray");
   const std::string listCloneFn = name("list");
   const std::string setCloneFn = name("set");
@@ -6540,8 +6612,6 @@ static void emit_collection_elem_mark(
       setCloneFn.empty() ? nullptr : setCloneFn.c_str(),
       mapCloneFn.empty() ? nullptr : mapCloneFn.c_str());
   if (wname.empty()) return;
-  auto* i64Ty = C.B.typeI64();
-  auto* fnPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {i64Ty, ptrTy}));
   ValueId waddr = C.B.fn_addr(wname, fnPtrTy);
   Function* mwf = ensure_fn(C, markWitnessFn, voidTy, {ptrTy, ptrTy});
   (void)C.B.call(*mwf, {coll, waddr}, voidTy);
@@ -7041,6 +7111,7 @@ void impl_assign_value_at(LoweringContext& C,
       return;
     std::string cloneFn, newShapedFn, flatAddrFn;
     std::string lenFn, lengthErrorFn, dimensionOrFn;
+    DynArrayRuntimeFns fns;
     for (const auto& [k, fn] : collectionCloneFns) {
       if (k == "dynarray") cloneFn = fn;
       else if (k == "dynarray_new_shaped") newShapedFn = fn;
@@ -7048,9 +7119,18 @@ void impl_assign_value_at(LoweringContext& C,
       else if (k == "dynarray_len") lenFn = fn;
       else if (k == "dynarray_dimension_or") dimensionOrFn = fn;
       else if (k == "dynarray_length_error") lengthErrorFn = fn;
+      // BUCHAR/1-77: the element clones the literal path needs to copy a
+      // BORROWED collection element in, which a declaration's literal has had
+      // since B3b-(2). Without them `d = [x, y]` over collection variables
+      // stored their pointers: the array aliased them, and both owners
+      // released the one allocation.
+      else if (k == "list") fns.listCloneFn = fn;
+      else if (k == "set") fns.setCloneFn = fn;
+      else if (k == "assoc") fns.mapCloneFn = fn;
+      else if (k == "sparsearray") fns.sparseArrayCloneFn = fn;
+      else if (k == "sparsematrix") fns.sparseMatrixCloneFn = fn;
     }
     if (!cloneFn.empty()) {
-      DynArrayRuntimeFns fns;
       fns.cloneFn = cloneFn;
       // The init helpers (present for BUCHAR) enable the array-literal RHS path;
       // absent, only the borrowed-clone / owned-move paths are exercised.

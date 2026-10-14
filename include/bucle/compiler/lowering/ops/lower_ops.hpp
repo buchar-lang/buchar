@@ -488,6 +488,8 @@ struct DynArrayRuntimeFns {
   std::string listCloneFn;     // (i8*) -> i8*            deep-clone a list element
   std::string setCloneFn;      // (i8*) -> i8*            deep-clone a set element
   std::string mapCloneFn;      // (i8*) -> i8*            deep-clone a hashmap element
+  std::string sparseArrayCloneFn;   // (i8*) -> i8*       deep-clone a sparse-array element
+  std::string sparseMatrixCloneFn;  // (i8*) -> i8*       deep-clone a sparse-matrix element
 };
 
 // Declaration-driven default-zero allocation of a dynarray (rank from semTy).
@@ -629,6 +631,15 @@ std::string impl_ensure_aggregate_elem_witness(
     const char* taggedUnionCopyinFn = nullptr,
     const char* taggedUnionRetainFn = nullptr,
     const char* taggedUnionDestroyFn = nullptr);
+
+// BUCHAR/1-77: ensure the element witness of a bare pointer element that no
+// fixed runtime witness covers, such as a sparse value:
+//   void __arc_ptr_elem_witness_<cloneFn>(i64 op, i8* slot)
+// op 0 copies the element in through `cloneFn` (a null slot is left alone),
+// op 1 retains it, op 2 releases it. Returns the witness name, or "" when
+// `cloneFn` is empty. Tier B: the clone name is the language's.
+std::string impl_ensure_pointer_elem_witness(LoweringContext& C,
+                                             const std::string& cloneFn);
 
 // BUCHAR-5-5 (S-2): per-type set key witness. Emits (emit-once, at BIR level like
 // impl_ensure_aggregate_elem_witness) a function

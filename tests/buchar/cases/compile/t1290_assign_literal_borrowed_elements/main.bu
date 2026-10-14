@@ -1,0 +1,45 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1290_assign_literal_borrowed_elements\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-77: assigning an array literal copies a collection variable it
+# names, as declaring with one always did. `d = [x, x]` used to store the
+# variable's handle in both slots: all three were one value, and the array and
+# the variable each released it. Covered for every collection element kind.
+
+var x: list[int];
+x.append(1);
+var d: dynarray[list[int], 2];
+d = [x, x];
+x.append(2);
+d[0].append(3);
+print(x.len, d[0].len, d[1].len);           # 2 2 1
+
+var st: set[int] = [1, 2];
+var ds: dynarray[set[int], 2];
+ds = [st, st];
+ds[1].add(3);
+print(st.len, ds[0].len, ds[1].len);        # 2 2 3
+
+var asc: assoc[int, string] = [(1, "one")];
+var da: dynarray[assoc[int, string], 2];
+da = [asc, asc];
+da[0].insert(2, "two");
+print(asc.len, da[0].len, da[1].len);        # 1 2 1
+
+var inner: dynarray[int, 2] = [5, 6];
+var dd: dynarray[dynarray[int, 2], 2];
+dd = [inner, inner];
+dd[1][0] = 9;
+print(inner[0], dd[0][0], dd[1][0]);        # 5 5 9
+
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.);
+var dk: dynarray[sparsearray[float, 2, 2], 2];
+dk = [k, k];
+dk[0].add(1, 1, 1.);
+print(k.nnz, dk[0].nnz, dk[1].nnz);         # 1 2 1

@@ -1,0 +1,78 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1287_sparse_leaf_declared_construction\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-77: a declaration constructs a sparse leaf it exposes, as it does
+# every other ARC leaf. A `sparsearray` or `sparsematrix` field, element or
+# tuple item used to stay a null handle, so the first member call on it
+# segfaulted. Covered through a record, a nested record, the no-argument
+# constructor, a static array, a dynarray (declared and grown), a tuple and a
+# module global, and for a bare sparse element of a static array and a dynarray.
+
+type holder = record:
+    k: sparsearray[float, 3, 3];
+    m: sparsematrix[int, 2, 2];
+    tag: int = 7;
+::
+type outer = record:
+    inner: holder;
+    name: string;
+::
+
+var g: holder;
+
+def touch_global() -> int:
+    g.k.add(0, 0, 1.);
+    return g.k.nnz + g.m.nnz;
+::
+
+def local_holder() -> int:
+    var h: holder;
+    h.k.add(2, 2, 3.);
+    h.k.add(2, 2, 4.);
+    return h.k.nnz;
+::
+
+var a: holder;
+print(a.k.nnz, a.m.nnz);                    # 0 0
+a.k.add(1, 1, 2.);
+print(a.k.nnz, a.k.rank, a.k.dimensions(0));   # 1 2 3
+print(a.m[1, 1]);                           # 0
+
+let c: holder = holder();
+print(c.k.nnz, c.tag);                      # 0 7
+let t: holder = holder(tag = 2);
+print(t.k.nnz, t.m.nnz, t.tag);             # 0 0 2
+
+var o: outer;
+o.inner.k.add(0, 1, 1.);
+print(o.inner.k.nnz, o.inner.m.nnz);        # 1 0
+
+var arr: array[holder, 2];
+arr[1].k.add(0, 0, 1.);
+print(arr[0].k.nnz, arr[1].k.nnz);          # 0 1
+
+var d: dynarray[holder, 2];
+d[1].k.add(0, 0, 1.);
+print(d[0].k.nnz, d[1].k.nnz);              # 0 1
+d.resize(3);
+print(d[2].k.nnz, d[2].m.nnz);              # 0 0
+
+var tp: tuple[int, sparsearray[float, 2, 2]];
+let (first, second) := tp;
+print(first, second.nnz);                   # 0 0
+
+print(touch_global());                      # 1
+print(local_holder());                      # 2
+
+var bare: array[sparsearray[float, 2, 2], 2];
+bare[0].add(0, 0, 1.);
+print(bare[0].nnz, bare[1].nnz);            # 1 0
+
+var n: int = 2;
+var bd: dynarray[sparsematrix[float, 2, 2], n];
+print(bd[0].nnz, bd[1][1, 1]);              # 0 0
