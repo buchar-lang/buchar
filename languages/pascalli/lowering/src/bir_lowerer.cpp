@@ -259,7 +259,7 @@ void BirLowererVisitor::visit(const UnaryOperatorASTNode& n) {
 
   if (op == "-") {
     if (ty && ty->kind == ::bucle::sem::TypeKind::Real) {
-      C.val[&n] = C.B.sub_f64(C.B.const_f64(0.0), v);
+      C.val[&n] = C.B.sub_f64(C.B.const_f64(-0.0), v);  // IEEE negation
     } else {
       C.val[&n] = C.B.sub_i64(C.B.const_i64(0), v);
     }

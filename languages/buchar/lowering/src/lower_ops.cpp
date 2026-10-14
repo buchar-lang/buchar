@@ -7277,7 +7277,7 @@ static SymbolicValue lower_symbolic_body_with_subst(
     }
     if (op == "-" && v.v != kNoValue) {
       if (v.cplx) return { buchar_symbolic_complex_negate(C, v), v.cplx };
-      return { C.B.sub_f64(C.B.const_f64(0.0), v.v), nullptr };
+      return { C.B.sub_f64(C.B.const_f64(-0.0), v.v), nullptr };  // IEEE negation
     }
     return v;
   }
@@ -10327,9 +10327,9 @@ static ValueId buchar_symbolic_complex_binary(Context& C, const std::string& ope
 static ValueId buchar_symbolic_complex_negate(Context& C, const SymbolicValue& v) {
   if (!v.cplx || v.v == kNoValue) return kNoValue;
   const ComplexParts z = buchar_complex_split(C, v.cplx, v.v);
-  const ValueId zero = C.B.const_f64(0.0);
-  return buchar_complex_pack(C, v.cplx, C.B.sub_f64(zero, z.re),
-                             C.B.sub_f64(zero, z.im));
+  const ValueId negZero = C.B.const_f64(-0.0);  // -0.0 - x is IEEE negation
+  return buchar_complex_pack(C, v.cplx, C.B.sub_f64(negZero, z.re),
+                             C.B.sub_f64(negZero, z.im));
 }
 
 static ValueId buchar_symbolic_complex_int_pow(Context& C, const SymbolicValue& base,
@@ -10573,11 +10573,11 @@ void impl_buchar_lower_unary_op(
       if (v != kNoValue) {
         ComplexParts p = buchar_complex_split(C, opTy, v);
         if (p.re != kNoValue) {
-          ValueId zero = C.B.const_f64(0.0);
+          ValueId negZero = C.B.const_f64(-0.0);  // IEEE negation
           ValueId addr = kNoValue;
           ValueId neg = buchar_complex_pack(C, opTy,
-                                            C.B.sub_f64(zero, p.re),
-                                            C.B.sub_f64(zero, p.im), &addr);
+                                            C.B.sub_f64(negZero, p.re),
+                                            C.B.sub_f64(negZero, p.im), &addr);
           if (neg != kNoValue) {
             C.val[&node] = neg;
             if (addr != kNoValue) C.addr[&node] = addr;

@@ -443,7 +443,7 @@ void impl_emit_f64_unary(Context& C,
   const auto* operand = child_field(node, operandField);
   ValueId v = (operand && C.val.count(operand)) ? C.val[operand] : C.B.const_f64(0.0);
   if (oper == "-") {
-    C.val[&node] = C.B.sub_f64(C.B.const_f64(0.0), v);
+    C.val[&node] = C.B.sub_f64(C.B.const_f64(-0.0), v);  // IEEE negation
   } else if (oper == "not") {
     ValueId cond = C.B.fcmp_f64(ICmpPred::EQ, v, C.B.const_f64(0.0));
     C.val[&node] = f64_from_bool(C, cond);

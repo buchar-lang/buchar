@@ -1,0 +1,294 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %8 = op.ptr()
+      %10 = op.ptr()
+      %12 = op.ptr()
+      %16 = op.ptr()
+      %17 = op.ptr()
+      %110 = op.ptr()
+      %153 = op.ptr()
+      %9 = const.f64 0
+      store.f64(%8, %9)
+      %11 = load.f64(%8)
+      store.f64(%10, %11)
+      %13 = load.f64(%8)
+      %14 = const.f64 -0
+      %15 = sub.f64 %14, %13
+      store.f64(%12, %15)
+      %18 = const.f64 1
+      %19 = load.f64(%8)
+      %20 = sdiv.f64 %18, %19
+      store.f64(%17, %20)
+      %21 = load.f64(%10)
+      %22 = const.f64 -0
+      %23 = sub.f64 %22, %21
+      %24 = const.f64 1
+      %25 = load.f64(%10)
+      %26 = const.f64 -0
+      %27 = sub.f64 %26, %25
+      %28 = sdiv.f64 %24, %27
+      %29 = const.f64 1
+      %30 = const.f64 -0
+      %31 = sub.f64 %30, %29
+      %32 = load.f64(%10)
+      %33 = mul.f64 %31, %32
+      %34 = const.f64 1
+      %35 = const.f64 1
+      %36 = const.f64 -0
+      %37 = sub.f64 %36, %35
+      %38 = load.f64(%10)
+      %39 = mul.f64 %37, %38
+      %40 = sdiv.f64 %34, %39
+      call void @buchar_print_f64_noeol(%23)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%28)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%33)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%40)
+      call void @write_newline()
+      %41 = load.f64(%12)
+      %42 = const.f64 -0
+      %43 = sub.f64 %42, %41
+      %44 = const.f64 1
+      %45 = load.f64(%12)
+      %46 = const.f64 -0
+      %47 = sub.f64 %46, %45
+      %48 = sdiv.f64 %44, %47
+      %49 = const.f64 1
+      %50 = const.f64 -0
+      %51 = sub.f64 %50, %49
+      %52 = load.f64(%12)
+      %53 = mul.f64 %51, %52
+      %54 = const.f64 1
+      %55 = const.f64 1
+      %56 = const.f64 -0
+      %57 = sub.f64 %56, %55
+      %58 = load.f64(%12)
+      %59 = mul.f64 %57, %58
+      %60 = sdiv.f64 %54, %59
+      call void @buchar_print_f64_noeol(%43)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%48)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%53)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%60)
+      call void @write_newline()
+      %61 = load.f64(%16)
+      %62 = const.f64 -0
+      %63 = sub.f64 %62, %61
+      %64 = const.f64 1
+      %65 = load.f64(%16)
+      %66 = const.f64 -0
+      %67 = sub.f64 %66, %65
+      %68 = sdiv.f64 %64, %67
+      %69 = const.f64 1
+      %70 = const.f64 -0
+      %71 = sub.f64 %70, %69
+      %72 = load.f64(%16)
+      %73 = mul.f64 %71, %72
+      call void @buchar_print_f64_noeol(%63)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%68)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%73)
+      call void @write_newline()
+      %74 = load.f64(%17)
+      %75 = const.f64 -0
+      %76 = sub.f64 %75, %74
+      %77 = const.f64 1
+      %78 = load.f64(%17)
+      %79 = const.f64 -0
+      %80 = sub.f64 %79, %78
+      %81 = sdiv.f64 %77, %80
+      %82 = const.f64 1
+      %83 = const.f64 -0
+      %84 = sub.f64 %83, %82
+      %85 = load.f64(%17)
+      %86 = mul.f64 %84, %85
+      call void @buchar_print_f64_noeol(%76)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%81)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%86)
+      call void @write_newline()
+      %87 = load.f64(%10)
+      %88 = call f64 @__bucle.src.6.negate(%87)
+      %89 = const.f64 1
+      %90 = load.f64(%10)
+      %91 = call f64 @__bucle.src.6.negate(%90)
+      %92 = sdiv.f64 %89, %91
+      %93 = const.f64 1
+      %94 = load.f64(%12)
+      %95 = call f64 @__bucle.src.6.negate(%94)
+      %96 = sdiv.f64 %93, %95
+      call void @buchar_print_f64_noeol(%88)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%92)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%96)
+      call void @write_newline()
+      %97 = load.f64(%10)
+      %98 = const.f64 -0
+      %99 = sub.f64 %98, %97
+      %100 = const.f64 1
+      %101 = load.f64(%10)
+      %102 = const.f64 -0
+      %103 = sub.f64 %102, %101
+      %104 = sdiv.f64 %100, %103
+      %105 = const.f64 1
+      %106 = load.f64(%12)
+      %107 = const.f64 -0
+      %108 = sub.f64 %107, %106
+      %109 = sdiv.f64 %105, %108
+      call void @buchar_print_f64_noeol(%99)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%104)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%109)
+      call void @write_newline()
+      %111 = load.f64(%10)
+      %112 = load.f64(%10)
+      %113 = alloca.ptr()
+      %114 = gep.struct.struct complex(%113)
+      store.f64(%114, %111)
+      %115 = gep.struct.struct complex(%113)
+      store.f64(%115, %112)
+      %116 = load.struct complex(%113)
+      %117 = alloca.ptr()
+      store.struct complex(%117, %116)
+      %118 = gep.struct.struct complex(%117)
+      %119 = load.f64(%118)
+      %120 = gep.struct.struct complex(%117)
+      %121 = load.f64(%120)
+      %122 = const.f64 -0
+      %123 = sub.f64 %122, %119
+      %124 = sub.f64 %122, %121
+      %125 = alloca.ptr()
+      %126 = gep.struct.struct complex(%125)
+      store.f64(%126, %123)
+      %127 = gep.struct.struct complex(%125)
+      store.f64(%127, %124)
+      %128 = load.struct complex(%125)
+      store.struct complex(%110, %128)
+      %129 = load.struct complex(%110)
+      %130 = const.f64 1
+      %131 = load.struct complex(%110)
+      %132 = alloca.ptr()
+      store.struct complex(%132, %131)
+      %133 = gep.struct.struct complex(%132)
+      %134 = load.f64(%133)
+      %135 = gep.struct.struct complex(%132)
+      %136 = load.f64(%135)
+      %137 = call f64 @buchar_complex_real(%134, %136)
+      %138 = sdiv.f64 %130, %137
+      %139 = const.f64 1
+      %140 = load.struct complex(%110)
+      %141 = alloca.ptr()
+      store.struct complex(%141, %140)
+      %142 = gep.struct.struct complex(%141)
+      %143 = load.f64(%142)
+      %144 = gep.struct.struct complex(%141)
+      %145 = load.f64(%144)
+      %146 = call f64 @buchar_complex_imag(%143, %145)
+      %147 = sdiv.f64 %139, %146
+      %148 = alloca.ptr()
+      store.struct complex(%148, %129)
+      %149 = gep.struct.struct complex(%148)
+      %150 = load.f64(%149)
+      %151 = gep.struct.struct complex(%148)
+      %152 = load.f64(%151)
+      call void @buchar_print_complex_noeol(%150, %152)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%138)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%147)
+      call void @write_newline()
+      %154 = load.f64(%10)
+      %155 = load.f64(%10)
+      %156 = alloca.ptr()
+      %157 = gep.struct.struct complex(%156)
+      store.f64(%157, %154)
+      %158 = gep.struct.struct complex(%156)
+      store.f64(%158, %155)
+      %159 = load.struct complex(%156)
+      %160 = alloca.ptr()
+      store.struct complex(%160, %159)
+      %161 = gep.struct.struct complex(%160)
+      %162 = load.f64(%161)
+      %163 = gep.struct.struct complex(%160)
+      %164 = load.f64(%163)
+      %165 = const.f64 -0
+      %166 = sub.f64 %165, %162
+      %167 = sub.f64 %165, %164
+      %168 = alloca.ptr()
+      %169 = gep.struct.struct complex(%168)
+      store.f64(%169, %166)
+      %170 = gep.struct.struct complex(%168)
+      store.f64(%170, %167)
+      %171 = load.struct complex(%168)
+      store.struct complex(%153, %171)
+      %172 = load.struct complex(%153)
+      %173 = const.f64 1
+      %174 = load.struct complex(%153)
+      %175 = alloca.ptr()
+      store.struct complex(%175, %174)
+      %176 = gep.struct.struct complex(%175)
+      %177 = load.f64(%176)
+      %178 = gep.struct.struct complex(%175)
+      %179 = load.f64(%178)
+      %180 = call f64 @buchar_complex_real(%177, %179)
+      %181 = sdiv.f64 %173, %180
+      %182 = const.f64 1
+      %183 = load.struct complex(%153)
+      %184 = alloca.ptr()
+      store.struct complex(%184, %183)
+      %185 = gep.struct.struct complex(%184)
+      %186 = load.f64(%185)
+      %187 = gep.struct.struct complex(%184)
+      %188 = load.f64(%187)
+      %189 = call f64 @buchar_complex_imag(%186, %188)
+      %190 = sdiv.f64 %182, %189
+      %191 = alloca.ptr()
+      store.struct complex(%191, %172)
+      %192 = gep.struct.struct complex(%191)
+      %193 = load.f64(%192)
+      %194 = gep.struct.struct complex(%191)
+      %195 = load.f64(%194)
+      call void @buchar_print_complex_noeol(%193, %195)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%181)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%190)
+      call void @write_newline()
+      %196 = const.i64 0
+      ret.i64 %196
+  }
+  func __bucle.src.6.negate(): f64 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = arg 0
+      %3 = alloca.ptr()
+      store.f64(%3, %2)
+      %4 = load.f64(%3)
+      %5 = const.f64 -0
+      %6 = sub.f64 %5, %4
+      store.f64(%1, %6)
+      %7 = load.f64(%1)
+      ret.f64 %7
+  }
+  func buchar_print_f64_noeol(): void {
+  }
+  func buchar_print_sep(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_complex_real(): f64 {
+  }
+  func buchar_complex_imag(): f64 {
+  }
+  func buchar_print_complex_noeol(): void {
+  }
+}
