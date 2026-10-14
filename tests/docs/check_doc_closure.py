@@ -34,6 +34,7 @@ Run:
     python tests/docs/check_doc_closure.py --self-test
 """
 
+from collections import Counter
 from pathlib import Path
 import argparse
 import re
@@ -207,6 +208,60 @@ def without_code_blocks(lines: list[str]) -> list[str]:
     return out
 
 
+def code_runs(text: str) -> list[tuple[bool, str]]:
+    """The text as consecutive (is_code, run) pairs, losslessly.
+
+    `"\\n".join` of the runs gives `text` back byte for byte. A run is code when
+    its lines are a fenced block, fence lines included, or an indented block,
+    by the same rules as `strip_code`. DOCS/WEB-8: a transform that rewrites
+    Markdown must rewrite only the prose runs; applied to the whole text, the
+    bundle's link stripping deleted the operands of every `@d[x](f)`.
+    """
+    lines = text.split("\n")
+    indented = indented_code(lines)
+    runs: list[tuple[bool, list[str]]] = []
+    mark: str | None = None
+    for index, line in enumerate(lines):
+        match = FENCE.match(line)
+        if mark is None and match:
+            mark = match.group("mark")[0] * 3
+            code = True
+        elif mark is not None:
+            if match and match.group("mark").startswith(mark):
+                mark = None
+            code = True
+        else:
+            code = index in indented
+        if runs and runs[-1][0] == code:
+            runs[-1][1].append(line)
+        else:
+            runs.append((code, [line]))
+    return [(code, "\n".join(run)) for code, run in runs]
+
+
+def code_blocks(text: str) -> list[str]:
+    """Every code run of `text`, in order."""
+    return [run for code, run in code_runs(text) if code]
+
+
+def altered_code(derived: str, sources: list[str]) -> list[str]:
+    """The code blocks of `derived` that no text of `sources` holds verbatim.
+
+    Counted with multiplicity: a block carried twice must be in the sources
+    twice. The bundle builder refuses to write `buchar-for-ai.md` while this
+    is not empty, and `check_rendered_image.py` asks it again of an image.
+    """
+    available = Counter(block for text in sources
+                        for block in code_blocks(text))
+    altered = []
+    for block in code_blocks(derived):
+        if available[block]:
+            available[block] -= 1
+        else:
+            altered.append(block)
+    return altered
+
+
 def headings(path: Path) -> set[str]:
     """Every anchor the headings of `path` produce, duplicates numbered.
 
@@ -366,7 +421,16 @@ def self_test() -> int:
                   f"{[str(f) for f in got]}")
             failures += 1
 
-    print("self-test: 6 controls, "
+    # code_runs is lossless and finds fenced and indented code alike.
+    sample = ("# T\n\n```buchar\n# c\n@d[x](f)\n```\n\nprose [a](b.md)\n\n"
+              "    indented\n\nend")
+    runs = code_runs(sample)
+    if "\n".join(run for _, run in runs) != sample or code_blocks(sample) != [
+            "```buchar\n# c\n@d[x](f)\n```", "    indented"]:
+        print(f"SELF-TEST FAIL: code_runs partitioned wrongly: {runs!r}")
+        failures += 1
+
+    print("self-test: 7 controls, "
           f"{'all pass' if failures == 0 else f'{failures} FAILED'}")
     return 1 if failures else 0
 

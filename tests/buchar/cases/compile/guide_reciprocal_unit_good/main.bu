@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\guide_reciprocal_unit_good\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import physics.units.si_units;
+
+using SI:
+    let k: quantity[1 / meter] = 0.02;  # a drag coefficient, per metre
+    let x: meter = 50.;
+    print(k * x);                       # 1 [dimensionless]
+::

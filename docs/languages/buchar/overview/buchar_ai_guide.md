@@ -1091,6 +1091,12 @@ var hook: ref[int] = ref value;   # `ref <lvalue>` takes the alias
 hook *= 2;
 print(value);                     # 10 — the write goes through
 
+type Pair = record:
+    a: int = 1;
+    b: int = 2;
+::
+var p: Pair = Pair();
+
 var xs: array[int, 3] = [1, 2, 3];
 var slot: ref[int] = ref xs[1];   # an element
 var fld: ref[int] = ref p.a;      # a record field
@@ -1360,6 +1366,18 @@ expression. Ordinary numeric execution uses `float` or a concrete
 dimension/`quantity[D]` type. Quantity arrays use `vector[D, n]`;
 `quantity[D, n]` is rejected.
 
+A reciprocal dimension is written as a quotient:
+
+```buchar
+import physics.units.si_units;
+
+using SI:
+    let k: quantity[1 / meter] = 0.02;  # a drag coefficient, per metre
+    let x: meter = 50.;
+    print(k * x);                       # 1 [dimensionless]
+::
+```
+
 ## Operators
 
 ### Arithmetic and power
@@ -1553,6 +1571,20 @@ let either := left or right;
 let eq := a == b; let ne := a != b;
 let lt := a < b;  let le := a <= b;
 let gt := a > b;  let ge := a >= b;
+```
+
+Strings compare for equality only; a `char` is ordered:
+
+```buchar
+let a: string = "apple";
+let b: string = "banana";
+print(a == b, a != b);          # false true - strings compare for equality only
+print(a[0] < b[0]);             # true - a char is ordered, so compare byte by byte
+```
+```buchar
+let a: string = "apple";
+let b: string = "banana";
+print(a < b);                   # error: no operator '<' between 'string' and 'string'
 ```
 
 ### Bitwise words and shifts
@@ -2217,6 +2249,32 @@ using SI:
         return 2. * x;
     ::
     print(twice(d));
+::
+```
+
+A source unit belongs to a declaration; an assignment or a comparison takes a
+quantity declared with one:
+
+```buchar
+import physics.units.si_units;
+
+using SI:
+    var d: meter = 3.;
+    d = 2. in kilometer;            # error: Unexpected token. Expected <stmt>, got 'in'.
+    print(d);
+::
+```
+```buchar
+import physics.units.si_units;
+
+using SI:
+    var d: meter = 3.;
+    let step: meter = 2. in kilometer;  # the source unit sits on a declaration
+    d = step;
+    let limit: meter = 0.5 in kilometer;
+    if d > limit:
+        print(d, "is over", limit);     # 2000 [meter] is over 500 [meter]
+    ::
 ::
 ```
 
@@ -3259,6 +3317,19 @@ print(evaluated);                              # 10
 
 Every free symbol must fold away. Use `@substitute` followed by `@simplify` when
 the result should remain symbolic.
+
+An `expr` with no free symbol is already a value, so `@init` has nothing to do:
+
+```buchar
+expr area = @integrate[x = 0. .. 2.](x^3. - 2. * x - 5.);
+let value: float = area;        # no free symbol remains, so it is already a value
+print(value);                   # -10
+```
+```buchar
+expr area = @integrate[x = 0. .. 2.](x^3. - 2. * x - 5.);
+let value := @init(area);       # error: '@init' requires at least one parameter (substitute every free symbol and fold to a compile-time value)
+print(value);
+```
 
 ### Parsed and shape-checked only
 

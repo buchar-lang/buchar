@@ -31,7 +31,7 @@ shape and an explicit `ref`.
 | `complex(real, imag)` | `complex`; arguments are dimensionless numeric values | Wrong arity or nonnumeric argument |
 | `bool(x)` | `bool` | Unsupported source |
 | `str(x)` | `string` | Unsupported source |
-| `ord(x)` | `int` ordinal of an enum value | Non-enum argument |
+| `ord(x)` | `int` ordinal of an enum value, or the byte value of a `char` | Neither an enum nor a `char` |
 | `pred(x)` | Same enum type | No predecessor at runtime |
 | `succ(x)` | Same enum type | No successor at runtime |
 | `len(x)` | `int`; string or collection length | Unsupported value |

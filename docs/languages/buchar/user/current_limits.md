@@ -14,6 +14,13 @@ BUCHAR does not provide general Python-style bracket slices, arbitrary
 start/stop/step triplets, or a view that outlives its source. String range
 slices create a new string rather than a borrowed view.
 
+## Strings and sorting
+
+Strings compare with `==` and `!=` only; `<` between two strings is refused,
+while a `char` is ordered. There is no sort builtin and no member that sorts a
+collection, and no case conversion: a program sorts with its own loop and
+changes case through `ord` and `chr`.
+
 ## Symbolic solving
 
 `@solve` handles the supported one-variable linear and quadratic forms. It

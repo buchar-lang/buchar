@@ -857,28 +857,73 @@ def build_bundle(version: str) -> str:
 
     parts = [(ASSETS / "for-ai" / "bundle_header.md")
              .read_text(encoding="utf-8").replace("{{VERSION}}", version)]
+    sources, sections = [], []
     for key in ordered:
         text = (ROOT / key).read_text(encoding="utf-8")
+        sources.append(text)
         # Drop the SPDX/generated comment block: it says nothing to a reader
         # and the bundle states its licence once, in the header.
         text = re.sub(r"\A(?:<!--[^>]*-->\s*)+", "", text)
-        # Every page becomes a section of one document, so its headings drop
-        # one level and its relative links - which point at files the bundle
-        # does not carry - become plain text.
-        # The page's own H1 titles its section, so the bundle reads as a book
-        # rather than as a directory listing. Taken before the demotion, and
-        # then removed, so the title is not repeated immediately beneath
-        # itself.
-        first = re.search(r"^# (.+)$", text, flags=re.MULTILINE)
-        heading = strip_inline(first.group(1)) if first \
-            else Path(key).stem.replace("_", " ")
-        if first:
-            text = text[:first.start()] + text[first.end():]
+        sections.append(bundle_section(text,
+                                       Path(key).stem.replace("_", " ")))
+    # The contents list is the only clean table of contents: a search for
+    # lines starting with `#` also finds every comment of every program.
+    parts.append("\n\n**Contents.** One section per page, in this order:\n\n"
+                 + "".join(f"- {heading}\n" for heading, _ in sections))
+    parts += [section for _, section in sections]
+    bundle = "".join(parts)
+    altered = check_doc_closure.altered_code(bundle, sources)
+    if altered:
+        raise RenderError(
+            f"buchar-for-ai.md carries {len(altered)} code block(s) no source "
+            f"page holds, the first:\n{altered[0][:400]}")
+    return bundle
 
-        text = re.sub(r"^(#+)( )", r"#\1\2", text, flags=re.MULTILINE)
-        text = re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]+\)", r"\1", text)
-        parts.append(f"\n\n---\n\n# {heading}\n\n{text.strip()}\n")
-    return "".join(parts)
+
+# A code span, which cannot cross a blank line. Its content is code.
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)",
+                         re.DOTALL)
+
+
+def bundle_section(text: str, fallback: str) -> tuple[str, str]:
+    """One page as a section of `buchar-for-ai.md`: its title, and the section.
+
+    Every page becomes a section of one document, so its headings drop one
+    level and its relative links - which point at files the bundle does not
+    carry - become plain text. The page's own H1 titles its section, so the
+    bundle reads as a book rather than as a directory listing; it is taken
+    before the demotion, and then removed, so the title is not repeated
+    immediately beneath itself.
+
+    **Only prose is rewritten** (DOCS/WEB-8). Code blocks and code spans are
+    carried byte for byte: rewritten as text, `@d[x](f)` read as a link and
+    lost its operand, and every `#` comment in a program became `##`.
+    """
+    runs = check_doc_closure.code_runs(text)
+    heading = fallback
+    for position, (code, run) in enumerate(runs):
+        first = None if code else re.search(r"^# (.+)$", run, re.MULTILINE)
+        if first:
+            heading = strip_inline(first.group(1))
+            runs[position] = (code, run[:first.start()] + run[first.end():])
+            break
+
+    def prose(run: str) -> str:
+        run = re.sub(r"^(#+)( )", r"#\1\2", run, flags=re.MULTILINE)
+        pieces, last = [], 0
+        for span in INLINE_CODE.finditer(run):
+            pieces.append(strip_relative_links(run[last:span.start()]))
+            pieces.append(span.group(0))
+            last = span.end()
+        pieces.append(strip_relative_links(run[last:]))
+        return "".join(pieces)
+
+    body = "\n".join(run if code else prose(run) for code, run in runs)
+    return heading, f"\n\n---\n\n# {heading}\n\n{body.strip()}\n"
+
+
+def strip_relative_links(text: str) -> str:
+    return re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]+\)", r"\1", text)
 
 
 def version_string() -> str:
@@ -960,6 +1005,11 @@ def shell_header_slot_holds_brand(page: str) -> bool:
             and 'class="brand"' in page[begin:end])
 
 
+BUNDLE_FIXTURE = ("# Page title\n\nProse [link](other.md) and `@d[x](f)` "
+                  "inline.\n\n## Sub\n\n```buchar\n# comment\n"
+                  "expr df(x) = @d[x](f);\n```\n")
+
+
 def self_test() -> int:
     """Assert what the fixture corpus must produce (BUCLE/HELP-1 H2).
 
@@ -979,6 +1029,7 @@ def self_test() -> int:
 
     page = files["constructs.html"]
     second = files["second.html"]
+    title, section = bundle_section(BUNDLE_FIXTURE, "fallback")
     checks = [
         ("raw <picture> kept and its srcset rewritten",
          'srcset="assets/mark_on_dark.png"' in page),
@@ -1071,6 +1122,23 @@ def self_test() -> int:
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/content/ratio.svg")
          == "languages/buchar/benchmarks/cross_language/x/ratio.svg"),
+        # DOCS/WEB-8: the bundle rewrites prose and carries code untouched.
+        ("a bundle section is titled by the page's H1, once",
+         title == "Page title"
+         and section.startswith("\n\n---\n\n# Page title\n\nProse")),
+        ("a bundle section demotes a prose heading",
+         "\n### Sub\n" in section),
+        ("a bundle section turns a relative link into its text",
+         "Prose link and" in section),
+        ("a bundle section keeps a code span that looks like a link",
+         "`@d[x](f)` inline" in section),
+        ("a bundle section carries a fenced block byte for byte",
+         "```buchar\n# comment\nexpr df(x) = @d[x](f);\n```" in section),
+        ("a code block altered on its way into the bundle is reported",
+         check_doc_closure.altered_code("```\n@dx\n```",
+                                        ["```\n@d[x](f)\n```"])
+         == ["```\n@dx\n```"]
+         and not check_doc_closure.altered_code(section, [BUNDLE_FIXTURE])),
         ("only a content SVG of a shipped set is a benchmark figure",
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/results/r.json") is None

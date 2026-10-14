@@ -40,7 +40,7 @@ docs/**.md                     canonical text, authored or generated
          └── out/docs/html/
                *.html            the browsable corpus, index and all.html
                markdown/**.md    the canonical text, verbatim
-               for-ai/           the bundle, AGENTS.md, CLAUDE.md, README.md
+               for-ai/           the bundle, index.md, AGENTS.md, CLAUDE.md, README.md
 ```
 
 ### What decides the set
@@ -72,8 +72,9 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Examples* group lists the bundles and links into it | a person |
 | `all.html` | Every page in one document | a person using the browser's find |
 | `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
-| `for-ai/buchar-for-ai.md` | The corpus as one Markdown file, Python comparison first | an AI agent, dropped into a user's repository |
-| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the bundle | an AI agent |
+| `for-ai/buchar-for-ai.md` | The corpus as one Markdown file, Python comparison first, under a contents list; only its prose is rewritten, and every code block is a page's, byte for byte | an AI agent, dropped into a user's repository |
+| `for-ai/index.md` | What an agent searches for, mapped onto BUCHAR's names and a heading of the bundle | an AI agent, beside the bundle |
+| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the index and the bundle | an AI agent |
 
 ### Why both Markdown and HTML
 
@@ -98,7 +99,7 @@ something a reader would have noticed.
 | `check_doc_closure.py` | Does every link, anchor and image in a shipped page have a target **in the shipped set**? | anything in prose; anything about how a page renders |
 | `check_shipped_commands.py` | Does every command in a fenced block name only what an installation **has** — the right binary, and no repository-only path? | prose, deliberately — a page may name `bucle` or `tests/` when stating a fact about the project |
 | `scan_doc_constructs.py` | Is every Markdown construct one the renderer handles, and is every table well-formed? | whether the content is right |
-| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, and is the shipped Markdown unchanged? | nothing above it; it is the end-to-end one |
+| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, is the shipped Markdown unchanged, does the bundle carry every code block as a page does, and does every heading `for-ai/index.md` names exist once in the bundle? | nothing above it; it is the end-to-end one |
 
 Two of those exist because of defects the others passed cleanly. A link into
 `examples/` satisfied the closure check and could not be rewritten by the
