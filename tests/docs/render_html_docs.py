@@ -82,7 +82,7 @@ STATIC_ASSETS = {
 # listed under "More" so a forgotten entry is visible rather than absent.
 NAV_GROUPS = (
     ("Start", ("getting_started", "coming_from_python_matlab_fortran",
-               "current_limits")),
+               "current_limits", "using_an_ai_agent")),
     ("Guide", ("buchar_ai_guide", "symbolic_workflows", "performance",
                "diagnostics_and_pitfalls", "buchar_style_contract")),
     ("Reference", ("units_and_dimensions", "builtins", "linear_algebra",
@@ -166,8 +166,11 @@ BUNDLE_ORDER = (
 )
 
 # DG-WEB-6-B as amended: the technology pages describe the compiler, not the
-# language, so the bundle an agent writes BUCHAR from leaves them out.
-BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",)
+# language, so the bundle an agent writes BUCHAR from leaves them out. The page
+# on giving an agent BUCHAR (DOCS/WEB-9) is written for the person doing the
+# giving, and the agent already holds the AGENTS.md it shows.
+BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",
+                            "docs/languages/buchar/user/using_an_ai_agent.md")
 
 TITLE_OVERRIDE = {
     "buchar": "buchar",
@@ -830,7 +833,12 @@ def markdown_payload(version: str) -> dict[str, str]:
     for key in shipped_docs.rendered_page_keys():
         files["markdown/" + key[len(BASE):]] =             (ROOT / key).read_text(encoding="utf-8")
 
-    files["for-ai/buchar-for-ai.md"] = build_bundle(version)
+    language, examples = bundle_pages(shipped_docs.rendered_page_keys())
+    files["for-ai/buchar-for-ai.md"] = build_bundle(
+        version, "bundle_header.md", language, "buchar-for-ai.md")
+    files["for-ai/buchar-examples-for-ai.md"] = build_bundle(
+        version, "examples_bundle_header.md", examples,
+        "buchar-examples-for-ai.md")
     for name in ("AGENTS.md", "README.md", "index.md"):
         files["for-ai/" + name] = (ASSETS / "for-ai" / name)             .read_text(encoding="utf-8").replace("{{VERSION}}", version)
 
@@ -847,18 +855,31 @@ MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
                "     under the name Claude Code looks for. Edit AGENTS.md. -->\n")
 
 
-def build_bundle(version: str) -> str:
-    """The whole corpus as one Markdown file, for dropping into a project."""
-    keys = [k for k in shipped_docs.rendered_page_keys()
-            if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
-    by_stem = {Path(k).stem: k for k in keys}
-    ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
-    ordered += [k for k in keys if k not in ordered]
+def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
+    """The pages of the two bundles: the language's, in order, and the rest.
 
-    parts = [(ASSETS / "for-ai" / "bundle_header.md")
+    DG-WEB-9-B, B1. One file of 1.66 MB was three quarters example pages, so
+    an agent read the language by search and never as a document. The language
+    - guide, limits, diagnostics, references, the command - is one file an
+    agent can mostly read; the example and benchmark pages are a second file
+    beside it, one copy away, in the shipped set's own order.
+    """
+    keys = [k for k in keys if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
+    examples = [k for k in keys if is_example_page(k) or is_benchmark_page(k)]
+    language = [k for k in keys if k not in examples]
+    by_stem = {Path(k).stem: k for k in language}
+    ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
+    ordered += [k for k in language if k not in ordered]
+    return ordered, examples
+
+
+def build_bundle(version: str, header: str, keys: list[str],
+                 name: str) -> str:
+    """Pages as one Markdown file, for dropping into a project."""
+    parts = [(ASSETS / "for-ai" / header)
              .read_text(encoding="utf-8").replace("{{VERSION}}", version)]
     sources, sections = [], []
-    for key in ordered:
+    for key in keys:
         text = (ROOT / key).read_text(encoding="utf-8")
         sources.append(text)
         # Drop the SPDX/generated comment block: it says nothing to a reader
@@ -875,7 +896,7 @@ def build_bundle(version: str) -> str:
     altered = check_doc_closure.altered_code(bundle, sources)
     if altered:
         raise RenderError(
-            f"buchar-for-ai.md carries {len(altered)} code block(s) no source "
+            f"{name} carries {len(altered)} code block(s) no source "
             f"page holds, the first:\n{altered[0][:400]}")
     return bundle
 
@@ -1030,6 +1051,14 @@ def self_test() -> int:
     page = files["constructs.html"]
     second = files["second.html"]
     title, section = bundle_section(BUNDLE_FIXTURE, "fallback")
+    split = bundle_pages([
+        EXAMPLES_PREFIX + "basic/01_hello.md",
+        "docs/languages/buchar/user/current_limits.md",
+        BENCHMARKS_PREFIX + "cross_language/nbody.md",
+        "docs/technology/jit.md",
+        "docs/languages/buchar/user/coming_from_python_matlab_fortran.md",
+        "docs/languages/buchar/user/using_an_ai_agent.md",
+    ])
     checks = [
         ("raw <picture> kept and its srcset rewritten",
          'srcset="assets/mark_on_dark.png"' in page),
@@ -1139,6 +1168,15 @@ def self_test() -> int:
                                         ["```\n@d[x](f)\n```"])
          == ["```\n@dx\n```"]
          and not check_doc_closure.altered_code(section, [BUNDLE_FIXTURE])),
+        # DG-WEB-9-B: the language in one file, examples and benchmarks in
+        # the other, neither carrying a page written for someone else.
+        ("the language bundle holds the language pages, in bundle order",
+         split[0] == ["docs/languages/buchar/user/"
+                      "coming_from_python_matlab_fortran.md",
+                      "docs/languages/buchar/user/current_limits.md"]),
+        ("the examples bundle holds the example and benchmark pages",
+         split[1] == [EXAMPLES_PREFIX + "basic/01_hello.md",
+                      BENCHMARKS_PREFIX + "cross_language/nbody.md"]),
         ("only a content SVG of a shipped set is a benchmark figure",
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/results/r.json") is None

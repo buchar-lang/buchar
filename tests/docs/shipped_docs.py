@@ -47,6 +47,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/user/performance.md",
     "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
     "docs/languages/buchar/user/current_limits.md",
+    "docs/languages/buchar/user/using_an_ai_agent.md",
     "docs/languages/buchar/overview/buchar_ai_guide.md",
     "docs/languages/buchar/reference/units_and_dimensions.md",
     "docs/languages/buchar/reference/builtins.md",
@@ -159,6 +160,10 @@ REASON = {
         "what to do when the compiler refuses a program",
     "docs/languages/buchar/user/current_limits.md":
         "what the release does not do; every site claim is checked against it",
+    "docs/languages/buchar/user/using_an_ai_agent.md":
+        "DOCS/WEB-9: how to give an agent the for-ai files the image already "
+        "carries, with the AGENTS.md template shown as it ships; a file set "
+        "nobody is told how to use is not an offer",
     "docs/languages/buchar/overview/buchar_ai_guide.md":
         "the language guide; generated, and half the corpus by line count",
     "docs/languages/buchar/reference/units_and_dimensions.md":

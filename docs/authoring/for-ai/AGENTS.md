@@ -18,16 +18,20 @@ onto what BUCHAR calls it and the section that explains it. Searching the guide
 with Python vocabulary returns nothing, because the names differ even where the
 ideas do not; the index is the bridge. Read it before searching.
 
-`buchar-for-ai.md` carries the whole language
-reference in one document: the comparison with Python, the full syntax guide,
-what the release cannot do, the diagnostics, the standard-library references
-and the command reference, followed by the worked example programs and the
-benchmarks. The contents list at its top names every section in order.
-**Read it before writing or changing a `.bu` file.** Every snippet in it comes
-from a test that passes: most are compiled, the rest parsed, and one whose
-trailing comment says `error:` is refused with that message. A construct
-spelled as the guide spells it is accepted; a short snippet may lean on a
-declaration it does not show.
+`buchar-for-ai.md` carries the whole language reference in one document: the
+comparison with Python, the full syntax guide, what the release cannot do, the
+diagnostics, the standard-library references and the command reference. The
+contents list at its top names every section in order. **Read it before
+writing or changing a `.bu` file.** Every snippet in it comes from a test that
+passes: most are compiled, the rest parsed, and one whose trailing comment
+says `error:` is refused with that message. A construct spelled as the guide
+spells it is accepted; a short snippet may lean on a declaration it does not
+show.
+
+`buchar-examples-for-ai.md`, when it sits beside this file, holds the worked
+example programs and the benchmarks: whole programs, each with the output it
+printed. Search it for a program close to the one you are writing. For what a
+construct is guaranteed to do, `buchar-for-ai.md` is the authority.
 
 ## BUCHAR is close to Python, and the gaps are the point
 

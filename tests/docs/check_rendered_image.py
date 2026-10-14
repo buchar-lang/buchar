@@ -171,26 +171,36 @@ def check_agent_index(docs_root: Path) -> list[str]:
     return problems
 
 
+# DG-WEB-9-B: the language, and the examples and benchmarks beside it.
+AGENT_BUNDLES = ("buchar-for-ai.md", "buchar-examples-for-ai.md")
+
+
 def check_agent_bundle(docs_root: Path) -> list[str]:
-    """`buchar-for-ai.md` carries every code block exactly as a page does.
+    """Each bundle carries every code block exactly as a page does.
 
     DOCS/WEB-8. The bundle rewrites prose - headings drop a level, relative
     links become text - and that rewrite once ran inside code too, deleting
     the operands of every `@d[x](f)` on 317 lines. The shipped Markdown is
     proven byte-identical to the repository by `check_markdown`, so each
-    block the bundle holds must be one of its blocks.
+    block a bundle holds must be one of its blocks.
     """
-    bundle = docs_root / "for-ai" / "buchar-for-ai.md"
     tree = docs_root / "markdown"
-    if not bundle.is_file() or not tree.is_dir():
+    if not tree.is_dir():
         return []
     sources = [page.read_text(encoding="utf-8")
                for page in sorted(tree.rglob("*.md"))]
-    altered = check_doc_closure.altered_code(
-        bundle.read_text(encoding="utf-8"), sources)
-    return [f"for-ai/buchar-for-ai.md: {len(altered)} code block(s) differ "
-            f"from every shipped page, the first:\n{altered[0][:400]}"
-            ] if altered else []
+    problems: list[str] = []
+    for name in AGENT_BUNDLES:
+        bundle = docs_root / "for-ai" / name
+        if not bundle.is_file():
+            continue
+        altered = check_doc_closure.altered_code(
+            bundle.read_text(encoding="utf-8"), sources)
+        if altered:
+            problems.append(
+                f"for-ai/{name}: {len(altered)} code block(s) differ from "
+                f"every shipped page, the first:\n{altered[0][:400]}")
+    return problems
 
 
 
@@ -221,8 +231,8 @@ def check_markdown(docs_root: Path) -> list[str]:
                 f"shipped Markdown is the canonical text and nothing may "
                 f"rewrite it at packaging.")
 
-    for name in ("buchar-for-ai.md", "AGENTS.md", "CLAUDE.md", "README.md",
-                 "index.md"):
+    for name in AGENT_BUNDLES + ("AGENTS.md", "CLAUDE.md", "README.md",
+                                 "index.md"):
         if not (docs_root / "for-ai" / name).is_file():
             problems.append(f"for-ai/{name}: missing")
 

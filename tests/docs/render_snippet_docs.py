@@ -67,6 +67,17 @@ A benchmark is a third contract beside the other two: its numbers are a timing,
 reproducible only as a record, so the renderer refuses a benchmark with no
 record, content that is no longer what its record draws, and a lane the record
 does not name. ``benchmark-source`` shows the program a recorded lane ran.
+
+THE FOR-AI FILES (DOCS/WEB-9). Any master may show one file of the set
+``docs/authoring/for-ai/`` ships to a user's project, byte for byte::
+
+    <!-- for-ai-file {"file":"AGENTS.md"} -->
+
+A page that explains the files shows the one a user copies, not a second copy
+of it that drifts: an edit to the file makes the page stale under ``--check``.
+The file is fenced with ``~~~`` because it carries backtick fences of its own,
+and a file holding a ``~~~`` line is refused rather than allowed to close the
+fence early.
 """
 
 from __future__ import annotations
@@ -96,6 +107,9 @@ BENCHMARK_DIRECTIVE_RE = re.compile(
     r"^<!-- benchmark-(?P<kind>source|table|figure|provenance) "
     r"(?P<json>\{.*\}) -->$"
 )
+FOR_AI_DIRECTIVE_RE = re.compile(r"^<!-- for-ai-file (?P<json>\{.*\}) -->$")
+FOR_AI_ROOT = ROOT / "docs" / "authoring" / "for-ai"
+TILDE_FENCE_RE = re.compile(r"^\s*~~~", re.MULTILINE)
 # A benchmark lane's fence, by its source's suffix.
 BENCHMARK_FENCE = {".bu": ("buchar", "#"), ".cpp": ("cpp", "//"),
                    ".py": ("python", "#")}
@@ -584,6 +598,26 @@ def _render_benchmark(kind: str, data: dict[str, str],
     return f"![{caption}]({target})\n\n*Figure {figure}.* {caption}"
 
 
+def _render_for_ai_file(data: dict[str, str], master: pathlib.Path,
+                        line: int, root: pathlib.Path = FOR_AI_ROOT) -> str:
+    """One file of the for-ai set, verbatim, in a fence nothing inside closes."""
+    if set(data) != {"file"}:
+        raise RenderError(f"{master}:{line}: for-ai-file needs exactly ['file']")
+    path = (root / data["file"]).resolve()
+    if path.parent != root.resolve() or not path.is_file():
+        raise RenderError(
+            f"{master}:{line}: {data['file']} is not a file of "
+            f"{FOR_AI_ROOT.relative_to(ROOT).as_posix()}/"
+        )
+    text = path.read_text(encoding="utf-8")
+    if TILDE_FENCE_RE.search(text):
+        raise RenderError(
+            f"{master}:{line}: {data['file']} holds a '~~~' line, which would "
+            f"close the fence that shows it"
+        )
+    return "~~~markdown\n" + text.rstrip("\n") + "\n~~~"
+
+
 def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     text = master.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -635,6 +669,13 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
         if directive:
             rendered.append(_render_snippet(
                 _json(directive, master, line_number), master, line_number
+            ))
+            continue
+        for_ai_directive = FOR_AI_DIRECTIVE_RE.fullmatch(line)
+        if for_ai_directive:
+            rendered.append(_render_for_ai_file(
+                _json(for_ai_directive, master, line_number), master,
+                line_number
             ))
             continue
         benchmark_directive = BENCHMARK_DIRECTIVE_RE.fullmatch(line)
@@ -810,6 +851,22 @@ def self_test() -> int:
              lambda: _benchmark("benchmarks/buchar/linear_solve", bench_master, 1))
     refused("a folder that is not a benchmark",
             lambda: _benchmark("benchmarks/cross_language", bench_master, 1))
+
+    # The for-ai kind (DOCS/WEB-9).
+    show = lambda data: _render_for_ai_file(data, master, 1)
+    accepted("the AGENTS.md template", lambda: show({"file": "AGENTS.md"}))
+    refused("a file outside the for-ai set",
+            lambda: show({"file": "../../todo.md"}))
+    refused("a for-ai file that does not exist",
+            lambda: show({"file": "absent.md"}))
+    refused("an unknown directive field",
+            lambda: show({"file": "AGENTS.md", "lines": "1-2"}))
+    with tempfile.TemporaryDirectory(prefix="for-ai-self-test-") as folder:
+        (pathlib.Path(folder) / "tilde.md").write_text(
+            "text\n~~~\nmore\n", encoding="utf-8")
+        refused("a file holding a '~~~' line",
+                lambda: _render_for_ai_file({"file": "tilde.md"}, master, 1,
+                                            pathlib.Path(folder)))
 
     for failure in failures:
         print(f"ERROR: {failure}", file=sys.stderr)

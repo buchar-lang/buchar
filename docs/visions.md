@@ -2330,6 +2330,40 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-9-A - the agent evaluation stays internal
+
+Resolved (2026-10-14): **(A2) the evaluation is kept internal and the page
+only instructs.** *Using BUCHAR with an AI coding agent* tells a reader which
+files to copy, where they go, and what each holds, and shows the `AGENTS.md`
+template as it ships; it states no result. The evaluation is a maintained
+asset all the same - `tests/ai_eval/` holds the tasks, a checker of each, the
+protocol and a record per release and model - so the measurement is repeated
+and kept, and only its publication is withheld.
+
+Not taken, as the gate stated them: **(A1) the record published with the
+model named, its date and its tasks** - the specification's recommendation,
+on the ground that a dated record cannot overstate; and **(A3) the results
+stated without naming a model.** Either can be taken later without new
+measurement, because the records already exist; the decision is about
+publication only.
+
+### DG-WEB-9-B - the language and its examples are two files
+
+Resolved (2026-10-14): **(B1) split.** `buchar-for-ai.md` carries the
+language, which is the comparison with Python, the guide, the limits, the
+diagnostics, the references and the command, and nothing else, under 400 KB;
+the example and
+benchmark pages are `buchar-examples-for-ai.md` beside it, in the shipped
+set's order, under a header of their own. The single file was 1.66 MB, three
+quarters of it example pages, so an agent read the language by search rather
+than as a document. `index.md` names headings of the language file only, and
+`README.md` lists the examples file as an optional copy.
+
+Rejected: **(B2) one file, unchanged**, for the reason above. Rejected: **(B3)
+the examples left out**, since `markdown/` carries them: an agent working in a
+user's project has no `markdown/` beside it, so whole programs would be one
+installation path away rather than one copy.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control
