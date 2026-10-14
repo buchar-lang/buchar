@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-34 - Case banners, editor tooling sheets, technology pages for an installer's reader
 
-**Commit:** pending (2026-10-14)
+**Commit:** `8a355e48` (2026-10-14)
 
 Two unowned `docs/todo.md` entries, both class BUCHAR-9, recorded a `# File:`
 banner that did not name its own file. Ten cases found by `BUCHAR/2-5` read
