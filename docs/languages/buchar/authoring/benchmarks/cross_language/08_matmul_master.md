@@ -55,7 +55,7 @@ must print exactly the reference's checksum. The pure-Python lane stops at
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are slower than C++ at n = 300 and faster at n = 1000; pure Python is several hundred times slower."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. The compiled lanes lie close together and rise as n cubed; NumPy's line lies well below them."} -->
 
@@ -71,19 +71,18 @@ generated different code.
 - **At `n = 1000`** `B` is larger than the processor's last cache and is
   read from memory once per row of `C`. Memory sets the pace, every lane runs
   within a few percent of every other, and which comes first is chance.
-- **At `n = 300`** the matrices stay in cache, and both BUCHAR lanes are
-  slower than C++ by the same amount. A `matrix` keeps its elements in the
-  same allocation as its description, and there the first element lands 16
-  bytes past a 32-byte boundary, so half of the 32-byte loads and stores span
-  two cache lines. C++'s vectors happened to be 32-byte aligned. Made to start
-  16 bytes later, C++ runs at the operator lane's speed.
-- **At `n = 100`** the loop lane lost to where its loop landed in memory: the
-  same machine code, 16 bytes further on, runs at C++'s speed. Here, too, the
-  heap places small matrices differently from run to run.
+- **At `n = 300`** the matrices stay in cache, and both BUCHAR lanes are a
+  few percent faster than C++. A `matrix` keeps its elements in the same
+  allocation as its description, starting on a 32-byte boundary, so no
+  32-byte load or store spans two cache lines; C++'s vectors are aligned
+  wherever the heap puts them.
+- **At `n = 100`** the C++ lane lost to where its loop landed in memory: the
+  same source, built with its branches padded off 32-byte boundaries, runs as
+  fast as the BUCHAR lanes. Which compiled lane leads at this size is decided
+  by placement, not by the code.
 
 The answer to the second question is the operator. It is the same loop,
-compiled by clang, and it was as fast as the BUCHAR loop or faster at every
-size.
+compiled by clang, and it was as fast as the BUCHAR loop at every size.
 
 ## The BUCHAR lane
 

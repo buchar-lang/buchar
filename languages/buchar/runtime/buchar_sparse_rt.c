@@ -400,6 +400,35 @@ BucharSparseArray* buchar_sparsearray_clone(BucharSparseArray* source) {
   return (BucharSparseArray*)dst;
 }
 
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed sparse array,
+ * under the contract of bucle_string_arc_append - the caller's reference to
+ * `target` is consumed and the returned handle is stored in its place. A target
+ * nothing else holds, of the source's rank and element, whose buffers fit the
+ * source's entries keeps them and its capacity; any other target is replaced by
+ * a clone. The count proves the target unshared because every borrow retains
+ * (DG-1-58-A). */
+BucharSparseArray* buchar_sparsearray_assign(BucharSparseArray* target,
+                                             BucharSparseArray* source) {
+  struct BucharSparseArray* dst = (struct BucharSparseArray*)target;
+  struct BucharSparseArray* src = (struct BucharSparseArray*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || dst->rank != src->rank
+      || dst->elemSize != src->elemSize || dst->cap < src->nnz) {
+    BucharSparseArray* copy = buchar_sparsearray_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t rank = src->rank;
+  const int64_t nnz  = src->nnz;
+  bucle_rt_copy(dst->shape, src->shape, (size_t)(rank * 8));
+  if (nnz > 0) {
+    bucle_rt_copy(dst->coords, src->coords, (size_t)(nnz * rank * 8));
+    bucle_rt_copy(dst->values, src->values, (size_t)(nnz * src->elemSize));
+  }
+  dst->nnz = nnz;
+  return target;
+}
+
 /* == sparsematrix (CSR) ==================================================== */
 
 static const BucleArcTypeDesc kBucharSparseMatrixDesc = {
@@ -492,6 +521,33 @@ BucharSparseMatrix* buchar_sparsematrix_clone(BucharSparseMatrix* source) {
   dst->values     = dup_buffer(src->values, nnz * elem_size);
   dst->nnz        = nnz;
   return (BucharSparseMatrix*)dst;
+}
+
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed sparse matrix,
+ * under buchar_sparsearray_assign's contract. A CSR matrix holds no spare
+ * capacity, so a target nothing else holds keeps its buffers only when its
+ * rows, columns, element and nonzero count are the source's; any other target
+ * is replaced by a clone. */
+BucharSparseMatrix* buchar_sparsematrix_assign(BucharSparseMatrix* target,
+                                               BucharSparseMatrix* source) {
+  struct BucharSparseMatrix* dst = (struct BucharSparseMatrix*)target;
+  struct BucharSparseMatrix* src = (struct BucharSparseMatrix*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || dst->rows != src->rows
+      || dst->cols != src->cols || dst->elemSize != src->elemSize
+      || dst->nnz != src->nnz) {
+    BucharSparseMatrix* copy = buchar_sparsematrix_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t nnz = src->nnz;
+  bucle_rt_copy(dst->rowOffsets, src->rowOffsets,
+                (size_t)((src->rows + 1) * 8));
+  if (nnz > 0) {
+    bucle_rt_copy(dst->colIndices, src->colIndices, (size_t)(nnz * 8));
+    bucle_rt_copy(dst->values, src->values, (size_t)(nnz * src->elemSize));
+  }
+  return target;
 }
 
 /* COO -> CSR, with the defined semantics of the conversion (DG-5-C): validate

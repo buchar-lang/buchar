@@ -966,6 +966,38 @@ static void lower_operand_items_once(Context& C,
     lower_operand_once(C, item);
 }
 
+// BUCHAR/6-13 (DG-6-13-A): append an element of a plain integer or real type by
+// storing it into the slot `buchar_list_append_slot` returns. Such an element
+// has no ARC part, so `buchar_list_append`'s copy-in does nothing for it, and
+// its copy - a `memcpy` of a size read at run time, which may write anywhere -
+// becomes a typed store. A loop that appends then keeps the headers of the
+// `dynarray`s it subscripts in registers past the append. The slot is fresh, and
+// every list kernel reads an element as bytes, so the store keeps the promise a
+// typed `dynarray` element makes (DG-6-5-A). Emits nothing and answers false
+// for any other element, which takes the copying append.
+static bool append_list_plain_element(Context& C, ValueId lst,
+                                      const ::bucle::sem::Type* elemSemTy,
+                                      const ::bucle::ast::BaseASTNode* argN) {
+  if (lst == kNoValue || !elemSemTy || !argN
+      || is_inline_aggregate_elem(elemSemTy))
+    return false;
+  ::bucle::bir::Type* storageTy = sem_to_bir_inline(C, elemSemTy);
+  if (!storageTy || (storageTy->kind != ::bucle::bir::TypeKind::I
+                     && storageTy->kind != ::bucle::bir::TypeKind::F))
+    return false;
+  lower_operand_once(C, argN);
+  auto vit = C.val.find(argN);
+  if (vit == C.val.end() || vit->second == kNoValue) return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId slot = dynarray_rt_call(C, "buchar_list_append_slot", ptrTy, {ptrTy},
+                                  {lst});
+  C.B.mark_typed_address(slot, storageTy);
+  C.B.store_ty(storageTy, slot,
+               buchar_widen_value_for_typed_store(C, argN, elemSemTy,
+                                                  vit->second));
+  return true;
+}
+
 // BUCHAR/6-5: a source read of a variable's handle, which states the handle's
 // facts. A `dynarray` variable's own slot is only ever accessed as a pointer,
 // or as bytes, so it is typed too: an element store then cannot clobber the
@@ -5972,6 +6004,7 @@ void impl_buchar_lower_member_expr(
       return;
     }
     if (memberName == "append" && args.size() == 1) {
+      if (append_list_plain_element(C, lst, elemSemTy, args[0])) return;
       ValueId ep = elemArgToPtr(args[0]);
       dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, ep});
       destroyElemArgTemp(ep);
@@ -11284,6 +11317,19 @@ struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
     return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
   }
 
+  // BUCHAR/6-13: `l.append(x)` on a `list` writes the list and nothing else,
+  // and an argument that holds no collection is copied in without touching
+  // one - the rule a builtin call meets below. The receiver and the argument
+  // are walked as operands.
+  bool list_append_inert(const ::bucle::ast::BaseASTNode& n) const {
+    const auto* recvTy = buchar_node_sem_type(*C, child_field(n, "OBJECT"));
+    if (!recvTy || recvTy->kind != ::bucle::sem::TypeKind::List) return false;
+    for (const auto* arg : collect_sequence_items(child_field(n, "ARGS")))
+      if (!buchar_header_inert_type(buchar_node_sem_type(*C, arg)))
+        return false;
+    return true;
+  }
+
   Action pre(const ::bucle::ast::BaseASTNode& n, int) override {
     using VisitCtl = ::bucle::ast::BaseASTNode::VisitCtl;
     inside.insert(&n);
@@ -11301,6 +11347,15 @@ struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
     // declaration lowers and which this walk would see as ordinary operands -
     // but it holds none a loop could hoist through, so it is skipped whole.
     if (node_type_is(n, "TypeASTNode")) return VisitCtl::SkipChildren;
+    // A type written by name - an enum, a record, an alias, a dimension - and a
+    // declaration's `in` source unit parse as a dimension expression. Semantics
+    // resolves it and lowering emits nothing for it, so it is a type spelling
+    // too (BUCHAR/6-10).
+    static const char* const kDimSpelling[] = {
+        "DimNameASTNode", "DimBinaryOpASTNode", "DimUnaryOpASTNode",
+        "DimPowerASTNode", "DimNumberASTNode"};
+    for (const char* kind : kDimSpelling)
+      if (node_type_is(n, kind)) return VisitCtl::SkipChildren;
 
     if (node_type_is(n, "ForASTNode")) {
       // The loop variable and `at` locators are rebound every iteration.
@@ -11342,6 +11397,8 @@ struct LoopHeaderScan : ::bucle::ast::BaseASTNode::IVisitor {
       std::string bracket, member;
       n.getFieldStr("bracket_kind", bracket);
       n.getFieldStr("member_name", member);
+      if (bracket == "()" && member == "append")
+        return list_append_inert(n) ? VisitCtl::Continue : unstable();
       if (bracket == "()" && member != "dimensions") return unstable();
       return VisitCtl::Continue;
     }
@@ -12546,6 +12603,7 @@ static void append_list_elements(
   for (const auto* argN : elems) {
     if (!argN) continue;
     lower_operand_once(C, argN);
+    if (append_list_plain_element(C, lst, elemSemTy, argN)) continue;
     ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                         &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);

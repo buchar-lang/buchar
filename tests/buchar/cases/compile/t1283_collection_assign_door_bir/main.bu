@@ -1,0 +1,49 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1283_collection_assign_door_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-12 (DG-6-12-A): an assignment from a borrowed collection is one call
+# of the kind's assign door, which answers the handle to store - no clone, and
+# no release of the old value, in the assigning function. A `ref` target and a
+# local target take the same door; an owned value is still moved in. A record
+# with a collection field is assigned by one call of its `__arc_assign_` walk
+# (DG-6-12-B), which takes the field's door.
+
+def refill(ref target: dynarray[float, 1], source: dynarray[float, 1]) -> void:
+    target = source;
+::
+
+def last_of(source: list[int]) -> int:
+    var held: list[int] = list[int](0, 0, 0, 0);
+    held = source;
+    return held[held.len - 1];
+::
+
+type pair = record:
+    label: string;
+    points: list[int];
+::
+
+def relabel(source: pair) -> int:
+    var held: pair;
+    held = source;
+    return held.points.len;
+::
+
+def made(n: int) -> dynarray[float, 1]:
+    var m: dynarray[float, n];
+    return m;
+::
+
+var values: dynarray[float, 3] = [1., 2., 3.];
+let other: dynarray[float, 3] = [4., 5., 6.];
+refill(ref values, other);
+print(values[2]);                   # 6
+values = made(3);
+print(values[2]);                   # 0
+print(last_of(list[int](7, 8, 9))); # 9
+print(relabel(pair(label = "a", points = list[int](1, 2))));   # 2

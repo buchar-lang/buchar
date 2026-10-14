@@ -50,15 +50,15 @@ stops at `n = 100 000`.
 
 | n | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 10 000 | 7.03 ms (2.1x) | 3.34 ms | 652 ms (195x) |
-| 100 000 | 182 ms (1.7x) | 105 ms | 16.3 s (155x) |
-| 1 000 000 | 5.06 s (2.0x) | 2.48 s | skipped |
+| 10 000 | 2.75 ms (1.0x) | 2.71 ms | 427 ms (158x) |
+| 100 000 | 62.1 ms (1.0x) | 59.3 ms | 10.3 s (173x) |
+| 1 000 000 | 1.57 s (1.1x) | 1.45 s | skipped |
 
 Smallest of 3 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
-![Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes about twice C++'s time, pure Python over a hundred times.](../../../../../benchmarks/cross_language/interpreter/content/ratio.svg)
+![Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times.](../../../../../benchmarks/cross_language/interpreter/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes about twice C++'s time, pure Python over a hundred times.
+*Figure 1.* Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times.
 
 ![Seconds against n, both axes logarithmic. Every line rises faster than n, as trial division does.](../../../../../benchmarks/cross_language/interpreter/content/seconds.svg)
 
@@ -74,20 +74,18 @@ comparisons. The dispatch is therefore not where the two lanes differ.
 ## What the difference is made of
 
 The handlers. Each one indexes the stack and the variables with a value only
-known at run time, and two things make BUCHAR's handlers longer than C++'s:
+known at run time, and BUCHAR checks every such index: an index out of range
+stops a BUCHAR program with a diagnostic, so each access to the stack and the
+variables carries one comparison against the array's fixed length, where C++
+indexes a `std::vector` without one. This is the language's guarantee, and it
+is the whole of the difference: C++ with its standard library's bounds checks
+turned on runs within a few percent of BUCHAR.
 
-- **BUCHAR checks every index.** An index out of range stops a BUCHAR program
-  with a diagnostic, so each access to the stack and the variables carries a
-  comparison; C++ indexes a `std::vector` without one. This is the language's
-  guarantee, and C++ with its standard library's bounds checks turned on runs
-  close to BUCHAR without the defect below.
-- **A known defect costs the rest.** Declaring the fetched opcode with its
-  type's name, `let op: opcode = code[pc];`, stops the current compiler from
-  treating the arrays' shapes as fixed for the duration of the loop. Every
-  access then multiplies its index by a stride read at run time and checks it
-  against both ends of the range, where it would otherwise shift by a constant
-  and make one comparison. Writing `let op := code[pc];` avoids it. The lane keeps the annotated form, as a BUCHAR programmer writes
-  it, so that the figure shows the defect until it is fixed.
+The lane declares the fetched opcode with its type's name,
+`let op: opcode = code[pc];`, as a BUCHAR programmer writes it. The compiler
+treats the arrays' shapes as fixed for the duration of the loop, so every
+access shifts its index by a constant; `let op := code[pc];` compiles to the
+same loop.
 
 ## The BUCHAR lane
 
@@ -197,12 +195,12 @@ print(total);
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
+| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
 | Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `b6a71a7a`, with uncommitted changes |
+| Recorded | 2026-10-13, at commit `7aa0e5a3`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.16 |
+| Python | Python 3.13.0 |
 | Trials | the smallest of 3, each timed inside the program |
 | Sizes | n = 10 000, 100 000, 1 000 000 |
 

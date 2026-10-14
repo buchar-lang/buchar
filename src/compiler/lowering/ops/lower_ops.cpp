@@ -6547,6 +6547,188 @@ static void emit_collection_elem_mark(
   (void)C.B.call(*mwf, {coll, waddr}, voidTy);
 }
 
+// BUCHAR/6-12 (DG-6-12-A): a borrowed collection assigned into existing storage
+// goes through the language's assign door when it supplies one, keyed
+// `<kind>_assign` beside the clone name (Tier B). The door consumes the target's
+// reference and answers the handle to store - the target itself, refilled, when
+// nothing else holds it and its shape fits, or a clone - so the clone, the
+// release and the store become one call, and which target can be refilled is
+// decided beside the layout that answers it. Without a door the arms below keep
+// clone, release, store. Self-assignment is the door's: it answers the target.
+static bool assign_borrowed_collection(
+    LoweringContext& C, ValueId addrV, ValueId source,
+    const ::bucle::ast::BaseASTNode* rhsNode, const std::string& doorKey,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys) {
+  if (source == kNoValue || !impl_source_is_borrowed_lvalue(C, rhsNode))
+    return false;
+  std::string assignFn;
+  for (const auto& [k, fn] : fnKeys)
+    if (k == doorKey) { assignFn = fn; break; }
+  if (assignFn.empty()) return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* fn = ensure_fn(C, assignFn, ptrTy, {ptrTy, ptrTy});
+  ValueId oldV = C.B.load_ty(ptrTy, addrV);
+  C.B.store_ty(ptrTy, addrV, C.B.call(*fn, {oldV, source}, ptrTy));
+  return true;
+}
+
+// The Tier-B table key of a collection kind: its clone name, and with `_assign`
+// appended its assign door. Null for a kind the table does not name.
+static const char* collection_table_key(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return nullptr;
+  switch (t->kind) {
+    case K::DynArray:     return "dynarray";
+    case K::List:         return "list";
+    case K::HashSet:      return "set";
+    case K::HashMap:      return "assoc";
+    case K::SparseArray:  return "sparsearray";
+    case K::SparseMatrix: return "sparsematrix";
+    default:              return nullptr;
+  }
+}
+
+static std::string table_name(
+    const std::vector<std::pair<std::string, std::string>>& fnKeys,
+    const std::string& key) {
+  for (const auto& [k, fn] : fnKeys)
+    if (k == key) return fn;
+  return std::string();
+}
+
+// BUCHAR/6-12 (DG-6-12-B): whether `t` can be assigned by the paired walk below -
+// a record, tuple or static array, at any depth, whose ARC leaves are direct
+// handles. A variant leaf keeps the three-step path, because its active
+// alternative may differ between the two values. `hasDoor` is set when some
+// collection leaf has an assign door, which is the only case the walk changes.
+static bool aggregate_assign_walkable(
+    const ::bucle::sem::Type* t,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys,
+    bool& hasDoor) {
+  using K = ::bucle::sem::TypeKind;
+  if (!::bucle::sem::helpers::transitivelyOwnsArc(t)) return true;
+  if (::bucle::sem::helpers::isArcOwning(t)) {
+    const char* key = collection_table_key(t);
+    if (key && !table_name(fnKeys, std::string(key) + "_assign").empty())
+      hasDoor = true;
+    return true;
+  }
+  switch (t->kind) {
+    case K::Record:
+      for (const auto* ft : t->fieldTypes)
+        if (!aggregate_assign_walkable(ft, fnKeys, hasDoor)) return false;
+      return true;
+    case K::Tuple:
+      for (const auto* p : t->params)
+        if (!aggregate_assign_walkable(p, fnKeys, hasDoor)) return false;
+      return true;
+    case K::StaticArray:
+      return !t->params.empty()
+          && aggregate_assign_walkable(t->params[0], fnKeys, hasDoor);
+    default:
+      return false;
+  }
+}
+
+// Assign the aggregate at `src` to the one at `dst`, leaf by leaf, for a type
+// aggregate_assign_walkable accepts. A leaf that owns nothing is copied as
+// bytes; a `string` or resource is retained and the old one released; a
+// collection goes through its assign door, which refills the target's own
+// storage when it can, or else is cloned. The three-step path - destroy every
+// old leaf, copy the bytes, copy every new leaf in - would have released each
+// collection the door could refill before the door saw it.
+static void emit_aggregate_assign_walk(
+    LoweringContext& C, const ::bucle::sem::Type* semTy, ValueId dst,
+    ValueId src,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys) {
+  using K = ::bucle::sem::TypeKind;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto leaf = [&](const ::bucle::sem::Type* ft, ValueId d, ValueId s) {
+    if (!::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
+      C.B.memcpy(d, s, C.B.size_of_ty(bir_type_inline(C, ft)));
+      return;
+    }
+    if (!::bucle::sem::helpers::isArcOwning(ft)) {
+      emit_aggregate_assign_walk(C, ft, d, s, fnKeys);
+      return;
+    }
+    ValueId source = C.B.load_ty(ptrTy, s);
+    const char* key = collection_table_key(ft);
+    const std::string door =
+        key ? table_name(fnKeys, std::string(key) + "_assign") : std::string();
+    if (!door.empty()) {
+      Function* fn = ensure_fn(C, door, ptrTy, {ptrTy, ptrTy});
+      C.B.store_ty(ptrTy, d,
+                   C.B.call(*fn, {C.B.load_ty(ptrTy, d), source}, ptrTy));
+      return;
+    }
+    const std::string clone = key ? table_name(fnKeys, key) : std::string();
+    ValueId owned = clone.empty()
+        ? C.B.arc_retain(source)
+        : C.B.call(*ensure_fn(C, clone, ptrTy, {ptrTy}), {source}, ptrTy);
+    C.B.arc_release(C.B.load_ty(ptrTy, d));
+    C.B.store_ty(ptrTy, d, owned);
+  };
+  switch (semTy->kind) {
+    case K::Record: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i) {
+        const unsigned field = static_cast<unsigned>(i);
+        leaf(semTy->fieldTypes[i], C.B.gep_struct(birTy, dst, field),
+             C.B.gep_struct(birTy, src, field));
+      }
+      break;
+    }
+    case K::Tuple: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->params.size(); ++i) {
+        const unsigned field = static_cast<unsigned>(i);
+        leaf(semTy->params[i], C.B.gep_struct(birTy, dst, field),
+             C.B.gep_struct(birTy, src, field));
+      }
+      break;
+    }
+    case K::StaticArray: {
+      Type* inlineTy = bir_type_inline(C, semTy);
+      const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
+      for (long long i = 0; i < n; ++i)
+        leaf(semTy->params[0], C.B.gep_array(inlineTy, dst, C.B.const_i64(i)),
+             C.B.gep_array(inlineTy, src, C.B.const_i64(i)));
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+// The paired walk as one function per type, `__arc_assign_<T>(dst, src)`,
+// emitted once by name as the element witness is, so a static array of
+// collections is unrolled once rather than at every assignment.
+static Function* ensure_aggregate_assign_fn(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys) {
+  const std::string name = "__arc_assign_" + witness_type_key(semTy);
+  for (auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return &f;   // emit-once
+
+  auto* savedF  = C.B.F;
+  auto* savedBB = C.B.BB;
+  auto* savedFn = C.currentFn;
+
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function& F = C.B.createFunction(name, C.B.typeFnV(C.B.typeVoid(),
+                                                     {ptrTy, ptrTy}));
+  (void)C.B.createBlock(F, "entry");
+  emit_aggregate_assign_walk(C, semTy, C.B.arg(0, ptrTy), C.B.arg(1, ptrTy),
+                             fnKeys);
+  C.B.ret_void();
+
+  C.B.F = savedF;
+  C.B.BB = savedBB;
+  C.currentFn = savedFn;
+  return &F;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_assign_value_at
 // Assign the value `rhsNode` lowered to, into existing storage at `addrV` whose
@@ -6739,6 +6921,18 @@ void impl_assign_value_at(LoweringContext& C,
     // aggregate onto itself or retains its leaves a second time.
     if (srcAddr != kNoValue && srcAddr == addrV) return;
     if (srcAddr != kNoValue && srcAddr != addrV) {
+      // BUCHAR/6-12 (DG-6-12-B): a borrowed source whose collection leaves have
+      // assign doors is assigned leaf by leaf, so each collection the target
+      // already owns can be refilled rather than released and cloned anew.
+      bool hasDoor = false;
+      if (impl_source_is_borrowed_lvalue(C, rhsNode)
+          && aggregate_assign_walkable(storeSemTy, collectionCloneFns, hasDoor)
+          && hasDoor) {
+        Function* assignFn =
+            ensure_aggregate_assign_fn(C, storeSemTy, collectionCloneFns);
+        (void)C.B.call(*assignFn, {addrV, srcAddr}, C.B.typeVoid());
+        return;
+      }
       // E2/E3 (B3b/DG-5-M): for an ARC-owning aggregate, release the destination's
       // old leaves, bulk-copy, then copy-in the new ones (retain string / clone
       // collection) via the per-type witness — same discipline as
@@ -6842,6 +7036,9 @@ void impl_assign_value_at(LoweringContext& C,
   // (collectionCloneFns, extended with the dynarray init helpers); when absent
   // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    if (assign_borrowed_collection(C, addrV, rhsV, rhsNode, "dynarray_assign",
+                                   collectionCloneFns))
+      return;
     std::string cloneFn, newShapedFn, flatAddrFn;
     std::string lenFn, lengthErrorFn, dimensionOrFn;
     for (const auto& [k, fn] : collectionCloneFns) {
@@ -6943,6 +7140,9 @@ void impl_assign_value_at(LoweringContext& C,
   // language-supplied `"list"` clone fn. Also covers single-slot `list` field/element
   // reassignment (`r.lf = x`, `a[i] = x`) — `addrV` is the field/element address.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::List) {
+    if (assign_borrowed_collection(C, addrV, rhsV, rhsNode, "list_assign",
+                                   collectionCloneFns))
+      return;
     std::string cloneFn;
     for (const auto& [k, fn] : collectionCloneFns)
       if (k == "list") { cloneFn = fn; break; }
@@ -7054,6 +7254,10 @@ void impl_assign_value_at(LoweringContext& C,
       : storeSemTy->kind == ::bucle::sem::TypeKind::HashMap     ? "assoc"
       : storeSemTy->kind == ::bucle::sem::TypeKind::SparseArray ? "sparsearray"
                                                                 : "sparsematrix";
+    if (assign_borrowed_collection(C, addrV, rhsV, rhsNode,
+                                   std::string(kindKey) + "_assign",
+                                   collectionCloneFns))
+      return;
     std::string cloneFn;
     for (const auto& [k, fn] : collectionCloneFns)
       if (k == kindKey) { cloneFn = fn; break; }

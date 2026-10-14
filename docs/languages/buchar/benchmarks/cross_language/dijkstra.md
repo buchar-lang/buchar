@@ -48,24 +48,23 @@ pure-Python lane stops at `n = 500`.
 
 | n | BUCHAR | C++ | Python | heapq (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 1.68 ms (1.7x) | 980 µs | 30.9 ms (32x) | 17.6 ms |
-| 500 | 45.4 ms (1.5x) | 29.9 ms | 1.21 s (41x) | 570 ms |
-| 2 000 | 962 ms (1.5x) | 653 ms | skipped | 12.7 s |
+| 100 | 858 µs (1.2x) | 688 µs | 22.1 ms (32x) | 12.3 ms |
+| 500 | 26.6 ms (1.3x) | 19.7 ms | 788 ms (40x) | 383 ms |
+| 2 000 | 594 ms (1.3x) | 443 ms | skipped | 8.08 s |
 
 Smallest of 3 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
-![Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a half times C++'s time; pure Python takes 30 to 40 times.](../../../../../benchmarks/cross_language/dijkstra/content/ratio.svg)
+![Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a third times C++'s time; pure Python takes 30 to 40 times.](../../../../../benchmarks/cross_language/dijkstra/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a half times C++'s time; pure Python takes 30 to 40 times.
+*Figure 1.* Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a third times C++'s time; pure Python takes 30 to 40 times.
 
 ![Seconds against n, both axes logarithmic. Every line rises with the n^2 nodes of the grid; heapq lies between the compiled lanes and pure Python.](../../../../../benchmarks/cross_language/dijkstra/content/seconds.svg)
 
 *Figure 2.* Seconds against n, both axes logarithmic. Every line rises with the n^2 nodes of the grid; heapq lies between the compiled lanes and pure Python.
 
-At `n = 100` a trial takes one or two milliseconds, too short for the
-processor's clock to settle, and BUCHAR's ratio to C++ varies between 1.4 and
-1.9 from one run to the next. The larger sizes repeat to within a few
-percent.
+At `n = 100` a trial takes about a millisecond, too short for the
+processor's clock to settle, and BUCHAR's ratio to C++ varies by a few tenths
+from one run to the next. The larger sizes repeat to within a few percent.
 
 ## Where the time goes
 
@@ -83,11 +82,11 @@ difference.
   `--lto=full`, where the linker sees that nothing outside the program calls
   them, recovers that tenth.
 
-Breadth-first search is the other tenth of the trial. In BUCHAR, every
-`append` is a call into the runtime, and after a call the loop reloads and
-rechecks the other array it uses, so BUCHAR's search takes 1.25 to 1.4 times
-C++'s. With a `dynarray` sized in advance as its queue, the search runs as
-fast as C++'s or faster.
+Breadth-first search is the other tenth of the trial. An `append` of an
+`int` is a store into the list, and only growing the list is a call into the
+runtime, so BUCHAR's search takes within a few percent of C++'s at
+`n = 1000` and above. With a `dynarray` sized in advance as its queue, the
+search runs faster than C++'s.
 
 ## The BUCHAR lane
 
@@ -295,12 +294,12 @@ print(distances, depths);
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
+| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
 | Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `06afaa0d`, with uncommitted changes |
+| Recorded | 2026-10-14, at commit `6f8010ca`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.16 |
+| Python | Python 3.13.0 |
 | Trials | the smallest of 3, each timed inside the program |
 | Sizes | n = 100, 500, 2 000 |
 

@@ -50,7 +50,7 @@ stops at `n = 100 000`.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes about twice C++'s time, pure Python over a hundred times."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. Every line rises faster than n, as trial division does."} -->
 
@@ -64,20 +64,18 @@ comparisons. The dispatch is therefore not where the two lanes differ.
 ## What the difference is made of
 
 The handlers. Each one indexes the stack and the variables with a value only
-known at run time, and two things make BUCHAR's handlers longer than C++'s:
+known at run time, and BUCHAR checks every such index: an index out of range
+stops a BUCHAR program with a diagnostic, so each access to the stack and the
+variables carries one comparison against the array's fixed length, where C++
+indexes a `std::vector` without one. This is the language's guarantee, and it
+is the whole of the difference: C++ with its standard library's bounds checks
+turned on runs within a few percent of BUCHAR.
 
-- **BUCHAR checks every index.** An index out of range stops a BUCHAR program
-  with a diagnostic, so each access to the stack and the variables carries a
-  comparison; C++ indexes a `std::vector` without one. This is the language's
-  guarantee, and C++ with its standard library's bounds checks turned on runs
-  close to BUCHAR without the defect below.
-- **A known defect costs the rest.** Declaring the fetched opcode with its
-  type's name, `let op: opcode = code[pc];`, stops the current compiler from
-  treating the arrays' shapes as fixed for the duration of the loop. Every
-  access then multiplies its index by a stride read at run time and checks it
-  against both ends of the range, where it would otherwise shift by a constant
-  and make one comparison. Writing `let op := code[pc];` avoids it. The lane keeps the annotated form, as a BUCHAR programmer writes
-  it, so that the figure shows the defect until it is fixed.
+The lane declares the fetched opcode with its type's name,
+`let op: opcode = code[pc];`, as a BUCHAR programmer writes it. The compiler
+treats the arrays' shapes as fixed for the duration of the loop, so every
+access shifts its index by a constant; `let op := code[pc];` compiles to the
+same loop.
 
 ## The BUCHAR lane
 

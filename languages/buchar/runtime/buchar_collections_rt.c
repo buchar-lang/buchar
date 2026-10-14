@@ -110,12 +110,17 @@ struct BucharDynArray {
 _Static_assert(sizeof(struct BucharDynArray) == 40,
                "the fixed dynarray header is 40 bytes");
 
+/* BUCHAR/6-13: the counts are `dynarray_header_int` for DG-6-5-B's reason. A
+ * typed `int` element appended into the slot `buchar_list_append_slot` returns
+ * is tagged `long long`, so with `int64_t` fields every append's store might
+ * have overwritten `len` or `elemSize`, and a loop re-read them after each. */
 struct BucharList {
-  void*   data;       /* contiguous store, cap * elemSize bytes, or null */
-  int64_t len;
-  int64_t cap;        /* doubling growth from 4 */
-  int64_t elemSize;
-  void*   elemDesc;
+  void*               data;      /* contiguous store, cap * elemSize bytes, or
+                                    null */
+  dynarray_header_int len;
+  dynarray_header_int cap;       /* doubling growth from 4 */
+  dynarray_header_int elemSize;
+  void*               elemDesc;
 };
 
 /* Open addressing, linear probing, tombstone deletion, grow-only. `cap` is
@@ -246,15 +251,33 @@ void buchar_dynarray_init(void) {
   kBucharDynArrayTypeId = bucle_arc_register_type((void*)&kBucharDynArrayDesc);
 }
 
-/* Where the inline store starts: after the extents, rounded up to 16 so an
- * element is aligned at least as well as the calloc'd buffer it replaces. */
-static int64_t dynarray_inline_offset(int64_t rank) {
-  const int64_t end = (int64_t)sizeof(struct BucharDynArray) + rank * 8;
-  return (end + 15) & ~(int64_t)15;
+/* BUCHAR/6-11 (DG-6-11-A): the inline store starts at the first 32-byte
+ * boundary past the extents, found from the object's own address, so no 32-byte
+ * vector access to it spans two cache lines whatever alignment the heap gave the
+ * block. A constant offset can only assume one. Rounded to 16 it put a rank-2
+ * or rank-3 store 16 bytes past a boundary in every 32-byte-aligned block - the
+ * large ones - and `matmul` at n = 300 paid 15% for it; rounded to suit those,
+ * it would misalign the stores of the blocks the heap places 16 bytes off.
+ *
+ * Every array reserves the slack, store or not, so the address this computes is
+ * inside the object or one past it. An array created without a store holds a
+ * null `data` that is compared against it, and a reach past the object could
+ * equal the store of a neighbouring heap block. */
+enum { kDynArrayInlineAlign = 32 };
+
+/* The payload bytes before the inline store, at most: the fixed fields, the
+ * extents, and the slack the rounding below can consume. */
+static int64_t dynarray_inline_reserve(int64_t rank) {
+  return (int64_t)sizeof(struct BucharDynArray) + rank * 8
+       + (kDynArrayInlineAlign - 1);
 }
 
+/* Rounded as a pointer, never through an integer: the result keeps the
+ * allocation's provenance, so the optimizer still knows the store is the
+ * object's own memory. */
 static void* dynarray_inline_data(struct BucharDynArray* self) {
-  return (char*)self + dynarray_inline_offset(self->rank);
+  char* const end = (char*)self->shape + self->rank * 8;
+  return __builtin_align_up(end, kDynArrayInlineAlign);
 }
 
 static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
@@ -283,11 +306,11 @@ void buchar_dynarray_arc_destructor(void* payload) {
 static struct BucharDynArray* dynarray_alloc(int64_t rank, int64_t elem_size,
                                              int64_t inline_bytes) {
   buchar_dynarray_init();
-  const int64_t offset = dynarray_inline_offset(rank);
-  if (inline_bytes > INT64_MAX - offset)
+  const int64_t reserve = dynarray_inline_reserve(rank);
+  if (inline_bytes > INT64_MAX - reserve)
     bucle_rt_extent_error("dynarray", inline_bytes);
   struct BucharDynArray* self = bucle_arc_alloc_zeroed_checked(
-      kBucharDynArrayTypeId, offset + inline_bytes, "dynarray");
+      kBucharDynArrayTypeId, reserve + inline_bytes, "dynarray");
   self->rank     = rank;
   self->elemSize = elem_size;
   return self;
@@ -342,7 +365,7 @@ BucharDynArray* buchar_dynarray_new_shaped(int64_t rank, int64_t elem_size,
    * bucle_rt_bytes_checked refuses one past SIZE_MAX. Cast unchecked, 2^60
    * eight-byte elements became a negative size, and the refusal printed a
    * negative count (BUCHAR/6-7). */
-  if (bytes > (size_t)(INT64_MAX - dynarray_inline_offset(rank)))
+  if (bytes > (size_t)(INT64_MAX - dynarray_inline_reserve(rank)))
     bucle_rt_extent_error("dynarray", product);
   struct BucharDynArray* self =
       dynarray_alloc(rank, elem_size, (int64_t)bytes);
@@ -616,6 +639,50 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
     buchar_arc_elems_copyin_n(src->elemDesc, self->data, live, src->elemSize);
   }
   return (BucharDynArray*)self;
+}
+
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed array, under the
+ * contract of bucle_string_arc_append - the caller's reference to `target` is
+ * consumed and the returned handle is stored in its place.
+ *
+ * A target nothing else holds, with the source's rank, extents and element,
+ * keeps its store: its elements are released and the source's copied in. A
+ * clone allocates a store and the release frees one, and on Windows a freed
+ * block of 60-82 KB goes back to the system and faults in again on the next
+ * assignment - `lu` paid 20 page faults a trial for it at n = 100. Any other
+ * target is replaced by a clone, which is what every assignment did before.
+ *
+ * The count proves the target unshared because every borrow retains
+ * (DG-1-58-A); a count too high costs the clone, never a wrong value. The
+ * source is never inside the target - an element is of another type - so the
+ * target's elements can be released before the source's are copied in. The
+ * store, its capacity and the extents are unchanged, so nothing lowering
+ * hoisted from the header goes stale. */
+static int dynarray_same_shape(const struct BucharDynArray* a,
+                               const struct BucharDynArray* b) {
+  if (a->rank != b->rank || a->elemSize != b->elemSize
+      || a->elemDesc != b->elemDesc)
+    return 0;
+  return bucle_rt_equal(a->shape, b->shape, (size_t)(a->rank * 8));
+}
+
+BucharDynArray* buchar_dynarray_assign(BucharDynArray* target,
+                                       BucharDynArray* source) {
+  struct BucharDynArray* dst = (struct BucharDynArray*)target;
+  struct BucharDynArray* src = (struct BucharDynArray*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || !dynarray_same_shape(dst, src)) {
+    BucharDynArray* copy = buchar_dynarray_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t live = dynarray_product_of_shape(src);
+  if (live > 0) {
+    buchar_arc_elems_release_n(dst->elemDesc, dst->data, live, dst->elemSize);
+    bucle_rt_copy(dst->data, src->data, (size_t)(live * src->elemSize));
+    buchar_arc_elems_copyin_n(dst->elemDesc, dst->data, live, dst->elemSize);
+  }
+  return target;
 }
 
 /* Per-axis resize at unchanged rank: the overlapping block is preserved by
@@ -911,15 +978,26 @@ int64_t buchar_list_len(BucharList* self) { return self->len; }
 int64_t buchar_list_capacity(BucharList* self) { return self->cap; }
 
 /* Doubling from a floor of four, and doubling until `min_capacity` fits rather
- * than once: a single bulk insert - `extend` - must not need a second growth. */
-void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
-  const int64_t capacity = self->cap;
-  if (capacity >= min_capacity) return;
-  int64_t grown = capacity < 4 ? 4 : capacity;
+ * than once: a single bulk insert - `extend` - must not need a second growth.
+ *
+ * Out of line and cold (BUCHAR/6-13, DG-6-13-A): inlined, the doubling loop and
+ * the checked reallocation made every insertion too large for the program's
+ * inliner, and an append left as a call clobbers everything its caller's loop
+ * holds in registers. With growth apart, the capacity test inlines. */
+static void list_grow(struct BucharList* self, int64_t min_capacity)
+    __attribute__((noinline, cold));
+
+static void list_grow(struct BucharList* self, int64_t min_capacity) {
+  int64_t grown = self->cap < 4 ? 4 : self->cap;
   while (grown < min_capacity) grown *= 2;
   self->data = bucle_rt_realloc_checked(self->data, grown,
                                         (size_t)self->elemSize, "list.reserve");
   self->cap  = grown;
+}
+
+void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
+  if (self->cap >= min_capacity) return;
+  list_grow(self, min_capacity);
 }
 
 void buchar_list_oob(int64_t index, int64_t bound) {
@@ -946,6 +1024,18 @@ void buchar_list_append(BucharList* self, void* element) {
   bucle_rt_copy(destination, element, (size_t)self->elemSize);
   buchar_arc_elem_copyin(self->elemDesc, destination);
   self->len = length + 1;
+}
+
+/* Push-back that hands the caller the new slot instead of copying into it
+ * (BUCHAR/6-13, DG-6-13-A). For an element with no ARC part, lowering stores
+ * the value into the slot with a typed store, where `buchar_list_append`'s copy
+ * is a `memcpy` of a size read at run time that may write anywhere. The slot is
+ * counted on return, so the caller writes it before anything reads the list. */
+void* buchar_list_append_slot(BucharList* self) {
+  const int64_t length = self->len;
+  buchar_list_reserve(self, length + 1);
+  self->len = length + 1;
+  return (char*)self->data + length * self->elemSize;
 }
 
 /* `index` is clamped into [0, len]; clamping to len makes it an append. */
@@ -1089,6 +1179,31 @@ BucharList* buchar_list_clone(BucharList* source) {
     buchar_arc_elems_copyin_n(src->elemDesc, data, length, elem_size);
   }
   return (BucharList*)self;
+}
+
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed list, under
+ * buchar_dynarray_assign's contract. A target nothing else holds whose buffer
+ * fits the source's elements keeps it, and its capacity, as `std::vector`'s
+ * assignment does; any other target is replaced by a clone. */
+BucharList* buchar_list_assign(BucharList* target, BucharList* source) {
+  struct BucharList* dst = (struct BucharList*)target;
+  struct BucharList* src = (struct BucharList*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || dst->elemSize != src->elemSize
+      || dst->elemDesc != src->elemDesc || dst->cap < src->len) {
+    BucharList* copy = buchar_list_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t elem_size = dst->elemSize;
+  const int64_t length    = src->len;
+  buchar_arc_elems_release_n(dst->elemDesc, dst->data, dst->len, elem_size);
+  if (length > 0) {
+    bucle_rt_copy(dst->data, src->data, (size_t)(length * elem_size));
+    buchar_arc_elems_copyin_n(dst->elemDesc, dst->data, length, elem_size);
+  }
+  dst->len = length;
+  return target;
 }
 
 /* The length is folded first, so `[]` and `[0]` do not hash alike. */
@@ -1323,6 +1438,40 @@ BucharSet* buchar_set_clone(BucharSet* source) {
       buchar_set_add(clone, set_slot_key_of(slot));
   }
   return clone;
+}
+
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed set, under
+ * buchar_dynarray_assign's contract. A target nothing else holds, with the
+ * source's capacity and witnesses, takes a copy of the source's table - its
+ * tombstones too, so `used` stays true - and copies each live key in; any other
+ * target is replaced by a clone. */
+BucharSet* buchar_set_assign(BucharSet* target, BucharSet* source) {
+  struct BucharSet* dst = (struct BucharSet*)target;
+  struct BucharSet* src = (struct BucharSet*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || dst->cap != src->cap
+      || dst->elemSize != src->elemSize || dst->elemDesc != src->elemDesc
+      || dst->keyWitness != src->keyWitness) {
+    BucharSet* copy = buchar_set_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t stride = set_stride(dst->elemSize);
+  for (int64_t i = 0; i < dst->cap; ++i) {
+    char* slot = set_slot(dst, i, stride);
+    if (set_slot_state_of(slot) == BUCHAR_SET_OCCUPIED)
+      buchar_arc_elem_release(dst->elemDesc, set_slot_key_of(slot));
+  }
+  if (dst->cap > 0)
+    bucle_rt_copy(dst->buckets, src->buckets, (size_t)(dst->cap * stride));
+  for (int64_t i = 0; i < dst->cap; ++i) {
+    char* slot = set_slot(dst, i, stride);
+    if (set_slot_state_of(slot) == BUCHAR_SET_OCCUPIED)
+      buchar_arc_elem_copyin(dst->elemDesc, set_slot_key_of(slot));
+  }
+  dst->count = src->count;
+  dst->used  = src->used;
+  return target;
 }
 
 /* == assoc ================================================================= */
@@ -1622,6 +1771,46 @@ BucharAssoc* buchar_assoc_clone(BucharAssoc* source) {
     buchar_assoc_insert(clone, assoc_key(src, i), assoc_value(src, i));
   }
   return clone;
+}
+
+/* BUCHAR/6-12 (DG-6-12-A): `target = source` from a borrowed assoc, under
+ * buchar_dynarray_assign's contract and on buchar_set_assign's terms: a target
+ * nothing else holds, with the source's capacity, sizes and witnesses, takes a
+ * copy of the source's four arrays and copies each live key and value in; any
+ * other target is replaced by a clone. */
+BucharAssoc* buchar_assoc_assign(BucharAssoc* target, BucharAssoc* source) {
+  struct BucharAssoc* dst = (struct BucharAssoc*)target;
+  struct BucharAssoc* src = (struct BucharAssoc*)source;
+  if (dst == src) return target;
+  if (!dst || bucle_arc_refcount(dst) != 1 || dst->cap != src->cap
+      || dst->keySize != src->keySize || dst->valueSize != src->valueSize
+      || dst->keyDesc != src->keyDesc || dst->valueDesc != src->valueDesc
+      || dst->keyWitness != src->keyWitness) {
+    BucharAssoc* copy = buchar_assoc_clone(source);
+    if (dst) bucle_arc_release(dst);
+    return copy;
+  }
+  const int64_t cap = dst->cap;
+  for (int64_t i = 0; i < cap; ++i) {
+    if (dst->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    buchar_arc_elem_release(dst->keyDesc, assoc_key(dst, i));
+    buchar_arc_elem_release(dst->valueDesc, assoc_value(dst, i));
+  }
+  if (cap > 0) {
+    bucle_rt_copy(dst->states, src->states, (size_t)cap);
+    bucle_rt_copy(dst->hashes, src->hashes,
+                  (size_t)(cap * (int64_t)sizeof(int64_t)));
+    bucle_rt_copy(dst->keys, src->keys, (size_t)(cap * dst->keySize));
+    bucle_rt_copy(dst->values, src->values, (size_t)(cap * dst->valueSize));
+  }
+  for (int64_t i = 0; i < cap; ++i) {
+    if (dst->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    buchar_arc_elem_copyin(dst->keyDesc, assoc_key(dst, i));
+    buchar_arc_elem_copyin(dst->valueDesc, assoc_value(dst, i));
+  }
+  dst->count = src->count;
+  dst->used  = src->used;
+  return target;
 }
 
 /* == element-witness markers ===============================================

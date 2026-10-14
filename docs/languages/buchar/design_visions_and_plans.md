@@ -3390,6 +3390,164 @@ became one `new_shaped` call carrying the extents, replacing core's
 `new` / `set_extent` / `commit` protocol, because a store cannot join an
 allocation that already exists.
 
+## Where a `dynarray`'s inline store starts - DG-6-11-A
+
+**DG-6-11-A - how the inline store is aligned for 32-byte vector access.
+Resolved (BUCHAR/6-11): from the object's address, (A').** DG-6-3-B put the
+store `round16(40 + 8 rank)` past the payload, which a 16-byte ARC header
+follows. In a 32-byte-aligned block - the heap's large blocks - a rank-2 or
+rank-3 store therefore began 16 bytes past a boundary, half of every 32-byte
+load and store spanned two cache lines, and `matmul` at `n = 300` paid 15% for
+it on the i5-8350U.
+
+- **(A) A constant offset rounded for a 32-byte-aligned block.** One line, but
+  it trades one assumption about the heap for another: a block placed 16 bytes
+  off a boundary, as small ones can be, would lose the alignment it has.
+- **(A') The first 32-byte boundary past the extents, computed from the
+  object's address, chosen.** Every array reserves 31 bytes of slack, so the
+  store is aligned whatever the heap returns and still shares the one
+  allocation. The cost is the slack and an add-and-mask wherever the fragment
+  asks whether a store is inline. Lowering never computes the offset - it reads
+  `data` - so the change is the fragment's alone and parity holds unchanged.
+- **(B) An aligned ARC allocation door.** A core change to the object model's
+  allocation and release, and to the `calloc` naming the allocation-tracing
+  redirect relies on, for a guarantee (A') gives inside one fragment.
+- **(C) An out-of-line aligned store above a size.** Brings back the second
+  allocation DG-6-3-B removed, with an aligned allocate and free pair besides.
+
+32 bytes is the vector width of the `x86-64-v3` program baseline; 64 would
+cost up to 48 bytes an array for a width no program is built for. The slack is
+reserved even for an array created without a store, because its null `data` is
+compared with the computed address, and an address past the object could be a
+neighbouring block's store. A store moved out of line by a resize is the
+allocator's, 16-byte aligned, as before.
+
+## Assigning into a collection's own storage - DG-6-12-A and DG-6-12-B
+
+**DG-6-12-A - where an assignment decides to copy into its target. Resolved
+(BUCHAR/6-12): a runtime assign door per collection kind, (B).** An assignment
+from a borrowed collection cloned the source, released the target and stored
+the clone, so `factors = a;` between two `matrix[float, 100, 100]` values
+allocated a store and freed one every time. On Windows a freed block of about
+60-82 KB goes back to the system and faults in again, which made `lu` 1.8x C++
+at `n = 100`. `std::vector`'s assignment copies into the storage it has.
+
+- **(A) Lowering emits the test.** The reference count, the shape comparison
+  and the copy as BIR, with a branch to the clone. Every collection's layout
+  would be stated twice, in its fragment and in lowering, against RUNTIME-5's
+  one C spelling. Core cannot hold it under LA1, and the language arm would
+  have to repeat core's target resolution and borrowed-or-owned classification.
+  It buys nothing: above `-O 0` the fragment body is inlined into the program
+  (P5), so the optimizer sees the same code either way.
+- **(B) A runtime door, chosen.** `buchar_<kind>_assign(target, source)` takes
+  the contract of `bucle_string_arc_append`: it consumes the caller's reference
+  to the target and answers the handle to store. A target nothing else holds
+  whose shape fits is refilled, its elements released and the source's copied
+  in; any other is released and replaced by a clone, which is what every
+  assignment did before. Core calls the door when the language names it in the
+  Tier-B clone table under `<kind>_assign`, and keeps clone, release, store
+  otherwise, so PASCALLI's output is unchanged. No new op, so parity holds by
+  the shared table.
+- **(C) Core tests the count, a door copies.** The generic reference-count test
+  in lowering and a `<kind>_copy_into` that checks the shape. One rule in two
+  places, where DG-1-57-A keeps the string's whole in its fragment.
+
+What a fitting shape is, per kind: a `dynarray` of the same rank, extents and
+element; a `list` whose capacity holds the source's length, which keeps that
+capacity as `std::vector` does, so `capacity` after an assignment reports the
+target's buffer rather than an exact fit; a `set` or `assoc` of the same table
+capacity and witnesses, which takes a copy of the source's table and so
+iterates in the source's order; a `sparsearray` whose capacity holds the
+source's entries; a `sparsematrix` with the same rows, columns, element and
+nonzero count, because CSR keeps no spare capacity. The reference count proves
+the target unshared because every borrow retains (DG-1-58-A); a count too high
+costs the clone, never a wrong value. Only a borrowed source takes the door: an
+owned value is moved in as before, and an array literal fills a new array.
+
+**DG-6-12-B - how a whole aggregate refills its collection fields. Resolved
+(BUCHAR/6-12): a per-type assign function in core lowering, (A).** A record,
+tuple or static array was assigned in three steps over the whole value: the
+element witness released every ARC leaf of the target, one copy moved the
+bytes, and the witness copied every leaf in, cloning each collection. By the
+third step the target's collections were gone, so no door could refill one.
+
+- **(A) `__arc_assign_<T>(dst, src)`, chosen.** Emitted once per type from the
+  Tier-B names the assignment already carries, it walks both values field by
+  field: a field that owns nothing is copied as bytes, a `string` or resource
+  is retained and the old one released, a collection goes through its door,
+  and a nested record, tuple or static array recurses. It replaces the three
+  steps only for a borrowed source whose type has a collection leaf with a
+  door, and a type with a `variant` leaf keeps them, because the active
+  alternative can differ between the two values. The witness, its calling
+  convention and every string-only aggregate are unchanged.
+- **(B) A fourth witness op, "assign from".** It would change the witness from
+  `(op, slot)` to `(op, slot, src)`, the convention every collection fragment
+  calls it by - a runtime ABI change for what only assignment needs.
+- **(C) The walk inline at every assignment.** No new function, but each site
+  unrolled per field, and per element for a static array.
+
+## Appending to a list - DG-6-13-A
+
+**DG-6-13-A - how an append's fast path inlines. Resolved (BUCHAR/6-13):
+growth out of line, and a slot door for an element with no ARC part, (c').**
+`buchar_list_append` stayed a call even though its body is in the program
+module (P5): the doubling loop and the checked reallocation made it too large
+for the inliner. After the call a loop reloaded and re-checked the header of
+every `dynarray` it subscripted, so `dijkstra`'s breadth-first search over a
+`list[int]` took 1.24-1.4x C++'s, against 0.73-1.0x over a pre-sized
+`dynarray`. Forcing the call inline recovered only a fifth, because the
+inlined body still copies the element with a `memcpy` of a size read at run
+time and copies it in through the list's element descriptor. The first may
+write anywhere, and the second is an indirect call.
+
+- **(a) Growth out of line in the fragment.** A `noinline`, cold `list_grow`
+  leaves the capacity test small enough to inline. This change is the
+  runtime's alone, and it buys the measured fifth: the untyped copy and the
+  indirect call remain.
+- **(b) Lowering emits the fast path.** The capacity compare, a typed store
+  and the length update in BIR, with a call only to grow. This would state
+  `BucharList`'s layout twice, in its fragment and in lowering, against
+  RUNTIME-5's one C spelling. That is the cost DG-6-12-A refused.
+- **(c') Both, with (b) through a slot door, chosen.**
+  `buchar_list_append_slot(list)` reserves, counts the new slot and returns
+  its address, and its body inlines because growth is (a)'s `list_grow`. For
+  an element of a plain integer or real type, which has no ARC part and so
+  nothing to copy in, lowering stores the value into that slot with a typed
+  store. Every other element keeps `buchar_list_append`, which inlines its
+  capacity test too. The layout stays in the fragment, and lowering decides
+  only between a typed store and a copy. The store's alias tag is the one
+  DG-6-5-A gives a `dynarray` element. It is sound because every list kernel
+  reads an element as bytes.
+
+Insertion into a `set` or `assoc` hashes the key, so it has no fixed-size fast
+path to emit. Moving their growth out of line was left until a benchmark asks
+for it. A `list` read from a BUD file and a `list[T](collection)` conversion
+still take the copying append, which now inlines its capacity test.
+
+(c') alone left the growth call itself, and the maintainer asked for that to be
+removed in the same phase. `list_grow` is opaque, so a loop that appended still
+reloaded every `dynarray` header after each conditional append, and the search
+stayed at 1.14-1.16x C++'s. Two established rules close it, and neither needed
+a new gate:
+
+- **The append joins DG-6-3-A's allowlist.** The loop reloaded headers because
+  `LoopHeaderScan` refused every method but `.dimensions`, so the loop lost 6-3's
+  entry hoisting. A list's `append` writes the list alone. When every argument
+  is header-inert, the rule a builtin call meets, it copies in nothing that
+  holds a collection. So it cannot change a `dynarray` header, and the loop
+  keeps its hoisted headers past the call. A collection argument, or a `ref`
+  receiver, still makes the loop unstable.
+- **The list's counts take DG-6-5-B's type.** `len`, `cap` and `elemSize`
+  became `dynarray_header_int`, for the reason the `dynarray` header did: the
+  typed `long long` store into the slot otherwise might overwrite them, and the
+  loop re-read them after every append.
+
+With both, the loop holds `len`, the store pointer and the element size in
+registers, and an append costs a capacity load and two stores. The search
+then runs at 1.05-1.07x C++'s, whose queue is a `vector` grown by
+`push_back`, at `n` = 1000 and 2000. A pre-sized
+`dynarray` stays faster: it has no capacity to test and no length to store.
+
 ## Bounds checks a loop proves - DG-6-6-A
 
 **DG-6-6-A - which in-range fact lowering states. Resolved (BUCHAR/6-6): the

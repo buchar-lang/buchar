@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "benchmark": "cross_language/lu",
-  "machine": "i5-8350u",
+  "benchmark": "cross_language/interpreter",
+  "machine": "i7-10700",
   "provenance": {
-    "commit": "b2401d56de708611b65f154cc7fde69270288b70",
+    "commit": "7aa0e5a3f894e7bfb94f250ef2aec60f44aca3f2",
     "dirty": true,
     "date": "2026-10-13",
-    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+    "cpu": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
     "os": "Windows-10-10.0.19045-SP0",
     "buchar": {
       "tree": "llvm-mingw-release-dev-win",
@@ -29,110 +29,100 @@
         "-static"
       ]
     },
-    "python": "3.13.16",
-    "libraries": {
-      "numpy": "2.2.5"
-    }
+    "python": "3.13.0",
+    "libraries": {}
   },
   "trials": 3,
   "size_key": "n",
   "sizes": [
-    100,
-    300,
-    1000
+    10000,
+    100000,
+    1000000
   ],
   "lanes": [
     {
       "name": "BUCHAR",
-      "source": "lu.bu",
+      "source": "interpreter.bu",
       "max_size": null
     },
     {
       "name": "C++",
-      "source": "lu.cpp",
+      "source": "interpreter.cpp",
       "max_size": null
     },
     {
       "name": "Python",
-      "source": "lu.py",
-      "max_size": 300
+      "source": "interpreter.py",
+      "max_size": 100000
     }
   ],
-  "reference": {
-    "label": "NumPy",
-    "source": "lu_reference.py"
+  "reference": null,
+  "oracle": {
+    "lane": "C++",
+    "label": "published sums where the size has them"
   },
-  "oracle": null,
   "results": [
     {
-      "n": 100,
+      "n": 10000,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.000137,
-          "seconds_process": 0.031841799995163456,
+          "seconds": 0.0027464,
+          "seconds_process": 0.06616270006634295,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 7.75e-05,
-          "seconds_process": 0.01513390000036452,
+          "seconds": 0.0027075,
+          "seconds_process": 0.0994836000027135,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0244487,
-          "seconds_process": 0.14837360000092303,
+          "seconds": 0.427225,
+          "seconds_process": 1.3550701999338344,
           "lane": "Python"
         }
       ],
-      "reference": {
-        "status": "ran",
-        "seconds": 0.0020055,
-        "seconds_process": 0.2061295000021346
-      }
+      "oracle": "C++"
     },
     {
-      "n": 300,
+      "n": 100000,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0023524,
-          "seconds_process": 0.01881320000393316,
+          "seconds": 0.0621272,
+          "seconds_process": 0.2155104000121355,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0021172,
-          "seconds_process": 0.017488600002252497,
+          "seconds": 0.0592849,
+          "seconds_process": 0.19173760002013296,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.765496,
-          "seconds_process": 2.468877799998154,
+          "seconds": 10.2556,
+          "seconds_process": 31.218649300048128,
           "lane": "Python"
         }
       ],
-      "reference": {
-        "status": "ran",
-        "seconds": 0.0258354,
-        "seconds_process": 0.33132499999919673
-      }
+      "oracle": "C++"
     },
     {
-      "n": 1000,
+      "n": 1000000,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.178932,
-          "seconds_process": 0.5755228999987594,
+          "seconds": 1.5662,
+          "seconds_process": 4.771427300060168,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.182192,
-          "seconds_process": 0.5744898000048124,
+          "seconds": 1.4523,
+          "seconds_process": 4.3803528000134975,
           "lane": "C++"
         },
         {
@@ -140,11 +130,7 @@
           "status": "skipped"
         }
       ],
-      "reference": {
-        "status": "ran",
-        "seconds": 1.20058,
-        "seconds_process": 4.168096599998535
-      }
+      "oracle": "C++"
     }
   ]
 }

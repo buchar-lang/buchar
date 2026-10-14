@@ -49,9 +49,9 @@ rows, so its factors differ from the lanes', and it ships in a second library.
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 137 µs (1.8x) | 77.5 µs | 24.4 ms (315x) | 2.01 ms |
-| 300 | 2.35 ms (1.1x) | 2.12 ms | 765 ms (362x) | 25.8 ms |
-| 1 000 | 179 ms (0.98x) | 182 ms | skipped | 1.20 s |
+| 100 | 65.5 µs (1.1x) | 58.7 µs | 16.0 ms (272x) | 1.66 ms |
+| 300 | 1.83 ms (0.89x) | 2.04 ms | 449 ms (220x) | 21.6 ms |
+| 1 000 | 69.5 ms (1.0x) | 69.4 ms | skipped | 638 ms |
 
 Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -75,14 +75,13 @@ is here. C++ written with the same checks compiles to BUCHAR's loop and runs
 at its speed. The cost is a share of each row, so it fades as rows lengthen:
 by `n = 1000` BUCHAR and C++ are level.
 
-At `n = 100` most of the difference is the copy, not the factorisation.
-BUCHAR's `factors = a;` gives `factors` new storage and frees the old;
-`std::vector`'s assignment copies into the storage it already has. For an
-array of about 80 KB the Windows heap hands the freed memory back to the
-operating system, and the new array's pages must be faulted in again on every
-trial, which C++ written to allocate a new copy each trial pays as well. Timed
-without the copy, BUCHAR's factorisation at `n = 100` runs as fast as the C++
-with checks.
+The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
+storage `factors` already has, as `std::vector`'s assignment does, because
+nothing else holds that storage and the two arrays have one shape. New storage
+on every trial would cost more than the factorisation at `n = 100`: for an
+array of about 80 KB the Windows heap hands freed memory back to the operating
+system, and a new array's pages must be faulted in again each time, which C++
+written to allocate a new copy each trial pays as well.
 
 ## The BUCHAR lane
 
@@ -161,12 +160,12 @@ print(int(checksum(factors, n) * 1.0e6));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
+| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
 | Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `b2401d56`, with uncommitted changes |
+| Recorded | 2026-10-14, at commit `d0d51451`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.16, NumPy 2.2.5 |
+| Python | Python 3.13.0, NumPy 2.5.4 |
 | Trials | the smallest of 3, each timed inside the program |
 | Sizes | n = 100, 300, 1 000 |
 

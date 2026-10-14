@@ -54,9 +54,9 @@ still computes the same bits. The pure-Python lane stops at
 `--python-max-size` (300).
 
 **NumPy is required**, as the reference row and the oracle at every size.
-Its `a @ b` runs on every core OpenBLAS finds - eight threads on the reference
-machine - because that is what a NumPy user gets; with
-`OPENBLAS_NUM_THREADS=1` it took 59 µs, 1.2 ms and 45 ms at the three sizes,
+Its `a @ b` runs on every core OpenBLAS finds - eight threads on the
+i5-8350U - because that is what a NumPy user gets; there, with
+`OPENBLAS_NUM_THREADS=1`, it took 59 µs, 1.2 ms and 45 ms at the three sizes,
 against 0.14 ms, 0.61 ms and 18 ms threaded.
 
 ## Results
@@ -82,7 +82,7 @@ So the gaps below are not code generation.
 
 The probe that specified this benchmark saw the loop's ranking against C++
 invert between `n = 300` and `n = 1000`. Smallest of 50 trials at 300 and of
-8 at 1000, on the reference machine:
+8 at 1000, on the i5-8350U and before `BUCHAR/6-11`:
 
 | Variant | `n = 300` | `n = 1000` |
 | --- | ---: | ---: |
@@ -97,26 +97,33 @@ invert between `n = 300` and `n = 1000`. Smallest of 50 trials at 300 and of
   cache, and is streamed once per row of `C`; memory decides, and every variant
   falls within the same band of run-to-run noise. Which lane wins there is that
   noise.
-- **At `n = 300` the data's alignment costs about 15%.** A `matrix` stores
-  its elements inside the same allocation as its descriptor, 80 bytes past the
-  `calloc` address, and the heap returns blocks this large on a 32-byte
-  boundary, so a rank-2 array's first element is always 16 bytes past one.
-  Every second 32-byte load or store then spans two cache lines.
-  `std::vector`'s data was 32-byte aligned here. C++ with its data moved 16
-  bytes runs at the operator lane's speed, and both BUCHAR lanes pay it.
-  `BUCHAR/6-11` is queued to align the inline store.
-- **The remaining 8% of the loop lane is code placement.** The recorded
-  binary's inner loop ends in a compare-and-branch that straddles a 32-byte
+- **At `n = 300` the data's alignment cost about 15%, until `BUCHAR/6-11`.**
+  A `matrix` stores its elements inside the same allocation as its
+  descriptor. They used to start 80 bytes past the `calloc` address, and the
+  heap returns blocks this large on a 32-byte boundary, so a rank-2 array's
+  first element was always 16 bytes past one and every second 32-byte load or
+  store spanned two cache lines. `std::vector`'s data was 32-byte aligned
+  here; C++ with its data moved 16 bytes ran at the operator lane's speed.
+  The store now starts at the first 32-byte boundary past the descriptor,
+  whatever the heap returns. On the i7-10700, smallest of 20 trials, the loop
+  lane went from 4.43-4.46 ms to 3.70-3.80 ms against C++'s 3.94-4.06 ms, and
+  the operator lane from 4.22-4.37 ms to 3.69-3.98 ms.
+- **The remaining 8% of the loop lane was code placement,** on the
+  i5-8350U. The recorded binary's inner loop ends in a compare-and-branch that straddles a 32-byte
   boundary, which the microcode mitigating Intel's jump-conditional-code
   erratum makes slower on this CPU. Linked by clang from the same optimised IR,
   `multiply` was byte-for-byte the same 16 bytes later and lost the 8% at
   `n = 300` and 25% at `n = 100`. C++ is exposed the same way and was not hit.
   It is luck, as `heat2d`'s units lane was, not code generation.
-- **At `n = 100`** every matrix is a heap block whose alignment changes from
-  run to run, so the ratios there move by 20% between runs.
+- **At `n = 100`** the recorded C++ lane is the one that lost to placement.
+  On the i7-10700 its binary, built as `run.py` builds it, takes 128-129 µs;
+  the same source built with `-mbranches-within-32B-boundaries`, which pads
+  branches off the erratum's boundary, takes 97 µs, beside the BUCHAR lanes'
+  99-104 µs. The recorded 0.73-0.79x there is C++'s misfortune, not a BUCHAR
+  gain, and a rebuild from another path can move it either way.
 
 **Should a BUCHAR programmer write the loop?** No: `a * b` is the same loop,
-compiled by clang, and ran as fast or faster at every size. It also escaped
+compiled by clang, and ran as fast at every size, within run-to-run noise. It also escaped
 the placement the loop lane lost on.
 
 ## Layout

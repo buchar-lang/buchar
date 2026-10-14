@@ -49,6 +49,26 @@
       "doc": "Release every live key and value, then free all four structure-of-arrays buffers."
     },
     {
+      "name": "assoc_assign",
+      "legacyName": "buchar_assoc_assign",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "handle:BucharAssoc",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharAssoc"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharAssoc"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed assoc (BUCHAR/6-12, DG-6-12-A), under dynarray_assign's contract: a target whose reference count is 1, with the source's capacity, key and value sizes, descriptors and key witness, takes a copy of the source's four arrays and copies each live key and value in; any other target is released and replaced by a clone."
+    },
+    {
       "name": "assoc_capacity",
       "legacyName": "buchar_assoc_capacity",
       "domain": "assoc",
@@ -1026,6 +1046,26 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "The BucleArcTypeDesc::destructor slot: release every live element - since BUCHAR/6-4 the spare capacity past them owns nothing - then free the buffer and the shape vector. The parameter is a raw payload pointer because that is the slot's type; RUNTIME-0 described it as a handle."
+    },
+    {
+      "name": "dynarray_assign",
+      "legacyName": "buchar_dynarray_assign",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed array (BUCHAR/6-12, DG-6-12-A): consumes the caller's reference to target and returns the handle to store in its place. A target whose reference count is 1, with the source's rank, extents, element size and element descriptor, keeps its store - its elements are released and the source's copied in; any other target is released and replaced by a clone. Source equal to target returns target."
     },
     {
       "name": "dynarray_clone",
@@ -4007,6 +4047,22 @@
       "doc": "Push-back with growth, copying the element in - retained for a string, deep-cloned for a value collection, untouched for a POD."
     },
     {
+      "name": "list_append_slot",
+      "legacyName": "buchar_list_append_slot",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Push-back with growth that returns the new, already counted slot for the caller to store into. Lowering uses it only for an element with no ARC part, which needs no copy-in."
+    },
+    {
       "name": "list_arc_destructor",
       "legacyName": "buchar_list_arc_destructor",
       "domain": "list",
@@ -4021,6 +4077,26 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "The BucleArcTypeDesc::destructor slot: release every live element, then free the backing store. The parameter is a raw payload pointer because that is the slot's type."
+    },
+    {
+      "name": "list_assign",
+      "legacyName": "buchar_list_assign",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "handle:BucharList",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed list (BUCHAR/6-12, DG-6-12-A), under dynarray_assign's contract: a target whose reference count is 1, with the source's element size and descriptor and a capacity that holds the source's length, keeps its buffer and capacity; any other target is released and replaced by a clone."
     },
     {
       "name": "list_capacity",
@@ -4641,6 +4717,26 @@
       "doc": "The BucleArcTypeDesc::destructor slot: release every occupied key, then free the bucket table. The parameter is a raw payload pointer because that is the slot's type."
     },
     {
+      "name": "set_assign",
+      "legacyName": "buchar_set_assign",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "handle:BucharSet",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed set (BUCHAR/6-12, DG-6-12-A), under dynarray_assign's contract: a target whose reference count is 1, with the source's capacity, element size, element descriptor and key witness, takes a copy of the source's table and copies each live key in; any other target is released and replaced by a clone."
+    },
+    {
       "name": "set_capacity",
       "legacyName": "buchar_set_capacity",
       "domain": "set",
@@ -5139,6 +5235,26 @@
       "doc": "The BucleArcTypeDesc::destructor slot: free the coordinate, value and shape buffers. Sparse elements are numeric, so there is nothing to release first."
     },
     {
+      "name": "sparsearray_assign",
+      "legacyName": "buchar_sparsearray_assign",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "handle:BucharSparseArray",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharSparseArray"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed sparse array (BUCHAR/6-12, DG-6-12-A), under dynarray_assign's contract: a target whose reference count is 1, with the source's rank and element size and a capacity that holds the source's entries, keeps its buffers and capacity; any other target is released and replaced by a clone."
+    },
+    {
       "name": "sparsearray_clear",
       "legacyName": "buchar_sparsearray_clear",
       "domain": "sparsearray",
@@ -5300,6 +5416,26 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "The BucleArcTypeDesc::destructor slot: free the row-offset, column-index and value buffers."
+    },
+    {
+      "name": "sparsematrix_assign",
+      "legacyName": "buchar_sparsematrix_assign",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "handle:BucharSparseMatrix",
+      "params": [
+        {
+          "name": "target",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "source",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Assignment from a borrowed sparse matrix (BUCHAR/6-12, DG-6-12-A), under dynarray_assign's contract: a target whose reference count is 1, with the source's rows, columns, element size and nonzero count, keeps its buffers; any other target is released and replaced by a clone."
     },
     {
       "name": "sparsematrix_clone",
