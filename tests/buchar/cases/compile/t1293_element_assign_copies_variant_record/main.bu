@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1293_element_assign_copies_variant_record\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-79: `ts[1] = ts[0]` copies a record with a `variant` and a `list`
+# field. The record is declared only as the array's element, so no site had
+# emitted its witness, and core's assignment only looked one up: the two
+# elements shared one list, leaked one block and released another twice. The
+# assignment now emits the witness from the language's table, `variant` names
+# included. Nothing else in this program copies a `tagged`.
+
+type tagged = record:
+    v: variant;
+    items: list[int];
+::
+
+var ts: array[tagged, 2];
+ts[0].v = "first";
+ts[0].items.append(1);
+ts[1] = ts[0];
+ts[0].v = 3;
+ts[0].items.append(2);
+print(ts[0].v, ts[1].v, ts[0].items.len, ts[1].items.len);   # 3 first 2 1

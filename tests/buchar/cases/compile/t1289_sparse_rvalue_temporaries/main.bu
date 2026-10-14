@@ -1,0 +1,59 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1289_sparse_rvalue_temporaries\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-77: a `sparsematrix[...]` constructor yields a value no name holds,
+# as a collection constructor does, and is released when its statement ends
+# unless a declaration, assignment, field or return takes it. It used to stay
+# unreleased wherever it was only read: a member, an operand, a container
+# insertion that copies its argument in, and once per loop iteration.
+
+type ctx = record: m: sparsematrix[float, 2, 2]; ::
+
+def wrap(k: sparsearray[float, 2, 2]) -> sparsematrix[float, 2, 2]:
+    return sparsematrix[float, 2, 2](k);
+::
+
+def count(m: sparsematrix[float, 2, 2]) -> int:
+    return m.nnz;
+::
+
+var s: sparsearray[float, 2, 2];
+s.add(0, 0, 4.);
+s.add(1, 0, 2.);
+
+# Read and dropped.
+print(sparsematrix[float, 2, 2](s).nnz);            # 2
+print(sparsematrix[float, 2, 2](s)[0, 0]);          # 4
+print(sparsematrix[float, 2, 2]().nnz);             # 0
+print(count(sparsematrix[float, 2, 2](s)));         # 2
+var x: dynarray[float, 2] = [1., 1.];
+let y: dynarray[float, 2] = sparsematrix[float, 2, 2](s) * x;
+print(y[0], y[1]);                                  # 4 2
+var total: int = 0;
+for i in range(0, 3):
+    total = total + sparsematrix[float, 2, 2](s).nnz;
+::
+print(total);                                       # 6
+
+# Copied into a container, which keeps a copy of its own.
+var l: list[sparsematrix[float, 2, 2]];
+l.append(sparsematrix[float, 2, 2](s));
+var a: assoc[int, sparsematrix[float, 2, 2]];
+a.insert(1, sparsematrix[float, 2, 2](s));
+print(a.put(1, sparsematrix[float, 2, 2](s)));      # false
+a[1] = sparsematrix[float, 2, 2](s);
+print(l[0].nnz, a[1][1, 0]);                        # 2 2
+
+# Taken by a declaration, an assignment, a field and a return.
+var m: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](s);
+m = sparsematrix[float, 2, 2]();
+var c: ctx = ctx(m = sparsematrix[float, 2, 2](s));
+c.m = sparsematrix[float, 2, 2](s);
+var d: dynarray[sparsematrix[float, 2, 2], 1];
+d[0] = sparsematrix[float, 2, 2](s);
+print(m.nnz, c.m.nnz, d[0].nnz, wrap(s).nnz);       # 0 2 2 2

@@ -134,7 +134,26 @@ once. A destination that owns its elements takes all three steps, release,
 store, copy-in; a staging buffer handed to a container runtime takes none
 (DG-1-22-C). And a per-type witness suffix is built by `witness_type_key`,
 never from `Type::name`: every tuple type is named "tuple", so a name-derived
-suffix let one type's body walk another type's layout.
+suffix let one type's body walk another type's layout. A site that copies an
+aggregate in also *emits* its witness rather than only looking it up: BUCHAR
+through `buchar_copy_aggregate`, core from the language's Tier-B table
+(`ensure_aggregate_witness_from_table`), whose names include `variant_copyin`,
+`variant_retain` and `variant_destroy`. A witness exists only once some site
+emits it, a `def` is lowered before the program's own declarations, and a copy
+that found none copied non-string leaves as bytes (`1-79`). The witness is
+emitted once by name, so every producer passes the full set of names.
+
+**Every site that lists ARC kinds lists all of them.** Construction
+(`construct_arc_value_at`), a container's element witness (the fixed markers,
+else `ensure_buchar_elem_witness`), a value copy (`clone_own_collection`), a
+literal's element clone (`DynArrayRuntimeFns`, in the declaration's names and in
+core's read of the assignment table), an aggregate's copy-in (the clone names
+`emit_aggregate_arc_walk` takes, from both producers of its witness) and the
+statement frame each switch on the kind. A kind a switch omits falls to the POD
+branch, or the aggregate walk's retain: null on first use, shared by two owners,
+or never released. The sparse kinds were missing from every one of them (`1-77`,
+`1-78`). A new ARC-owning kind is not done until each of these covers it, with a
+heap-balanced case per position.
 
 **A string payload is written in place only after a uniqueness test.** An
 assignment shares the payload by retaining it. `bucle_string_arc_append` is

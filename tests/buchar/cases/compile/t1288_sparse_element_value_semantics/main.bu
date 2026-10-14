@@ -1,0 +1,131 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1288_sparse_element_value_semantics\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-77: a sparse element is a value, as a collection element is. A
+# `dynarray`, `list` or `assoc` of `sparsearray` or `sparsematrix` used to carry
+# no element witness, so it released no element it held and copied none in:
+# every entry shared the variable it came from. Each section writes one side
+# after the copy and reads both. A borrowed sparse value converted into
+# another collection, or returned from a field or element, is copied too.
+
+type holder = record: k: sparsearray[float, 2, 2]; ::
+
+def get(h: holder) -> sparsearray[float, 2, 2]:
+    return h.k;
+::
+
+def first(l: list[sparsearray[float, 2, 2]]) -> sparsearray[float, 2, 2]:
+    return l[0];
+::
+
+def bump(l: list[sparsearray[float, 2, 2]]) -> int:
+    var copy: list[sparsearray[float, 2, 2]] = l;
+    copy[0].add(1, 1, 1.);
+    return copy[0].nnz;
+::
+
+def make(n: int) -> list[sparsearray[float, 2, 2]]:
+    var l: list[sparsearray[float, 2, 2]];
+    for i in range(0, n):
+        var k: sparsearray[float, 2, 2];
+        k.add(0, 0, 1. * i);
+        l.append(k);
+    ::
+    return l;
+::
+
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.);
+
+# Appended, inserted, extended: each list entry is its own copy.
+var l: list[sparsearray[float, 2, 2]];
+l.append(k);
+l.insert(0, k);
+k.add(1, 1, 2.);
+l[0].add(0, 1, 3.);
+print(k.nnz, l[0].nnz, l[1].nnz);           # 2 2 1
+var more: list[sparsearray[float, 2, 2]];
+more.extend(l);
+more[1].add(1, 0, 1.);
+print(l[1].nnz, more[1].nnz);               # 1 2
+
+# A literal, the constructor and an assigned list copy their elements too.
+var lit: list[sparsearray[float, 2, 2]] = [k, k];
+var made: list[sparsearray[float, 2, 2]] = list[sparsearray[float, 2, 2]](k);
+k.add(1, 0, 1.);
+lit[0].add(0, 1, 1.);
+print(k.nnz, lit[0].nnz, lit[1].nnz, made[0].nnz);   # 3 3 2 2
+var assigned: list[sparsearray[float, 2, 2]];
+assigned = lit;
+assigned[1].add(0, 1, 1.);
+print(lit[1].nnz, assigned[1].nnz);         # 2 3
+print(bump(lit), lit[0].nnz);               # 4 3
+
+# Element assignment, `for ref`, pop and reverse.
+var j: sparsearray[float, 2, 2];
+j.add(1, 1, 5.);
+l[1] = j;
+j.add(0, 0, 5.);
+print(l[1].nnz, j.nnz);                     # 1 2
+for ref x in l:
+    x.add(1, 0, 1.);
+::
+var total: int = 0;
+for x in l:
+    total = total + x.nnz;
+::
+print(total);                               # 5
+let popped: sparsearray[float, 2, 2] = l.pop(0);
+l.reverse();
+print(popped.nnz, l.len, l[0].nnz);         # 3 1 2
+
+# A dynarray: a literal, a whole copy, a conversion. A `sparsearray` keeps
+# a duplicate entry, so `.add` at a stored coordinate still counts.
+var d: dynarray[sparsearray[float, 2, 2], 2] = [k, k];
+k.add(0, 1, 1.);
+d[0].add(1, 1, 1.);
+print(k.nnz, d[0].nnz, d[1].nnz);           # 4 4 3
+var dc: dynarray[sparsearray[float, 2, 2], 2] = d;
+dc[1].clear();
+print(d[1].nnz, dc[1].nnz);                 # 3 0
+var conv: dynarray[sparsearray[float, 2, 2], 2] =
+    dynarray[sparsearray[float, 2, 2], 2](lit);
+conv[0].clear();
+print(lit[0].nnz, conv[0].nnz);             # 3 0
+
+# An assoc of sparse values: inserted, put, copied, removed.
+var s: sparsearray[float, 2, 2];
+s.add(0, 0, 4.);
+var a: assoc[int, sparsearray[float, 2, 2]];
+a.insert(7, s);
+print(a.put(7, s), a.put(8, s));            # false true
+s.add(1, 1, 1.);
+var b: assoc[int, sparsearray[float, 2, 2]] = a;
+b[7].add(0, 1, 2.);
+print(s.nnz, a[7].nnz, b[7].nnz, b[8].nnz); # 2 1 2 1
+a.remove(7);
+print(a.len, b.len);                        # 1 2
+
+# A matrix element, and a value returned from a field or an element.
+var ms: list[sparsematrix[float, 2, 2]];
+let m: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](s);
+ms.append(m);
+ms.append(m);
+ms[0].update(1, 1, 9.);
+print(m[1, 1], ms[0][1, 1], ms[1][1, 1]);   # 1 9 1
+var h: holder;
+h.k.add(0, 0, 1.);
+var got: sparsearray[float, 2, 2] = get(h);
+got.add(1, 1, 1.);
+print(h.k.nnz, got.nnz);                    # 1 2
+var head: sparsearray[float, 2, 2] = first(lit);
+head.clear();
+print(lit[0].nnz, head.nnz);                # 3 0
+
+let built: list[sparsearray[float, 2, 2]] = make(3);
+print(built.len, built[2].nnz);             # 3 1

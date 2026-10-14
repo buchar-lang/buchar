@@ -94,7 +94,7 @@ static ValueId emit_empty_arc_string(Context& C);
 
 // BUCHAR/5-26, widened by BUCHAR/1-30: default-construct the ARC value at `addr`,
 // recursing into an inline aggregate so every ARC leaf below it is built too. A
-// `dynarray`/`list`/`set`/`assoc` member occupies its bare ARC pointer inline in the
+// collection or sparse member occupies its bare ARC pointer inline in the
 // aggregate buffer, exactly as a `string` leaf does; nothing but a *declaration* used
 // to construct one, so a field or element was left null and the first runtime call on
 // it dereferenced null.
@@ -562,7 +562,60 @@ static std::string ensure_buchar_aggregate_elem_witness(
   return ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
       C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
       "buchar_set_clone", "buchar_assoc_clone", "buchar_variant_copyin",
-      "buchar_variant_retain", "buchar_variant_destroy");
+      "buchar_variant_retain", "buchar_variant_destroy",
+      "buchar_sparsearray_clone", "buchar_sparsematrix_clone");
+}
+
+// BUCHAR/1-77: the element witness of a bare `sparsearray` or `sparsematrix`
+// element. A sparse value is an ARC pointer leaf like a collection, but it has
+// no fixed runtime witness, so a `dynarray`, `list` or `assoc` of one installed
+// none: it never released an element, and its copy-in shared one instead of
+// cloning it. Core emits it per clone function, as it emits an aggregate's per
+// type, rather than the fixed set in `buchar_runtime.cpp` gaining two: a body
+// filled after the fragment link would name the sparse clone too late for it to
+// select the sparse fragment, which a program that only declares such a
+// container never links otherwise.
+static std::string ensure_buchar_sparse_elem_witness(
+    Context& C, const ::bucle::sem::Type* semTy) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy) return {};
+  if (semTy->kind == K::SparseArray)
+    return ::bucle::lower::ops::impl_ensure_pointer_elem_witness(
+        C, "buchar_sparsearray_clone");
+  if (semTy->kind == K::SparseMatrix)
+    return ::bucle::lower::ops::impl_ensure_pointer_elem_witness(
+        C, "buchar_sparsematrix_clone");
+  return {};
+}
+
+// BUCHAR/1-79: core's `impl_copy_aggregate` copies a borrowed aggregate in
+// through the type's witness, which it finds by name and never emits; with none
+// it copies a non-string leaf as bytes, so the copy shares it. Whether a witness
+// existed depended on which site had lowered first - a `def` precedes the
+// program's own declarations - so every BUCHAR copy-in ensures it here. A
+// string-only aggregate keeps core's inline walk, and a staging buffer copies
+// nothing in, so neither emits one.
+static bool buchar_copy_aggregate(Context& C, const ::bucle::sem::Type* storeSemTy,
+                                  ValueId destination,
+                                  const ::bucle::ast::BaseASTNode* sourceNode,
+                                  bool sourceIsBorrowed = true,
+                                  bool destinationIsStagingBuffer = false) {
+  if (sourceIsBorrowed && !destinationIsStagingBuffer && storeSemTy
+      && !::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+    (void)ensure_buchar_aggregate_elem_witness(C, storeSemTy);
+  return ::bucle::lower::ops::impl_copy_aggregate(
+      C, storeSemTy, destination, sourceNode, sourceIsBorrowed,
+      destinationIsStagingBuffer);
+}
+
+// The witness a container installs for an element that no fixed per-kind
+// marker covers: a sparse element's, else an ARC-owning aggregate's, else ""
+// for a POD element, which installs nothing.
+static std::string ensure_buchar_elem_witness(Context& C,
+                                              const ::bucle::sem::Type* semTy) {
+  std::string sparse = ensure_buchar_sparse_elem_witness(C, semTy);
+  if (!sparse.empty()) return sparse;
+  return ensure_buchar_aggregate_elem_witness(C, semTy);
 }
 
 // B3b / DG-5-M: dispatch a per-type element-ARC witness op (0 copy-in / 1 retain /
@@ -599,6 +652,13 @@ static ValueId clone_own_collection(Context& C, const ::bucle::sem::Type* t,
     case K::HashSet:  return dynarray_rt_call(C, "buchar_set_clone",      p, {p}, {v});
     case K::HashMap:  return dynarray_rt_call(C, "buchar_assoc_clone",    p, {p}, {v});
     case K::DynArray: return dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {v});
+    // BUCHAR/1-77: a sparse value is a value type too. Returning `v` here aliased
+    // it, so a borrowed sparse element converted into another collection, or a
+    // borrowed sparse field returned, was released by both owners.
+    case K::SparseArray:
+      return dynarray_rt_call(C, "buchar_sparsearray_clone", p, {p}, {v});
+    case K::SparseMatrix:
+      return dynarray_rt_call(C, "buchar_sparsematrix_clone", p, {p}, {v});
     default:          return v;
   }
 }
@@ -1690,7 +1750,7 @@ struct GlobalValueLowerer {
       // 5-26: move an owned aggregate rvalue (a constructor temp), copy in a
       // borrowed one — the same classification the record-field-argument path
       // already applies.
-      if (!::bucle::lower::ops::impl_copy_aggregate(
+      if (!buchar_copy_aggregate(
               C, d.semTy, ptr, d.valueNode,
               arc_init_is_borrowed(C, d.valueNode))) {
         auto vit = C.val.find(d.valueNode);
@@ -2191,11 +2251,13 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
   // B3b-(2): the last two deep-clone a BORROWED collection ELEMENT of an array
   // literal, so `var d: dynarray[list[int], 2] = [x, y];` copies `x` and `y`
   // rather than aliasing them. A dynarray element reuses `buchar_dynarray_clone`
-  // above, so only the list and set names are added here.
+  // above, so only the list and set names are added here. 1-77 added the two
+  // sparse kinds, which are value types as well.
   return {"buchar_dynarray_new_shaped", "buchar_dynarray_flat_addr",
           "buchar_dynarray_clone",
           "buchar_dynarray_len", "buchar_collection_convert_length_error",
-          "buchar_list_clone", "buchar_set_clone", "buchar_assoc_clone"};
+          "buchar_list_clone", "buchar_set_clone", "buchar_assoc_clone",
+          "buchar_sparsearray_clone", "buchar_sparsematrix_clone"};
 }
 
 // BUCHAR-5-5 set[T] lowering helpers (defined below near the set construct op;
@@ -2410,7 +2472,7 @@ void impl_buchar_lower_value_decl(
           // FS-6(c): an inline aggregate element (e.g. a record embedding a fixed
           // string) is bulk-copied from its constructed storage into the element
           // slot; record construct exposes only an address (no SSA value).
-          if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+          if (buchar_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
             ++idx;
             continue;
           }
@@ -2601,7 +2663,7 @@ void impl_buchar_lower_value_decl(
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
     // 5-26: an owned aggregate rvalue (`var r: R = R();`) is moved, not cloned.
-    if (::bucle::lower::ops::impl_copy_aggregate(
+    if (buchar_copy_aggregate(
             C, semType, slot, valNode, arc_init_is_borrowed(C, valNode)))
       return;
     auto it = C.val.find(valNode);
@@ -2785,7 +2847,7 @@ void impl_buchar_lower_grouped_value_decl(
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
     // 5-26: an owned aggregate rvalue is moved, not cloned (see the single-decl
     // path above).
-    if (::bucle::lower::ops::impl_copy_aggregate(
+    if (buchar_copy_aggregate(
             C, semType, slot, valueNode, arc_init_is_borrowed(C, valueNode)))
       continue;
     auto vit = C.val.find(valueNode);
@@ -3671,7 +3733,7 @@ void impl_buchar_lower_tuple_literal(
       } else if (is_inline_aggregate_elem(elemSemTy)) {
         // Inline record/tuple element: bulk aggregate copy from its address.
         lower_operand_once(C, item);
-        if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr,
+        if (!buchar_copy_aggregate(C, elemSemTy, fieldPtr,
                                                      item)) {
           // BUCHAR/1-24: the core helper resolves an address or declines, and a
           // by-value call result has none - `(make_pt(), 9)` left the element
@@ -5972,7 +6034,7 @@ void impl_buchar_lower_member_expr(
       // buchar_list_insert, which copy in through the list's marked element
       // witness. Bulk-copy only — copying in here as well retained every ARC leaf
       // twice, and nothing ever destroys this buffer.
-      if (::bucle::lower::ops::impl_copy_aggregate(
+      if (buchar_copy_aggregate(
               C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
               /*destinationIsStagingBuffer=*/true))
         return tmp;
@@ -6490,7 +6552,7 @@ static void store_static_array_literal(
       continue;
     }
     C.lowerExprCallback(leaf);
-    if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+    if (buchar_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
       ++idx;
       continue;
     }
@@ -12202,12 +12264,14 @@ void impl_buchar_lower_with(
 // container's elemDesc via the generic runtime marker (mark_witness). Returns true
 // when a witness was installed (the element is such an aggregate). Non-aggregate
 // and POD elements return false and are handled by the fixed per-kind markers.
+// BUCHAR/1-77: a bare sparse element is installed here too, through the witness
+// `ensure_buchar_sparse_elem_witness` emits, since no fixed marker covers it.
 static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
                                         const ::bucle::sem::Type* elemSemTy,
                                         const char* markWitnessFn) {
   if (coll == kNoValue) return false;
   // BUCHAR deep-clone runtime helpers for collection leaves (Tier B — LA4).
-  std::string wname = ensure_buchar_aggregate_elem_witness(C, elemSemTy);
+  std::string wname = ensure_buchar_elem_witness(C, elemSemTy);
   if (wname.empty()) return false;
   auto* i64Ty   = C.B.typeI64();
   auto* ptrTy   = C.B.typePtr(C.B.typeI8());
@@ -12479,6 +12543,12 @@ static ValueId construct_dynarray_value(Context& C,
       valNode && node_type_is(*valNode, "ArrayLiteralASTNode")
       && elemSemTy
       && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion;
+  // BUCHAR/1-79: core copies a borrowed aggregate element of the literal in
+  // through the element type's witness, which it finds by name and never emits.
+  // The marker below emits it, but only after population, so a `def` lowered
+  // before any other site had emitted it copied `[src[0], src[1]]` as bytes:
+  // the array aliased its source's leaves and released them a second time.
+  (void)ensure_buchar_aggregate_elem_witness(C, elemSemTy);
   ValueId arr = variantLiteral
       ? construct_variant_dynarray_literal(C, semType, valNode, extentsPtr)
       : ::bucle::lower::ops::impl_dynarray_value_from_init(
@@ -12630,7 +12700,7 @@ static void append_list_elements(
       }
       if (srcAddr != kNoValue)
         C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-    } else if (!::bucle::lower::ops::impl_copy_aggregate(
+    } else if (!buchar_copy_aggregate(
                    C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
                    /*destinationIsStagingBuffer=*/true)) {
       auto vit = C.val.find(argN);
@@ -13094,7 +13164,7 @@ static void set_install_elem_witness(Context& C, ValueId set,
     dynarray_rt_call(C, mfn, voidTy, {ptrTy}, {set});
     return;
   }
-  std::string agg = ensure_buchar_aggregate_elem_witness(C, elemSemTy);
+  std::string agg = ensure_buchar_elem_witness(C, elemSemTy);
   if (!agg.empty()) {
     auto* wPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {C.B.typeI64(), ptrTy}));
     ValueId waddr = C.B.fn_addr(agg, wPtrTy);   // per-type BIR witness → valid fn_addr
@@ -13163,10 +13233,10 @@ static ValueId assoc_elem_desc(Context& C, const ::bucle::sem::Type* semTy) {
   }
   if (fixed) return C.B.fn_addr(fixed, witnessPtrTy);
 
-  // An inline aggregate that owns ARC gets a witness emitted per type; anything
-  // else is POD and installs nothing, which is what keeps a POD map paying
-  // nothing for the discipline.
-  const std::string witness = ensure_buchar_aggregate_elem_witness(C, semTy);
+  // An inline aggregate that owns ARC, or a sparse value (1-77), gets a witness
+  // emitted by lowering; anything else is POD and installs nothing, which is
+  // what keeps a POD map paying nothing for the discipline.
+  const std::string witness = ensure_buchar_elem_witness(C, semTy);
   if (witness.empty()) return C.B.ptr_null(ptrTy);
   return C.B.fn_addr(witness, witnessPtrTy);
 }
@@ -13358,11 +13428,12 @@ static ValueId emit_class1_default_value(Context& C,
 // the very address the copy-in and destroy witnesses later visit. Diverging here
 // would construct one slot and release another.
 //
-// Every ARC-pointer leaf is constructed: the four collections and, since 1-30,
-// `string`. An `array` member is an inline value needing no allocation of its own
-// (its elements are visited), and a sparse member is out of scope — DG-INIT-D
-// gives it no literal form, and semantics refuses to index one through a member,
-// so no null sparse handle is reachable from here.
+// Every ARC-pointer leaf is constructed: the four collections, since 1-30
+// `string`, and since 1-77 the two sparse kinds. An `array` member is an inline
+// value needing no allocation of its own (its elements are visited). A sparse
+// member was once left out on the grounds that semantics refuses to index one
+// through a member, but `.nnz`, `.add` and every other member call reach it, so a
+// null sparse leaf segfaulted on first use exactly as a null collection did.
 //
 // `typeNode` is deliberately null: a member has no declaration-site type spec to
 // read runtime extents from, because a runtime extent expression belongs to the
@@ -13380,7 +13451,9 @@ static void construct_arc_value_at(Context& C, ValueId addr,
     case K::DynArray:
     case K::List:
     case K::HashSet:
-    case K::HashMap: {
+    case K::HashMap:
+    case K::SparseArray:
+    case K::SparseMatrix: {
       ValueId v = emit_class1_default_value(C, semTy, nullptr,
                                             sem_to_bir(C, semTy));
       if (v != kNoValue) C.B.store_ty(ptrTy, addr, v);
@@ -13447,7 +13520,7 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
     }
     if (srcAddr != kNoValue)
       C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-  } else if (!::bucle::lower::ops::impl_copy_aggregate(
+  } else if (!buchar_copy_aggregate(
                  C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
                  /*destinationIsStagingBuffer=*/true)) {
     // 1-22 (DG-1-22-C): staging buffer — the set runtime copies in through the
@@ -13539,8 +13612,14 @@ void impl_buchar_lower_sparsematrix_construct(
 
   const auto* typeNode = child_field(node, "TYPE");
   const auto args = collect_sequence_items(child_field(node, argumentsField));
+  // BUCHAR/1-77: both results are a +1 no symbol names, as a collection
+  // constructor's is (1-11/R1), so the enclosing frame releases them unless a
+  // site that takes ownership withdraws them with consumeArcTemp. Unregistered,
+  // every use that only borrowed the value - a member read, an operand, a
+  // container insertion, which copies its argument in - leaked it.
   if (args.empty()) {
     C.val[&node] = emit_sparse_default_alloc(C, semTy, typeNode);
+    C.noteArcTemp(C.val[&node]);
     return;
   }
   if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
@@ -13564,6 +13643,7 @@ void impl_buchar_lower_sparsematrix_construct(
       {vit->second, rows, cols,
        C.B.const_i64(buchar_sparse_element_tag(sourceElemTy)),
        C.B.const_i64(buchar_sparse_element_tag(destinationElemTy))});
+  C.noteArcTemp(C.val[&node]);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
