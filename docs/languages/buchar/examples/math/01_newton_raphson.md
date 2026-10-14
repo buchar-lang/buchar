@@ -94,7 +94,7 @@ by a constant factor still converges, but with `p = 1`.
 #
 # THE CONFIGS. `configs/` holds the run-time numbers - the two starting points
 # and a scale on the derivative - one per row, each with its own explanation in
-# `#` lines. `tests/examples/check_examples.py` runs the built executable once
+# `#` lines. The example check runs the built executable once
 # per config, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

@@ -146,7 +146,7 @@ scheme order cannot be run-time data; numerical controls and coefficients can.
 #
 # THE CONFIG SET. `configs/` holds one settings file per thing this example is
 # meant to show, each carrying its own explanation in `#` lines that `loadtxt`
-# skips. `tests/examples/check_examples.py` runs the built executable once per
+# skips. The example check runs the built executable once per
 # config, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt

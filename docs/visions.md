@@ -2289,6 +2289,18 @@ Rejected: **(P2) architecture with source excerpts and paths.** It is more
 convincing to a technical reader, and it publishes parts of a tree whose
 publication has not been decided.
 
+Amended (2026-10-14, `DOCS/UPDATE-34`, at the maintainer's request): **the
+reader is someone who installs BUCHAR, not someone who reads BUCLE.** Excluding
+source and paths was not enough: the pages explained mechanisms in the
+spelling of languages that reader cannot see - grammar markers, the AST
+machine's registers, the list of semantic passes. Every term on the pages is
+now either something a BUCHAR user can see or type, a public LLVM concept, or
+explained in plain words where it first appears, and a mechanism is named by
+what it does, never by its spelling in a BUCLE description language. For the
+same reason the pages describe the compiler and not the language, so
+`buchar-for-ai.md` leaves them out: an agent writing BUCHAR gains nothing from
+them, and their vocabulary is not BUCHAR's.
+
 ### DG-WEB-7-A - editor downloads sit with the release record
 
 Resolved (2026-10-12): **(E1) with the release record, and no marketplace

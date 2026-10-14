@@ -14,12 +14,11 @@ solver, written for the three people who need different halves of it:
 | --- | --- | --- |
 | running a BUCHAR application on a target machine | [Part 1](#part-1--the-target-machine) | a pack in the right place, or one environment variable |
 | writing BUCHAR simulations | [Part 2](#part-2--the-simulation-developer) | what to write in `.bu`, and how to test both backends |
-| developing BUCLE / BUCHAR itself | not here - see below | the opt-in CMake roots and the verification lanes |
+| building a pack | not here - see below | the BUCHAR source and the vendor SDKs |
 
-**Building a pack is a separate job, and this page does not cover it.** It
-needs the full BUCLE toolchain and the vendor SDKs, and it is documented in the
-BUCHAR source repository under `docs/howto/build_direct_solver_providers.md`,
-with a reference page for each pack beside it.
+**Building a pack is a separate job, and this page does not cover it.** It is
+a packager's job, done from the BUCHAR source with the vendor SDKs, and it is
+documented with that source rather than in an installation.
 
 **You already have one.** Your BUCHAR installation ships a complete, working
 SuperLU pack, and Part 1 starts there. Intel oneMKL needs one extra step,
@@ -203,8 +202,8 @@ providers/
         licenses/
 ```
 
-The exact Intel file set is whatever `stage_pack.py` copied and recorded in
-that pack's `provider.json`; it is not a list to reproduce by hand.
+The exact Intel file set of a pack you were given is recorded in that pack's
+`provider.json`; it is not a list to reproduce by hand.
 
 **There is nothing to install and nothing to configure.** No `%PATH%` entry, no
 registry key, no Intel redistributable installer. Copy the executable and its
@@ -300,9 +299,10 @@ machine that staged it.
 
 **A missing kernel crashes rather than diagnosing.** If a oneMKL pack was
 assembled by hand and a kernel DLL is absent, the first factorization
-segfaults; there is no clean status for it. Use `stage_pack.py` (Part 3) rather
-than copying files by hand — it treats an absent runtime file as fatal at
-staging time for exactly this reason.
+segfaults; there is no clean status for it. When you copy the files yourself,
+as in *Adding Intel oneMKL*, copy every one listed there: a pack a packager
+builds refuses an absent runtime file when it is made, but a hand copy is
+checked by nothing until the first solve.
 
 ### Licensing
 
@@ -367,22 +367,20 @@ their keep.
 buchar compile --emit exe -O 2 -o <outdir> simulation.bu
 ```
 
-`import math.sparse;` resolves `math/sparse.bu` beside your source file first,
-then under each module search root: `BUCLE_MODULE_PATH`,
-`--languages-dir`, and finally `<working directory>/languages/buchar/stdlib/`
-(the shipped `buchar` CLI searches them in that order). From
-the repository root nothing needs to be passed. From anywhere else, name the
-library root, for example `-I <repo>/languages/buchar/stdlib`; otherwise the
-import fails with `module not found: math.sparse (searched: ...)`, listing every
-directory it tried.
+`import math.sparse;` needs nothing on the command line. `buchar` looks for
+`math/sparse.bu` beside your source file first, then in each directory named by
+`BUCLE_MODULE_PATH`, then in the library your installation carries, which is
+where `math.sparse` is. If none of them holds it, the import fails with
+`module not found: math.sparse (searched: ...)`, listing every directory it
+tried.
 
 The resulting executable carries the native solver and imports no adapter. It
 is complete on its own; a pack is added later, beside it.
 
 ### Testing both backends on your machine
 
-Build or obtain both packs (Part 3 builds them; a released BUCHAR distribution
-may ship them), then switch with the environment variable:
+Your installation carries the SuperLU pack, and *Adding Intel oneMKL* makes
+the oneMKL adapter usable. Then switch with the environment variable:
 
 ```powershell
 $env:BUCHAR_DIRECT_PROVIDER = "<...>/providers/superlu/buchar_direct_superlu_v1.dll"
@@ -426,7 +424,5 @@ pack is added to the deployment, not linked into the program.
 | `ns_provider_capability_missing` from SuperLU | a Cholesky class was requested. SuperLU offers LU only |
 | `ns_provider_incompatible` | the pack was built against a different provider ABI or architecture |
 | a solve silently uses the native solver | the program asked for `dfp_auto`. Rebuild with `dfp_external_required` to see the real reason |
-| segfault on the first factorization with oneMKL | a CPU kernel DLL is missing from the pack. Re-stage with `stage_pack.py` |
-| `module not found: math.sparse` when compiling | none of the directories the message lists holds `math/sparse.bu`; pass `-I <repo>/languages/buchar/stdlib` or run from the repository root |
-| CMake says the adapter is not built | `BUCHAR_SUPERLU_ROOT` / `BUCHAR_ONEMKL_ROOT` is unset. That is the default and is correct for an ordinary build |
-| CMake refuses the SuperLU root | it must be the `devel/` tree the packaging script installs, with a sibling `redist/libsuperlu.dll` and `XSDK_INDEX_SIZE=64`; a plain SuperLU install is not one |
+| segfault on the first factorization with oneMKL | a CPU kernel DLL is missing from the pack. Copy it beside the adapter, as in *Adding Intel oneMKL* |
+| `module not found: math.sparse` when compiling | none of the directories the message lists holds `math/sparse.bu`. The list includes the installation's `languages\buchar\stdlib`, found beside `buchar.exe`; a `buchar.exe` copied out of its installation directory no longer finds it |

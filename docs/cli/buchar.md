@@ -63,13 +63,10 @@ buchar compile --emit exe -O 2 -o build model.bu
 | `--verify-llvm BOOL` | Enable LLVM verification; default true |
 | `--verbosity 0\|1\|2` | Select diagnostic detail |
 
-The cut CLI does not currently expose `-I`/`--module-path` or `--cpu native`.
-For an extra module root, set `BUCLE_MODULE_PATH`; on Windows, separate roots
-with `;`. The compiler searches beside the importing file first, then that
-environment variable, its installed language library, and the working-tree
-language library. The shared `bucle compile --language buchar` command exposes
-the corresponding `-I` and `--cpu` controls when an explicit command-line
-setting is required.
+`buchar` has no `-I`/`--module-path` option and no `--cpu native`. For an
+extra module root, set `BUCLE_MODULE_PATH`; on Windows, separate roots with
+`;`. The compiler searches beside the importing file first, then that
+environment variable, then the library the installation carries.
 
 `--lto` is valid only with `--emit exe`. ThinLTO is the usual first choice;
 full LTO trades more link time and memory for a more global optimization pass.

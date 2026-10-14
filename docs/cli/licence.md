@@ -8,12 +8,6 @@ contains, what a program it builds contains, which of those carries an
 obligation, and whether the notice files that discharge it are actually
 present beside the executable.
 
-Every binary this repository builds carries the command, with identical text.
-`bucle licence`, `buchar licence`, `pascalli licence` and `bubas licence` are
-one implementation (`src/cli/cmd/licence_command.cpp`), registered by the
-fused CLI and by every generated cut CLI, so the statement cannot come to
-differ between the binaries that make it.
-
 ---
 
 ## Usage
@@ -46,9 +40,9 @@ Three statements and a presence table.
    each marked `[ ok ]` or `[ -- ]`, resolved relative to the running
    executable rather than through an environment variable.
 
-The table is the reason the command exists rather than a `README` section. A
-summary that named files without saying whether they are there would be the
-same silent no-op that `DG-LICENCE-G` removed from the build.
+The table is the reason the command exists rather than a `README` section: a
+summary that named files without saying whether they are there could not tell
+you that one is missing.
 
 ---
 
@@ -60,15 +54,15 @@ same silent no-op that `DG-LICENCE-G` removed from the build.
 | `2` | an argument was given |
 
 A missing notice file is reported in the table and does not change the exit
-code: the command states what is there, and
-`tests/runtime/check_license_notices.py` is what fails a build over it.
+code: the command states what is there. A missing file means the installation
+is incomplete; reinstalling restores it.
 
 ---
 
 ## See also
 
 * [`../legal/compiler-output.md`](../legal/compiler-output.md) — the
-  compiler-output policy and how its component list was established
+  compiler-output policy
 * `NOTICE` — what a redistributed compiler binary contains
 * `NOTICE-COMPILED-PROGRAM.txt` — the file a user copies into their own package
 * `COPYRIGHT` — who holds what, and which licence governs which directory

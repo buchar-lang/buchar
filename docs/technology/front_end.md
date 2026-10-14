@@ -5,75 +5,57 @@
 
 BUCHAR is built on BUCLE, a compiler chassis that also carries two smaller
 languages: PASCALLI, a Pascal-inspired language, and BUBAS, a TinyBASIC-inspired
-BASIC with a ZX Spectrum flavour. The front end is the part of BUCLE that turns
-source text into a syntax tree. A language does not implement it. The language
-describes its syntax in a grammar file, and the chassis does the rest.
+BASIC with a ZX Spectrum flavour. The front end is the part of the compiler
+that reads source text and turns it into a syntax tree - a structured picture
+of the program, in the shape the programmer wrote it. No language writes its
+own front end. Each one describes its syntax in a grammar, and the chassis
+builds the front end from that description.
 
 ## One grammar, two parsers
 
-A language's syntax is written in the BUCLE Grammar Language, BGL. A BGL
-grammar holds two things: the syntax, as rules, and the construction of the
-syntax tree, as short actions attached to the rules. It holds no semantics.
-The grammar is context-free, so rules such as "this name must be declared" or
-"these two quantities must have the same dimension" belong to the semantic
-layer, which is described separately.
+A grammar holds two things: the syntax rules, and instructions for building the
+syntax tree as each rule matches. It holds no meaning. Whether a name has been
+declared, or whether two quantities have the same dimension, is decided later,
+by the semantic layer.
 
-One grammar becomes two parsers:
+The chassis turns one grammar into two parsers:
 
-- an **interpreting parser**, which loads the grammar at run time and walks
-  it;
+- an **interpreting parser**, which reads the grammar when the compiler starts,
+  so a change to the grammar takes effect on the next run, with no rebuild;
 - a **generated parser**, C++ code written from the grammar and compiled into
   the compiler.
 
-Both follow the same algorithm, and both build the tree by running the same
-compiled actions. The part that decides which branch to take on a given token
-is one piece of code, shared by the interpreting parser and the generator. The
-rest of each parser is written twice and kept in step by the test suite, which
-fails if the two disagree on any test program.
-
-The interpreting parser is what a language author works with: a grammar edit
-takes effect on the next run, with no rebuild. The generated parser is what a
-released compiler runs.
+Language development uses the first; the released compiler runs the second.
+Both follow the same algorithm and build the tree with the same instructions,
+and the compiler's test suite fails if they ever disagree on a test program.
 
 ## Recursive descent, with checked prediction
 
-Each grammar rule becomes a recursive-descent procedure. Where a rule offers
-alternatives, the parser tries them in order, and when one fails, it
-backtracks to the next. This backtracking is local: tokens are never given
-back once consumed, so a grammar is written so that its alternatives part
-company on their first tokens. Nothing is memoised.
+The parser is recursive descent: each grammar rule becomes a procedure that
+calls the procedures of the rules inside it. Where a rule offers alternatives,
+the parser can try them in order and fall back to the next when one fails.
 
-A fork marked `predict` is dispatched instead of tried. The parser looks at one
-token and jumps straight to the only alternative that can start with it. This
-is LL(1) prediction, and it rests on FIRST sets - the set of tokens each
-alternative can begin with - which are computed by iterating over the grammar's
-rule graph until nothing changes. A `predict` fork is accepted only if its
-alternatives' FIRST sets are pairwise disjoint and at most one alternative can
-match nothing. A fork that fails the test is rejected: the generated parser
-does not compile, and the interpreting parser refuses the fork when it reaches
-it.
+Where the grammar asks for it, the parser does not try at all. It looks at the
+next token and goes straight to the only alternative that can begin with it.
+This is LL(1) prediction. It is safe only if no two alternatives can begin with
+the same token, so the chassis computes the set of tokens each alternative can
+start with and refuses a choice in which two of those sets overlap. The
+released compiler could not have been built from a grammar with such a choice,
+so the parser never has to guess.
 
-Prediction does not change the language a grammar accepts. It makes correct
-input parse without trial and error, and it makes errors land where they
-belong.
+Prediction does not change which programs are accepted. It makes a correct
+program parse without trial and error, and it makes a mistake get reported
+where it is.
 
 ## Syntax errors on the right line
 
-Three grammar markers shape what a syntax error says.
+A parser that tries alternatives tends to report an error where it gave up -
+often far from the mistake, sometimes at the end of the file. BUCHAR's grammar
+prevents that. Once the parser has seen enough to know what a construct is, say
+`let` and a name, it commits to it, and a later mismatch is reported right
+there: this declaration is missing its type, not something further on is wrong.
 
-- **`cut`** commits a rule. After a `cut`, a mismatch is an error at that
-  point, not a reason to try another alternative. Placed after the token that
-  identifies a construct, it turns "something is wrong at the end of the file"
-  into "this declaration is missing its value".
-- **`predict!`** is a `predict` that must match. A token that starts none of
-  its alternatives is an error listing the tokens that would have.
-- **`recover`** marks a recovery point. When an error occurs below it, the
-  parser reports it, skips to a separator such as `;`, and carries on, so a
-  single compile can report several syntax errors.
-
-When several alternatives fail, the error reported is the one furthest into
-the input, and an error pinned by a `cut` is never replaced. Messages name
-what was expected, here with the list shortened:
+A message names what would have been accepted, here with the list shortened:
 
 ```text
 main.bu:10:12: error: Unexpected token. Expected one of { <identifier>, '(',
@@ -82,63 +64,49 @@ main.bu:10:12: error: Unexpected token. Expected one of { <identifier>, '(',
 -----------^
 ```
 
-A parse reports at most twenty errors, and any error fails the parse. Today
-only BUCHAR's grammar uses `recover`, at statement boundaries.
+Inside a body - of a function, a branch or a loop - the parser skips past a
+broken statement to the next one and carries on, so one compile can report
+several syntax errors rather than only the first. It reports at most twenty.
+Any syntax error stops the compile before the program's meaning is checked.
 
-## The tree is built by a small machine
+## Building the tree
 
-The actions attached to grammar rules are written in AST Assembler, a small
-instruction language, and executed by the AST Computer, a stack machine with:
+The tree-building instructions attached to the grammar run on a small stack
+machine inside the compiler. It can create a node, give it text, attach it to
+another node, and record the token just read - and nothing else. A grammar
+therefore cannot carry meaning even by accident: there is no instruction for
+it.
 
-- four registers, `RA` to `RD`, each holding a handle to a node;
-- a stack of node handles;
-- an arena that owns every node it creates until the node is attached to a
-  parent.
+Every node is owned by exactly one thing at a time, the machine or its parent
+node. When an alternative fails halfway, or the parser recovers from an error,
+the half-built part of the tree is simply dropped, and nothing has to be
+cleaned up.
 
-Its instructions create a node of a named type, set a node's text fields,
-attach one node to another as a child, record the token just matched, and
-move handles between the registers and the stack. The machine knows nothing else, which is why a grammar cannot
-carry semantics: there is no instruction for it.
+## One lexer for every language
 
-Because a node is always owned - by the arena or by its parent - and the
-registers and the stack only refer to it, a branch that fails halfway or an
-error the parser recovers from leaves nothing to clean up. The partial tree is
-simply dropped.
-
-Action code is compiled once. The interpreting parser runs it from the
-grammar, and the generated parser carries the same instructions as constant
-tables, so both run the same tree-building code through one executor. The
-generated parser leaves out the machine's tracing instructions.
-
-## One lexer engine for everything
-
-A single lexer engine, configured by a specification rather than written per
-language, reads every language's sources and the grammar files too. A
-specification states the terminals, the comment and string delimiters, and
-which features are on:
+Before parsing, the lexer splits the source into tokens: names, numbers,
+operators, strings. One lexer serves every language on the chassis and the
+grammars themselves; a language configures it rather than writing its own. The
+rules a BUCHAR programmer meets are these:
 
 - **Operators match longest first**, so `<=` is never read as `<` followed by
   `=`.
-- **Keywords match whole words**, through the identifier path, so a keyword
-  never matches the start of a longer name.
-- **Comments may nest**, per delimiter. BUCHAR's block comments do.
-- **`#include` works where a language enables it**, with cycle detection.
-  Grammar files, PASCALLI and BUBAS use it. BUCHAR does not, because `#`
-  starts a comment there.
+- **Keywords match whole words**, so a keyword never matches the start of a
+  longer name: `letter` is a name, not `let` followed by `ter`.
+- **Block comments nest**, so a block of code that already contains a comment
+  can itself be commented out.
 
 ## Parity is a discipline
 
 Every language therefore has two front ends, and the same holds further down:
-the semantic passes and the lowering a language describes in JSON also run in
-an interpreted and a generated form. The
-compiler's test suite treats agreement between them as a requirement:
+the semantic checks and the lowering also run in an interpreted and a
+generated form. The compiler's test suite treats agreement between the two as
+a requirement:
 
-- **No expected output is accepted until both pipelines produce it.** Recording
-  a test's expected result runs the interpreted and the generated pipeline,
-  and refuses to record anything if they differ.
-- **What is compared.** Front-end tests compare exit status, tokens, the
-  syntax tree and diagnostics. Compile tests compare diagnostics, the
-  program's exit status and its output. A deeper mode also compares the
-  semantic tables, BIR and LLVM IR.
-- **Generation is idempotent.** Running the generator twice gives
-  byte-identical output.
+- **No expected result is accepted until both forms produce it.** Recording a
+  test's expected result runs both, and records nothing if they differ.
+- **What is compared** is what a user could observe - tokens, the syntax tree,
+  diagnostics, the program's output and its exit status - and, in a deeper
+  mode, the compiler's intermediate results as well.
+- **Generation is repeatable.** Running the generator twice gives
+  byte-identical code.

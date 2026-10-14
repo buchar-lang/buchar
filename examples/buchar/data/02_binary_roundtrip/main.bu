@@ -49,7 +49,7 @@
 #
 # THE FILES AND THE FIGURES. With no argument the files are written in the
 # working directory and removed at the end. Given a prefix - `main.exe
-# results/main`, which is how `tests/examples/check_examples.py` runs it - every
+# results/main`, which is how the example check runs it - every
 # file is named from the prefix, the record, the complex value and the
 # 100-sample vector in both forms are KEPT beside this program, and two figures
 # are drawn: the file size against n for each format, and the 100 samples as

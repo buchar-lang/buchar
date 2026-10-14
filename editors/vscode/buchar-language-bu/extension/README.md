@@ -157,27 +157,18 @@ version does not run a language server or diagnose while typing.
 
 ## Install
 
-Install the prepared package from this directory:
+The BUCHAR installer offers this extension as an optional task, *Install the
+BUCHAR extension into Visual Studio Code*. To install it yourself, run this
+from the BUCHAR installation directory:
 
 ```powershell
-codium --install-extension buchar-language-bu-0.9.0.vsix --force
+code --install-extension (Get-ChildItem editors\*.vsix).FullName --force
 ```
 
-The repository-level
-`src/scripts/windows/editors/vscode/install_to_vsc.ps1` performs that command
-for VS Code or VSCodium and can keep validation in isolated profile and
-extension directories.
-
-## Develop and package
-
-1. Open this folder in VS Code.
-2. Press **F5** to launch the Extension Development Host.
-3. Open `examples/example.bu`. Use **Developer: Inspect Editor Tokens and
-   Scopes** for highlighting, and configure `buchar.path` to exercise the
-   tasks, run command and formatter.
-
-Create the installation package with:
+Use `codium` in place of `code` for VSCodium. If the editor is not on `PATH`,
+its Extensions view has an **Install from VSIX…** command in the `…` menu.
+Remove the extension like any other, or with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.9.0.vsix
+code --uninstall-extension pavel-mokry.buchar-language-bu
 ```

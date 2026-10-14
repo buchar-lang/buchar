@@ -107,7 +107,7 @@ All three are exactly representable, so the comparison is an equality.
 #
 # THE FILES AND THE FIGURES. With no argument the files are written in the
 # working directory and removed at the end. Given a prefix - `main.exe
-# results/main`, which is how `tests/examples/check_examples.py` runs it - every
+# results/main`, which is how the example check runs it - every
 # file is named from the prefix, the foreign file is KEPT beside this program,
 # and two figures are drawn: its three rows as the reader delivered them, and
 # the running total of the streamed pass against the closed form for the sum of

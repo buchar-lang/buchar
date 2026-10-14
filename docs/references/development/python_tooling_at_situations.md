@@ -357,12 +357,12 @@ python tests/packaging/check_release_current.py --build stable --site <buchar-la
 
 ```powershell
 # [O] No record: `release/` is absent and the export says publishable: false.
-python src/scripts/windows/packaging/web_export.py --build dev --out local/tmp/web-export --replace
+python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace
 
 # [O] The example and benchmark-figure checks are the evidence. The record,
 #     release and editor-download checks fail, and must: no release was cut
 #     and the tree is dirty.
-python tests/packaging/check_release_current.py --build dev --export-root local/tmp/web-export
+python tests/packaging/check_release_current.py --build dev --export-root out/web-export
 ```
 
 ### Freshness gates on the release commit
@@ -586,8 +586,8 @@ python tests/docs/check_rendered_image.py --stage
 python tests/docs/check_license_headers.py
 
 # 5  [R] A preview export (tail W, preview): the figures are exported unchanged.
-python src/scripts/windows/packaging/web_export.py --build dev --out local/tmp/web-export --replace
-python tests/packaging/check_release_current.py --build dev --export-root local/tmp/web-export
+python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace
+python tests/packaging/check_release_current.py --build dev --export-root out/web-export
 
 # 6  [O] Where a gap needs explaining rather than reporting.
 python src/scripts/windows/profiling/sample_profile.py --build dev -- <program.exe> <size> <trials>
@@ -680,7 +680,7 @@ python tests/runtime/check_reproducible_paths.py --tracked
 #        image_baseline.txt by hand, then step 1 again.
 
 # 4  [R] A preview export to read the page in the site's layout.
-python src/scripts/windows/packaging/web_export.py --build dev --out local/tmp/web-export --replace
+python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace
 
 # 5  [M] Then situation 2b.
 python tests/docs/validate_agent_docs.py

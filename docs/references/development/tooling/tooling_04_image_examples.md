@@ -67,7 +67,8 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] out/docs/
 python tests/packaging/install_set.py  # [M] no "missing:" lines
 python tests/packaging/install_set.py --list --component examples  # [O] what the examples component holds
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] stage, audit, package, record
-$v = "<version release.py printed>"
+$v = (Get-Content (Get-ChildItem out/package/*-release.json | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Raw | ConvertFrom-Json).version  # the version release.py just recorded
+# $v = "0.1.0" 
 # <bundle>: basic | physics | math | symbolic | data | pde
 Get-ChildItem out/install/$v/examples/buchar/<bundle> -Name  # [O] eyeball the new example
 python tests/packaging/check_sandbox_install.py  # [R] install/use/uninstall in Windows Sandbox

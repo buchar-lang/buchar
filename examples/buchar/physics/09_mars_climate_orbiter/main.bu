@@ -51,8 +51,8 @@
 #     'quantity[foot*second^-1*slug]' where
 #     'quantity[kilogram*meter*second^-1]' is expected
 #
-# and `tests/buchar/cases/compile/t1161_grav_fps_impulse_for_si/` pins that
-# refusal down, golden and all. The 1999 failure is that call, made through a
+# and the compiler's own test suite pins that
+# refusal down, message and all. The 1999 failure is that call, made through a
 # file.
 #
 # THE FILE IS WHERE THE UNIT DIED. Between the two programs there is only a

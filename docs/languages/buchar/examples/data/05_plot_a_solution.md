@@ -61,7 +61,7 @@ applying the defaults, which draws the curves at zero width.
 #
 # WHERE THE FILES GO. A plot is written to a path the caller names, so this
 # program draws only when it is given a prefix - `main.exe results/main`, which
-# is how `tests/examples/check_examples.py` runs it - and names every file from
+# is how the example check runs it - and names every file from
 # it: `results/main.damped.svg` and so on. Without one it prints what it would
 # draw and writes nothing, which is what keeps a run from scattering files
 # into whatever directory it was started in.

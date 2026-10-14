@@ -29,11 +29,10 @@ adds nothing of its own:
   writing no memory, always returning, and never unwinding. With all three
   attributes LLVM's standard passes may merge repeated calls with equal
   arguments, such as two evaluations of the same mathematical function.
-- **Reference counting is a call.** BIR's retain and release instructions
-  become calls to two small runtime functions. The count sits in a 16-byte
-  header in front of each object. When it reaches zero, the object's type
-  supplies a destructor, if it has one, to release what the object owns, and
-  then the memory is freed.
+- **Reference counting is a call.** BIR's two reference-counting operations
+  become calls to two small runtime functions. When an object's count reaches
+  zero, it first releases what it owns - the strings in a list, say - and then
+  its memory is freed.
 
 The LLVM module is verified before and after optimisation. Both checks are on
 by default. `--emit ll` and `--emit bc` show the optimised module as text or
@@ -75,7 +74,6 @@ From `-O 1`, each of the program's modules also receives a copy of the runtime
 functions it calls, marked `available_externally`. LLVM may inline such a
 copy, but must not emit it, so a small runtime function disappears into the
 loop that calls it, while the real definition stays in the runtime module.
-The copies declare runtime state and never define it.
 
 ## Whole-program optimisation
 

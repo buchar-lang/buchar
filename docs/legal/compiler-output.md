@@ -4,7 +4,7 @@
 # The compiler-output policy
 
 What a program compiled by BUCHAR contains, what its author owes as a result,
-and how that list was established.
+and how that list was established and is kept true.
 
 The operative texts are `NOTICE-COMPILED-PROGRAM.txt`, which ships beside the
 compiler and is written to be copied into a user's own distribution, and
@@ -29,7 +29,7 @@ Apache-2.0 that would be a problem twice over: section 4's attribution
 conditions would travel into the user's binary, and Apache-2.0 conflicts with
 the GPLv2, so a GPLv2 program could not be built with this compiler at all.
 
-The SPDX-registered `LLVM-exception` answers both, and `DG-LICENCE-D` adopted
+The SPDX-registered `LLVM-exception` answers both, and this project adopted
 it verbatim rather than drafting one. Its operative text names no project:
 
 * the first paragraph waives sections 4(a), 4(b) and 4(d) for portions
@@ -55,10 +55,10 @@ one, and why the stricter of the two is the one about our own binary.
 
 ## What is actually in a compiled program
 
-Fixed by the compiler's packaged target sysroot
-(`lib/targets/x86_64-windows-ucrt/`, staged by `CMakeLists.txt` from the
-LLVM-MinGW UCRT toolchain) and by the `defaultLibs` list in the
-`toolchain.json` beside it. It does not vary with the machine that runs the
+Fixed by the compiler's packaged target directory
+(`lib/targets/x86_64-windows-ucrt/` in the installation, taken from the
+LLVM-MinGW UCRT toolchain when the compiler was built) and by the
+`defaultLibs` list in the `toolchain.json` beside it. It does not vary with the machine that runs the
 compiler.
 
 | Inside the program | Origin | Terms | Obligation on the program's author |
@@ -97,45 +97,33 @@ binaries built with it — and the notices for `winpthreads` and
 
 ## How this list was established, and one correction
 
-The `OTHER/LICENCE-1` audit established finding B, that the compiler is
-statically linked and that `--emit exe` links a private staged sysroot into
-every program. `OTHER/LICENCE-5` fixed the list against the artefacts rather
-than against the build recipe:
+The list was read from the built compiler and the files it links into a
+program, not from the build recipe. The compiler executable imports Windows
+system DLLs only, which is what makes the static-link claim a measurement, and
+the program list is exactly what the target directory holds and its
+`toolchain.json` names.
 
-* `llvm-objdump -p` over a built `bucle.exe` shows imports from Windows
-  system DLLs only, which is what makes the static-link claim a measurement;
-* the program list is read from `_MG_SYSROOT_FILES` and from `toolchain.json`,
-  which are the two places that decide it.
-
-One audit statement did not survive. Finding B recorded that mingw-w64's own
-terms "are not present anywhere in the configured toolchain root" and live
-only in the mingw-w64 source tree. They are present, under
-`x86_64-w64-mingw32/share/mingw32/` in the LLVM-MinGW installation: `COPYING`,
-`COPYING.MinGW-w64-runtime.txt`, `COPYING.MinGW-w64.txt`,
-`COPYING.winpthreads.txt` and `COPYING.winstorecompat.txt`. The audit looked
-at the root only. Staging the right one is therefore a copy from a path the
-build already knows, which is why `DG-LICENCE-G` could make it mandatory
-instead of best-effort.
+One earlier statement did not survive that check. It recorded that
+mingw-w64's own terms were not present in the toolchain and lived only in the
+mingw-w64 source tree. They are present in the LLVM-MinGW installation, so the
+right file is copied from there into the target directory every time the
+compiler is built, as a required part of it rather than on a best-effort basis.
 
 ## What keeps this true
 
 Three mechanisms, in the order they fire:
 
-1. **The build refuses an unnoticed sysroot.** `LICENSE.TXT` and
-   `COPYING.MinGW-w64-runtime.txt` are members of `_MG_SYSROOT_FILES`, so a
-   toolchain missing either stages no sysroot at all and `--emit exe` fails
-   with a diagnostic — the same severity as a missing `crt2.o`, which is the
-   point. The former `if(EXISTS ...)` copy was a silent no-op.
-2. **A checker reads the artefacts, not the intent.**
-   `tests/runtime/check_license_notices.py` walks the staged sysroot and the
-   staged `licenses/` directory and fails if a staged file is named by no
-   notice, if a notice names a file that is not staged, or if a licence text
-   an SPDX tag refers to is absent. It is the same discipline as
-   `tests/providers/check_direct_providers.py`, which verifies MC64's absence
-   against a DLL's symbol table rather than trusting the packaging script.
-3. **The compiler can state it.** `bucle licence` — and `buchar licence`,
-   `pascalli licence`, `bubas licence` — prints the summary and reports
-   whether each named file is present beside the running executable.
+1. **The compiler cannot be built without its notices.** `LICENSE.TXT` and
+   `COPYING.MinGW-w64-runtime.txt` are required members of the target
+   directory. A toolchain missing either yields no target directory at all,
+   and `--emit exe` then fails with a diagnostic, the same as for a missing
+   start-up file.
+2. **A check reads the files, not the intent.** The project's test suite walks
+   the target directory and the installation's `licenses/` directory, and
+   fails if a file is named by no notice, if a notice names a file that is not
+   there, or if a licence text an SPDX tag refers to is absent.
+3. **The compiler can state it.** `buchar licence` prints the summary and
+   reports whether each named file is present beside the running executable.
 
 ## See also
 
@@ -143,4 +131,3 @@ Three mechanisms, in the order they fire:
 * `NOTICE-COMPILED-PROGRAM.txt` — the file a user copies into their own package
 * `COPYRIGHT` — who holds what, and which licence governs which directory
 * [`../cli/licence.md`](../cli/licence.md) — the `licence` command
-* `docs/visions.md` — `DG-LICENCE-D`, `DG-LICENCE-F` and `DG-LICENCE-G`

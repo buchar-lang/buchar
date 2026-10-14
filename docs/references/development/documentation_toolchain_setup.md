@@ -87,7 +87,7 @@ avoids is a check that passes for a reason nobody intended.
 came from a resolve that actually happened rather than from memory:
 
 ```powershell
-outenv-docs\Scripts\python.exe -m pip freeze
+out\venv-docs\Scripts\python.exe -m pip freeze
 ```
 
 is what produced them, and is what to re-run when upgrading.

@@ -81,8 +81,8 @@ size solves it.
 #   x = 1    u = 1, and w does not exist here at all
 #
 # THE MIDDLE ONE IS THE POINT OF THIS EXAMPLE. A flux match needs both
-# one-sided derivatives at one node, and until BUCHAR/7-10 the module offered
-# one derivative per point from that point's own window. It now offers a window
+# one-sided derivatives at one node, which one derivative per point, taken
+# from that point's own window, cannot give. The module offers a window
 # per CHANNEL, so a node can carry
 #
 #     F(kl, u'(x-), kr, u'(x+), u(x-), u(x+)) = 0
@@ -163,7 +163,7 @@ expr interface(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1,
 # AT AN ENDPOINT THE DISTINCTION VANISHES: the slid window at point 0 IS the
 # fully forward one, and at point n-1 the fully backward one. So the general
 # one-sided boundary form F(k, u'(x+), u(x+)) = 0 has always been available at
-# an outer boundary. What this phase adds is the same form at an INTERIOR node,
+# an outer boundary. What is new here is the same form at an INTERIOR node,
 # where the point has a window on either side and must say which it means.
 #
 # THE SOLVER IS NOT THE DEFAULT, and that is a property of the matrix. Mixing a
@@ -189,7 +189,7 @@ expr interface(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1,
 #
 # THE CONFIG SET. `configs/` holds one settings file per thing this example is
 # meant to show, each carrying its own explanation in `#` lines that `loadtxt`
-# skips. `tests/examples/check_examples.py` runs the built executable once per
+# skips. The example check runs the built executable once per
 # config, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

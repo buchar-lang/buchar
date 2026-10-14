@@ -40,23 +40,11 @@ folds to. Lowering reads the tree and those tables together. The tree stays
 the shape of the source, so a diagnostic always points at what the programmer
 wrote.
 
-In BUCHAR the passes run in this order:
-
-1. check that every block is closed and placed where it may be;
-2. resolve imported modules;
-3. **run the Symbolic VM**;
-4. build the scopes;
-5. collect the declarations;
-6. reject reserved names;
-7. resolve names;
-8. check forward references;
-9. resolve built-in functions;
-10. resolve types, units and dimensions;
-11. settle the types of recursive calls;
-12. render the remaining symbolic results.
-
-PASCALLI uses a shorter list of the same kind. BUBAS needs one pass written in
-C++ and nothing else, which shows the range a language can take.
+In BUCHAR the checks run in a fixed order. First come the program's structure
+and the modules it imports. Then the **Symbolic VM** runs. Then scopes,
+declarations and names are resolved, then types, units and dimensions. Last,
+the few symbolic results that needed a resolved type are written out. PASCALLI
+and BUBAS need fewer steps of the same kind.
 
 ## The Symbolic VM runs first
 
@@ -111,33 +99,19 @@ define it:
   passed by pointer. BIR is not a portability layer and does not try to be
   one: it sits just above LLVM IR, with fewer operations.
 
-It has about 45 operations, in SSA form:
-
-| Group | Operations |
-| --- | --- |
-| Constants and arguments | integer, floating-point and string constants, function arguments |
-| Arithmetic | add, subtract, multiply, signed and unsigned divide and remainder, floating-point divide |
-| Bits | and, or, exclusive or, shifts |
-| Comparison | integer and floating-point compare |
-| Memory | load, store, stack allocation, address computation for fields and elements, copy, move, fill, size of a type |
-| Heap | allocate, free, null pointer |
-| Reference counting | retain, release |
-| Calls | direct and indirect calls, function and global addresses |
-| Control flow | return, branch, conditional branch, phi |
-| Other | select, cast |
-
-Integer and floating-point addition share one operation, and the back end
-chooses the instruction from the operands' type.
+It is small - a few dozen operations, in SSA form: arithmetic and comparison,
+memory and heap access, calls, branches, and conversions between types.
 
 **Reference counting is part of BIR.** Strings, lists and other shared values
-are reference counted, and BIR has a retain and a release operation for them.
-Both accept a null pointer, and a release that brings the count to zero
-destroys the object. Reference counting belongs to the chassis, not to any
-language, so every language that needs it uses the same two operations.
+are reference counted: each holds a count of its users and is destroyed when
+the last one lets go. BIR has one operation to take a reference and one to drop
+it. Reference counting belongs to the chassis, not to any language, so every
+language that needs it uses the same two operations.
 
-**A runtime call is a declaration.** When lowering needs a runtime function, it
-declares that function in BIR, with no body, and calls it. Which definition
-answers the call is decided below BIR, in the back end.
+**The runtime is called, not inlined, at this level.** When a program needs a
+runtime function - to concatenate strings, say - BIR only names the function
+and calls it. Which definition answers the call is decided below BIR, in the
+back end.
 
 ## Three tiers of lowering operations
 
@@ -145,28 +119,27 @@ The operations a lowering description can use come in three tiers:
 
 - **Generic operations** live in the chassis and mean the same in every
   language.
-- **Shared operations** live in the chassis too, but take the names of the
-  runtime functions they call from the language's lowering description, so two
-  languages can share the logic and differ only in names.
+- **Shared operations** live in the chassis too, but each language supplies
+  the names of the runtime functions they call, so two languages can share the
+  logic and differ only in names.
 - **Language-only operations** live with the language that needs them, never in
   the chassis.
 
-A new language pays only for what is new about it. PASCALLI lowers entirely
-through generic and shared operations and needs no language-only operation at
-all.
+A new language pays only for what is new about it. PASCALLI needs no
+language-only operation at all.
 
 ## Checked on every compile
 
-A structural verifier checks BIR on every compile by default: address
-computations, bulk memory operations, call arity, function addresses and type
-sizes. It catches a lowering mistake before LLVM turns it into a crash or a
-misleading error, and LLVM's own verifier checks the IR after it.
+A verifier checks the structure of BIR on every compile - that addresses,
+sizes and calls are consistent. It catches a mistake in the lowering before
+LLVM turns it into a crash or a misleading error, and LLVM's own verifier
+checks the result after it.
 
-BIR can be printed as text, and the compiler's test suite keeps recorded BIR
-for programs in all three languages. In its deeper mode it compares that
-recording and also compares the BIR the interpreted and the generated lowering
-produce. A difference in BIR is always a lowering difference, which LLVM IR,
-with its optimiser and target detail, cannot promise.
+The compiler's test suite records the BIR of its test programs in all three
+languages. In its deeper mode it compares against that record, and compares
+the BIR the interpreted and the generated lowering produce. A difference in
+BIR is always a difference in the lowering, which LLVM IR, with its optimiser
+and target detail, cannot promise.
 
 BIR is not interpreted and not optimised. It exists to be checked and to be
 translated. Optimisation is LLVM's job.

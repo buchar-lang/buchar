@@ -5,22 +5,24 @@
 
 This package gives Pulsar BUCHAR highlighting and automatic `.bu` / `.buex`
 file detection. Its grammar is the existing BUCHAR TextMate JSON used by the
-VS Code and VSCodium package; the build script copies that grammar into the
-native Pulsar `grammars/` directory so the two consumers cannot diverge.
-It highlights the `char` type and `chr` builtin, and assigns character literals
-a dedicated TextMate scope.
+VS Code and VSCodium package; `grammars/buchar.json` is a copy of that
+grammar, so the two consumers cannot diverge. It highlights the `char` type and
+`chr` builtin, and assigns character literals a dedicated TextMate scope.
 
-Build and link the assembled package from the repository root:
+Link the package from its own directory - in a BUCHAR installation,
+`editors\pulsar\language-buchar`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File src/scripts/windows/editors/pulsar/build_package.ps1
-Push-Location out/editors/pulsar/language-buchar
+Push-Location <this directory>
 pulsar -p link
 Pop-Location
 ```
 
-Reload Pulsar and open `editors/buchar/fixtures/lexical.bu`. Remove the link by
-running `pulsar -p unlink` from the assembled package directory.
+Reload Pulsar and open any `.bu` file. Remove the link by running
+`pulsar -p unlink` from the same directory.
+
+In the BUCHAR source this directory has no `grammars/` yet: the package is
+assembled from it by the build that `docs/editors/buchar.md` describes there.
 
 Pulsar 1.132 or newer is the validated baseline. The package contains no code,
 dependencies, network access, snippets, or build integration.

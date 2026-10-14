@@ -91,7 +91,7 @@ dimensions the compiler told apart appear in its own output.
 #
 # THE CONFIG SET. `configs/` holds one settings file per run worth seeing, each
 # explaining itself in `#` lines that `loadtxt` skips.
-# `tests/examples/check_examples.py` runs the built executable once per config,
+# The example check runs the built executable once per config,
 # from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

@@ -122,7 +122,7 @@ expr mass = 1.;
 # would simply poll inside its own step instead.
 #
 # EVERY WAIT IS BOUNDED, AND THE TWO LONG ONES HAPPEN ONLY IF SOMEBODY CAME.
-# `tests/examples/check_examples.py` runs this file unattended, with no browser
+# The example check runs this file unattended, with no browser
 # anywhere on the machine, so nothing here may wait on a human. It waits one
 # second for a first request; if none arrives it runs the solve flat out and
 # exits, and if one does it paces the run and holds the last frame afterwards.
@@ -362,7 +362,7 @@ for i in range(n):
 plot_add(ref opening, grid, u, curve_style(width = 2.), "computed");
 plot_add(ref opening, grid, truth, curve_style(dash = "6,4"), "exact");
 
-# DG-7-15-C: there is no silent fallback. If the port does not open, this
+# There is no silent fallback. If the port does not open, this
 # program says so and runs the solve anyway - it does not quietly start writing
 # files instead, because the loop that serves and the loop that rewrites a file
 # are not the same loop and a substitution made behind the caller's back leaves

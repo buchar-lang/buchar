@@ -30,8 +30,8 @@
 #   x = 1    u = 1, and w does not exist here at all
 #
 # THE MIDDLE ONE IS THE POINT OF THIS EXAMPLE. A flux match needs both
-# one-sided derivatives at one node, and until BUCHAR/7-10 the module offered
-# one derivative per point from that point's own window. It now offers a window
+# one-sided derivatives at one node, which one derivative per point, taken
+# from that point's own window, cannot give. The module offers a window
 # per CHANNEL, so a node can carry
 #
 #     F(kl, u'(x-), kr, u'(x+), u(x-), u(x+)) = 0
