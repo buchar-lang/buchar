@@ -3,7 +3,7 @@
 
 # BUCHAR/1-78 - copying an aggregate clones its sparse leaf
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `284d9201` (2026-10-14)
 
 `var b: holder = a; a.k.add(1, 1, 2.);` changed `b.k` too, for a record
 `holder` with a `sparsearray` field. Found by `BUCHAR/6-12`. Every copy of an

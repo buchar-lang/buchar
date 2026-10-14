@@ -3,7 +3,7 @@
 
 # BUCHAR/1-77 - a sparse value is constructed, owned and copied like a collection
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `87181080` (2026-10-14)
 
 `type holder = record: k: sparsearray[float, 3, 3]; ::` then
 `var a: holder; print(a.k.nnz);` segfaulted, and so did a `sparsematrix` field.

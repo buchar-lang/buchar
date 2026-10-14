@@ -3,7 +3,7 @@
 
 # BUCHAR/1-79 - an aggregate copy emits the witness it copies through
 
-**Commit:** `pending` (2026-10-14)
+**Commit:** `2d48cbd7` (2026-10-14)
 
 `type tagged = record: v: variant; items: list[int]; ::`,
 `var ts: array[tagged, 2]; ... ts[1] = ts[0];` left both elements holding one
