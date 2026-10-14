@@ -48,14 +48,13 @@ pure-Python lane stops at `n = 500`.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a half times C++'s time; pure Python takes 30 to 40 times."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a third times C++'s time; pure Python takes 30 to 40 times."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. Every line rises with the n^2 nodes of the grid; heapq lies between the compiled lanes and pure Python."} -->
 
-At `n = 100` a trial takes one or two milliseconds, too short for the
-processor's clock to settle, and BUCHAR's ratio to C++ varies between 1.4 and
-1.9 from one run to the next. The larger sizes repeat to within a few
-percent.
+At `n = 100` a trial takes about a millisecond, too short for the
+processor's clock to settle, and BUCHAR's ratio to C++ varies by a few tenths
+from one run to the next. The larger sizes repeat to within a few percent.
 
 ## Where the time goes
 
@@ -73,11 +72,11 @@ difference.
   `--lto=full`, where the linker sees that nothing outside the program calls
   them, recovers that tenth.
 
-Breadth-first search is the other tenth of the trial. In BUCHAR, every
-`append` is a call into the runtime, and after a call the loop reloads and
-rechecks the other array it uses, so BUCHAR's search takes 1.25 to 1.4 times
-C++'s. With a `dynarray` sized in advance as its queue, the search runs as
-fast as C++'s or faster.
+Breadth-first search is the other tenth of the trial. An `append` of an
+`int` is a store into the list, and only growing the list is a call into the
+runtime, so BUCHAR's search takes within a few percent of C++'s at
+`n = 1000` and above. With a `dynarray` sized in advance as its queue, the
+search runs faster than C++'s.
 
 ## The BUCHAR lane
 

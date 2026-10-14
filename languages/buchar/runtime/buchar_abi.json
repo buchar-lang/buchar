@@ -4047,6 +4047,22 @@
       "doc": "Push-back with growth, copying the element in - retained for a string, deep-cloned for a value collection, untouched for a POD."
     },
     {
+      "name": "list_append_slot",
+      "legacyName": "buchar_list_append_slot",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Push-back with growth that returns the new, already counted slot for the caller to store into. Lowering uses it only for an element with no ARC part, which needs no copy-in."
+    },
+    {
       "name": "list_arc_destructor",
       "legacyName": "buchar_list_arc_destructor",
       "domain": "list",

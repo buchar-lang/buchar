@@ -110,12 +110,17 @@ struct BucharDynArray {
 _Static_assert(sizeof(struct BucharDynArray) == 40,
                "the fixed dynarray header is 40 bytes");
 
+/* BUCHAR/6-13: the counts are `dynarray_header_int` for DG-6-5-B's reason. A
+ * typed `int` element appended into the slot `buchar_list_append_slot` returns
+ * is tagged `long long`, so with `int64_t` fields every append's store might
+ * have overwritten `len` or `elemSize`, and a loop re-read them after each. */
 struct BucharList {
-  void*   data;       /* contiguous store, cap * elemSize bytes, or null */
-  int64_t len;
-  int64_t cap;        /* doubling growth from 4 */
-  int64_t elemSize;
-  void*   elemDesc;
+  void*               data;      /* contiguous store, cap * elemSize bytes, or
+                                    null */
+  dynarray_header_int len;
+  dynarray_header_int cap;       /* doubling growth from 4 */
+  dynarray_header_int elemSize;
+  void*               elemDesc;
 };
 
 /* Open addressing, linear probing, tombstone deletion, grow-only. `cap` is
@@ -973,15 +978,26 @@ int64_t buchar_list_len(BucharList* self) { return self->len; }
 int64_t buchar_list_capacity(BucharList* self) { return self->cap; }
 
 /* Doubling from a floor of four, and doubling until `min_capacity` fits rather
- * than once: a single bulk insert - `extend` - must not need a second growth. */
-void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
-  const int64_t capacity = self->cap;
-  if (capacity >= min_capacity) return;
-  int64_t grown = capacity < 4 ? 4 : capacity;
+ * than once: a single bulk insert - `extend` - must not need a second growth.
+ *
+ * Out of line and cold (BUCHAR/6-13, DG-6-13-A): inlined, the doubling loop and
+ * the checked reallocation made every insertion too large for the program's
+ * inliner, and an append left as a call clobbers everything its caller's loop
+ * holds in registers. With growth apart, the capacity test inlines. */
+static void list_grow(struct BucharList* self, int64_t min_capacity)
+    __attribute__((noinline, cold));
+
+static void list_grow(struct BucharList* self, int64_t min_capacity) {
+  int64_t grown = self->cap < 4 ? 4 : self->cap;
   while (grown < min_capacity) grown *= 2;
   self->data = bucle_rt_realloc_checked(self->data, grown,
                                         (size_t)self->elemSize, "list.reserve");
   self->cap  = grown;
+}
+
+void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
+  if (self->cap >= min_capacity) return;
+  list_grow(self, min_capacity);
 }
 
 void buchar_list_oob(int64_t index, int64_t bound) {
@@ -1008,6 +1024,18 @@ void buchar_list_append(BucharList* self, void* element) {
   bucle_rt_copy(destination, element, (size_t)self->elemSize);
   buchar_arc_elem_copyin(self->elemDesc, destination);
   self->len = length + 1;
+}
+
+/* Push-back that hands the caller the new slot instead of copying into it
+ * (BUCHAR/6-13, DG-6-13-A). For an element with no ARC part, lowering stores
+ * the value into the slot with a typed store, where `buchar_list_append`'s copy
+ * is a `memcpy` of a size read at run time that may write anywhere. The slot is
+ * counted on return, so the caller writes it before anything reads the list. */
+void* buchar_list_append_slot(BucharList* self) {
+  const int64_t length = self->len;
+  buchar_list_reserve(self, length + 1);
+  self->len = length + 1;
+  return (char*)self->data + length * self->elemSize;
 }
 
 /* `index` is clamped into [0, len]; clamping to len makes it an append. */

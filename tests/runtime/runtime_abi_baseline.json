@@ -1183,6 +1183,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_list_append_slot",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_list_arc_destructor",
    "sig": "void(ptr)"
   },

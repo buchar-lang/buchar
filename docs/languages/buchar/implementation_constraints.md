@@ -164,7 +164,10 @@ lowering carries a creation extent or `let n = a.dimensions(k)` forward only
 past statements the allowlist accepts, and may then drop a bounds check. A node
 kind, builtin or method added to it must not be able to change any header, or
 an access goes unchecked against a stale extent. `t1205`-`t1207` read past
-their arrays if that rule breaks. The loops `pi.bu` still checks are indexed by
+their arrays if that rule breaks. Its one method beyond `.dimensions` is a
+list's `append` with header-inert arguments (BUCHAR/6-13): a collection
+argument would be copied in, and that copy is the step to re-check before
+admitting more. The loops `pi.bu` still checks are indexed by
 an offset - `r[offset + i]`, `r[i + j]` - which no extent fact proves. A check
 no fact proves is left to the middle end's range check elimination (DG-6-8-A).
 
@@ -180,7 +183,9 @@ nothing reads or writes the element as another type: a C kernel reads it
 through an lvalue of the same C type or as bytes, and generated code never
 puns it. A new element kind whose storage is punned - as a `variant` payload
 is - stays unregistered, and so does any address derived from an element
-rather than the element itself.
+rather than the element itself. The slot `buchar_list_append_slot` returns is
+registered the same way (DG-6-13-A), so a list kernel reads or writes an
+element only as bytes or through an lvalue of its own C type.
 
 **A `dynarray` a program can read is never null** (DG-6-5-C). Parameters,
 source reads of a variable and the declaration's producing call state
@@ -215,6 +220,8 @@ register across element stores. A field reached through an `int64_t*` would
 put two tags on one object and let a write be reordered past a read, so the
 extents are copied only as bytes. `check_runtime_fragments.py` check 11 fails
 if the two tags ever coincide or the header stops being read as `_BitInt(64)`.
+A `list`'s `len`, `cap` and `elemSize` take the same type since BUCHAR/6-13,
+for the same reason, and check 11 does not cover them.
 
 **A resource runtime door answers a NULL handle instead of dereferencing it**,
 with `io_invalid` / `net_invalid` - never opened, which is not `io_closed`. All

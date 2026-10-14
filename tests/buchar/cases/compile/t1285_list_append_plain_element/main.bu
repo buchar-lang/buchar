@@ -1,0 +1,89 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1285_list_append_plain_element\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-13 (DG-6-13-A): an element of a plain integer or real type is
+# appended by a typed store into the slot the list hands back, and every other
+# element is still copied in. Each section appends past several growths and
+# reads back its first and last element and a sum.
+
+type colour = enum[c_red, c_green, c_blue];
+
+def fill(ref q: list[int], count: int) -> void:
+    for i in range(count):
+        q.append(i * 3);
+    ::
+::
+
+# 1. `int`, appended through a `ref` parameter, then inserted and extended.
+var ints: list[int];
+fill(ref ints, 40);
+var total: int = 0;
+for i in range(ints.len):
+    total += ints[i];
+::
+print(ints.len, ints[0], ints[39], total);            # 40 0 117 2340
+var tail: list[int] = [5, 6, 7, 8, 9];
+ints.insert(0, -1);
+ints.extend(tail);
+print(ints.len, ints[0], ints[1], ints[45]);          # 46 -1 0 9
+
+# 2. `float`, from a literal, a constructor and appends.
+var reals: list[float] = [0.5, 1.5, 2.5, 3.5, 4.5];
+var built: list[float] = list[float](1., 2.5, 4., 8., 16.);
+for i in range(33):
+    reals.append(float(i) / 2.);
+::
+var area: float = 0.;
+for i in range(built.len):
+    area += built[i];
+::
+print(reals.len, reals[4], reals[37], area);          # 38 4.5 16 31.5
+
+# 3. Narrow integers keep their width and their sign.
+var bytes: list[uint8];
+var signed: list[int8];
+var words: list[int32];
+for i in range(300):
+    bytes.append(uint8(i % 256));
+::
+for i in range(20):
+    signed.append(int8(-i));
+    words.append(int32(i * 100000));
+::
+var byte_sum: int = 0;
+for i in range(bytes.len):
+    byte_sum += int(bytes[i]);
+::
+print(bytes.len, bytes[255], bytes[299], byte_sum);   # 300 255 43 33586
+print(signed[19], words[19], signed.len);             # -19 1900000 20
+
+# 4. `bool` and an enumeration.
+var flags: list[bool];
+var colours: list[colour];
+for i in range(10):
+    flags.append(i % 3 == 0);
+    colours.append(c_blue);
+::
+var set_count: int = 0;
+for i in range(flags.len):
+    if flags[i]:
+        set_count += 1;
+    ::
+::
+print(set_count, flags[9], colours.len, colours[9] == c_blue);   # 4 true 10 true
+
+# 5. An element with an ARC part is still copied in.
+var names: list[string];
+var rows: list[list[int]];
+var row: list[int] = [1, 2];
+for i in range(5):
+    names.append("n" + str(i));
+    rows.append(row);
+    row.append(i);
+::
+print(names.len, names[4], rows[0].len, rows[4].len, row.len);   # 5 n4 2 6 7

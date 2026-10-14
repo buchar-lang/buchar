@@ -1,0 +1,200 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %81 = op.ptr()
+      %82 = ptr.null.ptr()
+      store.ptr(%81, %82)
+      %90 = alloca.ptr()
+      %83 = sizeof.ptr()
+      %84 = call ptr @buchar_list_new(%83)
+      call void @buchar_list_mark_string(%84)
+      store.ptr(%81, %84)
+      %85 = load.ptr(%81)
+      %86 = const.cstr "done"
+      %87 = const.i64 4
+      %88 = call ptr @buchar_string_from_literal(%86, %87)
+      %89 = load.ptr(%81)
+      store.ptr(%90, %88)
+      call void @buchar_list_append(%89, %90)
+      arc.release(%88)
+      %91 = const.i64 64
+      %92 = call i64 @__bucle.src.12.first_unseen(%91)
+      %93 = load.ptr(%81)
+      %94 = const.i64 0
+      %95 = load.ptr(%81)
+      %96 = call ptr @buchar_list_addr(%95, %94)
+      %97 = load.ptr(%96)
+      call void @buchar_print_i64_noeol(%92)
+      call void @buchar_print_sep()
+      call void @buchar_print_string_noeol(%97)
+      call void @write_newline()
+      %98 = op.ptr()
+      %99 = load.ptr(%98)
+      arc.release(%99)
+      %100 = const.i64 0
+      ret.i64 %100
+  }
+  func __bucle.src.12.first_unseen(): i64 {
+    entry:
+      %4 = alloca.ptr()
+      %5 = ptr.null.ptr()
+      store.ptr(%4, %5)
+      %8 = alloca.ptr()
+      %13 = alloca.ptr()
+      %14 = ptr.null.ptr()
+      store.ptr(%13, %14)
+      %22 = alloca.ptr()
+      %47 = alloca.ptr()
+      %48 = ptr.null.ptr()
+      store.ptr(%47, %48)
+      %51 = alloca.ptr()
+      %66 = alloca.ptr()
+      %1 = alloca.ptr()
+      %2 = arg 0
+      %3 = alloca.ptr()
+      store.i64(%3, %2)
+      %6 = load.i64(%3)
+      %7 = sizeof.i64()
+      %9 = const.i64 0
+      %10 = gep.ptr(%8, %9)
+      store.i64(%10, %6)
+      %11 = const.i64 1
+      %12 = call ptr @buchar_dynarray_new_shaped(%11, %7, %8) !nonnull deref(48) align(8)
+      store.ptr(%4, %12)
+      %15 = sizeof.i64()
+      %16 = call ptr @buchar_list_new(%15)
+      store.ptr(%13, %16)
+      %17 = load.ptr(%4) !typed !nonnull deref(48) align(8)
+      %18 = call ptr @buchar_dynarray_data(%17)
+      %19 = const.i64 0
+      %20 = const.i64 0
+      %21 = call i64 @buchar_dynarray_dimension_or(%17, %19, %20)
+      %23 = const.i64 0
+      store.i64(%22, %23)
+      br for.header0
+    for.header0:
+      %24 = load.i64(%3)
+      %25 = load.i64(%22)
+      %26 = icmp.slt.i1 %25, %24
+      condbr %26, for.body1, for.exit3
+    for.body1:
+      %27 = load.ptr(%4) !typed
+      %28 = load.i64(%22)
+      %29 = sizeof.i64()
+      %30 = call ptr @buchar_dynarray_at1(%18, %28, %21, %29)
+      %31 = load.i64(%30) !typed
+      %32 = const.i64 0
+      %33 = icmp.eq.i1 %31, %32
+      condbr %33, if.then4, if.merge5
+    for.step2:
+      %44 = load.i64(%22)
+      %45 = const.i64 1
+      %46 = add.i64 %44, %45
+      store.i64(%22, %46)
+      br for.header0
+    for.exit3:
+      %49 = sizeof.ptr()
+      %50 = call ptr @buchar_list_new(%49)
+      call void @buchar_list_mark_list(%50)
+      store.ptr(%47, %50)
+      %52 = const.i64 0
+      store.i64(%51, %52)
+      br for.header6
+    if.then4:
+      %34 = const.i64 1
+      %35 = load.ptr(%4) !typed
+      %36 = load.i64(%22)
+      %37 = sizeof.i64()
+      %38 = call ptr @buchar_dynarray_at1(%18, %36, %21, %37)
+      %39 = load.i64(%38) !typed
+      store.i64(%38, %34) !typed
+      %40 = load.ptr(%13)
+      %41 = load.i64(%22)
+      %42 = load.ptr(%13)
+      %43 = call ptr @buchar_list_append_slot(%42)
+      store.i64(%43, %41) !typed
+      br if.merge5
+    if.merge5:
+      br for.step2
+    for.header6:
+      %53 = load.i64(%3)
+      %54 = load.i64(%51)
+      %55 = icmp.slt.i1 %54, %53
+      condbr %55, for.body7, for.exit9
+    for.body7:
+      %56 = load.ptr(%4) !typed
+      %57 = load.i64(%51)
+      %58 = load.ptr(%4) !typed !nonnull deref(48) align(8)
+      %59 = call ptr @buchar_dynarray_addr1(%58, %57)
+      %60 = load.i64(%59) !typed
+      %61 = const.i64 1
+      %62 = icmp.eq.i1 %60, %61
+      condbr %62, if.then10, if.merge11
+    for.step8:
+      %67 = load.i64(%51)
+      %68 = const.i64 1
+      %69 = add.i64 %67, %68
+      store.i64(%51, %69)
+      br for.header6
+    for.exit9:
+      %70 = load.ptr(%13)
+      %71 = load.ptr(%13)
+      %72 = call i64 @buchar_list_len(%71)
+      %73 = load.ptr(%47)
+      %74 = load.ptr(%47)
+      %75 = call i64 @buchar_list_len(%74)
+      %76 = add.i64 %72, %75
+      %77 = load.ptr(%13)
+      arc.release(%77)
+      %78 = load.ptr(%47)
+      arc.release(%78)
+      %79 = load.ptr(%4) !typed
+      arc.release(%79)
+      store.i64(%1, %76)
+      %80 = load.i64(%1)
+      ret.i64 %80
+    if.then10:
+      %63 = load.ptr(%47)
+      %64 = load.ptr(%13)
+      %65 = load.ptr(%47)
+      store.ptr(%66, %64)
+      call void @buchar_list_append(%65, %66)
+      br if.merge11
+    if.merge11:
+      br for.step8
+  }
+  func buchar_dynarray_new_shaped(): ptr {
+  }
+  func buchar_list_new(): ptr {
+  }
+  func buchar_dynarray_data(): ptr {
+  }
+  func buchar_dynarray_dimension_or(): i64 {
+  }
+  func buchar_dynarray_at1(): ptr {
+  }
+  func buchar_list_append_slot(): ptr {
+  }
+  func buchar_list_mark_list(): void {
+  }
+  func buchar_dynarray_addr1(): ptr {
+  }
+  func buchar_list_append(): void {
+  }
+  func buchar_list_len(): i64 {
+  }
+  func buchar_list_mark_string(): void {
+  }
+  func buchar_string_from_literal(): ptr {
+  }
+  func buchar_list_addr(): ptr {
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+  func buchar_print_sep(): void {
+  }
+  func buchar_print_string_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+}

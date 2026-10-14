@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1286_list_append_slot_bir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-13 (DG-6-13-A): `queue.append` of an `int` is a call of
+# `buchar_list_append_slot` and a typed `store.i64` into the slot it returns,
+# not a staging buffer copied by `buchar_list_append`. An append whose argument
+# holds no collection cannot change a `dynarray` header, so the first loop
+# still reads `seen` through `buchar_dynarray_at1` from a header hoisted on
+# entry. Appending a collection is not admitted, so the second loop addresses
+# `seen` through `buchar_dynarray_addr1`. A `string` element still takes the
+# copying append.
+
+def first_unseen(count: int) -> int:
+    var seen: dynarray[int, count];
+    var queue: list[int];
+    for v in range(count):
+        if seen[v] == 0:
+            seen[v] = 1;
+            queue.append(v);
+        ::
+    ::
+    var rows: list[list[int]];
+    for v in range(count):
+        if seen[v] == 1:
+            rows.append(queue);
+        ::
+    ::
+    return queue.len + rows.len;
+::
+
+var labels: list[string];
+labels.append("done");
+print(first_unseen(64), labels[0]);   # 128 done

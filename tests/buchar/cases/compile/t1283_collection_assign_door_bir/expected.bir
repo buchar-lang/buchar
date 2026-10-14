@@ -9,11 +9,6 @@ module bucle-module {
       %136 = ptr.null.ptr()
       store.ptr(%135, %136)
       %138 = alloca.ptr()
-      %174 = alloca.ptr()
-      %175 = alloca.ptr()
-      %176 = alloca.ptr()
-      %185 = alloca.ptr()
-      %186 = alloca.ptr()
       %187 = alloca.ptr()
       %119 = sizeof.f64()
       %121 = const.i64 3
@@ -83,12 +78,12 @@ module bucle-module {
       %171 = const.i64 9
       %172 = sizeof.i64()
       %173 = call ptr @buchar_list_new(%172)
-      store.i64(%174, %169)
-      call void @buchar_list_append(%173, %174)
-      store.i64(%175, %170)
-      call void @buchar_list_append(%173, %175)
-      store.i64(%176, %171)
-      call void @buchar_list_append(%173, %176)
+      %174 = call ptr @buchar_list_append_slot(%173)
+      store.i64(%174, %169) !typed
+      %175 = call ptr @buchar_list_append_slot(%173)
+      store.i64(%175, %170) !typed
+      %176 = call ptr @buchar_list_append_slot(%173)
+      store.i64(%176, %171) !typed
       %177 = call i64 @__bucle.src.7.last_of(%173)
       call void @buchar_print_i64_noeol(%177)
       call void @write_newline()
@@ -100,10 +95,10 @@ module bucle-module {
       %182 = const.i64 2
       %183 = sizeof.i64()
       %184 = call ptr @buchar_list_new(%183)
-      store.i64(%185, %181)
-      call void @buchar_list_append(%184, %185)
-      store.i64(%186, %182)
-      call void @buchar_list_append(%184, %186)
+      %185 = call ptr @buchar_list_append_slot(%184)
+      store.i64(%185, %181) !typed
+      %186 = call ptr @buchar_list_append_slot(%184)
+      store.i64(%186, %182) !typed
       %188 = const.i64 0
       %189 = sizeof.struct pair()
       memset %187, %188, %189
@@ -148,10 +143,6 @@ module bucle-module {
       %15 = alloca.ptr()
       %16 = ptr.null.ptr()
       store.ptr(%15, %16)
-      %23 = alloca.ptr()
-      %24 = alloca.ptr()
-      %25 = alloca.ptr()
-      %26 = alloca.ptr()
       %11 = alloca.ptr()
       %12 = arg 0
       %13 = arc.retain.ptr(%12)
@@ -163,14 +154,14 @@ module bucle-module {
       %20 = const.i64 0
       %21 = sizeof.i64()
       %22 = call ptr @buchar_list_new(%21)
-      store.i64(%23, %17)
-      call void @buchar_list_append(%22, %23)
-      store.i64(%24, %18)
-      call void @buchar_list_append(%22, %24)
-      store.i64(%25, %19)
-      call void @buchar_list_append(%22, %25)
-      store.i64(%26, %20)
-      call void @buchar_list_append(%22, %26)
+      %23 = call ptr @buchar_list_append_slot(%22)
+      store.i64(%23, %17) !typed
+      %24 = call ptr @buchar_list_append_slot(%22)
+      store.i64(%24, %18) !typed
+      %25 = call ptr @buchar_list_append_slot(%22)
+      store.i64(%25, %19) !typed
+      %26 = call ptr @buchar_list_append_slot(%22)
+      store.i64(%26, %20) !typed
       store.ptr(%15, %22)
       %27 = load.ptr(%14)
       %28 = load.ptr(%15)
@@ -261,7 +252,7 @@ module bucle-module {
   }
   func buchar_list_new(): ptr {
   }
-  func buchar_list_append(): void {
+  func buchar_list_append_slot(): ptr {
   }
   func buchar_list_assign(): ptr {
   }

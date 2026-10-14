@@ -3486,6 +3486,68 @@ third step the target's collections were gone, so no door could refill one.
 - **(C) The walk inline at every assignment.** No new function, but each site
   unrolled per field, and per element for a static array.
 
+## Appending to a list - DG-6-13-A
+
+**DG-6-13-A - how an append's fast path inlines. Resolved (BUCHAR/6-13):
+growth out of line, and a slot door for an element with no ARC part, (c').**
+`buchar_list_append` stayed a call even though its body is in the program
+module (P5): the doubling loop and the checked reallocation made it too large
+for the inliner. After the call a loop reloaded and re-checked the header of
+every `dynarray` it subscripted, so `dijkstra`'s breadth-first search over a
+`list[int]` took 1.24-1.4x C++'s, against 0.73-1.0x over a pre-sized
+`dynarray`. Forcing the call inline recovered only a fifth, because the
+inlined body still copies the element with a `memcpy` of a size read at run
+time and copies it in through the list's element descriptor. The first may
+write anywhere, and the second is an indirect call.
+
+- **(a) Growth out of line in the fragment.** A `noinline`, cold `list_grow`
+  leaves the capacity test small enough to inline. This change is the
+  runtime's alone, and it buys the measured fifth: the untyped copy and the
+  indirect call remain.
+- **(b) Lowering emits the fast path.** The capacity compare, a typed store
+  and the length update in BIR, with a call only to grow. This would state
+  `BucharList`'s layout twice, in its fragment and in lowering, against
+  RUNTIME-5's one C spelling. That is the cost DG-6-12-A refused.
+- **(c') Both, with (b) through a slot door, chosen.**
+  `buchar_list_append_slot(list)` reserves, counts the new slot and returns
+  its address, and its body inlines because growth is (a)'s `list_grow`. For
+  an element of a plain integer or real type, which has no ARC part and so
+  nothing to copy in, lowering stores the value into that slot with a typed
+  store. Every other element keeps `buchar_list_append`, which inlines its
+  capacity test too. The layout stays in the fragment, and lowering decides
+  only between a typed store and a copy. The store's alias tag is the one
+  DG-6-5-A gives a `dynarray` element. It is sound because every list kernel
+  reads an element as bytes.
+
+Insertion into a `set` or `assoc` hashes the key, so it has no fixed-size fast
+path to emit. Moving their growth out of line was left until a benchmark asks
+for it. A `list` read from a BUD file and a `list[T](collection)` conversion
+still take the copying append, which now inlines its capacity test.
+
+(c') alone left the growth call itself, and the maintainer asked for that to be
+removed in the same phase. `list_grow` is opaque, so a loop that appended still
+reloaded every `dynarray` header after each conditional append, and the search
+stayed at 1.14-1.16x C++'s. Two established rules close it, and neither needed
+a new gate:
+
+- **The append joins DG-6-3-A's allowlist.** The loop reloaded headers because
+  `LoopHeaderScan` refused every method but `.dimensions`, so the loop lost 6-3's
+  entry hoisting. A list's `append` writes the list alone. When every argument
+  is header-inert, the rule a builtin call meets, it copies in nothing that
+  holds a collection. So it cannot change a `dynarray` header, and the loop
+  keeps its hoisted headers past the call. A collection argument, or a `ref`
+  receiver, still makes the loop unstable.
+- **The list's counts take DG-6-5-B's type.** `len`, `cap` and `elemSize`
+  became `dynarray_header_int`, for the reason the `dynarray` header did: the
+  typed `long long` store into the slot otherwise might overwrite them, and the
+  loop re-read them after every append.
+
+With both, the loop holds `len`, the store pointer and the element size in
+registers, and an append costs a capacity load and two stores. The search
+then runs at 1.05-1.07x C++'s, whose queue is a `vector` grown by
+`push_back`, at `n` = 1000 and 2000. A pre-sized
+`dynarray` stays faster: it has no capacity to test and no length to store.
+
 ## Bounds checks a loop proves - DG-6-6-A
 
 **DG-6-6-A - which in-range fact lowering states. Resolved (BUCHAR/6-6): the

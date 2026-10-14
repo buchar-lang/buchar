@@ -80,14 +80,15 @@ are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_la
 This README keeps no copy, so each number has one source.
 
 At `n = 100` a trial takes one to two milliseconds, too short for the
-processor's clock to settle: six repeated runs of three trials each put
-BUCHAR at 1.42x to 1.92x C++. The larger sizes repeat to within a few percent.
+processor's clock to settle: six repeated runs of three trials each on the
+i5-8350U put BUCHAR at 1.42x to 1.92x C++. The larger sizes repeat to within a
+few percent.
 
 ## What the gap is made of
 
 Dijkstra is nine tenths of a trial and nearly all of the gap. Timed alone,
 smallest of 30 trials at `n = 300` and of 3 at `n = 2000`, three rounds each,
-on the reference machine, as a ratio to the C++ lane:
+on the i5-8350U before `BUCHAR/6-13`, as a ratio to the C++ lane:
 
 | Variant | n = 300 | n = 2000 |
 | --- | ---: | ---: |
@@ -122,15 +123,26 @@ that only `main` is exported, recovers the same: 0.757 s against 0.85 s.
 The rest, about 5%, is the check's form: BUCHAR compares an index with both
 zero and the extent, where the C++ variant makes one unsigned compare.
 
-**Breadth-first search pays for the list.** Its share of a trial is a tenth,
-and BUCHAR's takes 1.24x to 1.4x C++'s at every size from 250 to 2000. The same
-search over a `dynarray[int, 1]` sized `n * n` in advance, which never grows,
-takes 0.73x to 1.0x. `append` is a call into the runtime that LLVM keeps out of
-line, and after an opaque call the loop reloads the `depth` array's header and
-checks it again: the list costs the loop 6-3's hoisting for every other array
-in it. Forcing `buchar_list_append` inline in the program's IR recovers only a
-fifth of the gap, because its body copies the element with a `memcpy` of a size
-read at run time, which may write anywhere. `BUCHAR/6-13` is queued.
+**Breadth-first search no longer pays for the list.** Its share of a trial is
+a tenth. Before `BUCHAR/6-13`, `append` was a call into the runtime that LLVM
+kept out of line. The loop also lost 6-3's hoisting, because the header
+allowlist refused any method call. So after every append the loop reloaded the
+`depth` array's header and checked it again. Since `6-13` the growth is a cold
+function apart, an `int` is appended by a typed store into the slot the list
+hands back, an `append` of a value that holds no collection leaves the loop's
+headers hoisted, and the list's own counts carry the `dynarray` header's alias
+tag. Timed alone on the i7-10700, smallest of 20 trials over five interleaved
+rounds, as a ratio to the C++ lane:
+
+| Queue | n = 250 | n = 1000 | n = 2000 |
+| --- | ---: | ---: | ---: |
+| `list[int]`, before `6-13` | 1.04 | 1.47 | 1.49 |
+| `list[int]` | 0.69 | 1.07 | 1.05 |
+| `dynarray[int, 1]` sized `n * n` in advance | 0.58 | 0.79 | 0.83 |
+
+The list now costs what C++'s `vector::push_back` costs, within a few percent.
+A queue sized in advance stays faster in both languages, because it has no
+capacity to test and no length to store.
 
 ## Layout
 
