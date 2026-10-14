@@ -133,7 +133,7 @@ to run; a count is the same on every machine.
 # exp(-lambda t); the profiles u(x, t) of the finest run at five times; the
 # error against dt on log-log axes with a slope-1 guide; the relative residual
 # of every one of the seventy solves on a decade axis; and a film of the
-# finest run, one frame per time step. `tests/examples/check_examples.py`
+# finest run, one frame per time step. The example check
 # runs this as `main.exe results/main` from this directory and keeps the
 # console beside the figures under `results/`.
 

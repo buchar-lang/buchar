@@ -11,13 +11,11 @@ and previous diagnostic. Customize `buchar-compiler` when the executable is not
 on `PATH`. The mode is a single source package with no dependencies beyond GNU
 Emacs 27.1 or newer.
 
-For a source installation, copy the file into a directory on `load-path` and
-add `(require 'buchar-mode)` to the Emacs initialization file. Byte compilation
-is optional; the repository script writes the compiled file under `out/`:
+Copy the file into a directory on `load-path` and add `(require 'buchar-mode)`
+to the Emacs initialization file. The mode loads from source; byte compilation
+is optional, with `M-x byte-compile-file`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File src/scripts/windows/editors/emacs/build_package.ps1
-```
-
-Delete the copied source/byte-code and remove the `require` line to uninstall.
-See `docs/editors/buchar.md` for clean-profile validation and customization.
+Delete the copied file, and its `.elc` if you compiled one, and remove the
+`require` line to uninstall. A BUCHAR installation's documentation gives the
+full steps under *Editor support in your BUCHAR installation*, section
+*GNU Emacs*.

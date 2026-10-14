@@ -32,7 +32,7 @@ python tests/docs/shipped_docs.py --list  # [O] confirm the set
 Preview in the export layout, then close:
 
 ```powershell
-python src/scripts/windows/packaging/web_export.py --build dev --out local/tmp/web-export --replace  # [R] preview export
+python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace  # [R] preview export
 python tests/docs/validate_agent_docs.py  # [M]
 git diff --check  # [R]
 # then sheet 2 closing sequence, sheet 3 merge

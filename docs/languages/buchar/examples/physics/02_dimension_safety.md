@@ -71,8 +71,8 @@ same check from the side that passes.
 #     but symbolic expression evaluates to quantity[kilogram*meter^2*second^-3]
 #
 # - a joule against a watt, differing by one power of time. That refusal is
-# what `tests/buchar/cases/compile/t191_symbolic_dim_mismatch/` pins down, so
-# it is proved where a golden can state exactly what the compiler must print.
+# what the compiler's own test suite pins down, so
+# it is proved where a test can state exactly what the compiler must print.
 # Here the same check is visible from the passing side: the number below is in
 # watt because the compiler decided it was.
 #

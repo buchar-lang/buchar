@@ -46,7 +46,7 @@ this order, and step 10's checker proves the result.
 | --- | --- | --- |
 | Python 3.13 | every script; the docs renderer needs 3.13 | `python --version` |
 | LLVM-MinGW toolchain, CMake, Ninja | the compiler build | see [LLVM-MinGW Toolchain Setup](llvm_mingw_toolchain_setup.md) |
-| Node.js (`npx`) | packages the VS Code extension | `npx --version` |
+| Node.js 22+ (`npx`) | packages the VS Code extension | `npx --version`; see [Editors Toolchain Setup](editors_toolchain_setup.md) |
 | Inno Setup **6** at `C:\Program Files (x86)\Inno Setup 6\` | compiles the installer. CMake pins this path, and 7.x is not validated | `Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"` |
 | Internet access | the SuperLU script downloads SuperLU once | |
 | Windows Sandbox | the fresh-system test | see [Windows Sandbox Setup](windows_sandbox_setup.md), steps 1-3 |

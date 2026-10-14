@@ -65,9 +65,8 @@ general one with `k = 1`.
 | Step | `fdm_step` | `fdm_step_system` |
 
 `fdm_step` builds the `k = 1` collections and forwards, so there is one
-assembler and one chain rule rather than two that could drift - and
-`tests/buchar/cases/compile/t1090` demands the two paths agree bit for bit, not
-to a tolerance. Read the one-field sections first: everything in them is true of
+assembler and one chain rule rather than two that could drift - and the two
+paths are tested to agree bit for bit, not to a tolerance. Read the one-field sections first: everything in them is true of
 the general surface with two more indices.
 
 ## The caller's side
@@ -87,7 +86,7 @@ one row of the table the assembler wants.
 
 `uu`, `du` and `d2u` are the module's one naming convention. They are also
 **reserved for the rest of your file**: a formal of an `expr` blocks a `ref` to
-a variable of the same name elsewhere in the file (BUCHAR/3-14), which is why
+a variable of the same name elsewhere in the file, which is why
 the examples call their derivative vectors `slope` and `curvature`.
 
 ## The assembly loop
@@ -149,9 +148,9 @@ first point gets the fully forward window `{0, 1, 2, ...}` and the last the
 fully backward one. A Neumann condition is therefore imposed to the scheme's own
 order - fourth order if you asked for fourth - rather than to the first order a
 naive one-sided difference would give. That accuracy is the usual defect of a
-hand-written Neumann boundary, and `tests/buchar/cases/compile/t1080` is the
-case that would catch it: wrong one-sided weights still converge, just at second
-order, and only a refinement study reveals it.
+hand-written Neumann boundary, and the compiler's tests include a refinement
+study that would catch it: wrong one-sided weights still converge, just at
+second order, and only a refinement study reveals it.
 
 A boundary condition the three helpers do not cover needs no new machinery.
 Write it as a residual and put it through `fdm_model`, exactly like the interior
@@ -264,8 +263,8 @@ unwritten block is silently believed.
 reports on them.** A Jacobian carrying only `dR_u/du` and `dR_v/dv` still
 converges to the same answer, linearly instead of quadratically -
 `examples/buchar/pde/03_fdm_coupled_fields` takes five iterations with them and
-fifteen without, and nothing else in its output differs.
-`tests/buchar/cases/compile/t1084` pins that difference.
+fifteen without, and nothing else in its output differs. A test pins that
+difference.
 
 ## Internal interfaces and one-sided conditions
 
@@ -352,8 +351,8 @@ value block keeps only its diagonal 1, both channels lose their sensitivity to
 `f`, and the residual is the current iterate, so it vanishes once the field has
 been driven to zero. The matrix stays square, the cost is one diagonal entry per
 absent field per node, and the fill loop says what it means. Read the solution
-only where the field lives; where it does not it is exactly `0.`, which
-`tests/buchar/cases/compile/t1088` checks with `==` rather than a tolerance.
+only where the field lives; where it does not it is exactly `0.`, which is
+tested with `==` rather than a tolerance.
 
 The alternative - renumbering the unknowns so absent fields take no space -
 saves memory, complicates every index, and moves a mapping table into the
@@ -434,8 +433,8 @@ Damping does not help: a shorter checkerboard is still a checkerboard.
 
 taken over the worst field, because a checkerboard in one field is a
 checkerboard. It is **exactly 1** on a pure checkerboard and **exactly 0** on a
-step with no alternation, which `tests/buchar/cases/compile/t1099` pins with
-`==` rather than to a tolerance.
+step with no alternation, which is tested with `==` rather than to a
+tolerance.
 
 **The normalisation is what makes a threshold possible.** The bare alternating
 sum carries the units of `u` and grows with the point count, so a constant
@@ -520,7 +519,7 @@ a real solver once it is close. Its steps are short by construction, so a step
 test alone will declare convergence long before the equation is satisfied -
 **arm `max_residual` whenever it is named.**
 
-`tests/buchar/cases/compile/t1100` pins both halves: on `A = I`, where one
+A test pins both halves: on `A = I`, where one
 descent step is the answer, it produces the answer bit for bit - where GMRES,
 having done arithmetic in its Givens rotations, is right only to rounding; and
 on a Laplacian it produces something strictly shorter than the solve, whose
@@ -530,7 +529,7 @@ meet the bulk.
 ### A non-finite step is not a converged one
 
 `fdm_step_system` reports `ns_breakdown` when the step it was handed is not
-finite, and until BUCHAR/7-12 it did not. `step_norm` is the *mean relative*
+finite. `step_norm` is the *mean relative*
 step, so it divides by the iterate and skips a point whose magnitude is not
 above zero - a guard against dividing by an exact zero, which a NaN fails too.
 A wholly non-finite iterate therefore skipped every point and reported a mean
@@ -649,7 +648,7 @@ reads it.
 Fields are read as `h.dt`, `h.t`, `h.step`, `h.uprev`, `h.uprev2`, `h.sold`,
 `h.solder`. Build one with `fdm_history_make` rather than a constructor call: a
 record constructor **keyword** collides with an `expr` formal of the same name in
-the caller's file (BUCHAR/3-14), and `dt` is exactly the name a caller wants for
+the caller's file, and `dt` is exactly the name a caller wants for
 both. Member access is unaffected.
 
 A parabolic problem has one level to give and passes the same pair twice; the

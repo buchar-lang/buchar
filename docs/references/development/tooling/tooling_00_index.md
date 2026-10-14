@@ -6,8 +6,9 @@
 Short command sequences per process: PowerShell, Git and Python, each with a
 one-line comment. The descriptive authority is
 [Python Tooling by Situation](../python_tooling_at_situations.md), and for
-sheet 11 [Building the installer from scratch](../installer_from_scratch.md);
-if a sheet disagrees with them, they (and the contracts they cite) win. Every
+sheet 11 [Building the installer from scratch](../installer_from_scratch.md),
+and for sheets 12-13 the editor pages under `docs/editors/`; if a sheet
+disagrees with them, they (and the contracts they cite) win. Every
 Git command that writes refs or history is the maintainer's
 ([Git Pipeline](../git_pipeline.md)); an agent runs none of them.
 
@@ -29,7 +30,9 @@ whole `<...>`, angle brackets included.
 | 8 | [tooling_08_web_buchar_benchmarks.md](tooling_08_web_buchar_benchmarks.md) | linear_solve benchmark -> web export | reference machine, clean tree |
 | 9 | [tooling_09_web_technology.md](tooling_09_web_technology.md) | `docs/technology/` -> web export | phase worktree, then release worktree |
 | 10 | [tooling_10_web_other.md](tooling_10_web_other.md) | other pages, artwork, licences, release section -> web export | phase worktree, then release worktree |
-| 11 | [tooling_11_installer_build.md](tooling_11_installer_build.md) | build the installer from scratch, export, site import, Sandbox test (the whole release; 4-10's publication halves are parts of it) | maintainer, clean release worktree |
+| 11 | [tooling_11_installer_build.md](tooling_11_installer_build.md) | build the installer from scratch, export, site import, Sandbox test (the whole release; 4-10's and 12-13's publication halves are parts of it) | maintainer, clean release worktree |
+| 12 | [tooling_12_image_editor_tools.md](tooling_12_image_editor_tools.md) | editor extensions and plug-ins: build, check -> installer image | phase worktree, then release worktree |
+| 13 | [tooling_13_web_editor_tools.md](tooling_13_web_editor_tools.md) | editor extensions and plug-ins -> web export downloads | phase worktree, then release worktree |
 
 Worktree placeholders - resolve each with `git worktree list`, never assume a
 path:

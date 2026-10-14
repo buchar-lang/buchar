@@ -190,7 +190,7 @@ expr mass2 = 1.;
 # THE SETTINGS FILE AND THE CONFIG SET. The run-time numbers come from a text
 # file named on the command line, or from `fdm_run.txt` when no name is given,
 # which is written with the defaults below if it is not there yet.
-# `tests/examples/check_examples.py` runs the built executable once per config
+# The example check runs the built executable once per config
 # in `configs/`, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

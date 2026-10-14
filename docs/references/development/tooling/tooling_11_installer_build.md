@@ -4,7 +4,8 @@
 # 11 - Build the installer from scratch, export, test in Sandbox
 
 Authority: `docs/references/development/installer_from_scratch.md` (steps 0-11
-below use its numbering). Sheets 4-10's publication halves are subsets of this.
+below use its numbering). Sheets 4-10's and 12-13's publication halves are
+subsets of this.
 
 ## 0. Prerequisites (once per machine)
 

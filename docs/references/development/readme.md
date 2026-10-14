@@ -46,6 +46,9 @@ agent sessions.
 * [`documentation_toolchain_setup.md`](./documentation_toolchain_setup.md) —
   the packaging machine's Python environment for the HTML render; needed only
   to cut a release, and by nothing else in the tree
+* [`editors_toolchain_setup.md`](./editors_toolchain_setup.md) —
+  Node.js and the pinned `@vscode/vsce` that package the VS Code `.vsix`, and
+  the editors the adapter checks run under
 * [`installer_from_scratch.md`](./installer_from_scratch.md) — from a source
   checkout to a built installer and the website export, step by step, then
   testing it on a fresh system

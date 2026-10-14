@@ -39,8 +39,8 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py --self-test  # [
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [R] copies figures beside pages
 python tests/docs/check_rendered_image.py --stage  # [R]
 python tests/docs/check_license_headers.py  # [R]
-python src/scripts/windows/packaging/web_export.py --build dev --out local/tmp/web-export --replace  # [R] preview export
-python tests/packaging/check_release_current.py --build dev --export-root local/tmp/web-export  # [R] figures exported unchanged
+python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace  # [R] preview export
+python tests/packaging/check_release_current.py --build dev --export-root out/web-export  # [R] figures exported unchanged
 # <program.exe>: a built lane: local/tmp/benchmarks/<name>/buchar/<lane>.exe or local/tmp/benchmarks/<name>/cpp/<lane>.exe (run.py builds them)
 # <size>: one size the benchmark accepts, e.g. the number in its <small-size>
 # <trials>: repetitions inside the program, e.g. 3

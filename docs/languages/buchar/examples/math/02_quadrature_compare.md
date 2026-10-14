@@ -132,7 +132,7 @@ order. None of these orders survives a kink in the integrand.
 # -6 are drawn through the data at n = 16 so the eye can tell 4 from 6. The
 # 5-point Gauss rule is the single point at five evaluations. The curves flatten
 # near 1e-15, where the error has reached the rounding of the sum itself and
-# no rule can go further. `tests/examples/check_examples.py` runs this as
+# no rule can go further. The example check runs this as
 # `main.exe results/main` from this directory and keeps the console beside the
 # figures under `results/`.
 

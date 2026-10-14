@@ -49,7 +49,7 @@
 #
 # THE FILE AND THE FIGURES. With no argument the file is written in the working
 # directory and removed at the end. Given a prefix - `main.exe results/main`,
-# which is how `tests/examples/check_examples.py` runs it - the file is named
+# which is how the example check runs it - the file is named
 # from the prefix and KEPT beside this program, and two figures are drawn from
 # the records as they were read back: x and v over the record index against the
 # closed form, with the record where the second run began and the record read

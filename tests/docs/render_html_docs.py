@@ -165,6 +165,10 @@ BUNDLE_ORDER = (
     "buchar",
 )
 
+# DG-WEB-6-B as amended: the technology pages describe the compiler, not the
+# language, so the bundle an agent writes BUCHAR from leaves them out.
+BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",)
+
 TITLE_OVERRIDE = {
     "buchar": "buchar",
     "compile": "buchar compile",
@@ -845,10 +849,11 @@ MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
 
 def build_bundle(version: str) -> str:
     """The whole corpus as one Markdown file, for dropping into a project."""
-    by_stem = {Path(k).stem: k for k in shipped_docs.rendered_page_keys()}
+    keys = [k for k in shipped_docs.rendered_page_keys()
+            if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
+    by_stem = {Path(k).stem: k for k in keys}
     ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
-    ordered += [k for k in shipped_docs.rendered_page_keys()
-                if k not in ordered]
+    ordered += [k for k in keys if k not in ordered]
 
     parts = [(ASSETS / "for-ai" / "bundle_header.md")
              .read_text(encoding="utf-8").replace("{{VERSION}}", version)]

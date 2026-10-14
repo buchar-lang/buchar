@@ -33,7 +33,7 @@
 # AT AN ENDPOINT THE DISTINCTION VANISHES: the slid window at point 0 IS the
 # fully forward one, and at point n-1 the fully backward one. So the general
 # one-sided boundary form F(k, u'(x+), u(x+)) = 0 has always been available at
-# an outer boundary. What this phase adds is the same form at an INTERIOR node,
+# an outer boundary. What is new here is the same form at an INTERIOR node,
 # where the point has a window on either side and must say which it means.
 #
 # THE SOLVER IS NOT THE DEFAULT, and that is a property of the matrix. Mixing a
@@ -59,7 +59,7 @@
 #
 # THE CONFIG SET. `configs/` holds one settings file per thing this example is
 # meant to show, each carrying its own explanation in `#` lines that `loadtxt`
-# skips. `tests/examples/check_examples.py` runs the built executable once per
+# skips. The example check runs the built executable once per
 # config, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

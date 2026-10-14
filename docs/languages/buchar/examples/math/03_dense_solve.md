@@ -147,7 +147,7 @@ program's own `cholesky_factor` is written the same way.
 # the crossover this pair of examples marks.
 #
 # THE CONFIGS AND THE FIGURES. `configs/` holds one number, the size n, with
-# an explanation in `#` lines. `tests/examples/check_examples.py` runs the
+# an explanation in `#` lines. The example check runs the
 # executable once per config, from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>

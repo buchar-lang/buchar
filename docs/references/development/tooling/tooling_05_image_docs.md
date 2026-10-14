@@ -85,7 +85,9 @@ Stage and audit:
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] the image installs whatever is in out/docs/html
 python tests/packaging/install_set.py  # [M] no "missing:" lines
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] stage + audit (incl. check_rendered_image --root)
-$v = "<version release.py printed>"
+# $v = "<version release.py printed>"
+$v = (Get-Content (Get-ChildItem out/package/*-release.json | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Raw | ConvertFrom-Json).version  # the version release.py just recorded
+# $v = "0.1.0" 
 python tests/packaging/check_sandbox_install.py  # [R] Sandbox: docs present after install
 ```
 

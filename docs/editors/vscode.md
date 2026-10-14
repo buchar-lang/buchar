@@ -148,6 +148,21 @@ code --uninstall-extension pavel-mokry.buchar-language-bu
 code --uninstall-extension pavel-mokry.bucle-grammar-bgsyn
 ```
 
+## Developing an extension
+
+To try a change without packaging it:
+
+1. Open the extension's directory, for example
+   `editors/vscode/buchar-language-bu/extension`, in VS Code.
+2. Press **F5** to launch the Extension Development Host.
+3. Open `examples/example.bu` there. Use **Developer: Inspect Editor Tokens
+   and Scopes** for highlighting, and configure `buchar.path` to exercise the
+   tasks, run command and formatter.
+
+Package the result with `build_vsix.ps1`, as above, not with a bare
+`vsce package`: the script pins the packager and passes the flags the
+extensions need.
+
 ## Troubleshooting
 
 **`npx was not found on PATH`** - Node.js is missing, or the shell predates the

@@ -142,7 +142,7 @@ diagonal varies by that factor, and the same preconditioner is worth having.
 # the counts scale with n; the run-time settings choose the size of the
 # coefficient jump it and everything after it use, and the grid of the
 # preconditioner study and the solution profile.
-# `tests/examples/check_examples.py` runs the executable once per config,
+# The example check runs the executable once per config,
 # from this directory, as
 #
 #     main.exe configs/<name>.txt results/<name>.solution.txt results/<name>
