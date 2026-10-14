@@ -2330,6 +2330,33 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-10-A - the documentation takes the Learn shape
+
+Resolved (2026-10-14): **(A1) five groups - Get started, Learn, Use, Go
+deeper, For AI.** The sidebar and the index of the shipped documentation are
+grouped as `rust-lang.org/learn` groups its material, plus BUCHAR's own slot
+for agents: *Get started* (the first steps, the comparison with Python, MATLAB
+and Fortran, the limits, editor support), *Learn* (the guide, symbolic
+workflows, and the examples), *Use* (the references, units, diagnostics,
+style, performance, the command line), *Go deeper* (how the compiler is built,
+external solvers, what a compiled program carries, and the benchmarks), *For
+AI*. Each index group is an `h2` with a stable id, which the site's Learn hub
+links to; a label may change, an id may not. Every shipped page is in exactly
+one group, and a group names only pages that ship - the renderer refuses
+either disagreement, so there is no catch-all group a forgotten page can fall
+into. BUCHAR by Example and the error index join *Learn* and *Use* when they
+ship, not before.
+
+Decided with it: **an index card carries the page's own lead sentence.** It
+had carried `shipped_docs.REASON`, the reason a page is in the set, so the
+index of an installation showed gate and phase codes to its reader. The lead
+sentence is what the examples index already used, and it cannot drift from
+the page.
+
+Not taken, as the gate stated them: **(A2) Rust's own names, Get started /
+Read / Grow / Master**, which a Rust reader recognises and a physicist does
+not; and **(A3) today's groups, reordered.**
+
 ### DG-WEB-9-A - the agent evaluation stays internal
 
 Resolved (2026-10-14): **(A2) the evaluation is kept internal and the page

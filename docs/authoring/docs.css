@@ -129,6 +129,9 @@ body {
 
 .sidebar li { margin: .1rem 0; }
 
+/* The example bundles and benchmark sets, beneath their index's entry. */
+.sidebar ul ul { padding-left: .8rem; }
+
 .sidebar a {
   display: block;
   padding: .22rem .55rem;

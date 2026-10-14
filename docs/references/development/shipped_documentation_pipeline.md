@@ -68,8 +68,8 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | Output | What it is | Who reads it |
 | --- | --- | --- |
 | `*.html` mirroring `docs/` | The corpus, styled, with a sidebar, per-page contents and highlighted BUCHAR | a person, in a browser |
-| `index.html` | A generated index, built from the shipped set | a person |
-| `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Examples* group lists the bundles and links into it | a person |
+| `index.html` | A generated index, built from the shipped set: the five `NAV_GROUPS` of `DG-WEB-10-A`, *Get started*, *Learn*, *Use*, *Go deeper* and *For AI*, each an `h2` with a stable id (`get-started`, `learn`, `use`, `go-deeper`, `for-ai`), and one card per page carrying the page's own lead sentence. The ids are part of the export contract: the site's Learn hub links to them, so a label may change and an id may not | a person, and the site |
+| `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Learn* group lists the bundles beneath *All examples* and links into it | a person |
 | `all.html` | Every page in one document | a person using the browser's find |
 | `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
 | `for-ai/buchar-for-ai.md` | The language as one Markdown file, Python comparison first, under a contents list; only its prose is rewritten, and every code block is a page's, byte for byte | an AI agent, dropped into a user's repository |

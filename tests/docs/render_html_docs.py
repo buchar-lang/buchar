@@ -78,20 +78,32 @@ STATIC_ASSETS = {
         ROOT / "graphics" / "web" / "buchar_mark_on_dark_400.png",
 }
 
-# How the sidebar groups the set. A page not named here still renders; it is
-# listed under "More" so a forgotten entry is visible rather than absent.
+# How the sidebar and the index group the set (DG-WEB-10-A, A1): the shape of
+# rust-lang.org/learn, plus BUCHAR's own For AI. Each group is (label, id,
+# page stems). The id is the index heading's anchor, which the site's Learn
+# hub links to, so it is part of the export contract: rename a label freely,
+# never an id. Every shipped page that is not an example or a benchmark page
+# is named by exactly one group, and every name is a shipped page -
+# `nav_problems` refuses a render otherwise, so there is no "More" group for a
+# forgotten page to fall into.
 NAV_GROUPS = (
-    ("Start", ("getting_started", "coming_from_python_matlab_fortran",
-               "current_limits", "using_an_ai_agent")),
-    ("Guide", ("buchar_ai_guide", "symbolic_workflows", "performance",
-               "diagnostics_and_pitfalls", "buchar_style_contract")),
-    ("Reference", ("units_and_dimensions", "builtins", "linear_algebra",
-                   "finite_differences")),
-    ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
-    ("Going further", ("enable_external_direct_solvers", "compiler-output")),
-    ("How BUCHAR is built", ("front_end", "semantics_and_bir",
-                             "llvm_back_end", "jit")),
+    ("Get started", "get-started",
+     ("getting_started", "coming_from_python_matlab_fortran",
+      "current_limits", "installed_editor_support")),
+    ("Learn", "learn", ("buchar_ai_guide", "symbolic_workflows")),
+    ("Use", "use",
+     ("units_and_dimensions", "builtins", "linear_algebra",
+      "finite_differences", "diagnostics_and_pitfalls",
+      "buchar_style_contract", "performance", "buchar", "licence")),
+    ("Go deeper", "go-deeper",
+     ("front_end", "semantics_and_bir", "llvm_back_end", "jit",
+      "enable_external_direct_solvers", "compiler-output")),
+    ("For AI", "for-ai", ("using_an_ai_agent",)),
 )
+# The generated example and benchmark entries join these two groups, after the
+# pages the group names.
+EXAMPLES_GROUP = "learn"
+BENCHMARKS_GROUP = "go-deeper"
 
 # The example pages are not named in NAV_GROUPS. A flat group served the six
 # DG-WEB-1-N proved the format with and does not serve one page per published
@@ -422,37 +434,57 @@ def strip_inline(text: str) -> str:
     return re.sub(r"[*_]{1,3}([^*_]+)[*_]{1,3}", r"\1", text).strip()
 
 
+def group_pages(keys: list[str], stems: tuple[str, ...]) -> list[str]:
+    """The pages a group names, in the group's order."""
+    grouped = [k for k in keys
+               if not is_example_page(k) and not is_benchmark_page(k)]
+    return [k for stem in stems for k in grouped if Path(k).stem == stem]
+
+
+def nav_problems(keys: list[str]) -> list[str]:
+    """Where the groups and the shipped set disagree (DG-WEB-10-A).
+
+    A page no group names would have no card and no sidebar entry; a name no
+    shipped page answers is a group listing a page the reader does not have,
+    which is how the Commands group came to name four pages after they left
+    the set. Both are refused rather than rendered.
+    """
+    problems: list[str] = []
+    pages = [k for k in keys
+             if not is_example_page(k) and not is_benchmark_page(k)]
+    for label, _anchor, stems in NAV_GROUPS:
+        for stem in stems:
+            hits = [k for k in pages if Path(k).stem == stem]
+            if len(hits) != 1:
+                problems.append(f"group '{label}' names '{stem}', which "
+                                f"{len(hits)} shipped pages answer")
+    named = [k for _l, _a, stems in NAV_GROUPS
+             for k in group_pages(keys, stems)]
+    for key in pages:
+        if named.count(key) != 1:
+            problems.append(f"{key} is in {named.count(key)} groups; a "
+                            f"shipped page is in exactly one")
+    return problems
+
+
 def render_nav(titles: dict[str, str], current: str,
                here: str | None = None) -> str:
     # `here` is the output path of a generated page with no source key - the
     # examples index - so its links can climb back to the root.
     keys = list(titles)
-    listed = set()
+    examples = [k for k in keys if is_example_page(k)]
+    benchmarks = [k for k in keys if is_benchmark_page(k)]
     blocks = []
-    for label, stems in NAV_GROUPS:
-        items = []
-        for stem in stems:
-            for key in keys:
-                if Path(key).stem == stem:
-                    listed.add(key)
-                    items.append(nav_item(key, titles, current, here))
+    for label, anchor, stems in NAV_GROUPS:
+        items = [nav_item(k, titles, current, here)
+                 for k in group_pages(keys, stems)]
+        if anchor == EXAMPLES_GROUP and examples:
+            items.append(render_example_nav(examples, current, here))
+        if anchor == BENCHMARKS_GROUP and benchmarks:
+            items.append(render_benchmark_nav(benchmarks, current, here))
         if items:
             blocks.append(f"<h2>{label}</h2>\n<ul>\n"
                           + "\n".join(items) + "\n</ul>")
-    examples = [k for k in keys if is_example_page(k)]
-    if examples:
-        listed.update(examples)
-        blocks.append(render_example_nav(examples, current, here))
-    benchmarks = [k for k in keys if is_benchmark_page(k)]
-    if benchmarks:
-        listed.update(benchmarks)
-        blocks.append(render_benchmark_nav(benchmarks, current, here))
-    rest = [k for k in keys if k not in listed]
-    if rest:
-        blocks.append("<h2>More</h2>\n<ul>\n"
-                      + "\n".join(nav_item(k, titles, current, here)
-                                  for k in rest)
-                      + "\n</ul>")
     return "\n".join(blocks)
 
 
@@ -482,15 +514,16 @@ def example_bundle(key: str) -> str:
 
 def render_example_nav(examples: list[str], current: str,
                        here: str | None) -> str:
-    """The Examples group: the index, then one entry per bundle.
+    """The examples entry of the Learn group: the index, its bundles beneath.
 
     An example page marks its own bundle, so a reader can see where in the set
     they are without the sidebar listing every page.
     """
     prefix = nav_prefix(current, here)
     index_mark = ' aria-current="page"' if here == EXAMPLES_INDEX else ""
-    items = [f'<li><a href="{prefix}{EXAMPLES_INDEX}"{index_mark}>'
-             f'All examples</a></li>']
+    head = (f'<li><a href="{prefix}{EXAMPLES_INDEX}"{index_mark}>'
+            f'All examples</a>')
+    items = []
     present = {example_bundle(k) for k in examples}
     mine = example_bundle(current) if is_example_page(current) else None
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
@@ -500,7 +533,7 @@ def render_example_nav(examples: list[str], current: str,
         items.append(f'<li><a href="{prefix}{EXAMPLES_INDEX}#{bundle}"{mark}>'
                      f'{html.escape(EXAMPLE_BUNDLE_TITLES[bundle][0])}'
                      f'</a></li>')
-    return "<h2>Examples</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
+    return head + "\n<ul>\n" + "\n".join(items) + "\n</ul></li>"
 
 
 def is_benchmark_page(key: str) -> bool:
@@ -513,11 +546,12 @@ def benchmark_set(key: str) -> str:
 
 def render_benchmark_nav(benchmarks: list[str], current: str,
                          here: str | None) -> str:
-    """The Benchmarks group: the index, then one entry per set."""
+    """The benchmarks entry of the Go deeper group: the index, its sets beneath."""
     prefix = nav_prefix(current, here)
     index_mark = ' aria-current="page"' if here == BENCHMARKS_INDEX else ""
-    items = [f'<li><a href="{prefix}{BENCHMARKS_INDEX}"{index_mark}>'
-             f'All benchmarks</a></li>']
+    head = (f'<li><a href="{prefix}{BENCHMARKS_INDEX}"{index_mark}>'
+            f'All benchmarks</a>')
+    items = []
     present = {benchmark_set(k) for k in benchmarks}
     mine = benchmark_set(current) if is_benchmark_page(current) else None
     for name in shipped_docs.BENCHMARK_SETS:
@@ -527,7 +561,7 @@ def render_benchmark_nav(benchmarks: list[str], current: str,
         items.append(f'<li><a href="{prefix}{BENCHMARKS_INDEX}#{name}"{mark}>'
                      f'{html.escape(BENCHMARK_SET_TITLES[name][0])}'
                      f'</a></li>')
-    return "<h2>Benchmarks</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
+    return head + "\n<ul>\n" + "\n".join(items) + "\n</ul></li>"
 
 
 def first_paragraph(source: str) -> str:
@@ -571,7 +605,12 @@ def fixture_keys() -> list[str]:
 
 def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
     """Render every page. Returns output path -> file contents."""
-    keys = keys if keys is not None else shipped_docs.rendered_page_keys()
+    if keys is None:
+        keys = shipped_docs.rendered_page_keys()
+        problems = nav_problems(keys)
+        if problems:
+            raise RenderError("the groups and the shipped set disagree:\n  "
+                              + "\n  ".join(problems))
     link_map = {key: out_path(key) for key in keys}
     _BENCHMARK_FIGURES.clear()
     md = make_parser()
@@ -618,39 +657,41 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
 
 def build_index(template: str, titles: dict[str, str],
                 sources: dict[str, str], version: str) -> str:
-    cards = []
-    for label, _stems in NAV_GROUPS:
-        cards.append(f"<h2>{label}</h2>")
-        group = [k for k in titles if Path(k).stem in dict(NAV_GROUPS)[label]]
-        cards.append('<ul class="card-grid">')
-        for key in group:
-            cards.append(
-                f'<li class="card"><a href="{out_path(key)}">'
-                f'{html.escape(titles[key])}</a>'
-                f'<p>{html.escape(shipped_docs.REASON.get(key, ""))}</p></li>')
-        cards.append("</ul>")
-    bundles = example_bundles(titles)
-    if bundles:
-        cards.append("<h2>Examples</h2>")
-        cards.append('<ul class="card-grid">')
-        for bundle, pages in bundles:
-            name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
-            cards.append(
-                f'<li class="card"><a href="{EXAMPLES_INDEX}#{bundle}">'
-                f'{html.escape(name)}</a>'
-                f'<p>{html.escape(summary)} {len(pages)} programs.</p></li>')
-        cards.append("</ul>")
-    sets = benchmark_sets(titles)
-    if sets:
-        cards.append("<h2>Benchmarks</h2>")
-        cards.append('<ul class="card-grid">')
-        for name, _pages in sets:
-            title, summary = BENCHMARK_SET_TITLES[name]
-            cards.append(
-                f'<li class="card"><a href="{BENCHMARKS_INDEX}#{name}">'
-                f'{html.escape(title)}</a>'
+    # One card per page, saying what the page says: its own lead sentence,
+    # as the examples index does, not why the page is in the set - that is
+    # `shipped_docs.REASON`, written for whoever changes the set.
+    def card(href: str, title: str, summary: str) -> str:
+        return (f'<li class="card"><a href="{href}">{html.escape(title)}</a>'
                 f'<p>{html.escape(summary)}</p></li>')
-        cards.append("</ul>")
+
+    keys = list(titles)
+    cards = []
+    for label, anchor, stems in NAV_GROUPS:
+        group = [card(out_path(k), titles[k], lead_sentence(sources[k]))
+                 for k in group_pages(keys, stems)]
+        extra: list[str] = []
+        if anchor == EXAMPLES_GROUP and example_bundles(titles):
+            extra.append('<h3 id="examples">Examples</h3>')
+            extra.append('<ul class="card-grid">')
+            for bundle, pages in example_bundles(titles):
+                name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
+                extra.append(card(f"{EXAMPLES_INDEX}#{bundle}", name,
+                                  f"{summary} {len(pages)} programs."))
+            extra.append("</ul>")
+        if anchor == BENCHMARKS_GROUP and benchmark_sets(titles):
+            extra.append('<h3 id="benchmarks">Benchmarks</h3>')
+            extra.append('<ul class="card-grid">')
+            for name, _pages in benchmark_sets(titles):
+                title, summary = BENCHMARK_SET_TITLES[name]
+                extra.append(card(f"{BENCHMARKS_INDEX}#{name}", title,
+                                  summary))
+            extra.append("</ul>")
+        if not group and not extra:
+            continue
+        cards.append(f'<h2 id="{anchor}">{html.escape(label)}</h2>')
+        if group:
+            cards += ['<ul class="card-grid">', *group, "</ul>"]
+        cards += extra
     content = ("<h1>BUCHAR documentation</h1>\n"
                "<p>Everything in this release, rendered from the same pages "
                "the repository authors.</p>\n" + "\n".join(cards))
@@ -1051,6 +1092,17 @@ def self_test() -> int:
     page = files["constructs.html"]
     second = files["second.html"]
     title, section = bundle_section(BUNDLE_FIXTURE, "fallback")
+    # DG-WEB-10-A. The shipped set's own keys, and two defects made from them.
+    shipped = shipped_docs.rendered_page_keys()
+    limits = "docs/languages/buchar/user/current_limits.md"
+    lone = {limits: "Current BUCHAR limits"}
+    BASE = "docs/"   # these pages are shipped keys, not fixtures
+    index = build_index((ASSETS / "page.html").read_text(encoding="utf-8"),
+                        lone, {limits: "# T\n\nWhat does not exist. More."},
+                        "0")
+    nav = render_nav({limits: "Limits", EXAMPLES_PREFIX + "math/x.md": "X",
+                      BENCHMARKS_PREFIX + "buchar/y.md": "Y"}, "")
+    BASE = FIXTURES
     split = bundle_pages([
         EXAMPLES_PREFIX + "basic/01_hello.md",
         "docs/languages/buchar/user/current_limits.md",
@@ -1168,6 +1220,24 @@ def self_test() -> int:
                                         ["```\n@d[x](f)\n```"])
          == ["```\n@dx\n```"]
          and not check_doc_closure.altered_code(section, [BUNDLE_FIXTURE])),
+        # DG-WEB-10-A: one group per shipped page, ids the site links to,
+        # and cards that describe the page rather than why it ships.
+        ("every shipped page is in exactly one group, every name ships",
+         not nav_problems(shipped)),
+        ("a shipped page no group names is refused",
+         nav_problems(shipped + ["docs/cli/compile.md"])),
+        ("a group naming a page that does not ship is refused",
+         nav_problems([k for k in shipped if Path(k).stem != "licence"])),
+        ("an index group heading carries its stable id",
+         '<h2 id="get-started">Get started</h2>' in index),
+        ("an index card is the page's lead sentence, not its REASON",
+         "<p>What does not exist.</p>" in index
+         and shipped_docs.REASON[limits] not in index),
+        ("the examples nest under Learn, the benchmarks under Go deeper",
+         nav.index("<h2>Learn</h2>") < nav.index("All examples</a>\n<ul>")
+         < nav.index("<h2>Go deeper</h2>")
+         < nav.index("All benchmarks</a>\n<ul>")),
+        ("no page falls into a catch-all group", "More" not in nav),
         # DG-WEB-9-B: the language in one file, examples and benchmarks in
         # the other, neither carrying a page written for someone else.
         ("the language bundle holds the language pages, in bundle order",
