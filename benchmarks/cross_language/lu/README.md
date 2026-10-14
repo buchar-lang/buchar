@@ -89,28 +89,30 @@ of every triangular algorithm.
 
 C++ written with the same check - every subscript compared with its extent,
 unsigned, trapping - compiles to BUCHAR's loop shape and runs at BUCHAR's
-speed: smallest of 200 trials on the reference machine,
+speed: smallest of 200 trials on the i5-8350U, before the record moved to the
+i7-10700,
 
 | n | C++ | C++, checked as BUCHAR checks | BUCHAR |
 | ---: | ---: | ---: | ---: |
 | 50 | 11 µs | 14 µs | 15 µs |
 | 200 | 536 µs | 570 µs | 575 µs |
 
-So at `n = 300` and 1000 the gap is the check's scalar tail, a few percent and
-shrinking as rows lengthen. At `n = 100` it is something else.
+So the gap is the check's scalar tail, a few percent and shrinking as rows
+lengthen.
 
-**At `n = 100` the copy costs more than the factorisation's gap.** BUCHAR's
-`factors = a;` gives `factors` a new array and frees the old one, where
-`std::vector`'s assignment copies into the storage it already has. At
-`n = 100` the new array's pages fault in again every trial - 20 page faults a
-trial, one per 4 KB of its 80 KB, against none at `n = 80` or `n = 104` - and
-the copy takes about 45 µs instead of 4. The Windows heap evidently returns a
-freed block of that size to the operating system. C++ written to allocate a
-new copy every trial took the same 20 faults. Timed apart from the copy,
-BUCHAR's factorisation at `n = 100` equals the checked C++'s. From `n = 88` or
-a little below to `n = 101`, and only there, BUCHAR runs 1.5-1.6x the checked
-C++. `BUCHAR/6-12` is queued to make an assignment between arrays of one shape
-copy into storage the target owns alone.
+**The copy is `std::vector`'s.** Since `BUCHAR/6-12`, `factors = a;` copies
+into the storage `factors` already has, because nothing else holds it and the
+two arrays have one shape. Before, it gave `factors` a new array and freed the
+old one. At `n = 100` the new array's pages faulted in again every trial - 20
+page faults a trial, one per 4 KB of its 80 KB, against none at `n = 80` or
+`n = 104` on the i5-8350U - and the copy took about 45 µs instead of 4: the
+Windows heap evidently returns a freed block of that size to the operating
+system. C++ written to allocate a new copy every trial took the same 20
+faults. BUCHAR ran 1.5-1.6x the checked C++ from `n = 88` or a little below to
+`n = 101`, and 1.8x C++ at `n = 100`. On the i7-10700, smallest of 200 trials,
+the change took `n = 96` from 90 µs to 59, `n = 100` from 97 to 65 and
+`n = 104` from 107 to 72, where the window evidently reaches further; `n = 80`
+and 300 did not move.
 
 The data's alignment, which costs `matmul` 15% at `n = 300`, costs nothing
 here: each step starts its rows at a new column, so no alignment lasts.

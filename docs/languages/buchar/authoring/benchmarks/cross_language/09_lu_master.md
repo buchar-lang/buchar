@@ -65,14 +65,13 @@ is here. C++ written with the same checks compiles to BUCHAR's loop and runs
 at its speed. The cost is a share of each row, so it fades as rows lengthen:
 by `n = 1000` BUCHAR and C++ are level.
 
-At `n = 100` most of the difference is the copy, not the factorisation.
-BUCHAR's `factors = a;` gives `factors` new storage and frees the old;
-`std::vector`'s assignment copies into the storage it already has. For an
-array of about 80 KB the Windows heap hands the freed memory back to the
-operating system, and the new array's pages must be faulted in again on every
-trial, which C++ written to allocate a new copy each trial pays as well. Timed
-without the copy, BUCHAR's factorisation at `n = 100` runs as fast as the C++
-with checks.
+The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
+storage `factors` already has, as `std::vector`'s assignment does, because
+nothing else holds that storage and the two arrays have one shape. New storage
+on every trial would cost more than the factorisation at `n = 100`: for an
+array of about 80 KB the Windows heap hands freed memory back to the operating
+system, and a new array's pages must be faulted in again each time, which C++
+written to allocate a new copy each trial pays as well.
 
 ## The BUCHAR lane
 

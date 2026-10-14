@@ -1,0 +1,124 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1282_collection_assign_in_place\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-12 (DG-6-12-A): an assignment from a borrowed collection copies into
+# a target nothing else holds when its shape fits, and clones otherwise. Either
+# way the target is a value of its own: every section writes one side after the
+# assignment and reads both. Covered for every collection kind, with ARC
+# elements, through an element, a `ref` and a global, and for the targets that
+# must not be refilled - a shape that differs and a handle a borrow still holds.
+
+def describe(m: matrix[float, 1, 1]) -> void:
+    print(m.dimensions(0), m.dimensions(1), m[0, 0], m[1, 1]);
+::
+
+# Same shape, refilled in place, many times over.
+let a: matrix[float, 2, 2] = [1., 2., 3., 4.];
+var b: matrix[float, 2, 2];
+for trial in range(3):
+    b = a;
+    b[0, 0] = b[0, 0] + 10.;
+::
+describe(a);                            # 2 2 1 4
+describe(b);                            # 2 2 11 4
+
+# A differing shape takes the source's, as a clone always did.
+var c: matrix[float, 3, 3];
+c = a;
+describe(c);                            # 2 2 1 4
+
+# Self-assignment keeps the value.
+b = b;
+describe(b);                            # 2 2 11 4
+
+# ARC elements: the target's strings are released, the source's retained.
+var words: dynarray[string, 2] = ["alpha", "beta"];
+var copy: dynarray[string, 2] = ["gamma", "delta"];
+copy = words;
+words[0] = "changed";
+print(words[0], words[1], copy[0], copy[1]);   # changed beta alpha beta
+
+# Collection elements are deep-copied in, and an element is a target too.
+var rows: dynarray[list[int], 2] = [list[int](1, 2), list[int](3)];
+var other: dynarray[list[int], 2] = [list[int](9), list[int](8, 7)];
+other = rows;
+rows[0].append(5);
+print(rows[0].len, other[0].len);   # 3 2
+rows[1] = rows[0];
+rows[0].append(6);
+print(rows[0].len, rows[1].len);    # 4 3
+
+# A `for` retains its source, so the loop keeps the array it started on.
+var walked: dynarray[int, 3] = [1, 2, 3];
+let replacement: dynarray[int, 3] = [7, 8, 9];
+for v in walked:
+    walked = replacement;
+    print(v);                       # 1, then 2, then 3
+::
+print(walked[0]);                   # 7
+
+# A parameter retains its argument, so a callee that writes the global it was
+# passed leaves the parameter's value alone.
+var shared: dynarray[int, 2] = [1, 2];
+let fresh: dynarray[int, 2] = [5, 6];
+def overwrite(p: dynarray[int, 1]) -> void:
+    shared = fresh;
+    print(p[0], shared[0]);         # 1 5
+::
+overwrite(shared);
+
+# Through a `ref`.
+def assign_through(ref target: dynarray[int, 1], source: dynarray[int, 1]) -> void:
+    target = source;
+::
+var into: dynarray[int, 2] = [0, 0];
+assign_through(ref into, fresh);
+into[1] = 0;
+print(into[0], into[1], fresh[1]);  # 5 0 6
+
+# list: a buffer that holds the source keeps its capacity; a smaller one is
+# replaced by an exact fit.
+var source_list: list[string] = list[string]("x", "y", "z");
+var roomy: list[string] = list[string]("a", "b", "c", "d", "e");
+roomy = source_list;
+source_list.append("w");
+print(roomy.len, roomy.capacity, source_list.len);   # 3 8 4
+var tight: list[string] = list[string]("a");
+tight = source_list;
+print(tight.len, tight.capacity, tight[3]);          # 4 4 w
+
+# set and assoc, with ARC keys and values.
+var tags: set[string] = ["red", "green"];
+var tag_copy: set[string] = ["blue"];
+tag_copy = tags;
+tags.add("cyan");
+print(tags.len, tag_copy.len, tag_copy.contains("red"), tag_copy.contains("cyan"));   # 3 2 true false
+var names: assoc[int, string] = [(1, "one"), (2, "two")];
+var name_copy: assoc[int, string] = [(3, "three")];
+name_copy = names;
+names[1] = "uno";
+print(names[1], name_copy[1], name_copy.len, name_copy.contains(3));   # uno one 2 false
+
+# sparsearray and sparsematrix.
+var entries: sparsearray[float, 3, 3];
+entries.add(0, 0, 1.5);
+entries.add(2, 1, 4.0);
+var entry_copy: sparsearray[float, 3, 3];
+entry_copy.add(1, 1, 9.0);
+entry_copy.add(1, 2, 9.0);
+entry_copy.add(1, 0, 9.0);
+entry_copy = entries;
+entries.add(1, 1, 2.0);
+print(entries.nnz, entry_copy.nnz);   # 3 2
+let finished: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entry_copy);
+var matrix_copy: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entries);
+matrix_copy = finished;
+print(matrix_copy.nnz, matrix_copy[2, 1], matrix_copy[1, 1]);   # 2 4 0
+let refinished: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entry_copy);
+matrix_copy = refinished;
+print(matrix_copy.nnz, matrix_copy[0, 0], finished[0, 0]);      # 2 1.5 1.5

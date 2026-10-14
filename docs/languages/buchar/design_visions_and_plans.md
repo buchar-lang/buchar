@@ -3422,6 +3422,70 @@ compared with the computed address, and an address past the object could be a
 neighbouring block's store. A store moved out of line by a resize is the
 allocator's, 16-byte aligned, as before.
 
+## Assigning into a collection's own storage - DG-6-12-A and DG-6-12-B
+
+**DG-6-12-A - where an assignment decides to copy into its target. Resolved
+(BUCHAR/6-12): a runtime assign door per collection kind, (B).** An assignment
+from a borrowed collection cloned the source, released the target and stored
+the clone, so `factors = a;` between two `matrix[float, 100, 100]` values
+allocated a store and freed one every time. On Windows a freed block of about
+60-82 KB goes back to the system and faults in again, which made `lu` 1.8x C++
+at `n = 100`. `std::vector`'s assignment copies into the storage it has.
+
+- **(A) Lowering emits the test.** The reference count, the shape comparison
+  and the copy as BIR, with a branch to the clone. Every collection's layout
+  would be stated twice, in its fragment and in lowering, against RUNTIME-5's
+  one C spelling. Core cannot hold it under LA1, and the language arm would
+  have to repeat core's target resolution and borrowed-or-owned classification.
+  It buys nothing: above `-O 0` the fragment body is inlined into the program
+  (P5), so the optimizer sees the same code either way.
+- **(B) A runtime door, chosen.** `buchar_<kind>_assign(target, source)` takes
+  the contract of `bucle_string_arc_append`: it consumes the caller's reference
+  to the target and answers the handle to store. A target nothing else holds
+  whose shape fits is refilled, its elements released and the source's copied
+  in; any other is released and replaced by a clone, which is what every
+  assignment did before. Core calls the door when the language names it in the
+  Tier-B clone table under `<kind>_assign`, and keeps clone, release, store
+  otherwise, so PASCALLI's output is unchanged. No new op, so parity holds by
+  the shared table.
+- **(C) Core tests the count, a door copies.** The generic reference-count test
+  in lowering and a `<kind>_copy_into` that checks the shape. One rule in two
+  places, where DG-1-57-A keeps the string's whole in its fragment.
+
+What a fitting shape is, per kind: a `dynarray` of the same rank, extents and
+element; a `list` whose capacity holds the source's length, which keeps that
+capacity as `std::vector` does, so `capacity` after an assignment reports the
+target's buffer rather than an exact fit; a `set` or `assoc` of the same table
+capacity and witnesses, which takes a copy of the source's table and so
+iterates in the source's order; a `sparsearray` whose capacity holds the
+source's entries; a `sparsematrix` with the same rows, columns, element and
+nonzero count, because CSR keeps no spare capacity. The reference count proves
+the target unshared because every borrow retains (DG-1-58-A); a count too high
+costs the clone, never a wrong value. Only a borrowed source takes the door: an
+owned value is moved in as before, and an array literal fills a new array.
+
+**DG-6-12-B - how a whole aggregate refills its collection fields. Resolved
+(BUCHAR/6-12): a per-type assign function in core lowering, (A).** A record,
+tuple or static array was assigned in three steps over the whole value: the
+element witness released every ARC leaf of the target, one copy moved the
+bytes, and the witness copied every leaf in, cloning each collection. By the
+third step the target's collections were gone, so no door could refill one.
+
+- **(A) `__arc_assign_<T>(dst, src)`, chosen.** Emitted once per type from the
+  Tier-B names the assignment already carries, it walks both values field by
+  field: a field that owns nothing is copied as bytes, a `string` or resource
+  is retained and the old one released, a collection goes through its door,
+  and a nested record, tuple or static array recurses. It replaces the three
+  steps only for a borrowed source whose type has a collection leaf with a
+  door, and a type with a `variant` leaf keeps them, because the active
+  alternative can differ between the two values. The witness, its calling
+  convention and every string-only aggregate are unchanged.
+- **(B) A fourth witness op, "assign from".** It would change the witness from
+  `(op, slot)` to `(op, slot, src)`, the convention every collection fragment
+  calls it by - a runtime ABI change for what only assignment needs.
+- **(C) The walk inline at every assignment.** No new function, but each site
+  unrolled per field, and per element for a static array.
+
 ## Bounds checks a loop proves - DG-6-6-A
 
 **DG-6-6-A - which in-range fact lowering states. Resolved (BUCHAR/6-6): the

@@ -144,7 +144,10 @@ only because a `for` source and a default parameter retain what they borrow
 (DG-1-58-A), and a default `record`, `tuple` or `variant` parameter retains each
 ARC leaf (DG-1-63-A), so a new site that borrows an ARC handle or an aggregate's
 leaves across code that can write its source retains them too. `s = s + a + b`
-and a `string[N]` target still concatenate (DG-6-9-B).
+and a `string[N]` target still concatenate (DG-6-9-B). An assignment from a
+borrowed collection refills its target on the same count (DG-6-12-A), so an
+unretained borrow of a collection would see the new value rather than keep the
+old one.
 
 **A `dynarray` may hold spare capacity past `product(shape)`.** Those slots own
 nothing and their bytes are unspecified, so anything that walks elements counts

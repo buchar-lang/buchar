@@ -1,0 +1,103 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1284_aggregate_assign_in_place\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/6-12 (DG-6-12-B): a record, tuple or static array assigned from a
+# borrowed value is assigned field by field, so each collection field the
+# target already owns is refilled rather than released and cloned. Every
+# section writes one side after the assignment and reads both.
+
+type inner = record:
+    tags: list[string];
+    weight: float = 0.;
+::
+type state = record:
+    grid: matrix[float, 2, 2];
+    name: string;
+    count: int = 0;
+    nested: inner;
+::
+
+# Nested records with a matrix, a string, a scalar and a list, many times over.
+var a: state;
+a.grid[0, 0] = 1.;
+a.name = "alpha";
+a.count = 3;
+a.nested.tags.append("t1");
+a.nested.weight = 2.5;
+var b: state;
+b.grid[1, 1] = 9.;
+b.name = "beta";
+for trial in range(3):
+    b = a;
+    b.grid[0, 0] = b.grid[0, 0] + 1.;
+    b.nested.tags.append("x");
+::
+print(a.grid[0, 0], a.name, a.count, a.nested.tags.len, a.nested.weight);   # 1 alpha 3 1 2.5
+print(b.grid[0, 0], b.grid[1, 1], b.name, b.count, b.nested.tags.len);      # 2 0 alpha 3 2
+
+# Self-assignment keeps the value.
+b = b;
+print(b.name, b.nested.tags.len);   # alpha 2
+
+# A field whose shape differs takes the source's, as a clone always did.
+type sized = record:
+    values: dynarray[int, 1];
+::
+let two: dynarray[int, 2] = [1, 2];
+let four: dynarray[int, 4] = [0, 0, 0, 0];
+var short_one: sized = sized(values = two);
+var long_one: sized = sized(values = four);
+long_one = short_one;
+short_one.values[0] = 7;
+print(long_one.values.dimensions(0), long_one.values[0], short_one.values[0]);   # 2 1 7
+
+# A tuple, and a static array of lists.
+var p: tuple[list[int], string] = (list[int](1, 2), "p");
+var q: tuple[list[int], string] = (list[int](9), "q");
+q = p;
+p = (list[int](1, 2, 3), "p2");
+let (pl, ps) := p;
+let (ql, qs) := q;
+print(pl.len, ql.len, qs, ps);      # 3 2 p p2
+var rows: array[list[int], 2] = [list[int](1), list[int](2, 3)];
+var copy: array[list[int], 2] = [list[int](), list[int]()];
+copy = rows;
+rows[1].append(4);
+print(rows[1].len, copy[1].len, copy[0][0]);   # 3 2 1
+
+# A record element of a static array is a target too.
+var states: array[inner, 2];
+states[0].tags.append("first");
+states[1] = states[0];
+states[0].tags.append("second");
+print(states[0].tags.len, states[1].tags.len);   # 2 1
+
+# A `for` retains the field it walks, so the loop keeps the list it started on.
+var walked: inner;
+walked.tags.append("a");
+walked.tags.append("b");
+var other: inner;
+other.tags.append("z");
+for tag in walked.tags:
+    walked = other;
+    print(tag);                     # a, then b
+::
+print(walked.tags[0]);              # z
+
+# A variant field keeps the three-step path, and the copy is still a value.
+type tagged = record:
+    v: variant;
+    items: list[int];
+::
+var t1: tagged;
+t1.v = "s";
+t1.items.append(5);
+var t2: tagged;
+t2 = t1;
+t1.items.append(6);
+print(t2.v, t2.items.len, t1.items.len);   # s 1 2

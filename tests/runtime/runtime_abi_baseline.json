@@ -143,6 +143,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_assoc_assign",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_assoc_capacity",
    "sig": "i64(ptr)"
   },
@@ -460,6 +465,11 @@
    "owner": "buchar",
    "name": "buchar_dynarray_arc_destructor",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_assign",
+   "sig": "ptr(ptr, ptr)"
   },
   {
    "owner": "buchar",
@@ -1178,6 +1188,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_list_assign",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_list_capacity",
    "sig": "i64(ptr)"
   },
@@ -1473,6 +1488,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_set_assign",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_set_capacity",
    "sig": "i64(ptr)"
   },
@@ -1573,6 +1593,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_sparsearray_assign",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_sparsearray_clear",
    "sig": "void(ptr)"
   },
@@ -1615,6 +1640,11 @@
    "owner": "buchar",
    "name": "buchar_sparsematrix_arc_destructor",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_assign",
+   "sig": "ptr(ptr, ptr)"
   },
   {
    "owner": "buchar",
