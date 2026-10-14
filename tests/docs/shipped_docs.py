@@ -49,6 +49,12 @@ RENDERED_PAGES = (
     "docs/languages/buchar/user/current_limits.md",
     "docs/languages/buchar/user/using_an_ai_agent.md",
     "docs/languages/buchar/overview/buchar_ai_guide.md",
+    "docs/languages/buchar/by_example/01_hello_world/01_hello_world.md",
+    "docs/languages/buchar/by_example/01_hello_world/02_formatted_output.md",
+    "docs/languages/buchar/by_example/11_units_and_dimensions/01_quantities.md",
+    "docs/languages/buchar/by_example/11_units_and_dimensions/02_dimensions.md",
+    "docs/languages/buchar/by_example/12_symbolic_computation/01_derivatives.md",
+    "docs/languages/buchar/by_example/12_symbolic_computation/02_integrals_and_roots.md",
     "docs/languages/buchar/reference/units_and_dimensions.md",
     "docs/languages/buchar/reference/builtins.md",
     "docs/languages/buchar/reference/linear_algebra.md",
@@ -132,6 +138,14 @@ _EXAMPLE_PAGE_REASON = (
     "from a master under docs/languages/buchar/authoring/examples/"
 )
 
+# DG-WEB-11-A: every page of BUCHAR by Example ships for one reason, stated once.
+_BOOK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-15: one concept as one whole program "
+    "and the output the harness compared it with, in the book's chapter "
+    "order; generated from a master under "
+    "docs/languages/buchar/authoring/by_example/"
+)
+
 # DG-WEB-3-A: every benchmark page of a set ships for one reason, stated once.
 _BENCHMARK_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
@@ -211,6 +225,8 @@ REASON = {
         "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
+    **{page: _BOOK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/by_example/")},
     **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/benchmarks/cross_language/")},
     **{page: _BUCHAR_BENCHMARK_PAGE_REASON for page in RENDERED_PAGES

@@ -68,6 +68,22 @@ reproducible only as a record, so the renderer refuses a benchmark with no
 record, content that is no longer what its record draws, and a lane the record
 does not name. ``benchmark-source`` shows the program a recorded lane ran.
 
+BUCHAR BY EXAMPLE (DOCS/WEB-11, DG-WEB-11-A..C). A master below
+``docs/languages/<language>/authoring/by_example/<nn>_<chapter>/`` renders one
+page of the book below ``docs/languages/<language>/by_example/<nn>_<chapter>/``,
+and only a book master renders there. A page is one concept shown as one whole
+program::
+
+    <!-- case-source {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
+    <!-- case-output {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
+
+``case-source`` renders the case's program minus its banner, and refuses a
+case that is not compile-pass or is not one of the book's own ``rbe_`` cases.
+``case-output`` renders the case's ``expected.stdout.txt`` - the output the
+harness compared, not one written by hand - and refuses a case with no run
+golden, or one the page has not shown with ``case-source`` above it. A book
+page may also carry ``snippet`` directives, a compile-error snippet among them.
+
 THE FOR-AI FILES (DOCS/WEB-9). Any master may show one file of the set
 ``docs/authoring/for-ai/`` ships to a user's project, byte for byte::
 
@@ -98,6 +114,7 @@ import generate_content  # noqa: E402  (needs the path above)
 MASTER_GLOB = "*/authoring/*_master.md"
 EXAMPLE_MASTER_GLOB = "*/authoring/examples/*/*_master.md"
 BENCHMARK_MASTER_GLOB = "*/authoring/benchmarks/*/*_master.md"
+BOOK_MASTER_GLOB = "*/authoring/by_example/*/*_master.md"
 HEADER_RE = re.compile(r"^<!-- snippet-doc (?P<json>\{.*\}) -->$")
 DIRECTIVE_RE = re.compile(r"^<!-- snippet (?P<json>\{.*\}) -->$")
 EXAMPLE_DIRECTIVE_RE = re.compile(
@@ -107,6 +124,12 @@ BENCHMARK_DIRECTIVE_RE = re.compile(
     r"^<!-- benchmark-(?P<kind>source|table|figure|provenance) "
     r"(?P<json>\{.*\}) -->$"
 )
+CASE_DIRECTIVE_RE = re.compile(
+    r"^<!-- case-(?P<kind>source|output) (?P<json>\{.*\}) -->$"
+)
+# The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
+# only on a program written to be one.
+BOOK_CASE_PREFIX = "rbe_"
 FOR_AI_DIRECTIVE_RE = re.compile(r"^<!-- for-ai-file (?P<json>\{.*\}) -->$")
 FOR_AI_ROOT = ROOT / "docs" / "authoring" / "for-ai"
 TILDE_FENCE_RE = re.compile(r"^\s*~~~", re.MULTILINE)
@@ -355,6 +378,11 @@ def _master_language(master: pathlib.Path) -> str:
         raise RenderError(f"{master}: master is not below docs/languages/")
 
 
+def _is_book_master(master: pathlib.Path) -> bool:
+    relative = master.resolve().relative_to(_authoring_root().resolve()).parts
+    return len(relative) > 2 and relative[1:3] == ("authoring", "by_example")
+
+
 def _is_example_master(master: pathlib.Path) -> bool:
     relative = master.resolve().relative_to(_authoring_root().resolve()).parts
     return len(relative) > 2 and relative[1:3] == ("authoring", "examples")
@@ -598,6 +626,58 @@ def _render_benchmark(kind: str, data: dict[str, str],
     return f"![{caption}]({target})\n\n*Figure {figure}.* {caption}"
 
 
+def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
+                 master: pathlib.Path, line: int) -> str:
+    """A book page's program, or the output the harness compared it with."""
+    if set(data) != {"source"}:
+        raise RenderError(f"{master}:{line}: case-{kind} needs exactly ['source']")
+    source = (ROOT / data["source"]).resolve()
+    if not _inside(source, ROOT / "tests") or not source.is_file():
+        raise RenderError(
+            f"{master}:{line}: source must be an existing file below tests/"
+        )
+    language, fence, comment = _source_language(source)
+    relative = source.relative_to(ROOT).as_posix()
+    if (source.name != f"main{source.suffix}"
+            or not source.parent.name.startswith(BOOK_CASE_PREFIX)):
+        raise RenderError(
+            f"{master}:{line}: {relative} is not a book case: the book draws on "
+            f"tests/{language}/cases/compile/{BOOK_CASE_PREFIX}<...>/"
+            f"main{source.suffix}"
+        )
+    outcome = _case_outcome(source)
+    if outcome != "compile-pass":
+        raise RenderError(
+            f"{master}:{line}: {relative} is {outcome}; a book page shows a "
+            f"whole compile-pass program"
+        )
+    if kind == "source":
+        shown.add(source)
+        code = "\n".join(_strip_banner(
+            source.read_text(encoding="utf-8").splitlines(), comment
+        )).rstrip("\n")
+        if not code:
+            raise RenderError(f"{master}:{line}: {relative} is empty")
+        return f"```{fence}\n{code}\n```"
+    if source not in shown:
+        raise RenderError(
+            f"{master}:{line}: case-output for {relative}, which no "
+            f"case-source above it on this page shows"
+        )
+    stdout = source.parent / "expected.stdout.txt"
+    if not stdout.is_file():
+        raise RenderError(
+            f"{master}:{line}: {relative} has no expected.stdout.txt, so the "
+            f"harness compares no output a page could show"
+        )
+    text = stdout.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")
+    if "```" in text:
+        raise RenderError(
+            f"{master}:{line}: {relative}'s output holds a backtick fence"
+        )
+    return f"```text\n{text}\n```"
+
+
 def _render_for_ai_file(data: dict[str, str], master: pathlib.Path,
                         line: int, root: pathlib.Path = FOR_AI_ROOT) -> str:
     """One file of the for-ai set, verbatim, in a fence nothing inside closes."""
@@ -649,6 +729,13 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             f"{master}:{header_line}: an example page, and only an example "
             f"page, renders below {examples_root.relative_to(ROOT).as_posix()}/"
         )
+    book_master = _is_book_master(master)
+    book_root = docs_root / _master_language(master) / "by_example"
+    if _inside(output, book_root) != book_master:
+        raise RenderError(
+            f"{master}:{header_line}: a book page, and only a book page, "
+            f"renders below {book_root.relative_to(ROOT).as_posix()}/"
+        )
     benchmarks_root = docs_root / _master_language(master) / "benchmarks"
     if _inside(output, benchmarks_root) != benchmark_master:
         raise RenderError(
@@ -662,6 +749,7 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
 
     rendered: list[str] = []
     figures = 0
+    shown: set[pathlib.Path] = set()
     for line_number, line in enumerate(lines, 1):
         if line_number == header_line:
             continue
@@ -669,6 +757,19 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
         if directive:
             rendered.append(_render_snippet(
                 _json(directive, master, line_number), master, line_number
+            ))
+            continue
+        case_directive = CASE_DIRECTIVE_RE.fullmatch(line)
+        if case_directive:
+            if not book_master:
+                raise RenderError(
+                    f"{master}:{line_number}: case directives belong to a "
+                    f"book page"
+                )
+            rendered.append(_render_case(
+                case_directive.group("kind"),
+                _json(case_directive, master, line_number), shown, master,
+                line_number
             ))
             continue
         for_ai_directive = FOR_AI_DIRECTIVE_RE.fullmatch(line)
@@ -722,7 +823,8 @@ def masters() -> list[pathlib.Path]:
     authoring_root = _authoring_root()
     return (sorted(authoring_root.glob(MASTER_GLOB))
             + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB))
-            + sorted(authoring_root.glob(BENCHMARK_MASTER_GLOB)))
+            + sorted(authoring_root.glob(BENCHMARK_MASTER_GLOB))
+            + sorted(authoring_root.glob(BOOK_MASTER_GLOB)))
 
 
 def run(check: bool) -> int:
@@ -851,6 +953,26 @@ def self_test() -> int:
              lambda: _benchmark("benchmarks/buchar/linear_solve", bench_master, 1))
     refused("a folder that is not a benchmark",
             lambda: _benchmark("benchmarks/cross_language", bench_master, 1))
+
+    # The book kind (DOCS/WEB-11).
+    book_master = (_authoring_root() / "buchar" / "authoring" / "by_example"
+                   / "01_self_test" / "01_self_test_master.md")
+    hello = "tests/buchar/cases/compile/rbe_01_hello_world/main.bu"
+    seen: set[pathlib.Path] = set()
+    case = lambda kind, data: _render_case(kind, data, seen, book_master, 1)
+    refused("a book page's output before its program",
+            lambda: case("output", {"source": hello}))
+    accepted("a book case's program", lambda: case("source", {"source": hello}))
+    accepted("a shown book case's output",
+             lambda: case("output", {"source": hello}))
+    refused("a case not written for the book",
+            lambda: case("source", {"source": "tests/buchar/cases/compile/"
+                                    "guide_string_order_good/main.bu"}))
+    refused("a compile-error case as a book program",
+            lambda: case("source", {"source": "tests/buchar/cases/compile/"
+                                    "rbe_11_dimension_mismatch_bad/main.bu"}))
+    refused("an unknown directive field",
+            lambda: case("source", {"source": hello, "region": "x"}))
 
     # The for-ai kind (DOCS/WEB-9).
     show = lambda data: _render_for_ai_file(data, master, 1)

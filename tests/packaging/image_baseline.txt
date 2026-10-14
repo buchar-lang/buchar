@@ -75,6 +75,13 @@ docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian/seconds.svg
 docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian/symbolic.svg
 docs/languages/buchar/benchmarks/index.html
 docs/languages/buchar/buchar_style_contract.html
+docs/languages/buchar/by_example/01_hello_world/01_hello_world.html
+docs/languages/buchar/by_example/01_hello_world/02_formatted_output.html
+docs/languages/buchar/by_example/11_units_and_dimensions/01_quantities.html
+docs/languages/buchar/by_example/11_units_and_dimensions/02_dimensions.html
+docs/languages/buchar/by_example/12_symbolic_computation/01_derivatives.html
+docs/languages/buchar/by_example/12_symbolic_computation/02_integrals_and_roots.html
+docs/languages/buchar/by_example/index.html
 docs/languages/buchar/examples/basic/01_hello.html
 docs/languages/buchar/examples/basic/02_read_and_answer.html
 docs/languages/buchar/examples/basic/03_machin_pi.html
@@ -154,6 +161,12 @@ docs/markdown/languages/buchar/benchmarks/cross_language/nbody.md
 docs/markdown/languages/buchar/benchmarks/cross_language/spectralnorm.md
 docs/markdown/languages/buchar/benchmarks/cross_language/symbolic_jacobian.md
 docs/markdown/languages/buchar/buchar_style_contract.md
+docs/markdown/languages/buchar/by_example/01_hello_world/01_hello_world.md
+docs/markdown/languages/buchar/by_example/01_hello_world/02_formatted_output.md
+docs/markdown/languages/buchar/by_example/11_units_and_dimensions/01_quantities.md
+docs/markdown/languages/buchar/by_example/11_units_and_dimensions/02_dimensions.md
+docs/markdown/languages/buchar/by_example/12_symbolic_computation/01_derivatives.md
+docs/markdown/languages/buchar/by_example/12_symbolic_computation/02_integrals_and_roots.md
 docs/markdown/languages/buchar/examples/basic/01_hello.md
 docs/markdown/languages/buchar/examples/basic/02_read_and_answer.md
 docs/markdown/languages/buchar/examples/basic/03_machin_pi.md

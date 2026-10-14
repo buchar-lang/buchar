@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\rbe_11_dimension_mismatch_bad\main.bu:14:30: error: cannot add/subtract quantity[meter] and quantity[second]: dimensions must be identical
+    let nonsense := distance + duration;   # error: cannot add/subtract quantity[meter] and quantity[second]: dimensions must be identical
+-----------------------------^

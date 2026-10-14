@@ -3,7 +3,7 @@
 
 # DOCS/WEB-9 - the For AI page, a split bundle, and a kept agent evaluation
 
-**Commit:** pending (2026-10-14)
+**Commit:** `4c07a3a5` (2026-10-14)
 
 The image has shipped `docs/for-ai/` since `BUCLE/HELP-1`, and only the
 folder's own `README.md` said what to do with it. This phase adds the shipped

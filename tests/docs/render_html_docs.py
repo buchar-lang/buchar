@@ -100,10 +100,41 @@ NAV_GROUPS = (
       "enable_external_direct_solvers", "compiler-output")),
     ("For AI", "for-ai", ("using_an_ai_agent",)),
 )
-# The generated example and benchmark entries join these two groups, after the
-# pages the group names.
+# The generated book, example and benchmark entries join these groups, after
+# the pages the group names.
+BOOK_GROUP = "learn"
 EXAMPLES_GROUP = "learn"
 BENCHMARKS_GROUP = "go-deeper"
+
+# BUCHAR by Example (DOCS/WEB-11). A chapter is a folder `<nn>_<name>` and its
+# number is its place, so the book needs no order file; the titles are
+# DG-WEB-11-D's chapter list. A chapter folder this table does not name is
+# refused rather than shown under a made-up title.
+BOOK_PREFIX = "docs/languages/buchar/by_example/"
+BOOK_INDEX = "languages/buchar/by_example/index.html"
+BOOK_TITLE = "BUCHAR by Example"
+BOOK_CHAPTER_TITLES = {
+    "01_hello_world": "Hello world and formatted output",
+    "02_primitives": "Primitives",
+    "03_bindings": "Bindings",
+    "04_custom_types": "Custom types",
+    "05_conversions": "Conversions",
+    "06_flow_of_control": "Flow of control",
+    "07_functions": "Functions",
+    "08_strings": "Strings",
+    "09_collections": "Collections",
+    "10_vectors_and_matrices": "Vectors and matrices",
+    "11_units_and_dimensions": "Units and dimensions",
+    "12_symbolic_computation": "Symbolic computation at compile time",
+    "13_linear_systems": "Linear systems and sparse matrices",
+    "14_finite_differences": "Finite differences",
+    "15_modules": "Modules and the standard library",
+    "16_status_values": "Status values instead of exceptions",
+    "17_files_and_data": "Files and data",
+    "18_plotting": "Plotting",
+    "19_outside_world": "The command line and the outside world",
+    "20_the_buchar_tool": "Using the buchar tool",
+}
 
 # The example pages are not named in NAV_GROUPS. A flat group served the six
 # DG-WEB-1-N proved the format with and does not serve one page per published
@@ -434,10 +465,14 @@ def strip_inline(text: str) -> str:
     return re.sub(r"[*_]{1,3}([^*_]+)[*_]{1,3}", r"\1", text).strip()
 
 
+def is_indexed_page(key: str) -> bool:
+    """A page a generated index lists, rather than a group by name."""
+    return is_example_page(key) or is_benchmark_page(key) or is_book_page(key)
+
+
 def group_pages(keys: list[str], stems: tuple[str, ...]) -> list[str]:
     """The pages a group names, in the group's order."""
-    grouped = [k for k in keys
-               if not is_example_page(k) and not is_benchmark_page(k)]
+    grouped = [k for k in keys if not is_indexed_page(k)]
     return [k for stem in stems for k in grouped if Path(k).stem == stem]
 
 
@@ -450,8 +485,7 @@ def nav_problems(keys: list[str]) -> list[str]:
     the set. Both are refused rather than rendered.
     """
     problems: list[str] = []
-    pages = [k for k in keys
-             if not is_example_page(k) and not is_benchmark_page(k)]
+    pages = [k for k in keys if not is_indexed_page(k)]
     for label, _anchor, stems in NAV_GROUPS:
         for stem in stems:
             hits = [k for k in pages if Path(k).stem == stem]
@@ -472,12 +506,15 @@ def render_nav(titles: dict[str, str], current: str,
     # `here` is the output path of a generated page with no source key - the
     # examples index - so its links can climb back to the root.
     keys = list(titles)
+    book = [k for k in keys if is_book_page(k)]
     examples = [k for k in keys if is_example_page(k)]
     benchmarks = [k for k in keys if is_benchmark_page(k)]
     blocks = []
     for label, anchor, stems in NAV_GROUPS:
         items = [nav_item(k, titles, current, here)
                  for k in group_pages(keys, stems)]
+        if anchor == BOOK_GROUP and book:
+            items.append(render_book_nav(book, current, here))
         if anchor == EXAMPLES_GROUP and examples:
             items.append(render_example_nav(examples, current, here))
         if anchor == BENCHMARKS_GROUP and benchmarks:
@@ -502,6 +539,59 @@ def nav_item(key: str, titles: dict[str, str], current: str,
     mark = ' aria-current="page"' if key == current else ""
     return (f'<li><a href="{prefix}{out_path(key)}"{mark}>'
             f'{html.escape(titles[key])}</a></li>')
+
+
+def is_book_page(key: str) -> bool:
+    return key.startswith(BOOK_PREFIX)
+
+
+def book_chapter(key: str) -> str:
+    return key[len(BOOK_PREFIX):].split("/", 1)[0]
+
+
+def book_chapters(keys: list[str]) -> list[tuple[str, list[str]]]:
+    """The book's pages by chapter: chapters and pages both by number."""
+    pages = [k for k in keys if is_book_page(k)]
+    chapters = sorted({book_chapter(k) for k in pages})
+    unknown = [c for c in chapters if c not in BOOK_CHAPTER_TITLES]
+    if unknown:
+        raise RenderError(f"book chapter(s) with no title in "
+                          f"BOOK_CHAPTER_TITLES: {unknown}")
+    return [(c, sorted(k for k in pages if book_chapter(k) == c))
+            for c in chapters]
+
+
+def render_book_nav(book: list[str], current: str, here: str | None) -> str:
+    """The book's entry of the Learn group: its contents, chapters beneath."""
+    prefix = nav_prefix(current, here)
+    index_mark = ' aria-current="page"' if here == BOOK_INDEX else ""
+    mine = book_chapter(current) if is_book_page(current) else None
+    items = []
+    for chapter, _pages in book_chapters(book):
+        mark = ' aria-current="true"' if chapter == mine else ""
+        items.append(f'<li><a href="{prefix}{BOOK_INDEX}#{chapter}"{mark}>'
+                     f'{html.escape(BOOK_CHAPTER_TITLES[chapter])}</a></li>')
+    return (f'<li><a href="{prefix}{BOOK_INDEX}"{index_mark}>{BOOK_TITLE}</a>'
+            "\n<ul>\n" + "\n".join(items) + "\n</ul></li>")
+
+
+def book_pager(key: str, keys: list[str], titles: dict[str, str]) -> str:
+    """Previous, contents and next, at the foot of a book page."""
+    order = [k for _c, pages in book_chapters(keys) for k in pages]
+    at = order.index(key)
+    root = prefix_to_root(out_path(key))
+    links = []
+    if at > 0:
+        before = order[at - 1]
+        links.append(f'<a rel="prev" href="{root}{out_path(before)}">'
+                     f'&larr; {html.escape(titles[before])}</a>')
+    links.append(f'<a href="{root}{BOOK_INDEX}">Contents</a>')
+    if at + 1 < len(order):
+        after = order[at + 1]
+        links.append(f'<a rel="next" href="{root}{out_path(after)}">'
+                     f'{html.escape(titles[after])} &rarr;</a>')
+    return (f'<nav class="book-pager" aria-label="{BOOK_TITLE}">'
+            + "".join(links) + "</nav>")
 
 
 def is_example_page(key: str) -> bool:
@@ -636,11 +726,15 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
             ROOT=prefix_to_root(rel),
             NAV=render_nav(titles, key),
             TOC=render_toc(outline),
-            CONTENT=body,
+            CONTENT=(body + book_pager(key, keys, titles)
+                     if is_book_page(key) else body),
             VERSION=html.escape(version),
         )
 
     files["index.html"] = build_index(template, titles, sources, version)
+    if any(is_book_page(k) for k in keys):
+        files[BOOK_INDEX] = build_book_index(template, titles, sources,
+                                             version)
     if any(is_example_page(k) for k in keys):
         files[EXAMPLES_INDEX] = build_examples_index(template, titles,
                                                      sources, version)
@@ -670,6 +764,14 @@ def build_index(template: str, titles: dict[str, str],
         group = [card(out_path(k), titles[k], lead_sentence(sources[k]))
                  for k in group_pages(keys, stems)]
         extra: list[str] = []
+        if anchor == BOOK_GROUP and book_chapters(keys):
+            extra.append(f'<h3 id="by-example">{BOOK_TITLE}</h3>')
+            extra.append('<ul class="card-grid">')
+            for chapter, pages in book_chapters(keys):
+                extra.append(card(f"{BOOK_INDEX}#{chapter}",
+                                  BOOK_CHAPTER_TITLES[chapter],
+                                  lead_sentence(sources[pages[0]])))
+            extra.append("</ul>")
         if anchor == EXAMPLES_GROUP and example_bundles(titles):
             extra.append('<h3 id="examples">Examples</h3>')
             extra.append('<ul class="card-grid">')
@@ -773,6 +875,37 @@ def build_examples_index(template: str, titles: dict[str, str],
                             "its source, output and figures.",
                 ROOT=prefix_to_root(EXAMPLES_INDEX),
                 NAV=render_nav(titles, "", EXAMPLES_INDEX),
+                TOC=render_toc(outline), CONTENT="\n".join(parts),
+                VERSION=html.escape(version))
+
+
+def build_book_index(template: str, titles: dict[str, str],
+                     sources: dict[str, str], version: str) -> str:
+    """The book's contents: its chapters in order, a card per page."""
+    base = BOOK_INDEX.rsplit("/", 1)[0] + "/"
+    outline = []
+    parts = [f"<h1>{BOOK_TITLE}</h1>",
+             "<p>One idea per page, each shown as a whole program you can "
+             "copy and run, followed by the output it prints and an activity "
+             "to try. Every program is compiled and run, and its output "
+             "compared, each time the compiler is tested.</p>"]
+    for chapter, pages in book_chapters(list(titles)):
+        name = BOOK_CHAPTER_TITLES[chapter]
+        outline.append((2, chapter, name))
+        parts.append(f'<h2 id="{chapter}">{html.escape(name)}</h2>')
+        parts.append('<ul class="card-grid">')
+        for key in pages:
+            parts.append(
+                f'<li class="card"><a href="{out_path(key)[len(base):]}">'
+                f'{html.escape(titles[key])}</a>'
+                f'<p>{html.escape(lead_sentence(sources[key]))}</p></li>')
+        parts.append("</ul>")
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="by-example", TITLE=BOOK_TITLE,
+                DESCRIPTION="BUCHAR taught one idea at a time, each as a "
+                            "whole program with its output.",
+                ROOT=prefix_to_root(BOOK_INDEX),
+                NAV=render_nav(titles, "", BOOK_INDEX),
                 TOC=render_toc(outline), CONTENT="\n".join(parts),
                 VERSION=html.escape(version))
 
@@ -907,11 +1040,16 @@ def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
     """
     keys = [k for k in keys if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
     examples = [k for k in keys if is_example_page(k) or is_benchmark_page(k)]
-    language = [k for k in keys if k not in examples]
+    book = [k for _c, pages in book_chapters(keys) for k in pages]
+    language = [k for k in keys if k not in examples and k not in book]
     by_stem = {Path(k).stem: k for k in language}
     ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
     ordered += [k for k in language if k not in ordered]
-    return ordered, examples
+    # DG-WEB-11-C, C1: whole programs right after the guide that explains
+    # them, because they are what an agent copies.
+    guide = by_stem.get("buchar_ai_guide")
+    at = ordered.index(guide) + 1 if guide in ordered else len(ordered)
+    return ordered[:at] + book + ordered[at:], examples
 
 
 def build_bundle(version: str, header: str, keys: list[str],
@@ -1102,6 +1240,18 @@ def self_test() -> int:
                         "0")
     nav = render_nav({limits: "Limits", EXAMPLES_PREFIX + "math/x.md": "X",
                       BENCHMARKS_PREFIX + "buchar/y.md": "Y"}, "")
+    # DOCS/WEB-11: a two-chapter book, out of order, as keys.
+    book = [BOOK_PREFIX + "11_units_and_dimensions/01_a.md",
+            BOOK_PREFIX + "01_hello_world/02_b.md",
+            BOOK_PREFIX + "01_hello_world/01_c.md"]
+    book_titles = {k: Path(k).stem for k in book}
+    pager = book_pager(book[1], book, book_titles)
+    book_nav = render_nav(book_titles, book[0])
+    try:
+        book_chapters([BOOK_PREFIX + "99_unlisted/01_x.md"])
+        unlisted_refused = False
+    except RenderError:
+        unlisted_refused = True
     BASE = FIXTURES
     split = bundle_pages([
         EXAMPLES_PREFIX + "basic/01_hello.md",
@@ -1238,6 +1388,25 @@ def self_test() -> int:
          < nav.index("<h2>Go deeper</h2>")
          < nav.index("All benchmarks</a>\n<ul>")),
         ("no page falls into a catch-all group", "More" not in nav),
+        # DOCS/WEB-11: the book's order is its chapter numbers, it sits in
+        # Learn, and it follows the guide in the language bundle (C1).
+        ("a book page links back and on, in chapter-number order",
+         'rel="prev" href="../../../../languages/buchar/by_example/'
+         '01_hello_world/01_c.html"' in pager
+         and 'rel="next" href="../../../../languages/buchar/by_example/'
+         '11_units_and_dimensions/01_a.html"' in pager),
+        ("the book is an entry of Learn, its own chapter marked",
+         book_nav.index("<h2>Learn</h2>") < book_nav.index(BOOK_TITLE)
+         and 'index.html#11_units_and_dimensions" aria-current="true"'
+         in book_nav),
+        ("a chapter with no title is refused", unlisted_refused),
+        ("the book follows the guide in the language bundle",
+         bundle_pages(["docs/languages/buchar/overview/buchar_ai_guide.md",
+                       "docs/languages/buchar/user/current_limits.md",
+                       book[1], book[2]])[0]
+         == ["docs/languages/buchar/overview/buchar_ai_guide.md",
+             book[2], book[1],
+             "docs/languages/buchar/user/current_limits.md"]),
         # DG-WEB-9-B: the language in one file, examples and benchmarks in
         # the other, neither carrying a page written for someone else.
         ("the language bundle holds the language pages, in bundle order",

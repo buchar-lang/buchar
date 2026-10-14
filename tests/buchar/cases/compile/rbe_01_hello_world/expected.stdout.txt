@@ -1,0 +1,2 @@
+Hello, world!
+BUCHAR 1 2.5 true

@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_01_formatted_output\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import io.text.format;
+
+let ratio: float = 355. / 113.;
+print(ratio);                          # str's six significant digits
+print(fmt_fixed(ratio, 10));           # ten digits after the point
+print(fmt_sci(6.02214076e23, 4));      # scientific, four after the point
+
+# A table lines up when every cell is one shape padded to one width.
+print(fmt_left("n", 4) + fmt_right("n^2", 6) + fmt_right("sqrt(n)", 10));
+print(fmt_repeat("-", 20));
+for n in range(1, 6):
+    let root: float = sqrt(float(n));
+    print(fmt_left(str(n), 4) + fmt_right(str(n * n), 6)
+          + fmt_right(fmt_fixed(root, 4), 10));
+::

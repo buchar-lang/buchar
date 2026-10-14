@@ -2330,6 +2330,31 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-11-A..D - BUCHAR by Example
+
+Resolved (2026-10-15), each as the specification recommended:
+
+- **(A1) A page is a whole program.** It shows one compile-pass program
+  entire, minus the repository banner, and the output the harness compares
+  it with. A reader or an agent can copy it and it runs, which a region of a
+  larger case cannot promise. Not taken: (A2) a region of a case, as the guide
+  does.
+- **(B1) Its cases are named for the book**,
+  `tests/buchar/cases/compile/rbe_<nn>_<topic>/`, as the `guide_*` cases are,
+  so they need no numbers from the maintainer's block and say what they
+  teach. `case-source` refuses any other case. Not taken: (B2) numbered cases.
+- **(C1) The book joins `buchar-for-ai.md` after the guide.** Whole programs
+  are what an agent copies. Not taken: (C2) the book replacing the guide, and
+  (C3) the book left out.
+- **(D) The chapter list is the proposed twenty**: hello world and formatted
+  output; primitives; bindings; custom types; conversions; flow of control;
+  functions; strings; collections; vectors and matrices; units and
+  dimensions; symbolic computation at compile time; linear systems and sparse
+  matrices; finite differences; modules and the standard library; status
+  values instead of exceptions; files and data; plotting; the command line
+  and the outside world; using the `buchar` tool. The pilot is chapters 1, 11
+  and 12.
+
 ### DG-WEB-10-A - the documentation takes the Learn shape
 
 Resolved (2026-10-14): **(A1) five groups - Get started, Learn, Use, Go

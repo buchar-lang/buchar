@@ -3,7 +3,7 @@
 
 # DOCS/WEB-10 - the shipped documentation takes the Learn shape
 
-**Commit:** pending (2026-10-14)
+**Commit:** `8225f27c` (2026-10-14)
 
 The sidebar and the index of the shipped documentation were grouped as the set
 had grown: Start, Guide, Reference, Commands, Going further, How BUCHAR is
@@ -63,7 +63,10 @@ both recorded in `docs/visions.md`.
   files; `--check`, 202 pages.
 - `check_rendered_image.py --stage`, 86 pages and 6,078 references;
   `check_doc_closure.py`, 82 pages; `render_snippet_docs.py --check`.
-- `validate_agent_docs.py`, `check_license_headers.py`, `git diff --check`.
+- `validate_agent_docs.py`: passes once the `DOCS/WEB-8` and `DOCS/WEB-9`
+  logs are synced to their commits, which is those phases' pending hash
+  record and was left untouched here; `check_license_headers.py`;
+  `git diff --check`.
 - The image's path set is unchanged - the phase rewrites `index.html`, every
   page's sidebar and `docs.css`, and adds no file - so the install image was
   not re-staged.
