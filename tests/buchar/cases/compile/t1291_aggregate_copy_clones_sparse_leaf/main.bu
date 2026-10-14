@@ -1,0 +1,110 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1291_aggregate_copy_clones_sparse_leaf\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-78: copying a record, tuple or static array clones a sparse leaf, as
+# it clones a collection leaf. The aggregate's element witness used to retain
+# it, so every copy shared its `sparsearray` or `sparsematrix` with the
+# original: a declaration from a variable, a container's copy-in, a parameter
+# copied into a local, a returned value, an `own` parameter. Each section
+# writes one side after the copy and reads both.
+
+type holder = record:
+    k: sparsearray[float, 2, 2];
+    m: sparsematrix[float, 2, 2];
+    tag: int = 1;
+::
+type outer = record:
+    h: holder;
+    name: string;
+::
+
+def local_copy(h: holder) -> int:
+    var c: holder = h;
+    c.k.add(1, 1, 1.);
+    return c.k.nnz;
+::
+
+def same(h: holder) -> holder:
+    return h;
+::
+
+def first(l: list[holder]) -> holder:
+    return l[0];
+::
+
+def consume(own h: holder) -> int:
+    h.k.add(1, 1, 1.);
+    return h.k.nnz;
+::
+
+var a: holder;
+a.k.add(0, 0, 1.);
+var s: sparsearray[float, 2, 2];
+s.add(0, 0, 3.);
+a.m = sparsematrix[float, 2, 2](s);
+
+# A declaration from a variable, and both sparse kinds.
+var b: holder = a;
+a.k.add(1, 1, 2.);
+b.m.update(0, 0, 9.);
+print(a.k.nnz, b.k.nnz, a.m[0, 0], b.m[0, 0]);   # 2 1 3 9
+
+# A parameter copied into a local, a returned value, an `own` parameter.
+print(local_copy(b), b.k.nnz);              # 2 1
+var r: holder = same(b);
+r.k.add(1, 0, 1.);
+print(b.k.nnz, r.k.nnz);                    # 1 2
+print(consume(b), b.k.nnz);                 # 2 1
+
+# Containers: appended, copied whole, returned from an element, inserted.
+var l: list[holder];
+l.append(b);
+b.k.add(0, 1, 1.);
+l[0].k.add(1, 0, 1.);
+print(b.k.nnz, l[0].k.nnz);                 # 2 2
+var lc: list[holder] = l;
+lc[0].k.clear();
+print(l[0].k.nnz, lc[0].k.nnz);             # 2 0
+var f: holder = first(l);
+f.k.clear();
+print(l[0].k.nnz, f.k.nnz);                 # 2 0
+var d: dynarray[holder, 2] = [b, b];
+d[0].k.clear();
+var dc: dynarray[holder, 2] = d;
+dc[1].k.clear();
+print(b.k.nnz, d[0].k.nnz, d[1].k.nnz, dc[1].k.nnz);   # 2 0 2 0
+var x: assoc[int, holder];
+x.insert(1, b);
+var y: assoc[int, holder] = x;
+y[1].k.clear();
+print(x[1].k.nnz, y[1].k.nnz);              # 2 0
+
+# A nested record, a static array of records, a static array of sparse values.
+var o: outer;
+o.h = b;
+var p: outer = o;
+p.h.k.clear();
+print(o.h.k.nnz, p.h.k.nnz);                # 2 0
+var arr: array[holder, 2];
+arr[0] = b;
+var brr: array[holder, 2] = arr;
+brr[0].k.clear();
+print(arr[0].k.nnz, brr[0].k.nnz);          # 2 0
+var bare: array[sparsearray[float, 2, 2], 2];
+bare[0].add(0, 0, 1.);
+var bare2: array[sparsearray[float, 2, 2], 2] = bare;
+bare2[0].add(1, 1, 1.);
+print(bare[0].nnz, bare2[0].nnz);           # 1 2
+
+# A loop variable copied into a local.
+for item in l:
+    var c: holder = item;
+    c.k.clear();
+    print(c.k.nnz);                         # 0
+::
+print(l[0].k.nnz);                          # 2

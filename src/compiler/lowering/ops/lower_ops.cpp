@@ -1034,7 +1034,9 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
                                     const char* mapCloneFn = nullptr,
                                     const char* taggedUnionCopyinFn = nullptr,
                                     const char* taggedUnionRetainFn = nullptr,
-                                    const char* taggedUnionDestroyFn = nullptr) {
+                                    const char* taggedUnionDestroyFn = nullptr,
+                                    const char* sparseArrayCloneFn = nullptr,
+                                    const char* sparseMatrixCloneFn = nullptr) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy || addr == kNoValue) return;
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1064,6 +1066,12 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
             cloneLeaf(setCloneFn, fieldAddr);           // S-5: set leaf deep clone
           } else if (ft->kind == K::HashMap && mapCloneFn) {
             cloneLeaf(mapCloneFn, fieldAddr);
+          } else if (ft->kind == K::SparseArray && sparseArrayCloneFn) {
+            // BUCHAR/1-78: a sparse leaf is a value too. Retaining it below
+            // left a copied record sharing its sparse field with the original.
+            cloneLeaf(sparseArrayCloneFn, fieldAddr);
+          } else if (ft->kind == K::SparseMatrix && sparseMatrixCloneFn) {
+            cloneLeaf(sparseMatrixCloneFn, fieldAddr);
           } else {
             // `string` (shared-immutable → retain), or a collection leaf at a
             // string-only call site (never reached — gated by the caller).
@@ -1074,7 +1082,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
       emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn,
                               setCloneFn, mapCloneFn, taggedUnionCopyinFn,
-                              taggedUnionRetainFn, taggedUnionDestroyFn);
+                              taggedUnionRetainFn, taggedUnionDestroyFn,
+                              sparseArrayCloneFn, sparseMatrixCloneFn);
     }
   };
   switch (semTy->kind) {
@@ -4717,8 +4726,10 @@ bool impl_copy_aggregate(LoweringContext& C,
 // aggregate element type that transitively owns ARC references, so a
 // `dynarray`/`list` of that element can copy-in / move / destroy each element via
 // the generic `elemDesc` dispatch:
-//   op 0 COPY-IN — `string` leaf → retain; collection leaf → deep clone
-//                  (`dynarrayCloneFn`/`listCloneFn`); nested aggregate → recurse.
+//   op 0 COPY-IN — `string` leaf → retain; collection or sparse leaf → deep
+//                  clone (`dynarrayCloneFn`/`listCloneFn`/…, and since 1-78
+//                  `sparseArrayCloneFn`/`sparseMatrixCloneFn`); nested
+//                  aggregate → recurse.
 //   op 1 RETAIN  — every leaf pointer retained (shallow move-balance for resize).
 //   op 2 DESTROY — every leaf pointer released.
 // Returns the witness name (for the caller's fn_addr + container mark), or "" when
@@ -4734,7 +4745,9 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
                                                const char* mapCloneFn,
                                                const char* taggedUnionCopyinFn,
                                                const char* taggedUnionRetainFn,
-                                               const char* taggedUnionDestroyFn) {
+                                               const char* taggedUnionDestroyFn,
+                                               const char* sparseArrayCloneFn,
+                                               const char* sparseMatrixCloneFn) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy) return {};
   const bool aggregate = semTy->kind == K::Record || semTy->kind == K::Tuple
@@ -4769,7 +4782,8 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Copyin,
                           dynarrayCloneFn, listCloneFn, setCloneFn, mapCloneFn,
                           taggedUnionCopyinFn, taggedUnionRetainFn,
-                          taggedUnionDestroyFn);
+                          taggedUnionDestroyFn, sparseArrayCloneFn,
+                          sparseMatrixCloneFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "retain");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain,
@@ -6606,11 +6620,16 @@ static void emit_collection_elem_mark(
   const std::string listCloneFn = name("list");
   const std::string setCloneFn = name("set");
   const std::string mapCloneFn = name("assoc");
+  const std::string sparseArrayCloneFn = name("sparsearray");
+  const std::string sparseMatrixCloneFn = name("sparsematrix");
   if (dynCloneFn.empty() || listCloneFn.empty()) return;
+  const auto orNull = [](const std::string& fn) {
+    return fn.empty() ? nullptr : fn.c_str();
+  };
   const std::string wname = impl_ensure_aggregate_elem_witness(
       C, elemSemTy, dynCloneFn.c_str(), listCloneFn.c_str(),
-      setCloneFn.empty() ? nullptr : setCloneFn.c_str(),
-      mapCloneFn.empty() ? nullptr : mapCloneFn.c_str());
+      orNull(setCloneFn), orNull(mapCloneFn), nullptr, nullptr, nullptr,
+      orNull(sparseArrayCloneFn), orNull(sparseMatrixCloneFn));
   if (wname.empty()) return;
   ValueId waddr = C.B.fn_addr(wname, fnPtrTy);
   Function* mwf = ensure_fn(C, markWitnessFn, voidTy, {ptrTy, ptrTy});

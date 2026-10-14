@@ -615,7 +615,8 @@ bool impl_copy_aggregate(
 //   void __arc_elem_witness_<T>(i64 op, i8* slot)   (op 0 copy-in / 1 retain / 2 destroy)
 // exists in the module (emit-once by name) for an inline aggregate element type
 // that transitively owns ARC references. op 0 copy-in retains `string` leaves and
-// deep-clones collection leaves (via `dynarrayCloneFn`/`listCloneFn`); op 1 retains
+// deep-clones collection and sparse leaves (via `dynarrayCloneFn`/`listCloneFn`
+// and the others; a kind whose name is null is retained instead); op 1 retains
 // every leaf; op 2 releases every leaf; nested aggregates recurse. Returns the
 // witness function name for the caller to take its address (fn_addr) and store into
 // a `dynarray`/`list` element descriptor; returns "" when `semTy` is not an
@@ -630,7 +631,9 @@ std::string impl_ensure_aggregate_elem_witness(
     const char* mapCloneFn = nullptr,
     const char* taggedUnionCopyinFn = nullptr,
     const char* taggedUnionRetainFn = nullptr,
-    const char* taggedUnionDestroyFn = nullptr);
+    const char* taggedUnionDestroyFn = nullptr,
+    const char* sparseArrayCloneFn = nullptr,
+    const char* sparseMatrixCloneFn = nullptr);
 
 // BUCHAR/1-77: ensure the element witness of a bare pointer element that no
 // fixed runtime witness covers, such as a sparse value:

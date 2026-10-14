@@ -562,7 +562,8 @@ static std::string ensure_buchar_aggregate_elem_witness(
   return ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
       C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
       "buchar_set_clone", "buchar_assoc_clone", "buchar_variant_copyin",
-      "buchar_variant_retain", "buchar_variant_destroy");
+      "buchar_variant_retain", "buchar_variant_destroy",
+      "buchar_sparsearray_clone", "buchar_sparsematrix_clone");
 }
 
 // BUCHAR/1-77: the element witness of a bare `sparsearray` or `sparsematrix`
