@@ -20,6 +20,11 @@ agent sessions.
 * [`python_tooling_reference.md`](./python_tooling_reference.md) — every
   tracked Python script: purpose, switches, when to run it, and whether that
   is mandatory
+* [`python_tooling_at_situations.md`](./python_tooling_at_situations.md) —
+  the command sequence for each recurring process: starting, closing and
+  integrating a phase, and refreshing the installer image and the web export
+* [`tooling/`](./tooling/tooling_00_index.md) — the same processes, and the
+  installer build, as bare command sheets with one-line comments
 * [`language_ai_guide_authoring.md`](./language_ai_guide_authoring.md)
 * [`work_tracking_contract.md`](./work_tracking_contract.md)
 * [`engineering_constraints.md`](./engineering_constraints.md) — standing
