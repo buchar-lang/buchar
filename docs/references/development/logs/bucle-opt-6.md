@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-6 - a program's functions are internal
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `7effb264` (2026-10-15)
 
 `bir_to_llvm` made a defined function internal only in a unit module, and
 there only when it was not exported, so every function of a program module was

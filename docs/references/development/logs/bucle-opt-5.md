@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-5 - IRCE splits a triangular loop nest
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `ac3d1111` (2026-10-15)
 
 IRCE, added to `-O 2` by `BUCHAR/6-8`, split no loop whose start is an
 enclosing loop's induction variable: `for k: for j in range(k + 1, n)` kept
