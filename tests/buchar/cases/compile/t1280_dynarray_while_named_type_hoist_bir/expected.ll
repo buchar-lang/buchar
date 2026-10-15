@@ -181,12 +181,12 @@ entry:
   store i64 0, ptr %109, align 4
   store ptr %56, ptr @__bucle.src.3.arg, align 8
   %110 = load ptr, ptr @__bucle.src.4.code, align 8
-  %111 = tail call i64 @__bucle.src.7.execute(ptr %110, ptr %56, i64 10)
+  %111 = tail call fastcc i64 @__bucle.src.7.execute(ptr %110, ptr %56, i64 10)
   %112 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.84, i64 noundef %111) #23
   %putchar.i = tail call i32 @putchar(i32 10)
   %113 = load ptr, ptr @__bucle.src.4.code, align 8
   %114 = load ptr, ptr @__bucle.src.3.arg, align 8
-  %115 = tail call i64 @__bucle.src.7.execute(ptr %113, ptr %114, i64 0)
+  %115 = tail call fastcc i64 @__bucle.src.7.execute(ptr %113, ptr %114, i64 0)
   %116 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.84, i64 noundef %115) #23
   %putchar.i1 = tail call i32 @putchar(i32 10)
   %117 = load ptr, ptr @__bucle.src.4.code, align 8
@@ -275,7 +275,7 @@ bucle_arc_release.exit18:                         ; preds = %bucle_arc_release.e
 }
 
 ; Function Attrs: uwtable
-define i64 @__bucle.src.7.execute(ptr noundef nonnull align 8 dereferenceable(48) %0, ptr noundef nonnull align 8 dereferenceable(48) %1, i64 %2) local_unnamed_addr #0 {
+define internal fastcc i64 @__bucle.src.7.execute(ptr noundef nonnull align 8 dereferenceable(48) %0, ptr noundef nonnull align 8 dereferenceable(48) %1, i64 range(i64 0, 11) %2) unnamed_addr #0 {
 entry:
   %3 = alloca i64, align 8
   %4 = alloca i64, align 8
@@ -972,13 +972,13 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
 
 32:                                               ; preds = %30
   %33 = add nuw nsw i64 %25, 1
-  %.not33.not.not.not = icmp eq i64 %33, %0
-  br i1 %.not33.not.not.not, label %.loopexit14, label %.preheader
+  %.not61.not.not = icmp eq i64 %33, %0
+  br i1 %.not61.not.not, label %.loopexit14, label %.preheader
 
 34:                                               ; preds = %12
   %35 = add nuw nsw i64 %7, 1
-  %.not.not.not.not = icmp eq i64 %35, %0
-  br i1 %.not.not.not.not, label %.loopexit14, label %.preheader, !llvm.loop !36
+  %.not.not.not = icmp eq i64 %35, %0
+  br i1 %.not.not.not, label %.loopexit14, label %.preheader, !llvm.loop !36
 
 36:                                               ; preds = %5
   %37 = icmp slt i64 %21, 0
@@ -1130,15 +1130,15 @@ dynarray_alloc.exit:                              ; preds = %bucle_arc_alloc_zer
   %98 = shl i64 %97, 3
   %99 = getelementptr i8, ptr %hdr.i.i, i64 %98
   %scevgep = getelementptr i8, ptr %99, i64 56
-  %scevgep81 = getelementptr nuw i8, ptr %2, i64 %98
+  %scevgep78 = getelementptr nuw i8, ptr %2, i64 %98
   %100 = sub i64 %48, %98
-  tail call void @llvm.memcpy.p0.p0.i64(ptr align 8 %scevgep, ptr align 8 %scevgep81, i64 %100, i1 false), !tbaa !40
+  tail call void @llvm.memcpy.p0.p0.i64(ptr align 8 %scevgep, ptr align 8 %scevgep78, i64 %100, i1 false), !tbaa !40
   %.pre = load i64, ptr %78, align 8, !tbaa !24
-  %.pre82 = shl i64 %.pre, 3
+  %.pre79 = shl i64 %.pre, 3
   br label %.loopexit
 
 .loopexit:                                        ; preds = %.loopexit.loopexit, %95, %dynarray_alloc.exit
-  %.pre-phi = phi i64 [ %.pre82, %.loopexit.loopexit ], [ %48, %95 ], [ %48, %dynarray_alloc.exit ]
+  %.pre-phi = phi i64 [ %.pre79, %.loopexit.loopexit ], [ %48, %95 ], [ %48, %dynarray_alloc.exit ]
   %101 = getelementptr i8, ptr %payload.i.i, i64 %.pre-phi
   %102 = getelementptr i8, ptr %101, i64 71
   %103 = tail call align 32 ptr @llvm.ptrmask.p0.i64(ptr readonly %102, i64 -32)

@@ -13,7 +13,7 @@ module bucle-module {
       call void @write_i64(%7)
       call void @write_newline()
       %8 = const.f64 3.14
-      %9 = const.f64 0
+      %9 = const.f64 -0
       %10 = sub.f64 %9, %8
       %11 = call f64 @pascal_abs_f64(%10)
       store.f64(%2, %11)
@@ -39,7 +39,7 @@ module bucle-module {
       call void @write_i64(%21)
       call void @write_newline()
       %22 = const.f64 3.9
-      %23 = const.f64 0
+      %23 = const.f64 -0
       %24 = sub.f64 %23, %22
       %25 = call i64 @pascal_trunc(%24)
       store.i64(%1, %25)

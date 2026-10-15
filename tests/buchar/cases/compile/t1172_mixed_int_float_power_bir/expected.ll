@@ -3,21 +3,19 @@ source_filename = "bucle-module"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-w64-windows-gnu"
 
-@__bucle.src.1.y = local_unnamed_addr global double 0.000000e+00
-@__bucle.src.1.n = local_unnamed_addr global i64 0
+@__bucle.src.1.y = local_unnamed_addr constant double 2.000000e+00
+@__bucle.src.1.n = local_unnamed_addr constant i64 3
 @.str.38 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  store double 2.000000e+00, ptr @__bucle.src.1.y, align 8
-  store i64 3, ptr @__bucle.src.1.n, align 8
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 8.000000e+00) #5
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 8.000000e+00) #6
   %putchar.i = tail call i32 @putchar(i32 10)
   ret i64 0
 }
 
-; Function Attrs: nofree nounwind
+; Function Attrs: nofree nounwind uwtable
 define void @write_newline() local_unnamed_addr #0 {
 entry:
   %putchar = tail call i32 @putchar(i32 10)
@@ -29,13 +27,13 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #5
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #6
   ret void
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable
 define dso_local double @bucle_math_pow(double noundef %0, double noundef %1) local_unnamed_addr #3 {
-  %3 = tail call double @pow(double noundef %0, double noundef %1) #5
+  %3 = tail call double @pow(double noundef %0, double noundef %1) #6
   ret double %3
 }
 
@@ -43,14 +41,15 @@ define dso_local double @bucle_math_pow(double noundef %0, double noundef %1) lo
 declare dso_local double @pow(double noundef, double noundef) local_unnamed_addr #4
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #0
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #5
 
-attributes #0 = { nofree nounwind }
+attributes #0 = { nofree nounwind uwtable }
 attributes #1 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #2 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #3 = { mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #4 = { mustprogress nocallback nofree nounwind willreturn memory(errnomem: write) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #5 = { nounwind }
+attributes #5 = { nofree nounwind }
+attributes #6 = { nounwind }
 
 !llvm.dbg.cu = !{!0, !2}
 !llvm.ident = !{!4}

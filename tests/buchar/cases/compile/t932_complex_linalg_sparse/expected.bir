@@ -173,7 +173,7 @@ module bucle-module {
       %44 = const.i64 1
       %45 = const.f64 2
       %46 = const.f64 1
-      %47 = const.f64 0
+      %47 = const.f64 -0
       %48 = sub.f64 %47, %46
       %49 = alloca.ptr()
       %50 = gep.struct.struct complex(%49)

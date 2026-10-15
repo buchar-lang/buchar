@@ -89,12 +89,16 @@ instruction string payloads.
 
 `Module::isUnit` affects LLVM linkage.
 
-During BIR -> LLVM function declaration creation, functions in unit modules are
-emitted with internal linkage unless they are:
+During BIR -> LLVM function declaration creation, every defined function is
+emitted with internal linkage unless it is:
 
-* declaration-only stubs
-* listed in `exportedFunctions`
+* a declaration-only stub
+* listed in `exportedFunctions`, in a unit module
 * named `main`
+
+A program module has no exports, so `main` is its only external definition
+(`BUCLE/OPT-6`). LLVM may then inline a function called once and delete it,
+without waiting for `--lto`.
 
 After runtime helper materialization, the compile engine also demotes defined
 runtime helper functions in unit modules to internal linkage when they are not

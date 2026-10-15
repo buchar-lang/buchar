@@ -59,7 +59,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable
-define noundef double @__bucle.src.9.getanswer() #1 {
+define internal noundef double @__bucle.src.9.getanswer() #1 {
 entry:
   ret double 4.200000e+01
 }

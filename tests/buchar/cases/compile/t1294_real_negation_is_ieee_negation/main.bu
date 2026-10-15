@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1294_real_negation_is_ieee_negation\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/LOWER-3: unary minus on a real is IEEE negation, so `-x` of `+0.` is
+# `-0.` and agrees with `-1. * x`; `1. / -x` shows the sign. Every lowering
+# computed `0. - x`, which gives `+0.`. Covers core's real `-`, a symbolic
+# body's, and both complex negations, component by component. `negate` keeps
+# its own body at -O 2, so the LLVM golden shows `fneg`.
+
+def negate(x: float) -> float:
+  return -x;
+::
+
+expr flip(x) = -x;
+expr cflip(w) = -w;
+
+var zero: float = 0.;
+let pz := zero;
+let nz := -zero;
+let big := 2.5;
+let inf := 1. / zero;
+
+print(-pz, 1. / -pz, -1. * pz, 1. / (-1. * pz));   # -0 -inf -0 -inf
+print(-nz, 1. / -nz, -1. * nz, 1. / (-1. * nz));   # 0 inf 0 inf
+print(-big, 1. / -big, -1. * big);                 # -2.5 -0.4 -2.5
+print(-inf, 1. / -inf, -1. * inf);                 # -inf -0 -inf
+print(negate(pz), 1. / negate(pz), 1. / negate(nz));   # -0 -inf inf
+print(flip(pz), 1. / flip(pz), 1. / flip(nz));         # -0 -inf inf
+
+let z := -complex(pz, pz);
+print(z, 1. / real(z), 1. / imag(z));              # -0-0i -inf -inf
+let s: complex = cflip(complex(pz, pz));
+print(s, 1. / real(s), 1. / imag(s));              # -0-0i -inf -inf

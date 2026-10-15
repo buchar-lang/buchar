@@ -24,7 +24,9 @@
 #include <llvm/Target/TargetMachine.h>
 #include <llvm/Target/TargetOptions.h>
 #include <llvm/TargetParser/Host.h>
+#include <llvm/Transforms/Scalar/EarlyCSE.h>
 #include <llvm/Transforms/Scalar/InductiveRangeCheckElimination.h>
+#include <llvm/Transforms/Scalar/LICM.h>
 #include <llvm/Transforms/Scalar/LoopPassManager.h>
 #include <llvm/Transforms/Scalar/LoopRotation.h>
 
@@ -32,6 +34,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace bucle::llvmutil {
 
@@ -61,6 +64,21 @@ constexpr const char* kProgramCpuBaseline = "x86-64-v3";
 // nest whose checks sit in the inner one; the outer index's checks then stay in
 // the inner loop and keep it scalar. The estimate is a process-wide option
 // only, so it is switched off once, here, for every pipeline this process runs.
+//
+// BUCLE/OPT-5: IRCE skips the first peephole round of each pipeline. That round
+// is the module's global cleanup, which runs before the inliner: the checks
+// still sit in the runtime's accessor calls, and IRCE takes an inner loop's
+// entry guard for the outer loop's only check. In a triangular nest,
+// `for k: for j in range(k + 1, n)`, the guard `k + 1 < n` is one, so the outer
+// loop is split by it and loses it, and once the checks are inlined the inner
+// loop's start can no longer be proved below its bound. The rounds after
+// inlining see every check and split the inner loop first.
+//
+// Those rounds come before the pipeline's own LICM, so a bound read from an
+// array's header, `range(a.dimensions(0))`, is still reloaded in the latch and
+// is not invariant to IRCE. LICM hoists it and EarlyCSE merges it with the
+// entry guard's read of the same field, which is what lets IRCE prove the loop
+// is entered below its bound.
 void skipRangeCheckProfitability() {
   static const bool skipped = [] {
     auto& options = llvm::cl::getRegisteredOptions();
@@ -74,10 +92,19 @@ void skipRangeCheckProfitability() {
 void registerRangeCheckElimination(llvm::PassBuilder& PB) {
   skipRangeCheckProfitability();
   PB.registerPeepholeEPCallback(
-      [](llvm::FunctionPassManager& FPM, llvm::OptimizationLevel level) {
+      [beforeInlining = true](llvm::FunctionPassManager& FPM,
+                              llvm::OptimizationLevel level) mutable {
         if (level.getSpeedupLevel() < 2) return;
-        FPM.addPass(
-            llvm::createFunctionToLoopPassAdaptor(llvm::LoopRotatePass()));
+        if (beforeInlining) {
+          beforeInlining = false;
+          return;
+        }
+        llvm::LoopPassManager LPM;
+        LPM.addPass(llvm::LoopRotatePass());
+        LPM.addPass(llvm::LICMPass(llvm::LICMOptions()));
+        FPM.addPass(llvm::createFunctionToLoopPassAdaptor(
+            std::move(LPM), /*UseMemorySSA=*/true));
+        FPM.addPass(llvm::EarlyCSEPass(/*UseMemorySSA=*/true));
         FPM.addPass(llvm::IRCEPass());
       });
 }

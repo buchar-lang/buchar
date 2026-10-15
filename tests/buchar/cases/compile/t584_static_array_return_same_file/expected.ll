@@ -12,26 +12,15 @@ entry:
   store i64 10, ptr @__bucle.src.1.b, align 16
   store i64 20, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 8), align 8
   store i64 30, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 16), align 16
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef 10) #5
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef 10) #4
   %putchar.i = tail call i32 @putchar(i32 10)
   %1 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 8), align 8
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %1) #5
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %1) #4
   %putchar.i1 = tail call i32 @putchar(i32 10)
   %3 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 16), align 16
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %3) #5
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %3) #4
   %putchar.i2 = tail call i32 @putchar(i32 10)
   ret i64 0
-}
-
-; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: write) uwtable
-define void @__bucle.src.4.pick(ptr writeonly captures(none) initializes((0, 24)) %0) local_unnamed_addr #1 {
-entry:
-  store i64 10, ptr %0, align 1
-  %.sroa.2.0..sroa_idx = getelementptr inbounds nuw i8, ptr %0, i64 8
-  store i64 20, ptr %.sroa.2.0..sroa_idx, align 1
-  %.sroa.3.0..sroa_idx = getelementptr inbounds nuw i8, ptr %0, i64 16
-  store i64 30, ptr %.sroa.3.0..sroa_idx, align 1
-  ret void
 }
 
 ; Function Attrs: nofree nounwind uwtable
@@ -42,23 +31,22 @@ entry:
 }
 
 ; Function Attrs: nofree nounwind
-declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #2
+declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #1
 
 ; Function Attrs: nofree nounwind uwtable
-define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #3 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %0) #5
+define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #2 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %0) #4
   ret void
 }
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #4
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #3
 
 attributes #0 = { nofree nounwind uwtable }
-attributes #1 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: write) uwtable }
-attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #3 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #4 = { nofree nounwind }
-attributes #5 = { nounwind }
+attributes #1 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #2 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #3 = { nofree nounwind }
+attributes #4 = { nounwind }
 
 !llvm.dbg.cu = !{!0}
 !llvm.ident = !{!2}

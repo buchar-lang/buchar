@@ -182,47 +182,6 @@ bucle_arc_release.exit21:                         ; preds = %bucle_arc_release.e
   ret i32 0
 }
 
-; Function Attrs: uwtable
-define noundef nonnull ptr @__bucle.src.10.getmessage() local_unnamed_addr #0 {
-entry:
-  %0 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.4, i64 11)
-  %hdr.i = getelementptr i8, ptr %0, i64 -16
-  %rc.i = load i64, ptr %hdr.i, align 4
-  %1 = icmp eq i64 %rc.i, 0
-  br i1 %1, label %do_free.i, label %bucle_arc_release.exit
-
-do_free.i:                                        ; preds = %entry
-  %tidp.i = getelementptr i8, ptr %0, i64 -8
-  %tid.i = load i32, ptr %tidp.i, align 4
-  %2 = add i32 %tid.i, -1
-  %3 = icmp ult i32 %2, 63
-  br i1 %3, label %lookup_desc.i, label %skip_dtor.i
-
-lookup_desc.i:                                    ; preds = %do_free.i
-  %idx.i = zext nneg i32 %tid.i to i64
-  %slot.i = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i
-  %desc.i = load ptr, ptr %slot.i, align 8
-  %4 = icmp eq ptr %desc.i, null
-  br i1 %4, label %skip_dtor.i, label %read_dtor.i
-
-read_dtor.i:                                      ; preds = %lookup_desc.i
-  %dtorp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 16
-  %dtor.i = load ptr, ptr %dtorp.i, align 8
-  %5 = icmp eq ptr %dtor.i, null
-  br i1 %5, label %skip_dtor.i, label %call_dtor.i
-
-call_dtor.i:                                      ; preds = %read_dtor.i
-  tail call void %dtor.i(ptr nonnull %0)
-  br label %skip_dtor.i
-
-skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
-  tail call void @free(ptr %hdr.i)
-  br label %bucle_arc_release.exit
-
-bucle_arc_release.exit:                           ; preds = %entry, %skip_dtor.i
-  ret ptr %0
-}
-
 ; Function Attrs: nofree nounwind uwtable
 define void @write_newline() local_unnamed_addr #1 {
 entry:

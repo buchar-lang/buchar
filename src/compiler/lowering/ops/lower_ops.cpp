@@ -2521,8 +2521,9 @@ void impl_emit_unary_op(LoweringContext& C,
 
   if (oper == "+") { C.val[&node] = v; return; }
   if (oper == "-") {
+    // -0.0 - x is IEEE negation for every x, zero included; LLVM makes it fneg.
     if (ty && ty->kind == ::bucle::sem::TypeKind::Real)
-      C.val[&node] = C.B.sub_f64(C.B.const_f64(0.0), v);
+      C.val[&node] = C.B.sub_f64(C.B.const_f64(-0.0), v);
     else
       C.val[&node] = C.B.sub_i64(C.B.const_i64(0), v);
     return;

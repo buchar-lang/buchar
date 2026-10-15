@@ -148,7 +148,7 @@ symbols:
   y46: kind=Constant name=dfp_auto scope=s0 decl=- type=t31 mutable=false external=false
   y47: kind=Constant name=dfp_external_required scope=s0 decl=- type=t31 mutable=false external=false
   y48: kind=Function name=names scope=s0 decl=n3 type=t33 mutable=false external=false
-  y49: kind=Parameter name=tag scope=s1 decl=n5 type=t15 mutable=true external=false
+  y49: kind=Parameter name=tag scope=s1 decl=n5 type=t15 mutable=false external=false
   y50: kind=Variable name=a scope=s1 decl=n13 type=t32 mutable=true external=false
   y51: kind=Function name=sizes scope=s0 decl=n50 type=t36 mutable=false external=false
   y52: kind=Variable name=a scope=s2 decl=n58 type=t35 mutable=true external=false
@@ -508,19 +508,19 @@ facts:
     n21 buchar::IdentifierASTNode -> LValue
     n23 buchar::NumberLiteralASTNode -> RValue
     n24 buchar::BinaryOpASTNode -> RValue
-    n25 buchar::IdentifierASTNode -> LValue
+    n25 buchar::IdentifierASTNode -> RValue
     n26 buchar::StringLiteralASTNode -> RValue
     n29 buchar::SubscriptASTNode -> LValue
     n30 buchar::IdentifierASTNode -> LValue
     n32 buchar::NumberLiteralASTNode -> RValue
     n33 buchar::BinaryOpASTNode -> RValue
-    n34 buchar::IdentifierASTNode -> LValue
+    n34 buchar::IdentifierASTNode -> RValue
     n35 buchar::StringLiteralASTNode -> RValue
     n38 buchar::SubscriptASTNode -> LValue
     n39 buchar::IdentifierASTNode -> LValue
     n41 buchar::NumberLiteralASTNode -> RValue
     n42 buchar::BinaryOpASTNode -> RValue
-    n43 buchar::IdentifierASTNode -> LValue
+    n43 buchar::IdentifierASTNode -> RValue
     n44 buchar::StringLiteralASTNode -> RValue
     n47 buchar::IdentifierASTNode -> LValue
     n50 buchar::IdentifierASTNode -> RValue

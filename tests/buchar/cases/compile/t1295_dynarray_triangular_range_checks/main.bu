@@ -1,0 +1,165 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1295_dynarray_triangular_range_checks\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/OPT-5: a triangular nest - an inner loop that starts or ends at an
+# enclosing loop's index - is split at -O 2 like any other loop: a main loop
+# without its checks, and checked loops before and after it. Each function
+# below puts iterations in one of those parts, and each must answer exactly
+# what the checked loop answered.
+
+# A rows x cols grid holding i * cols + j.
+def grid(rows: int, cols: int) -> dynarray[int, 1, 1]:
+    var g: dynarray[int, rows, cols];
+    for i in range(rows):
+        for j in range(cols):
+            g[i, j] = i * cols + j;
+        ::
+    ::
+    return g;
+::
+
+def total(g: dynarray[int, 1, 1]) -> int:
+    var s: int = 0;
+    for x in g:
+        s += x;
+    ::
+    return s;
+::
+
+# Running sums along each row of the strict upper triangle, bounded by the
+# first extent and checked against a wider second one.
+def upper_prefix(ref g: dynarray[int, 1, 1]) -> void:
+    let n: int = g.dimensions(0);
+    for k in range(n):
+        for j in range(k + 1, n):
+            g[k, j] = g[k, j] + g[k, j - 1];
+        ::
+    ::
+::
+
+# The lower triangle, diagonal included: the inner loop ends at the outer
+# index.
+def lower_weighted(g: dynarray[int, 1, 1]) -> int:
+    let n: int = g.dimensions(0);
+    var s: int = 0;
+    for i in range(n):
+        for j in range(i + 1):
+            s += g[i, j] * (i - j + 1);
+        ::
+    ::
+    return s;
+::
+
+# The factors of the test matrix: L unit lower triangular, U upper triangular
+# with 2 on its diagonal, every entry a small integer.
+def lower_factor(i: int, m: int) -> int:
+    if m == i:
+        return 1;
+    ::
+    if m > i:
+        return 0;
+    ::
+    return (i + 2 * m) % 3 - 1;
+::
+
+def upper_factor(m: int, j: int) -> int:
+    if j == m:
+        return 2;
+    ::
+    if j < m:
+        return 0;
+    ::
+    return (m + 3 * j) % 5 - 2;
+::
+
+# Gaussian elimination without pivoting, as the lu benchmark runs it: three
+# loops, the inner two starting past the outer index. A product of the factors
+# above factors back to them exactly.
+def factor_inplace(ref a: matrix[float, 1, 1], n: int) -> void:
+    for k in range(n):
+        for i in range(k + 1, n):
+            a[i, k] = a[i, k] / a[k, k];
+            let l: float = a[i, k];
+            for j in range(k + 1, n):
+                a[i, j] = a[i, j] - l * a[k, j];
+            ::
+        ::
+    ::
+::
+
+# A bound past the second extent, the access guarded by a limit the compiler
+# cannot relate to it: the last iterations of each row run checked, and skip.
+def guarded_tail(g: dynarray[int, 1, 1], limit: int, extra: int) -> int:
+    let rows: int = g.dimensions(0);
+    var s: int = 0;
+    for k in range(rows):
+        for j in range(k + 1, limit + extra):
+            if j < limit:
+                s += g[k, j] * (j + 1);
+            ::
+        ::
+    ::
+    return s;
+::
+
+# A negative offset from the first iterations of the first rows, guarded: those
+# iterations run checked, and skip.
+def guarded_head(g: dynarray[int, 1, 1], cols: int) -> int:
+    let rows: int = g.dimensions(0);
+    var s: int = 0;
+    for k in range(rows):
+        for j in range(k, cols):
+            if j >= 2:
+                s += g[k, j - 2] * (j + 1);
+            ::
+        ::
+    ::
+    return s;
+::
+
+let n: int = 6;
+var g: dynarray[int, n, n + 2] = grid(n, n + 2);
+upper_prefix(ref g);
+print(total(g));
+print(g[0, 5], g[2, 5], g[4, 5], g[5, 5], g[5, 7]);
+print(lower_weighted(g));
+
+var a: matrix[float, n, n];
+for i in range(n):
+    for j in range(n):
+        var s: int = 0;
+        for m in range(n):
+            s += lower_factor(i, m) * upper_factor(m, j);
+        ::
+        a[i, j] = float(s);
+    ::
+::
+factor_inplace(ref a, n);
+var agree: int = 0;
+for i in range(n):
+    for j in range(n):
+        var want: int = upper_factor(i, j);
+        if j < i:
+            want = lower_factor(i, j);
+        ::
+        if a[i, j] == float(want):
+            agree += 1;
+        ::
+    ::
+::
+print(agree, int(a[5, 0]), int(a[3, 5]), int(a[5, 5]));
+
+var one: matrix[float, 1, 1] = [4.];
+factor_inplace(ref one, 1);
+print(int(one[0, 0]));
+
+var h: dynarray[int, 5, 7] = grid(5, 7);
+print(guarded_tail(h, 7, 6));
+print(guarded_tail(h, 7, 0));
+print(guarded_head(h, 9));
+print(guarded_head(h, 2));

@@ -70,22 +70,22 @@ sm_line100:                                       ; preds = %sm_dispatch
   br label %sm_dispatch.backedge
 
 sm_line110:                                       ; preds = %sm_dispatch
-  %5 = icmp eq i64 %.011.ph, 0
-  br i1 %5, label %return.underflow0, label %return.pop1
+  %.not.not.not = icmp eq i64 %.011.ph, 0
+  br i1 %.not.not.not, label %return.underflow0, label %return.pop1
 
 return.underflow0:                                ; preds = %sm_line110
   tail call void @bubas_error(i64 7)
   unreachable
 
 return.pop1:                                      ; preds = %sm_line110
-  %6 = add i64 %.011.ph, -1
-  %7 = getelementptr inbounds i64, ptr %0, i64 %6
-  %8 = load i64, ptr %7, align 8
+  %5 = add i64 %.011.ph, -1
+  %6 = getelementptr inbounds i64, ptr %0, i64 %5
+  %7 = load i64, ptr %6, align 8
   br label %sm_dispatch.outer.backedge
 
 sm_dispatch.outer.backedge:                       ; preds = %return.pop1, %sm_line30
-  %.011.ph.be = phi i64 [ %2, %sm_line30 ], [ %6, %return.pop1 ]
-  %.0.ph.be = phi i64 [ 100, %sm_line30 ], [ %8, %return.pop1 ]
+  %.011.ph.be = phi i64 [ %2, %sm_line30 ], [ %5, %return.pop1 ]
+  %.0.ph.be = phi i64 [ 100, %sm_line30 ], [ %7, %return.pop1 ]
   br label %sm_dispatch.outer
 }
 

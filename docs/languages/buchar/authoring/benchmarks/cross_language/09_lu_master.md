@@ -56,14 +56,14 @@ rows, so its factors differ from the lanes', and it ships in a second library.
 ## Where the time goes
 
 Both compiled lanes vectorize the row update as they do the matrix product's:
-16 elements an iteration. They differ in the end of each row. C++ finishes it
-with 4-wide vector steps and then single elements. BUCHAR keeps its bounds
-check on the column index, and the last 1 to 16 elements of every row run one
-at a time, each checked. The optimiser removes such checks from most loops,
-but not from a loop whose first index is another loop's variable, as `k + 1`
-is here. C++ written with the same checks compiles to BUCHAR's loop and runs
-at its speed. The cost is a share of each row, so it fades as rows lengthen:
-by `n = 1000` BUCHAR and C++ are level.
+16 elements an iteration, then 4-wide vector steps, then single elements. In
+BUCHAR the bounds checks are not in that loop. The optimiser splits each loop
+of the nest into a main part, which runs without the checks for every index it
+can prove inside the matrix, and checked parts around it, which run only for an
+index past an extent and stop the program at the same element as a checked
+loop would. The price is code: the factorisation compiles to about eight times
+as much as it would unsplit. BUCHAR is a few percent behind C++ at `n = 100`,
+where rows are short, and level with it by `n = 1000`.
 
 The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
 storage `factors` already has, as `std::vector`'s assignment does, because

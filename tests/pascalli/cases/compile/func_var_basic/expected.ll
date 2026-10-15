@@ -60,7 +60,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable
-define noundef i64 @__bucle.src.9.getanswer() #1 {
+define internal noundef i64 @__bucle.src.9.getanswer() #1 {
 entry:
   ret i64 42
 }

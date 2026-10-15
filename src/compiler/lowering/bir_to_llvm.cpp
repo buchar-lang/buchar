@@ -344,9 +344,13 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
     if (!FTy)
       FTy = llvm::FunctionType::get(llvm::Type::getInt32Ty(C), /*isVarArg*/ false);
 
-    const bool isExported = !BM.isUnit ||
+    // A defined function is internal unless another module can name it: a
+    // unit's exports, and `main`. A program module has no exports, so every
+    // function it defines but `main` is internal, and the optimizer may inline
+    // one called once and delete the original (BUCLE/OPT-6, DG-OPT-6-A).
+    const bool isExported =
         F.blocks.empty() ||               // external/runtime stubs always external
-        BM.exportedFunctions.count(F.name) ||
+        (BM.isUnit && BM.exportedFunctions.count(F.name)) ||
         F.name == "main";
     auto linkage = isExported ? llvm::Function::ExternalLinkage
                               : llvm::Function::InternalLinkage;

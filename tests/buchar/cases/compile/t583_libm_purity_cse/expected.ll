@@ -8,26 +8,9 @@ target triple = "x86_64-w64-windows-gnu"
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 0x3FE7893CDE8D5E8B) #7
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 0x3FE7893CDE8D5E8B) #6
   %putchar.i = tail call i32 @putchar(i32 10)
   ret i64 0
-}
-
-; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable
-define double @__bucle.src.4.trig(double %0) local_unnamed_addr #1 {
-entry:
-  %1 = tail call double @sin(double noundef %0) #7
-  %2 = tail call double @cos(double noundef %0) #7
-  %3 = fmul double %1, %2
-  %4 = tail call double @sin(double noundef %0) #7
-  %5 = tail call double @cos(double noundef %0) #7
-  %6 = fmul double %4, %5
-  %7 = tail call double @sin(double noundef %0) #7
-  %8 = fmul double %6, %7
-  %9 = tail call double @cos(double noundef %0) #7
-  %10 = fmul double %8, %9
-  %11 = fadd double %3, %10
-  ret double %11
 }
 
 ; Function Attrs: nofree nounwind uwtable
@@ -38,43 +21,42 @@ entry:
 }
 
 ; Function Attrs: nofree nounwind
-declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #2
+declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #1
 
 ; Function Attrs: nofree nounwind uwtable
-define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #3 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #7
+define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #2 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #6
   ret void
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable
-define dso_local double @bucle_math_sin(double noundef %0) local_unnamed_addr #4 {
-  %2 = tail call double @sin(double noundef %0) #7
+define dso_local double @bucle_math_sin(double noundef %0) local_unnamed_addr #3 {
+  %2 = tail call double @sin(double noundef %0) #6
   ret double %2
 }
 
 ; Function Attrs: mustprogress nocallback nofree nounwind willreturn memory(errnomem: write)
-declare dso_local double @sin(double noundef) local_unnamed_addr #5
+declare dso_local double @sin(double noundef) local_unnamed_addr #4
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable
-define dso_local double @bucle_math_cos(double noundef %0) local_unnamed_addr #4 {
-  %2 = tail call double @cos(double noundef %0) #7
+define dso_local double @bucle_math_cos(double noundef %0) local_unnamed_addr #3 {
+  %2 = tail call double @cos(double noundef %0) #6
   ret double %2
 }
 
 ; Function Attrs: mustprogress nocallback nofree nounwind willreturn memory(errnomem: write)
-declare dso_local double @cos(double noundef) local_unnamed_addr #5
+declare dso_local double @cos(double noundef) local_unnamed_addr #4
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #6
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #5
 
 attributes #0 = { nofree nounwind uwtable }
-attributes #1 = { mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable }
-attributes #2 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #3 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #4 = { mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #5 = { mustprogress nocallback nofree nounwind willreturn memory(errnomem: write) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #6 = { nofree nounwind }
-attributes #7 = { nounwind }
+attributes #1 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #2 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #3 = { mustprogress nofree norecurse nounwind willreturn memory(errnomem: write) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #4 = { mustprogress nocallback nofree nounwind willreturn memory(errnomem: write) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #5 = { nofree nounwind }
+attributes #6 = { nounwind }
 
 !llvm.dbg.cu = !{!0, !2}
 !llvm.ident = !{!4}

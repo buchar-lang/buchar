@@ -81,14 +81,17 @@ This README keeps no copy, so each number has one source.
 
 At `n = 100` a trial takes one to two milliseconds, too short for the
 processor's clock to settle: six repeated runs of three trials each on the
-i5-8350U put BUCHAR at 1.42x to 1.92x C++. The larger sizes repeat to within a
+i5-8350U put BUCHAR at 1.42x to 1.92x C++. On the i7-10700, two consecutive
+`--record` runs of one build gave 1.75x and 1.21x, where 15 interleaved rounds
+of that build all lay within 4% of 0.82 ms. The larger sizes repeat to within a
 few percent.
 
 ## What the gap is made of
 
 Dijkstra is nine tenths of a trial and nearly all of the gap. Timed alone,
 smallest of 30 trials at `n = 300` and of 3 at `n = 2000`, three rounds each,
-on the i5-8350U before `BUCHAR/6-13`, as a ratio to the C++ lane:
+on the i5-8350U before `BUCHAR/6-13` and `BUCLE/OPT-6`, as a ratio to the C++
+lane:
 
 | Variant | n = 300 | n = 2000 |
 | --- | ---: | ---: |
@@ -107,18 +110,18 @@ have no counted loop to be removed from here. C++ written with the same check, a
 unsigned compare and a trap, loses 25% to it. That is the price of the
 guarantee, not code generation.
 
-**A tenth is linkage.** BUCLE gives every function of a program module
-external linkage; a unit's private functions are internal, a program's are
-not. LLVM therefore cannot treat `heap_pop`, called once, as a local function
-with one caller, and does not inline it: `size` stays behind its `ref` and is
-reloaded on every step of the sift-down. `heap_push`, called five times, stays
-a call either way.
-Clang compiles the C++ lane's anonymous namespace as internal and inlines both
-into `main`. Marking the BUCHAR program's functions internal in its own IR and
-rebuilding it with clang recovers 1.48x to 1.33x at `n = 2000`; re-optimising
-the unmarked IR the same way changes nothing. `--lto=full`, whose linker knows
-that only `main` is exported, recovers the same: 0.757 s against 0.85 s.
-`BUCLE/OPT-6` is queued.
+**Linkage was a tenth, and is gone.** Until `BUCLE/OPT-6` every function of
+a program module had external linkage, so LLVM could not treat `heap_pop`,
+called once, as a local function with one caller. It stayed a call, and `size`
+stayed behind its `ref`, reloaded on every step of the sift-down. On the
+i5-8350U, marking the program's functions internal in its own IR and
+rebuilding with clang recovered 1.48x to 1.33x at `n = 2000`, and `--lto=full`
+the same. A program's functions other than `main` are now internal, and
+`heap_pop` is inlined into `main`. `heap_push`, called five times, stays a call,
+a local symbol the profiler still names. On the i7-10700 the gain is a twentieth:
+0.599 s to 0.567 s at `n = 2000`, smallest of five interleaved rounds, which is
+what `--lto=full` gave the unchanged compiler (0.564 s). `6-13`'s list had
+already taken part of the gap.
 
 The rest, about 5%, is the check's form: BUCHAR compares an index with both
 zero and the extent, where the C++ variant makes one unsigned compare.

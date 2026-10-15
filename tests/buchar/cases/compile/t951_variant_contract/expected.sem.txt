@@ -185,9 +185,9 @@ symbols:
   y48: kind=TypeName name=whole scope=s0 decl=n3 type=t4 mutable=false external=false
   y49: kind=TypeName name=holder scope=s0 decl=n6 type=t34 mutable=false external=false
   y50: kind=Function name=echo scope=s0 decl=n14 type=t35 mutable=false external=false
-  y51: kind=Parameter name=value scope=s1 decl=n16 type=t33 mutable=true external=false
+  y51: kind=Parameter name=value scope=s1 decl=n16 type=t33 mutable=false external=false
   y52: kind=Function name=describe scope=s0 decl=n24 type=t36 mutable=false external=false
-  y53: kind=Parameter name=value scope=s2 decl=n26 type=t33 mutable=true external=false
+  y53: kind=Parameter name=value scope=s2 decl=n26 type=t33 mutable=false external=false
   y54: kind=Variable name=n scope=s4 decl=n35 type=t4 mutable=false external=false
   y55: kind=Variable name=f scope=s5 decl=n46 type=t13 mutable=false external=false
   y56: kind=Variable name=z scope=s6 decl=n57 type=t14 mutable=false external=false
@@ -1250,12 +1250,12 @@ facts:
     n16 buchar::IdentifierASTNode -> LValue
     n17 buchar::PrimitiveTypeASTNode -> RValue
     n18 buchar::PrimitiveTypeASTNode -> RValue
-    n21 buchar::IdentifierASTNode -> LValue
+    n21 buchar::IdentifierASTNode -> RValue
     n24 buchar::IdentifierASTNode -> RValue
     n26 buchar::IdentifierASTNode -> LValue
     n27 buchar::PrimitiveTypeASTNode -> RValue
     n28 buchar::PrimitiveTypeASTNode -> RValue
-    n31 buchar::IdentifierASTNode -> LValue
+    n31 buchar::IdentifierASTNode -> RValue
     n34 buchar::DimNameASTNode -> RValue
     n35 buchar::IdentifierASTNode -> RValue
     n37 buchar::CallASTNode -> RValue

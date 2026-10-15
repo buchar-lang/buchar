@@ -175,12 +175,26 @@ loop stayed scalar.
   an unchecked copy or the checked loop. Exact as well, and language-only, but
   lowering has never emitted a body twice, and it covers only `v + c` indices.
 
-Three facts fix how (B) is wired, and each was measured on `heat2d`:
+Four facts fix how (B) is wired. The first three were measured on `heat2d`,
+the fourth on `lu`:
 
 - **Where.** The peephole extension point is the only one at which the checks
   still read `i < extent`. Later, `IndVarSimplify` has rewritten them to
   `i == bound`, which IRCE does not recognise. Earlier, the loops are not
   rotated, and IRCE parses only a rotated loop, so `LoopRotate` runs first.
+- **Not before inlining** (`BUCLE/OPT-5`). The first peephole round is the
+  module's global cleanup, which runs before the inliner, while the checks are
+  still calls to the runtime's accessors. There IRCE takes an inner loop's
+  entry guard for the outer loop's only check and splits the outer loop by it.
+  In a triangular nest, `for k: for j in range(k + 1, n)`, that guard,
+  `k + 1 < n`, is what proves the inner loop's start below its bound, so the
+  inner loop kept every check. IRCE skips that round; the rounds after inlining
+  see every check and split the innermost loop first. They come before the
+  pipeline's own `LICM`, so a bound read from a header, `range(a.dimensions(0))`,
+  is still reloaded in the latch, and `LICM` and `EarlyCSE` run ahead of IRCE to
+  make it the entry guard's value. Over the compile corpus the change took the
+  loops IRCE splits from 177 clones to 321; the five functions that lost one
+  had fewer checks left after, not more.
 - **The profitability estimate is switched off.** It is static and refuses the
   outer loop of a nest whose checks sit in the inner one, which leaves the
   outer index's checks inside the inner loop and keeps it scalar. The estimate
@@ -350,6 +364,48 @@ round-to-round spread of about 2%.
 
 What would reopen it is a fragment kernel whose hot loop body is straight-line
 code SLP re-packs - a measured regression, not a count.
+
+### A program's functions are its own - DG-OPT-6-A
+
+**DG-OPT-6-A - where a program module's functions lose external linkage.
+Resolved (BUCLE/OPT-6): in lowering.** `bir_to_llvm` made a defined function
+internal only in a unit module, and there only when it was not exported. Every
+function of a program was external, so LLVM would not inline one called once
+from a hot loop: `dijkstra` kept `heap_pop` as a call with its `ref` size in
+memory, and `symbolic_jacobian` kept `solve` out of `newton`. `--lto=full`
+recovered both, because its linker knows that only `main` is exported.
+
+- **(a) Internal linkage at the linkage site, chosen.** Every function a
+  module defines is internal unless another module can name it: a unit's
+  exports, and `main`. One condition, shared by both compilation modes, and
+  the IR a program emits is the IR it runs.
+- **(b) LLVM's internalize pass in the `--emit exe` and JIT pipelines**,
+  keeping `main` and the runtime's symbols. Emitted IR would not change, which
+  is its whole appeal and its defect: `--emit ll` would stop showing what runs,
+  and the pass needs a list of symbols to keep that must track the runtime ABI.
+- **(c) No change, and `--lto=full` documented.** Leaves the default build a
+  tenth slower in `dijkstra` (on the i5-8350U) for a reason invisible in its IR.
+
+What depended on a program's functions being external was checked first, and
+nothing did. The JIT looks up `main` alone. The sampling profiler takes local
+code symbols (`t`) from `llvm-nm` as well as global ones, and a function that
+survives inlining keeps its name: `dijkstra`'s `heap_push` is a `t` symbol.
+HEAPTRC's name table takes every defined function whatever its linkage. The
+unwind audit already reads entries relocated against a section symbol, because
+runtime bodies were internal before. A program's `--emit obj` no longer exports
+its user functions, and nothing in the repository links against them.
+
+Measured on the i7-10700, every cross-language BUCHAR lane built by the
+unchanged and the changed compiler, interleaved, smallest of five rounds, every
+answer agreeing: `symbolic_jacobian` -19% (hand-written) and -11% (derived),
+`dijkstra` -3% at `n = 500` and `n = 2000`, every other lane within 2.2%. The
+two `symbolic_jacobian` lanes, equal before, now part by a tenth: with the
+whole Newton step in one function the SLP vectorizer packs a pair of the
+derived lane's subtractions and leaves the hand-written lane scalar. Codegen
+alone reproduces it, so it is in the optimised IR; it is not attributed further.
+
+Program globals stay external: the gate concerned functions, and nothing
+measured asked for more.
 
 ### Shared string representation — BucleString
 

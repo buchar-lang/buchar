@@ -49,9 +49,9 @@ rows, so its factors differ from the lanes', and it ships in a second library.
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 65.5 µs (1.1x) | 58.7 µs | 16.0 ms (272x) | 1.66 ms |
-| 300 | 1.83 ms (0.89x) | 2.04 ms | 449 ms (220x) | 21.6 ms |
-| 1 000 | 69.5 ms (1.0x) | 69.4 ms | skipped | 638 ms |
+| 100 | 62.1 µs (1.1x) | 57.7 µs | 15.9 ms (275x) | 1.59 ms |
+| 300 | 1.74 ms (1.0x) | 1.70 ms | 447 ms (263x) | 20.3 ms |
+| 1 000 | 66.8 ms (0.98x) | 68.4 ms | skipped | 621 ms |
 
 Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -66,14 +66,14 @@ Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference ro
 ## Where the time goes
 
 Both compiled lanes vectorize the row update as they do the matrix product's:
-16 elements an iteration. They differ in the end of each row. C++ finishes it
-with 4-wide vector steps and then single elements. BUCHAR keeps its bounds
-check on the column index, and the last 1 to 16 elements of every row run one
-at a time, each checked. The optimiser removes such checks from most loops,
-but not from a loop whose first index is another loop's variable, as `k + 1`
-is here. C++ written with the same checks compiles to BUCHAR's loop and runs
-at its speed. The cost is a share of each row, so it fades as rows lengthen:
-by `n = 1000` BUCHAR and C++ are level.
+16 elements an iteration, then 4-wide vector steps, then single elements. In
+BUCHAR the bounds checks are not in that loop. The optimiser splits each loop
+of the nest into a main part, which runs without the checks for every index it
+can prove inside the matrix, and checked parts around it, which run only for an
+index past an extent and stop the program at the same element as a checked
+loop would. The price is code: the factorisation compiles to about eight times
+as much as it would unsplit. BUCHAR is a few percent behind C++ at `n = 100`,
+where rows are short, and level with it by `n = 1000`.
 
 The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
 storage `factors` already has, as `std::vector`'s assignment does, because
@@ -162,7 +162,7 @@ print(int(checksum(factors, n) * 1.0e6));
 | --- | --- |
 | Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
 | Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-14, at commit `d0d51451`, with uncommitted changes |
+| Recorded | 2026-10-15, at commit `e6ed76a9`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.13.0, NumPy 2.5.4 |

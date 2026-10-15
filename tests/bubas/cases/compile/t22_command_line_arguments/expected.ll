@@ -553,7 +553,7 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
   %10 = phi ptr [ %0, %4 ], [ %27, %24 ]
   %11 = load i16, ptr %10, align 2, !tbaa !26
   switch i16 %11, label %15 [
-    i16 0, label %.preheader58
+    i16 0, label %.preheader109
     i16 34, label %12
   ]
 
@@ -568,11 +568,11 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
 
 17:                                               ; preds = %15
   switch i16 %11, label %18 [
-    i16 32, label %.preheader58
-    i16 9, label %.preheader58
+    i16 32, label %.preheader109
+    i16 9, label %.preheader109
   ]
 
-.preheader58:                                     ; preds = %7, %17, %17
+.preheader109:                                    ; preds = %7, %17, %17
   br label %28
 
 18:                                               ; preds = %17, %15
@@ -595,18 +595,19 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
   %25 = phi i64 [ %8, %12 ], [ %23, %22 ], [ %8, %18 ]
   %26 = phi i32 [ %14, %12 ], [ %9, %22 ], [ %9, %18 ]
   %27 = getelementptr inbounds nuw i8, ptr %10, i64 2
-  br label %7
+  br label %7, !llvm.loop !28
 
-.loopexit57:                                      ; preds = %110, %110, %.loopexit
-  %.ph = phi i32 [ %69, %.loopexit ], [ 0, %110 ], [ 0, %110 ]
+.loopexit107:                                     ; preds = %109, %109, %.loopexit
+  %.ph = phi i16 [ 0, %.loopexit ], [ %106, %109 ], [ %106, %109 ]
+  %.ph108 = phi i32 [ %69, %.loopexit ], [ 0, %109 ], [ 0, %109 ]
   br label %28
 
-28:                                               ; preds = %.preheader58, %.loopexit57
-  %29 = phi i16 [ %106, %.loopexit57 ], [ %11, %.preheader58 ]
-  %30 = phi i64 [ %105, %.loopexit57 ], [ %8, %.preheader58 ]
-  %31 = phi i32 [ %.ph, %.loopexit57 ], [ 0, %.preheader58 ]
-  %32 = phi i64 [ %40, %.loopexit57 ], [ 0, %.preheader58 ]
-  %33 = phi ptr [ %70, %.loopexit57 ], [ %10, %.preheader58 ]
+28:                                               ; preds = %.preheader109, %.loopexit107
+  %29 = phi i16 [ %.ph, %.loopexit107 ], [ %11, %.preheader109 ]
+  %30 = phi i64 [ %105, %.loopexit107 ], [ %8, %.preheader109 ]
+  %31 = phi i32 [ %.ph108, %.loopexit107 ], [ 0, %.preheader109 ]
+  %32 = phi i64 [ %40, %.loopexit107 ], [ 0, %.preheader109 ]
+  %33 = phi ptr [ %70, %.loopexit107 ], [ %10, %.preheader109 ]
   br label %34
 
 34:                                               ; preds = %37, %28
@@ -615,23 +616,23 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
   switch i16 %35, label %39 [
     i16 32, label %37
     i16 9, label %37
-    i16 0, label %120
+    i16 0, label %119
   ]
 
 37:                                               ; preds = %34, %34
   %38 = getelementptr inbounds nuw i8, ptr %36, i64 2
   %.pre = load i16, ptr %38, align 2, !tbaa !26
-  br label %34, !llvm.loop !28
+  br label %34, !llvm.loop !32
 
 39:                                               ; preds = %34
   %40 = add i64 %32, 1
   %41 = icmp eq i64 %40, %1
   br label %42
 
-42:                                               ; preds = %117, %39
-  %43 = phi i64 [ %30, %39 ], [ %118, %117 ]
-  %44 = phi i32 [ %31, %39 ], [ %69, %117 ]
-  %45 = phi ptr [ %36, %39 ], [ %119, %117 ]
+42:                                               ; preds = %116, %39
+  %43 = phi i64 [ %30, %39 ], [ %117, %116 ]
+  %44 = phi i32 [ %31, %39 ], [ %69, %116 ]
+  %45 = phi ptr [ %36, %39 ], [ %118, %116 ]
   br label %46
 
 46:                                               ; preds = %50, %42
@@ -646,7 +647,7 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
 50:                                               ; preds = %46
   %51 = getelementptr inbounds nuw i8, ptr %47, i64 2
   %52 = add i64 %48, 1
-  br label %46, !llvm.loop !30
+  br label %46, !llvm.loop !34
 
 53:                                               ; preds = %46
   %54 = and i64 %48, 1
@@ -745,48 +746,48 @@ define internal fastcc i64 @scan_command_line(ptr noundef readonly captures(none
   %102 = phi i64 [ %100, %99 ], [ %91, %.preheader ]
   %103 = add nsw i64 %92, -2
   %104 = icmp sgt i64 %92, 2
-  br i1 %104, label %.preheader, label %.loopexit, !llvm.loop !31
+  br i1 %104, label %.preheader, label %.loopexit, !llvm.loop !35
 
 .loopexit:                                        ; preds = %101, %86, %.loopexit4
   %105 = phi i64 [ %43, %.loopexit4 ], [ %89, %86 ], [ %102, %101 ]
   %106 = load i16, ptr %70, align 2, !tbaa !26
-  %107 = icmp eq i16 %106, 0
-  br i1 %107, label %.loopexit57, label %108
+  %.not.not.not = icmp eq i16 %106, 0
+  br i1 %.not.not.not, label %.loopexit107, label %107, !llvm.loop !36
 
-108:                                              ; preds = %.loopexit
-  %109 = icmp eq i32 %69, 0
-  br i1 %109, label %110, label %111
+107:                                              ; preds = %.loopexit
+  %108 = icmp eq i32 %69, 0
+  br i1 %108, label %109, label %110
 
-110:                                              ; preds = %108
-  switch i16 %106, label %111 [
-    i16 32, label %.loopexit57
-    i16 9, label %.loopexit57
-  ]
+109:                                              ; preds = %107
+  switch i16 %106, label %110 [
+    i16 32, label %.loopexit107
+    i16 9, label %.loopexit107
+  ], !llvm.loop !36
 
-111:                                              ; preds = %110, %108
-  br i1 %71, label %112, label %117
+110:                                              ; preds = %109, %107
+  br i1 %71, label %111, label %116
+
+111:                                              ; preds = %110
+  br i1 %6, label %114, label %112
 
 112:                                              ; preds = %111
-  br i1 %6, label %115, label %113
+  %113 = getelementptr inbounds i16, ptr %2, i64 %105
+  store i16 %106, ptr %113, align 2, !tbaa !26
+  br label %114
 
-113:                                              ; preds = %112
-  %114 = getelementptr inbounds i16, ptr %2, i64 %105
-  store i16 %106, ptr %114, align 2, !tbaa !26
-  br label %115
+114:                                              ; preds = %111, %112
+  %115 = add i64 %105, 1
+  store i64 %115, ptr %3, align 8, !tbaa !25
+  br label %116
 
-115:                                              ; preds = %112, %113
-  %116 = add i64 %105, 1
-  store i64 %116, ptr %3, align 8, !tbaa !25
-  br label %117
+116:                                              ; preds = %110, %114
+  %117 = phi i64 [ %115, %114 ], [ %105, %110 ]
+  %118 = getelementptr inbounds nuw i8, ptr %70, i64 2
+  br label %42, !llvm.loop !37
 
-117:                                              ; preds = %111, %115
-  %118 = phi i64 [ %116, %115 ], [ %105, %111 ]
-  %119 = getelementptr inbounds nuw i8, ptr %70, i64 2
-  br label %42
-
-120:                                              ; preds = %34
-  %121 = add i64 %32, 1
-  ret i64 %121
+119:                                              ; preds = %34
+  %120 = add i64 %32, 1
+  ret i64 %120
 }
 
 ; Function Attrs: nounwind uwtable
@@ -950,7 +951,13 @@ attributes #21 = { cold noreturn nounwind }
 !25 = !{!20, !20, i64 0}
 !26 = !{!27, !27, i64 0}
 !27 = !{!"short", !11, i64 0}
-!28 = distinct !{!28, !29}
-!29 = !{!"llvm.loop.mustprogress"}
-!30 = distinct !{!30, !29}
-!31 = distinct !{!31, !29}
+!28 = distinct !{!28, !29, !30, !31}
+!29 = !{!"llvm.loop.vectorize.width", i32 1}
+!30 = !{!"llvm.loop.interleave.count", i32 1}
+!31 = !{!"llvm.loop.unroll.runtime.disable"}
+!32 = distinct !{!32, !33, !29, !30, !31}
+!33 = !{!"llvm.loop.mustprogress"}
+!34 = distinct !{!34, !33, !29, !30, !31}
+!35 = distinct !{!35, !33, !29, !30, !31}
+!36 = distinct !{!36, !29, !30, !31}
+!37 = distinct !{!37, !29, !30, !31}
