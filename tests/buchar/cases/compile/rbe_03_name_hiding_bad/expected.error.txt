@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\rbe_03_name_hiding_bad\main.bu:12:9: error: 'total' would hide the 'total' declared at line 9; an inner declaration may not reuse an outer name
+    var total: int = value;   # error: 'total' would hide the 'total' declared at line 9; an inner declaration may not reuse an outer name
+--------^

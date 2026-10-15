@@ -1,0 +1,35 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_08_building_strings\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# `+` joins strings, and a number joined to a string is written as text.
+let name: string = "pendulum";
+let length: float = 0.75;
+var line: string = name + ": " + length + " m";
+print(line);
+
+# `+=` appends to a string variable.
+line += ", period " + str(2) + " s";
+print(line, "(" + str(line.len) + " bytes)");
+
+# A string has no escape sequences: chr makes a character from its code.
+let two_lines: string = "first" + chr(10) + "second";
+print(two_lines);
+
+# insert and delete change the variable they are given, counting from 1.
+var label: string = "speed";
+insert("max ", label, 1);
+print(label);
+delete(label, 1, 4);
+print(label);
+
+# A string built in a loop, one character at a time.
+var bar: string = "";
+for i in range(5):
+    bar += "#";
+::
+print("[" + bar + "]");

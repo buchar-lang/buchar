@@ -173,6 +173,11 @@ def check_agent_index(docs_root: Path) -> list[str]:
 
 # DG-WEB-9-B: the language, and the examples and benchmarks beside it.
 AGENT_BUNDLES = ("buchar-for-ai.md", "buchar-examples-for-ai.md")
+# DG-WEB-9-B as amended by DOCS/WEB-12: the language file is one an agent can
+# mostly read. It was split from the examples to stay small, and BUCHAR by
+# Example joined it after the guide (DG-WEB-11-C); a budget nobody checks is
+# only a hope, so a file past it fails here.
+LANGUAGE_BUNDLE_BUDGET = 500_000
 
 
 def check_agent_bundle(docs_root: Path) -> list[str]:
@@ -190,6 +195,11 @@ def check_agent_bundle(docs_root: Path) -> list[str]:
     sources = [page.read_text(encoding="utf-8")
                for page in sorted(tree.rglob("*.md"))]
     problems: list[str] = []
+    language = docs_root / "for-ai" / AGENT_BUNDLES[0]
+    if language.is_file() and language.stat().st_size > LANGUAGE_BUNDLE_BUDGET:
+        problems.append(
+            f"for-ai/{AGENT_BUNDLES[0]}: {language.stat().st_size:,} bytes, "
+            f"over the {LANGUAGE_BUNDLE_BUDGET:,} DG-WEB-9-B allows")
     for name in AGENT_BUNDLES:
         bundle = docs_root / "for-ai" / name
         if not bundle.is_file():

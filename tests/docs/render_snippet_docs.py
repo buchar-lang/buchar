@@ -84,6 +84,16 @@ harness compared, not one written by hand - and refuses a case with no run
 golden, or one the page has not shown with ``case-source`` above it. A book
 page may also carry ``snippet`` directives, a compile-error snippet among them.
 
+A program that reads its command line or standard input shows what the
+harness gives it, from the case rather than restated by hand (DOCS/WEB-12)::
+
+    <!-- case-args {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
+    <!-- case-stdin {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
+
+``case-args`` renders the case's ``args.json`` as the ``buchar run`` command
+that passes those arguments; ``case-stdin`` renders its ``stdin.txt``. Each
+refuses a case without the file, or one the page has not shown.
+
 THE FOR-AI FILES (DOCS/WEB-9). Any master may show one file of the set
 ``docs/authoring/for-ai/`` ships to a user's project, byte for byte::
 
@@ -125,7 +135,7 @@ BENCHMARK_DIRECTIVE_RE = re.compile(
     r"(?P<json>\{.*\}) -->$"
 )
 CASE_DIRECTIVE_RE = re.compile(
-    r"^<!-- case-(?P<kind>source|output) (?P<json>\{.*\}) -->$"
+    r"^<!-- case-(?P<kind>source|output|args|stdin) (?P<json>\{.*\}) -->$"
 )
 # The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
 # only on a program written to be one.
@@ -661,9 +671,21 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
         return f"```{fence}\n{code}\n```"
     if source not in shown:
         raise RenderError(
-            f"{master}:{line}: case-output for {relative}, which no "
+            f"{master}:{line}: case-{kind} for {relative}, which no "
             f"case-source above it on this page shows"
         )
+    if kind == "args":
+        return _render_case_args(source, relative, master, line)
+    if kind == "stdin":
+        stdin = source.parent / "stdin.txt"
+        if not stdin.is_file():
+            raise RenderError(f"{master}:{line}: {relative} has no stdin.txt")
+        text = stdin.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")
+        if "```" in text:
+            raise RenderError(
+                f"{master}:{line}: {relative}'s stdin.txt holds a backtick fence"
+            )
+        return f"```text\n{text}\n```"
     stdout = source.parent / "expected.stdout.txt"
     if not stdout.is_file():
         raise RenderError(
@@ -676,6 +698,37 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
             f"{master}:{line}: {relative}'s output holds a backtick fence"
         )
     return f"```text\n{text}\n```"
+
+
+def _render_case_args(source: pathlib.Path, relative: str,
+                      master: pathlib.Path, line: int) -> str:
+    """The `buchar run` command that passes a case's `args.json`."""
+    path = source.parent / "args.json"
+    if not path.is_file():
+        raise RenderError(f"{master}:{line}: {relative} has no args.json")
+    try:
+        args = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise RenderError(f"{master}:{line}: {relative}'s args.json: {error}")
+    if (not isinstance(args, list) or not args
+            or not all(isinstance(a, str) for a in args)):
+        raise RenderError(
+            f"{master}:{line}: {relative}'s args.json is not a non-empty "
+            f"list of strings"
+        )
+    words = []
+    for arg in args:
+        # Quoting that every shell the reader may use agrees on: an argument
+        # with a double quote or a line break has no such spelling.
+        if '"' in arg or "\n" in arg:
+            raise RenderError(
+                f"{master}:{line}: {relative}: argument {arg!r} has no "
+                f"portable spelling on a command line"
+            )
+        words.append(f'"{arg}"' if not arg or any(c.isspace() for c in arg)
+                     else arg)
+    return ("```powershell\nbuchar run " + source.name + " -- "
+            + " ".join(words) + "\n```")
 
 
 def _render_for_ai_file(data: dict[str, str], master: pathlib.Path,
@@ -973,6 +1026,20 @@ def self_test() -> int:
                                     "rbe_11_dimension_mismatch_bad/main.bu"}))
     refused("an unknown directive field",
             lambda: case("source", {"source": hello, "region": "x"}))
+    refused("standard input for a case that reads none",
+            lambda: case("stdin", {"source": hello}))
+    refused("arguments for a case started without any",
+            lambda: case("args", {"source": hello}))
+    reads = "tests/buchar/cases/compile/rbe_19_standard_input/main.bu"
+    takes = "tests/buchar/cases/compile/rbe_19_arguments/main.bu"
+    refused("standard input before the program is shown",
+            lambda: case("stdin", {"source": reads}))
+    case("source", {"source": reads})
+    case("source", {"source": takes})
+    accepted("a shown case's standard input",
+             lambda: case("stdin", {"source": reads}))
+    accepted("a shown case's arguments, as a command",
+             lambda: case("args", {"source": takes}))
 
     # The for-ai kind (DOCS/WEB-9).
     show = lambda data: _render_for_ai_file(data, master, 1)

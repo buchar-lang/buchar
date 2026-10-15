@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\rbe_02_float_literal_bad\main.bu:10:18: error: type mismatch: cannot initialize 'int' from 'float'
+let count: int = 2.5;   # error: type mismatch: cannot initialize 'int' from 'float'
+-----------------^

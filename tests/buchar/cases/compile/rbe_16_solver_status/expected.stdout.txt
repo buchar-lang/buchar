@@ -1,0 +1,8 @@
+2 iterations  : ran out of iterations
+100 iterations: converged
+  x[0] = 2.500000
+  x[1] = 4.000000
+  x[2] = 4.500000
+  x[3] = 4.000000
+  x[4] = 2.500000
+tolerance 0   : invalid input

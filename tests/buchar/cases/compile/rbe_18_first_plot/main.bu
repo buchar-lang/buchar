@@ -1,0 +1,37 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_18_first_plot\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import io.plot.listplot;
+
+# The program samples the curves itself: point i is (t[i], y[i]).
+let samples: int = 60;
+var t: vector[float, samples];
+var sine: vector[float, samples];
+var cosine: vector[float, samples];
+for i in range(samples):
+    t[i] = float(i) * 2. * pi / float(samples - 1);
+    sine[i] = sin(t[i]);
+    cosine[i] = cos(t[i]);
+::
+
+# Options and styles are records: name only the fields you change.
+var p: plot = plot_new(plot_options(title="sine and cosine", xlabel="t",
+                                    ylabel="value", xmin=0., xmax=2. * pi,
+                                    ymin=-1.2, ymax=1.2));
+plot_add(ref p, t, sine, curve_style(width=2.), "sin t");
+plot_add(ref p, t, cosine, curve_style(dash="6,3"), "cos t");
+
+# Writing answers a canvas_status; plot_ok says whether the file arrived.
+let path: string = "sine_and_cosine.svg";
+let written: canvas_status = plot_write_svg(p, path);
+print("wrote", path, plot_ok(written));
+print("exists:", exists(path));
+
+# A folder that does not exist is a status too.
+let nowhere: canvas_status = plot_write_svg(p, "no_such_folder/plot.svg");
+print("missing folder:", plot_ok(nowhere));

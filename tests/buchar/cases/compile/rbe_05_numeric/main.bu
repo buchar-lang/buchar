@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_05_numeric\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Widening happens by itself, because no value is lost.
+let count: int = 7;
+let share: float = count;          # an int fills a float
+let small: int8 = 100;
+let total: int = small;            # a narrow integer fills a wider one
+let signal: complex = share;       # a float fills a complex
+print(share / 2., total * 2, signal);
+
+# Narrowing is written as a call, and each call rounds its own way.
+let reading: float = -2.7;
+print(int(reading), trunc(reading), round(reading));
+print(floor(reading), ceil(reading));
+
+# bool and int convert both ways.
+print(int(true), int(false), bool(1), bool(0));
+
+# A width name converts to that width and checks that the value fits.
+var measured: int = 200;
+let byte: uint8 = uint8(measured);
+let wide: int16 = int16(measured * 100);
+print(byte, wide);

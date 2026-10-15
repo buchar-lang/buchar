@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_03_scope\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let steps: int = 4;
+
+# A name declared inside a block lives until the block's closing ::.
+var position: float = 0.;
+for step in range(steps):
+    let stride: float = 0.5 * float(step + 1);
+    position += stride;
+::
+print(position);
+
+# A sibling block may use the same names again.
+for step in range(2):
+    let stride: float = 10.;
+    print(step, stride);
+::
+
+# with binds names for one block; each sees the ones before it.
+with half := position / 2.; quarter := half / 2.:
+    print(half, quarter);
+::
+
+# A def reads and writes the file's top-level bindings.
+var calls: int = 0;
+def scaled(x: float) -> float:
+    calls += 1;
+    return x * float(steps);
+::
+print(scaled(1.5));
+print(scaled(2.));
+print(calls);

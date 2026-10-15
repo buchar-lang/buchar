@@ -2411,6 +2411,16 @@ quarters of it example pages, so an agent read the language by search rather
 than as a document. `index.md` names headings of the language file only, and
 `README.md` lists the examples file as an optional copy.
 
+Amended (2026-10-15, `DOCS/WEB-12`, at the maintainer's decision): **the
+language file's budget is 500 KB.** BUCHAR by Example joined it after the
+guide (`DG-WEB-11-C`), and the whole book took it to 432 KB, past the 400 KB
+this gate first named. The aim stands - one file an agent can mostly read, a
+quarter of the single file it replaced - and whole programs are what an agent
+copies, so the budget moved rather than the book. `check_rendered_image.py`
+now refuses a language file past it. Not taken: the book as a third optional
+file, or appended to the examples file; either would have left an agent that
+copies only the required files without it.
+
 Rejected: **(B2) one file, unchanged**, for the reason above. Rejected: **(B3)
 the examples left out**, since `markdown/` carries them: an agent working in a
 user's project has no `markdown/` beside it, so whole programs would be one
