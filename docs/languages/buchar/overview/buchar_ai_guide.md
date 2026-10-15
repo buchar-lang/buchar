@@ -2260,7 +2260,7 @@ import physics.units.si_units;
 
 using SI:
     var d: meter = 3.;
-    d = 2. in kilometer;            # error: Unexpected token. Expected <stmt>, got 'in'.
+    d = 2. in kilometer;            # error: Unexpected token. Expected '::', got 'in'.
     print(d);
 ::
 ```

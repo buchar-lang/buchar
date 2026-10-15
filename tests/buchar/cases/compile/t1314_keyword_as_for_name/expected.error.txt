@@ -1,0 +1,6 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1314_keyword_as_for_name\main.bu:12:5: error: 'unit' is a keyword and cannot be used as a name.
+for unit in range(3):
+----^~~~
+Failed to parse: <repo>\tests\buchar\cases\compile\t1314_keyword_as_for_name\main.bu

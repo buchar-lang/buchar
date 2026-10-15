@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\guide_source_unit_assign_bad\main.bu:13:12: error: Unexpected token. Expected <stmt>, got 'in'. While matching rule: top_decl.
-    d = 2. in kilometer;            # error: Unexpected token. Expected <stmt>, got 'in'.
+<repo>\tests\buchar\cases\compile\guide_source_unit_assign_bad\main.bu:13:12: error: Unexpected token. Expected '::', got 'in'. While matching rule: using_decl.
+    d = 2. in kilometer;            # error: Unexpected token. Expected '::', got 'in'.
 -----------^~
   got token: id=2079, lexeme='in'
 Failed to parse: <repo>\tests\buchar\cases\compile\guide_source_unit_assign_bad\main.bu

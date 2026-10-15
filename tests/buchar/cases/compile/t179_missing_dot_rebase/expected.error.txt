@@ -1,5 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t179_missing_dot_rebase\main.bu:17:7: error: unterminated 'using SI:' block â€” missing closing '.'
-using SI:
-------^
+<repo>\tests\buchar\cases\compile\t179_missing_dot_rebase\main.bu:21:1: error: Unexpected token. Expected '::', got <end of file>. While matching rule: using_decl.
+::
+^
+  got token: id=1
+Failed to parse: <repo>\tests\buchar\cases\compile\t179_missing_dot_rebase\main.bu

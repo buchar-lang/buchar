@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai181_replace\main.bu:19:20: error: Unexpected token. Expected <stmt>, got ']'. While matching rule: top_decl.
+<repo>\tests\buchar\cases\compile\ai181_replace\main.bu:19:13: error: Unexpected token. Expected ']', got '('. While matching rule: sym_params_opt.
 @replace[sin(A) = A](pair(x, y));                  # error: a key is one identifier
--------------------^
-  got token: id=2009, lexeme=']'
+------------^
+  got token: id=2000, lexeme='('
 Failed to parse: <repo>\tests\buchar\cases\compile\ai181_replace\main.bu

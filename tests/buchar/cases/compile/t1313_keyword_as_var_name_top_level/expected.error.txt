@@ -1,0 +1,6 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1313_keyword_as_var_name_top_level\main.bu:12:5: error: 'if' is a keyword and cannot be used as a name.
+var if: int = 1;
+----^~
+Failed to parse: <repo>\tests\buchar\cases\compile\t1313_keyword_as_var_name_top_level\main.bu

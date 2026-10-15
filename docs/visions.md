@@ -407,6 +407,42 @@ alone reproduces it, so it is in the optimised IR; it is not attributed further.
 Program globals stay external: the gate concerned functions, and nothing
 measured asked for more.
 
+### A rule that consumed input cannot hand over - DG-SYNERR-6-A
+
+**DG-SYNERR-6-A - what a parser does when a nonterminal fails after consuming
+input. Resolved (BUCLE/SYNERR-6): the enclosing rule fails, keeping the
+callee's error.** Both parsers walk the grammar graph without rewinding: a
+consumed token stays consumed. A nonterminal that consumed tokens and then
+failed handed over to its sibling alternative at the *advanced* position, where
+no alternative was written to start. At BUCHAR's top level `def show(x: int):`
+failed at `show` after consuming `def`, and the next `<top_decl>` alternative
+read `show` as a `show` statement, reporting `Expected <identifier>, got '('`
+one token later. The same walk accepted malformed programs: a `using SI:` block
+missing its `::` at the end of the file parsed, leaving a node with no body for
+a semantic pass to report.
+
+- **(a) Fail the rule, chosen.** A callee that failed after the token position
+  moved does not try a sibling: under a `cut` it pins as with no alternative
+  left, otherwise it fails hard, so an enclosing `recover` resynchronises from
+  it. Commit-on-consume, as an LL parser does it, identical in the dynamic
+  `CodeParser` and the generated parser, for every language.
+- **(b) Commit at the name in BUCHAR's grammar** - `predict!` on the `let` and
+  `var` tails, a `cut` before the `def` name. Fixes the shapes reported and
+  leaves every other construct able to fail midway and be re-read from a
+  position nobody wrote it for.
+- **(c) No change.** A keyword naming a top-level declaration keeps an error
+  placed after it.
+
+No accepted program changed across the six suites: an alternative tried from
+the middle of a construct never produced a parse the language means. The
+expected-error goldens that moved went, almost all, from an outermost
+`Expected <program_body>` or `<program>` to the construct that failed, such as
+`Expected '::', got <end of file>. While matching rule: initialization_block`.
+Errors no longer bubbling to the outermost rule exposed two old differences
+between the parsers, aligned on the generated one: at an equal position and
+depth the dynamic parser now keeps the older mismatch, and the generated parser
+names the newline terminal `<newline>`, not its grammar spelling `nl`.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

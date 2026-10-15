@@ -11,6 +11,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <iosfwd>   // for std::ostream (optional)
 #include <iostream> // for std::cerr 
@@ -54,6 +55,7 @@ public:
     void addIncludePath(std::string path);
     void resetSpec(LexerSpec spec);
     const LexerSpec& spec() const;
+    bool isKeywordId(TokenId id) const;   // id is a keyword terminal of the spec
 
     // File inclusion tracking
     // One include *edge* (instance) on the path root→...→unit.
@@ -120,6 +122,7 @@ private:
     // Derived lookup tables
     std::vector<TerminalDef> sortedTerminals_;      // by descending spelling length
     std::unordered_map<std::string, TokenId> keywordMap_; // canonical (depending on case rule) → id
+    std::unordered_set<TokenId> keywordIds_;             // ids of keywordMap_
 
     // token state
     Token current_;

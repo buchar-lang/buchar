@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai195_listings_listings_table_sum_product_part_length\main.bu:29:7: error: Unexpected token. Expected <postfix_expr>, got '1'. While matching rule: postfix_stmt.
+<repo>\tests\buchar\cases\compile\ai195_listings_listings_table_sum_product_part_length\main.bu:29:7: error: Unexpected token. Expected <sym_param_list>, got '1'. While matching rule: sym_params_opt.
 @part[1](F);                       # error: the index is an operand, @part(F, 1)
 ------^
   got token: id=11, lexeme='1'

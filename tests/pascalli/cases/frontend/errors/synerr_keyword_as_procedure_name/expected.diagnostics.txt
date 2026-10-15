@@ -1,0 +1,4 @@
+tests/pascalli/cases/frontend/errors/synerr_keyword_as_procedure_name/main.pas:12:11: error: 'end' is a keyword and cannot be used as a name.
+procedure end;
+----------^~~
+Failed to parse: tests/pascalli/cases/frontend/errors/synerr_keyword_as_procedure_name/main.pas

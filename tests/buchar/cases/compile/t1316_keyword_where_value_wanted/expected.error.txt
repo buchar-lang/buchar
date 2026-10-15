@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1316_keyword_where_value_wanted\main.bu:13:5: error: Unexpected token. Expected <expr>, got 'else'. While matching rule: postfix_stmt_tail.
+x = else;
+----^~~~
+  got token: id=2075, lexeme='else'
+Failed to parse: <repo>\tests\buchar\cases\compile\t1316_keyword_where_value_wanted\main.bu

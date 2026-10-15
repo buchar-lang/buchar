@@ -71,6 +71,18 @@ private:
     std::string            atRule;
   } pendingErr_;
 
+  // SYNERR-6: what the grammar wanted at the last keyword token it failed on.
+  // Where that was a name and nothing else word-like, a failure reported at the
+  // token says the word is a keyword instead of naming the rule being matched
+  // (mirrors the dynamic CodeParser).
+  bool kwNameHas_ = false;
+  ::bucle::lex::SourceLocation kwNameLoc_{};
+  bool kwWantName_ = false;                 // an identifier was wanted
+  bool kwWantOther_ = false;                // a literal or a keyword was wanted
+  void noteKeywordAsName(int termId);
+  void forgetKeywordWants();
+  bool pendingIsKeywordAsName() const;
+
   // SYNERR-3: panic-mode recovery state. A `recover(...)` node installs a sync
   // set + resume target in the generated rule body; on a committed (-1) item
   // failure the parser emits the pinned diagnostic, unwinds the partial AST,

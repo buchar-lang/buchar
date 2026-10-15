@@ -63,7 +63,60 @@ bool PascalliParser::fartherThanBest(const ::bucle::lex::SourceLocation& loc, in
   return curDepth < pendingErr_.ruleDepth;
 }
 
+// SYNERR-6: the diagnostic for a keyword where the grammar wanted a name. The
+// dynamic CodeParser renders the identical text.
+static std::string keywordAsNameMessage(const std::string& lexeme) {
+  return std::string("'") + lexeme + "' is a keyword and cannot be used as a name.";
+}
+
+static bool sameLocation(const ::bucle::lex::SourceLocation& a,
+                         const ::bucle::lex::SourceLocation& b) {
+  return a.fileId == b.fileId && a.unitId == b.unitId &&
+         a.line == b.line && a.column == b.column;
+}
+
+// SYNERR-6: accumulate what the grammar wanted at a keyword token. Called on
+// every terminal mismatch and for every FIRST token of a predict fork that
+// matched no branch. The keyword sits where a name belongs when an identifier
+// was wanted and nothing else word-like was: a wanted literal means a value
+// could start here, a wanted keyword that a statement, expression or type could.
+void PascalliParser::noteKeywordAsName(int termId) {
+  using namespace ::bucle;
+  const auto t = this->peek();
+  if (t.kind != lex::TokenKind::Keyword) return;
+  if (!kwNameHas_ || !sameLocation(kwNameLoc_, t.loc)) {
+    kwNameHas_   = true;
+    kwNameLoc_   = t.loc;
+    kwWantName_  = false;
+    kwWantOther_ = false;
+  }
+  const auto id = static_cast<lex::TokenId>(termId);
+  if (idsEquivalent(id, lex::TK_IDENTIFIER)) {
+    kwWantName_ = true;
+  } else if (idsEquivalent(id, lex::TK_NUMBER) ||
+             idsEquivalent(id, lex::TK_STRING) ||
+             idsEquivalent(id, lex::TK_CHARLIT) ||
+             L_.isKeywordId(id)) {
+    kwWantOther_ = true;
+  }
+}
+
+// SYNERR-6: an optional element resolved to empty at this token: the
+// alternatives it passed over no longer describe what may stand here.
+void PascalliParser::forgetKeywordWants() {
+  if (!kwNameHas_ || !sameLocation(kwNameLoc_, this->peek().loc)) return;
+  kwWantName_  = false;
+  kwWantOther_ = false;
+}
+
+// SYNERR-6: the pending error sits on a keyword where only a name was wanted.
+bool PascalliParser::pendingIsKeywordAsName() const {
+  return pendingErr_.has && kwNameHas_ && kwWantName_ && !kwWantOther_ &&
+         !pendingErr_.gotLexeme.empty() && sameLocation(pendingErr_.loc, kwNameLoc_);
+}
+
 void PascalliParser::rememberMismatch(int termId, const char* expected, const char* ruleName) {
+  this->noteKeywordAsName(termId);
   const auto t = this->peek();
   const int depth = static_cast<int>(ruleStack_.size());
   if (!fartherThanBest(t.loc, depth)) return;
@@ -205,6 +258,7 @@ bool PascalliParser::executeProgram(const ::bucle::ast::assembler::Instr* code, 
 
 bool PascalliParser::parseFile(const std::string& path) {
   root_.reset(); vm_.clear(); pendingErr_ = PendingError{}; syntaxErrorCount_ = 0;
+  kwNameHas_ = false; // SYNERR-6: forget the last keyword-as-name token
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
   int r = 0;
@@ -250,6 +304,11 @@ void PascalliParser::reportFailure() {
     L_.reportCurrentError("Program has a syntax error.", 4, false, std::cerr);
     return;
   }
+  if (pendingIsKeywordAsName()) {
+    L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width),
+                     keywordAsNameMessage(pendingErr_.gotLexeme), 4, false, std::cerr);
+    return;
+  }
   const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
   std::string got = gotEOF ? std::string("<end of file>")
                             : (pendingErr_.gotLexeme.empty()
@@ -277,6 +336,7 @@ void PascalliParser::emitPendingSyntaxError() {
                                : (std::string("'") + pendingErr_.gotLexeme + "'"));
   std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
   if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
+  if (pendingIsKeywordAsName()) msg = keywordAsNameMessage(pendingErr_.gotLexeme);
   L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
   ++syntaxErrorCount_;
   pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item

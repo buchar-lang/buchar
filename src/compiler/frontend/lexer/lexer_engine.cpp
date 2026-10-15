@@ -186,17 +186,23 @@ void LexerEngine::resetSpec(LexerSpec spec) {
 
     // Build keyword map
     keywordMap_.clear();
+    keywordIds_.clear();
     for (const auto& t : spec_.terminals) {
         if (!t.isKeyword) continue;
         std::string key = t.spelling;
         if (!t.caseSensitive || !spec_.identifiersCaseSensitive)
             key = to_lower_ascii(key);
         keywordMap_[key] = t.id;
+        keywordIds_.insert(t.id);
     }
 }
 
 const LexerSpec& LexerEngine::spec() const { 
     return spec_; 
+}
+
+bool LexerEngine::isKeywordId(TokenId id) const {
+    return keywordIds_.count(id) != 0;
 }
 
 void LexerEngine::resetInput() {

@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\bubas\cases\compile\t98_unclosed_slice\main.bas:9:22: error: Unexpected token. Expected <expression>, got token#2. While matching rule: let_statement.
+<repo>\tests\bubas\cases\compile\t98_unclosed_slice\main.bas:9:22: error: Unexpected token. Expected ']', got token#2. While matching rule: subscript_or_slice_opt.
 10 LET A$ = S$[1 TO 2
 ---------------------^
   got token: id=2
