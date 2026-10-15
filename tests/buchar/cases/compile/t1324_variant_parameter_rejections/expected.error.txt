@@ -9,6 +9,6 @@ describe(items);
 <repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:20:10: error: unknown identifier 'missing'
 describe(missing);
 ---------^
-<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:28:7: error: argument 1 to 'reset': cannot pass 'ref<int>' where 'ref<variant>' is expected
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:28:7: error: argument 1 to 'reset': cannot pass 'ref[int]' where 'ref[variant]' is expected
 reset(ref whole);                               # error: a 'ref variant' aliases only a variant
 ------^~~

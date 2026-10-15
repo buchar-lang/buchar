@@ -83,6 +83,24 @@ window is a convention, not a structure - core is still first-wins - so a pass
 added to that fact-pass list, or a second language adopting the same
 shared-Context module analysis, owes the same brackets.
 
+**An aggregate's components are compared in place** (DG-1-84-A). The
+whole-value rule of `buchar_types_compatible` converts, and nothing converts a
+component of an aggregate that is copied or aliased whole, so every recursion
+into a referent, an element or a parameter goes through
+`buchar_types_compatible_impl` with `inPlace` set. A new aggregate arm recurses
+the same way. A literal that should widen is retyped to its slots before the
+check, as `buchar_propagate_tuple_literal_expected_type` retypes a tuple
+literal.
+
+**A diagnostic names a type through `buchar_type_spelling`, never through
+`Type::name`** (`1-85`). The name is the core's key - `dynarray<int>[2,2]`,
+`ref<float>` - which no program can write, and a tuple's or a function's key
+names no component, so two different types read as one. A new message in
+`json_hooks.cpp` that quotes a type calls the speller; `Type::name` stays the
+key for lookups, comparisons and type construction. A message produced by a
+core op, such as the `cannot be passed as` argument check, still uses the key,
+because core has no language seam for spelling a type.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written

@@ -68,6 +68,12 @@ for j in range(2, 8):
 ::
 ```
 
+`range(...)` is only the source of a `for`; it is not a value.
+
+```buchar
+let r := range(3);                              # error: 'range' only feeds a 'for'
+```
+
 ### For over a collection
 
 ```buchar
@@ -332,6 +338,18 @@ caller's storage and is spelled at both the declaration and the call. `own`
 gives the callee an independent value from a checked copy, so the argument may
 be a literal or a value of a different fixed capacity.
 
+A `ref` changes no representation, so it aliases storage of exactly its own
+type: a `ref float` does not accept an `int`.
+
+```buchar
+def halve(ref x: float) -> void:
+    x = x / 2.;
+::
+
+var whole: int = 3;
+halve(ref whole);                               # error: a 'ref float' aliases only a float
+```
+
 ### Tuple return and unpacking
 
 ```buchar
@@ -355,6 +373,35 @@ print(high);                             # 9
 
 var (x, y) := 1.5, 2;                    # same as (1.5, 2)
 print(x + y);                            # 3.5
+```
+
+A tuple literal takes the types of the slots it fills, so an unpacking
+declaration's annotation or an unpacking assignment's targets widen its
+elements.
+
+```buchar
+var (u, v): tuple[int, float] = (6, 7);
+print(v / 4);                                   # 1.75
+
+var total: float = 0.5;
+var count: int = 0;
+count, total = 3, 4;
+print(total / 8);                               # 0.5
+```
+
+A tuple held in a variable or returned by a function is copied as it is
+stored, so its element types must match the slots exactly. Unpacking targets
+are written without parentheses.
+
+```buchar
+var pair := (6, 7);
+var (u, v): tuple[int, float] = pair;           # error: the elements are not converted
+```
+```buchar
+var low: int = 9;
+var high: int = 4;
+
+(low, high) = (high, low);                      # error: write 'low, high = high, low'
 ```
 
 ### Functions defined later

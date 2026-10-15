@@ -783,6 +783,43 @@ Rejected:
   in both packages, and a language that set the flag without a hook would
   accept every argument.
 
+### DG-1-84-A — an aggregate's components are never converted
+
+`buchar_types_compatible` compared an aggregate's components with the rule it
+uses for a whole value, which converts: `int` widens to `float`, a fixed string
+becomes a `string`, a scalar is boxed into a `variant`. An aggregate is copied
+or aliased whole, so nothing performed the conversion, and the bits were read
+as the other type. `ref whole` filled a `ref float`; a `tuple[int, int]` filled
+a `tuple[int, float]` by declaration, assignment and unpacking; a
+`vector[int, 2]` filled a `vector[float, 2]`; `def(int) -> int` filled a
+`def(float) -> int`; a `tuple[int, string]` filled a `tuple[int, string[8]]`.
+A `list` escaped only because its type's name happens to carry its element.
+
+Chosen: **compare a component in place.** One mode of the one predicate,
+taken by every recursion into a component - a referent, a tuple element, a
+collection element, a function parameter. In place, a number matches only the
+same domain and width, a string only the same kind and capacity, a variant only
+itself, and a plain number never takes a unit. A literal still converts,
+because its own type is rewritten to the slots it fills before the question is
+asked. That now includes an unpacking declaration's annotation and an
+unpacking assignment's targets. A non-literal tuple of other element types is
+refused, as `list[float] = list[int]` already was.
+
+Rejected:
+
+- **Convert an unpacked element in lowering.** The targets are fresh scalars,
+  so the conversion is meaningful. But an unpack would then follow a different
+  rule from the whole-tuple copy beside it, and it would put BUCHAR's lowering
+  in class L for a rule that semantics already states.
+- **Fix the two reported arms only.** A smaller diff, which would leave
+  `dynarray`, function values, string kinds and non-literal tuples silently
+  wrong under the same mechanism.
+
+A parenthesized tuple of targets, `(a, b) = (b, a)`, is a tuple literal on the
+left of `=`. It parsed and did nothing, as `3 = a` did. Both are refused. The
+documented unpacking form takes no parentheses, so admitting the parenthesized
+one would be new syntax rather than a repair.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

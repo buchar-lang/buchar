@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-84: a literal is no storage, so an assignment to one is refused
+# rather than lowered to nothing. A parenthesized tuple of targets is such a
+# literal; unpacking targets take no parentheses. A parenthesized single target
+# is only grouping and stays accepted.
+
+# snippet-doc:begin parenthesized_targets
+var low: int = 9;
+var high: int = 4;
+
+(low, high) = (high, low);                      # error: write 'low, high = high, low'
+# snippet-doc:end parenthesized_targets
+
+(low) = 5;
+3 = low;
+"text" = "other";
+true = false;
+[1, 2][0] = 7;

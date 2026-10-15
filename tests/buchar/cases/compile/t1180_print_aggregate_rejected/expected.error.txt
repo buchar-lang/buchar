@@ -36,7 +36,7 @@ print(hook);
 <repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:53:7: error: 'print' cannot print a value of type 'tuple[int, vector[int, 2]]'
 print(holder);
 ------^
-<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:54:7: error: 'print' cannot print a value of type 'function'
+<repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:54:7: error: 'print' cannot print a value of type 'def(float) -> float'
 print(f);
 ------^
 <repo>\tests\buchar\cases\compile\t1180_print_aggregate_rejected\main.bu:55:14: error: 'print' cannot print a value of type 'void'
