@@ -3,7 +3,7 @@
 
 # BUCHAR/1-85 - diagnostics name types as BUCHAR writes them
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `c4761946` (2026-10-15)
 
 `BUCHAR/1-82` gave `print` and the missing-`ref` messages BUCHAR's spelling
 through `buchar_type_spelling`, and `BUCHAR/1-84` gave it to `type mismatch`
