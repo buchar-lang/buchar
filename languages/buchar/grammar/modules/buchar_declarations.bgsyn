@@ -926,15 +926,18 @@
 //   '('      → var (a, b) := expr;   tuple-unpack declaration
 //   identifier → var name :=/: ...   regular single declaration
 
+// The value may be a tuple without parentheses (`var (a, b) := 1, 2`):
+// <return_tail> wraps two or more values into the TupleLiteralASTNode the
+// parenthesised form builds.
 <tuple_decl_value_tail> =
-    ':=' <expr> : {
+    ':=' <expr> <return_tail> : {
             POP RA;
             POP RB;
             SETNODEB VALUE RA;
             PUSH RB
         }
     ,
-    ':' <type_expr> '=' <expr> : {
+    ':' <type_expr> '=' <expr> <return_tail> : {
             POP RA;
             POP RB;
             POP RC;

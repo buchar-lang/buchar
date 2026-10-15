@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai285_tuple_without_parentheses\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var low: int = 9;
+var high: int = 4;
+low, high = high, low;                   # the whole value is read first
+print(low);                              # 4
+print(high);                             # 9
+
+var (x, y) := 1.5, 2;                    # same as (1.5, 2)
+print(x + y);                            # 3.5
