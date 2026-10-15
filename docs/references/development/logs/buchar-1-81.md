@@ -3,7 +3,7 @@
 
 # BUCHAR/1-81 - three contracts the book found unstated
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `099cf5c3` (2026-10-15)
 
 *BUCHAR by Example* reached three rules that no document stated, and two of
 them disagreed with the documents that did. The phase opened on its three

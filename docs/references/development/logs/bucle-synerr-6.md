@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-6 - a keyword where a name belongs is reported as a keyword
 
-**Commit:** pending (2026-10-15)
+**Commit:** `549d8d7b` (2026-10-15)
 
 A keyword written where only a name can stand is now reported at the word as
 `'at' is a keyword and cannot be used as a name.`, in place of the rule the
