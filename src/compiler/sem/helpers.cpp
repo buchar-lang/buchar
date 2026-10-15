@@ -1426,9 +1426,8 @@ long long getSubrangeHigh(const Type* subrangeType) {
   return subrangeType->subrangeHigh;
 }
 
-void addDiagnostic(Context& sem,
-                   const ::bucle::ast::BaseASTNode* node,
-                   const std::string& message) {
+static SemDiagnostic makeDiagnostic(const ::bucle::ast::BaseASTNode* node,
+                                    const std::string& message) {
   SemDiagnostic d;
   d.message = message;
   if (node && node->hasToken()) {
@@ -1436,6 +1435,30 @@ void addDiagnostic(Context& sem,
     d.loc   = tok.loc;
     d.width = std::max(1, static_cast<int>(tok.lexeme.size()));
   }
+  return d;
+}
+
+void addDiagnostic(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   const std::string& message) {
+  sem.errors.push_back(makeDiagnostic(node, message));
+}
+
+void addDiagnostic(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   const std::string& code,
+                   const std::string& message) {
+  SemDiagnostic d = makeDiagnostic(node, message);
+  d.code = code;
+  sem.errors.push_back(std::move(d));
+}
+
+void addKeyedDiagnostic(Context& sem,
+                        const ::bucle::ast::BaseASTNode* node,
+                        const std::string& key,
+                        const std::string& message) {
+  SemDiagnostic d = makeDiagnostic(node, message);
+  d.key = key;
   sem.errors.push_back(std::move(d));
 }
 

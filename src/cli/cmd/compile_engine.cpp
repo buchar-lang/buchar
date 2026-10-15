@@ -39,6 +39,7 @@
 
 #include <bucle/compiler/lowering/ast_to_bir.hpp>          
 #include <bucle/compiler/lowering/bir_to_llvm.hpp>         
+#include <bucle/compiler/sem/diagnostic_codes.hpp>
 #include <bucle/compiler/sem/execution.hpp>
 #include <bucle/compiler/sem/printer.hpp>
 #include <bucle/compiler/dyn-lower/execution.hpp>
@@ -884,8 +885,12 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
         std::string path =
             (d.loc.fileId != 0) ? files.nameById(d.loc.fileId) : std::string();
         if (path.empty()) path = baseInputPath;
+        // A coded diagnostic prints `error[<code>]:`; an uncoded one prints
+        // `error:` exactly as before (BUCLE/DIAG-CODE-1, DG-DIAG-CODE-A).
+        const std::string code = ::bucle::sem::diagnosticCode(languageKey, d);
         std::cerr << path << ":" << d.loc.line << ":" << d.loc.column
-                  << ": error: " << d.message << "\n";
+                  << ": error" << (code.empty() ? std::string() : "[" + code + "]")
+                  << ": " << d.message << "\n";
 
         const auto row = static_cast<std::size_t>(d.loc.line);
         std::string lineText;

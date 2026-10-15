@@ -117,12 +117,13 @@
         "source": "BUCHAR",
         "fileLocation": "absolute",
         "pattern": {
-          "regexp": "^(.+):(\\d+):(\\d+):\\s+(error|warning|note):\\s+(.*)$",
+          "regexp": "^(.+):(\\d+):(\\d+):\\s+(error|warning|note)(?:\\[([A-Z]\\d{4})\\])?:\\s+(.*)$",
           "file": 1,
           "line": 2,
           "column": 3,
           "severity": 4,
-          "message": 5
+          "code": 5,
+          "message": 6
         }
       }
     ]

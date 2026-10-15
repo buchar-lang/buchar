@@ -66,6 +66,22 @@ if len(s:quickfix) == 1
         \ s:quickfix[0].text)
 endif
 
+" A coded diagnostic, `error[B0001]:`, matches as well (BUCLE/DIAG-CODE-1).
+let s:coded = s:root
+      \ . '/tests/buchar/cases/compile/t80_return_unexpected_value/main.bu'
+      \ . ":10:13: error[B0001]: function declared to return 'void' cannot return a value"
+call setqflist([], ' ', {'lines': [s:coded], 'efm': &l:errorformat})
+let s:quickfix = getqflist()
+call assert_equal(1, len(s:quickfix))
+if len(s:quickfix) == 1
+  call assert_equal(10, s:quickfix[0].lnum)
+  call assert_equal(13, s:quickfix[0].col)
+  call assert_equal('E', s:quickfix[0].type)
+  call assert_equal(1, s:quickfix[0].nr)
+  call assert_equal("function declared to return 'void' cannot return a value",
+        \ s:quickfix[0].text)
+endif
+
 if !empty(v:errors)
   for error in v:errors
     echomsg error

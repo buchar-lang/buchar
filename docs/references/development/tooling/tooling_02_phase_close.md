@@ -62,6 +62,8 @@ python tests/docs/render_snippet_docs.py; python tests/docs/render_snippet_docs.
 python tests/docs/render_snippet_docs.py --self-test; python tests/docs/test_render_snippet_docs.py  # [R]
 # editor adapter, fixture, icon, diagnostic format
 python tests/editors/check_buchar_syntax.py --build dev  # [R]
+# diagnostic code, registry, or a call site emitting a code or core key
+python tests/diagnostics/check_diagnostic_codes.py  # [M]
 # formatter
 # <lang>: buchar | pascalli | bubas
 python tests/<lang>/fmt/run_fmt.py  # [R]

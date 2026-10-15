@@ -163,6 +163,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | A benchmark, its record, `driver.py` or `generate_content.py` | situation 7 or 8, content half | [M] |
 | `render_snippet_docs.py` itself | `python tests/docs/render_snippet_docs.py --self-test`; `python tests/docs/test_render_snippet_docs.py` | [R] |
 | An editor adapter, fixture, icon or the diagnostic format | `python tests/editors/check_buchar_syntax.py --build dev` | [R] |
+| A diagnostic code, a language's diagnostic registry, or a call site emitting a code or core key | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |

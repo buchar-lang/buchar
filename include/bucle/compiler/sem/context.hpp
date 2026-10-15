@@ -34,6 +34,12 @@ struct SemDiagnostic {
   ::bucle::lex::SourceLocation loc{};
   int width = 1;
   std::string message;
+  // Stable code a language assigns, printed as `error[<code>]:`. Opaque to
+  // core, which knows no prefix and no number; empty means uncoded.
+  std::string code;
+  // Neutral key a core-emitted diagnostic carries in place of a code; each
+  // language maps it to its own code (DG-DIAG-CODE-D). Empty means none.
+  std::string key;
 };
 
 enum class IterationKind {

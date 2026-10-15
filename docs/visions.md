@@ -3760,3 +3760,47 @@ The count rule is not a language's to vary for the reason a zero divisor is
 not: no language that lowers through BUCLE has undefined behaviour, so none
 can want the poison. Which way `shr` fills is a promise the language makes, as
 DG-1-52-B's signedness is, and it is stated once, in its contract.
+
+## A diagnostic code names a rule, and the language owns it
+
+`BUCLE/DIAG-CODE-1` gave a semantic diagnostic an optional stable code, so a
+message can name the page that explains it, as `rustc`'s `E0308` does. The
+measurement and the phases are in
+`docs/references/phases/bucle-diag-code.md`. Core carries the code and prints
+it; every code belongs to a language and is listed in
+`languages/<lang>/diagnostics/<lang>_diagnostics.json`, which
+`tests/diagnostics/check_diagnostic_codes.py` holds equal to the call sites.
+DG-DIAG-CODE-C, one code per rule or per message template, stays open with
+`BUCHAR/8-2`.
+
+### DG-DIAG-CODE-A - the printed form
+
+Resolved: **`path:line:col: error[B0001]: message`, printed only where a code
+is assigned.** An uncoded diagnostic prints exactly as before, so the mechanism
+moved no golden but the one its proof coded. The three editor matchers and the
+snippet renderer accept both forms, each with a fixture.
+Rejected: **`error: [B0001] message`**, which every matcher already accepted
+but which puts the code inside the message an editor shows. Rejected: **no
+printed code**, registry and pages only, which costs nothing and leaves the
+reader no way from the message to its page.
+
+### DG-DIAG-CODE-B - numbering
+
+Resolved: **one capital letter per language and a four-digit number, issued in
+sequence and never reused** - `B0001` onward for BUCHAR. A retired code stays
+listed with status `retired`, and the checker refuses it at a call site. A
+check that moves between passes keeps its code. Rejected: **ranges by
+subject** (`B2xxx` types, `B3xxx` dimensions), readable until a range fills,
+and misleading once a check moves layer.
+
+### DG-DIAG-CODE-D - messages core emits
+
+Resolved: **a core call site passes a neutral key, and each language maps it
+to its own code**, as a Tier-B op takes its runtime names from `lower.json`.
+`helpers::addKeyedDiagnostic` records the key; a language registers each pair
+with `registerDiagnosticKeyCode` and lists the key as its code's `core_key`;
+the printer resolves it under the language being compiled. Core never holds a
+code (LA1), and each language words its own page. Rejected: **a core range,
+`C0001` onward**, one page shared by languages that word the rule differently.
+Rejected: **core messages left uncoded**, which leaves a language unable to
+document a rule it enforces through core.

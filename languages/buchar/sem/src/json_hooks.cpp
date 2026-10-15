@@ -12213,7 +12213,8 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     if (retType->name == "void") {
         if (valueNode) {
             s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "function declared to return 'void' cannot return a value"});
+                "function declared to return 'void' cannot return a value",
+                "B0001"});
         }
         return;
     }

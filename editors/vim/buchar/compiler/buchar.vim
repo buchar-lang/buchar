@@ -10,7 +10,7 @@ let s:save_cpo = &cpo
 set cpo&vim
 
 CompilerSet makeprg=buchar\ compile\ --emit\ ll\ -o\ out/buchar\ %:S
-CompilerSet errorformat=%E%f:%l:%c:\ error:\ %m,%W%f:%l:%c:\ warning:\ %m,%I%f:%l:%c:\ note:\ %m,%-G%.%#
+CompilerSet errorformat=%E%f:%l:%c:\ error[B%n]:\ %m,%E%f:%l:%c:\ error:\ %m,%W%f:%l:%c:\ warning:\ %m,%I%f:%l:%c:\ note:\ %m,%-G%.%#
 
 let &cpo = s:save_cpo
 unlet s:save_cpo

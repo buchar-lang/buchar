@@ -581,6 +581,7 @@ add_library(bucle::lower ALIAS bucle_lower)
 # ---- semantic analysis core (includes shared opcode implementations) ----
 add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/context.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/diagnostic_codes.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/execution.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/helpers.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/hook_registry.cpp
