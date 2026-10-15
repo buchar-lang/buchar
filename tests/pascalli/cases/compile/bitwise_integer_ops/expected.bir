@@ -19,26 +19,28 @@ module bucle-module {
       call void @write_newline()
       %10 = const.i64 8
       %11 = const.i64 1
-      %12 = lshr.i64 %10, %11
-      call void @write_i64(%12)
+      %12 = const.i64 1
+      %13 = lshr.i64 %10, %12
+      call void @write_i64(%13)
       call void @write_newline()
-      %13 = const.i64 3
-      %14 = const.i64 2
-      %15 = shl.i64 %13, %14
-      call void @write_i64(%15)
+      %14 = const.i64 3
+      %15 = const.i64 2
+      %16 = const.i64 2
+      %17 = shl.i64 %14, %16
+      call void @write_i64(%17)
       call void @write_newline()
-      %16 = const.i64 17
-      %17 = const.i64 5
-      %18 = sdiv.i64 %16, %17
-      call void @write_i64(%18)
+      %18 = const.i64 17
+      %19 = const.i64 5
+      %20 = sdiv.i64 %18, %19
+      call void @write_i64(%20)
       call void @write_newline()
-      %19 = const.i64 17
-      %20 = const.i64 5
-      %21 = srem.i64 %19, %20
-      call void @write_i64(%21)
+      %21 = const.i64 17
+      %22 = const.i64 5
+      %23 = srem.i64 %21, %22
+      call void @write_i64(%23)
       call void @write_newline()
-      %22 = const.i64 0
-      ret.i32 %22
+      %24 = const.i64 0
+      ret.i32 %24
   }
   func pascal_strings_init(): void {
   }

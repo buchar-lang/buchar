@@ -14,7 +14,7 @@ module bucle-module {
       store.struct complex(%1, %7)
       %9 = const.f64 0.5
       %10 = const.f64 0.25
-      %11 = const.f64 0
+      %11 = const.f64 -0
       %12 = sub.f64 %11, %10
       %13 = alloca.ptr()
       %14 = gep.struct.struct complex(%13)

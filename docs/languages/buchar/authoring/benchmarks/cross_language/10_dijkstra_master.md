@@ -48,7 +48,7 @@ pure-Python lane stops at `n = 500`.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a third times C++'s time; pure Python takes 30 to 40 times."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a quarter times C++'s time; pure Python takes 30 to 40 times."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. Every line rises with the n^2 nodes of the grid; heapq lies between the compiled lanes and pure Python."} -->
 
@@ -66,11 +66,10 @@ difference.
   analysis can prove them in range, and BUCHAR checks every one. C++ written
   with the same check runs 1.25 times slower than the C++ lane. That is the
   cost of the guarantee rather than of the code generated.
-- **A tenth is inlining.** C++ inlines both heap functions into the search;
-  BUCHAR keeps them as calls, so the heap's size stays in memory and is
-  reloaded on every step down the heap. The same BUCHAR program built with
-  `--lto=full`, where the linker sees that nothing outside the program calls
-  them, recovers that tenth.
+- **The pop is inlined; the push is not.** A program's functions are private
+  to it, so the compiler inlines the pop, called once, into the search, as C++
+  does. The push, called five times, stays a call in BUCHAR, where C++ inlines
+  it too.
 
 Breadth-first search is the other tenth of the trial. An `append` of an
 `int` is a store into the list, and only growing the list is a call into the

@@ -1,873 +1,867 @@
 module bucle-module {
   func main(): i64 {
     entry:
-      %68 = op.ptr()
-      %69 = const.i64 0
-      %70 = sizeof.struct tagged_union()
-      memset %68, %69, %70
-      %82 = op.ptr()
-      %83 = const.i64 0
-      %84 = sizeof.struct tagged_union()
-      memset %82, %83, %84
-      %123 = op.ptr()
-      %124 = const.i64 0
-      %125 = sizeof.struct tagged_union()
-      memset %123, %124, %125
-      %129 = op.ptr()
-      %130 = const.i64 0
-      %131 = sizeof.struct tagged_union()
-      memset %129, %130, %131
-      %138 = op.ptr()
-      %139 = const.i64 0
-      %140 = sizeof.struct tagged_union()
-      memset %138, %139, %140
-      %154 = op.ptr()
-      %155 = const.i64 0
-      %156 = sizeof.struct tagged_union()
-      memset %154, %155, %156
-      %241 = op.ptr()
-      %242 = const.i64 0
-      %243 = sizeof.struct tagged_union()
-      memset %241, %242, %243
-      %299 = op.ptr()
-      %300 = const.i64 0
-      %301 = sizeof.struct tagged_union()
-      memset %299, %300, %301
-      %416 = op.ptr()
-      %417 = const.i64 0
-      %418 = sizeof.struct tagged_union()
-      memset %416, %417, %418
-      %430 = alloca.ptr()
-      %440 = op.ptr()
-      %450 = const.i64 0
-      %451 = sizeof.struct holder()
-      memset %440, %450, %451
-      %455 = alloca.ptr()
-      %467 = op.ptr()
-      %480 = const.i64 0
-      %481 = sizeof.struct tuple_2()
-      memset %467, %480, %481
-      %486 = alloca.ptr()
-      %496 = op.ptr()
-      %497 = const.i64 0
-      %498 = sizeof.struct tagged_union()
-      memset %496, %497, %498
-      %501 = op.ptr()
-      %504 = alloca.ptr()
-      %513 = op.ptr()
-      %593 = op.ptr()
-      %594 = ptr.null.ptr()
-      store.ptr(%593, %594)
-      %609 = alloca.ptr()
-      %616 = alloca.ptr()
-      %623 = alloca.ptr()
-      %630 = alloca.ptr()
-      %637 = op.ptr()
-      %638 = const.i64 0
-      %639 = sizeof.struct tagged_union()
-      memset %637, %638, %639
-      %651 = alloca.ptr()
-      %660 = alloca.ptr()
-      %71 = const.i64 0
-      %72 = sizeof.struct tagged_union()
-      memset %68, %71, %72
-      %73 = load.struct tagged_union_16(%68)
-      %74 = load.struct tagged_union_16(%68)
-      %75 = call ptr @buchar_variant_typename(%68)
-      %76 = load.struct tagged_union_16(%68)
-      %77 = load.struct tagged_union_16(%68)
-      %78 = gep.struct.struct tagged_union(%68)
-      %79 = load.i64(%78)
-      %80 = const.i64 0
-      %81 = icmp.eq.i1 %79, %80
-      call void @buchar_variant_print_noeol(%68)
-      call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%75)
-      call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%81)
-      call void @write_newline()
-      arc.release(%75)
-      %85 = const.i64 7
-      %86 = gep.struct.struct tagged_union(%82)
-      %87 = gep.struct.struct tagged_union(%82)
-      %88 = const.i64 0
-      %89 = const.i64 16
-      memset %87, %88, %89
-      %90 = const.i64 0
-      store.i64(%86, %90)
-      store.i64(%87, %85)
-      %91 = load.struct tagged_union_16(%82)
-      %92 = load.struct tagged_union_16(%82)
-      %93 = call ptr @buchar_variant_typename(%82)
-      %94 = load.struct tagged_union_16(%82)
-      %95 = load.struct tagged_union_16(%82)
-      %96 = gep.struct.struct tagged_union(%82)
-      %97 = load.i64(%96)
-      %98 = const.i64 0
-      %99 = icmp.eq.i1 %97, %98
-      %100 = load.struct tagged_union_16(%82)
-      %101 = load.struct tagged_union_16(%82)
-      %102 = gep.struct.struct tagged_union(%82)
-      %103 = load.i64(%102)
-      %104 = const.i64 1
-      %105 = icmp.eq.i1 %103, %104
-      call void @buchar_variant_print_noeol(%82)
-      call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%93)
-      call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%99)
-      call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%105)
-      call void @write_newline()
-      arc.release(%93)
-      %106 = load.struct tagged_union_16(%82)
-      %107 = load.struct tagged_union_16(%82)
-      %108 = gep.struct.struct tagged_union(%82)
-      %109 = load.i64(%108)
-      %110 = const.i64 0
-      %111 = icmp.eq.i1 %109, %110
-      condbr %111, if.then9, if.merge10
-    if.then9:
-      %112 = load.struct tagged_union_16(%82)
-      %113 = load.struct tagged_union_16(%82)
-      %114 = gep.struct.struct tagged_union(%82)
-      %115 = load.i64(%114)
-      %116 = const.i64 0
-      %117 = icmp.eq.i1 %115, %116
-      condbr %117, variant_as_ok_11, variant_as_fail_12
-    if.merge10:
-      %126 = load.struct tagged_union_16(%82)
-      %127 = sizeof.struct tagged_union()
-      memcpy %123, %82, %127
+      %72 = op.ptr()
+      %73 = const.i64 0
+      %74 = sizeof.struct tagged_union()
+      memset %72, %73, %74
+      %86 = op.ptr()
+      %87 = const.i64 0
+      %88 = sizeof.struct tagged_union()
+      memset %86, %87, %88
+      %127 = op.ptr()
       %128 = const.i64 0
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%128, %123)
-      %132 = const.f64 2.5
-      %133 = gep.struct.struct tagged_union(%129)
-      %134 = gep.struct.struct tagged_union(%129)
-      %135 = const.i64 0
-      %136 = const.i64 16
-      memset %134, %135, %136
-      %137 = const.i64 1
-      store.i64(%133, %137)
-      store.f64(%134, %132)
-      %141 = const.f64 3
-      %142 = const.f64 4
-      %143 = const.f64 0
-      %144 = sub.f64 %143, %142
-      %145 = alloca.ptr()
-      %146 = gep.struct.struct complex(%145)
-      store.f64(%146, %141)
-      %147 = gep.struct.struct complex(%145)
-      store.f64(%147, %144)
-      %148 = load.struct complex(%145)
-      %149 = gep.struct.struct tagged_union(%138)
-      %150 = gep.struct.struct tagged_union(%138)
-      %151 = const.i64 0
-      %152 = const.i64 16
-      memset %150, %151, %152
-      %153 = const.i64 2
-      store.i64(%149, %153)
-      store.struct complex(%150, %148)
-      %157 = const.cstr "hello"
-      %158 = const.i64 5
-      %159 = call ptr @buchar_string_from_literal(%157, %158)
-      %160 = gep.struct.struct tagged_union(%154)
-      %161 = gep.struct.struct tagged_union(%154)
-      %162 = const.i64 0
-      %163 = const.i64 16
-      memset %161, %162, %163
-      %164 = const.i64 3
-      store.i64(%160, %164)
-      store.ptr(%161, %159)
-      %165 = load.struct tagged_union_16(%123)
-      call void @__bucle.src.8.describe(%123)
-      %166 = load.struct tagged_union_16(%129)
-      call void @__bucle.src.8.describe(%129)
-      %167 = load.struct tagged_union_16(%138)
-      call void @__bucle.src.8.describe(%138)
-      %168 = load.struct tagged_union_16(%154)
-      call void @__bucle.src.8.describe(%154)
-      %169 = const.f64 2.5
-      %170 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%170, %82)
-      %171 = gep.struct.struct tagged_union(%82)
-      %172 = gep.struct.struct tagged_union(%82)
-      %173 = const.i64 0
-      %174 = const.i64 16
-      memset %172, %173, %174
-      %175 = const.i64 1
-      store.i64(%171, %175)
-      store.f64(%172, %169)
-      %176 = load.struct tagged_union_16(%82)
-      %177 = load.struct tagged_union_16(%82)
-      %178 = call ptr @buchar_variant_typename(%82)
-      %179 = load.struct tagged_union_16(%82)
-      %180 = load.struct tagged_union_16(%82)
-      %181 = gep.struct.struct tagged_union(%82)
-      %182 = load.i64(%181)
-      %183 = const.i64 1
-      %184 = icmp.eq.i1 %182, %183
-      condbr %184, variant_as_ok_13, variant_as_fail_14
+      %129 = sizeof.struct tagged_union()
+      memset %127, %128, %129
+      %133 = op.ptr()
+      %134 = const.i64 0
+      %135 = sizeof.struct tagged_union()
+      memset %133, %134, %135
+      %142 = op.ptr()
+      %143 = const.i64 0
+      %144 = sizeof.struct tagged_union()
+      memset %142, %143, %144
+      %158 = op.ptr()
+      %159 = const.i64 0
+      %160 = sizeof.struct tagged_union()
+      memset %158, %159, %160
+      %245 = op.ptr()
+      %246 = const.i64 0
+      %247 = sizeof.struct tagged_union()
+      memset %245, %246, %247
+      %303 = op.ptr()
+      %304 = const.i64 0
+      %305 = sizeof.struct tagged_union()
+      memset %303, %304, %305
+      %420 = op.ptr()
+      %421 = const.i64 0
+      %422 = sizeof.struct tagged_union()
+      memset %420, %421, %422
+      %434 = alloca.ptr()
+      %444 = op.ptr()
+      %454 = const.i64 0
+      %455 = sizeof.struct holder()
+      memset %444, %454, %455
+      %459 = alloca.ptr()
+      %471 = op.ptr()
+      %484 = const.i64 0
+      %485 = sizeof.struct tuple_2()
+      memset %471, %484, %485
+      %490 = alloca.ptr()
+      %500 = op.ptr()
+      %501 = const.i64 0
+      %502 = sizeof.struct tagged_union()
+      memset %500, %501, %502
+      %505 = op.ptr()
+      %508 = alloca.ptr()
+      %517 = op.ptr()
+      %597 = op.ptr()
+      %598 = ptr.null.ptr()
+      store.ptr(%597, %598)
+      %613 = alloca.ptr()
+      %620 = alloca.ptr()
+      %627 = alloca.ptr()
+      %634 = alloca.ptr()
+      %641 = op.ptr()
+      %642 = const.i64 0
+      %643 = sizeof.struct tagged_union()
+      memset %641, %642, %643
+      %655 = alloca.ptr()
+      %664 = alloca.ptr()
+      %75 = const.i64 0
+      %76 = sizeof.struct tagged_union()
+      memset %72, %75, %76
+      %77 = load.struct tagged_union_16(%72)
+      %78 = load.struct tagged_union_16(%72)
+      %79 = call ptr @buchar_variant_typename(%72)
+      %80 = load.struct tagged_union_16(%72)
+      %81 = load.struct tagged_union_16(%72)
+      %82 = gep.struct.struct tagged_union(%72)
+      %83 = load.i64(%82)
+      %84 = const.i64 0
+      %85 = icmp.eq.i1 %83, %84
+      call void @buchar_variant_print_noeol(%72)
+      call void @buchar_print_sep()
+      call void @buchar_print_string_noeol(%79)
+      call void @buchar_print_sep()
+      call void @buchar_print_bool_noeol(%85)
+      call void @write_newline()
+      arc.release(%79)
+      %89 = const.i64 7
+      %90 = gep.struct.struct tagged_union(%86)
+      %91 = gep.struct.struct tagged_union(%86)
+      %92 = const.i64 0
+      %93 = const.i64 16
+      memset %91, %92, %93
+      %94 = const.i64 0
+      store.i64(%90, %94)
+      store.i64(%91, %89)
+      %95 = load.struct tagged_union_16(%86)
+      %96 = load.struct tagged_union_16(%86)
+      %97 = call ptr @buchar_variant_typename(%86)
+      %98 = load.struct tagged_union_16(%86)
+      %99 = load.struct tagged_union_16(%86)
+      %100 = gep.struct.struct tagged_union(%86)
+      %101 = load.i64(%100)
+      %102 = const.i64 0
+      %103 = icmp.eq.i1 %101, %102
+      %104 = load.struct tagged_union_16(%86)
+      %105 = load.struct tagged_union_16(%86)
+      %106 = gep.struct.struct tagged_union(%86)
+      %107 = load.i64(%106)
+      %108 = const.i64 1
+      %109 = icmp.eq.i1 %107, %108
+      call void @buchar_variant_print_noeol(%86)
+      call void @buchar_print_sep()
+      call void @buchar_print_string_noeol(%97)
+      call void @buchar_print_sep()
+      call void @buchar_print_bool_noeol(%103)
+      call void @buchar_print_sep()
+      call void @buchar_print_bool_noeol(%109)
+      call void @write_newline()
+      arc.release(%97)
+      %110 = load.struct tagged_union_16(%86)
+      %111 = load.struct tagged_union_16(%86)
+      %112 = gep.struct.struct tagged_union(%86)
+      %113 = load.i64(%112)
+      %114 = const.i64 0
+      %115 = icmp.eq.i1 %113, %114
+      condbr %115, if.then9, if.merge10
+    if.then9:
+      %116 = load.struct tagged_union_16(%86)
+      %117 = load.struct tagged_union_16(%86)
+      %118 = gep.struct.struct tagged_union(%86)
+      %119 = load.i64(%118)
+      %120 = const.i64 0
+      %121 = icmp.eq.i1 %119, %120
+      condbr %121, variant_as_ok_11, variant_as_fail_12
+    if.merge10:
+      %130 = load.struct tagged_union_16(%86)
+      %131 = sizeof.struct tagged_union()
+      memcpy %127, %86, %131
+      %132 = const.i64 0
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%132, %127)
+      %136 = const.f64 2.5
+      %137 = gep.struct.struct tagged_union(%133)
+      %138 = gep.struct.struct tagged_union(%133)
+      %139 = const.i64 0
+      %140 = const.i64 16
+      memset %138, %139, %140
+      %141 = const.i64 1
+      store.i64(%137, %141)
+      store.f64(%138, %136)
+      %145 = const.f64 3
+      %146 = const.f64 4
+      %147 = const.f64 -0
+      %148 = sub.f64 %147, %146
+      %149 = alloca.ptr()
+      %150 = gep.struct.struct complex(%149)
+      store.f64(%150, %145)
+      %151 = gep.struct.struct complex(%149)
+      store.f64(%151, %148)
+      %152 = load.struct complex(%149)
+      %153 = gep.struct.struct tagged_union(%142)
+      %154 = gep.struct.struct tagged_union(%142)
+      %155 = const.i64 0
+      %156 = const.i64 16
+      memset %154, %155, %156
+      %157 = const.i64 2
+      store.i64(%153, %157)
+      store.struct complex(%154, %152)
+      %161 = const.cstr "hello"
+      %162 = const.i64 5
+      %163 = call ptr @buchar_string_from_literal(%161, %162)
+      %164 = gep.struct.struct tagged_union(%158)
+      %165 = gep.struct.struct tagged_union(%158)
+      %166 = const.i64 0
+      %167 = const.i64 16
+      memset %165, %166, %167
+      %168 = const.i64 3
+      store.i64(%164, %168)
+      store.ptr(%165, %163)
+      %169 = load.struct tagged_union_16(%127)
+      call void @__bucle.src.8.describe(%127)
+      %170 = load.struct tagged_union_16(%133)
+      call void @__bucle.src.8.describe(%133)
+      %171 = load.struct tagged_union_16(%142)
+      call void @__bucle.src.8.describe(%142)
+      %172 = load.struct tagged_union_16(%158)
+      call void @__bucle.src.8.describe(%158)
+      %173 = const.f64 2.5
+      %174 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%174, %86)
+      %175 = gep.struct.struct tagged_union(%86)
+      %176 = gep.struct.struct tagged_union(%86)
+      %177 = const.i64 0
+      %178 = const.i64 16
+      memset %176, %177, %178
+      %179 = const.i64 1
+      store.i64(%175, %179)
+      store.f64(%176, %173)
+      %180 = load.struct tagged_union_16(%86)
+      %181 = load.struct tagged_union_16(%86)
+      %182 = call ptr @buchar_variant_typename(%86)
+      %183 = load.struct tagged_union_16(%86)
+      %184 = load.struct tagged_union_16(%86)
+      %185 = gep.struct.struct tagged_union(%86)
+      %186 = load.i64(%185)
+      %187 = const.i64 1
+      %188 = icmp.eq.i1 %186, %187
+      condbr %188, variant_as_ok_13, variant_as_fail_14
     variant_as_fail_12:
-      %118 = const.i64 0
-      call void @buchar_variant_type_error(%115, %118)
+      %122 = const.i64 0
+      call void @buchar_variant_type_error(%119, %122)
       br variant_as_ok_11
     variant_as_ok_11:
-      %119 = gep.struct.struct tagged_union(%82)
-      %120 = load.i64(%119)
-      %121 = const.i64 1
-      %122 = add.i64 %120, %121
-      call void @buchar_print_i64_noeol(%122)
+      %123 = gep.struct.struct tagged_union(%86)
+      %124 = load.i64(%123)
+      %125 = const.i64 1
+      %126 = add.i64 %124, %125
+      call void @buchar_print_i64_noeol(%126)
       call void @write_newline()
       br if.merge10
     variant_as_fail_14:
-      %185 = const.i64 1
-      call void @buchar_variant_type_error(%182, %185)
+      %189 = const.i64 1
+      call void @buchar_variant_type_error(%186, %189)
       br variant_as_ok_13
     variant_as_ok_13:
-      %186 = gep.struct.struct tagged_union(%82)
-      %187 = load.f64(%186)
-      call void @buchar_variant_print_noeol(%82)
+      %190 = gep.struct.struct tagged_union(%86)
+      %191 = load.f64(%190)
+      call void @buchar_variant_print_noeol(%86)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%178)
+      call void @buchar_print_string_noeol(%182)
       call void @buchar_print_sep()
-      call void @buchar_print_f64_noeol(%187)
+      call void @buchar_print_f64_noeol(%191)
       call void @write_newline()
-      arc.release(%178)
-      %188 = const.f64 3
-      %189 = const.f64 4
-      %190 = const.f64 0
-      %191 = sub.f64 %190, %189
-      %192 = alloca.ptr()
-      %193 = gep.struct.struct complex(%192)
-      store.f64(%193, %188)
-      %194 = gep.struct.struct complex(%192)
-      store.f64(%194, %191)
-      %195 = load.struct complex(%192)
-      %196 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%196, %82)
-      %197 = gep.struct.struct tagged_union(%82)
-      %198 = gep.struct.struct tagged_union(%82)
-      %199 = const.i64 0
-      %200 = const.i64 16
-      memset %198, %199, %200
-      %201 = const.i64 2
-      store.i64(%197, %201)
-      store.struct complex(%198, %195)
-      %202 = load.struct tagged_union_16(%82)
-      %203 = load.struct tagged_union_16(%82)
-      %204 = call ptr @buchar_variant_typename(%82)
-      %205 = load.struct tagged_union_16(%82)
-      %206 = load.struct tagged_union_16(%82)
-      %207 = gep.struct.struct tagged_union(%82)
-      %208 = load.i64(%207)
-      %209 = const.i64 2
-      %210 = icmp.eq.i1 %208, %209
-      condbr %210, variant_as_ok_15, variant_as_fail_16
+      arc.release(%182)
+      %192 = const.f64 3
+      %193 = const.f64 4
+      %194 = const.f64 -0
+      %195 = sub.f64 %194, %193
+      %196 = alloca.ptr()
+      %197 = gep.struct.struct complex(%196)
+      store.f64(%197, %192)
+      %198 = gep.struct.struct complex(%196)
+      store.f64(%198, %195)
+      %199 = load.struct complex(%196)
+      %200 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%200, %86)
+      %201 = gep.struct.struct tagged_union(%86)
+      %202 = gep.struct.struct tagged_union(%86)
+      %203 = const.i64 0
+      %204 = const.i64 16
+      memset %202, %203, %204
+      %205 = const.i64 2
+      store.i64(%201, %205)
+      store.struct complex(%202, %199)
+      %206 = load.struct tagged_union_16(%86)
+      %207 = load.struct tagged_union_16(%86)
+      %208 = call ptr @buchar_variant_typename(%86)
+      %209 = load.struct tagged_union_16(%86)
+      %210 = load.struct tagged_union_16(%86)
+      %211 = gep.struct.struct tagged_union(%86)
+      %212 = load.i64(%211)
+      %213 = const.i64 2
+      %214 = icmp.eq.i1 %212, %213
+      condbr %214, variant_as_ok_15, variant_as_fail_16
     variant_as_fail_16:
-      %211 = const.i64 2
-      call void @buchar_variant_type_error(%208, %211)
+      %215 = const.i64 2
+      call void @buchar_variant_type_error(%212, %215)
       br variant_as_ok_15
     variant_as_ok_15:
-      %212 = gep.struct.struct tagged_union(%82)
-      %213 = load.struct complex(%212)
-      call void @buchar_variant_print_noeol(%82)
+      %216 = gep.struct.struct tagged_union(%86)
+      %217 = load.struct complex(%216)
+      call void @buchar_variant_print_noeol(%86)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%204)
+      call void @buchar_print_string_noeol(%208)
       call void @buchar_print_sep()
-      %214 = alloca.ptr()
-      store.struct complex(%214, %213)
-      %215 = gep.struct.struct complex(%214)
-      %216 = load.f64(%215)
-      %217 = gep.struct.struct complex(%214)
-      %218 = load.f64(%217)
-      call void @buchar_print_complex_noeol(%216, %218)
+      %218 = alloca.ptr()
+      store.struct complex(%218, %217)
+      %219 = gep.struct.struct complex(%218)
+      %220 = load.f64(%219)
+      %221 = gep.struct.struct complex(%218)
+      %222 = load.f64(%221)
+      call void @buchar_print_complex_noeol(%220, %222)
       call void @write_newline()
-      arc.release(%204)
-      %219 = const.cstr "hello"
-      %220 = const.i64 5
-      %221 = call ptr @buchar_string_from_literal(%219, %220)
-      %222 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%222, %82)
-      %223 = gep.struct.struct tagged_union(%82)
-      %224 = gep.struct.struct tagged_union(%82)
-      %225 = const.i64 0
-      %226 = const.i64 16
-      memset %224, %225, %226
-      %227 = const.i64 3
-      store.i64(%223, %227)
-      store.ptr(%224, %221)
-      %228 = load.struct tagged_union_16(%82)
-      %229 = load.struct tagged_union_16(%82)
-      %230 = call ptr @buchar_variant_typename(%82)
-      %231 = load.struct tagged_union_16(%82)
-      %232 = load.struct tagged_union_16(%82)
-      %233 = gep.struct.struct tagged_union(%82)
-      %234 = load.i64(%233)
-      %235 = const.i64 3
-      %236 = icmp.eq.i1 %234, %235
-      condbr %236, variant_as_ok_17, variant_as_fail_18
+      arc.release(%208)
+      %223 = const.cstr "hello"
+      %224 = const.i64 5
+      %225 = call ptr @buchar_string_from_literal(%223, %224)
+      %226 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%226, %86)
+      %227 = gep.struct.struct tagged_union(%86)
+      %228 = gep.struct.struct tagged_union(%86)
+      %229 = const.i64 0
+      %230 = const.i64 16
+      memset %228, %229, %230
+      %231 = const.i64 3
+      store.i64(%227, %231)
+      store.ptr(%228, %225)
+      %232 = load.struct tagged_union_16(%86)
+      %233 = load.struct tagged_union_16(%86)
+      %234 = call ptr @buchar_variant_typename(%86)
+      %235 = load.struct tagged_union_16(%86)
+      %236 = load.struct tagged_union_16(%86)
+      %237 = gep.struct.struct tagged_union(%86)
+      %238 = load.i64(%237)
+      %239 = const.i64 3
+      %240 = icmp.eq.i1 %238, %239
+      condbr %240, variant_as_ok_17, variant_as_fail_18
     variant_as_fail_18:
-      %237 = const.i64 3
-      call void @buchar_variant_type_error(%234, %237)
+      %241 = const.i64 3
+      call void @buchar_variant_type_error(%238, %241)
       br variant_as_ok_17
     variant_as_ok_17:
-      %238 = gep.struct.struct tagged_union(%82)
-      %239 = load.ptr(%238)
-      %240 = arc.retain.ptr(%239)
-      call void @buchar_variant_print_noeol(%82)
+      %242 = gep.struct.struct tagged_union(%86)
+      %243 = load.ptr(%242)
+      %244 = arc.retain.ptr(%243)
+      call void @buchar_variant_print_noeol(%86)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%230)
+      call void @buchar_print_string_noeol(%234)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%240)
+      call void @buchar_print_string_noeol(%244)
       call void @write_newline()
-      arc.release(%240)
-      arc.release(%230)
-      %244 = load.struct tagged_union_16(%82)
-      %245 = sizeof.struct tagged_union()
-      memcpy %241, %82, %245
-      %246 = const.i64 0
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%246, %241)
-      %247 = load.struct tagged_union_16(%241)
-      %248 = load.struct tagged_union_16(%241)
-      %249 = load.struct tagged_union_16(%82)
-      %250 = call i64 @buchar_variant_eq(%241, %82)
-      %251 = const.i64 0
-      %252 = icmp.ne.i1 %250, %251
-      %253 = load.struct tagged_union_16(%241)
-      %254 = load.struct tagged_union_16(%82)
-      %255 = call i64 @buchar_variant_eq(%241, %82)
-      %256 = const.i64 0
-      %257 = icmp.ne.i1 %255, %256
-      %258 = const.i64 0
-      %259 = icmp.eq.i1 %257, %258
-      call void @buchar_print_bool_noeol(%252)
+      arc.release(%244)
+      arc.release(%234)
+      %248 = load.struct tagged_union_16(%86)
+      %249 = sizeof.struct tagged_union()
+      memcpy %245, %86, %249
+      %250 = const.i64 0
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%250, %245)
+      %251 = load.struct tagged_union_16(%245)
+      %252 = load.struct tagged_union_16(%245)
+      %253 = load.struct tagged_union_16(%86)
+      %254 = call i64 @buchar_variant_eq(%245, %86)
+      %255 = const.i64 0
+      %256 = icmp.ne.i1 %254, %255
+      %257 = load.struct tagged_union_16(%245)
+      %258 = load.struct tagged_union_16(%86)
+      %259 = call i64 @buchar_variant_eq(%245, %86)
+      %260 = const.i64 0
+      %261 = icmp.ne.i1 %259, %260
+      %262 = const.i64 0
+      %263 = icmp.eq.i1 %261, %262
+      call void @buchar_print_bool_noeol(%256)
       call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%259)
+      call void @buchar_print_bool_noeol(%263)
       call void @write_newline()
-      %260 = const.i64 7
-      %261 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%261, %82)
-      %262 = gep.struct.struct tagged_union(%82)
-      %263 = gep.struct.struct tagged_union(%82)
-      %264 = const.i64 0
-      %265 = const.i64 16
-      memset %263, %264, %265
-      %266 = const.i64 0
-      store.i64(%262, %266)
-      store.i64(%263, %260)
-      %267 = load.struct tagged_union_16(%241)
-      %268 = load.struct tagged_union_16(%82)
-      %269 = call i64 @buchar_variant_eq(%241, %82)
+      %264 = const.i64 7
+      %265 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%265, %86)
+      %266 = gep.struct.struct tagged_union(%86)
+      %267 = gep.struct.struct tagged_union(%86)
+      %268 = const.i64 0
+      %269 = const.i64 16
+      memset %267, %268, %269
       %270 = const.i64 0
-      %271 = icmp.ne.i1 %269, %270
-      %272 = load.struct tagged_union_16(%241)
-      call void @buchar_print_bool_noeol(%271)
+      store.i64(%266, %270)
+      store.i64(%267, %264)
+      %271 = load.struct tagged_union_16(%245)
+      %272 = load.struct tagged_union_16(%86)
+      %273 = call i64 @buchar_variant_eq(%245, %86)
+      %274 = const.i64 0
+      %275 = icmp.ne.i1 %273, %274
+      %276 = load.struct tagged_union_16(%245)
+      call void @buchar_print_bool_noeol(%275)
       call void @buchar_print_sep()
-      call void @buchar_variant_print_noeol(%241)
+      call void @buchar_variant_print_noeol(%245)
       call void @write_newline()
-      %273 = const.cstr "again"
-      %274 = const.i64 5
-      %275 = call ptr @buchar_string_from_literal(%273, %274)
-      %276 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%276, %241)
-      %277 = gep.struct.struct tagged_union(%241)
-      %278 = gep.struct.struct tagged_union(%241)
-      %279 = const.i64 0
-      %280 = const.i64 16
-      memset %278, %279, %280
-      %281 = const.i64 3
-      store.i64(%277, %281)
-      store.ptr(%278, %275)
-      %282 = const.i64 9
-      %283 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%283, %241)
-      %284 = gep.struct.struct tagged_union(%241)
-      %285 = gep.struct.struct tagged_union(%241)
-      %286 = const.i64 0
-      %287 = const.i64 16
-      memset %285, %286, %287
-      %288 = const.i64 0
-      store.i64(%284, %288)
-      store.i64(%285, %282)
-      %289 = const.cstr "last"
-      %290 = const.i64 4
-      %291 = call ptr @buchar_string_from_literal(%289, %290)
-      %292 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%292, %241)
-      %293 = gep.struct.struct tagged_union(%241)
-      %294 = gep.struct.struct tagged_union(%241)
-      %295 = const.i64 0
-      %296 = const.i64 16
-      memset %294, %295, %296
-      %297 = const.i64 3
-      store.i64(%293, %297)
-      store.ptr(%294, %291)
-      %298 = load.struct tagged_union_16(%241)
-      call void @buchar_variant_print_noeol(%241)
+      %277 = const.cstr "again"
+      %278 = const.i64 5
+      %279 = call ptr @buchar_string_from_literal(%277, %278)
+      %280 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%280, %245)
+      %281 = gep.struct.struct tagged_union(%245)
+      %282 = gep.struct.struct tagged_union(%245)
+      %283 = const.i64 0
+      %284 = const.i64 16
+      memset %282, %283, %284
+      %285 = const.i64 3
+      store.i64(%281, %285)
+      store.ptr(%282, %279)
+      %286 = const.i64 9
+      %287 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%287, %245)
+      %288 = gep.struct.struct tagged_union(%245)
+      %289 = gep.struct.struct tagged_union(%245)
+      %290 = const.i64 0
+      %291 = const.i64 16
+      memset %289, %290, %291
+      %292 = const.i64 0
+      store.i64(%288, %292)
+      store.i64(%289, %286)
+      %293 = const.cstr "last"
+      %294 = const.i64 4
+      %295 = call ptr @buchar_string_from_literal(%293, %294)
+      %296 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%296, %245)
+      %297 = gep.struct.struct tagged_union(%245)
+      %298 = gep.struct.struct tagged_union(%245)
+      %299 = const.i64 0
+      %300 = const.i64 16
+      memset %298, %299, %300
+      %301 = const.i64 3
+      store.i64(%297, %301)
+      store.ptr(%298, %295)
+      %302 = load.struct tagged_union_16(%245)
+      call void @buchar_variant_print_noeol(%245)
       call void @write_newline()
-      %302 = const.i64 1
-      %303 = gep.struct.struct tagged_union(%299)
-      %304 = gep.struct.struct tagged_union(%299)
-      %305 = const.i64 0
-      %306 = const.i64 16
-      memset %304, %305, %306
-      %307 = const.i64 0
-      store.i64(%303, %307)
-      store.i64(%304, %302)
-      %308 = const.f64 2
-      %309 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%309, %299)
-      %310 = gep.struct.struct tagged_union(%299)
-      %311 = gep.struct.struct tagged_union(%299)
-      %312 = const.i64 0
-      %313 = const.i64 16
-      memset %311, %312, %313
-      %314 = const.i64 1
-      store.i64(%310, %314)
-      store.f64(%311, %308)
-      %315 = const.i64 3
-      %316 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%316, %299)
-      %317 = gep.struct.struct tagged_union(%299)
-      %318 = gep.struct.struct tagged_union(%299)
-      %319 = const.i64 0
-      %320 = const.i64 16
-      memset %318, %319, %320
-      %321 = const.i64 0
-      store.i64(%317, %321)
-      store.i64(%318, %315)
-      %322 = const.f64 4
-      %323 = const.f64 5
-      %324 = alloca.ptr()
-      %325 = gep.struct.struct complex(%324)
-      store.f64(%325, %322)
-      %326 = gep.struct.struct complex(%324)
-      store.f64(%326, %323)
-      %327 = load.struct complex(%324)
-      %328 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%328, %299)
-      %329 = gep.struct.struct tagged_union(%299)
-      %330 = gep.struct.struct tagged_union(%299)
-      %331 = const.i64 0
-      %332 = const.i64 16
-      memset %330, %331, %332
-      %333 = const.i64 2
-      store.i64(%329, %333)
-      store.struct complex(%330, %327)
-      %334 = const.i64 6
-      %335 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%335, %299)
-      %336 = gep.struct.struct tagged_union(%299)
-      %337 = gep.struct.struct tagged_union(%299)
-      %338 = const.i64 0
-      %339 = const.i64 16
-      memset %337, %338, %339
-      %340 = const.i64 0
-      store.i64(%336, %340)
-      store.i64(%337, %334)
-      %341 = const.cstr "seven"
-      %342 = const.i64 5
-      %343 = call ptr @buchar_string_from_literal(%341, %342)
-      %344 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%344, %299)
-      %345 = gep.struct.struct tagged_union(%299)
-      %346 = gep.struct.struct tagged_union(%299)
-      %347 = const.i64 0
-      %348 = const.i64 16
-      memset %346, %347, %348
-      %349 = const.i64 3
-      store.i64(%345, %349)
-      store.ptr(%346, %343)
-      %350 = const.f64 8
-      %351 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%351, %299)
-      %352 = gep.struct.struct tagged_union(%299)
-      %353 = gep.struct.struct tagged_union(%299)
-      %354 = const.i64 0
-      %355 = const.i64 16
-      memset %353, %354, %355
-      %356 = const.i64 1
-      store.i64(%352, %356)
-      store.f64(%353, %350)
-      %357 = const.f64 9
-      %358 = const.f64 10
-      %359 = alloca.ptr()
-      %360 = gep.struct.struct complex(%359)
-      store.f64(%360, %357)
-      %361 = gep.struct.struct complex(%359)
-      store.f64(%361, %358)
-      %362 = load.struct complex(%359)
-      %363 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%363, %299)
-      %364 = gep.struct.struct tagged_union(%299)
-      %365 = gep.struct.struct tagged_union(%299)
-      %366 = const.i64 0
-      %367 = const.i64 16
-      memset %365, %366, %367
-      %368 = const.i64 2
-      store.i64(%364, %368)
-      store.struct complex(%365, %362)
-      %369 = const.f64 11
-      %370 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%370, %299)
-      %371 = gep.struct.struct tagged_union(%299)
-      %372 = gep.struct.struct tagged_union(%299)
-      %373 = const.i64 0
-      %374 = const.i64 16
-      memset %372, %373, %374
-      %375 = const.i64 1
-      store.i64(%371, %375)
-      store.f64(%372, %369)
-      %376 = const.cstr "twelve"
-      %377 = const.i64 6
-      %378 = call ptr @buchar_string_from_literal(%376, %377)
-      %379 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%379, %299)
-      %380 = gep.struct.struct tagged_union(%299)
-      %381 = gep.struct.struct tagged_union(%299)
-      %382 = const.i64 0
-      %383 = const.i64 16
-      memset %381, %382, %383
-      %384 = const.i64 3
-      store.i64(%380, %384)
-      store.ptr(%381, %378)
-      %385 = const.f64 13
-      %386 = const.f64 14
-      %387 = alloca.ptr()
-      %388 = gep.struct.struct complex(%387)
-      store.f64(%388, %385)
-      %389 = gep.struct.struct complex(%387)
-      store.f64(%389, %386)
-      %390 = load.struct complex(%387)
-      %391 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%391, %299)
-      %392 = gep.struct.struct tagged_union(%299)
-      %393 = gep.struct.struct tagged_union(%299)
-      %394 = const.i64 0
-      %395 = const.i64 16
-      memset %393, %394, %395
-      %396 = const.i64 2
-      store.i64(%392, %396)
-      store.struct complex(%393, %390)
-      %397 = const.cstr "fifteen"
-      %398 = const.i64 7
-      %399 = call ptr @buchar_string_from_literal(%397, %398)
+      %306 = const.i64 1
+      %307 = gep.struct.struct tagged_union(%303)
+      %308 = gep.struct.struct tagged_union(%303)
+      %309 = const.i64 0
+      %310 = const.i64 16
+      memset %308, %309, %310
+      %311 = const.i64 0
+      store.i64(%307, %311)
+      store.i64(%308, %306)
+      %312 = const.f64 2
+      %313 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%313, %303)
+      %314 = gep.struct.struct tagged_union(%303)
+      %315 = gep.struct.struct tagged_union(%303)
+      %316 = const.i64 0
+      %317 = const.i64 16
+      memset %315, %316, %317
+      %318 = const.i64 1
+      store.i64(%314, %318)
+      store.f64(%315, %312)
+      %319 = const.i64 3
+      %320 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%320, %303)
+      %321 = gep.struct.struct tagged_union(%303)
+      %322 = gep.struct.struct tagged_union(%303)
+      %323 = const.i64 0
+      %324 = const.i64 16
+      memset %322, %323, %324
+      %325 = const.i64 0
+      store.i64(%321, %325)
+      store.i64(%322, %319)
+      %326 = const.f64 4
+      %327 = const.f64 5
+      %328 = alloca.ptr()
+      %329 = gep.struct.struct complex(%328)
+      store.f64(%329, %326)
+      %330 = gep.struct.struct complex(%328)
+      store.f64(%330, %327)
+      %331 = load.struct complex(%328)
+      %332 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%332, %303)
+      %333 = gep.struct.struct tagged_union(%303)
+      %334 = gep.struct.struct tagged_union(%303)
+      %335 = const.i64 0
+      %336 = const.i64 16
+      memset %334, %335, %336
+      %337 = const.i64 2
+      store.i64(%333, %337)
+      store.struct complex(%334, %331)
+      %338 = const.i64 6
+      %339 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%339, %303)
+      %340 = gep.struct.struct tagged_union(%303)
+      %341 = gep.struct.struct tagged_union(%303)
+      %342 = const.i64 0
+      %343 = const.i64 16
+      memset %341, %342, %343
+      %344 = const.i64 0
+      store.i64(%340, %344)
+      store.i64(%341, %338)
+      %345 = const.cstr "seven"
+      %346 = const.i64 5
+      %347 = call ptr @buchar_string_from_literal(%345, %346)
+      %348 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%348, %303)
+      %349 = gep.struct.struct tagged_union(%303)
+      %350 = gep.struct.struct tagged_union(%303)
+      %351 = const.i64 0
+      %352 = const.i64 16
+      memset %350, %351, %352
+      %353 = const.i64 3
+      store.i64(%349, %353)
+      store.ptr(%350, %347)
+      %354 = const.f64 8
+      %355 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%355, %303)
+      %356 = gep.struct.struct tagged_union(%303)
+      %357 = gep.struct.struct tagged_union(%303)
+      %358 = const.i64 0
+      %359 = const.i64 16
+      memset %357, %358, %359
+      %360 = const.i64 1
+      store.i64(%356, %360)
+      store.f64(%357, %354)
+      %361 = const.f64 9
+      %362 = const.f64 10
+      %363 = alloca.ptr()
+      %364 = gep.struct.struct complex(%363)
+      store.f64(%364, %361)
+      %365 = gep.struct.struct complex(%363)
+      store.f64(%365, %362)
+      %366 = load.struct complex(%363)
+      %367 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%367, %303)
+      %368 = gep.struct.struct tagged_union(%303)
+      %369 = gep.struct.struct tagged_union(%303)
+      %370 = const.i64 0
+      %371 = const.i64 16
+      memset %369, %370, %371
+      %372 = const.i64 2
+      store.i64(%368, %372)
+      store.struct complex(%369, %366)
+      %373 = const.f64 11
+      %374 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%374, %303)
+      %375 = gep.struct.struct tagged_union(%303)
+      %376 = gep.struct.struct tagged_union(%303)
+      %377 = const.i64 0
+      %378 = const.i64 16
+      memset %376, %377, %378
+      %379 = const.i64 1
+      store.i64(%375, %379)
+      store.f64(%376, %373)
+      %380 = const.cstr "twelve"
+      %381 = const.i64 6
+      %382 = call ptr @buchar_string_from_literal(%380, %381)
+      %383 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%383, %303)
+      %384 = gep.struct.struct tagged_union(%303)
+      %385 = gep.struct.struct tagged_union(%303)
+      %386 = const.i64 0
+      %387 = const.i64 16
+      memset %385, %386, %387
+      %388 = const.i64 3
+      store.i64(%384, %388)
+      store.ptr(%385, %382)
+      %389 = const.f64 13
+      %390 = const.f64 14
+      %391 = alloca.ptr()
+      %392 = gep.struct.struct complex(%391)
+      store.f64(%392, %389)
+      %393 = gep.struct.struct complex(%391)
+      store.f64(%393, %390)
+      %394 = load.struct complex(%391)
+      %395 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%395, %303)
+      %396 = gep.struct.struct tagged_union(%303)
+      %397 = gep.struct.struct tagged_union(%303)
+      %398 = const.i64 0
+      %399 = const.i64 16
+      memset %397, %398, %399
       %400 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%400, %299)
-      %401 = gep.struct.struct tagged_union(%299)
-      %402 = gep.struct.struct tagged_union(%299)
-      %403 = const.i64 0
-      %404 = const.i64 16
-      memset %402, %403, %404
-      %405 = const.i64 3
-      store.i64(%401, %405)
-      store.ptr(%402, %399)
-      %406 = const.i64 16
-      %407 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%407, %299)
-      %408 = gep.struct.struct tagged_union(%299)
-      %409 = gep.struct.struct tagged_union(%299)
-      %410 = const.i64 0
-      %411 = const.i64 16
-      memset %409, %410, %411
-      %412 = const.i64 0
-      store.i64(%408, %412)
-      store.i64(%409, %406)
-      %413 = load.struct tagged_union_16(%299)
-      %414 = load.struct tagged_union_16(%299)
-      %415 = call ptr @buchar_variant_typename(%299)
-      call void @buchar_variant_print_noeol(%299)
+      store.i64(%396, %400)
+      store.struct complex(%397, %394)
+      %401 = const.cstr "fifteen"
+      %402 = const.i64 7
+      %403 = call ptr @buchar_string_from_literal(%401, %402)
+      %404 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%404, %303)
+      %405 = gep.struct.struct tagged_union(%303)
+      %406 = gep.struct.struct tagged_union(%303)
+      %407 = const.i64 0
+      %408 = const.i64 16
+      memset %406, %407, %408
+      %409 = const.i64 3
+      store.i64(%405, %409)
+      store.ptr(%406, %403)
+      %410 = const.i64 16
+      %411 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%411, %303)
+      %412 = gep.struct.struct tagged_union(%303)
+      %413 = gep.struct.struct tagged_union(%303)
+      %414 = const.i64 0
+      %415 = const.i64 16
+      memset %413, %414, %415
+      %416 = const.i64 0
+      store.i64(%412, %416)
+      store.i64(%413, %410)
+      %417 = load.struct tagged_union_16(%303)
+      %418 = load.struct tagged_union_16(%303)
+      %419 = call ptr @buchar_variant_typename(%303)
+      call void @buchar_variant_print_noeol(%303)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%415)
+      call void @buchar_print_string_noeol(%419)
       call void @write_newline()
-      arc.release(%415)
-      %419 = load.struct tagged_union_16(%154)
-      %420 = alloca.ptr()
-      call void @__bucle.src.4.echo(%420, %154)
-      %421 = sizeof.struct tagged_union()
-      memcpy %416, %420, %421
-      %422 = load.struct tagged_union_16(%416)
-      %423 = load.struct tagged_union_16(%416)
-      %424 = call ptr @buchar_variant_typename(%416)
-      call void @buchar_variant_print_noeol(%416)
+      arc.release(%419)
+      %423 = load.struct tagged_union_16(%158)
+      %424 = alloca.ptr()
+      call void @__bucle.src.4.echo(%424, %158)
+      %425 = sizeof.struct tagged_union()
+      memcpy %420, %424, %425
+      %426 = load.struct tagged_union_16(%420)
+      %427 = load.struct tagged_union_16(%420)
+      %428 = call ptr @buchar_variant_typename(%420)
+      call void @buchar_variant_print_noeol(%420)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%424)
+      call void @buchar_print_string_noeol(%428)
       call void @write_newline()
-      arc.release(%424)
-      %425 = load.struct tagged_union_16(%416)
-      %426 = gep.struct.struct tagged_union(%416)
-      %427 = load.i64(%426)
+      arc.release(%428)
+      %429 = load.struct tagged_union_16(%420)
+      %430 = gep.struct.struct tagged_union(%420)
+      %431 = load.i64(%430)
       br variant.match.check.21
     variant.match.merge.19:
-      %452 = const.cstr "record"
-      %453 = const.i64 6
-      %454 = call ptr @buchar_string_from_literal(%452, %453)
-      %456 = const.i64 0
-      %457 = sizeof.struct holder()
-      memset %455, %456, %457
-      %458 = gep.struct.struct holder(%455)
-      %459 = gep.struct.struct tagged_union(%458)
-      %460 = gep.struct.struct tagged_union(%458)
-      %461 = const.i64 0
-      %462 = const.i64 16
-      memset %460, %461, %462
-      %463 = const.i64 3
-      store.i64(%459, %463)
-      store.ptr(%460, %454)
-      %464 = sizeof.struct holder()
-      memcpy %440, %455, %464
-      %465 = load.struct holder(%440)
-      %466 = gep.struct.struct holder(%440)
-      call void @buchar_variant_print_noeol(%466)
+      %456 = const.cstr "record"
+      %457 = const.i64 6
+      %458 = call ptr @buchar_string_from_literal(%456, %457)
+      %460 = const.i64 0
+      %461 = sizeof.struct holder()
+      memset %459, %460, %461
+      %462 = gep.struct.struct holder(%459)
+      %463 = gep.struct.struct tagged_union(%462)
+      %464 = gep.struct.struct tagged_union(%462)
+      %465 = const.i64 0
+      %466 = const.i64 16
+      memset %464, %465, %466
+      %467 = const.i64 3
+      store.i64(%463, %467)
+      store.ptr(%464, %458)
+      %468 = sizeof.struct holder()
+      memcpy %444, %459, %468
+      %469 = load.struct holder(%444)
+      %470 = gep.struct.struct holder(%444)
+      call void @buchar_variant_print_noeol(%470)
       call void @write_newline()
-      %482 = const.cstr "tuple"
-      %483 = const.i64 5
-      %484 = call ptr @buchar_string_from_literal(%482, %483)
-      %485 = const.i64 9
-      %487 = gep.struct.struct tuple_2(%486)
-      %488 = gep.struct.struct tagged_union(%487)
-      %489 = gep.struct.struct tagged_union(%487)
-      %490 = const.i64 0
-      %491 = const.i64 16
-      memset %489, %490, %491
-      %492 = const.i64 3
-      store.i64(%488, %492)
-      store.ptr(%489, %484)
-      %493 = gep.struct.struct tuple_2(%486)
-      store.i64(%493, %485)
-      %494 = load.struct tuple_2(%486)
-      %495 = sizeof.struct tuple_2()
-      memcpy %467, %486, %495
-      %499 = const.i64 0
-      %500 = sizeof.struct tagged_union()
-      memset %496, %499, %500
-      %502 = const.i64 0
-      store.i64(%501, %502)
-      %503 = load.struct tuple_2(%467)
-      store.struct tuple_2(%504, %503)
-      %505 = gep.struct.struct tuple_2(%504)
-      %506 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%506, %496)
-      %507 = sizeof.struct tagged_union()
-      memcpy %496, %505, %507
-      %508 = const.i64 0
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%508, %496)
-      %509 = gep.struct.struct tuple_2(%504)
-      %510 = load.i64(%509)
-      store.i64(%501, %510)
-      %511 = load.struct tagged_union_16(%496)
-      %512 = load.i64(%501)
-      call void @buchar_variant_print_noeol(%496)
+      %486 = const.cstr "tuple"
+      %487 = const.i64 5
+      %488 = call ptr @buchar_string_from_literal(%486, %487)
+      %489 = const.i64 9
+      %491 = gep.struct.struct tuple_2(%490)
+      %492 = gep.struct.struct tagged_union(%491)
+      %493 = gep.struct.struct tagged_union(%491)
+      %494 = const.i64 0
+      %495 = const.i64 16
+      memset %493, %494, %495
+      %496 = const.i64 3
+      store.i64(%492, %496)
+      store.ptr(%493, %488)
+      %497 = gep.struct.struct tuple_2(%490)
+      store.i64(%497, %489)
+      %498 = load.struct tuple_2(%490)
+      %499 = sizeof.struct tuple_2()
+      memcpy %471, %490, %499
+      %503 = const.i64 0
+      %504 = sizeof.struct tagged_union()
+      memset %500, %503, %504
+      %506 = const.i64 0
+      store.i64(%505, %506)
+      %507 = load.struct tuple_2(%471)
+      store.struct tuple_2(%508, %507)
+      %509 = gep.struct.struct tuple_2(%508)
+      %510 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%510, %500)
+      %511 = sizeof.struct tagged_union()
+      memcpy %500, %509, %511
+      %512 = const.i64 0
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%512, %500)
+      %513 = gep.struct.struct tuple_2(%508)
+      %514 = load.i64(%513)
+      store.i64(%505, %514)
+      %515 = load.struct tagged_union_16(%500)
+      %516 = load.i64(%505)
+      call void @buchar_variant_print_noeol(%500)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%512)
+      call void @buchar_print_i64_noeol(%516)
       call void @write_newline()
-      %544 = const.i64 0
-      %545 = sizeof.array()
-      memset %513, %544, %545
-      %546 = const.i64 0
-      %547 = gep.ptr(%513, %546)
-      %548 = const.i64 1
-      %549 = gep.struct.struct tagged_union(%547)
-      %550 = gep.struct.struct tagged_union(%547)
-      %551 = const.i64 0
-      %552 = const.i64 16
-      memset %550, %551, %552
-      %553 = const.i64 0
-      store.i64(%549, %553)
-      store.i64(%550, %548)
-      %554 = const.i64 1
-      %555 = gep.ptr(%513, %554)
-      %556 = const.f64 2.5
-      %557 = gep.struct.struct tagged_union(%555)
-      %558 = gep.struct.struct tagged_union(%555)
-      %559 = const.i64 0
-      %560 = const.i64 16
-      memset %558, %559, %560
-      %561 = const.i64 1
-      store.i64(%557, %561)
-      store.f64(%558, %556)
-      %562 = const.i64 2
-      %563 = gep.ptr(%513, %562)
-      %564 = const.f64 3
-      %565 = const.f64 4
-      %566 = alloca.ptr()
-      %567 = gep.struct.struct complex(%566)
-      store.f64(%567, %564)
-      %568 = gep.struct.struct complex(%566)
-      store.f64(%568, %565)
-      %569 = load.struct complex(%566)
-      %570 = gep.struct.struct tagged_union(%563)
-      %571 = gep.struct.struct tagged_union(%563)
-      %572 = const.i64 0
-      %573 = const.i64 16
-      memset %571, %572, %573
-      %574 = const.i64 2
-      store.i64(%570, %574)
-      store.struct complex(%571, %569)
-      %575 = const.i64 3
-      %576 = gep.ptr(%513, %575)
-      %577 = const.cstr "array"
-      %578 = const.i64 5
-      %579 = call ptr @buchar_string_from_literal(%577, %578)
-      %580 = gep.struct.struct tagged_union(%576)
-      %581 = gep.struct.struct tagged_union(%576)
-      %582 = const.i64 0
-      %583 = const.i64 16
-      memset %581, %582, %583
-      %584 = const.i64 3
-      store.i64(%580, %584)
-      store.ptr(%581, %579)
-      %585 = const.i64 0
-      %586 = gep.ptr(%513, %585)
-      %587 = const.i64 1
-      %588 = gep.ptr(%513, %587)
-      %589 = const.i64 2
-      %590 = gep.ptr(%513, %589)
-      %591 = const.i64 3
-      %592 = gep.ptr(%513, %591)
-      call void @buchar_variant_print_noeol(%586)
-      call void @buchar_print_sep()
-      call void @buchar_variant_print_noeol(%588)
-      call void @buchar_print_sep()
+      %548 = const.i64 0
+      %549 = sizeof.array()
+      memset %517, %548, %549
+      %550 = const.i64 0
+      %551 = gep.ptr(%517, %550)
+      %552 = const.i64 1
+      %553 = gep.struct.struct tagged_union(%551)
+      %554 = gep.struct.struct tagged_union(%551)
+      %555 = const.i64 0
+      %556 = const.i64 16
+      memset %554, %555, %556
+      %557 = const.i64 0
+      store.i64(%553, %557)
+      store.i64(%554, %552)
+      %558 = const.i64 1
+      %559 = gep.ptr(%517, %558)
+      %560 = const.f64 2.5
+      %561 = gep.struct.struct tagged_union(%559)
+      %562 = gep.struct.struct tagged_union(%559)
+      %563 = const.i64 0
+      %564 = const.i64 16
+      memset %562, %563, %564
+      %565 = const.i64 1
+      store.i64(%561, %565)
+      store.f64(%562, %560)
+      %566 = const.i64 2
+      %567 = gep.ptr(%517, %566)
+      %568 = const.f64 3
+      %569 = const.f64 4
+      %570 = alloca.ptr()
+      %571 = gep.struct.struct complex(%570)
+      store.f64(%571, %568)
+      %572 = gep.struct.struct complex(%570)
+      store.f64(%572, %569)
+      %573 = load.struct complex(%570)
+      %574 = gep.struct.struct tagged_union(%567)
+      %575 = gep.struct.struct tagged_union(%567)
+      %576 = const.i64 0
+      %577 = const.i64 16
+      memset %575, %576, %577
+      %578 = const.i64 2
+      store.i64(%574, %578)
+      store.struct complex(%575, %573)
+      %579 = const.i64 3
+      %580 = gep.ptr(%517, %579)
+      %581 = const.cstr "array"
+      %582 = const.i64 5
+      %583 = call ptr @buchar_string_from_literal(%581, %582)
+      %584 = gep.struct.struct tagged_union(%580)
+      %585 = gep.struct.struct tagged_union(%580)
+      %586 = const.i64 0
+      %587 = const.i64 16
+      memset %585, %586, %587
+      %588 = const.i64 3
+      store.i64(%584, %588)
+      store.ptr(%585, %583)
+      %589 = const.i64 0
+      %590 = gep.ptr(%517, %589)
+      %591 = const.i64 1
+      %592 = gep.ptr(%517, %591)
+      %593 = const.i64 2
+      %594 = gep.ptr(%517, %593)
+      %595 = const.i64 3
+      %596 = gep.ptr(%517, %595)
       call void @buchar_variant_print_noeol(%590)
       call void @buchar_print_sep()
       call void @buchar_variant_print_noeol(%592)
-      call void @write_newline()
-      %595 = const.i64 1
-      %596 = const.f64 2.5
-      %597 = const.f64 3
-      %598 = const.f64 4
-      %599 = alloca.ptr()
-      %600 = gep.struct.struct complex(%599)
-      store.f64(%600, %597)
-      %601 = gep.struct.struct complex(%599)
-      store.f64(%601, %598)
-      %602 = load.struct complex(%599)
-      %603 = const.cstr "list"
-      %604 = const.i64 4
-      %605 = call ptr @buchar_string_from_literal(%603, %604)
-      %606 = sizeof.struct tagged_union()
-      %607 = call ptr @buchar_list_new(%606)
-      %608 = op.ptr()
-      call void @buchar_list_mark_witness(%607, %608)
-      %610 = gep.struct.struct tagged_union(%609)
-      %611 = gep.struct.struct tagged_union(%609)
-      %612 = const.i64 0
-      %613 = const.i64 16
-      memset %611, %612, %613
-      %614 = const.i64 0
-      store.i64(%610, %614)
-      store.i64(%611, %595)
-      call void @buchar_list_append(%607, %609)
-      %615 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%615, %609)
-      %617 = gep.struct.struct tagged_union(%616)
-      %618 = gep.struct.struct tagged_union(%616)
-      %619 = const.i64 0
-      %620 = const.i64 16
-      memset %618, %619, %620
-      %621 = const.i64 1
-      store.i64(%617, %621)
-      store.f64(%618, %596)
-      call void @buchar_list_append(%607, %616)
-      %622 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%622, %616)
-      %624 = gep.struct.struct tagged_union(%623)
-      %625 = gep.struct.struct tagged_union(%623)
-      %626 = const.i64 0
-      %627 = const.i64 16
-      memset %625, %626, %627
-      %628 = const.i64 2
-      store.i64(%624, %628)
-      store.struct complex(%625, %602)
-      call void @buchar_list_append(%607, %623)
-      %629 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%629, %623)
-      %631 = gep.struct.struct tagged_union(%630)
-      %632 = gep.struct.struct tagged_union(%630)
-      %633 = const.i64 0
-      %634 = const.i64 16
-      memset %632, %633, %634
-      %635 = const.i64 3
-      store.i64(%631, %635)
-      store.ptr(%632, %605)
-      call void @buchar_list_append(%607, %630)
-      %636 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%636, %630)
-      store.ptr(%593, %607)
-      %640 = const.cstr "list"
-      %641 = const.i64 4
-      %642 = call ptr @buchar_string_from_literal(%640, %641)
-      %643 = gep.struct.struct tagged_union(%637)
-      %644 = gep.struct.struct tagged_union(%637)
-      %645 = const.i64 0
-      %646 = const.i64 16
-      memset %644, %645, %646
-      %647 = const.i64 3
-      store.i64(%643, %647)
-      store.ptr(%644, %642)
-      %648 = load.ptr(%593)
-      %649 = load.struct tagged_union_16(%637)
-      %650 = load.ptr(%593)
-      %652 = sizeof.struct tagged_union()
-      memcpy %651, %637, %652
-      %653 = const.i64 0
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%653, %651)
-      call void @buchar_list_remove_variant(%650, %651)
-      %654 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%654, %651)
-      %655 = load.ptr(%593)
-      %656 = const.cstr "tail"
-      %657 = const.i64 4
-      %658 = call ptr @buchar_string_from_literal(%656, %657)
-      %659 = load.ptr(%593)
-      %661 = gep.struct.struct tagged_union(%660)
-      %662 = gep.struct.struct tagged_union(%660)
-      %663 = const.i64 0
-      %664 = const.i64 16
-      memset %662, %663, %664
-      %665 = const.i64 3
-      store.i64(%661, %665)
-      store.ptr(%662, %658)
-      call void @buchar_list_append(%659, %660)
-      %666 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%666, %660)
-      %667 = load.ptr(%593)
-      %668 = load.ptr(%593)
-      %669 = call i64 @buchar_list_len(%668)
-      %670 = load.ptr(%593)
-      %671 = const.i64 0
-      %672 = load.ptr(%593)
-      %673 = call ptr @buchar_list_addr(%672, %671)
-      %674 = load.ptr(%593)
-      %675 = const.i64 1
-      %676 = load.ptr(%593)
-      %677 = call ptr @buchar_list_addr(%676, %675)
-      %678 = load.ptr(%593)
-      %679 = const.i64 2
-      %680 = load.ptr(%593)
-      %681 = call ptr @buchar_list_addr(%680, %679)
-      %682 = load.ptr(%593)
-      %683 = const.i64 3
-      %684 = load.ptr(%593)
-      %685 = call ptr @buchar_list_addr(%684, %683)
-      call void @buchar_print_i64_noeol(%669)
       call void @buchar_print_sep()
-      call void @buchar_variant_print_noeol(%673)
+      call void @buchar_variant_print_noeol(%594)
+      call void @buchar_print_sep()
+      call void @buchar_variant_print_noeol(%596)
+      call void @write_newline()
+      %599 = const.i64 1
+      %600 = const.f64 2.5
+      %601 = const.f64 3
+      %602 = const.f64 4
+      %603 = alloca.ptr()
+      %604 = gep.struct.struct complex(%603)
+      store.f64(%604, %601)
+      %605 = gep.struct.struct complex(%603)
+      store.f64(%605, %602)
+      %606 = load.struct complex(%603)
+      %607 = const.cstr "list"
+      %608 = const.i64 4
+      %609 = call ptr @buchar_string_from_literal(%607, %608)
+      %610 = sizeof.struct tagged_union()
+      %611 = call ptr @buchar_list_new(%610)
+      %612 = op.ptr()
+      call void @buchar_list_mark_witness(%611, %612)
+      %614 = gep.struct.struct tagged_union(%613)
+      %615 = gep.struct.struct tagged_union(%613)
+      %616 = const.i64 0
+      %617 = const.i64 16
+      memset %615, %616, %617
+      %618 = const.i64 0
+      store.i64(%614, %618)
+      store.i64(%615, %599)
+      call void @buchar_list_append(%611, %613)
+      %619 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%619, %613)
+      %621 = gep.struct.struct tagged_union(%620)
+      %622 = gep.struct.struct tagged_union(%620)
+      %623 = const.i64 0
+      %624 = const.i64 16
+      memset %622, %623, %624
+      %625 = const.i64 1
+      store.i64(%621, %625)
+      store.f64(%622, %600)
+      call void @buchar_list_append(%611, %620)
+      %626 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%626, %620)
+      %628 = gep.struct.struct tagged_union(%627)
+      %629 = gep.struct.struct tagged_union(%627)
+      %630 = const.i64 0
+      %631 = const.i64 16
+      memset %629, %630, %631
+      %632 = const.i64 2
+      store.i64(%628, %632)
+      store.struct complex(%629, %606)
+      call void @buchar_list_append(%611, %627)
+      %633 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%633, %627)
+      %635 = gep.struct.struct tagged_union(%634)
+      %636 = gep.struct.struct tagged_union(%634)
+      %637 = const.i64 0
+      %638 = const.i64 16
+      memset %636, %637, %638
+      %639 = const.i64 3
+      store.i64(%635, %639)
+      store.ptr(%636, %609)
+      call void @buchar_list_append(%611, %634)
+      %640 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%640, %634)
+      store.ptr(%597, %611)
+      %644 = const.cstr "list"
+      %645 = const.i64 4
+      %646 = call ptr @buchar_string_from_literal(%644, %645)
+      %647 = gep.struct.struct tagged_union(%641)
+      %648 = gep.struct.struct tagged_union(%641)
+      %649 = const.i64 0
+      %650 = const.i64 16
+      memset %648, %649, %650
+      %651 = const.i64 3
+      store.i64(%647, %651)
+      store.ptr(%648, %646)
+      %652 = load.ptr(%597)
+      %653 = load.struct tagged_union_16(%641)
+      %654 = load.ptr(%597)
+      %656 = sizeof.struct tagged_union()
+      memcpy %655, %641, %656
+      %657 = const.i64 0
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%657, %655)
+      call void @buchar_list_remove_variant(%654, %655)
+      %658 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%658, %655)
+      %659 = load.ptr(%597)
+      %660 = const.cstr "tail"
+      %661 = const.i64 4
+      %662 = call ptr @buchar_string_from_literal(%660, %661)
+      %663 = load.ptr(%597)
+      %665 = gep.struct.struct tagged_union(%664)
+      %666 = gep.struct.struct tagged_union(%664)
+      %667 = const.i64 0
+      %668 = const.i64 16
+      memset %666, %667, %668
+      %669 = const.i64 3
+      store.i64(%665, %669)
+      store.ptr(%666, %662)
+      call void @buchar_list_append(%663, %664)
+      %670 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%670, %664)
+      %671 = load.ptr(%597)
+      %672 = load.ptr(%597)
+      %673 = call i64 @buchar_list_len(%672)
+      %674 = load.ptr(%597)
+      %675 = const.i64 0
+      %676 = load.ptr(%597)
+      %677 = call ptr @buchar_list_addr(%676, %675)
+      %678 = load.ptr(%597)
+      %679 = const.i64 1
+      %680 = load.ptr(%597)
+      %681 = call ptr @buchar_list_addr(%680, %679)
+      %682 = load.ptr(%597)
+      %683 = const.i64 2
+      %684 = load.ptr(%597)
+      %685 = call ptr @buchar_list_addr(%684, %683)
+      %686 = load.ptr(%597)
+      %687 = const.i64 3
+      %688 = load.ptr(%597)
+      %689 = call ptr @buchar_list_addr(%688, %687)
+      call void @buchar_print_i64_noeol(%673)
       call void @buchar_print_sep()
       call void @buchar_variant_print_noeol(%677)
       call void @buchar_print_sep()
       call void @buchar_variant_print_noeol(%681)
       call void @buchar_print_sep()
       call void @buchar_variant_print_noeol(%685)
+      call void @buchar_print_sep()
+      call void @buchar_variant_print_noeol(%689)
       call void @write_newline()
-      %686 = op.ptr()
-      %687 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%687, %686)
-      %688 = op.ptr()
-      %689 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%689, %688)
       %690 = op.ptr()
       %691 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%691, %690)
@@ -891,49 +885,55 @@ module bucle-module {
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%703, %702)
       %704 = op.ptr()
       %705 = const.i64 2
-      call void @__arc_elem_witness_holder(%705, %704)
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%705, %704)
       %706 = op.ptr()
       %707 = const.i64 2
-      call void @__arc_elem_witness_tuple_tagged_union_int_float_complex_string_int(%707, %706)
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%707, %706)
       %708 = op.ptr()
       %709 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%709, %708)
+      call void @__arc_elem_witness_holder(%709, %708)
       %710 = op.ptr()
       %711 = const.i64 2
-      call void @__arc_elem_witness_array_tagged_union_int_float_complex_string_4(%711, %710)
+      call void @__arc_elem_witness_tuple_tagged_union_int_float_complex_string_int(%711, %710)
       %712 = op.ptr()
-      %713 = load.ptr(%712)
-      arc.release(%713)
+      %713 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%713, %712)
       %714 = op.ptr()
       %715 = const.i64 2
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%715, %714)
-      %716 = const.i64 0
-      ret.i64 %716
+      call void @__arc_elem_witness_array_tagged_union_int_float_complex_string_4(%715, %714)
+      %716 = op.ptr()
+      %717 = load.ptr(%716)
+      arc.release(%717)
+      %718 = op.ptr()
+      %719 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%719, %718)
+      %720 = const.i64 0
+      ret.i64 %720
     variant.match.otherwise.20:
-      %437 = const.cstr "fallback"
-      %438 = const.i64 8
-      %439 = call ptr @buchar_string_from_literal(%437, %438)
-      call void @buchar_print_string_noeol(%439)
+      %441 = const.cstr "fallback"
+      %442 = const.i64 8
+      %443 = call ptr @buchar_string_from_literal(%441, %442)
+      call void @buchar_print_string_noeol(%443)
       call void @write_newline()
-      arc.release(%439)
+      arc.release(%443)
       br variant.match.merge.19
     variant.match.check.21:
-      %428 = const.i64 0
-      %429 = icmp.eq.i1 %427, %428
-      condbr %429, variant.match.body.22, variant.match.otherwise.20
+      %432 = const.i64 0
+      %433 = icmp.eq.i1 %431, %432
+      condbr %433, variant.match.body.22, variant.match.otherwise.20
     variant.match.body.22:
-      %431 = gep.struct.struct tagged_union(%416)
-      %432 = load.i64(%431)
-      store.i64(%430, %432)
-      %433 = const.cstr "unexpected"
-      %434 = const.i64 10
-      %435 = call ptr @buchar_string_from_literal(%433, %434)
-      %436 = load.i64(%430)
-      call void @buchar_print_string_noeol(%435)
+      %435 = gep.struct.struct tagged_union(%420)
+      %436 = load.i64(%435)
+      store.i64(%434, %436)
+      %437 = const.cstr "unexpected"
+      %438 = const.i64 10
+      %439 = call ptr @buchar_string_from_literal(%437, %438)
+      %440 = load.i64(%434)
+      call void @buchar_print_string_noeol(%439)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%436)
+      call void @buchar_print_i64_noeol(%440)
       call void @write_newline()
-      arc.release(%435)
+      arc.release(%439)
       br variant.match.merge.19
   }
   func __bucle.src.4.echo(): void {
@@ -946,136 +946,144 @@ module bucle-module {
       %4 = arg 1
       %6 = sizeof.struct tagged_union()
       memcpy %5, %4, %6
-      %7 = load.struct tagged_union_16(%5)
-      %8 = sizeof.struct tagged_union()
-      memcpy %1, %5, %8
-      %15 = const.i64 0
-      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%15, %1)
+      %13 = const.i64 1
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%13, %5)
+      %14 = load.struct tagged_union_16(%5)
+      %15 = sizeof.struct tagged_union()
+      memcpy %1, %5, %15
+      %16 = const.i64 0
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%16, %1)
+      %17 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%17, %5)
       ret.void
   }
   func __bucle.src.8.describe(): void {
     entry:
-      %17 = alloca.ptr()
-      %30 = alloca.ptr()
-      %37 = alloca.ptr()
-      %44 = alloca.ptr()
-      %56 = alloca.ptr()
-      %57 = ptr.null.ptr()
-      store.ptr(%56, %57)
-      %16 = arg 0
-      %18 = sizeof.struct tagged_union()
-      memcpy %17, %16, %18
-      %19 = load.struct tagged_union_16(%17)
-      %20 = gep.struct.struct tagged_union(%17)
-      %21 = load.i64(%20)
+      %19 = alloca.ptr()
+      %33 = alloca.ptr()
+      %40 = alloca.ptr()
+      %47 = alloca.ptr()
+      %59 = alloca.ptr()
+      %60 = ptr.null.ptr()
+      store.ptr(%59, %60)
+      %18 = arg 0
+      %20 = sizeof.struct tagged_union()
+      memcpy %19, %18, %20
+      %21 = const.i64 1
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%21, %19)
+      %22 = load.struct tagged_union_16(%19)
+      %23 = gep.struct.struct tagged_union(%19)
+      %24 = load.i64(%23)
       br variant.match.check.1
     variant.match.merge.0:
-      %67 = load.ptr(%56)
-      arc.release(%67)
+      %70 = load.ptr(%59)
+      arc.release(%70)
+      %71 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%71, %19)
       ret.void
     variant.match.check.1:
-      %22 = const.i64 0
-      %23 = icmp.eq.i1 %21, %22
-      condbr %23, variant.match.body.2, variant.match.check.3
+      %25 = const.i64 0
+      %26 = icmp.eq.i1 %24, %25
+      condbr %26, variant.match.body.2, variant.match.check.3
     variant.match.body.2:
-      %31 = gep.struct.struct tagged_union(%17)
-      %32 = load.i64(%31)
-      store.i64(%30, %32)
-      %33 = const.cstr "int"
-      %34 = const.i64 3
-      %35 = call ptr @buchar_string_from_literal(%33, %34)
-      %36 = load.i64(%30)
-      call void @buchar_print_string_noeol(%35)
+      %34 = gep.struct.struct tagged_union(%19)
+      %35 = load.i64(%34)
+      store.i64(%33, %35)
+      %36 = const.cstr "int"
+      %37 = const.i64 3
+      %38 = call ptr @buchar_string_from_literal(%36, %37)
+      %39 = load.i64(%33)
+      call void @buchar_print_string_noeol(%38)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%36)
+      call void @buchar_print_i64_noeol(%39)
       call void @write_newline()
-      arc.release(%35)
+      arc.release(%38)
       br variant.match.merge.0
     variant.match.check.3:
-      %24 = const.i64 1
-      %25 = icmp.eq.i1 %21, %24
-      condbr %25, variant.match.body.4, variant.match.check.5
+      %27 = const.i64 1
+      %28 = icmp.eq.i1 %24, %27
+      condbr %28, variant.match.body.4, variant.match.check.5
     variant.match.body.4:
-      %38 = gep.struct.struct tagged_union(%17)
-      %39 = load.f64(%38)
-      store.f64(%37, %39)
-      %40 = const.cstr "float"
-      %41 = const.i64 5
-      %42 = call ptr @buchar_string_from_literal(%40, %41)
-      %43 = load.f64(%37)
-      call void @buchar_print_string_noeol(%42)
+      %41 = gep.struct.struct tagged_union(%19)
+      %42 = load.f64(%41)
+      store.f64(%40, %42)
+      %43 = const.cstr "float"
+      %44 = const.i64 5
+      %45 = call ptr @buchar_string_from_literal(%43, %44)
+      %46 = load.f64(%40)
+      call void @buchar_print_string_noeol(%45)
       call void @buchar_print_sep()
-      call void @buchar_print_f64_noeol(%43)
+      call void @buchar_print_f64_noeol(%46)
       call void @write_newline()
-      arc.release(%42)
+      arc.release(%45)
       br variant.match.merge.0
     variant.match.check.5:
-      %26 = const.i64 2
-      %27 = icmp.eq.i1 %21, %26
-      condbr %27, variant.match.body.6, variant.match.check.7
+      %29 = const.i64 2
+      %30 = icmp.eq.i1 %24, %29
+      condbr %30, variant.match.body.6, variant.match.check.7
     variant.match.body.6:
-      %45 = gep.struct.struct tagged_union(%17)
-      %46 = load.struct complex(%45)
-      store.struct complex(%44, %46)
-      %47 = const.cstr "complex"
-      %48 = const.i64 7
-      %49 = call ptr @buchar_string_from_literal(%47, %48)
-      %50 = load.struct complex(%44)
-      call void @buchar_print_string_noeol(%49)
+      %48 = gep.struct.struct tagged_union(%19)
+      %49 = load.struct complex(%48)
+      store.struct complex(%47, %49)
+      %50 = const.cstr "complex"
+      %51 = const.i64 7
+      %52 = call ptr @buchar_string_from_literal(%50, %51)
+      %53 = load.struct complex(%47)
+      call void @buchar_print_string_noeol(%52)
       call void @buchar_print_sep()
-      %51 = alloca.ptr()
-      store.struct complex(%51, %50)
-      %52 = gep.struct.struct complex(%51)
-      %53 = load.f64(%52)
-      %54 = gep.struct.struct complex(%51)
-      %55 = load.f64(%54)
-      call void @buchar_print_complex_noeol(%53, %55)
+      %54 = alloca.ptr()
+      store.struct complex(%54, %53)
+      %55 = gep.struct.struct complex(%54)
+      %56 = load.f64(%55)
+      %57 = gep.struct.struct complex(%54)
+      %58 = load.f64(%57)
+      call void @buchar_print_complex_noeol(%56, %58)
       call void @write_newline()
-      arc.release(%49)
+      arc.release(%52)
       br variant.match.merge.0
     variant.match.check.7:
-      %28 = const.i64 3
-      %29 = icmp.eq.i1 %21, %28
-      condbr %29, variant.match.body.8, variant.match.merge.0
+      %31 = const.i64 3
+      %32 = icmp.eq.i1 %24, %31
+      condbr %32, variant.match.body.8, variant.match.merge.0
     variant.match.body.8:
-      %58 = gep.struct.struct tagged_union(%17)
-      %59 = load.ptr(%58)
-      %60 = arc.retain.ptr(%59)
-      store.ptr(%56, %60)
-      %61 = const.cstr "string"
-      %62 = const.i64 6
-      %63 = call ptr @buchar_string_from_literal(%61, %62)
-      %64 = load.ptr(%56)
-      call void @buchar_print_string_noeol(%63)
+      %61 = gep.struct.struct tagged_union(%19)
+      %62 = load.ptr(%61)
+      %63 = arc.retain.ptr(%62)
+      store.ptr(%59, %63)
+      %64 = const.cstr "string"
+      %65 = const.i64 6
+      %66 = call ptr @buchar_string_from_literal(%64, %65)
+      %67 = load.ptr(%59)
+      call void @buchar_print_string_noeol(%66)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%64)
+      call void @buchar_print_string_noeol(%67)
       call void @write_newline()
-      arc.release(%63)
-      %65 = load.ptr(%56)
-      arc.release(%65)
-      %66 = ptr.null.ptr()
-      store.ptr(%56, %66)
+      arc.release(%66)
+      %68 = load.ptr(%59)
+      arc.release(%68)
+      %69 = ptr.null.ptr()
+      store.ptr(%59, %69)
       br variant.match.merge.0
   }
   func __arc_elem_witness_tagged_union_int_float_complex_string(): void {
     entry:
-      %9 = arg 0
-      %10 = arg 1
-      %11 = const.i64 2
-      %12 = icmp.eq.i1 %9, %11
-      condbr %12, destroy, chk_retain
+      %7 = arg 0
+      %8 = arg 1
+      %9 = const.i64 2
+      %10 = icmp.eq.i1 %7, %9
+      condbr %10, destroy, chk_retain
     chk_retain:
-      %13 = const.i64 1
-      %14 = icmp.eq.i1 %9, %13
-      condbr %14, retain, copyin
+      %11 = const.i64 1
+      %12 = icmp.eq.i1 %7, %11
+      condbr %12, retain, copyin
     copyin:
-      call void @buchar_variant_copyin(%10)
+      call void @buchar_variant_copyin(%8)
       ret.void
     retain:
-      call void @buchar_variant_retain(%10)
+      call void @buchar_variant_retain(%8)
       ret.void
     destroy:
-      call void @buchar_variant_destroy(%10)
+      call void @buchar_variant_destroy(%8)
       ret.void
   }
   func buchar_variant_copyin(): void {
@@ -1110,107 +1118,107 @@ module bucle-module {
   }
   func __arc_elem_witness_holder(): void {
     entry:
-      %441 = arg 0
-      %442 = arg 1
-      %443 = const.i64 2
-      %444 = icmp.eq.i1 %441, %443
-      condbr %444, destroy, chk_retain
+      %445 = arg 0
+      %446 = arg 1
+      %447 = const.i64 2
+      %448 = icmp.eq.i1 %445, %447
+      condbr %448, destroy, chk_retain
     chk_retain:
-      %445 = const.i64 1
-      %446 = icmp.eq.i1 %441, %445
-      condbr %446, retain, copyin
+      %449 = const.i64 1
+      %450 = icmp.eq.i1 %445, %449
+      condbr %450, retain, copyin
     copyin:
-      %447 = gep.struct.struct holder(%442)
-      call void @buchar_variant_copyin(%447)
+      %451 = gep.struct.struct holder(%446)
+      call void @buchar_variant_copyin(%451)
       ret.void
     retain:
-      %448 = gep.struct.struct holder(%442)
-      call void @buchar_variant_retain(%448)
+      %452 = gep.struct.struct holder(%446)
+      call void @buchar_variant_retain(%452)
       ret.void
     destroy:
-      %449 = gep.struct.struct holder(%442)
-      call void @buchar_variant_destroy(%449)
+      %453 = gep.struct.struct holder(%446)
+      call void @buchar_variant_destroy(%453)
       ret.void
   }
   func __arc_elem_witness_tuple_tagged_union_int_float_complex_string_int(): void {
     entry:
-      %468 = arg 0
-      %469 = arg 1
-      %470 = const.i64 2
-      %471 = icmp.eq.i1 %468, %470
-      condbr %471, destroy, chk_retain
+      %472 = arg 0
+      %473 = arg 1
+      %474 = const.i64 2
+      %475 = icmp.eq.i1 %472, %474
+      condbr %475, destroy, chk_retain
     chk_retain:
-      %472 = const.i64 1
-      %473 = icmp.eq.i1 %468, %472
-      condbr %473, retain, copyin
+      %476 = const.i64 1
+      %477 = icmp.eq.i1 %472, %476
+      condbr %477, retain, copyin
     copyin:
-      %474 = gep.struct.struct tuple_2(%469)
-      call void @buchar_variant_copyin(%474)
-      %475 = gep.struct.struct tuple_2(%469)
+      %478 = gep.struct.struct tuple_2(%473)
+      call void @buchar_variant_copyin(%478)
+      %479 = gep.struct.struct tuple_2(%473)
       ret.void
     retain:
-      %476 = gep.struct.struct tuple_2(%469)
-      call void @buchar_variant_retain(%476)
-      %477 = gep.struct.struct tuple_2(%469)
+      %480 = gep.struct.struct tuple_2(%473)
+      call void @buchar_variant_retain(%480)
+      %481 = gep.struct.struct tuple_2(%473)
       ret.void
     destroy:
-      %478 = gep.struct.struct tuple_2(%469)
-      call void @buchar_variant_destroy(%478)
-      %479 = gep.struct.struct tuple_2(%469)
+      %482 = gep.struct.struct tuple_2(%473)
+      call void @buchar_variant_destroy(%482)
+      %483 = gep.struct.struct tuple_2(%473)
       ret.void
   }
   func __arc_elem_witness_array_tagged_union_int_float_complex_string_4(): void {
     entry:
-      %514 = arg 0
-      %515 = arg 1
-      %516 = const.i64 2
-      %517 = icmp.eq.i1 %514, %516
-      condbr %517, destroy, chk_retain
+      %518 = arg 0
+      %519 = arg 1
+      %520 = const.i64 2
+      %521 = icmp.eq.i1 %518, %520
+      condbr %521, destroy, chk_retain
     chk_retain:
-      %518 = const.i64 1
-      %519 = icmp.eq.i1 %514, %518
-      condbr %519, retain, copyin
-    copyin:
-      %520 = const.i64 0
-      %521 = gep.array.array %515, %520
-      call void @buchar_variant_copyin(%521)
       %522 = const.i64 1
-      %523 = gep.array.array %515, %522
-      call void @buchar_variant_copyin(%523)
-      %524 = const.i64 2
-      %525 = gep.array.array %515, %524
+      %523 = icmp.eq.i1 %518, %522
+      condbr %523, retain, copyin
+    copyin:
+      %524 = const.i64 0
+      %525 = gep.array.array %519, %524
       call void @buchar_variant_copyin(%525)
-      %526 = const.i64 3
-      %527 = gep.array.array %515, %526
+      %526 = const.i64 1
+      %527 = gep.array.array %519, %526
       call void @buchar_variant_copyin(%527)
+      %528 = const.i64 2
+      %529 = gep.array.array %519, %528
+      call void @buchar_variant_copyin(%529)
+      %530 = const.i64 3
+      %531 = gep.array.array %519, %530
+      call void @buchar_variant_copyin(%531)
       ret.void
     retain:
-      %528 = const.i64 0
-      %529 = gep.array.array %515, %528
-      call void @buchar_variant_retain(%529)
-      %530 = const.i64 1
-      %531 = gep.array.array %515, %530
-      call void @buchar_variant_retain(%531)
-      %532 = const.i64 2
-      %533 = gep.array.array %515, %532
+      %532 = const.i64 0
+      %533 = gep.array.array %519, %532
       call void @buchar_variant_retain(%533)
-      %534 = const.i64 3
-      %535 = gep.array.array %515, %534
+      %534 = const.i64 1
+      %535 = gep.array.array %519, %534
       call void @buchar_variant_retain(%535)
+      %536 = const.i64 2
+      %537 = gep.array.array %519, %536
+      call void @buchar_variant_retain(%537)
+      %538 = const.i64 3
+      %539 = gep.array.array %519, %538
+      call void @buchar_variant_retain(%539)
       ret.void
     destroy:
-      %536 = const.i64 0
-      %537 = gep.array.array %515, %536
-      call void @buchar_variant_destroy(%537)
-      %538 = const.i64 1
-      %539 = gep.array.array %515, %538
-      call void @buchar_variant_destroy(%539)
-      %540 = const.i64 2
-      %541 = gep.array.array %515, %540
+      %540 = const.i64 0
+      %541 = gep.array.array %519, %540
       call void @buchar_variant_destroy(%541)
-      %542 = const.i64 3
-      %543 = gep.array.array %515, %542
+      %542 = const.i64 1
+      %543 = gep.array.array %519, %542
       call void @buchar_variant_destroy(%543)
+      %544 = const.i64 2
+      %545 = gep.array.array %519, %544
+      call void @buchar_variant_destroy(%545)
+      %546 = const.i64 3
+      %547 = gep.array.array %519, %546
+      call void @buchar_variant_destroy(%547)
       ret.void
   }
   func buchar_list_new(): ptr {

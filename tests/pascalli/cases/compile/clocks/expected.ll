@@ -84,84 +84,120 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   store i64 %20, ptr @__bucle.src.2.c0, align 8
   br label %for.body1
 
-for.body1:                                        ; preds = %pascal_strings_init.exit, %for.body1
-  %storemerge7 = phi i64 [ 1, %pascal_strings_init.exit ], [ %25, %for.body1 ]
-  %21 = phi double [ 0.000000e+00, %pascal_strings_init.exit ], [ %24, %for.body1 ]
+for.body1:                                        ; preds = %for.body1, %pascal_strings_init.exit
+  %21 = phi double [ 0.000000e+00, %pascal_strings_init.exit ], [ %60, %for.body1 ]
+  %storemerge7 = phi i64 [ 1, %pascal_strings_init.exit ], [ %61, %for.body1 ]
   %22 = uitofp nneg i64 %storemerge7 to double
   %23 = fmul double %22, 5.000000e-01
-  %24 = fadd double %23, %21
+  %24 = fadd double %21, %23
   %25 = add nuw nsw i64 %storemerge7, 1
-  %exitcond.not = icmp eq i64 %25, 200001
-  br i1 %exitcond.not, label %for.exit3, label %for.body1
+  %26 = uitofp nneg i64 %25 to double
+  %27 = fmul double %26, 5.000000e-01
+  %28 = fadd double %24, %27
+  %29 = add nuw nsw i64 %storemerge7, 2
+  %30 = uitofp nneg i64 %29 to double
+  %31 = fmul double %30, 5.000000e-01
+  %32 = fadd double %28, %31
+  %33 = add nuw nsw i64 %storemerge7, 3
+  %34 = uitofp nneg i64 %33 to double
+  %35 = fmul double %34, 5.000000e-01
+  %36 = fadd double %32, %35
+  %37 = add nuw nsw i64 %storemerge7, 4
+  %38 = uitofp nneg i64 %37 to double
+  %39 = fmul double %38, 5.000000e-01
+  %40 = fadd double %36, %39
+  %41 = add nuw nsw i64 %storemerge7, 5
+  %42 = uitofp nneg i64 %41 to double
+  %43 = fmul double %42, 5.000000e-01
+  %44 = fadd double %40, %43
+  %45 = add nuw nsw i64 %storemerge7, 6
+  %46 = uitofp nneg i64 %45 to double
+  %47 = fmul double %46, 5.000000e-01
+  %48 = fadd double %44, %47
+  %49 = add nuw nsw i64 %storemerge7, 7
+  %50 = uitofp nneg i64 %49 to double
+  %51 = fmul double %50, 5.000000e-01
+  %52 = fadd double %48, %51
+  %53 = add nuw nsw i64 %storemerge7, 8
+  %54 = uitofp nneg i64 %53 to double
+  %55 = fmul double %54, 5.000000e-01
+  %56 = fadd double %52, %55
+  %57 = add nuw nsw i64 %storemerge7, 9
+  %58 = uitofp nneg i64 %57 to double
+  %59 = fmul double %58, 5.000000e-01
+  %60 = fadd double %56, %59
+  %61 = add nuw nsw i64 %storemerge7, 10
+  %exitcond.not.9 = icmp eq i64 %61, 200001
+  br i1 %exitcond.not.9, label %for.exit3, label %for.body1
 
 for.exit3:                                        ; preds = %for.body1
+  store double %60, ptr @__bucle.src.3.acc, align 8
   store i64 200001, ptr @__bucle.src.1.i, align 8
-  store double %24, ptr @__bucle.src.3.acc, align 8
   call void @llvm.lifetime.start.p0(ptr nonnull %1) #18
   store i64 0, ptr %1, align 8, !tbaa !16
   call void @llvm.lifetime.start.p0(ptr nonnull %2) #18
   store i64 0, ptr %2, align 8, !tbaa !16
-  %26 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #18
-  %27 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #18
-  %28 = load i64, ptr %2, align 8, !tbaa !16
-  %29 = icmp eq i64 %28, 0
-  %30 = load i64, ptr %1, align 8
-  %31 = sitofp i64 %30 to double
-  %32 = sitofp i64 %28 to double
-  %33 = fdiv double %31, %32
-  %34 = select i1 %29, double 0.000000e+00, double %33
+  %62 = call i32 @QueryPerformanceCounter(ptr noundef nonnull %1) #18
+  %63 = call i32 @QueryPerformanceFrequency(ptr noundef nonnull %2) #18
+  %64 = load i64, ptr %2, align 8, !tbaa !16
+  %65 = icmp eq i64 %64, 0
+  %66 = load i64, ptr %1, align 8
+  %67 = sitofp i64 %66 to double
+  %68 = sitofp i64 %64 to double
+  %69 = fdiv double %67, %68
+  %70 = select i1 %65, double 0.000000e+00, double %69
   call void @llvm.lifetime.end.p0(ptr nonnull %2) #18
   call void @llvm.lifetime.end.p0(ptr nonnull %1) #18
-  store double %34, ptr @__bucle.src.2.t1, align 8
-  %35 = call i64 @llvm.readcyclecounter()
-  store i64 %35, ptr @__bucle.src.2.c1, align 8
-  %36 = load double, ptr @__bucle.src.2.t1, align 8
-  %37 = load double, ptr @__bucle.src.2.t0, align 8
-  %38 = fcmp oge double %36, %37
-  %39 = select i1 %38, ptr @.str.true, ptr @.str.false
-  %40 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %39)
+  store double %70, ptr @__bucle.src.2.t1, align 8
+  %71 = call i64 @llvm.readcyclecounter()
+  store i64 %71, ptr @__bucle.src.2.c1, align 8
+  %72 = load double, ptr @__bucle.src.2.t1, align 8
+  %73 = load double, ptr @__bucle.src.2.t0, align 8
+  %74 = fcmp oge double %72, %73
+  %75 = select i1 %74, ptr @.str.true, ptr @.str.false
+  %76 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %75)
   %putchar.i = call i32 @putchar(i32 10)
-  %41 = load i64, ptr @__bucle.src.2.c1, align 8
-  %42 = load i64, ptr @__bucle.src.2.c0, align 8
-  %43 = icmp sgt i64 %41, %42
-  %44 = select i1 %43, ptr @.str.true, ptr @.str.false
-  %45 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %44)
+  %77 = load i64, ptr @__bucle.src.2.c1, align 8
+  %78 = load i64, ptr @__bucle.src.2.c0, align 8
+  %79 = icmp sgt i64 %77, %78
+  %80 = select i1 %79, ptr @.str.true, ptr @.str.false
+  %81 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %80)
   %putchar.i1 = call i32 @putchar(i32 10)
   call void @llvm.lifetime.start.p0(ptr nonnull %0) #18
   store i64 0, ptr %0, align 8, !tbaa !16
   call void @GetSystemTimePreciseAsFileTime(ptr noundef nonnull %0) #18
-  %46 = load i64, ptr %0, align 8, !tbaa !16
-  %.fr6 = freeze i64 %46
-  %47 = icmp ult i64 %.fr6, 116444736000000000
-  br i1 %47, label %bucle_time_unix_ms.exit.thread, label %bucle_time_unix_ms.exit
+  %82 = load i64, ptr %0, align 8, !tbaa !16
+  %.fr6 = freeze i64 %82
+  %83 = icmp ult i64 %.fr6, 116444736000000000
+  br i1 %83, label %bucle_time_unix_ms.exit.thread, label %bucle_time_unix_ms.exit
 
 bucle_time_unix_ms.exit.thread:                   ; preds = %for.exit3
   call void @llvm.lifetime.end.p0(ptr nonnull %0) #18
-  br label %51
+  br label %87
 
 bucle_time_unix_ms.exit:                          ; preds = %for.exit3
-  %48 = add i64 %.fr6, -116444736000000000
-  %49 = udiv i64 %48, 10000
+  %84 = add i64 %.fr6, -116444736000000000
+  %85 = udiv i64 %84, 10000
   call void @llvm.lifetime.end.p0(ptr nonnull %0) #18
-  %50 = icmp ugt i64 %48, 17000000000009999
-  %spec.select = select i1 %50, ptr @.str.true, ptr @.str.false
-  br label %51
+  %86 = icmp ugt i64 %84, 17000000000009999
+  %spec.select = select i1 %86, ptr @.str.true, ptr @.str.false
+  br label %87
 
-51:                                               ; preds = %bucle_time_unix_ms.exit, %bucle_time_unix_ms.exit.thread
-  %.sink = phi i64 [ 0, %bucle_time_unix_ms.exit.thread ], [ %49, %bucle_time_unix_ms.exit ]
-  %52 = phi ptr [ @.str.false, %bucle_time_unix_ms.exit.thread ], [ %spec.select, %bucle_time_unix_ms.exit ]
+87:                                               ; preds = %bucle_time_unix_ms.exit, %bucle_time_unix_ms.exit.thread
+  %.sink = phi i64 [ 0, %bucle_time_unix_ms.exit.thread ], [ %85, %bucle_time_unix_ms.exit ]
+  %88 = phi ptr [ @.str.false, %bucle_time_unix_ms.exit.thread ], [ %spec.select, %bucle_time_unix_ms.exit ]
   store i64 %.sink, ptr @__bucle.src.2.ms, align 8
-  %53 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %52)
+  %89 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %88)
   %putchar.i2 = call i32 @putchar(i32 10)
-  %54 = load i64, ptr @__bucle.src.2.ms, align 8
-  %55 = icmp slt i64 %54, 2524608000000
-  %56 = select i1 %55, ptr @.str.true, ptr @.str.false
-  %57 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %56)
+  %90 = load i64, ptr @__bucle.src.2.ms, align 8
+  %91 = icmp slt i64 %90, 2524608000000
+  %92 = select i1 %91, ptr @.str.true, ptr @.str.false
+  %93 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %92)
   %putchar.i3 = call i32 @putchar(i32 10)
-  %58 = load double, ptr @__bucle.src.3.acc, align 8
-  %59 = fcmp ogt double %58, 0.000000e+00
-  %60 = select i1 %59, ptr @.str.true, ptr @.str.false
-  %61 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %60)
+  %94 = load double, ptr @__bucle.src.3.acc, align 8
+  %95 = fcmp ogt double %94, 0.000000e+00
+  %96 = select i1 %95, ptr @.str.true, ptr @.str.false
+  %97 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.bool, ptr nonnull %96)
   %putchar.i4 = call i32 @putchar(i32 10)
   ret i32 0
 }

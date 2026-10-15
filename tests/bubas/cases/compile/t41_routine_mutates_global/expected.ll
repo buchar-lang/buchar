@@ -52,8 +52,8 @@ sm_line20:                                        ; preds = %sm_dispatch
   br label %sm_dispatch.backedge
 
 sm_dispatch.backedge:                             ; preds = %sm_line20, %sm_line30, %sm_line40, %sm_line50, %sm_line60, %sm_line100, %return.pop1, %sm_dispatch
-  %.018.be = phi i64 [ %12, %return.pop1 ], [ 100, %sm_line20 ], [ 40, %sm_line30 ], [ 100, %sm_line40 ], [ 60, %sm_line50 ], [ 70, %sm_line60 ], [ 110, %sm_line100 ], [ 20, %sm_dispatch ]
-  %.017.be = phi i64 [ %10, %return.pop1 ], [ %2, %sm_line20 ], [ %.017, %sm_line30 ], [ %5, %sm_line40 ], [ %.017, %sm_line50 ], [ %.017, %sm_line60 ], [ %.017, %sm_line100 ], [ %.017, %sm_dispatch ]
+  %.018.be = phi i64 [ %11, %return.pop1 ], [ 100, %sm_line20 ], [ 40, %sm_line30 ], [ 100, %sm_line40 ], [ 60, %sm_line50 ], [ 70, %sm_line60 ], [ 110, %sm_line100 ], [ 20, %sm_dispatch ]
+  %.017.be = phi i64 [ %9, %return.pop1 ], [ %2, %sm_line20 ], [ %.017, %sm_line30 ], [ %5, %sm_line40 ], [ %.017, %sm_line50 ], [ %.017, %sm_line60 ], [ %.017, %sm_line100 ], [ %.017, %sm_dispatch ]
   %.0.be = phi double [ %.0, %return.pop1 ], [ %.0, %sm_line20 ], [ %.0, %sm_line30 ], [ %.0, %sm_line40 ], [ %.0, %sm_line50 ], [ %.0, %sm_line60 ], [ %8, %sm_line100 ], [ 0.000000e+00, %sm_dispatch ]
   br label %sm_dispatch
 
@@ -83,17 +83,17 @@ sm_line100:                                       ; preds = %sm_dispatch
   br label %sm_dispatch.backedge
 
 sm_line110:                                       ; preds = %sm_dispatch
-  %9 = icmp eq i64 %.017, 0
-  br i1 %9, label %return.underflow0, label %return.pop1
+  %.not.not.not = icmp eq i64 %.017, 0
+  br i1 %.not.not.not, label %return.underflow0, label %return.pop1
 
 return.underflow0:                                ; preds = %sm_line110
   tail call void @bubas_error(i64 7)
   unreachable
 
 return.pop1:                                      ; preds = %sm_line110
-  %10 = add i64 %.017, -1
-  %11 = getelementptr inbounds i64, ptr %0, i64 %10
-  %12 = load i64, ptr %11, align 8
+  %9 = add i64 %.017, -1
+  %10 = getelementptr inbounds i64, ptr %0, i64 %9
+  %11 = load i64, ptr %10, align 8
   br label %sm_dispatch.backedge
 }
 

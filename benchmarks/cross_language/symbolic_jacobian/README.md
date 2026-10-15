@@ -97,36 +97,57 @@ are on [the benchmark's page](../../../docs/languages/buchar/benchmarks/cross_la
 `benchmarks/generate_content.py` draws the page's tables and figures from it.
 This README keeps no copy, so each number has one source.
 
-The two BUCHAR lanes move within 2-3% of each other from one run to the next,
-and either may come out ahead: six further rounds at `side = 100` on the
-reference machine put the derived lane at 0.98x to 1.02x the hand-written one,
-with one round at 0.92x when the machine was busy. The record's 1.03x at
-`side = 100` is the edge of that band.
+The record is from the i7-10700, made after `BUCLE/OPT-6`. The two BUCHAR lanes
+no longer run at one speed: the hand-written lane takes 0.90x C++'s time and the
+derived lane 1.01x, and six interleaved rounds at `side = 100` put the derived
+lane at 1.08x to 1.13x the hand-written one. Before `OPT-6` they moved within
+2-3% of each other, and either could come out ahead: the derived lane ran at
+0.98x to 1.02x the hand-written one on the i5-8350U, and at 0.99x to 1.03x on
+the i7-10700. Why they part is below.
 
-## The derived Jacobian costs nothing
+## The derived Jacobian adds no work
 
 `@d` leaves nothing symbolic for the program to run: each entry of `J` becomes
-`float` arithmetic in `jacobian`, and the two BUCHAR lanes' optimised IR is the
-same function for function apart from two details.
+`float` arithmetic, and the two BUCHAR lanes do the same work. After inlining,
+each lane's `newton` holds the whole Newton step - residual, Jacobian and
+solve - and the two count the same multiplies, divisions, loads, stores and
+negations, all of which are `fneg` in both. Both compute `sin(yz)` once in the
+Jacobian - LLVM merges the derived Jacobian's two `sin(y*z)` - and both call
+`sin`, `cos` and `exp` twice per Newton step, once for the residual and once
+for the Jacobian. C++ calls them as often: a C library's `exp` may set `errno`,
+so no compiler may merge the residual's `e^(-xy)` with the Jacobian's.
 
-- **Negation.** The derived entries `-exp(-x*y)*y` and `-exp(-x*y)*x` negate
-  with `fneg`; the hand-written `-y * ex` and `-x * ex` subtract from zero,
-  `fsub 0.0, y`, because BUCHAR's unary minus on a real is lowered that way
-  (`BUCLE/LOWER-3`). Each lane spends one instruction per negation.
-- **The square.** `(y + 0.1)^2` becomes one multiply in both, but in a
-  different association with the 81, above.
+The lanes part over three details of that one function, which follow from
+`(y + 0.1)^2` being one multiply in a different association with the 81,
+above:
 
-Both compute `sin(yz)` once in `jacobian` - LLVM merges the derived Jacobian's
-two `sin(y*z)` - and both call `sin`, `cos` and `exp` twice per Newton step,
-once each in `residual` and once each in `jacobian`. C++ calls them as often:
-a C library's `exp` may set `errno`, so no compiler may merge the residual's
-`e^(-xy)` with the Jacobian's. `solve` and `lattice` compile to identical IR in
-both lanes.
+- **A packed pair.** The SLP vectorizer packs two of the derived lane's
+  subtractions into one 2-wide `fsub`, with two inserts and two extracts, and
+  leaves the same pair scalar in the hand-written lane.
+- **A vector carried round the loop.** The derived lane also keeps a 2-wide
+  `phi` across the Newton iteration.
+- **The order of the calls.** The derived lane calls `sin` and `exp` later in
+  the step.
+
+At `side = 100`, smallest of six interleaved rounds of three trials on the
+i7-10700:
+
+| Variant | hand-written | derived |
+| --- | ---: | ---: |
+| BUCHAR, the lane | 0.392 | 0.434 |
+| BUCHAR's own optimised IR, codegen only by clang | 0.388 | 0.433 |
+| BUCHAR's unoptimised IR, `-O2` by clang | 0.436 | 0.447 |
+| the same, `-fno-slp-vectorize` | 0.424 | 0.440 |
+
+Codegen alone reproduces the gap, so it is in the optimised IR rather than
+where the code lands. Clang's own pipeline over the same input keeps the lanes
+within 4%, with SLP or without, and runs neither at BUCHAR's hand-written
+speed. The split is not attributed further.
 
 ## What the gap to C++ is made of
 
-Both BUCHAR lanes take 1.07-1.16x C++'s time. At `side = 100`, smallest of five
-trials, three rounds each, on the reference machine:
+Until `BUCLE/OPT-6` both BUCHAR lanes took 1.07-1.16x C++'s time. At
+`side = 100`, smallest of five trials, three rounds each, on the i5-8350U:
 
 | Variant | seconds |
 | --- | ---: |
@@ -136,18 +157,16 @@ trials, three rounds each, on the reference machine:
 | BUCHAR's own IR, user functions `internal`, rebuilt by clang | 0.61-0.64 |
 | BUCHAR, `--lto=full` | 0.61-0.64 |
 
-**About half is linkage.** BUCLE gives a program's functions external linkage,
-so LLVM does not inline `solve` into `newton`, and the matrix and vectors stay
-in memory across the call; C++ inlines everything into `newton`. Marking the
-program's functions `internal` in its own IR, or building with `--lto=full`,
-recovers half the gap. This is the finding `dijkstra` measured, which
-`BUCLE/OPT-6` is queued to fix; no new phase is needed.
-
-**The other half, about 5%, is not attributed.** Codegen alone gives the lane's
-time, so the backend is not it. Once inlined, BUCHAR's `solve` is unrolled
-completely where clang keeps the elimination's outer loop. That shape is not
-the cost either: the C++ lane with its `solve` loops forced to unroll runs
-faster than the C++ lane, not slower.
+About half of that was linkage. A program's functions had external linkage, so
+LLVM did not inline `solve` into `newton`, and the matrix and vectors stayed in
+memory across the call; C++ inlines everything into `newton`. They are now
+internal, other than `main`, and `residual`, `jacobian`, `solve` and `lattice`
+are all inlined. On the i7-10700, interleaved, the hand-written lane went from
+0.481 s to 0.392 s and the derived lane from 0.487 s to 0.434 s: C++'s 0.437 s
+and below it. Codegen alone gave the old lane's time too, so the other half was
+never the backend. Once inlined, BUCHAR's `solve` is unrolled completely where
+clang keeps the elimination's outer loop, and the C++ lane with its `solve`
+loops forced to unroll ran faster than the C++ lane, not slower.
 
 ## Layout
 

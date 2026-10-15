@@ -141,6 +141,15 @@ otherwise a triangular nest silently keeps its checks again. `t1295` and
 `t1296` pass either way, because no test observes optimized IR; look for
 `loop_constrainer.loop.clone` in `t1295`'s `factor_inplace` at `-O 2`.
 
+**A program's functions are internal, other than `main`** (DG-OPT-6-A). Step
+1 of `bir_to_llvm` makes every defined function internal unless it is `main` or
+a unit's export, so a program module defines no external code symbol but
+`main`. Something new that must name a program's function from outside its
+module - a runtime callback by name, a JIT lookup, an object linked against it
+- needs an export set the program module does not have. It must not be met by
+making every function external again. That one condition is what lets LLVM
+inline a function called once without `--lto`.
+
 **A typed BIR access is tagged by clang's names, and the names are a soundness
 contract** (DG-6-5-A). `bir_to_llvm`'s `cTypeAliasName` gives a typed load or
 store the alias tag clang gives the matching C type, under clang's root, so

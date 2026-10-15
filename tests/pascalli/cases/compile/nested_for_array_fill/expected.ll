@@ -9,7 +9,7 @@ $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
 
-@__bucle.src.10.tablevalue = local_unnamed_addr global [6 x i64] zeroinitializer
+@__bucle.src.10.tablevalue = local_unnamed_addr global [6 x i64] zeroinitializer, align 32
 @__bucle.src.8.rowindex = local_unnamed_addr global i64 0
 @__bucle.src.11.columnindex = local_unnamed_addr global i64 0
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
@@ -53,11 +53,8 @@ bucle_arc_register_type.exit.i:                   ; preds = %2
   br label %pascal_strings_init.exit
 
 pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_register_type.exit.i
-  store i64 0, ptr @__bucle.src.10.tablevalue, align 16
-  store i64 1, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 8), align 8
-  store i64 2, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 16), align 16
-  store i64 3, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 24), align 8
-  store i64 4, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 32), align 16
+  store <4 x i64> <i64 0, i64 1, i64 2, i64 3>, ptr @__bucle.src.10.tablevalue, align 32
+  store i64 4, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 32), align 32
   store i64 5, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.10.tablevalue, i64 40), align 8
   store i64 0, ptr @__bucle.src.8.rowindex, align 8
   br label %for.header12.preheader

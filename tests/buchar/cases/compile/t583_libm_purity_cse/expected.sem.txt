@@ -140,7 +140,7 @@ symbols:
   y46: kind=Constant name=dfp_auto scope=s0 decl=- type=t31 mutable=false external=false
   y47: kind=Constant name=dfp_external_required scope=s0 decl=- type=t31 mutable=false external=false
   y48: kind=Function name=trig scope=s0 decl=n3 type=t32 mutable=false external=false
-  y49: kind=Parameter name=x scope=s1 decl=n5 type=t13 mutable=true external=false
+  y49: kind=Parameter name=x scope=s1 decl=n5 type=t13 mutable=false external=false
   y50: kind=Builtin name=sin scope=s0 decl=- type=- mutable=false external=false
   y51: kind=Builtin name=cos scope=s0 decl=- type=- mutable=false external=false
   y52: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
@@ -254,25 +254,25 @@ facts:
     n11 buchar::BinaryOpASTNode -> RValue
     n12 buchar::CallASTNode -> RValue
     n13 buchar::IdentifierASTNode -> RValue
-    n15 buchar::IdentifierASTNode -> LValue
+    n15 buchar::IdentifierASTNode -> RValue
     n16 buchar::CallASTNode -> RValue
     n17 buchar::IdentifierASTNode -> RValue
-    n19 buchar::IdentifierASTNode -> LValue
+    n19 buchar::IdentifierASTNode -> RValue
     n20 buchar::BinaryOpASTNode -> RValue
     n21 buchar::BinaryOpASTNode -> RValue
     n22 buchar::BinaryOpASTNode -> RValue
     n23 buchar::CallASTNode -> RValue
     n24 buchar::IdentifierASTNode -> RValue
-    n26 buchar::IdentifierASTNode -> LValue
+    n26 buchar::IdentifierASTNode -> RValue
     n27 buchar::CallASTNode -> RValue
     n28 buchar::IdentifierASTNode -> RValue
-    n30 buchar::IdentifierASTNode -> LValue
+    n30 buchar::IdentifierASTNode -> RValue
     n31 buchar::CallASTNode -> RValue
     n32 buchar::IdentifierASTNode -> RValue
-    n34 buchar::IdentifierASTNode -> LValue
+    n34 buchar::IdentifierASTNode -> RValue
     n35 buchar::CallASTNode -> RValue
     n36 buchar::IdentifierASTNode -> RValue
-    n38 buchar::IdentifierASTNode -> LValue
+    n38 buchar::IdentifierASTNode -> RValue
     n40 buchar::CallASTNode -> RValue
     n41 buchar::IdentifierASTNode -> RValue
     n43 buchar::CallASTNode -> RValue

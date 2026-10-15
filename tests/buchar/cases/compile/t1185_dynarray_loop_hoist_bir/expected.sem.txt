@@ -154,7 +154,7 @@ symbols:
   y46: kind=Constant name=dfp_auto scope=s0 decl=- type=t31 mutable=false external=false
   y47: kind=Constant name=dfp_external_required scope=s0 decl=- type=t31 mutable=false external=false
   y48: kind=Function name=copy_shifted scope=s0 decl=n3 type=t34 mutable=false external=false
-  y49: kind=Parameter name=a scope=s1 decl=n5 type=t32 mutable=true external=false
+  y49: kind=Parameter name=a scope=s1 decl=n5 type=t32 mutable=false external=false
   y50: kind=Parameter name=r scope=s1 decl=n11 type=t33 mutable=true external=false
   y51: kind=Variable name=i scope=s1 decl=n19 type=t4 mutable=true external=false
   y52: kind=Function name=grow scope=s0 decl=n48 type=t35 mutable=false external=false
@@ -469,7 +469,7 @@ facts:
     n24 buchar::BinaryOpASTNode -> RValue
     n25 buchar::IdentifierASTNode -> LValue
     n26 buchar::MemberExprASTNode -> RValue
-    n27 buchar::IdentifierASTNode -> LValue
+    n27 buchar::IdentifierASTNode -> RValue
     n29 buchar::NumberLiteralASTNode -> RValue
     n32 buchar::SubscriptASTNode -> LValue
     n33 buchar::IdentifierASTNode -> LValue
@@ -477,7 +477,7 @@ facts:
     n36 buchar::IdentifierASTNode -> LValue
     n37 buchar::NumberLiteralASTNode -> RValue
     n38 buchar::SubscriptASTNode -> LValue
-    n39 buchar::IdentifierASTNode -> LValue
+    n39 buchar::IdentifierASTNode -> RValue
     n41 buchar::IdentifierASTNode -> LValue
     n44 buchar::IdentifierASTNode -> LValue
     n45 buchar::NumberLiteralASTNode -> RValue

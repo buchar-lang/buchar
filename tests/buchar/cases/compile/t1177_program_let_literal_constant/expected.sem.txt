@@ -162,9 +162,9 @@ symbols:
   y54: kind=Function name=limb_count scope=s0 decl=n34 type=t32 mutable=false external=false
   y55: kind=Variable name=LIMBS scope=s0 decl=n41 type=t4 mutable=false external=false
   y56: kind=Function name=split scope=s0 decl=n47 type=t33 mutable=false external=false
-  y57: kind=Parameter name=t scope=s2 decl=n49 type=t4 mutable=true external=false
+  y57: kind=Parameter name=t scope=s2 decl=n49 type=t4 mutable=false external=false
   y58: kind=Function name=scaled scope=s0 decl=n63 type=t34 mutable=false external=false
-  y59: kind=Parameter name=x scope=s3 decl=n65 type=t13 mutable=true external=false
+  y59: kind=Parameter name=x scope=s3 decl=n65 type=t13 mutable=false external=false
   y60: kind=Function name=span scope=s0 decl=n75 type=t32 mutable=false external=false
   y61: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
 facts:
@@ -440,17 +440,17 @@ facts:
     n51 buchar::PrimitiveTypeASTNode -> RValue
     n54 buchar::BinaryOpASTNode -> RValue
     n55 buchar::BinaryOpASTNode -> RValue
-    n56 buchar::IdentifierASTNode -> LValue
+    n56 buchar::IdentifierASTNode -> RValue
     n57 buchar::IdentifierASTNode -> RValue
     n58 buchar::BinaryOpASTNode -> RValue
-    n59 buchar::IdentifierASTNode -> LValue
+    n59 buchar::IdentifierASTNode -> RValue
     n60 buchar::IdentifierASTNode -> RValue
     n63 buchar::IdentifierASTNode -> RValue
     n65 buchar::IdentifierASTNode -> LValue
     n66 buchar::PrimitiveTypeASTNode -> RValue
     n67 buchar::PrimitiveTypeASTNode -> RValue
     n70 buchar::BinaryOpASTNode -> RValue
-    n71 buchar::IdentifierASTNode -> LValue
+    n71 buchar::IdentifierASTNode -> RValue
     n72 buchar::IdentifierASTNode -> RValue
     n75 buchar::IdentifierASTNode -> RValue
     n76 buchar::PrimitiveTypeASTNode -> RValue

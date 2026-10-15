@@ -365,6 +365,48 @@ round-to-round spread of about 2%.
 What would reopen it is a fragment kernel whose hot loop body is straight-line
 code SLP re-packs - a measured regression, not a count.
 
+### A program's functions are its own - DG-OPT-6-A
+
+**DG-OPT-6-A - where a program module's functions lose external linkage.
+Resolved (BUCLE/OPT-6): in lowering.** `bir_to_llvm` made a defined function
+internal only in a unit module, and there only when it was not exported. Every
+function of a program was external, so LLVM would not inline one called once
+from a hot loop: `dijkstra` kept `heap_pop` as a call with its `ref` size in
+memory, and `symbolic_jacobian` kept `solve` out of `newton`. `--lto=full`
+recovered both, because its linker knows that only `main` is exported.
+
+- **(a) Internal linkage at the linkage site, chosen.** Every function a
+  module defines is internal unless another module can name it: a unit's
+  exports, and `main`. One condition, shared by both compilation modes, and
+  the IR a program emits is the IR it runs.
+- **(b) LLVM's internalize pass in the `--emit exe` and JIT pipelines**,
+  keeping `main` and the runtime's symbols. Emitted IR would not change, which
+  is its whole appeal and its defect: `--emit ll` would stop showing what runs,
+  and the pass needs a list of symbols to keep that must track the runtime ABI.
+- **(c) No change, and `--lto=full` documented.** Leaves the default build a
+  tenth slower in `dijkstra` (on the i5-8350U) for a reason invisible in its IR.
+
+What depended on a program's functions being external was checked first, and
+nothing did. The JIT looks up `main` alone. The sampling profiler takes local
+code symbols (`t`) from `llvm-nm` as well as global ones, and a function that
+survives inlining keeps its name: `dijkstra`'s `heap_push` is a `t` symbol.
+HEAPTRC's name table takes every defined function whatever its linkage. The
+unwind audit already reads entries relocated against a section symbol, because
+runtime bodies were internal before. A program's `--emit obj` no longer exports
+its user functions, and nothing in the repository links against them.
+
+Measured on the i7-10700, every cross-language BUCHAR lane built by the
+unchanged and the changed compiler, interleaved, smallest of five rounds, every
+answer agreeing: `symbolic_jacobian` -19% (hand-written) and -11% (derived),
+`dijkstra` -3% at `n = 500` and `n = 2000`, every other lane within 2.2%. The
+two `symbolic_jacobian` lanes, equal before, now part by a tenth: with the
+whole Newton step in one function the SLP vectorizer packs a pair of the
+derived lane's subtractions and leaves the hand-written lane scalar. Codegen
+alone reproduces it, so it is in the optimised IR; it is not attributed further.
+
+Program globals stay external: the gate concerned functions, and nothing
+measured asked for more.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

@@ -20,15 +20,15 @@ $bucle_arc_count = comdat any
 @kPascalEmptyStringData = internal global [1 x i8] zeroinitializer, align 1
 @.str.12 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
 @.str.2.14 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
-@.str.3 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
+@.str.3.15 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
 @.str.5 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @.fmt.i64 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
 @str = private unnamed_addr constant [18 x i8] c"' divisor is zero\00", align 1
-@str.19 = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.20 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.21 = private unnamed_addr constant [2 x i8] c"'\00", align 1
+@str.22 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
 ; Function Attrs: uwtable
 define noundef i32 @main() local_unnamed_addr #0 {
@@ -471,7 +471,7 @@ declare dso_local void @exit(i32 noundef) local_unnamed_addr #13
 define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #12 {
   %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef nonnull @.str.12) #15
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %0) #15
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.19)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.21)
   tail call void @exit(i32 noundef 1) #17
   unreachable
 }
@@ -480,9 +480,9 @@ define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr
 define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #12 {
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef nonnull @.str.2.14) #15
   %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %0) #15
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef nonnull @.str.3) #15
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef nonnull @.str.3.15) #15
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %1) #15
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.20)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.22)
   tail call void @exit(i32 noundef 1) #17
   unreachable
 }

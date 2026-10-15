@@ -52,9 +52,8 @@ entry:
   %13 = getelementptr inbounds i8, ptr %12, i64 %8
   store i8 0, ptr %13, align 1, !tbaa !21
   store i64 %8, ptr %9, align 8, !tbaa !22
-  %14 = getelementptr inbounds nuw i8, ptr %9, i64 8
-  %15 = load ptr, ptr %14, align 8, !tbaa !16
-  %16 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef %15) #16
+  %14 = load ptr, ptr %10, align 8, !tbaa !16
+  %15 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef %14) #16
   %putchar.i.peel = tail call i32 @putchar(i32 10)
   ret i32 0
 }

@@ -58,7 +58,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 }
 
 ; Function Attrs: nofree nounwind uwtable
-define void @__bucle.src.3.say() #0 {
+define internal void @__bucle.src.3.say() #0 {
 entry:
   %0 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 7)
   %putchar.i = tail call i32 @putchar(i32 10)
