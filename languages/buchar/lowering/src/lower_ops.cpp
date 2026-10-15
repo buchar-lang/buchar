@@ -7818,6 +7818,46 @@ static bool buchar_lower_net_call(Context& C,
     return true;
 }
 
+// BUCHAR/1-83 (DG-1-83-A): a by-value `variant` parameter boxes its argument as
+// an initializer does. Core passes a variant parameter by address, so a scalar
+// argument is boxed here into a staging buffer whose address the core call then
+// passes; the statement drain releases the buffer's copy-in after the call.
+static void buchar_box_variant_arguments(Context& C,
+                                         const ::bucle::ast::BaseASTNode& node,
+                                         const std::string& calleeField,
+                                         const std::string& argumentsField) {
+    using K = ::bucle::sem::TypeKind;
+    if (!C.S || !C.currentFn) return;
+    const auto* calleeNode = child_field(node, calleeField);
+    if (!calleeNode) return;
+    auto sit = C.S->resolvedSymbol.find(calleeNode);
+    if (sit == C.S->resolvedSymbol.end() || !sit->second) return;
+    const ::bucle::sem::Type* calleeTy = sit->second->declaredType;
+    if (!calleeTy || (calleeTy->kind != K::Function
+                      && calleeTy->kind != K::Procedure))
+        return;
+    const std::size_t offset = calleeTy->kind == K::Function ? 1 : 0;
+    const auto args = collect_sequence_items(child_field(node, argumentsField));
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const std::size_t paramIdx = offset + i;
+        if (paramIdx >= calleeTy->params.size()) break;
+        const ::bucle::sem::Type* paramTy = calleeTy->params[paramIdx];
+        if (!paramTy || paramTy->kind != K::TaggedUnion) continue;
+        if (i < calleeTy->paramModes.size()
+            && (calleeTy->paramModes[i] == ::bucle::sem::ParamMode::Reference
+                || calleeTy->paramModes[i] == ::bucle::sem::ParamMode::Out))
+            continue;
+        const auto* argTy = resolved_type(C, args[i]);
+        if (!argTy || argTy->kind == K::TaggedUnion) continue;
+        ValueId tmp = C.B.alloca_ty_hoisted(sem_to_bir_inline(C, paramTy),
+                                            &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+        if (!buchar_store_variant_staging(C, tmp, paramTy, args[i])) continue;
+        C.noteArcAggregateTemp(tmp, paramTy);
+        C.addr[args[i]] = tmp;
+    }
+}
+
 void impl_buchar_lower_call(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -7859,6 +7899,7 @@ void impl_buchar_lower_call(
             }
         }
     }
+    buchar_box_variant_arguments(C, node, calleeField, argumentsField);
     ::bucle::lower::ops::impl_emit_call(
         C, node, calleeField, argumentsField, builtinFns, pureFns,
         /*preferStringViews=*/true,

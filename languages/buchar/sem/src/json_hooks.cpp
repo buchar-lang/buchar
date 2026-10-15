@@ -3671,6 +3671,10 @@ static bool buchar_types_compatible(
     const ::bucle::sem::Type* expected,
     const ::bucle::sem::Type* actual) {
     if (!expected || !actual) return true;
+    // BUCHAR/1-83: an `error` operand was reported where it arose; the
+    // variant arm below must not report it again.
+    if (expected->kind == ::bucle::sem::TypeKind::Error
+        || actual->kind == ::bucle::sem::TypeKind::Error) return true;
     // BUCHAR/1-16: assigning into the closed variant boxes the source according
     // to its existing scalar domain. There is no implicit projection in the
     // opposite direction. Narrow integers select the canonical `int` arm;
@@ -3695,8 +3699,6 @@ static bool buchar_types_compatible(
     // kind comparison below can reject a legal widening.
     if (buchar_type_is_numeric(expected) && buchar_type_is_numeric(actual))
         return buchar_numeric_assignable(actual, expected);
-    if (expected->kind == ::bucle::sem::TypeKind::Error
-        || actual->kind == ::bucle::sem::TypeKind::Error) return true;
     if (expected == actual) return true;
     if (::bucle::sem::helpers::isStringLike(expected)
         && ::bucle::sem::helpers::isStringLike(actual))
@@ -3783,6 +3785,11 @@ static bool buchar_types_compatible(
             expected->params.empty() ? nullptr : expected->params[0];
         const ::bucle::sem::Type* a =
             actual->params.empty() ? nullptr : actual->params[0];
+        // BUCHAR/1-83: boxing builds a new variant, so a reference to one
+        // aliases only a variant; `ref whole` cannot fill a `ref variant`.
+        if (e && a && e->kind == ::bucle::sem::TypeKind::TaggedUnion
+            && a->kind != ::bucle::sem::TypeKind::Error)
+            return e == a;
         return buchar_types_compatible(e, a);
     }
     if (expected->name != actual->name) return false;

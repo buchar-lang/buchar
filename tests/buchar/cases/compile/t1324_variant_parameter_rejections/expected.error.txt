@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:18:10: error: argument 1 type mismatch: 'bool' cannot be passed as 'variant'
+describe(true);
+---------^
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:19:10: error: argument 1 type mismatch: 'list<int>' cannot be passed as 'variant'
+describe(items);
+---------^
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:20:10: error: unknown identifier 'missing'
+describe(missing);
+---------^
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:28:7: error: argument 1 to 'reset': cannot pass 'ref<int>' where 'ref<variant>' is expected
+reset(ref whole);                               # error: a 'ref variant' aliases only a variant
+------^~~

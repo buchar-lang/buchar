@@ -826,6 +826,28 @@ Equality requires the same alternative and equal payload. Records, tuples,
 `array`, and `list` may store variants; numerical collections and `set` reject
 them.
 
+A `variant` parameter accepts whatever a `variant` variable accepts. A
+`ref variant` parameter aliases the caller's storage, so its argument must
+already be a variant.
+
+```buchar
+def describe(v: variant) -> void:
+    print(v, v.typename);
+::
+
+describe(7);                                    # 7 int
+describe(2.5);                                  # 2.5 float
+describe("lit");                                # lit string
+```
+```buchar
+def reset(ref v: variant) -> void:
+    v = 0;
+::
+
+var whole: int = 3;
+reset(ref whole);                               # error: a 'ref variant' aliases only a variant
+```
+
 ### Enumeration
 
 ```buchar

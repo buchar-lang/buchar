@@ -1,0 +1,12 @@
+7 int
+2.5 float
+lit string
+5 int
+1-2i complex
+fix string
+dyn string
+dyn! string
+2.5 float
+1 2 three
+owned 9
+42 int

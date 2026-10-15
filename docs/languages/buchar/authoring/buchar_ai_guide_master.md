@@ -379,6 +379,13 @@ Equality requires the same alternative and equal payload. Records, tuples,
 `array`, and `list` may store variants; numerical collections and `set` reject
 them.
 
+A `variant` parameter accepts whatever a `variant` variable accepts. A
+`ref variant` parameter aliases the caller's storage, so its argument must
+already be a variant.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1323_variant_parameter_boxes_argument/main.bu","outcome":"compile-pass","region":"variant_parameter"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1324_variant_parameter_rejections/main.bu","outcome":"compile-error","region":"ref_variant"} -->
+
 ### Enumeration
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai056_enumeration/main.bu","outcome":"frontend-pass"} -->
