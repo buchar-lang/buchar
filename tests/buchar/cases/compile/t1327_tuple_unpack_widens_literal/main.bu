@@ -1,0 +1,55 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1327_tuple_unpack_widens_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-84: a tuple literal is typed by the slots it fills, so an unpacking
+# declaration's annotation and an unpacking assignment's targets widen its
+# elements, as a `var` initializer does - with and without parentheses, through
+# a `ref` target of any kind, and beside an owned string.
+
+# snippet-doc:begin unpack_widens
+var (u, v): tuple[int, float] = (6, 7);
+print(v / 4);                                   # 1.75
+
+var total: float = 0.5;
+var count: int = 0;
+count, total = 3, 4;
+print(total / 8);                               # 0.5
+# snippet-doc:end unpack_widens
+
+let (a, b): tuple[float, float] = 1, 2;
+print(a + b);
+var (z, k): tuple[complex, int8] = (1, 2);
+print(z, k);
+
+def halve_into(ref x: float, ref n: int) -> void:
+    x, n = 9, 2;
+    x = x / n;
+::
+
+var out: float = 0.;
+var steps: int = 0;
+halve_into(ref out, ref steps);
+print(out, steps);
+
+def refill(ref s: string, ref t: tuple[int, int], ref d: vector[int, 2]) -> void:
+    s, t, d = "new" + s, (5, 6), [7, 8];
+::
+
+var word: string = "old";
+var two: tuple[int, int] = (1, 2);
+var vec: vector[int, 2] = [3, 4];
+refill(ref word, ref two, ref vec);
+var (p, q) := two;
+print(word, p, q, vec[1]);
+
+var (label, weight): tuple[string, float] = ("w", 3);
+print(label, weight / 2);
+var tag: string = "";
+tag, weight = "s" + label, 5;
+print(tag, weight / 2);
+print(u);

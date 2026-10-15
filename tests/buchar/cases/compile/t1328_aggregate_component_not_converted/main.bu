@@ -1,0 +1,53 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-84: an aggregate is copied or aliased whole, so none of its
+# components is converted, and a component of another representation is
+# refused once - a numeric referent, a tuple element unpacked or assigned, a
+# collection element, a function parameter and a string kind.
+
+# snippet-doc:begin ref_number
+def halve(ref x: float) -> void:
+    x = x / 2.;
+::
+
+var whole: int = 3;
+halve(ref whole);                               # error: a 'ref float' aliases only a float
+# snippet-doc:end ref_number
+
+var alias: ref[float] = ref whole;
+var narrow: int8 = 1;
+var wide: ref[int] = ref narrow;
+
+# snippet-doc:begin tuple_value
+var pair := (6, 7);
+var (u, v): tuple[int, float] = pair;           # error: the elements are not converted
+# snippet-doc:end tuple_value
+
+var mixed: tuple[int, float] = pair;
+var total: float = 0.;
+var count: int = 0;
+count, total = pair;
+
+def ints() -> tuple[int, int]:
+    return 3, 4;
+::
+
+let (a, b): tuple[float, float] = ints();
+
+var di: vector[int, 2] = [1, 2];
+var df: vector[float, 2] = di;
+
+def twice(n: int) -> int:
+    return 2 * n;
+::
+
+var g: def(float) -> int = twice;
+
+var named: tuple[int, string] = (1, "a");
+var boxed: tuple[int, string[8]] = named;

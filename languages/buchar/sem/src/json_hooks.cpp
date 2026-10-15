@@ -270,6 +270,30 @@ static std::string buchar_type_spelling(const ::bucle::sem::Type* type) {
                 out += (i ? ", " : "") + buchar_type_spelling(type->params[i]);
             return out + "]";
         }
+        // BUCHAR/1-84: `def(ref float, own string) -> int`. A Function's
+        // result is params[0]; a Procedure has none and returns `void`.
+        case Tk::Function:
+        case Tk::Procedure: {
+            const bool fn = type->kind == Tk::Function;
+            if (fn && type->params.empty()) break;
+            std::string out = "def(";
+            for (std::size_t i = fn ? 1 : 0; i < type->params.size(); ++i) {
+                const std::size_t slot = fn ? i - 1 : i;
+                const auto* p = type->params[i];
+                std::string param;
+                if (p && p->kind == Tk::Reference && !p->params.empty())
+                    param = "ref " + buchar_type_spelling(p->params[0]);
+                else if (slot < type->paramModes.size()
+                         && type->paramModes[slot]
+                                == ::bucle::sem::ParamMode::Copy)
+                    param = "own " + buchar_type_spelling(p);
+                else
+                    param = buchar_type_spelling(p);
+                out += (slot ? ", " : "") + param;
+            }
+            return out + ") -> "
+                + (fn ? buchar_type_spelling(type->params[0]) : "void");
+        }
         default:
             break;
     }
@@ -3667,9 +3691,17 @@ void hook_buchar_integer_binary_op(::bucle::sem::SemOpState& s) {
         s.sem, otherComplex ? "complex" : "float"));
 }
 
-static bool buchar_types_compatible(
+// BUCHAR/1-84 (DG-1-84-A): `inPlace` compares a component of an aggregate - a
+// referent, a tuple element, a collection element, a function parameter. The
+// aggregate is copied or aliased whole, so no component is ever converted, and
+// a component is admitted only by a type with its representation: no numeric
+// widening, no string-kind change, no variant boxing, no scalar taking a unit.
+// A literal is still converted, because its own type is rewritten to the
+// declared one before this is asked.
+static bool buchar_types_compatible_impl(
     const ::bucle::sem::Type* expected,
-    const ::bucle::sem::Type* actual) {
+    const ::bucle::sem::Type* actual,
+    bool inPlace) {
     if (!expected || !actual) return true;
     // BUCHAR/1-83: an `error` operand was reported where it arose; the
     // variant arm below must not report it again.
@@ -3680,7 +3712,7 @@ static bool buchar_types_compatible(
     // opposite direction. Narrow integers select the canonical `int` arm;
     // fixed strings select the canonical ARC `string` arm.
     if (expected->kind == ::bucle::sem::TypeKind::TaggedUnion) {
-        if (actual->kind == ::bucle::sem::TypeKind::TaggedUnion)
+        if (inPlace || actual->kind == ::bucle::sem::TypeKind::TaggedUnion)
             return expected == actual;
         for (const auto* alternative : expected->params) {
             if (alternative == actual) return true;
@@ -3697,16 +3729,23 @@ static bool buchar_types_compatible(
     }
     // DG-INIT-C: the numeric axis is decided by the one rule, before the strict
     // kind comparison below can reject a legal widening.
+    // In place, a numeric component must be assignable both ways: the same
+    // domain and the same width.
     if (buchar_type_is_numeric(expected) && buchar_type_is_numeric(actual))
-        return buchar_numeric_assignable(actual, expected);
+        return buchar_numeric_assignable(actual, expected)
+            && (!inPlace || buchar_numeric_assignable(expected, actual));
     if (expected == actual) return true;
     if (::bucle::sem::helpers::isStringLike(expected)
-        && ::bucle::sem::helpers::isStringLike(actual))
-        return true;
+        && ::bucle::sem::helpers::isStringLike(actual)) {
+        if (!inPlace) return true;
+        return expected->kind == actual->kind
+            && expected->fixedStringCapacity == actual->fixedStringCapacity;
+    }
     // A numeric literal (integer or real kind) is generically correct as an
     // initializer for a PhysicalQuantity slot: the magnitude is dimensionless
     // and takes on the declared unit by contract (Gap 2 fix).
-    if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+    if (!inPlace
+        && expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity
         && (actual->kind == ::bucle::sem::TypeKind::Integer
             || actual->kind == ::bucle::sem::TypeKind::Real))
         return true;
@@ -3759,7 +3798,7 @@ static bool buchar_types_compatible(
             expected->params.empty() ? nullptr : expected->params[0];
         const ::bucle::sem::Type* a =
             actual->params.empty() ? nullptr : actual->params[0];
-        return buchar_types_compatible(e, a);
+        return buchar_types_compatible_impl(e, a, /*inPlace=*/true);
     }
     // SparseMatrix is rank-2 by construction, so rank carries no information and
     // the storage format takes its place in identity: a CSR matrix and a CSC one
@@ -3773,7 +3812,7 @@ static bool buchar_types_compatible(
             expected->params.empty() ? nullptr : expected->params[0];
         const ::bucle::sem::Type* a =
             actual->params.empty() ? nullptr : actual->params[0];
-        return buchar_types_compatible(e, a);
+        return buchar_types_compatible_impl(e, a, /*inPlace=*/true);
     }
     // References preserve the compatibility contract of their referent. In
     // particular, ref[dynarray[T,n]] is rank-compatible across runtime extents
@@ -3785,20 +3824,25 @@ static bool buchar_types_compatible(
             expected->params.empty() ? nullptr : expected->params[0];
         const ::bucle::sem::Type* a =
             actual->params.empty() ? nullptr : actual->params[0];
-        // BUCHAR/1-83: boxing builds a new variant, so a reference to one
-        // aliases only a variant; `ref whole` cannot fill a `ref variant`.
-        if (e && a && e->kind == ::bucle::sem::TypeKind::TaggedUnion
-            && a->kind != ::bucle::sem::TypeKind::Error)
-            return e == a;
-        return buchar_types_compatible(e, a);
+        // BUCHAR/1-83, 1-84: an alias changes no representation, so
+        // `ref whole` fills neither a `ref variant` nor a `ref float`.
+        return buchar_types_compatible_impl(e, a, /*inPlace=*/true);
     }
     if (expected->name != actual->name) return false;
     if (expected->params.size() != actual->params.size()) return false;
     for (std::size_t i = 0; i < expected->params.size(); ++i) {
-        if (!buchar_types_compatible(expected->params[i], actual->params[i]))
+        if (!buchar_types_compatible_impl(expected->params[i],
+                                          actual->params[i],
+                                          /*inPlace=*/true))
             return false;
     }
     return true;
+}
+
+static bool buchar_types_compatible(
+    const ::bucle::sem::Type* expected,
+    const ::bucle::sem::Type* actual) {
+    return buchar_types_compatible_impl(expected, actual, /*inPlace=*/false);
 }
 
 static void buchar_report_type_mismatch(
@@ -3806,8 +3850,15 @@ static void buchar_report_type_mismatch(
     const ::bucle::ast::BaseASTNode* node,
     const ::bucle::sem::Type* expected,
     const ::bucle::sem::Type* actual) {
-    const std::string expectedName = expected ? expected->name : "<unknown>";
-    const std::string actualName = actual ? actual->name : "<unknown>";
+    std::string expectedName = expected ? expected->name : "<unknown>";
+    std::string actualName = actual ? actual->name : "<unknown>";
+    // BUCHAR/1-84: a tuple's or a function's key names no component, so two
+    // that differ only in their components read as one; BUCHAR's spelling
+    // tells them apart. `BUCHAR/1-85` gives every other message this spelling.
+    if (expected && actual && expectedName == actualName) {
+        expectedName = buchar_type_spelling(expected);
+        actualName = buchar_type_spelling(actual);
+    }
     ::bucle::sem::helpers::addDiagnostic(
         s.sem, node,
         "type mismatch: cannot initialize '" + expectedName
@@ -4742,25 +4793,57 @@ void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
     s.currentNode->getField("TARGETS", targetsHead);
     auto targets = collect_seq_items(targetsHead);
+    // BUCHAR/1-84: an unpacking assignment writes targets that already have
+    // their types, so those types are what the value must fill, and no target
+    // is retyped by it.
+    std::string decl;
+    s.currentNode->getFieldStr("declare", decl);
+    if (decl != "true") {
+        std::vector<const ::bucle::sem::Type*> targetTypes;
+        for (const auto* tgt : targets) {
+            auto tit = tgt ? s.sem.resolvedType.find(tgt) : s.sem.resolvedType.end();
+            if (tit == s.sem.resolvedType.end() || !tit->second) return;
+            targetTypes.push_back(tit->second);
+        }
+        if (targetTypes.size() != valueTupleTy->params.size()) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode,
+                "tuple unpack target count does not match tuple element count");
+            return;
+        }
+        const ::bucle::sem::Type* targetTupleTy =
+            ::bucle::sem::helpers::ensureTupleType(s.sem, targetTypes);
+        if (targetTupleTy != valueTupleTy
+            && !buchar_propagate_tuple_literal_expected_type(
+                   s, targetTupleTy, valueNode)
+            && !buchar_types_compatible(targetTupleTy, valueTupleTy))
+            buchar_report_type_mismatch(s, valueNode, targetTupleTy, valueTupleTy);
+        return;
+    }
     if (targets.size() != tupleTy->params.size()) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, s.currentNode,
             "tuple unpack target count does not match tuple element count");
     }
-    if (valueTupleTy->params.size() != tupleTy->params.size()) {
+    // BUCHAR/1-84 (DG-1-84-A): a literal against an annotation is typed by it,
+    // as a `var` initializer is, so its elements are converted; the helper then
+    // owns the arity and element checks. Any other value is unpacked as it is
+    // stored, so its elements must already have the annotation's types.
+    if (tupleTy != valueTupleTy
+        && buchar_propagate_tuple_literal_expected_type(s, tupleTy, valueNode)) {
+        valueTupleTy = tupleTy;
+    } else if (valueTupleTy->params.size() != tupleTy->params.size()) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, valueNode,
             "tuple unpack value arity does not match declared tuple type");
+    } else if (!buchar_types_compatible(tupleTy, valueTupleTy)) {
+        buchar_report_type_mismatch(s, valueNode, tupleTy, valueTupleTy);
     }
     const std::size_t count = std::min(targets.size(), tupleTy->params.size());
     for (std::size_t i = 0; i < count; ++i) {
         const auto* tgt = targets[i];
         if (!tgt) continue;
         const ::bucle::sem::Type* elemTy = tupleTy->params[i];
-        if (i < valueTupleTy->params.size()
-            && !buchar_types_compatible(elemTy, valueTupleTy->params[i])) {
-            buchar_report_type_mismatch(s, valueNode, elemTy, valueTupleTy->params[i]);
-        }
         s.sem.resolvedType[tgt] = elemTy;
         s.sem.valueCategory[tgt] = ::bucle::sem::ValueCategory::LValue;
         auto symIt = s.sem.resolvedSymbol.find(tgt);
@@ -12147,6 +12230,30 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
         buchar_assignment_storage_root(s.sem, targetNode);
     const ::bucle::sem::Symbol* sym =
         buchar_resolved_symbol_for(s.sem, rootNode);
+    // BUCHAR/1-84: a literal is no storage, and lowering writes nothing to it.
+    // `(a, b)` is a tuple literal here; unpacking targets take no parentheses.
+    if (!sym && rootNode) {
+        // A bracketed literal's token is its closing bracket; its first
+        // element is where the reader sees the literal begin.
+        const auto elems = collect_seq_items(fwd_child(*rootNode, "ELEMENTS"));
+        const ::bucle::ast::BaseASTNode* at =
+            !elems.empty() && elems.front() ? elems.front() : rootNode;
+        if (fwd_nmatch(*rootNode, "TupleLiteralASTNode")) {
+            buchar_reject_assignment_target(s, targetNode,
+                "a parenthesized tuple cannot be assigned - write the "
+                "unpacking targets without parentheses, e.g. 'a, b = b, a'",
+                at);
+        } else if (fwd_nmatch(*rootNode, "NumberLiteralASTNode")
+                   || fwd_nmatch(*rootNode, "StringLiteralASTNode")
+                   || fwd_nmatch(*rootNode, "CharLiteralASTNode")
+                   || fwd_nmatch(*rootNode, "BoolLiteralASTNode")
+                   || fwd_nmatch(*rootNode, "ArrayLiteralASTNode")
+                   || fwd_nmatch(*rootNode, "ListingLiteralASTNode")) {
+            buchar_reject_assignment_target(s, targetNode,
+                "a literal cannot be assigned - the target must be a "
+                "variable, an element or a field", at);
+        }
+    }
     if (!sym) return;
 
     // A qualified `alias.name[i]` folds its subscript into the root itself.
@@ -14404,7 +14511,21 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
 
     std::string calleeName;
     calleeNode->getField("name", calleeName);
-    if (calleeName == "range") return;
+    // BUCHAR/1-84: `range` is a `for` source and nothing else. Every `for`
+    // has recorded its source by now, and lowering has no subprogram for any
+    // other `range` call.
+    if (calleeName == "range") {
+        for (const auto& entry : s.sem.iterationInfo) {
+            if (entry.second.kind == ::bucle::sem::IterationKind::IntegerRange
+                && entry.second.baseExpr == s.currentNode)
+                return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+            "'range' can only be the source of a 'for' loop");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
 
     auto symIt = s.sem.resolvedSymbol.find(calleeNode);
     if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;

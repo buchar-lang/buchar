@@ -3896,7 +3896,10 @@ void impl_buchar_lower_tuple_unpack(
         // load-of-pointer would read only the first word of an [N x elem] slot).
         ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, elemSemTy);
         const bool preexisting = sym && C.slots.count(sym) != 0;
-        ValueId dstSlot = preexisting ? C.slots.at(sym) : kNoValue;
+        // BUCHAR/1-84: a `ref` target's slot holds the caller's address, and
+        // the element is written there, not over the address.
+        ValueId dstSlot = preexisting
+            ? buchar_record_slot_address(C, sym, C.slots.at(sym)) : kNoValue;
         if (dstSlot == kNoValue && sym) {
           dstSlot = C.B.alloca_ty_hoisted(
               inlineTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
@@ -3923,7 +3926,8 @@ void impl_buchar_lower_tuple_unpack(
         ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
         ::bucle::bir::Type* elemSlotTy = sem_to_bir_storage(C, elemSemTy);
         const bool preexisting = sym && C.slots.count(sym) != 0;
-        ValueId dstSlot = preexisting ? C.slots.at(sym) : kNoValue;
+        ValueId dstSlot = preexisting
+            ? buchar_record_slot_address(C, sym, C.slots.at(sym)) : kNoValue;
         if (dstSlot == kNoValue && sym) {
           // Declaration form: allocate a new slot for the target variable.
           dstSlot = C.B.alloca_ty_hoisted(

@@ -47,6 +47,10 @@ derived from compile/runtime cases.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai004_for_with_range/main.bu","outcome":"frontend-pass"} -->
 
+`range(...)` is only the source of a `for`; it is not a value.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1329_range_outside_for/main.bu","outcome":"compile-error","region":"range_value"} -->
+
 ### For over a collection
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai005_for_over_a_collection/main.bu","outcome":"frontend-pass"} -->
@@ -159,6 +163,11 @@ caller's storage and is spelled at both the declaration and the call. `own`
 gives the callee an independent value from a checked copy, so the argument may
 be a literal or a value of a different fixed capacity.
 
+A `ref` changes no representation, so it aliases storage of exactly its own
+type: a `ref float` does not accept an `int`.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1328_aggregate_component_not_converted/main.bu","outcome":"compile-error","region":"ref_number"} -->
+
 ### Tuple return and unpacking
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai021_tuple_return_and_unpacking/main.bu","outcome":"frontend-pass"} -->
@@ -167,6 +176,19 @@ The tuple value of a `return`, an unpacking assignment, or an unpacking
 declaration may be written without parentheses.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai285_tuple_without_parentheses/main.bu","outcome":"compile-pass"} -->
+
+A tuple literal takes the types of the slots it fills, so an unpacking
+declaration's annotation or an unpacking assignment's targets widen its
+elements.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1327_tuple_unpack_widens_literal/main.bu","outcome":"compile-pass","region":"unpack_widens"} -->
+
+A tuple held in a variable or returned by a function is copied as it is
+stored, so its element types must match the slots exactly. Unpacking targets
+are written without parentheses.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1328_aggregate_component_not_converted/main.bu","outcome":"compile-error","region":"tuple_value"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1330_assignment_to_literal/main.bu","outcome":"compile-error","region":"parenthesized_targets"} -->
 
 ### Functions defined later
 

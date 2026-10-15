@@ -83,6 +83,15 @@ window is a convention, not a structure - core is still first-wins - so a pass
 added to that fact-pass list, or a second language adopting the same
 shared-Context module analysis, owes the same brackets.
 
+**An aggregate's components are compared in place** (DG-1-84-A). The
+whole-value rule of `buchar_types_compatible` converts, and nothing converts a
+component of an aggregate that is copied or aliased whole, so every recursion
+into a referent, an element or a parameter goes through
+`buchar_types_compatible_impl` with `inPlace` set. A new aggregate arm recurses
+the same way. A literal that should widen is retyped to its slots before the
+check, as `buchar_propagate_tuple_literal_expected_type` retypes a tuple
+literal.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
