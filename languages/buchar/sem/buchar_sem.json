@@ -3571,6 +3571,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_ref_call_arguments"
+              }
+            },
+            {
               "op": "validate_call_arguments",
               "args": {
                 "argumentsField": "ARGS",

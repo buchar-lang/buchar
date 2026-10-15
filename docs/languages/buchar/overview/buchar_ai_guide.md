@@ -743,16 +743,16 @@ def offset(g: int) -> int:         # a parameter may reuse a top-level name
 ```buchar
 var count: int = 1;
 if count > 0:
-    var count: int = 2;   # error: 'count' would hide the outer 'count'
+    var count: int = 2;   # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
 ::
 ```
 ```buchar
-with count := 5:          # error: 'count' would hide the outer 'count'
+with count := 5:          # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
     print(count);
 ::
 ```
 ```buchar
-var count: int = 3;       # error: 'count' is already declared in this scope
+var count: int = 3;       # error: 'count' is already declared in this scope at line 10
 ```
 
 An `expr` formal and a symbolic range index are dummy variables of a
@@ -1697,7 +1697,7 @@ for x in xs:
 ```
 ```buchar
 let pair := (3, 4);
-print(pair);          # error: 'print' cannot print a value of type 'tuple'
+print(pair);          # error: 'print' cannot print a value of type 'tuple[int, int]'
 ```
 
 ### Conversions

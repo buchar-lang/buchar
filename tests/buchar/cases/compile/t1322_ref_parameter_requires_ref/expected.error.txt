@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1322_ref_parameter_requires_ref\main.bu:21:7: error: argument 1 to 'twice' requires 'ref': its parameter is declared 'ref'
+twice(a);
+------^
+<repo>\tests\buchar\cases\compile\t1322_ref_parameter_requires_ref\main.bu:22:7: error: argument 1 to 'twice' requires 'ref': its parameter is declared 'ref'; 'r' is a 'ref[int]' alias, and is passed on as 'ref r'
+twice(r);
+------^
+<repo>\tests\buchar\cases\compile\t1322_ref_parameter_requires_ref\main.bu:24:8: error: argument 1 to 'c.bump' requires 'ref': its parameter is declared 'ref'
+c.bump(a);
+-------^

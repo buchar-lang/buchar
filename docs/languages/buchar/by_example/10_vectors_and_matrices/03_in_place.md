@@ -70,7 +70,7 @@ A call that writes a vector without saying `ref` does not compile:
 ```buchar
 let direction: vector[float, 3] = [1., 2., 3.];
 var position: vector[float, 3] = [10., 10., 10.];
-axpy(0.5, direction, position);   # error: 'axpy' takes vector argument(s); its destination must use 'ref'
+axpy(0.5, direction, position);   # error: 'axpy' writes its destination, argument 3, and requires 'ref'
 ```
 
 ## Activity

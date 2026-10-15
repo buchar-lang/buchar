@@ -6,9 +6,9 @@ sqrt_into(v);
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:28:10: error: 'sqrt_into' takes 2 argument(s), got 3
 sqrt_into(v, ref d3, ref d3);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:32:10: error: 'sqrt_into' takes a vector and a 'ref' vector destination
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:32:14: error: 'sqrt_into' writes its destination, argument 2, and requires 'ref'
 sqrt_into(v, d3);
----------^
+-------------^
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:35:10: error: 'sqrt_into' input and destination lengths must match
 sqrt_into(v, ref d4);
 ---------^

@@ -228,6 +228,53 @@ static bool buchar_identifier_is_module_alias_base(
     const ::bucle::ast::BaseASTNode* root = buchar_semantic_root(sem, identifier);
     return root && buchar_node_is_member_object(*root, identifier);
 }
+
+// BUCHAR/1-82: a type as BUCHAR source writes it. `Type::name` is the core's
+// key - `dynarray<float>[3]`, `ref<int>` - which no program can spell, so a
+// diagnostic that names a type to its reader names it this way instead. A
+// rank-1 or rank-2 `dynarray` is the type `vector` and `matrix` spell
+// (DG-5-C), and is named by them. An extent known only at run time is `?`. A
+// kind with no source spelling of its own keeps its name.
+static std::string buchar_type_spelling(const ::bucle::sem::Type* type) {
+    using Tk = ::bucle::sem::TypeKind;
+    if (!type) return "?";
+    const std::string elem =
+        type->params.empty() ? std::string() : buchar_type_spelling(type->params[0]);
+    std::string extents;
+    for (long long d : type->arrayDims)
+        extents += ", " + (d < 0 ? std::string("?") : std::to_string(d));
+    switch (type->kind) {
+        case Tk::DynArray: {
+            const std::size_t rank = type->arrayDims.size();
+            const char* head = rank == 1 ? "vector" : rank == 2 ? "matrix" : "dynarray";
+            return std::string(head) + "[" + elem + extents + "]";
+        }
+        case Tk::StaticArray: return "array[" + elem + extents + "]";
+        case Tk::View: return "view[" + elem + extents + "]";
+        case Tk::SparseArray: return "sparsearray[" + elem + extents + "]";
+        case Tk::SparseMatrix:
+            return "sparsematrix[" + elem + extents
+                + (type->sparseStorage.empty() || type->sparseStorage == "csr"
+                       ? std::string() : ", " + type->sparseStorage)
+                + "]";
+        case Tk::List: return "list[" + elem + "]";
+        case Tk::HashSet: return "set[" + elem + "]";
+        case Tk::Reference: return "ref[" + elem + "]";
+        case Tk::HashMap:
+            if (type->params.size() < 2) break;
+            return "assoc[" + elem + ", " + buchar_type_spelling(type->params[1]) + "]";
+        case Tk::Tuple: {
+            if (type->params.empty()) break;
+            std::string out = "tuple[";
+            for (std::size_t i = 0; i < type->params.size(); ++i)
+                out += (i ? ", " : "") + buchar_type_spelling(type->params[i]);
+            return out + "]";
+        }
+        default:
+            break;
+    }
+    return type->name;
+}
 // BUCHAR/1-13: range-check (and retype) a constant initializer against a narrow
 // declared integer type. Defined with the numeric-assignability rule it belongs to.
 static bool buchar_check_narrow_int_literal(
@@ -855,6 +902,76 @@ void hook_buchar_real_literal_call_arguments(::bucle::sem::SemOpState& s) {
         const ::bucle::sem::Type* paramTy = decl->params[offset + i];
         if (paramTy) (void)buchar_check_real_literal_in_int_slot(s, paramTy, args[i]);
     }
+}
+
+// BUCHAR/1-82: an argument written without `ref` for a `ref` parameter. A
+// `ref` parameter is a by-value parameter of type `ref[T]` (the mode lives in
+// the type), so the core argument check sees only a kind mismatch and reports
+// "'int' cannot be passed as 'ref<int>'" - nothing about the missing word, and
+// a type no program spells. A `ref[T]` variable reads as its referent, so
+// passing one on bare is the same mistake, and the likeliest to puzzle. The
+// argument is marked `error` once reported, so neither later check repeats it.
+static bool buchar_report_missing_ref_argument(
+    ::bucle::sem::SemOpState& s,
+    const std::string& calleeName,
+    std::size_t index,
+    const ::bucle::sem::Type* paramTy,
+    const ::bucle::ast::BaseASTNode* value) {
+    if (!paramTy || paramTy->kind != ::bucle::sem::TypeKind::Reference || !value)
+        return false;
+    auto tit = s.sem.resolvedType.find(value);
+    const ::bucle::sem::Type* argTy =
+        tit != s.sem.resolvedType.end() ? tit->second : nullptr;
+    if (!argTy || argTy->kind == ::bucle::sem::TypeKind::Error
+        || argTy->kind == ::bucle::sem::TypeKind::Reference)
+        return false;
+
+    std::string message = "argument " + std::to_string(index + 1) + " to '"
+        + calleeName + "' requires 'ref': its parameter is declared 'ref'";
+    std::string argName;
+    if (fwd_nmatch(*value, "IdentifierASTNode")
+        && value->getFieldStr("name", argName)) {
+        auto symIt = s.sem.resolvedSymbol.find(value);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second
+            && symIt->second->declaredType
+            && symIt->second->declaredType->kind
+                   == ::bucle::sem::TypeKind::Reference)
+            message += "; '" + argName + "' is a '"
+                + buchar_type_spelling(symIt->second->declaredType)
+                + "' alias, and is passed on as 'ref " + argName + "'";
+    }
+    ::bucle::sem::helpers::addDiagnostic(s.sem, value, message);
+    s.sem.resolvedType[value] = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    return true;
+}
+
+// hook_buchar_ref_call_arguments  (BUCHAR/1-82)
+//
+// Runs immediately before the core validate_call_arguments op, which would
+// otherwise report a missing `ref` as a kind mismatch.
+void hook_buchar_ref_call_arguments(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (s.sem.resolvedCall.count(s.currentNode)) return;   // builtin
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    const ::bucle::sem::Type* decl = symIt->second->declaredType;
+    if (!decl || (decl->kind != ::bucle::sem::TypeKind::Function
+                  && decl->kind != ::bucle::sem::TypeKind::Procedure))
+        return;
+    const std::size_t offset =
+        decl->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
+    std::string calleeName;
+    calleeNode->getFieldStr("name", calleeName);
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = collect_seq_items(argsHead);
+    for (std::size_t i = 0; i < args.size() && offset + i < decl->params.size(); ++i)
+        (void)buchar_report_missing_ref_argument(
+            s, calleeName, i, decl->params[offset + i], args[i]);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -7313,6 +7430,32 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // BUCHAR/1-82: a destination written without `ref` is one mistake with one
+    // repair, so it is named at the argument before any shape rule reads the
+    // call. Each arm below used to find it as "not a vector" and report it at
+    // the call's `(` - "'axpy' takes vector argument(s)" for an argument that
+    // is a vector. The words are those of every other builtin that writes an
+    // argument (`insert`, `loadtxt`, `read`).
+    const std::size_t destination =
+        (factorBuild || mapMember || bk == BK::FillInto || bk == BK::CopyInto) ? 1u
+        : (triangular || factorApply || bk == BK::SpmvInto
+           || bk == BK::SpmvTransposeInto || bk == BK::ScaleInto
+           || bk == BK::DivideInto || bk == BK::HadamardInto || bk == BK::Axpy) ? 2u
+        : bk == BK::AxpbyInto ? 3u
+        : args.size();
+    if (destination < args.size()) {
+        const auto* t = argType(destination);
+        if (t && t->kind != ::bucle::sem::TypeKind::Error
+            && t->kind != ::bucle::sem::TypeKind::Reference) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, args[destination],
+                std::string("'") + name + "' writes its destination, argument "
+                    + std::to_string(destination + 1) + ", and requires 'ref'");
+            s.sem.resolvedType[s.currentNode] = errTy;
+            return;
+        }
+    }
+
     // BUCHAR/1-3G: the contracted complex family is admitted here. Reductions
     // other than dot/norm, map-into functions, factorisation, triangular solves
     // and sparse transforms remain outside the phase and keep the positioned
@@ -9923,6 +10066,76 @@ void hook_buchar_resolve_imported_identifier(::bucle::sem::SemOpState& s) {
         s.sem.resolvedSymbol.erase(s.currentNode);
 }
 
+// BUCHAR/1-82: whether module `moduleName` declares `name` at its top level,
+// read from its retained AST. A private name is never injected into the
+// module's unit scope, so its declaration is the only evidence that it exists.
+// `retainedModuleAsts` and `unitInitNames` are parallel by index (see
+// `retainedModuleAst` in symbolic_pass.cpp, which bounds the walk the same way).
+static bool buchar_module_declares_name(const ::bucle::sem::Context& sem,
+                                        const std::string& moduleName,
+                                        const std::string& name) {
+    const std::string key =
+        ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
+    const auto matches = [&](const ::bucle::ast::BaseASTNode* ident) {
+        std::string text;
+        return ident && ident->getFieldStr("name", text)
+            && ::bucle::sem::canonicalize_name(text, sem.identifiersCaseSensitive)
+                   == key;
+    };
+    for (std::size_t i = 0; i < sem.retainedModuleAsts.size(); ++i) {
+        if (i >= sem.unitInitNames.size()) break;
+        if (sem.unitInitNames[i] != moduleName || !sem.retainedModuleAsts[i])
+            continue;
+        for (const auto* item :
+             collect_seq_items(fwd_child(*sem.retainedModuleAsts[i], "DECLS"))) {
+            if (!item) continue;
+            if (matches(fwd_child(*item, "NAME"))) return true;
+            for (const auto* grouped : collect_seq_items(fwd_child(*item, "NAMES")))
+                if (matches(grouped)) return true;
+        }
+        return false;
+    }
+    return false;
+}
+
+// BUCHAR/1-82: the diagnostic for a name used in this root that resolved to
+// nothing. Three causes used to read as a bare unknown name - or, at a call,
+// as "'x' is not callable", which sends the reader looking at a declaration
+// that is not there: a name the module exports only through an alias, a name
+// private to a module this root imports, and a name that might have come from
+// an import that loaded no module. The first two are certain from the imports
+// and are named; the third cannot be, so it is reported as unknown and the
+// failed import, already diagnosed at its own line, is pointed back to.
+static std::string buchar_unresolved_name_message(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* use,
+    const std::string& name) {
+    const auto imports = buchar_direct_imports(sem, use);
+    for (const BucharDirectImport& import : imports) {
+        if (import.alias.empty()
+            || !buchar_find_unit_export(sem, import.unitScope, name))
+            continue;
+        return "'" + name + "' is not in scope: module '" + import.moduleName
+            + "' is imported as '" + import.alias + "', so write '"
+            + import.alias + "." + name + "'";
+    }
+    if (!name.empty() && name.front() == '_') {
+        for (const BucharDirectImport& import : imports) {
+            if (!import.unitScope
+                || !buchar_module_declares_name(sem, import.moduleName, name))
+                continue;
+            return "'" + name + "' is private to module '" + import.moduleName
+                + "'; a name that starts with '_' is not exported";
+        }
+    }
+    for (const BucharDirectImport& import : imports) {
+        if (import.unitScope) continue;
+        return "unknown identifier '" + name + "'; module '" + import.moduleName
+            + "' was not loaded, so none of its names are known here";
+    }
+    return "unknown identifier '" + name + "'";
+}
+
 // hook_buchar_check_unknown_identifier
 //
 // Report a use of an identifier that never resolved to a symbol, a call, or a
@@ -9961,7 +10174,7 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
         || s.sem.dimPrefixes.count(name))
         return;
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-        "unknown identifier '" + name + "'");
+        buchar_unresolved_name_message(s.sem, s.currentNode, name));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13087,10 +13300,26 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
                 "'" + calleeName + "' has type " + dt->name + " and is not callable");
             return;
         }
+        // Untyped — report as not callable.
+        ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+            "'" + calleeName + "' is not callable");
+        return;
     }
-    // No resolved symbol or untyped — report as not callable.
+    // BUCHAR/1-82: no symbol at all is a name that does not exist here, which
+    // the value-position check reports with the same words. A value builtin
+    // such as `pi`, or a dimension, unit or prefix name, is a declared name
+    // and is not callable.
+    const bool builtinValue = s.package.tables.contains("valueBuiltins")
+        && s.package.tables["valueBuiltins"].contains(calleeName);
+    if (builtinValue || s.sem.dimSystems.count(calleeName)
+        || anySystemDeclaresDimName(s.sem, calleeName)
+        || s.sem.dimPrefixes.count(calleeName)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+            "'" + calleeName + "' is not callable");
+        return;
+    }
     ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
-        "'" + calleeName + "' is not callable");
+        buchar_unresolved_name_message(s.sem, calleeNode, calleeName));
 }
 
 // BUCHAR/1-2: ord/pred/succ form the complete enum conversion/stepping surface.
@@ -13261,7 +13490,8 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
         if (buchar_subtree_diagnosed(s.sem, value)) continue;
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, value,
-            "'print' cannot print a value of type '" + type->name + "'");
+            "'print' cannot print a value of type '"
+                + buchar_type_spelling(type) + "'");
     }
 }
 
@@ -14107,6 +14337,13 @@ static void buchar_validate_resolved_call_arguments(
         if (buchar_propagate_dense_literal_expected_type(s, paramTy, value))
             continue;
         if (buchar_reject_unclaimed_array_literal(s, paramTy, value)) continue;
+        // BUCHAR/1-82: an alias-qualified call reaches no core argument check,
+        // so its missing `ref` is caught here; a bare call's was caught by
+        // hook_buchar_ref_call_arguments and is `error` by now.
+        if (buchar_report_missing_ref_argument(
+                s, calleeName.empty() ? std::string("function") : calleeName,
+                i, paramTy, value))
+            continue;
         auto tit = s.sem.resolvedType.find(value);
         const ::bucle::sem::Type* argTy =
             (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
@@ -16609,6 +16846,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_real_literal_call_arguments",
         &hook_buchar_real_literal_call_arguments);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_ref_call_arguments",
+        &hook_buchar_ref_call_arguments);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_call_arguments",
         &hook_buchar_validate_call_arguments);

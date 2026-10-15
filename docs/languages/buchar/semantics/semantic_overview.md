@@ -101,7 +101,10 @@ violating them causes silent incorrect behavior rather than a build error.
 `hook_buchar_validate_call` runs in `resolve_builtins`. It handles the cases
 that do not depend on `declaredType`:
 
-- callee has no `resolvedSymbol` entry (unresolved name) → not callable
+- callee has no `resolvedSymbol` entry (unresolved name) → the diagnostic a
+  value-position use of the name gets (`buchar_unresolved_name_message`):
+  private to an imported module, reachable only through an alias, or unknown;
+  a value builtin or a dimension, unit or prefix name → not callable
 - callee symbol is `Function` or `Procedure` kind → callable, return
 - callee symbol is `TypeName` kind (record constructor) → callable, return
 - callee symbol is `Variable` or `Parameter` with `declaredType = nullptr`
@@ -116,7 +119,8 @@ The deferred case is picked up by `hook_buchar_validate_typed_call` in
 Value builtins (`pi`, `e`) are **not** affected by this split. They carry a
 `resolvedCall` binding (set by `bind_builtin_identifier` in `resolve_builtins`)
 but no `resolvedSymbol` entry. `hook_buchar_validate_call` reaches the
-no-symbol fallthrough for them and emits the error immediately.
+no-symbol fallthrough for them, finds them in the `valueBuiltins` table, and
+emits `'pi' is not callable` immediately.
 
 **Rule when adding a new non-callable type or kind:** if the type is determined
 by `declaredType` (set during `resolve_types`), add the check to

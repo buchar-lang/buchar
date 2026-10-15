@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t862_alias_qualified_only\main.bu:11:7: error: unknown identifier 'value'
+<repo>\tests\buchar\cases\compile\t862_alias_qualified_only\main.bu:11:7: error: 'value' is not in scope: module 'values' is imported as 'selected', so write 'selected.value'
 print(value);
 ------^

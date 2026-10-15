@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1322_ref_parameter_requires_ref\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-82: an argument for a `ref` parameter written without `ref` says
+# so, instead of "'int' cannot be passed as 'ref<int>'". A `ref[int]` alias
+# reads as its referent, so passing one on still takes `ref`.
+import counter as c;
+
+def twice(ref n: int) -> void:
+    n *= 2;
+::
+
+var a: int = 1;
+var r: ref[int] = ref a;
+twice(ref a);
+twice(a);
+twice(r);
+twice(ref r);
+c.bump(a);
+c.bump(ref a);

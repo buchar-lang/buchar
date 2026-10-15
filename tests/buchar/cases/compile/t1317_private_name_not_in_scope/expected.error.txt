@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1317_private_name_not_in_scope\main.bu:15:7: error: '_step' is private to module 'tally'; a name that starts with '_' is not exported
+print(_step(1));
+------^
+<repo>\tests\buchar\cases\compile\t1317_private_name_not_in_scope\main.bu:16:7: error: '_limit' is private to module 'tally'; a name that starts with '_' is not exported
+print(_limit);
+------^
