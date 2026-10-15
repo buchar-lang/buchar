@@ -133,7 +133,13 @@ store is not the only place the value is read (DG-1-68-A).
 extension point, and must stay registered in any `PassBuilder` that file
 builds. It also sets LLVM's process-wide `irce-skip-profitability-checks`;
 nothing else in BUCLE parses LLVM's command line, and anything that starts to
-must not set that option a second time.
+must not set that option a second time. It skips the first peephole round of
+each pipeline, which in LLVM 22 is the global cleanup before the inliner, and
+runs `LICM` and `EarlyCSE` ahead of IRCE in the others, so that a bound read
+from an array's header is invariant when IRCE parses the loop (`BUCLE/OPT-5`). An LLVM upgrade must confirm that is still the first round:
+otherwise a triangular nest silently keeps its checks again. `t1295` and
+`t1296` pass either way, because no test observes optimized IR; look for
+`loop_constrainer.loop.clone` in `t1295`'s `factor_inplace` at `-O 2`.
 
 **A typed BIR access is tagged by clang's names, and the names are a soundness
 contract** (DG-6-5-A). `bir_to_llvm`'s `cTypeAliasName` gives a typed load or

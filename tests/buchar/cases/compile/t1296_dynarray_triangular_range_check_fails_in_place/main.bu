@@ -1,0 +1,32 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1296_dynarray_triangular_range_check_fails_in_place\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/OPT-5: a triangular nest split at -O 2 into a check-free main loop and
+# checked loops around it still stops at the first access out of range, after
+# every earlier iteration has run. Row k reads u[k, j + k], so row 0 stays
+# inside u's six columns and is printed whole, and row 1 prints u[1, 3] to
+# u[1, 5] before u[1, 6] stops the program.
+def shifted(u: dynarray[int, 1, 1], ref v: dynarray[int, 1, 1]) -> void:
+    let n: int = u.dimensions(1);
+    for k in range(3):
+        for j in range(k + 1, n):
+            v[k, j] = u[k, j + k];
+            print(k, j, v[k, j]);
+        ::
+    ::
+::
+
+var u: dynarray[int, 4, 6];
+for i in range(4):
+    for j in range(6):
+        u[i, j] = 10 * i + j;
+    ::
+::
+var v: dynarray[int, 4, 6];
+shifted(u, ref v);
+print("unreachable");

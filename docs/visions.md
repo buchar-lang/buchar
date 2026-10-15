@@ -175,12 +175,26 @@ loop stayed scalar.
   an unchecked copy or the checked loop. Exact as well, and language-only, but
   lowering has never emitted a body twice, and it covers only `v + c` indices.
 
-Three facts fix how (B) is wired, and each was measured on `heat2d`:
+Four facts fix how (B) is wired. The first three were measured on `heat2d`,
+the fourth on `lu`:
 
 - **Where.** The peephole extension point is the only one at which the checks
   still read `i < extent`. Later, `IndVarSimplify` has rewritten them to
   `i == bound`, which IRCE does not recognise. Earlier, the loops are not
   rotated, and IRCE parses only a rotated loop, so `LoopRotate` runs first.
+- **Not before inlining** (`BUCLE/OPT-5`). The first peephole round is the
+  module's global cleanup, which runs before the inliner, while the checks are
+  still calls to the runtime's accessors. There IRCE takes an inner loop's
+  entry guard for the outer loop's only check and splits the outer loop by it.
+  In a triangular nest, `for k: for j in range(k + 1, n)`, that guard,
+  `k + 1 < n`, is what proves the inner loop's start below its bound, so the
+  inner loop kept every check. IRCE skips that round; the rounds after inlining
+  see every check and split the innermost loop first. They come before the
+  pipeline's own `LICM`, so a bound read from a header, `range(a.dimensions(0))`,
+  is still reloaded in the latch, and `LICM` and `EarlyCSE` run ahead of IRCE to
+  make it the entry guard's value. Over the compile corpus the change took the
+  loops IRCE splits from 177 clones to 321; the five functions that lost one
+  had fewer checks left after, not more.
 - **The profitability estimate is switched off.** It is static and refuses the
   outer loop of a nest whose checks sit in the inner one, which leaves the
   outer index's checks inside the inner loop and keeps it scalar. The estimate

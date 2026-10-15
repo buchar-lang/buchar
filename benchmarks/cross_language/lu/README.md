@@ -70,35 +70,32 @@ This README keeps no copy, so each number has one source.
 ## What the loop compiles to
 
 The row update vectorizes in both compiled lanes, 16 elements an iteration in
-four `<4 x double>` operations, as `matmul`'s does. The difference is the
-remainder of each row. Clang's C++ finishes it with a 4-wide vector loop and
-then a scalar loop unrolled four times. BUCHAR's keeps the bounds check on `j`
-as a second exit of the loop, so the vectorizer covers only the trip count both
-exits allow and leaves the last 1 to 16 elements of every row to a scalar loop
-that still checks each one, with no 4-wide step.
+four `<4 x double>` operations, as `matmul`'s does, and both finish each row
+alike: a 4-wide vector loop, then a scalar loop unrolled four times. BUCHAR's
+bounds check on `j` is in neither. LLVM's inductive range check elimination,
+which 6-8 added to `-O 2`, splits the loop into a main loop that runs
+unchecked as far as the extents allow, and a checked loop after it that runs
+only when a row would pass an extent, so it fails where the checked loop
+would.
 
-The check survives because LLVM's inductive range check elimination, which
-6-8 added to `-O 2` to split checks off a loop, splits nothing here. A probe
-narrowed it to the loop's start: a loop whose start is an enclosing loop's
-induction variable, `for k: for j in range(k + 1, n)`, keeps every check, while
-the same nest over `range(n)`, or `range(k + 1, n)` for a `k` that is not a
-loop variable, is split. `BUCLE/OPT-5` is queued for it; it is the loop shape
-of every triangular algorithm.
+Until `BUCLE/OPT-5` it split nothing here. Its first round ran before
+inlining, where the checks were still calls; it took the inner loop's entry
+guard `k + 1 < n` for the outer loop's check and split the outer loop by it,
+which lost the one fact that proves the inner loop's start below its bound.
+The check stayed in the loop as a second exit, the vectorizer covered only the
+trip count both exits allowed, and the last 1 to 16 elements of every row ran
+one at a time, each checked: 1.30x C++ at `n = 50` and 1.05x at 200, smallest
+of 200 trials on the i7-10700, against 1.10x and 1.02x after.
+
+The split costs code. Every loop of the nest is split, the outer two by the
+entry guards of the loops inside them, and `factor_inplace` grows from 181 to
+1575 lines of optimised IR.
 
 ## What the gap is made of
 
-C++ written with the same check - every subscript compared with its extent,
-unsigned, trapping - compiles to BUCHAR's loop shape and runs at BUCHAR's
-speed: smallest of 200 trials on the i5-8350U, before the record moved to the
-i7-10700,
-
-| n | C++ | C++, checked as BUCHAR checks | BUCHAR |
-| ---: | ---: | ---: | ---: |
-| 50 | 11 µs | 14 µs | 15 µs |
-| 200 | 536 µs | 570 µs | 575 µs |
-
-So the gap is the check's scalar tail, a few percent and shrinking as rows
-lengthen.
+What is left is a few percent at short rows: 1.13x C++ at `n = 30`, 1.10x at
+50, 1.05x at 100, 1.02x at 200, and none at 500, smallest of 200 trials. It
+was not taken apart further.
 
 **The copy is `std::vector`'s.** Since `BUCHAR/6-12`, `factors = a;` copies
 into the storage `factors` already has, because nothing else holds it and the
