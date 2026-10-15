@@ -40,7 +40,7 @@ docs/**.md                     canonical text, authored or generated
          └── out/docs/html/
                *.html            the browsable corpus, index and all.html
                markdown/**.md    the canonical text, verbatim
-               for-ai/           the bundle, AGENTS.md, CLAUDE.md, README.md
+               for-ai/           the two bundles, index.md, AGENTS.md, CLAUDE.md, README.md
 ```
 
 ### What decides the set
@@ -68,12 +68,15 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | Output | What it is | Who reads it |
 | --- | --- | --- |
 | `*.html` mirroring `docs/` | The corpus, styled, with a sidebar, per-page contents and highlighted BUCHAR | a person, in a browser |
-| `index.html` | A generated index, built from the shipped set | a person |
-| `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Examples* group lists the bundles and links into it | a person |
+| `index.html` | A generated index, built from the shipped set: the five `NAV_GROUPS` of `DG-WEB-10-A`, *Get started*, *Learn*, *Use*, *Go deeper* and *For AI*, each an `h2` with a stable id (`get-started`, `learn`, `use`, `go-deeper`, `for-ai`), and one card per page carrying the page's own lead sentence. The ids are part of the export contract: the site's Learn hub links to them, so a label may change and an id may not | a person, and the site |
+| `languages/buchar/by_example/index.html` | The contents of BUCHAR by Example: its chapters in number order, a card per page. Each book page ends with previous, contents and next links; the sidebar's *Learn* group lists the chapters beneath *BUCHAR by Example* | a person |
+| `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Learn* group lists the bundles beneath *All examples* and links into it | a person |
 | `all.html` | Every page in one document | a person using the browser's find |
 | `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
-| `for-ai/buchar-for-ai.md` | The corpus as one Markdown file, Python comparison first | an AI agent, dropped into a user's repository |
-| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the bundle | an AI agent |
+| `for-ai/buchar-for-ai.md` | The language as one Markdown file, Python comparison first, under a contents list; only its prose is rewritten, and every code block is a page's, byte for byte | an AI agent, dropped into a user's repository |
+| `for-ai/buchar-examples-for-ai.md` | The example and benchmark pages as a second file, built the same way under a header of their own (`DG-WEB-9-B`) | an AI agent that wants whole programs, optionally copied beside the first |
+| `for-ai/index.md` | What an agent searches for, mapped onto BUCHAR's names and a heading of the bundle | an AI agent, beside the bundle |
+| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the index and the bundle | an AI agent |
 
 ### Why both Markdown and HTML
 
@@ -98,7 +101,7 @@ something a reader would have noticed.
 | `check_doc_closure.py` | Does every link, anchor and image in a shipped page have a target **in the shipped set**? | anything in prose; anything about how a page renders |
 | `check_shipped_commands.py` | Does every command in a fenced block name only what an installation **has** — the right binary, and no repository-only path? | prose, deliberately — a page may name `bucle` or `tests/` when stating a fact about the project |
 | `scan_doc_constructs.py` | Is every Markdown construct one the renderer handles, and is every table well-formed? | whether the content is right |
-| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, and is the shipped Markdown unchanged? | nothing above it; it is the end-to-end one |
+| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, is the shipped Markdown unchanged, does each bundle carry every code block as a page does, and does every heading `for-ai/index.md` names exist once in the language bundle? | nothing above it; it is the end-to-end one |
 
 Two of those exist because of defects the others passed cleanly. A link into
 `examples/` satisfied the closure check and could not be rewritten by the
@@ -138,6 +141,7 @@ which is what keeps a documentation change checkable by anyone.
 | Fix a defect in a shipped page | the Markdown under `docs/` — never the HTML, which is regenerated |
 | Fix a page generated from a master | the master under `docs/languages/buchar/authoring/`, then run `render_snippet_docs.py` |
 | Write or fix an example page | its master under `docs/languages/buchar/authoring/examples/<bundle>/`, then run `render_snippet_docs.py`; a new page also joins `shipped_docs.py`, under the `DG-INSTALL-1-H` row that covers every example page, and reaches the sidebar through the generated examples index with no `NAV_GROUPS` entry |
+| Write or fix a BUCHAR by Example page | a compile-pass case `tests/buchar/cases/compile/rbe_<nn>_<topic>/`, its goldens through `test.py update ... --write-missing` (parity-gated), then its master under `docs/languages/buchar/authoring/by_example/<nn>_<chapter>/<nn>_<topic>_master.md` drawing on it with `case-source` and `case-output` - and `case-args` or `case-stdin` when the program takes its command line or standard input - then `render_snippet_docs.py`; a new page joins `shipped_docs.py` under the `DG-INSTALL-1-H` row for book pages, and a new chapter needs its title in `BOOK_CHAPTER_TITLES`. The numbering is the order; the book reaches the sidebar through its generated contents page, with no `NAV_GROUPS` entry |
 | Read the render with its figures, as the image will show it | `python tests/docs/check_rendered_image.py --preview` after rendering, then open `out/docs/preview/docs/index.html`; `out/docs/html` alone has no `examples/` beside it, so its figure links resolve only in the image layout |
 | Hand the corpus to the website | `src/scripts/windows/packaging/web_export.py --build <dev\|stable>`, which renders it again into `out/web-export/<version>/` beside the examples, the release record and the identity |
 | Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |

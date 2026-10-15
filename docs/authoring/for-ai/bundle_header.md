@@ -6,11 +6,12 @@
 Generated for BUCHAR {{VERSION}}. Do not edit: this file is
 rebuilt from the documentation at each release, and an edit here is lost.
 
-**What this is.** The BUCHAR documentation set as one document, ordered for a
-reader who already knows how to program and needs to know how *this* language
-differs. Drop it into a project beside `AGENTS.md` and point an agent at it.
-The pages on how the compiler itself is built are left out: they describe the
-compiler, not the language.
+**What this is.** The BUCHAR language documentation as one document, ordered
+for a reader who already knows how to program and needs to know how *this*
+language differs. Drop it into a project beside `AGENTS.md` and point an agent
+at it. The pages on how the compiler itself is built are left out: they
+describe the compiler, not the language. The worked example programs and the
+benchmarks are in `buchar-examples-for-ai.md`, a second file beside this one.
 
 **What BUCHAR is.** A statically typed compiled language for scientific
 computing. Physical dimensions are part of its type system, so adding metres
@@ -24,11 +25,16 @@ and Fortran, because that is what carries existing knowledge across fastest.
 The syntax guide follows. Then `current_limits` - what this release does not
 do - which matters more than its length suggests: a language that reads like
 Python invites constructs it does not have, and that section is the list.
+The references follow, and the command reference closes the file. The
+contents list below names every section in order; a line starting with `#` inside a code
+block is a BUCHAR comment, not a heading.
 
-**Every snippet compiles.** The guide is generated from a test corpus, and each
-snippet is taken from a case that passes, with its expected output in a
-trailing comment. A construct spelled as the guide spells it is a construct
-the compiler accepts.
+**Every snippet comes from a passing test.** The guide is generated from a
+test corpus, and each snippet is taken from a case that passes, with its
+expected output in a trailing comment. Most snippets are compiled and the rest
+parsed; one whose trailing comment says `error:` is refused with that message.
+A construct spelled as the guide spells it is a construct the compiler
+accepts, though a short snippet may lean on a declaration it does not show.
 
 **Licence.** Documentation is Apache-2.0 WITH LLVM-exception. The BUCHAR marks
 are licensed separately; see `TRADEMARKS.md` in the installation. A program you

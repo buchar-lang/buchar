@@ -44,6 +44,7 @@ import shutil
 import sys
 import tempfile
 
+import check_doc_closure
 import shipped_docs
 
 
@@ -109,54 +110,107 @@ def check(docs_root: Path) -> list[str]:
     print(f"{len(pages)} pages, {references} local references checked")
 
     problems += check_agent_index(docs_root)
+    problems += check_agent_bundle(docs_root)
     return problems
 
 
 def check_agent_index(docs_root: Path) -> list[str]:
-    """Every target `for-ai/index.md` names must exist.
+    """Every heading `for-ai/index.md` names must be one heading of the bundle.
 
     The index maps the vocabulary an agent arrives with - `dictionary`,
     `lambda`, `derivative` - onto BUCHAR's spelling and the section that
     explains it. The synonyms are authored and nothing can check them; the
     targets are mechanical and everything can. A renamed heading must fail
-    here rather than send an agent to an anchor that stopped existing.
+    here rather than send an agent searching for text that is not there.
+
+    DOCS/WEB-8: a target is `§ **<heading>**`, or `§ **<section> › <heading>**`
+    for a heading that occurs more than once, and it resolves in
+    `buchar-for-ai.md`. The index named pages under `../markdown/` before,
+    which the copy workflow `README.md` prescribes does not carry - and this
+    check never saw those paths, because each sat inside a code span.
     """
     problems: list[str] = []
     index = docs_root / "for-ai" / "index.md"
-    if not index.is_file():
-        return ["for-ai/index.md: missing"]
+    bundle = docs_root / "for-ai" / "buchar-for-ai.md"
+    if not index.is_file() or not bundle.is_file():
+        return ["for-ai/index.md or buchar-for-ai.md: missing"]
 
     text = index.read_text(encoding="utf-8")
-    guide = "../markdown/languages/buchar/overview/buchar_ai_guide.md"
-    targets = re.findall(r"(?:^|[\s,(])(G#[\w-]+|\.\./markdown/[\w./-]+"
-                         r"(?:#[\w-]+)?)", text, flags=re.MULTILINE)
+    for stale in ("G#", "../markdown/"):
+        if stale in text:
+            problems.append(f"for-ai/index.md: names '{stale}', a target "
+                            f"outside the files a project copies")
+    targets = re.findall(r"§ \*\*(.+?)\*\*", text)
     if not targets:
-        return ["for-ai/index.md: names no targets; the table is not parsing"]
+        return problems + ["for-ai/index.md: names no targets; the table is "
+                           "not parsing"]
 
-    cache: dict[Path, set[str]] = {}
+    lines = check_doc_closure.without_code_blocks(
+        bundle.read_text(encoding="utf-8").splitlines())
+    found: list[tuple[str, str]] = []
+    section = ""
+    for line in lines:
+        match = check_doc_closure.ATX_HEADING.match(line)
+        if not match:
+            continue
+        if len(match.group(1)) == 1:
+            section = match.group("text")
+        found.append((section, match.group("text")))
+
     for raw in targets:
-        spec = guide + raw[1:] if raw.startswith("G#") else raw
-        path_part, _, anchor = spec.partition("#")
-        page = (index.parent / path_part).resolve()
-        if not page.is_file():
-            problems.append(f"for-ai/index.md: '{raw}' names no file")
-            continue
-        if not anchor:
-            continue
-        if page not in cache:
-            cache[page] = _markdown_anchors(page)
-        if anchor not in cache[page]:
+        scope, _, heading = raw.rpartition(" › ")
+        hits = [entry for entry in found if entry[1] == heading
+                and (not scope or entry[0] == scope)]
+        if not hits:
+            problems.append(f"for-ai/index.md: '§ {raw}' names no heading "
+                            f"of buchar-for-ai.md")
+        elif len(hits) > 1:
             problems.append(
-                f"for-ai/index.md: '{raw}' names an anchor "
-                f"{path_part} does not produce")
+                f"for-ai/index.md: '§ {raw}' names {len(hits)} headings of "
+                f"buchar-for-ai.md; qualify it as '<section> › <heading>'")
     return problems
 
 
-def _markdown_anchors(page: Path) -> set[str]:
-    """Anchors a shipped Markdown page produces, by the renderer's own rule."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from check_doc_closure import headings
-    return headings(page)
+# DG-WEB-9-B: the language, and the examples and benchmarks beside it.
+AGENT_BUNDLES = ("buchar-for-ai.md", "buchar-examples-for-ai.md")
+# DG-WEB-9-B as amended by DOCS/WEB-12: the language file is one an agent can
+# mostly read. It was split from the examples to stay small, and BUCHAR by
+# Example joined it after the guide (DG-WEB-11-C); a budget nobody checks is
+# only a hope, so a file past it fails here.
+LANGUAGE_BUNDLE_BUDGET = 500_000
+
+
+def check_agent_bundle(docs_root: Path) -> list[str]:
+    """Each bundle carries every code block exactly as a page does.
+
+    DOCS/WEB-8. The bundle rewrites prose - headings drop a level, relative
+    links become text - and that rewrite once ran inside code too, deleting
+    the operands of every `@d[x](f)` on 317 lines. The shipped Markdown is
+    proven byte-identical to the repository by `check_markdown`, so each
+    block a bundle holds must be one of its blocks.
+    """
+    tree = docs_root / "markdown"
+    if not tree.is_dir():
+        return []
+    sources = [page.read_text(encoding="utf-8")
+               for page in sorted(tree.rglob("*.md"))]
+    problems: list[str] = []
+    language = docs_root / "for-ai" / AGENT_BUNDLES[0]
+    if language.is_file() and language.stat().st_size > LANGUAGE_BUNDLE_BUDGET:
+        problems.append(
+            f"for-ai/{AGENT_BUNDLES[0]}: {language.stat().st_size:,} bytes, "
+            f"over the {LANGUAGE_BUNDLE_BUDGET:,} DG-WEB-9-B allows")
+    for name in AGENT_BUNDLES:
+        bundle = docs_root / "for-ai" / name
+        if not bundle.is_file():
+            continue
+        altered = check_doc_closure.altered_code(
+            bundle.read_text(encoding="utf-8"), sources)
+        if altered:
+            problems.append(
+                f"for-ai/{name}: {len(altered)} code block(s) differ from "
+                f"every shipped page, the first:\n{altered[0][:400]}")
+    return problems
 
 
 
@@ -187,7 +241,8 @@ def check_markdown(docs_root: Path) -> list[str]:
                 f"shipped Markdown is the canonical text and nothing may "
                 f"rewrite it at packaging.")
 
-    for name in ("buchar-for-ai.md", "AGENTS.md", "CLAUDE.md", "README.md"):
+    for name in AGENT_BUNDLES + ("AGENTS.md", "CLAUDE.md", "README.md",
+                                 "index.md"):
         if not (docs_root / "for-ai" / name).is_file():
             problems.append(f"for-ai/{name}: missing")
 

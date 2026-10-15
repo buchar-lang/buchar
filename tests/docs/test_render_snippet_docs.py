@@ -113,6 +113,48 @@ class RenderSnippetDocsTests(unittest.TestCase):
                                              "has no source-located diagnostic"):
                     renderer._render_snippet(data, master, 1)
 
+    def _book_page(self, root: pathlib.Path, golden: bool) -> pathlib.Path:
+        source = root / "tests/buchar/cases/compile/rbe_01_hello/main.bu"
+        source.parent.mkdir(parents=True)
+        source.write_text('print("hi");\n', encoding="utf-8")
+        if golden:
+            (source.parent / "expected.stdout.txt").write_text(
+                "hi\n", encoding="utf-8")
+        master = (root / "docs/languages/buchar/authoring/by_example/"
+                  "01_start/01_hello_master.md")
+        master.parent.mkdir(parents=True)
+        case = "tests/buchar/cases/compile/rbe_01_hello/main.bu"
+        master.write_text(
+            "<!-- snippet-doc {\"output\":\"../../../by_example/01_start/"
+            "01_hello.md\"} -->\n"
+            "# Hello\n\n"
+            f"<!-- case-source {{\"source\":\"{case}\"}} -->\n\n"
+            f"<!-- case-output {{\"source\":\"{case}\"}} -->\n",
+            encoding="utf-8",
+        )
+        return master
+
+    def test_book_page_shows_a_case_and_the_output_it_compared(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._book_page(root, golden=True)
+            with mock.patch.object(renderer, "ROOT", root):
+                output, text = renderer.render_master(master)
+            self.assertEqual(
+                root / "docs/languages/buchar/by_example/01_start/01_hello.md",
+                output)
+            self.assertIn('```buchar\nprint("hi");\n```', text)
+            self.assertIn("```text\nhi\n```", text)
+
+    def test_book_output_needs_a_run_golden(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._book_page(root, golden=False)
+            with mock.patch.object(renderer, "ROOT", root):
+                with self.assertRaisesRegex(renderer.RenderError,
+                                            "no expected.stdout.txt"):
+                    renderer.render_master(master)
+
 
 if __name__ == "__main__":
     unittest.main()

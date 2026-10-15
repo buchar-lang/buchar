@@ -1,0 +1,9 @@
+4 read plot
+popped plot - left 3
+0 save
+1 solve
+2 mesh
+3 read
+distinct digits: 7
+true false
+false 6

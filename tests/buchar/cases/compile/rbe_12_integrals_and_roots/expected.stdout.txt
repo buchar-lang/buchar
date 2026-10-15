@@ -1,0 +1,4 @@
+integral of g    : 3 * x + x^2
+over [0, 2]      : 10
+roots of x^2 - 4 : {-2, 2}
+100

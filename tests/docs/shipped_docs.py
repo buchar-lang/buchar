@@ -47,7 +47,57 @@ RENDERED_PAGES = (
     "docs/languages/buchar/user/performance.md",
     "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
     "docs/languages/buchar/user/current_limits.md",
+    "docs/languages/buchar/user/using_an_ai_agent.md",
     "docs/languages/buchar/overview/buchar_ai_guide.md",
+    "docs/languages/buchar/by_example/01_hello_world/01_hello_world.md",
+    "docs/languages/buchar/by_example/01_hello_world/02_formatted_output.md",
+    "docs/languages/buchar/by_example/02_primitives/01_numbers.md",
+    "docs/languages/buchar/by_example/02_primitives/02_bool_and_char.md",
+    "docs/languages/buchar/by_example/02_primitives/03_complex.md",
+    "docs/languages/buchar/by_example/03_bindings/01_let_and_var.md",
+    "docs/languages/buchar/by_example/03_bindings/02_scope.md",
+    "docs/languages/buchar/by_example/03_bindings/03_ref.md",
+    "docs/languages/buchar/by_example/04_custom_types/01_records.md",
+    "docs/languages/buchar/by_example/04_custom_types/02_enums.md",
+    "docs/languages/buchar/by_example/04_custom_types/03_variants.md",
+    "docs/languages/buchar/by_example/05_conversions/01_numeric.md",
+    "docs/languages/buchar/by_example/05_conversions/02_strings.md",
+    "docs/languages/buchar/by_example/05_conversions/03_collections.md",
+    "docs/languages/buchar/by_example/06_flow_of_control/01_if_and_while.md",
+    "docs/languages/buchar/by_example/06_flow_of_control/02_for_loops.md",
+    "docs/languages/buchar/by_example/06_flow_of_control/03_match.md",
+    "docs/languages/buchar/by_example/07_functions/01_defining_functions.md",
+    "docs/languages/buchar/by_example/07_functions/02_ref_and_own.md",
+    "docs/languages/buchar/by_example/07_functions/03_function_values.md",
+    "docs/languages/buchar/by_example/08_strings/01_building_strings.md",
+    "docs/languages/buchar/by_example/08_strings/02_slicing_and_searching.md",
+    "docs/languages/buchar/by_example/09_collections/01_arrays_and_views.md",
+    "docs/languages/buchar/by_example/09_collections/02_lists_and_sets.md",
+    "docs/languages/buchar/by_example/09_collections/03_assoc.md",
+    "docs/languages/buchar/by_example/10_vectors_and_matrices/01_vectors.md",
+    "docs/languages/buchar/by_example/10_vectors_and_matrices/02_matrices.md",
+    "docs/languages/buchar/by_example/10_vectors_and_matrices/03_in_place.md",
+    "docs/languages/buchar/by_example/11_units_and_dimensions/01_quantities.md",
+    "docs/languages/buchar/by_example/11_units_and_dimensions/02_dimensions.md",
+    "docs/languages/buchar/by_example/12_symbolic_computation/01_derivatives.md",
+    "docs/languages/buchar/by_example/12_symbolic_computation/02_integrals_and_roots.md",
+    "docs/languages/buchar/by_example/13_linear_systems/01_dense_solve.md",
+    "docs/languages/buchar/by_example/13_linear_systems/02_sparse_matrices.md",
+    "docs/languages/buchar/by_example/13_linear_systems/03_iterative_solvers.md",
+    "docs/languages/buchar/by_example/14_finite_differences/01_boundary_value_problem.md",
+    "docs/languages/buchar/by_example/14_finite_differences/02_newton.md",
+    "docs/languages/buchar/by_example/15_modules/01_importing_modules.md",
+    "docs/languages/buchar/by_example/16_status_values/01_returning_a_status.md",
+    "docs/languages/buchar/by_example/16_status_values/02_value_or_message.md",
+    "docs/languages/buchar/by_example/16_status_values/03_solver_status.md",
+    "docs/languages/buchar/by_example/17_files_and_data/01_numbers_as_text.md",
+    "docs/languages/buchar/by_example/17_files_and_data/02_rows_of_text.md",
+    "docs/languages/buchar/by_example/17_files_and_data/03_binary_data.md",
+    "docs/languages/buchar/by_example/18_plotting/01_first_plot.md",
+    "docs/languages/buchar/by_example/18_plotting/02_ranges_and_formats.md",
+    "docs/languages/buchar/by_example/19_outside_world/01_arguments.md",
+    "docs/languages/buchar/by_example/19_outside_world/02_standard_input.md",
+    "docs/languages/buchar/by_example/20_the_buchar_tool/01_compile_and_run.md",
     "docs/languages/buchar/reference/units_and_dimensions.md",
     "docs/languages/buchar/reference/builtins.md",
     "docs/languages/buchar/reference/linear_algebra.md",
@@ -131,6 +181,14 @@ _EXAMPLE_PAGE_REASON = (
     "from a master under docs/languages/buchar/authoring/examples/"
 )
 
+# DG-WEB-11-A: every page of BUCHAR by Example ships for one reason, stated once.
+_BOOK_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-15: one concept as one whole program "
+    "and the output the harness compared it with, in the book's chapter "
+    "order; generated from a master under "
+    "docs/languages/buchar/authoring/by_example/"
+)
+
 # DG-WEB-3-A: every benchmark page of a set ships for one reason, stated once.
 _BENCHMARK_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
@@ -159,6 +217,10 @@ REASON = {
         "what to do when the compiler refuses a program",
     "docs/languages/buchar/user/current_limits.md":
         "what the release does not do; every site claim is checked against it",
+    "docs/languages/buchar/user/using_an_ai_agent.md":
+        "DOCS/WEB-9: how to give an agent the for-ai files the image already "
+        "carries, with the AGENTS.md template shown as it ships; a file set "
+        "nobody is told how to use is not an offer",
     "docs/languages/buchar/overview/buchar_ai_guide.md":
         "the language guide; generated, and half the corpus by line count",
     "docs/languages/buchar/reference/units_and_dimensions.md":
@@ -206,6 +268,8 @@ REASON = {
         "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
+    **{page: _BOOK_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/by_example/")},
     **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/benchmarks/cross_language/")},
     **{page: _BUCHAR_BENCHMARK_PAGE_REASON for page in RENDERED_PAGES

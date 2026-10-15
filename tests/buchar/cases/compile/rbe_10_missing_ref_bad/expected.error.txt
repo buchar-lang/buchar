@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\rbe_10_missing_ref_bad\main.bu:11:5: error: 'axpy' takes vector argument(s); its destination must use 'ref'
+axpy(0.5, direction, position);   # error: 'axpy' takes vector argument(s); its destination must use 'ref'
+----^

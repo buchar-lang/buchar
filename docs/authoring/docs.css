@@ -129,6 +129,9 @@ body {
 
 .sidebar li { margin: .1rem 0; }
 
+/* The example bundles and benchmark sets, beneath their index's entry. */
+.sidebar ul ul { padding-left: .8rem; }
+
 .sidebar a {
   display: block;
   padding: .22rem .55rem;
@@ -322,6 +325,20 @@ h4:hover > .anchor, .anchor:focus { opacity: 1; }
 }
 .card a { font-weight: 600; text-decoration: none; }
 .card p { margin: .3rem 0 0; font-size: .89rem; color: var(--fg-soft); }
+
+/* --- BUCHAR by Example: previous, contents, next ------------------------- */
+
+.book-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  margin: 2.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+.book-pager a { text-decoration: none; }
+.book-pager a[rel="next"] { margin-left: auto; text-align: right; }
 
 /* --- Narrow screens ------------------------------------------------------ */
 

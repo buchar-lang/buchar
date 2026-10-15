@@ -11,6 +11,12 @@ var hook: ref[int] = ref value;   # `ref <lvalue>` takes the alias
 hook *= 2;
 print(value);                     # 10 — the write goes through
 
+type Pair = record:
+    a: int = 1;
+    b: int = 2;
+::
+var p: Pair = Pair();
+
 var xs: array[int, 3] = [1, 2, 3];
 var slot: ref[int] = ref xs[1];   # an element
 var fld: ref[int] = ref p.a;      # a record field

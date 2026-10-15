@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\rbe_08_string_order_bad\main.bu:11:13: error: no operator '<' between 'string' and 'string'
+print(first < second);   # error: no operator '<' between 'string' and 'string'
+------------^

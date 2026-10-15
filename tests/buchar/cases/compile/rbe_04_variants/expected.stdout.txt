@@ -1,0 +1,7 @@
+0 int
+2.5 float true false
+10
+count 42
+level 1.5
+magnitude 5
+note calibrate

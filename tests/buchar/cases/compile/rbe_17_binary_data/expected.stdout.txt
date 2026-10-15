@@ -1,0 +1,10 @@
+saved: true
+loaded: true
+decay 0.5 4
+records written: 4 status ok: true
+0.5 0.5
+1 0.25
+1.5 0.125
+2 0.0625
+record 2 read: true
+1.5 0.125

@@ -632,6 +632,10 @@ expression. Ordinary numeric execution uses `float` or a concrete
 dimension/`quantity[D]` type. Quantity arrays use `vector[D, n]`;
 `quantity[D, n]` is rejected.
 
+A reciprocal dimension is written as a quotient:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_reciprocal_unit_good/main.bu","outcome":"compile-pass"} -->
+
 ## Operators
 
 ### Arithmetic and power
@@ -708,6 +712,11 @@ domain is the joined domain.
 ### Comparison
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai097_comparison/main.bu","outcome":"frontend-pass"} -->
+
+Strings compare for equality only; a `char` is ordered:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_string_order_good/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_string_order_bad/main.bu","outcome":"compile-error"} -->
 
 ### Bitwise words and shifts
 
@@ -1013,6 +1022,12 @@ A `def` signature may name quantities; a `def` body binds one inside `using`:
 A `def` is declared only at the top level, never inside `using`:
 
 <!-- snippet {"source":"tests/buchar/cases/compile/t1200_def_inside_using/main.bu","outcome":"compile-error","region":"def_in_using"} -->
+
+A source unit belongs to a declaration; an assignment or a comparison takes a
+quantity declared with one:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_source_unit_assign_bad/main.bu","outcome":"compile-error"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_source_unit_good/main.bu","outcome":"compile-pass"} -->
 
 ### Dimensions in mathematical functions
 
@@ -1419,6 +1434,11 @@ A `.buex` file is ordinary BUCHAR source, read back by the real parser:
 
 Every free symbol must fold away. Use `@substitute` followed by `@simplify` when
 the result should remain symbolic.
+
+An `expr` with no free symbol is already a value, so `@init` has nothing to do:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_closed_expr_good/main.bu","outcome":"compile-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_closed_expr_init_bad/main.bu","outcome":"compile-error"} -->
 
 ### Parsed and shape-checked only
 

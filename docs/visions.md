@@ -2330,6 +2330,102 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-11-A..D - BUCHAR by Example
+
+Resolved (2026-10-15), each as the specification recommended:
+
+- **(A1) A page is a whole program.** It shows one compile-pass program
+  entire, minus the repository banner, and the output the harness compares
+  it with. A reader or an agent can copy it and it runs, which a region of a
+  larger case cannot promise. Not taken: (A2) a region of a case, as the guide
+  does.
+- **(B1) Its cases are named for the book**,
+  `tests/buchar/cases/compile/rbe_<nn>_<topic>/`, as the `guide_*` cases are,
+  so they need no numbers from the maintainer's block and say what they
+  teach. `case-source` refuses any other case. Not taken: (B2) numbered cases.
+- **(C1) The book joins `buchar-for-ai.md` after the guide.** Whole programs
+  are what an agent copies. Not taken: (C2) the book replacing the guide, and
+  (C3) the book left out.
+- **(D) The chapter list is the proposed twenty**: hello world and formatted
+  output; primitives; bindings; custom types; conversions; flow of control;
+  functions; strings; collections; vectors and matrices; units and
+  dimensions; symbolic computation at compile time; linear systems and sparse
+  matrices; finite differences; modules and the standard library; status
+  values instead of exceptions; files and data; plotting; the command line
+  and the outside world; using the `buchar` tool. The pilot is chapters 1, 11
+  and 12.
+
+### DG-WEB-10-A - the documentation takes the Learn shape
+
+Resolved (2026-10-14): **(A1) five groups - Get started, Learn, Use, Go
+deeper, For AI.** The sidebar and the index of the shipped documentation are
+grouped as `rust-lang.org/learn` groups its material, plus BUCHAR's own slot
+for agents: *Get started* (the first steps, the comparison with Python, MATLAB
+and Fortran, the limits, editor support), *Learn* (the guide, symbolic
+workflows, and the examples), *Use* (the references, units, diagnostics,
+style, performance, the command line), *Go deeper* (how the compiler is built,
+external solvers, what a compiled program carries, and the benchmarks), *For
+AI*. Each index group is an `h2` with a stable id, which the site's Learn hub
+links to; a label may change, an id may not. Every shipped page is in exactly
+one group, and a group names only pages that ship - the renderer refuses
+either disagreement, so there is no catch-all group a forgotten page can fall
+into. BUCHAR by Example and the error index join *Learn* and *Use* when they
+ship, not before.
+
+Decided with it: **an index card carries the page's own lead sentence.** It
+had carried `shipped_docs.REASON`, the reason a page is in the set, so the
+index of an installation showed gate and phase codes to its reader. The lead
+sentence is what the examples index already used, and it cannot drift from
+the page.
+
+Not taken, as the gate stated them: **(A2) Rust's own names, Get started /
+Read / Grow / Master**, which a Rust reader recognises and a physicist does
+not; and **(A3) today's groups, reordered.**
+
+### DG-WEB-9-A - the agent evaluation stays internal
+
+Resolved (2026-10-14): **(A2) the evaluation is kept internal and the page
+only instructs.** *Using BUCHAR with an AI coding agent* tells a reader which
+files to copy, where they go, and what each holds, and shows the `AGENTS.md`
+template as it ships; it states no result. The evaluation is a maintained
+asset all the same - `tests/ai_eval/` holds the tasks, a checker of each, the
+protocol and a record per release and model - so the measurement is repeated
+and kept, and only its publication is withheld.
+
+Not taken, as the gate stated them: **(A1) the record published with the
+model named, its date and its tasks** - the specification's recommendation,
+on the ground that a dated record cannot overstate; and **(A3) the results
+stated without naming a model.** Either can be taken later without new
+measurement, because the records already exist; the decision is about
+publication only.
+
+### DG-WEB-9-B - the language and its examples are two files
+
+Resolved (2026-10-14): **(B1) split.** `buchar-for-ai.md` carries the
+language, which is the comparison with Python, the guide, the limits, the
+diagnostics, the references and the command, and nothing else, under 400 KB;
+the example and
+benchmark pages are `buchar-examples-for-ai.md` beside it, in the shipped
+set's order, under a header of their own. The single file was 1.66 MB, three
+quarters of it example pages, so an agent read the language by search rather
+than as a document. `index.md` names headings of the language file only, and
+`README.md` lists the examples file as an optional copy.
+
+Amended (2026-10-15, `DOCS/WEB-12`, at the maintainer's decision): **the
+language file's budget is 500 KB.** BUCHAR by Example joined it after the
+guide (`DG-WEB-11-C`), and the whole book took it to 432 KB, past the 400 KB
+this gate first named. The aim stands - one file an agent can mostly read, a
+quarter of the single file it replaced - and whole programs are what an agent
+copies, so the budget moved rather than the book. `check_rendered_image.py`
+now refuses a language file past it. Not taken: the book as a third optional
+file, or appended to the examples file; either would have left an agent that
+copies only the required files without it.
+
+Rejected: **(B2) one file, unchanged**, for the reason above. Rejected: **(B3)
+the examples left out**, since `markdown/` carries them: an agent working in a
+user's project has no `markdown/` beside it, so whole programs would be one
+installation path away rather than one copy.
+
 ## Editor syntax adapters share tests, not another language authority
 
 ### DG-EDITORS-A - authority and drift control

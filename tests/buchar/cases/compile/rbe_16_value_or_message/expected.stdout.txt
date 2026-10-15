@@ -1,0 +1,3 @@
+mean 3.5
+error: no values to average
+twice the mean 7

@@ -105,6 +105,7 @@ catalogue below gives each script's switches.
 | Editing any master under `docs/languages/*/authoring/`, a harness case a guide cites, an example's `results/`, or a benchmark's `content/` | `tests/docs/render_snippet_docs.py`, then the validator | Mandatory |
 | Re-recording the published benchmark results: once per release, on the reference machine, from a clean tree, with the Stable tree | every recorded benchmark's `run.py --build stable --record <machine>`, then `benchmarks/generate_content.py`, then `tests/docs/render_snippet_docs.py` | Mandatory before a release (DG-WEB-3-C); `check_release_current.py` refuses a record from a dirty tree or older than its benchmark's sources |
 | Adding or changing a benchmark, its record, `driver.py` or `generate_content.py` | `benchmarks/generate_content.py --check`, `render_snippet_docs.py --check`, then the shipped-documentation checks | Mandatory: the validator renders every page in memory, and a page whose content no longer matches its record fails it |
+| Changing `docs/authoring/for-ai/` or the bundle builder; preparing a release | `tests/ai_eval/evaluate.py` with fresh agents, per `tests/ai_eval/README.md` | Recommended |
 | Editing `tests/docs/render_snippet_docs.py` | `render_snippet_docs.py --self-test`, then `tests/docs/test_render_snippet_docs.py` | Recommended |
 | Writing a phase log; after the maintainer commits it | `tests/docs/generate_phase_index.py`; then `tests/docs/sync_log_metadata.py` and the index again | Mandatory |
 | Writing a document that quotes a command or a compiler diagnostic | `tests/runtime/check_reproducible_paths.py --tracked` | Mandatory |
@@ -349,6 +350,17 @@ are then committed like any other change. Two sets are recorded:
 | --- | --- | --- | --- | --- |
 | `benchmarks/generate_content.py` | Draws every recorded benchmark's `content/` from its record alone, byte for byte: `results.md` and `provenance.md`, `ratio.svg` (each lane relative to C++, a reference row drawn apart) and `seconds.svg`, plus a paired figure where `PAIRS` names one (`heat2d`'s `units.svg`, `symbolic_jacobian`'s `symbolic.svg`); for the solver kind (`linear_solve`) a table per mode and `iterative.svg`, `direct.svg`, `accuracy.svg`, `quality.svg`. Refuses a benchmark holding two records, a record of another format, and a lane with no colour. Needs no compiler and nothing beyond the standard library. Imported by `render_snippet_docs.py` and `check_release_current.py` | `--check`: regenerate in memory and report missing, stale and unexpected files | After any `--record`; after changing a record, `generate_content.py`, or a benchmark's lane names; `--check` before a release | Mandatory after a record changes (the validator then fails on the stale page); Mandatory (`--check`) before a release |
 | `benchmarks/cross_language/chudnovsky/pi.py`, `pi_reference.py`; `dijkstra/dijkstra.py`, `dijkstra_reference.py`; `heat2d/heat.py`, `heat_reference.py`; `interpreter/interpreter.py`; `knucleotide/knucleotide.py`, `knucleotide_reference.py`; `lu/lu.py`, `lu_reference.py`; `mandelbrot/mandelbrot.py`, `mandelbrot_reference.py`; `matmul/matmul.py`, `matmul_reference.py`; `nbody/nbody.py`; `spectralnorm/spectralnorm.py`, `spectralnorm_reference.py`; `symbolic_jacobian/jacobian.py` | A benchmark's Python lane (`<name>.py`), ranked with the other lanes, and its reference row (`<name>_reference.py`), a tuned library that is the source of truth for correctness and never ranked. A benchmark with no reference row uses its C++ lane as the oracle. The `heat2d`, `spectralnorm`, `mandelbrot`, `matmul` and `lu` references need NumPy | the program protocol: `<size> <trials>`; prints `seconds <smallest trial>`, then the result tokens | Never directly | Automatic, via that benchmark's `run.py` |
+
+### Agent evaluation
+
+Whether a fresh agent writes BUCHAR from the shipped `docs/for-ai/` files
+alone (`DOCS/WEB-9`). A run needs an agent and is the maintainer's; the script
+does the parts around it, and the record stays internal (`DG-WEB-9-A`). The
+protocol is `tests/ai_eval/README.md`.
+
+| Script | Purpose | Commands and switches | When to run | Obligation |
+| --- | --- | --- | --- | --- |
+| `tests/ai_eval/evaluate.py` | Prepares one isolated project folder per task from an image's `docs/for-ai/`, compiles and runs what each agent wrote, applies the task's checker (`tests/ai_eval/tasks/<task>/check.py`), and writes `tests/ai_eval/records/<release>/<model>.json`. Calls no model | `prepare --for-ai <dir> --buchar <exe> --out <dir> [--examples] [--task <name>]...`, refusing a folder inside the repository or below any `AGENTS.md`/`CLAUDE.md`; `check --run <dir>`; `record --run <dir> --model <id> --isolation <fresh-session\|subagent>`; `--self-test`: every checker against a real right answer and a plausible wrong one | Once per release, and after a change to `docs/authoring/for-ai/` or the bundle builder; `--self-test` after editing a checker | Recommended before a release; `--self-test` Mandatory after editing a checker |
 
 ### Artwork, benchmarks, profiling and the agent hook
 

@@ -78,20 +78,63 @@ STATIC_ASSETS = {
         ROOT / "graphics" / "web" / "buchar_mark_on_dark_400.png",
 }
 
-# How the sidebar groups the set. A page not named here still renders; it is
-# listed under "More" so a forgotten entry is visible rather than absent.
+# How the sidebar and the index group the set (DG-WEB-10-A, A1): the shape of
+# rust-lang.org/learn, plus BUCHAR's own For AI. Each group is (label, id,
+# page stems). The id is the index heading's anchor, which the site's Learn
+# hub links to, so it is part of the export contract: rename a label freely,
+# never an id. Every shipped page that is not an example or a benchmark page
+# is named by exactly one group, and every name is a shipped page -
+# `nav_problems` refuses a render otherwise, so there is no "More" group for a
+# forgotten page to fall into.
 NAV_GROUPS = (
-    ("Start", ("getting_started", "coming_from_python_matlab_fortran",
-               "current_limits")),
-    ("Guide", ("buchar_ai_guide", "symbolic_workflows", "performance",
-               "diagnostics_and_pitfalls", "buchar_style_contract")),
-    ("Reference", ("units_and_dimensions", "builtins", "linear_algebra",
-                   "finite_differences")),
-    ("Commands", ("buchar", "compile", "run", "lex", "parse", "licence")),
-    ("Going further", ("enable_external_direct_solvers", "compiler-output")),
-    ("How BUCHAR is built", ("front_end", "semantics_and_bir",
-                             "llvm_back_end", "jit")),
+    ("Get started", "get-started",
+     ("getting_started", "coming_from_python_matlab_fortran",
+      "current_limits", "installed_editor_support")),
+    ("Learn", "learn", ("buchar_ai_guide", "symbolic_workflows")),
+    ("Use", "use",
+     ("units_and_dimensions", "builtins", "linear_algebra",
+      "finite_differences", "diagnostics_and_pitfalls",
+      "buchar_style_contract", "performance", "buchar", "licence")),
+    ("Go deeper", "go-deeper",
+     ("front_end", "semantics_and_bir", "llvm_back_end", "jit",
+      "enable_external_direct_solvers", "compiler-output")),
+    ("For AI", "for-ai", ("using_an_ai_agent",)),
 )
+# The generated book, example and benchmark entries join these groups, after
+# the pages the group names.
+BOOK_GROUP = "learn"
+EXAMPLES_GROUP = "learn"
+BENCHMARKS_GROUP = "go-deeper"
+
+# BUCHAR by Example (DOCS/WEB-11). A chapter is a folder `<nn>_<name>` and its
+# number is its place, so the book needs no order file; the titles are
+# DG-WEB-11-D's chapter list. A chapter folder this table does not name is
+# refused rather than shown under a made-up title.
+BOOK_PREFIX = "docs/languages/buchar/by_example/"
+BOOK_INDEX = "languages/buchar/by_example/index.html"
+BOOK_TITLE = "BUCHAR by Example"
+BOOK_CHAPTER_TITLES = {
+    "01_hello_world": "Hello world and formatted output",
+    "02_primitives": "Primitives",
+    "03_bindings": "Bindings",
+    "04_custom_types": "Custom types",
+    "05_conversions": "Conversions",
+    "06_flow_of_control": "Flow of control",
+    "07_functions": "Functions",
+    "08_strings": "Strings",
+    "09_collections": "Collections",
+    "10_vectors_and_matrices": "Vectors and matrices",
+    "11_units_and_dimensions": "Units and dimensions",
+    "12_symbolic_computation": "Symbolic computation at compile time",
+    "13_linear_systems": "Linear systems and sparse matrices",
+    "14_finite_differences": "Finite differences",
+    "15_modules": "Modules and the standard library",
+    "16_status_values": "Status values instead of exceptions",
+    "17_files_and_data": "Files and data",
+    "18_plotting": "Plotting",
+    "19_outside_world": "The command line and the outside world",
+    "20_the_buchar_tool": "Using the buchar tool",
+}
 
 # The example pages are not named in NAV_GROUPS. A flat group served the six
 # DG-WEB-1-N proved the format with and does not serve one page per published
@@ -166,8 +209,11 @@ BUNDLE_ORDER = (
 )
 
 # DG-WEB-6-B as amended: the technology pages describe the compiler, not the
-# language, so the bundle an agent writes BUCHAR from leaves them out.
-BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",)
+# language, so the bundle an agent writes BUCHAR from leaves them out. The page
+# on giving an agent BUCHAR (DOCS/WEB-9) is written for the person doing the
+# giving, and the agent already holds the AGENTS.md it shows.
+BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",
+                            "docs/languages/buchar/user/using_an_ai_agent.md")
 
 TITLE_OVERRIDE = {
     "buchar": "buchar",
@@ -419,37 +465,63 @@ def strip_inline(text: str) -> str:
     return re.sub(r"[*_]{1,3}([^*_]+)[*_]{1,3}", r"\1", text).strip()
 
 
+def is_indexed_page(key: str) -> bool:
+    """A page a generated index lists, rather than a group by name."""
+    return is_example_page(key) or is_benchmark_page(key) or is_book_page(key)
+
+
+def group_pages(keys: list[str], stems: tuple[str, ...]) -> list[str]:
+    """The pages a group names, in the group's order."""
+    grouped = [k for k in keys if not is_indexed_page(k)]
+    return [k for stem in stems for k in grouped if Path(k).stem == stem]
+
+
+def nav_problems(keys: list[str]) -> list[str]:
+    """Where the groups and the shipped set disagree (DG-WEB-10-A).
+
+    A page no group names would have no card and no sidebar entry; a name no
+    shipped page answers is a group listing a page the reader does not have,
+    which is how the Commands group came to name four pages after they left
+    the set. Both are refused rather than rendered.
+    """
+    problems: list[str] = []
+    pages = [k for k in keys if not is_indexed_page(k)]
+    for label, _anchor, stems in NAV_GROUPS:
+        for stem in stems:
+            hits = [k for k in pages if Path(k).stem == stem]
+            if len(hits) != 1:
+                problems.append(f"group '{label}' names '{stem}', which "
+                                f"{len(hits)} shipped pages answer")
+    named = [k for _l, _a, stems in NAV_GROUPS
+             for k in group_pages(keys, stems)]
+    for key in pages:
+        if named.count(key) != 1:
+            problems.append(f"{key} is in {named.count(key)} groups; a "
+                            f"shipped page is in exactly one")
+    return problems
+
+
 def render_nav(titles: dict[str, str], current: str,
                here: str | None = None) -> str:
     # `here` is the output path of a generated page with no source key - the
     # examples index - so its links can climb back to the root.
     keys = list(titles)
-    listed = set()
+    book = [k for k in keys if is_book_page(k)]
+    examples = [k for k in keys if is_example_page(k)]
+    benchmarks = [k for k in keys if is_benchmark_page(k)]
     blocks = []
-    for label, stems in NAV_GROUPS:
-        items = []
-        for stem in stems:
-            for key in keys:
-                if Path(key).stem == stem:
-                    listed.add(key)
-                    items.append(nav_item(key, titles, current, here))
+    for label, anchor, stems in NAV_GROUPS:
+        items = [nav_item(k, titles, current, here)
+                 for k in group_pages(keys, stems)]
+        if anchor == BOOK_GROUP and book:
+            items.append(render_book_nav(book, current, here))
+        if anchor == EXAMPLES_GROUP and examples:
+            items.append(render_example_nav(examples, current, here))
+        if anchor == BENCHMARKS_GROUP and benchmarks:
+            items.append(render_benchmark_nav(benchmarks, current, here))
         if items:
             blocks.append(f"<h2>{label}</h2>\n<ul>\n"
                           + "\n".join(items) + "\n</ul>")
-    examples = [k for k in keys if is_example_page(k)]
-    if examples:
-        listed.update(examples)
-        blocks.append(render_example_nav(examples, current, here))
-    benchmarks = [k for k in keys if is_benchmark_page(k)]
-    if benchmarks:
-        listed.update(benchmarks)
-        blocks.append(render_benchmark_nav(benchmarks, current, here))
-    rest = [k for k in keys if k not in listed]
-    if rest:
-        blocks.append("<h2>More</h2>\n<ul>\n"
-                      + "\n".join(nav_item(k, titles, current, here)
-                                  for k in rest)
-                      + "\n</ul>")
     return "\n".join(blocks)
 
 
@@ -469,6 +541,59 @@ def nav_item(key: str, titles: dict[str, str], current: str,
             f'{html.escape(titles[key])}</a></li>')
 
 
+def is_book_page(key: str) -> bool:
+    return key.startswith(BOOK_PREFIX)
+
+
+def book_chapter(key: str) -> str:
+    return key[len(BOOK_PREFIX):].split("/", 1)[0]
+
+
+def book_chapters(keys: list[str]) -> list[tuple[str, list[str]]]:
+    """The book's pages by chapter: chapters and pages both by number."""
+    pages = [k for k in keys if is_book_page(k)]
+    chapters = sorted({book_chapter(k) for k in pages})
+    unknown = [c for c in chapters if c not in BOOK_CHAPTER_TITLES]
+    if unknown:
+        raise RenderError(f"book chapter(s) with no title in "
+                          f"BOOK_CHAPTER_TITLES: {unknown}")
+    return [(c, sorted(k for k in pages if book_chapter(k) == c))
+            for c in chapters]
+
+
+def render_book_nav(book: list[str], current: str, here: str | None) -> str:
+    """The book's entry of the Learn group: its contents, chapters beneath."""
+    prefix = nav_prefix(current, here)
+    index_mark = ' aria-current="page"' if here == BOOK_INDEX else ""
+    mine = book_chapter(current) if is_book_page(current) else None
+    items = []
+    for chapter, _pages in book_chapters(book):
+        mark = ' aria-current="true"' if chapter == mine else ""
+        items.append(f'<li><a href="{prefix}{BOOK_INDEX}#{chapter}"{mark}>'
+                     f'{html.escape(BOOK_CHAPTER_TITLES[chapter])}</a></li>')
+    return (f'<li><a href="{prefix}{BOOK_INDEX}"{index_mark}>{BOOK_TITLE}</a>'
+            "\n<ul>\n" + "\n".join(items) + "\n</ul></li>")
+
+
+def book_pager(key: str, keys: list[str], titles: dict[str, str]) -> str:
+    """Previous, contents and next, at the foot of a book page."""
+    order = [k for _c, pages in book_chapters(keys) for k in pages]
+    at = order.index(key)
+    root = prefix_to_root(out_path(key))
+    links = []
+    if at > 0:
+        before = order[at - 1]
+        links.append(f'<a rel="prev" href="{root}{out_path(before)}">'
+                     f'&larr; {html.escape(titles[before])}</a>')
+    links.append(f'<a href="{root}{BOOK_INDEX}">Contents</a>')
+    if at + 1 < len(order):
+        after = order[at + 1]
+        links.append(f'<a rel="next" href="{root}{out_path(after)}">'
+                     f'{html.escape(titles[after])} &rarr;</a>')
+    return (f'<nav class="book-pager" aria-label="{BOOK_TITLE}">'
+            + "".join(links) + "</nav>")
+
+
 def is_example_page(key: str) -> bool:
     return key.startswith(EXAMPLES_PREFIX)
 
@@ -479,15 +604,16 @@ def example_bundle(key: str) -> str:
 
 def render_example_nav(examples: list[str], current: str,
                        here: str | None) -> str:
-    """The Examples group: the index, then one entry per bundle.
+    """The examples entry of the Learn group: the index, its bundles beneath.
 
     An example page marks its own bundle, so a reader can see where in the set
     they are without the sidebar listing every page.
     """
     prefix = nav_prefix(current, here)
     index_mark = ' aria-current="page"' if here == EXAMPLES_INDEX else ""
-    items = [f'<li><a href="{prefix}{EXAMPLES_INDEX}"{index_mark}>'
-             f'All examples</a></li>']
+    head = (f'<li><a href="{prefix}{EXAMPLES_INDEX}"{index_mark}>'
+            f'All examples</a>')
+    items = []
     present = {example_bundle(k) for k in examples}
     mine = example_bundle(current) if is_example_page(current) else None
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
@@ -497,7 +623,7 @@ def render_example_nav(examples: list[str], current: str,
         items.append(f'<li><a href="{prefix}{EXAMPLES_INDEX}#{bundle}"{mark}>'
                      f'{html.escape(EXAMPLE_BUNDLE_TITLES[bundle][0])}'
                      f'</a></li>')
-    return "<h2>Examples</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
+    return head + "\n<ul>\n" + "\n".join(items) + "\n</ul></li>"
 
 
 def is_benchmark_page(key: str) -> bool:
@@ -510,11 +636,12 @@ def benchmark_set(key: str) -> str:
 
 def render_benchmark_nav(benchmarks: list[str], current: str,
                          here: str | None) -> str:
-    """The Benchmarks group: the index, then one entry per set."""
+    """The benchmarks entry of the Go deeper group: the index, its sets beneath."""
     prefix = nav_prefix(current, here)
     index_mark = ' aria-current="page"' if here == BENCHMARKS_INDEX else ""
-    items = [f'<li><a href="{prefix}{BENCHMARKS_INDEX}"{index_mark}>'
-             f'All benchmarks</a></li>']
+    head = (f'<li><a href="{prefix}{BENCHMARKS_INDEX}"{index_mark}>'
+            f'All benchmarks</a>')
+    items = []
     present = {benchmark_set(k) for k in benchmarks}
     mine = benchmark_set(current) if is_benchmark_page(current) else None
     for name in shipped_docs.BENCHMARK_SETS:
@@ -524,7 +651,7 @@ def render_benchmark_nav(benchmarks: list[str], current: str,
         items.append(f'<li><a href="{prefix}{BENCHMARKS_INDEX}#{name}"{mark}>'
                      f'{html.escape(BENCHMARK_SET_TITLES[name][0])}'
                      f'</a></li>')
-    return "<h2>Benchmarks</h2>\n<ul>\n" + "\n".join(items) + "\n</ul>"
+    return head + "\n<ul>\n" + "\n".join(items) + "\n</ul></li>"
 
 
 def first_paragraph(source: str) -> str:
@@ -568,7 +695,12 @@ def fixture_keys() -> list[str]:
 
 def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
     """Render every page. Returns output path -> file contents."""
-    keys = keys if keys is not None else shipped_docs.rendered_page_keys()
+    if keys is None:
+        keys = shipped_docs.rendered_page_keys()
+        problems = nav_problems(keys)
+        if problems:
+            raise RenderError("the groups and the shipped set disagree:\n  "
+                              + "\n  ".join(problems))
     link_map = {key: out_path(key) for key in keys}
     _BENCHMARK_FIGURES.clear()
     md = make_parser()
@@ -594,11 +726,15 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
             ROOT=prefix_to_root(rel),
             NAV=render_nav(titles, key),
             TOC=render_toc(outline),
-            CONTENT=body,
+            CONTENT=(body + book_pager(key, keys, titles)
+                     if is_book_page(key) else body),
             VERSION=html.escape(version),
         )
 
     files["index.html"] = build_index(template, titles, sources, version)
+    if any(is_book_page(k) for k in keys):
+        files[BOOK_INDEX] = build_book_index(template, titles, sources,
+                                             version)
     if any(is_example_page(k) for k in keys):
         files[EXAMPLES_INDEX] = build_examples_index(template, titles,
                                                      sources, version)
@@ -615,39 +751,49 @@ def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
 
 def build_index(template: str, titles: dict[str, str],
                 sources: dict[str, str], version: str) -> str:
-    cards = []
-    for label, _stems in NAV_GROUPS:
-        cards.append(f"<h2>{label}</h2>")
-        group = [k for k in titles if Path(k).stem in dict(NAV_GROUPS)[label]]
-        cards.append('<ul class="card-grid">')
-        for key in group:
-            cards.append(
-                f'<li class="card"><a href="{out_path(key)}">'
-                f'{html.escape(titles[key])}</a>'
-                f'<p>{html.escape(shipped_docs.REASON.get(key, ""))}</p></li>')
-        cards.append("</ul>")
-    bundles = example_bundles(titles)
-    if bundles:
-        cards.append("<h2>Examples</h2>")
-        cards.append('<ul class="card-grid">')
-        for bundle, pages in bundles:
-            name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
-            cards.append(
-                f'<li class="card"><a href="{EXAMPLES_INDEX}#{bundle}">'
-                f'{html.escape(name)}</a>'
-                f'<p>{html.escape(summary)} {len(pages)} programs.</p></li>')
-        cards.append("</ul>")
-    sets = benchmark_sets(titles)
-    if sets:
-        cards.append("<h2>Benchmarks</h2>")
-        cards.append('<ul class="card-grid">')
-        for name, _pages in sets:
-            title, summary = BENCHMARK_SET_TITLES[name]
-            cards.append(
-                f'<li class="card"><a href="{BENCHMARKS_INDEX}#{name}">'
-                f'{html.escape(title)}</a>'
+    # One card per page, saying what the page says: its own lead sentence,
+    # as the examples index does, not why the page is in the set - that is
+    # `shipped_docs.REASON`, written for whoever changes the set.
+    def card(href: str, title: str, summary: str) -> str:
+        return (f'<li class="card"><a href="{href}">{html.escape(title)}</a>'
                 f'<p>{html.escape(summary)}</p></li>')
-        cards.append("</ul>")
+
+    keys = list(titles)
+    cards = []
+    for label, anchor, stems in NAV_GROUPS:
+        group = [card(out_path(k), titles[k], lead_sentence(sources[k]))
+                 for k in group_pages(keys, stems)]
+        extra: list[str] = []
+        if anchor == BOOK_GROUP and book_chapters(keys):
+            extra.append(f'<h3 id="by-example">{BOOK_TITLE}</h3>')
+            extra.append('<ul class="card-grid">')
+            for chapter, pages in book_chapters(keys):
+                extra.append(card(f"{BOOK_INDEX}#{chapter}",
+                                  BOOK_CHAPTER_TITLES[chapter],
+                                  lead_sentence(sources[pages[0]])))
+            extra.append("</ul>")
+        if anchor == EXAMPLES_GROUP and example_bundles(titles):
+            extra.append('<h3 id="examples">Examples</h3>')
+            extra.append('<ul class="card-grid">')
+            for bundle, pages in example_bundles(titles):
+                name, summary = EXAMPLE_BUNDLE_TITLES[bundle]
+                extra.append(card(f"{EXAMPLES_INDEX}#{bundle}", name,
+                                  f"{summary} {len(pages)} programs."))
+            extra.append("</ul>")
+        if anchor == BENCHMARKS_GROUP and benchmark_sets(titles):
+            extra.append('<h3 id="benchmarks">Benchmarks</h3>')
+            extra.append('<ul class="card-grid">')
+            for name, _pages in benchmark_sets(titles):
+                title, summary = BENCHMARK_SET_TITLES[name]
+                extra.append(card(f"{BENCHMARKS_INDEX}#{name}", title,
+                                  summary))
+            extra.append("</ul>")
+        if not group and not extra:
+            continue
+        cards.append(f'<h2 id="{anchor}">{html.escape(label)}</h2>')
+        if group:
+            cards += ['<ul class="card-grid">', *group, "</ul>"]
+        cards += extra
     content = ("<h1>BUCHAR documentation</h1>\n"
                "<p>Everything in this release, rendered from the same pages "
                "the repository authors.</p>\n" + "\n".join(cards))
@@ -729,6 +875,37 @@ def build_examples_index(template: str, titles: dict[str, str],
                             "its source, output and figures.",
                 ROOT=prefix_to_root(EXAMPLES_INDEX),
                 NAV=render_nav(titles, "", EXAMPLES_INDEX),
+                TOC=render_toc(outline), CONTENT="\n".join(parts),
+                VERSION=html.escape(version))
+
+
+def build_book_index(template: str, titles: dict[str, str],
+                     sources: dict[str, str], version: str) -> str:
+    """The book's contents: its chapters in order, a card per page."""
+    base = BOOK_INDEX.rsplit("/", 1)[0] + "/"
+    outline = []
+    parts = [f"<h1>{BOOK_TITLE}</h1>",
+             "<p>One idea per page, each shown as a whole program you can "
+             "copy and run, followed by the output it prints and an activity "
+             "to try. Every program is compiled and run, and its output "
+             "compared, each time the compiler is tested.</p>"]
+    for chapter, pages in book_chapters(list(titles)):
+        name = BOOK_CHAPTER_TITLES[chapter]
+        outline.append((2, chapter, name))
+        parts.append(f'<h2 id="{chapter}">{html.escape(name)}</h2>')
+        parts.append('<ul class="card-grid">')
+        for key in pages:
+            parts.append(
+                f'<li class="card"><a href="{out_path(key)[len(base):]}">'
+                f'{html.escape(titles[key])}</a>'
+                f'<p>{html.escape(lead_sentence(sources[key]))}</p></li>')
+        parts.append("</ul>")
+    return fill(template, SOURCE="tests/docs/render_html_docs.py",
+                PAGE_ID="by-example", TITLE=BOOK_TITLE,
+                DESCRIPTION="BUCHAR taught one idea at a time, each as a "
+                            "whole program with its output.",
+                ROOT=prefix_to_root(BOOK_INDEX),
+                NAV=render_nav(titles, "", BOOK_INDEX),
                 TOC=render_toc(outline), CONTENT="\n".join(parts),
                 VERSION=html.escape(version))
 
@@ -830,7 +1007,12 @@ def markdown_payload(version: str) -> dict[str, str]:
     for key in shipped_docs.rendered_page_keys():
         files["markdown/" + key[len(BASE):]] =             (ROOT / key).read_text(encoding="utf-8")
 
-    files["for-ai/buchar-for-ai.md"] = build_bundle(version)
+    language, examples = bundle_pages(shipped_docs.rendered_page_keys())
+    files["for-ai/buchar-for-ai.md"] = build_bundle(
+        version, "bundle_header.md", language, "buchar-for-ai.md")
+    files["for-ai/buchar-examples-for-ai.md"] = build_bundle(
+        version, "examples_bundle_header.md", examples,
+        "buchar-examples-for-ai.md")
     for name in ("AGENTS.md", "README.md", "index.md"):
         files["for-ai/" + name] = (ASSETS / "for-ai" / name)             .read_text(encoding="utf-8").replace("{{VERSION}}", version)
 
@@ -847,38 +1029,101 @@ MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
                "     under the name Claude Code looks for. Edit AGENTS.md. -->\n")
 
 
-def build_bundle(version: str) -> str:
-    """The whole corpus as one Markdown file, for dropping into a project."""
-    keys = [k for k in shipped_docs.rendered_page_keys()
-            if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
-    by_stem = {Path(k).stem: k for k in keys}
-    ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
-    ordered += [k for k in keys if k not in ordered]
+def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
+    """The pages of the two bundles: the language's, in order, and the rest.
 
-    parts = [(ASSETS / "for-ai" / "bundle_header.md")
+    DG-WEB-9-B, B1. One file of 1.66 MB was three quarters example pages, so
+    an agent read the language by search and never as a document. The language
+    - guide, limits, diagnostics, references, the command - is one file an
+    agent can mostly read; the example and benchmark pages are a second file
+    beside it, one copy away, in the shipped set's own order.
+    """
+    keys = [k for k in keys if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
+    examples = [k for k in keys if is_example_page(k) or is_benchmark_page(k)]
+    book = [k for _c, pages in book_chapters(keys) for k in pages]
+    language = [k for k in keys if k not in examples and k not in book]
+    by_stem = {Path(k).stem: k for k in language}
+    ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
+    ordered += [k for k in language if k not in ordered]
+    # DG-WEB-11-C, C1: whole programs right after the guide that explains
+    # them, because they are what an agent copies.
+    guide = by_stem.get("buchar_ai_guide")
+    at = ordered.index(guide) + 1 if guide in ordered else len(ordered)
+    return ordered[:at] + book + ordered[at:], examples
+
+
+def build_bundle(version: str, header: str, keys: list[str],
+                 name: str) -> str:
+    """Pages as one Markdown file, for dropping into a project."""
+    parts = [(ASSETS / "for-ai" / header)
              .read_text(encoding="utf-8").replace("{{VERSION}}", version)]
-    for key in ordered:
+    sources, sections = [], []
+    for key in keys:
         text = (ROOT / key).read_text(encoding="utf-8")
+        sources.append(text)
         # Drop the SPDX/generated comment block: it says nothing to a reader
         # and the bundle states its licence once, in the header.
         text = re.sub(r"\A(?:<!--[^>]*-->\s*)+", "", text)
-        # Every page becomes a section of one document, so its headings drop
-        # one level and its relative links - which point at files the bundle
-        # does not carry - become plain text.
-        # The page's own H1 titles its section, so the bundle reads as a book
-        # rather than as a directory listing. Taken before the demotion, and
-        # then removed, so the title is not repeated immediately beneath
-        # itself.
-        first = re.search(r"^# (.+)$", text, flags=re.MULTILINE)
-        heading = strip_inline(first.group(1)) if first \
-            else Path(key).stem.replace("_", " ")
-        if first:
-            text = text[:first.start()] + text[first.end():]
+        sections.append(bundle_section(text,
+                                       Path(key).stem.replace("_", " ")))
+    # The contents list is the only clean table of contents: a search for
+    # lines starting with `#` also finds every comment of every program.
+    parts.append("\n\n**Contents.** One section per page, in this order:\n\n"
+                 + "".join(f"- {heading}\n" for heading, _ in sections))
+    parts += [section for _, section in sections]
+    bundle = "".join(parts)
+    altered = check_doc_closure.altered_code(bundle, sources)
+    if altered:
+        raise RenderError(
+            f"{name} carries {len(altered)} code block(s) no source "
+            f"page holds, the first:\n{altered[0][:400]}")
+    return bundle
 
-        text = re.sub(r"^(#+)( )", r"#\1\2", text, flags=re.MULTILINE)
-        text = re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]+\)", r"\1", text)
-        parts.append(f"\n\n---\n\n# {heading}\n\n{text.strip()}\n")
-    return "".join(parts)
+
+# A code span, which cannot cross a blank line. Its content is code.
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)",
+                         re.DOTALL)
+
+
+def bundle_section(text: str, fallback: str) -> tuple[str, str]:
+    """One page as a section of `buchar-for-ai.md`: its title, and the section.
+
+    Every page becomes a section of one document, so its headings drop one
+    level and its relative links - which point at files the bundle does not
+    carry - become plain text. The page's own H1 titles its section, so the
+    bundle reads as a book rather than as a directory listing; it is taken
+    before the demotion, and then removed, so the title is not repeated
+    immediately beneath itself.
+
+    **Only prose is rewritten** (DOCS/WEB-8). Code blocks and code spans are
+    carried byte for byte: rewritten as text, `@d[x](f)` read as a link and
+    lost its operand, and every `#` comment in a program became `##`.
+    """
+    runs = check_doc_closure.code_runs(text)
+    heading = fallback
+    for position, (code, run) in enumerate(runs):
+        first = None if code else re.search(r"^# (.+)$", run, re.MULTILINE)
+        if first:
+            heading = strip_inline(first.group(1))
+            runs[position] = (code, run[:first.start()] + run[first.end():])
+            break
+
+    def prose(run: str) -> str:
+        run = re.sub(r"^(#+)( )", r"#\1\2", run, flags=re.MULTILINE)
+        pieces, last = [], 0
+        for span in INLINE_CODE.finditer(run):
+            pieces.append(strip_relative_links(run[last:span.start()]))
+            pieces.append(span.group(0))
+            last = span.end()
+        pieces.append(strip_relative_links(run[last:]))
+        return "".join(pieces)
+
+    body = "\n".join(run if code else prose(run) for code, run in runs)
+    return heading, f"\n\n---\n\n# {heading}\n\n{body.strip()}\n"
+
+
+def strip_relative_links(text: str) -> str:
+    return re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]+\)", r"\1", text)
 
 
 def version_string() -> str:
@@ -960,6 +1205,11 @@ def shell_header_slot_holds_brand(page: str) -> bool:
             and 'class="brand"' in page[begin:end])
 
 
+BUNDLE_FIXTURE = ("# Page title\n\nProse [link](other.md) and `@d[x](f)` "
+                  "inline.\n\n## Sub\n\n```buchar\n# comment\n"
+                  "expr df(x) = @d[x](f);\n```\n")
+
+
 def self_test() -> int:
     """Assert what the fixture corpus must produce (BUCLE/HELP-1 H2).
 
@@ -979,6 +1229,38 @@ def self_test() -> int:
 
     page = files["constructs.html"]
     second = files["second.html"]
+    title, section = bundle_section(BUNDLE_FIXTURE, "fallback")
+    # DG-WEB-10-A. The shipped set's own keys, and two defects made from them.
+    shipped = shipped_docs.rendered_page_keys()
+    limits = "docs/languages/buchar/user/current_limits.md"
+    lone = {limits: "Current BUCHAR limits"}
+    BASE = "docs/"   # these pages are shipped keys, not fixtures
+    index = build_index((ASSETS / "page.html").read_text(encoding="utf-8"),
+                        lone, {limits: "# T\n\nWhat does not exist. More."},
+                        "0")
+    nav = render_nav({limits: "Limits", EXAMPLES_PREFIX + "math/x.md": "X",
+                      BENCHMARKS_PREFIX + "buchar/y.md": "Y"}, "")
+    # DOCS/WEB-11: a two-chapter book, out of order, as keys.
+    book = [BOOK_PREFIX + "11_units_and_dimensions/01_a.md",
+            BOOK_PREFIX + "01_hello_world/02_b.md",
+            BOOK_PREFIX + "01_hello_world/01_c.md"]
+    book_titles = {k: Path(k).stem for k in book}
+    pager = book_pager(book[1], book, book_titles)
+    book_nav = render_nav(book_titles, book[0])
+    try:
+        book_chapters([BOOK_PREFIX + "99_unlisted/01_x.md"])
+        unlisted_refused = False
+    except RenderError:
+        unlisted_refused = True
+    BASE = FIXTURES
+    split = bundle_pages([
+        EXAMPLES_PREFIX + "basic/01_hello.md",
+        "docs/languages/buchar/user/current_limits.md",
+        BENCHMARKS_PREFIX + "cross_language/nbody.md",
+        "docs/technology/jit.md",
+        "docs/languages/buchar/user/coming_from_python_matlab_fortran.md",
+        "docs/languages/buchar/user/using_an_ai_agent.md",
+    ])
     checks = [
         ("raw <picture> kept and its srcset rewritten",
          'srcset="assets/mark_on_dark.png"' in page),
@@ -1071,6 +1353,69 @@ def self_test() -> int:
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/content/ratio.svg")
          == "languages/buchar/benchmarks/cross_language/x/ratio.svg"),
+        # DOCS/WEB-8: the bundle rewrites prose and carries code untouched.
+        ("a bundle section is titled by the page's H1, once",
+         title == "Page title"
+         and section.startswith("\n\n---\n\n# Page title\n\nProse")),
+        ("a bundle section demotes a prose heading",
+         "\n### Sub\n" in section),
+        ("a bundle section turns a relative link into its text",
+         "Prose link and" in section),
+        ("a bundle section keeps a code span that looks like a link",
+         "`@d[x](f)` inline" in section),
+        ("a bundle section carries a fenced block byte for byte",
+         "```buchar\n# comment\nexpr df(x) = @d[x](f);\n```" in section),
+        ("a code block altered on its way into the bundle is reported",
+         check_doc_closure.altered_code("```\n@dx\n```",
+                                        ["```\n@d[x](f)\n```"])
+         == ["```\n@dx\n```"]
+         and not check_doc_closure.altered_code(section, [BUNDLE_FIXTURE])),
+        # DG-WEB-10-A: one group per shipped page, ids the site links to,
+        # and cards that describe the page rather than why it ships.
+        ("every shipped page is in exactly one group, every name ships",
+         not nav_problems(shipped)),
+        ("a shipped page no group names is refused",
+         nav_problems(shipped + ["docs/cli/compile.md"])),
+        ("a group naming a page that does not ship is refused",
+         nav_problems([k for k in shipped if Path(k).stem != "licence"])),
+        ("an index group heading carries its stable id",
+         '<h2 id="get-started">Get started</h2>' in index),
+        ("an index card is the page's lead sentence, not its REASON",
+         "<p>What does not exist.</p>" in index
+         and shipped_docs.REASON[limits] not in index),
+        ("the examples nest under Learn, the benchmarks under Go deeper",
+         nav.index("<h2>Learn</h2>") < nav.index("All examples</a>\n<ul>")
+         < nav.index("<h2>Go deeper</h2>")
+         < nav.index("All benchmarks</a>\n<ul>")),
+        ("no page falls into a catch-all group", "More" not in nav),
+        # DOCS/WEB-11: the book's order is its chapter numbers, it sits in
+        # Learn, and it follows the guide in the language bundle (C1).
+        ("a book page links back and on, in chapter-number order",
+         'rel="prev" href="../../../../languages/buchar/by_example/'
+         '01_hello_world/01_c.html"' in pager
+         and 'rel="next" href="../../../../languages/buchar/by_example/'
+         '11_units_and_dimensions/01_a.html"' in pager),
+        ("the book is an entry of Learn, its own chapter marked",
+         book_nav.index("<h2>Learn</h2>") < book_nav.index(BOOK_TITLE)
+         and 'index.html#11_units_and_dimensions" aria-current="true"'
+         in book_nav),
+        ("a chapter with no title is refused", unlisted_refused),
+        ("the book follows the guide in the language bundle",
+         bundle_pages(["docs/languages/buchar/overview/buchar_ai_guide.md",
+                       "docs/languages/buchar/user/current_limits.md",
+                       book[1], book[2]])[0]
+         == ["docs/languages/buchar/overview/buchar_ai_guide.md",
+             book[2], book[1],
+             "docs/languages/buchar/user/current_limits.md"]),
+        # DG-WEB-9-B: the language in one file, examples and benchmarks in
+        # the other, neither carrying a page written for someone else.
+        ("the language bundle holds the language pages, in bundle order",
+         split[0] == ["docs/languages/buchar/user/"
+                      "coming_from_python_matlab_fortran.md",
+                      "docs/languages/buchar/user/current_limits.md"]),
+        ("the examples bundle holds the example and benchmark pages",
+         split[1] == [EXAMPLES_PREFIX + "basic/01_hello.md",
+                      BENCHMARKS_PREFIX + "cross_language/nbody.md"]),
         ("only a content SVG of a shipped set is a benchmark figure",
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/results/r.json") is None

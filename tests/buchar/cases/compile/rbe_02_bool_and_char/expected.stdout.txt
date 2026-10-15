@@ -1,0 +1,7 @@
+true false
+false true false
+ice
+B 66 C
+A C true
+grade B
+B e 7

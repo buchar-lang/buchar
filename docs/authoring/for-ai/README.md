@@ -3,11 +3,13 @@
 
 # Using BUCHAR with an AI coding agent
 
-Three files here, for one workflow.
+Five files here, for one workflow.
 
 | File | What to do with it |
 | --- | --- |
 | `buchar-for-ai.md` | Copy into your project. The whole language reference in one document, ordered for an agent. |
+| `index.md` | Copy beside `buchar-for-ai.md`. It maps what an agent searches for - `dictionary`, `lambda`, `derivative` - onto BUCHAR's names and the section of the bundle that explains each. |
+| `buchar-examples-for-ai.md` | Copy beside them if you want the agent to have whole programs to start from. The worked examples and the benchmarks, each with its output. |
 | `AGENTS.md` | Copy into your project root. Most agents read it automatically. |
 | `CLAUDE.md` | An identical mirror of `AGENTS.md`, for Claude Code. Keep one or both. |
 
@@ -15,15 +17,17 @@ Three files here, for one workflow.
 
 ```
 your-project/
-  AGENTS.md            <- copied from here, edit freely
-  buchar-for-ai.md     <- copied from here, replace at each upgrade
+  AGENTS.md                   <- copied from here, edit freely
+  buchar-for-ai.md            <- copied from here, replace at each upgrade
+  index.md                    <- copied from here, replace at each upgrade
+  buchar-examples-for-ai.md   <- optional; replace at each upgrade
   src/main.bu
 ```
 
-`AGENTS.md` tells the agent that `buchar-for-ai.md` exists and must be read
-before it writes BUCHAR. That is the whole mechanism: an agent that has read
-the bundle writes BUCHAR that compiles, because every snippet in the bundle
-comes from a test that passes.
+`AGENTS.md` tells the agent that `index.md` and `buchar-for-ai.md` exist and
+must be read before it writes BUCHAR. That is the whole mechanism: an agent
+that has read the bundle writes BUCHAR that compiles, because every snippet in
+the bundle comes from a test that passes.
 
 ## Why Markdown rather than the HTML pages
 
@@ -34,7 +38,8 @@ browse it.
 
 ## Keeping it current
 
-Both files state the BUCHAR version they were generated for. When you upgrade
+Every file states the BUCHAR version it was generated for. When you upgrade
 the compiler, copy them again - the language moves, and an agent working from
 last release's bundle will write constructs this one has changed. `AGENTS.md`
-is yours to edit once copied; the bundle is not, and is regenerated wholesale.
+is yours to edit once copied; the bundles and the index are not, and are
+regenerated wholesale.

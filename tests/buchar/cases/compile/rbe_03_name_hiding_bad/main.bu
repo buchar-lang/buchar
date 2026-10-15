@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_03_name_hiding_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var total: int = 0;
+for value in range(3):
+    # An inner declaration may not reuse the name of an outer one.
+    var total: int = value;   # error: 'total' would hide the 'total' declared at line 9; an inner declaration may not reuse an outer name
+    print(total);
+::

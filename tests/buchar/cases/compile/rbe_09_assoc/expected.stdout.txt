@@ -1,0 +1,7 @@
+3 2
+true
+false
+true false
+red 3 blue 2 green 1
+words counted: 6
+2

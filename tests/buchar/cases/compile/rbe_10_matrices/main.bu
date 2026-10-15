@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_10_matrices\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# A matrix literal lists its elements row by row.
+let a: matrix[float, 2, 3] = [1., 2., 3.,
+                              4., 5., 6.];
+print(a.dimensions(0), a.dimensions(1));      # rows, columns
+print(a[1, 0]);                               # row 1, column 0
+
+# `at` names the row and the column of every element it visits.
+for value at row, column in a:
+    print(row, column, value);
+::
+
+# * contracts the left operand's last axis with the right one's first.
+let x: vector[float, 3] = [1., 0., -1.];
+let ax: vector[float, 2] = a * x;              # matrix times vector
+print(ax[0], ax[1]);
+
+let a_t: matrix[float, 3, 2] = transpose(a);
+let gram: matrix[float, 2, 2] = a * a_t;      # matrix times matrix
+print(gram[0, 0], gram[0, 1]);
+print(gram[1, 0], gram[1, 1]);
+
+# >< is the outer product of two vectors.
+let u: vector[float, 2] = [1., 2.];
+let v: vector[float, 3] = [3., 4., 5.];
+let dyad: matrix[float, 2, 3] = u >< v;
+print(dyad[1, 2]);
