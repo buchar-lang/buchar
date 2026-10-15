@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1058_module_file_name_collision\main.bu:12:8: error: module 'beta.shapes' has the same file name as module 'alpha.shapes' ('shapes.bu'); the modules of one program must have distinct file names
 import beta.shapes;
 -------^

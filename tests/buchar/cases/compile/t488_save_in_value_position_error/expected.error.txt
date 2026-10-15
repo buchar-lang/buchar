@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t488_save_in_value_position_error\main.bu:12:21: error: '@save' produces no value, so it cannot stand here: write it as a statement of its own, '@save(...);', on its own line; or write '@snapshot' here, which saves the expression and keeps it
 expr force(k, x) = @save[file="local/tmp/buchar_save_sink/z.buex"](energy(k, x));
 --------------------^

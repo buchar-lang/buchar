@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1320_unknown_callee_name\main.bu:12:7: error: unknown identifier 'nowhere'
 print(nowhere(3));
 ------^

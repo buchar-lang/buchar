@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1275_unit_name_ambiguous_outside_using\main.bu:19:23: error: 'mass' is declared differently by systems 'GravFPS' and 'SI'; use it inside a 'using' block that selects one of them
 def weigh(m: quantity[mass]) -> void:                # error: declared differently
 ----------------------^

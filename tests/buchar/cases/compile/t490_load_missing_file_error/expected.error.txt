@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t490_load_missing_file_error\main.bu:10:21: error: '@load' cannot find 'local/tmp/buchar_save_sink/absent.buex' (resolved against the compiler's working directory)
 expr force(k, x) = @load[file="local/tmp/buchar_save_sink/absent.buex"](k, x);
 --------------------^

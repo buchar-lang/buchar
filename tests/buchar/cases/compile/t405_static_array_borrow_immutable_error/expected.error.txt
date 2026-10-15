@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t405_static_array_borrow_immutable_error\main.bu:13:8: error: assignment through immutable parameter 'a'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
     a[0] = 99;
 -------^

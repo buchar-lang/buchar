@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:12:23: error: argument 1 to 'min' must be 'int' or 'float', got 'string'
 let string_min := min("a", "b");
 ----------------------^

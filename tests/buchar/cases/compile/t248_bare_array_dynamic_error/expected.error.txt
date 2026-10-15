@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t248_bare_array_dynamic_error\main.bu:9:17: error: bare 'array[T]' is retired; use 'array[T, n, ...]' for a fixed-size static array or 'dynarray[T, d, ...]' for a resizable N-D field
 var x: array[int];
 ----------------^

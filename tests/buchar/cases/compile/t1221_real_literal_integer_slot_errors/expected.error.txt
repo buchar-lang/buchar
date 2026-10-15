@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:13:17: error: type mismatch: cannot initialize 'int' from 'float'
 let half: int = 1.5;                     # error: cannot initialize 'int' from 'float'
 ----------------^

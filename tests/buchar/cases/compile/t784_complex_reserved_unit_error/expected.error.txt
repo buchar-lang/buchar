@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t784_complex_reserved_unit_error\main.bu:10:5: error: 'I' is a reserved builtin constant and cannot be redeclared
 let I := 7;
 ----^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai203_compile_time_strings_length_part_slice\main.bu:30:19: error: 'x' cannot be joined to a compile-time string: beside a string, '+' joins text, and only a string or a value already known while compiling has any. A formal is bound to a value only where the expression is applied to one, so join the string where the value is known rather than where it is still free
 expr f(x) = "v" + x;
 ------------------^

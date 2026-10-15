@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t383_ref_local_escape_error\main.bu:13:12: error: reference to 'local' would outlive it; 'local' does not live as long as the reference binding 'hook'
     hook = ref local;
 -----------^~~

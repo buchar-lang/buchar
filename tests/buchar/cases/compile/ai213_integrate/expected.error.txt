@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:17:2: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for a product of 'cos(x)' and 'sin(x)' in 'x'
 @integrate[x](sin(x)*cos(x));               # error: declines, naming the scope
 -^

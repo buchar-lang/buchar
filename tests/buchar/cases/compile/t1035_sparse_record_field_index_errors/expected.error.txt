@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:31:20: error: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
     print(bare[0, 0]);
 -------------------^

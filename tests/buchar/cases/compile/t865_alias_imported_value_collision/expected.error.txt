@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t865_alias_imported_value_collision\main.bu:10:8: error: module alias 'mx' conflicts with imported value 'mx' from module 'flat_names'
 import qualified_values as mx;
 -------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1331_keyword_as_parameter_name\main.bu:13:7: error: 'record' is a keyword and cannot be used as a name.
 def f(record: int):
 ------^~~~~~

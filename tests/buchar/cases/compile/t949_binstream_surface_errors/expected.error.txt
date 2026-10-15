@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:23:30: error: 'binwriter' expects 2 or 3 arguments - binwriter(path, prototype) or binwriter(path, prototype, "append"), got 1
 var e1: binwriter = binwriter("out/test/t949.bud");
 -----------------------------^

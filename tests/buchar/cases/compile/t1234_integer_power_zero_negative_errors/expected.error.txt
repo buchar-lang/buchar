@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1234_integer_power_zero_negative_errors\main.bu:15:11: error: zero raised to a negative power: the exponent of '^' is -1
 print(0 ^ -1);       # error: zero raised to a negative power: the exponent of '^' is -1
 ----------^

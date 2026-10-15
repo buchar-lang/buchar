@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:25:14: error: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
     print(min(a, t));                  # error: arguments to 'min'
 -------------^

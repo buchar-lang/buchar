@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1246_ref_reallocating_element_chain\main.bu:39:6: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
 bump(ref h.items[0]);         # error: cannot take a 'ref' into a 'list' element
 -----^~~

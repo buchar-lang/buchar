@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t639_symbolic_undefined_persistence_error\main.bu:12:16: error: '@snapshot' cannot save 'undefined': it has no BUCHAR source expression that '@load' could parse
 expr bad(x) = @snapshot[file="local/tmp/buchar_save_sink/undefined.buex"](
 ---------------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t693_dimcheck_load_refusal\main.bu:10:15: error: '@load' is permanently unavailable inside '@dimcheck': a '.buex' artifact preserves an expression and its formals but no dimension contract, so loading it cannot provide a definition-time dimension proof
     expr r = @load[file = "local/not-read.buex"](x);
 --------------^

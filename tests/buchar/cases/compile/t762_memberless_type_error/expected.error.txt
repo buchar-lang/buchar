@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:16:9: error: string has no member 'nonsense'
 print(s.nonsense);
 --------^

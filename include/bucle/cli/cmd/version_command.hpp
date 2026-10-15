@@ -11,6 +11,7 @@
 
 #include <bucle/cli/subcommand.hpp>
 
+#include <iosfwd>
 #include <memory>
 
 namespace bucle::cli {
@@ -25,9 +26,22 @@ namespace bucle::cli {
 // because it is a compile-time fact of the binary: a copy renamed by a user is
 // still the same build, and should still say so.
 //
+// `title` is the product line of the banner - "Bucle - BUCLE's Unified
+// Chassis for Language Engineering" - which the CLI supplies so that core
+// names no language. The command states it below the version block, so the
+// first line stays product and version alone.
+//
 // Each CLI also maps a leading `--version` to this command, so the flag and
 // the subcommand are one implementation rather than two that can drift.
-std::unique_ptr<Subcommand> make_version_command(const char* product);
+std::unique_ptr<Subcommand> make_version_command(const char* product,
+                                                 const char* title);
+
+// Writes the two-line banner: `title`, then the project's copyright line.
+// It is printed by `version` and above the usage screen of a bare invocation,
+// and nowhere else, so every other command's standard output is only what
+// was asked for (CLI/BANNER-1). One implementation, for the reason `version`
+// has one: the CLIs of one build cannot state it differently.
+void write_banner(std::ostream& os, const char* title);
 
 } // namespace bucle::cli
 

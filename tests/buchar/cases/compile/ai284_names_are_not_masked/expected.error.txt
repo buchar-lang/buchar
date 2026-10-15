@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai284_names_are_not_masked\main.bu:12:9: error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
     var count: int = 2;   # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
 --------^

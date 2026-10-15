@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:20:40: error: each operand of '@replace' after the first must be a rewrite rule written 'pattern == replacement'
 print(@text(@replace[A](pair(x, y), sin(A))));
 ---------------------------------------^

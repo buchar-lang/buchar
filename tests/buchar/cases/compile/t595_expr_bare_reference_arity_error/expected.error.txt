@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t595_expr_bare_reference_arity_error\main.bu:17:10: error: 'f' is a symbolic expression declared with 1 formal(s), so it cannot stand here as a plain symbol: write 'f(...)' with 1 argument(s)
 let a := f;
 ---------^

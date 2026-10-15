@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:19:13: error: a 'def' cannot be declared inside a 'using' block; declare 'half' at the top level
         def half(x: length) -> length:  # error: inside a 'using' block
 ------------^

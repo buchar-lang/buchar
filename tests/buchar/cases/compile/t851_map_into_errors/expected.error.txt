@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:27:10: error: 'sqrt_into' takes 2 argument(s), got 1
 sqrt_into(v);
 ---------^

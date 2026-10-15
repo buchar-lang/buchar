@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\pascalli\cases\compile\function_argument_arity_error\main.pas:15:14: error: call to 'Add' expects 2 argument(s), but 1 provided
   writeln(Add(1))
 -------------^

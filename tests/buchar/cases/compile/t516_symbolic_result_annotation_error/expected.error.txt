@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t516_symbolic_result_annotation_error\main.bu:19:20: error: Unexpected token. Expected '=', got ':'. While matching rule: expr_decl_tail.
     expr work(dist): joule = force * dist;
 -------------------^

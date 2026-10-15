@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t664_sparsematrix_tag_expr_error\main.bu:13:40: error: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
 let b: sparsematrix[float, n + 1, n, n + 1] = sparsematrix[float, 4, 4](k);
 ---------------------------------------^

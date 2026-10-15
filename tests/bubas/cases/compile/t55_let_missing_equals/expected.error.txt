@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t55_let_missing_equals\main.bas:9:10: error: Unexpected token. Expected '=', got '1'. While matching rule: let_statement.
 10 LET A 1
 ---------^

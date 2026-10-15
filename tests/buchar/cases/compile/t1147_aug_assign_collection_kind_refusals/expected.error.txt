@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:37:7: error: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 a += b;
 ------^

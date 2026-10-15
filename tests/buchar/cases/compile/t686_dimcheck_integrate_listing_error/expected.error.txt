@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t686_dimcheck_integrate_listing_error\main.bu:10:15: error: '@integrate' cannot take a listing while '@dimcheck' checks a recipe: the Symbolic VM defines this operator only over scalar algebraic expressions; only '@d' has an elementwise listing law
     expr r = @integrate[x]({F, F});
 --------------^

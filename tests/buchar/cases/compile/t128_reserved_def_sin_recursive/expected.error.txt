@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t128_reserved_def_sin_recursive\main.bu:9:5: error: 'sin' is a reserved builtin function and cannot be redeclared
 def sin(x: float) -> float:
 ----^

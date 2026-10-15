@@ -14,7 +14,7 @@ from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (ROOT, find_bucle, norm_text, program_args, run_process,
-                       strip_bucle_banner, unit_cache_dir)
+                       unit_cache_dir)
 
 
 LANGUAGE = "buchar"
@@ -60,7 +60,7 @@ EXPECTED_RUNTIME_ERROR = "expected.runtime_error.txt"
 EXPECTED_COMPILE_LOG = "expected.compile_log.txt"
 EXPECTED_SAVED_DIR = "expected.saved"
 
-COMPILE_LOG_CHROME = ("Bucle - ", "Created as part of the Buchar", "wrote ")
+COMPILE_LOG_CHROME = ("wrote ",)
 COMPILE_LOG_SUBS = (
     (re.compile(r"\d{4}-\d{2}-\d{2}"), "<date>"),
     (re.compile(r"\d{2}:\d{2}:\d{2}"), "<time>"),
@@ -360,7 +360,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
             after = {path.relative_to(output_dir).as_posix()
                      for path in output_dir.rglob("*") if path.is_file()}
             result.execution_artifacts_changed = before != after
-            stdout = strip_bucle_banner(run_result.stdout)
+            stdout = run_result.stdout
             compile_lines = len(result.emitted_log.rstrip().splitlines())
             if compile_lines:
                 stdout = "".join(stdout.splitlines(keepends=True)[compile_lines:])

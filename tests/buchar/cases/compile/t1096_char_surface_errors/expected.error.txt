@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:16:26: error: a character literal holds one character, but 'ab' holds 2
 let long_literal: char = 'ab';
 -------------------------^

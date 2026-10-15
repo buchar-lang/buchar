@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai127_string_slicing_and_byte_indexing\main.bu:11:20: error: a string slice needs a range 'a..b', 'a..', '..b' or '..' â€” read a single byte with 's[i]'
 let bad := string[3](s);    # error: a string slice needs a range 'a..b', 'a..', '..b' or '..'
 -------------------^

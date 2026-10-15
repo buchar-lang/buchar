@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai030_complex_numbers\main.bu:18:18: error: type mismatch: cannot initialize 'float' from 'complex'
 let bad: float = a;        # error: cannot initialize 'float' from 'complex'
 -----------------^

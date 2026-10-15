@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:15:11: error: 'scale_into' destination element domain must match the product
 scale_into(I, complex_vector, ref real_destination);
 ----------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1200_def_inside_using\main.bu:20:9: error: a 'def' cannot be declared inside a 'using' block; declare 'twice' at the top level
     def twice(x: length) -> length:     # error: a 'def' cannot be declared inside a 'using' block; declare 'twice' at the top level
 --------^

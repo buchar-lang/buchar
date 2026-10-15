@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:12:5: error: 'e' is a reserved builtin constant and cannot be redeclared
 let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
 ----^

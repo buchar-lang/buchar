@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:12:1: error: assoc iteration requires one key binding - write 'for value at key in association'
 for value in values:
 ^

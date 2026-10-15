@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t692_dimcheck_denominator_refusal\main.bu:10:15: error: '@denominator' is permanently unavailable inside '@dimcheck': it partitions the simplified expression into exact quotient factors, while the dimension domain intentionally retains only the combined dimension and cannot reconstruct either factor
     expr r = @denominator(x / y);
 --------------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t356_foreach_index_dup_error\main.bu:10:13: error: 'i' is already declared in this scope at line 10
 for v at i, i in m:
 ------------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:23:19: error: type mismatch: cannot initialize 'uint8' from 'int'
 let byte: uint8 = measured;
 ------------------^

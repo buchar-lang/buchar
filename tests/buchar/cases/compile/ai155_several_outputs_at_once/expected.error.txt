@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai155_several_outputs_at_once\main.bu:21:16: error: this binding names 1 target(s) but the 'derive' produces 3; the two must match one for one, in order
 expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
 ---------------^

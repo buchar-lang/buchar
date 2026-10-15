@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t157_show_no_rules_error\main.bu:16:10: error: show: no conversion rules defined for 'SI' â†’ 'CGS'
     show CGS:
 ---------^

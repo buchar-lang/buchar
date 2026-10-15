@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t474_symbolic_bare_reference_misuse\main.bu:17:13: error: 'a' is a symbolic expression declared with 2 formal(s), so it cannot stand here as a plain symbol: write 'a(...)' with 2 argument(s), or reference it as the whole operand of a symbolic operator
 print(@text(a * 3.));
 ------------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:13:15: error: cannot combine 'sparsematrix[float, 3, 3]' and 'matrix[float, 3, 3]' directly - convert one to the other's storage first
 let bad1 := a + dm;
 --------------^

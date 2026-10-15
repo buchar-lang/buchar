@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:18:2: error: a parenthesized tuple cannot be assigned - write the unpacking targets without parentheses, e.g. 'a, b = b, a'
 (low, high) = (high, low);                      # error: write 'low, high = high, low'
 -^

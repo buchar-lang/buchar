@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t495_save_wrong_extension_error\main.bu:12:2: error: '@save' writes a saved expression, so its file must end in '.buex'; 'local/tmp/buchar_save_sink/energy.bu' does not. The extension is what keeps a save from overwriting source: '@save' truncates the file it writes
 @save[file="local/tmp/buchar_save_sink/energy.bu"](energy);
 -^

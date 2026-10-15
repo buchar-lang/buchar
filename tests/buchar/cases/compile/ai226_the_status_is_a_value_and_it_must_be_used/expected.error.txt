@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai226_the_status_is_a_value_and_it_must_be_used\main.bu:9:27: error: 'savebin' cannot transfer this value: it is not a value a file can hold
 let w := savebin("u.bud", u);           # bind it, then check it
 --------------------------^

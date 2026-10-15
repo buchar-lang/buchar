@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t115_numeric_builtin_string_llvm_leak\main.bas:8:16: error: builtin 'ABS' requires number, got string
 10 LET A = ABS("A")
 ---------------^

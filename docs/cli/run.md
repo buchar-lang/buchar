@@ -65,7 +65,7 @@ fused CLI's option, with the same default and rejections. `buchar run` also acce
 
 ## Execution behavior
 
-- Existing CLI banners are printed and flushed before program output.
+- The CLI writes nothing of its own to standard output, so the program's output pipes clean.
 - The generated program executes in the CLI address space. Its `exit(code)`
   terminates that process, and a native crash also terminates it.
 - ORC constructors run before `main`; deinitializers run after a normal return.

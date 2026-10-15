@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu:22:2: error: '@collect' names 'x' twice; each symbol may appear once
 @collect[x, x](a*x + c);          # error: duplicate name
 -^

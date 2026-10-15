@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:16:26: error: list element initializer type does not match 'int8'
 var bytes: list[int8] = [n];                 # error: list element initializer type does not match 'int8'
 -------------------------^

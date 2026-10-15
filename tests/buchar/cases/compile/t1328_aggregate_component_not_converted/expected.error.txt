@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:23:25: error: type mismatch: cannot initialize 'ref[float]' from 'ref[int]'
 var alias: ref[float] = ref whole;
 ------------------------^~~

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:23:11: error: 'axpby_into' vector lengths must match
 axpby_into(a, 2., b, ref d);
 ----------^

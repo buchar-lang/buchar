@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t744_sparsematrix_foreach_ref_error\main.bu:11:1: error: cannot take a mutable 'ref' alias over a 'sparsematrix': stored-entry iteration yields values by copy; use '.update(row, col, value)' to change an existing entry
 for ref value at row, col in a:
 ^

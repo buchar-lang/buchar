@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t50_line_number_without_statement\main.bas:9:3: error: Unexpected token. Expected <statement_sequence>, got token#2. While matching rule: program_line.
 10
 --^

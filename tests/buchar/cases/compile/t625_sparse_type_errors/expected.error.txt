@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:9:26: error: 'vector' has rank 1 - write 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
 var v: vector[float, 3, 4];
 -------------------------^

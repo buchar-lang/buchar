@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu:22:4: error: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
 s[0] = c;
 ---^

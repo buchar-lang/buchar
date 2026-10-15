@@ -29,21 +29,13 @@ def find_binary(name: str) -> pathlib.Path:
     return candidate
 
 
-def strip_banner(text: str, product: str) -> str:
-    lines = text.splitlines(keepends=True)
-    if len(lines) >= 2 and lines[0].startswith(product) and lines[1].startswith("Created as part"):
-        return "".join(lines[2:])
-    return text
-
-
 def run_case(source: pathlib.Path, golden: str, executable: pathlib.Path, cut: bool) -> bool:
     command = [str(executable), "fmt"]
     if not cut:
         command.extend(["--language", "buchar"])
     command.append(str(source))
     result = subprocess.run(command, capture_output=True, text=True)
-    product = "Buchar -" if cut else "Bucle -"
-    actual = strip_banner(result.stdout, product).rstrip("\r\n")
+    actual = result.stdout.rstrip("\r\n")
     label = f"{executable.name}:{source.name}"
 
     if result.returncode != 0:

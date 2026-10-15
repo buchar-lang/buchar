@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t492_load_arity_error\main.bu:11:18: error: 'tests/buchar/cases/compile/t492_load_arity_error/force.buex' holds an expression with 2 formal(s), so '@load' needs that many operand(s) to bind them, and got 1
 expr force(x) = @load[file="tests/buchar/cases/compile/t492_load_arity_error/force.buex"](x);
 -----------------^

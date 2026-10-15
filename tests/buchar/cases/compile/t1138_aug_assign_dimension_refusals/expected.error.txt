@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu:32:11: error: cannot add/subtract quantity[kilogram*meter*second^-2] and quantity[meter]: dimensions must be identical
     f += m;
 ----------^

@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai274_parameter_modes_ref_and_own\main.bu:11:7: error: cannot call mutating method '.append' on immutable parameter 'l'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
     l.append(4);    # error: cannot call mutating method '.append' on immutable parameter 'l'
 ------^

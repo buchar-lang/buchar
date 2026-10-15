@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai194_listings_listings_table_sum_product_part_length\main.bu:26:2: error: the upper bound of 'i' must be a compile-time constant, but 'n' is not one; a listing's size has to be known while the program is being compiled, so a bound may use literals and 'let' constants but not a variable
 @table[i = 0..n](i);               # error: a bound must be compile-time constant
 -^

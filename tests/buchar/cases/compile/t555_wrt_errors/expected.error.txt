@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:20:14: error: '@d[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
 print(@text(@d[wrt = x + 1.](f)));
 -------------^

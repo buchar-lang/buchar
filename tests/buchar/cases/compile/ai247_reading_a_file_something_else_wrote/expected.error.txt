@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\ai247_reading_a_file_something_else_wrote\main.bu:11:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
 let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 ---------------------------^

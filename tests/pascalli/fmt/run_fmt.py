@@ -8,7 +8,7 @@ run_fmt.py — FMT-2 test harness for the Pascalli formatter.
 For each *.pas file in the same directory that has a corresponding *.pas.fmt.golden
 file, runs:
   bucle fmt --language pascalli <file>
-and compares stdout (excluding the 2-line CLI banner) against the golden.
+and compares stdout against the golden.
 
 Exit code: 0 if all pass, 1 if any fail.
 """
@@ -32,14 +32,6 @@ def find_bucle() -> pathlib.Path:
     return pathlib.Path(bucle_locator.resolve_or_exit(root=REPO_ROOT))
 
 
-def strip_banner(text: str) -> str:
-    """Remove the 2-line CLI banner that bucle.exe prints to stdout."""
-    lines = text.splitlines(keepends=True)
-    if len(lines) >= 2 and lines[0].startswith("Bucle -") and lines[1].startswith("Created as part"):
-        return "".join(lines[2:])
-    return text
-
-
 def run_case(pas_file: pathlib.Path, bucle: pathlib.Path) -> bool:
     golden_file = pas_file.with_suffix(pas_file.suffix + ".fmt.golden")
     if not golden_file.exists():
@@ -57,7 +49,7 @@ def run_case(pas_file: pathlib.Path, bucle: pathlib.Path) -> bool:
             print("  stderr:", result.stderr.strip())
         return False
 
-    actual   = strip_banner(result.stdout)
+    actual   = result.stdout
     expected = golden_file.read_text(encoding="utf-8")
 
     if actual == expected:

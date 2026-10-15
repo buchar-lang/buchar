@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:17:13: error: 'permute_rows' permutation must be an integer vector
 permute_rows(float_matrix, wrong_permutation_type);
 ------------^
