@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-80: `range` takes an end, or a start and an end, and both are
+# integers. A third argument is refused rather than dropped, and so is a
+# `float` or `bool` bound.
+for i in range(0, 10, 5):
+    print(i);
+::
+for i in range(1, 2, 3, 4):
+    print(i);
+::
+for i in range():
+    print(i);
+::
+for i in range(2.5):
+    print(i);
+::
+let ready: bool = true;
+for i in range(0, ready):
+    print(i);
+::

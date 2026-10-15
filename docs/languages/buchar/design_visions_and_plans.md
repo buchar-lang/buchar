@@ -4061,6 +4061,64 @@ The inferred list is a temporary, so `for ref` over one is refused as any
   source, but makes `for x in [1, 2]` an error where `let xs := [1, 2]; for x
   in xs` is not - two spellings of one list with different acceptance.
 
+## Three contracts the book found unstated - DG-1-81-A through DG-1-81-C
+
+Writing *BUCHAR by Example* reached three rules that no document stated, and
+two of them disagreed with the documents that did. `int(s)` and `float(s)` read
+a leading number and yielded zero for anything else, so `int("12abc")` was 12
+and `float(input())` past the end of input was 0. `builtins.md` wrote
+`insert(text, ref target, index)`, while the compiler refused the `ref`. A
+dropped `numerical_status` compiled without a word, although a dropped
+`io_status` did not.
+
+**DG-1-81-A - what `int` and `float` do with text that is not a number.
+Resolved (BUCHAR/1-81): the whole string is one number, or the program
+stops.** Surrounding ASCII whitespace and a sign are accepted. `int` is base
+ten and stops on overflow rather than clamping. `float` takes what `strtod`
+reads in full, which includes the `inf` and `nan` that `str(x)` writes, but not
+the hexadecimal form a literal cannot spell. The error names the text. This is
+the 7-C rule for a call with nowhere to put a status, which string indexing and
+slicing already follow. The change is in the string fragment, class S. The
+shared lenient `parse` doors stay as they are, because BUBAS's `VAL` wants
+exactly them. The options were:
+
+- **(A1) Document the lenient reading.** No change, but the silent zero at the
+  end of input remains the commonest way for a reading loop to compute with
+  data that is not there.
+- **(A2) Strict, and stop, chosen.**
+- **(A3) A2 plus a status-returning parse.** A program that must survive bad
+  text needs it, but it is new surface. `current_limits.md` records its absence
+  instead.
+
+**DG-1-81-B - whether `insert` and `delete` take `ref`. Resolved (BUCHAR/1-81):
+they require it.** Every other builtin that writes an argument already said so
+at the call site: `loadbin`, `readbytes`, `axpy` and the `*_into` family. The
+`ref` expression's own rule judges the target writable and addressable, so a
+field or a `for ref` element is a target as a variable is. A missing `ref` is
+reported by name. Core lowering gained a language-neutral arm for this: a
+target whose semantic type is a `Reference` is the referent's address, with
+the handle loaded through it. PASCALLI never produces such a target. The
+options were:
+
+- **(B1) Require `ref`, chosen.**
+- **(B2) Accept both spellings.** This is a compatibility layer with two
+  meanings for one call.
+- **(B3) Refuse `ref` and correct the documents.** This keeps `insert` and
+  `delete` as the only mutating builtins whose write is invisible at the call.
+
+**DG-1-81-C - which returned statuses must be used. Resolved (BUCHAR/1-81):
+`io_status`, `net_status`, and `math.sparse`'s `numerical_status`.** A dropped
+`numerical_status` is a solve that did not converge, read as if it had. The rule
+keys on the type that `math.sparse`'s unit scope declares, not on the name, so a
+program's own enumeration called `numerical_status` stays exempt. The options
+were:
+
+- **(C1) Add `numerical_status` by its declaring module, chosen.**
+- **(C2) Every enum result.** This is the widest net, and the false positive
+  DG-1-18-C6 warned against: an enum result is often a classification nobody
+  needs.
+- **(C3) `io_status` and `net_status` only, documented.**
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

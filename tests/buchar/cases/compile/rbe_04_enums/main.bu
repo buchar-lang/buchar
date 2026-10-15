@@ -16,7 +16,7 @@ def name_of(light: traffic_light) -> string:
             return "red";
         case tl_amber:
             return "amber";
-        else:
+        case tl_green:
             return "green";
     ::
 ::
@@ -27,7 +27,7 @@ def after(light: traffic_light) -> traffic_light:
             return tl_amber;
         case tl_amber:
             return tl_red;
-        else:
+        case tl_red:
             return tl_green;
     ::
 ::

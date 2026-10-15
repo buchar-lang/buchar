@@ -1,0 +1,8 @@
+!hlo hello
+xyabc
+>> !hlo
+!! >> !hlo
+>> !hlo
+<a <b
+yx
+>> !hlo>> !hlo

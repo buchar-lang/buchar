@@ -9,18 +9,16 @@
 # A variant holds one int, float, complex or string, and knows which.
 # A match with one `case type` per alternative binds the value as that type.
 def describe(reading: variant) -> string:
-    var text: string = "";
     match reading:
         case type int n:
-            text = "count " + str(n + 1);
+            return "count " + str(n + 1);
         case type float x:
-            text = "level " + str(x / 2.);
+            return "level " + str(x / 2.);
         case type complex z:
-            text = "magnitude " + str(abs(z));
+            return "magnitude " + str(abs(z));
         case type string s:
-            text = "note " + s;
+            return "note " + s;
     ::
-    return text;
 ::
 
 var reading: variant;

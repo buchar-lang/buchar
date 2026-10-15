@@ -23,6 +23,6 @@ print(ps[0].a, ps[1].a);
 
 var texts: array[string, 3] = ["and", "array", "cat"];
 for ref t in texts where pos("a", t) > 0:
-    insert("!", t, 1);
+    insert("!", ref t, 1);
 ::
 print(texts[0], texts[1], texts[2]);

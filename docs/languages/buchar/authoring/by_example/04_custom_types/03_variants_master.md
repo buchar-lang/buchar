@@ -25,7 +25,9 @@ It prints:
   the value as that type.
 - `match reading:` with one `case type int n:` arm per type picks the arm for
   the type held, and binds the value to the name, `n` here, with that type.
-  The arms cover all four types, or an `else:` takes the rest.
+  The arms cover all four types and each one returns, so `describe` needs
+  nothing after the `match`; an `else:` arm would take the types no arm
+  names.
 - `list[variant]` holds a mix of types; `append` adds each in turn.
 
 ## Activity

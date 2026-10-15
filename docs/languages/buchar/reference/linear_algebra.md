@@ -671,7 +671,9 @@ print(ord(ns_success), ord(ns_invalid_input), ord(ns_not_positive_definite)); # 
 Except where an entry says rectangular, a solver requires square `a`,
 `b.dimensions(0) == a.dimensions(1)`, and
 `solution.dimensions(0) == b.dimensions(0)`. It validates `solver_options`,
-clears `solution`, starts from zero, and returns `numerical_status`. Invalid
+clears `solution`, starts from zero, and returns `numerical_status`, which must
+be used: a call whose status is neither bound nor tested is a compile-time
+error, and `let ignored := ...;` discards it deliberately. Invalid
 input is detected before clearing the destination. Preconditioned methods also
 require their factor `m` to have the same shape as `a`.
 

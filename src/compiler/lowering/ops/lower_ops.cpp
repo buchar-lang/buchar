@@ -686,6 +686,35 @@ static ValueId string_target_address(LoweringContext& C,
   return slot_for(C, sym);
 }
 
+// A string mutator's target passed by reference - spelled at the call site, as
+// BUCHAR's `insert(text, ref target, index)` is (BUCHAR/1-81) - evaluates to the
+// referent's address rather than to the string. This resolves it to what an
+// lvalue target yields: the referent's type, its value - the handle loaded
+// through the address, or for a fixed string the address itself, which is its
+// value - and the address as the place a replaced handle is published back to.
+// Any other target is returned unchanged with no address, so the caller asks
+// string_target_address as before.
+struct StringMutatorTarget {
+  ValueId value = kNoValue;
+  const ::bucle::sem::Type* type = nullptr;
+  ValueId address = kNoValue;
+};
+
+static StringMutatorTarget resolve_string_mutator_target(
+    LoweringContext& C, ValueId value, const ::bucle::sem::Type* type) {
+  StringMutatorTarget target{value, type, kNoValue};
+  if (!type || type->kind != ::bucle::sem::TypeKind::Reference
+      || type->params.empty() || value == kNoValue)
+    return target;
+  const ::bucle::sem::Type* referent = type->params[0];
+  if (!::bucle::sem::helpers::isStringLike(referent)) return target;
+  target.type = referent;
+  target.address = value;
+  if (referent->kind == ::bucle::sem::TypeKind::String)
+    target.value = C.B.load_ty(C.B.typePtr(C.B.typeI8()), value);
+  return target;
+}
+
 // BUCHAR/1-57 (DG-1-57-A): assignment shares an ARC string's payload by
 // retaining it, so `insert` and `delete` may write it in place only when no
 // other binding holds it. bucle_string_arc_unique consumes `value` and returns
@@ -3837,7 +3866,10 @@ static void emit_std_function(LoweringContext& C,
       ValueId s   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId pos = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (s == kNoValue || pos == kNoValue) break;
-      const auto* targetTy = resolved_type(C, items[1]);
+      const StringMutatorTarget byRef =
+          resolve_string_mutator_target(C, s, resolved_type(C, items[1]));
+      s = byRef.value;
+      const auto* targetTy = byRef.type;
       const bool targetFixed = targetTy &&
           targetTy->kind == ::bucle::sem::TypeKind::FixedString;
       // A language whose default ARC string is null may provide ArcEnsure.
@@ -3847,7 +3879,8 @@ static void emit_std_function(LoweringContext& C,
       // address before calling the in-place runtime ABI.
       if (!targetFixed && targetTy &&
           targetTy->kind == ::bucle::sem::TypeKind::String) {
-        const ValueId targetAddress = string_target_address(C, items[1]);
+        const ValueId targetAddress = byRef.address != kNoValue
+            ? byRef.address : string_target_address(C, items[1]);
         if (targetAddress != kNoValue) {
           Type* ptrTy = C.B.typePtr(C.B.typeI8());
           const std::string ensureFn = getFn("ArcEnsure");
@@ -3860,7 +3893,7 @@ static void emit_std_function(LoweringContext& C,
           }
           s = make_arc_string_unique(C, s);
           C.B.store_ty(ptrTy, targetAddress, s);
-          C.val[items[1]] = s;
+          if (byRef.address == kNoValue) C.val[items[1]] = s;
         }
       }
       const std::string viewFn = targetFixed ? std::string(rt::kFixedInsert)
@@ -3912,16 +3945,21 @@ static void emit_std_function(LoweringContext& C,
       ValueId pos   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId count = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (pos == kNoValue || count == kNoValue) break;
+      const StringMutatorTarget byRef =
+          resolve_string_mutator_target(C, argV, argTy);
+      argV = byRef.value;
+      argTy = byRef.type;
       const bool argFixed = argTy &&
           argTy->kind == ::bucle::sem::TypeKind::FixedString;
       // BUCHAR/1-57: as `insert` does, make the payload this target's alone
       // and publish the handle back before writing it in place.
       if (!argFixed && argTy && argTy->kind == ::bucle::sem::TypeKind::String) {
-        const ValueId targetAddress = string_target_address(C, items[0]);
+        const ValueId targetAddress = byRef.address != kNoValue
+            ? byRef.address : string_target_address(C, items[0]);
         if (targetAddress != kNoValue) {
           argV = make_arc_string_unique(C, argV);
           C.B.store_ty(C.B.typePtr(C.B.typeI8()), targetAddress, argV);
-          C.val[items[0]] = argV;
+          if (byRef.address == kNoValue) C.val[items[0]] = argV;
         }
       }
       const std::string viewFn = argFixed ? std::string(rt::kFixedDelete)

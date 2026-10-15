@@ -7,4 +7,4 @@
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
 let target: string[8] = "abc";
-insert("x", target, 2);
+insert("x", ref target, 2);

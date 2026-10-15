@@ -1,0 +1,1 @@
+insert/delete require ref on the string they change; the ref rule judges writability.

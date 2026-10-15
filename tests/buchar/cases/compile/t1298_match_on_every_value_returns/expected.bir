@@ -1,0 +1,528 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %180 = alloca.ptr()
+      %193 = op.ptr()
+      %194 = ptr.null.ptr()
+      store.ptr(%193, %194)
+      %201 = alloca.ptr()
+      %211 = alloca.ptr()
+      %226 = alloca.ptr()
+      %238 = alloca.ptr()
+      %248 = alloca.ptr()
+      %171 = const.i64 0
+      %172 = const.i64 1
+      %173 = const.i64 2
+      %174 = sizeof.i64()
+      %175 = call ptr @buchar_list_new(%174)
+      %176 = call ptr @buchar_list_append_slot(%175)
+      store.i64(%176, %171) !typed
+      %177 = call ptr @buchar_list_append_slot(%175)
+      store.i64(%177, %172) !typed
+      %178 = call ptr @buchar_list_append_slot(%175)
+      store.i64(%178, %173) !typed
+      %179 = call i64 @buchar_list_len(%175)
+      %181 = const.i64 0
+      store.i64(%180, %181)
+      br foreach.header36
+    foreach.header36:
+      %182 = load.i64(%180)
+      %183 = icmp.slt.i1 %182, %179
+      condbr %183, foreach.probe37, foreach.exit41
+    foreach.probe37:
+      br foreach.element38
+    foreach.element38:
+      %184 = call ptr @buchar_list_addr(%175, %182)
+      %185 = load.i64(%184)
+      br foreach.body39
+    foreach.body39:
+      %186 = load.i64(%184)
+      %187 = call ptr @__bucle.src.7.name_of(%186)
+      %188 = load.i64(%184)
+      %189 = call i1 @__bucle.src.9.may_cross(%188)
+      call void @buchar_print_string_noeol(%187)
+      call void @buchar_print_sep()
+      call void @buchar_print_bool_noeol(%189)
+      call void @write_newline()
+      arc.release(%187)
+      br foreach.step40
+    foreach.step40:
+      %190 = load.i64(%180)
+      %191 = const.i64 1
+      %192 = add.i64 %190, %191
+      store.i64(%180, %192)
+      br foreach.header36
+    foreach.exit41:
+      arc.release(%175)
+      %195 = sizeof.struct tagged_union()
+      %196 = call ptr @buchar_list_new(%195)
+      %197 = op.ptr()
+      call void @buchar_list_mark_witness(%196, %197)
+      store.ptr(%193, %196)
+      %198 = load.ptr(%193)
+      %199 = const.i64 41
+      %200 = load.ptr(%193)
+      %202 = gep.struct.struct tagged_union(%201)
+      %203 = gep.struct.struct tagged_union(%201)
+      %204 = const.i64 0
+      %205 = const.i64 16
+      memset %203, %204, %205
+      %206 = const.i64 0
+      store.i64(%202, %206)
+      store.i64(%203, %199)
+      call void @buchar_list_append(%200, %201)
+      %207 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%207, %201)
+      %208 = load.ptr(%193)
+      %209 = const.f64 3
+      %210 = load.ptr(%193)
+      %212 = gep.struct.struct tagged_union(%211)
+      %213 = gep.struct.struct tagged_union(%211)
+      %214 = const.i64 0
+      %215 = const.i64 16
+      memset %213, %214, %215
+      %216 = const.i64 1
+      store.i64(%212, %216)
+      store.f64(%213, %209)
+      call void @buchar_list_append(%210, %211)
+      %217 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%217, %211)
+      %218 = load.ptr(%193)
+      %219 = const.f64 3
+      %220 = const.f64 4
+      %221 = alloca.ptr()
+      %222 = gep.struct.struct complex(%221)
+      store.f64(%222, %219)
+      %223 = gep.struct.struct complex(%221)
+      store.f64(%223, %220)
+      %224 = load.struct complex(%221)
+      %225 = load.ptr(%193)
+      %227 = gep.struct.struct tagged_union(%226)
+      %228 = gep.struct.struct tagged_union(%226)
+      %229 = const.i64 0
+      %230 = const.i64 16
+      memset %228, %229, %230
+      %231 = const.i64 2
+      store.i64(%227, %231)
+      store.struct complex(%228, %224)
+      call void @buchar_list_append(%225, %226)
+      %232 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%232, %226)
+      %233 = load.ptr(%193)
+      %234 = const.cstr "calibrate"
+      %235 = const.i64 9
+      %236 = call ptr @buchar_string_from_literal(%234, %235)
+      %237 = load.ptr(%193)
+      %239 = gep.struct.struct tagged_union(%238)
+      %240 = gep.struct.struct tagged_union(%238)
+      %241 = const.i64 0
+      %242 = const.i64 16
+      memset %240, %241, %242
+      %243 = const.i64 3
+      store.i64(%239, %243)
+      store.ptr(%240, %236)
+      call void @buchar_list_append(%237, %238)
+      %244 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%244, %238)
+      %245 = load.ptr(%193)
+      %246 = call i64 @buchar_list_len(%245)
+      %247 = arc.retain.ptr(%245)
+      %249 = const.i64 0
+      store.i64(%248, %249)
+      br foreach.header42
+    foreach.header42:
+      %250 = load.i64(%248)
+      %251 = icmp.slt.i1 %250, %246
+      condbr %251, foreach.probe43, foreach.exit47
+    foreach.probe43:
+      br foreach.element44
+    foreach.element44:
+      %252 = call ptr @buchar_list_addr(%245, %250)
+      br foreach.body45
+    foreach.body45:
+      %253 = load.struct tagged_union_16(%252)
+      %254 = call ptr @__bucle.src.8.describe(%252)
+      call void @buchar_print_string_noeol(%254)
+      call void @write_newline()
+      arc.release(%254)
+      br foreach.step46
+    foreach.step46:
+      %255 = load.i64(%248)
+      %256 = const.i64 1
+      %257 = add.i64 %255, %256
+      store.i64(%248, %257)
+      br foreach.header42
+    foreach.exit47:
+      arc.release(%247)
+      %258 = const.i64 1
+      %259 = call i64 @__bucle.src.7.outcome(%258)
+      %260 = call i1 @__bucle.src.16.retry_worthwhile(%259)
+      %261 = const.i64 6
+      %262 = call i1 @__bucle.src.16.retry_worthwhile(%261)
+      call void @buchar_print_bool_noeol(%260)
+      call void @buchar_print_sep()
+      call void @buchar_print_bool_noeol(%262)
+      call void @write_newline()
+      %263 = op.ptr()
+      %264 = load.ptr(%263)
+      arc.release(%264)
+      %265 = const.i64 0
+      ret.i64 %265
+  }
+  func __bucle.src.7.name_of(): ptr {
+    entry:
+      %1 = alloca.ptr()
+      %2 = arg 0
+      %3 = alloca.ptr()
+      store.i64(%3, %2)
+      %4 = load.i64(%3)
+      br case.check4
+    case.merge0:
+      %23 = load.ptr(%1)
+      ret.ptr %23
+    case.body1:
+      %11 = const.cstr "red"
+      %12 = const.i64 3
+      %13 = call ptr @buchar_string_from_literal(%11, %12)
+      store.ptr(%1, %13)
+      %14 = load.ptr(%1)
+      ret.ptr %14
+    case.body2:
+      %15 = const.cstr "amber"
+      %16 = const.i64 5
+      %17 = call ptr @buchar_string_from_literal(%15, %16)
+      store.ptr(%1, %17)
+      %18 = load.ptr(%1)
+      ret.ptr %18
+    case.body3:
+      %19 = const.cstr "green"
+      %20 = const.i64 5
+      %21 = call ptr @buchar_string_from_literal(%19, %20)
+      store.ptr(%1, %21)
+      %22 = load.ptr(%1)
+      ret.ptr %22
+    case.check4:
+      %5 = const.i64 0
+      %6 = icmp.eq.i1 %4, %5
+      condbr %6, case.body1, case.check5
+    case.check5:
+      %7 = const.i64 1
+      %8 = icmp.eq.i1 %4, %7
+      condbr %8, case.body2, case.check6
+    case.check6:
+      %9 = const.i64 2
+      %10 = icmp.eq.i1 %4, %9
+      condbr %10, case.body3, case.merge0
+  }
+  func __bucle.src.9.may_cross(): i1 {
+    entry:
+      %24 = alloca.ptr()
+      %25 = arg 0
+      %26 = alloca.ptr()
+      store.i64(%26, %25)
+      %27 = load.i64(%26)
+      br case.check10
+    case.merge7:
+      %38 = load.i1(%24)
+      ret.i1 %38
+    case.body8:
+      %34 = const.i64 0
+      store.i1(%24, %34)
+      %35 = load.i1(%24)
+      ret.i1 %35
+    case.body9:
+      %36 = const.i64 1
+      store.i1(%24, %36)
+      %37 = load.i1(%24)
+      ret.i1 %37
+    case.check10:
+      %28 = const.i64 0
+      %29 = icmp.eq.i1 %27, %28
+      condbr %29, case.body8, case.check11
+    case.check11:
+      %30 = const.i64 1
+      %31 = icmp.eq.i1 %27, %30
+      condbr %31, case.body8, case.check12
+    case.check12:
+      %32 = const.i64 2
+      %33 = icmp.eq.i1 %27, %32
+      condbr %33, case.body9, case.merge7
+  }
+  func __bucle.src.8.describe(): ptr {
+    entry:
+      %41 = alloca.ptr()
+      %61 = alloca.ptr()
+      %78 = alloca.ptr()
+      %95 = alloca.ptr()
+      %116 = alloca.ptr()
+      %117 = ptr.null.ptr()
+      store.ptr(%116, %117)
+      %39 = alloca.ptr()
+      %40 = arg 0
+      %42 = sizeof.struct tagged_union()
+      memcpy %41, %40, %42
+      %49 = const.i64 1
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%49, %41)
+      %50 = load.struct tagged_union_16(%41)
+      %51 = gep.struct.struct tagged_union(%41)
+      %52 = load.i64(%51)
+      br variant.match.check.14
+    variant.match.merge.13:
+      %133 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%133, %41)
+      %134 = load.ptr(%116)
+      arc.release(%134)
+      %135 = load.ptr(%39)
+      ret.ptr %135
+    variant.match.check.14:
+      %53 = const.i64 0
+      %54 = icmp.eq.i1 %52, %53
+      condbr %54, variant.match.body.15, variant.match.check.16
+    variant.match.body.15:
+      %62 = gep.struct.struct tagged_union(%41)
+      %63 = load.i64(%62)
+      store.i64(%61, %63)
+      %64 = const.cstr "count "
+      %65 = const.i64 6
+      %66 = call ptr @buchar_string_from_literal(%64, %65)
+      %67 = load.i64(%61)
+      %68 = const.i64 1
+      %69 = add.i64 %67, %68
+      %70 = call ptr @buchar_cast_i64_to_str(%69)
+      %71 = call ptr @bucle_string_arc_data(%66)
+      %72 = call i64 @bucle_string_arc_length(%66)
+      %73 = call ptr @bucle_string_arc_data(%70)
+      %74 = call i64 @bucle_string_arc_length(%70)
+      %75 = call ptr @bucle_string_view_concat(%71, %72, %73, %74)
+      arc.release(%70)
+      arc.release(%66)
+      %76 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%76, %41)
+      store.ptr(%39, %75)
+      %77 = load.ptr(%39)
+      ret.ptr %77
+    variant.match.check.16:
+      %55 = const.i64 1
+      %56 = icmp.eq.i1 %52, %55
+      condbr %56, variant.match.body.17, variant.match.check.18
+    variant.match.body.17:
+      %79 = gep.struct.struct tagged_union(%41)
+      %80 = load.f64(%79)
+      store.f64(%78, %80)
+      %81 = const.cstr "level "
+      %82 = const.i64 6
+      %83 = call ptr @buchar_string_from_literal(%81, %82)
+      %84 = load.f64(%78)
+      %85 = const.f64 2
+      %86 = sdiv.f64 %84, %85
+      %87 = call ptr @buchar_cast_f64_to_str(%86)
+      %88 = call ptr @bucle_string_arc_data(%83)
+      %89 = call i64 @bucle_string_arc_length(%83)
+      %90 = call ptr @bucle_string_arc_data(%87)
+      %91 = call i64 @bucle_string_arc_length(%87)
+      %92 = call ptr @bucle_string_view_concat(%88, %89, %90, %91)
+      arc.release(%87)
+      arc.release(%83)
+      %93 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%93, %41)
+      store.ptr(%39, %92)
+      %94 = load.ptr(%39)
+      ret.ptr %94
+    variant.match.check.18:
+      %57 = const.i64 2
+      %58 = icmp.eq.i1 %52, %57
+      condbr %58, variant.match.body.19, variant.match.check.20
+    variant.match.body.19:
+      %96 = gep.struct.struct tagged_union(%41)
+      %97 = load.struct complex(%96)
+      store.struct complex(%95, %97)
+      %98 = const.cstr "magnitude "
+      %99 = const.i64 10
+      %100 = call ptr @buchar_string_from_literal(%98, %99)
+      %101 = load.struct complex(%95)
+      %102 = alloca.ptr()
+      store.struct complex(%102, %101)
+      %103 = gep.struct.struct complex(%102)
+      %104 = load.f64(%103)
+      %105 = gep.struct.struct complex(%102)
+      %106 = load.f64(%105)
+      %107 = call f64 @buchar_complex_abs(%104, %106)
+      %108 = call ptr @buchar_cast_f64_to_str(%107)
+      %109 = call ptr @bucle_string_arc_data(%100)
+      %110 = call i64 @bucle_string_arc_length(%100)
+      %111 = call ptr @bucle_string_arc_data(%108)
+      %112 = call i64 @bucle_string_arc_length(%108)
+      %113 = call ptr @bucle_string_view_concat(%109, %110, %111, %112)
+      arc.release(%108)
+      arc.release(%100)
+      %114 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%114, %41)
+      store.ptr(%39, %113)
+      %115 = load.ptr(%39)
+      ret.ptr %115
+    variant.match.check.20:
+      %59 = const.i64 3
+      %60 = icmp.eq.i1 %52, %59
+      condbr %60, variant.match.body.21, variant.match.merge.13
+    variant.match.body.21:
+      %118 = gep.struct.struct tagged_union(%41)
+      %119 = load.ptr(%118)
+      %120 = arc.retain.ptr(%119)
+      store.ptr(%116, %120)
+      %121 = const.cstr "note "
+      %122 = const.i64 5
+      %123 = call ptr @buchar_string_from_literal(%121, %122)
+      %124 = load.ptr(%116)
+      %125 = call ptr @bucle_string_arc_data(%123)
+      %126 = call i64 @bucle_string_arc_length(%123)
+      %127 = call ptr @bucle_string_arc_data(%124)
+      %128 = call i64 @bucle_string_arc_length(%124)
+      %129 = call ptr @bucle_string_view_concat(%125, %126, %127, %128)
+      arc.release(%123)
+      %130 = const.i64 2
+      call void @__arc_elem_witness_tagged_union_int_float_complex_string(%130, %41)
+      %131 = load.ptr(%116)
+      arc.release(%131)
+      store.ptr(%39, %129)
+      %132 = load.ptr(%39)
+      ret.ptr %132
+  }
+  func __bucle.src.7.outcome(): i64 {
+    entry:
+      %136 = alloca.ptr()
+      %137 = arg 0
+      %138 = alloca.ptr()
+      store.i1(%138, %137)
+      %139 = load.i1(%138)
+      condbr %139, if.then22, if.merge23
+    if.then22:
+      %140 = const.i64 0
+      store.i64(%136, %140)
+      %141 = load.i64(%136)
+      ret.i64 %141
+    if.merge23:
+      %142 = const.i64 1
+      store.i64(%136, %142)
+      %143 = load.i64(%136)
+      ret.i64 %143
+  }
+  func __bucle.src.16.retry_worthwhile(): i1 {
+    entry:
+      %144 = alloca.ptr()
+      %145 = arg 0
+      %146 = alloca.ptr()
+      store.i64(%146, %145)
+      %147 = load.i64(%146)
+      br case.check27
+    case.merge24:
+      %170 = load.i1(%144)
+      ret.i1 %170
+    case.body25:
+      %166 = const.i64 0
+      store.i1(%144, %166)
+      %167 = load.i1(%144)
+      ret.i1 %167
+    case.body26:
+      %168 = const.i64 1
+      store.i1(%144, %168)
+      %169 = load.i1(%144)
+      ret.i1 %169
+    case.check27:
+      %148 = const.i64 0
+      %149 = icmp.eq.i1 %147, %148
+      condbr %149, case.body25, case.check28
+    case.check28:
+      %150 = const.i64 1
+      %151 = icmp.eq.i1 %147, %150
+      condbr %151, case.body25, case.check29
+    case.check29:
+      %152 = const.i64 2
+      %153 = icmp.eq.i1 %147, %152
+      condbr %153, case.body25, case.check30
+    case.check30:
+      %154 = const.i64 3
+      %155 = icmp.eq.i1 %147, %154
+      condbr %155, case.body25, case.check31
+    case.check31:
+      %156 = const.i64 5
+      %157 = icmp.eq.i1 %147, %156
+      condbr %157, case.body25, case.check32
+    case.check32:
+      %158 = const.i64 8
+      %159 = icmp.eq.i1 %147, %158
+      condbr %159, case.body25, case.check33
+    case.check33:
+      %160 = const.i64 4
+      %161 = icmp.eq.i1 %147, %160
+      condbr %161, case.body26, case.check34
+    case.check34:
+      %162 = const.i64 6
+      %163 = icmp.eq.i1 %147, %162
+      condbr %163, case.body26, case.check35
+    case.check35:
+      %164 = const.i64 7
+      %165 = icmp.eq.i1 %147, %164
+      condbr %165, case.body26, case.merge24
+  }
+  func buchar_string_from_literal(): ptr {
+  }
+  func __arc_elem_witness_tagged_union_int_float_complex_string(): void {
+    entry:
+      %43 = arg 0
+      %44 = arg 1
+      %45 = const.i64 2
+      %46 = icmp.eq.i1 %43, %45
+      condbr %46, destroy, chk_retain
+    chk_retain:
+      %47 = const.i64 1
+      %48 = icmp.eq.i1 %43, %47
+      condbr %48, retain, copyin
+    copyin:
+      call void @buchar_variant_copyin(%44)
+      ret.void
+    retain:
+      call void @buchar_variant_retain(%44)
+      ret.void
+    destroy:
+      call void @buchar_variant_destroy(%44)
+      ret.void
+  }
+  func buchar_variant_copyin(): void {
+  }
+  func buchar_variant_retain(): void {
+  }
+  func buchar_variant_destroy(): void {
+  }
+  func buchar_cast_i64_to_str(): ptr {
+  }
+  func bucle_string_arc_data(): ptr {
+  }
+  func bucle_string_arc_length(): i64 {
+  }
+  func bucle_string_view_concat(): ptr {
+  }
+  func buchar_cast_f64_to_str(): ptr {
+  }
+  func buchar_complex_abs(): f64 {
+  }
+  func buchar_list_new(): ptr {
+  }
+  func buchar_list_append_slot(): ptr {
+  }
+  func buchar_list_len(): i64 {
+  }
+  func buchar_list_addr(): ptr {
+  }
+  func buchar_print_string_noeol(): void {
+  }
+  func buchar_print_sep(): void {
+  }
+  func buchar_print_bool_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_list_mark_witness(): void {
+  }
+  func buchar_list_append(): void {
+  }
+}

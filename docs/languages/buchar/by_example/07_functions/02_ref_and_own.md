@@ -13,8 +13,8 @@ variable, and `own` gives the function a copy of its own to change.
 # `ref` lets a function write the caller's variable. The caller writes
 # `ref` at the call too, so a change to its value is never hidden.
 def scale_all(ref values: list[float], factor: float) -> void:
-    for i in range(values.len):
-        values[i] *= factor;
+    for ref v in values:
+        v *= factor;
     ::
 ::
 
@@ -27,7 +27,7 @@ def exchange(ref a: int, ref b: int) -> void:
 # `own` hands the function a copy of its own, which it may change freely.
 def shout(own text: string) -> string:
     text += "!";
-    insert(">> ", text, 1);
+    insert(">> ", ref text, 1);
     return text;
 ::
 
@@ -57,15 +57,17 @@ hello
 ## How it works
 
 - `ref values: list[float]` makes `values` another name for the caller's
-  list, so `values[i] *= factor` changes `readings` itself.
+  list, and `for ref v in values:` makes `v` another name for each of its
+  elements in turn, so `v *= factor` changes `readings` itself.
 - `ref` is written at the call too, `scale_all(ref readings, 2.)`, so the
   call site shows which arguments may change.
 - `exchange(ref x, ref y)` writes both of its arguments: `x` and `y` trade
   their values.
 - `own text: string` hands `shout` a copy of the argument. The function
   changes the copy with `+=` and `insert`, and `word` still holds `hello`.
-- `insert(">> ", text, 1)` puts its first argument before position 1 of
-  `text`: the positions `insert` uses count from 1.
+- `insert(">> ", ref text, 1)` puts its first argument before position 1 of
+  `text`: the positions `insert` uses count from 1. `insert` changes the string
+  it is given, so that argument takes `ref` like any other that may change.
 
 ## What the compiler refuses
 

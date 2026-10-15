@@ -10,6 +10,6 @@ var text: string = "cat";
 var saved: string = text;
 var names: list[string] = [];
 names.append(text);
-insert("s", text, 4);
-delete(text, 1, 1);
+insert("s", ref text, 4);
+delete(ref text, 1, 1);
 print(text, saved, names[0]);    # ats cat cat

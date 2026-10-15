@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-81 (DG-1-81-B): insert and delete write their target, so the call
+# site says so with `ref`, as every builtin that writes an argument does.
+var text: string = "abc";
+insert("x", ref text, 1);   # changes text
+# snippet-doc:begin rejected_1
+insert("x", text, 1);       # error: 'insert' writes its target and requires 'ref'
+# snippet-doc:end rejected_1
+delete(text, 1, 1);
+let frozen: string = "abc";
+insert("x", ref frozen, 1);

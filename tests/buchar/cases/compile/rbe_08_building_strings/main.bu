@@ -22,9 +22,9 @@ print(two_lines);
 
 # insert and delete change the variable they are given, counting from 1.
 var label: string = "speed";
-insert("max ", label, 1);
+insert("max ", ref label, 1);
 print(label);
-delete(label, 1, 4);
+delete(ref label, 1, 4);
 print(label);
 
 # A string built in a loop, one character at a time.

@@ -9,8 +9,8 @@
 # `ref` lets a function write the caller's variable. The caller writes
 # `ref` at the call too, so a change to its value is never hidden.
 def scale_all(ref values: list[float], factor: float) -> void:
-    for i in range(values.len):
-        values[i] *= factor;
+    for ref v in values:
+        v *= factor;
     ::
 ::
 
@@ -23,7 +23,7 @@ def exchange(ref a: int, ref b: int) -> void:
 # `own` hands the function a copy of its own, which it may change freely.
 def shout(own text: string) -> string:
     text += "!";
-    insert(">> ", text, 1);
+    insert(">> ", ref text, 1);
     return text;
 ::
 

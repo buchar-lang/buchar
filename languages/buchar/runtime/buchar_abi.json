@@ -496,7 +496,7 @@
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "float(string): parse a leading real, zero when absent."
+      "doc": "float(string): read the whole string as one real, surrounding whitespace allowed; traps naming the text when it is not one (DG-1-81-A)."
     },
     {
       "name": "cast_to_i64",
@@ -512,7 +512,7 @@
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "int(string): parse a leading base-10 integer, zero when absent."
+      "doc": "int(string): read the whole string as one base-10 integer, surrounding whitespace allowed; traps naming the text when it is not one or overflows (DG-1-81-A)."
     },
     {
       "name": "collection_convert_length_error",

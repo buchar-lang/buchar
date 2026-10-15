@@ -1,0 +1,58 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1297_for_in_ref_collection_parameter\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-80: a `for` over a `ref` collection parameter walks the caller's
+# collection, as the same loop over a plain parameter does. Each kind that a
+# `for` iterates is passed by `ref` once, and the loop reads its elements, its
+# positions and, for an `assoc`, its keys; `for ref` writes the list's own
+# elements.
+def total(ref values: list[float]) -> float:
+    var sum: float = 0.;
+    for v in values:
+        sum += v;
+    ::
+    return sum;
+::
+
+def scale_all(ref values: list[float], factor: float) -> void:
+    for ref v in values:
+        v *= factor;
+    ::
+::
+
+def list_cells(ref grid: dynarray[int, 1, 1]) -> void:
+    for cell at r, c in grid:
+        print(r, c, cell);
+    ::
+::
+
+def spell(ref word: string) -> void:
+    for letter at i in word:
+        print(i, letter);
+    ::
+::
+
+def list_names(ref names: assoc[int, string]) -> void:
+    for name at id in names:
+        print(id, name);
+    ::
+::
+
+var readings: list[float] = [1.5, 2., 4.25];
+print(total(ref readings));
+scale_all(ref readings, 2.);
+print(readings[0], readings[1], readings[2]);
+
+var grid: dynarray[int, 2, 2] = [[1, 2], [3, 4]];
+list_cells(ref grid);
+
+var word: string = "ok";
+spell(ref word);
+
+var names: assoc[int, string] = [(7, "seven")];
+list_names(ref names);
