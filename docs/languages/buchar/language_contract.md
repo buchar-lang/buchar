@@ -138,6 +138,10 @@ one character. `ord` and `chr` convert between characters and byte values.
 - String slicing checks runtime bounds and stops the program on an invalid
   bound.
 - Dynamic and fixed strings concatenate with strings and numeric values.
+- `insert` and `delete` change the string they are given, which the call
+  writes with `ref`.
+- `int(s)` and `float(s)` read the whole string, surrounding spaces aside, as
+  one number, and stop the program on any other text.
 
 ### 5.3 Named and structural aggregates
 
@@ -191,7 +195,8 @@ Sparse matrices support assembly, finalisation, transpose/adjoint,
 matrix-vector products, incomplete factors, persistent direct factors, and the
 iterative solvers exposed by the guide. Numerical operations report through
 `numerical_status`; singularity, invalid input, convergence failure, and
-provider failure are values rather than undefined behaviour.
+provider failure are values rather than undefined behaviour. A returned
+`numerical_status` must be consumed by the program, as an `io_status` must.
 
 ## 7. Operators
 

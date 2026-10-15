@@ -172,7 +172,7 @@ print(xs[0], xs[1]);        # 20 40
 
 var texts: array[string, 3] = ["and", "array", "cat"];
 for ref t in texts where pos("a", t) > 0:
-    insert("!", t, 1);
+    insert("!", ref t, 1);
 ::
 ```
 
@@ -1711,6 +1711,17 @@ let word: string = str(false);    # false
 let b: bool = bool(1);
 ```
 
+`int(s)` and `float(s)` read the whole string as one number, with surrounding
+spaces allowed. Any other text stops the program, and so does the empty string
+`input()` returns past the end of input.
+
+```buchar
+print(int("42"), int(" -17 "), float("2.5"), float("-1e3"));   # 42 -17 2.5 -1000
+```
+```buchar
+print(int("12abc"));   # runtime error: "12abc" is not an integer
+```
+
 ### Numeric and mathematical
 
 ```buchar
@@ -2018,7 +2029,12 @@ print(status == ns_success);                 # true
 - `linsolve_jacobi` — the diagonal iteration; a zero diagonal is `ns_singular`.
 - `linsolve` selects CG.
 - Every solver overwrites the caller-owned solution from a zero initial guess and
-  reports through `numerical_status`.
+  reports through `numerical_status`, which must be used:
+
+```buchar
+let ignored := jacobi_precondition(a, ref inverse);   # discarded deliberately
+jacobi_precondition(a, ref inverse);   # error: the numerical_status must be used
+```
 
 ```buchar
 print(linsolve(a, b, ref solution, options) == ns_success);         # true
@@ -2076,8 +2092,11 @@ let n := len(text);
 let joined: string = concat(text, "-x");
 let part: string = copy(text, 2, 3);
 let at_index := pos("ph", text);
-insert("!", mutable_text, 3);
-delete(mutable_text, 2, 2);
+insert("!", ref mutable_text, 3);
+delete(ref mutable_text, 2, 2);
+```
+```buchar
+insert("x", text, 1);       # error: 'insert' writes its target and requires 'ref'
 ```
 
 String/numeric concatenation is accepted with dynamic and fixed strings.
@@ -2090,8 +2109,8 @@ var text: string = "cat";
 var saved: string = text;
 var names: list[string] = [];
 names.append(text);
-insert("s", text, 4);
-delete(text, 1, 1);
+insert("s", ref text, 4);
+delete(ref text, 1, 1);
 print(text, saved, names[0]);    # ats cat cat
 ```
 

@@ -30,11 +30,11 @@
  *
  * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
  * including where that is looser than a fresh implementation would be:
- * `cast_to_i64` and `cast_to_f64` still yield zero for text that is not a
- * number, and `string_ref_insert` still trusts that its caller reserved
- * capacity first. Each is a BUCHAR language decision, and neither is a
- * conversion's to make. `input` once truncated a line at 4095 characters too;
- * BUCHAR/1-56 made that decision, and it now reads the whole line.
+ * `string_ref_insert` still trusts that its caller reserved capacity first.
+ * That is a BUCHAR language decision, and not a conversion's to make. `input`
+ * once truncated a line at 4095 characters too; BUCHAR/1-56 made that
+ * decision, and it now reads the whole line. The casts once yielded zero for
+ * text that is not a number; BUCHAR/1-81 made that decision too.
  */
 
 #include "bucle_rt_platform.h"
@@ -315,16 +315,68 @@ void buchar_print_string_noeol(BucharString* s) {
 
 /* ── casts between strings and numbers ──────────────────────────────────────
  *
- * The Python model: `int(s)` and `float(s)` parse a leading number and yield
- * zero for text that is not one, reporting nothing. `str(n)` renders in the
- * same form `print` uses. */
+ * BUCHAR/1-81, DG-1-81-A. `int(s)` and `float(s)` read the WHOLE string as one
+ * number, surrounding ASCII whitespace allowed, and trap naming the text when
+ * it is not one - the 7-C rule for a call with nowhere to put a status. They
+ * once read a leading number and yielded zero for anything else, so
+ * `int("12abc")` was 12 and `float(input())` past the end of input was 0.
+ *
+ * `int` is base ten only, and trap rather than clamp on overflow; the digit
+ * loop is spelled here because `strtoll` reports overflow only through errno.
+ * `float` takes what `strtod` reads in full, which includes the `inf` and `nan`
+ * that `str(x)` renders, but not the hexadecimal form a BUCHAR literal cannot
+ * spell. The shared `parse` doors keep their lenient contract: BUBAS's VAL
+ * wants exactly that. `str(n)` renders in the same form `print` uses. */
+
+static int cast_is_space(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v'
+         || c == '\f';
+}
+
+static void cast_error(const char* text, const char* what) {
+  bucle_rt_print_cstr("runtime error: \"");
+  bucle_rt_print_cstr(text);
+  bucle_rt_print_cstr("\" ");
+  bucle_rt_print_cstr(what);
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
 
 int64_t buchar_cast_to_i64(BucharString* s) {
-  return bucle_rt_parse_i64(payload_of(s)->data);
+  const char* text = payload_of(s)->data;
+  const char* p = text;
+  while (cast_is_space(*p)) ++p;
+  const int negative = *p == '-';
+  if (*p == '-' || *p == '+') ++p;
+  if (*p < '0' || *p > '9') cast_error(text, "is not an integer");
+  /* The magnitude limit is one larger when negative, so INT64_MIN reads. */
+  const uint64_t limit = negative ? (uint64_t)9223372036854775807LL + 1U
+                                  : (uint64_t)9223372036854775807LL;
+  uint64_t magnitude = 0;
+  for (; *p >= '0' && *p <= '9'; ++p) {
+    const uint64_t digit = (uint64_t)(*p - '0');
+    if (magnitude > (limit - digit) / 10U)
+      cast_error(text, "is outside the integer range");
+    magnitude = magnitude * 10U + digit;
+  }
+  while (cast_is_space(*p)) ++p;
+  if (*p) cast_error(text, "is not an integer");
+  return negative ? (int64_t)(0U - magnitude) : (int64_t)magnitude;
 }
 
 double buchar_cast_to_f64(BucharString* s) {
-  return bucle_rt_parse_f64(payload_of(s)->data);
+  const char* text = payload_of(s)->data;
+  const char* p = text;
+  while (cast_is_space(*p)) ++p;
+  const char* digits = (*p == '-' || *p == '+') ? p + 1 : p;
+  if (digits[0] == '0' && (digits[1] == 'x' || digits[1] == 'X'))
+    cast_error(text, "is not a number");
+  char* end = 0;
+  const double value = bucle_rt_scan_f64(p, &end);
+  if (end == p) cast_error(text, "is not a number");
+  while (cast_is_space(*end)) ++end;
+  if (*end) cast_error(text, "is not a number");
+  return value;
 }
 
 /* The buffers are the emitted bodies' 64 bytes; the count the formatter reports

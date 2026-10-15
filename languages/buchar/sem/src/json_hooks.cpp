@@ -6686,6 +6686,28 @@ static bool buchar_is_net_status(const ::bucle::sem::Type* ty) {
          && ty->name == "net_status";
 }
 
+// BUCHAR/1-81 (DG-1-81-C). The third status the unused-result rule keys on,
+// and the first one a module declares rather than the compiler: `math.sparse`'s
+// `numerical_status`, which a solver returns instead of trapping. Identity is
+// the declaring module's own type, found through the unit scope resolution
+// recorded for `math.sparse` - not the name, which a program may give its own
+// enumeration without acquiring the rule.
+static bool buchar_is_numerical_status(const ::bucle::sem::Context& sem,
+                                       const ::bucle::sem::Type* ty) {
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::Enum
+      || ty->name != "numerical_status")
+    return false;
+  const std::size_t count =
+      std::min(sem.unitInitNames.size(), sem.unitScopes.size());
+  for (std::size_t i = 0; i < count; ++i) {
+    if (sem.unitInitNames[i] != "math.sparse" || !sem.unitScopes[i]) continue;
+    auto it = sem.unitScopes[i]->names.find("numerical_status");
+    return it != sem.unitScopes[i]->names.end() && it->second
+           && it->second->declaredType == ty;
+  }
+  return false;
+}
+
 void hook_buchar_declare_net_names(::bucle::sem::SemOpState& s) {
   if (!s.currentNode) return;
 
@@ -13917,11 +13939,30 @@ void hook_buchar_validate_fixed_string_call_arguments(
                     + std::to_string(expected) + " argument(s)");
             return;
         }
+        // BUCHAR/1-81 (DG-1-81-B): `insert` and `delete` write their target, so
+        // the call site says so with `ref`, as every other builtin that writes
+        // an argument does. The `ref` expression's own hook has already judged
+        // the operand writable and addressable, so this rule asks only for the
+        // spelling and for a string referent.
+        const std::size_t targetIndex = builtin == Bk::Insert ? 1U
+            : (builtin == Bk::Delete ? 0U : expected);
+        if (targetIndex < expected
+            && !fwd_nmatch(*values[targetIndex], "RefExprASTNode")) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[targetIndex],
+                std::string("'") + (builtin == Bk::Insert ? "insert" : "delete")
+                + "' writes its target and requires 'ref'");
+            return;
+        }
         const auto requireString = [&](std::size_t index) {
             auto typeIt = s.sem.resolvedType.find(values[index]);
-            if (typeIt != s.sem.resolvedType.end()
-                && ::bucle::sem::helpers::isStringLike(typeIt->second))
-                return;
+            const ::bucle::sem::Type* type =
+                typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+            if (index == targetIndex && type
+                && type->kind == ::bucle::sem::TypeKind::Reference
+                && !type->params.empty())
+                type = type->params[0];
+            if (::bucle::sem::helpers::isStringLike(type)) return;
             ::bucle::sem::helpers::addDiagnostic(
                 s.sem, values[index], "string builtin requires a string argument");
         };
@@ -13942,16 +13983,6 @@ void hook_buchar_validate_fixed_string_call_arguments(
         if (builtin == Bk::Insert) {
             requireString(1);
             requireInteger(2);
-        }
-        if (builtin == Bk::Insert || builtin == Bk::Delete) {
-            const std::size_t targetIndex = builtin == Bk::Insert ? 1U : 0U;
-            auto symbolIt = s.sem.resolvedSymbol.find(values[targetIndex]);
-            if (symbolIt == s.sem.resolvedSymbol.end() || !symbolIt->second
-                || !symbolIt->second->isMutable) {
-                ::bucle::sem::helpers::addDiagnostic(
-                    s.sem, values[targetIndex],
-                    "string mutation requires a mutable target");
-            }
         }
         return;
     }
@@ -16515,9 +16546,13 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
     // failure, and the failure it might have missed is on `status`, which it
     // will read in the loop condition anyway. Widening the rule to counts would
     // have made the commonest correct line in the surface a diagnostic.
+    //
+    // BUCHAR/1-81 widens it once more, to `math.sparse`'s numerical_status: a
+    // dropped one is a solve that did not converge, read as if it had.
     const bool isIo = buchar_is_io_status(it->second);
     const bool isNet = buchar_is_net_status(it->second);
-    if (!isIo && !isNet) return;
+    const bool isNumerical = buchar_is_numerical_status(s.sem, it->second);
+    if (!isIo && !isNet && !isNumerical) return;
 
     // Name the idiom, not just the rule. This is the first diagnostic a reader
     // of the I/O surface will meet and the one most likely to be judged noisy,
@@ -16530,7 +16565,8 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
     }
 
     buchar_io_error(s, expr,
-        std::string("the ") + (isNet ? "net_status" : "io_status")
+        std::string("the ") + (isNet ? "net_status"
+                               : (isNumerical ? "numerical_status" : "io_status"))
         + " result of " + what + " must be used - check it, or "
           "write 'let ignored := ...;' to discard it deliberately");
 }

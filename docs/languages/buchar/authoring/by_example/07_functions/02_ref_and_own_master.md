@@ -26,8 +26,9 @@ It prints:
   their values.
 - `own text: string` hands `shout` a copy of the argument. The function
   changes the copy with `+=` and `insert`, and `word` still holds `hello`.
-- `insert(">> ", text, 1)` puts its first argument before position 1 of
-  `text`: the positions `insert` uses count from 1.
+- `insert(">> ", ref text, 1)` puts its first argument before position 1 of
+  `text`: the positions `insert` uses count from 1. `insert` changes the string
+  it is given, so that argument takes `ref` like any other that may change.
 
 ## What the compiler refuses
 

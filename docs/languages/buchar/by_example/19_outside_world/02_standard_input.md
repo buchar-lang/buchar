@@ -57,6 +57,9 @@ largest  3.125
   ending. The first call reads the sample's name.
 - `int(input())` reads the second line and turns it into the number of
   readings that follow; `float(input())` reads each reading.
+- A line that is not wholly one number stops the program with a runtime error
+  that quotes it. So does reading past the last line, where `input()` returns
+  the empty string.
 - Saying first how many lines follow lets the `for` loop read exactly that
   many.
 - Run from a console, the program waits for you to type each line. Saved in a

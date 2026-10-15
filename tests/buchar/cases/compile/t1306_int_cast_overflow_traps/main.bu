@@ -1,0 +1,12 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1306_int_cast_overflow_traps\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-81 (DG-1-81-A): a number outside the integer range is an error, not
+# a value clamped to the nearest bound.
+print(int("-9223372036854775808"));
+print(int("9223372036854775808"));

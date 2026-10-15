@@ -26,9 +26,9 @@ print(two_lines);
 
 # insert and delete change the variable they are given, counting from 1.
 var label: string = "speed";
-insert("max ", label, 1);
+insert("max ", ref label, 1);
 print(label);
-delete(label, 1, 4);
+delete(ref label, 1, 4);
 print(label);
 
 # A string built in a loop, one character at a time.
@@ -60,9 +60,9 @@ speed
 - `line += ...` appends to a string variable.
 - A string literal decodes no escape sequences, so `chr(10)`, the character
   with code 10, is how a newline gets into a string.
-- `insert("max ", label, 1)` puts `"max "` before position 1, and
-  `delete(label, 1, 4)` removes 4 characters from position 1. Both count from
-  1 and change the variable they are given.
+- `insert("max ", ref label, 1)` puts `"max "` before position 1, and
+  `delete(ref label, 1, 4)` removes 4 characters from position 1. Both count
+  from 1 and change the variable they are given, which is written with `ref`.
 - `bar += "#"` inside a loop builds a string one piece at a time.
 
 ## Activity

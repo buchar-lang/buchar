@@ -10,5 +10,5 @@ let n := len(text);
 let joined: string = concat(text, "-x");
 let part: string = copy(text, 2, 3);
 let at_index := pos("ph", text);
-insert("!", mutable_text, 3);
-delete(mutable_text, 2, 2);
+insert("!", ref mutable_text, 3);
+delete(ref mutable_text, 2, 2);

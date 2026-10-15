@@ -789,6 +789,13 @@ value has no printed form; print its parts.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai101_conversions/main.bu","outcome":"frontend-pass"} -->
 
+`int(s)` and `float(s)` read the whole string as one number, with surrounding
+spaces allowed. Any other text stops the program, and so does the empty string
+`input()` returns past the end of input.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1303_string_cast_reads_whole_number/main.bu","outcome":"compile-pass","region":"reading"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1304_int_cast_trailing_text_traps/main.bu","outcome":"runtime-error","region":"rejected_1"} -->
+
 ### Numeric and mathematical
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai102_numeric_and_mathematical/main.bu","outcome":"frontend-pass"} -->
@@ -937,7 +944,9 @@ collections hold three values or three million:
 - `linsolve_jacobi` — the diagonal iteration; a zero diagonal is `ns_singular`.
 - `linsolve` selects CG.
 - Every solver overwrites the caller-owned solution from a zero initial guess and
-  reports through `numerical_status`.
+  reports through `numerical_status`, which must be used:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1309_numerical_status_must_be_used/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai120_sparse_iterative_solvers/main.bu","outcome":"frontend-pass"} -->
 
@@ -961,6 +970,7 @@ the residual zero, they minimise it.
 ### String operations
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai123_string_operations/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1307_string_mutator_requires_ref/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 String/numeric concatenation is accepted with dynamic and fixed strings.
 

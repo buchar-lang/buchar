@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1310_own_numerical_status_enum_exempt\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-81 (DG-1-81-C): the unused-result rule keys on math.sparse's own
+# numerical_status, not on the name, so a program's enumeration of that name
+# may be dropped like any other value.
+type numerical_status = enum[converged, stalled];
+
+def step() -> numerical_status:
+    return converged;
+::
+
+step();
+print(ord(step()));

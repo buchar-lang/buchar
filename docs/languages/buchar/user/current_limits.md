@@ -21,6 +21,10 @@ while a `char` is ordered. There is no sort builtin and no member that sorts a
 collection, and no case conversion: a program sorts with its own loop and
 changes case through `ord` and `chr`.
 
+`int(s)` and `float(s)` stop the program when the string is not one number.
+There is no form that reports such text as a status, so a program reading
+untrusted text checks it before converting it.
+
 ## Symbolic solving
 
 `@solve` handles the supported one-variable linear and quadratic forms. It

@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1303_string_cast_reads_whole_number\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-81 (DG-1-81-A): int(s) and float(s) read the whole string as one
+# number. Surrounding whitespace and a sign are accepted, the full int range
+# reads, and float reads back every form str(x) writes.
+# snippet-doc:begin reading
+print(int("42"), int(" -17 "), float("2.5"), float("-1e3"));   # 42 -17 2.5 -1000
+# snippet-doc:end reading
+print(int("+5"), int("9223372036854775807"), int("-9223372036854775808"));
+print(float(".5"), float("7"));
+print(float(str(0.1)) == 0.1, float(str(1. / 0.)) > 1.e308);
+print(int8("-128"), uint16("65535"));
+
+# A line read from input carries no newline, and a CRLF line's carriage
+# return is whitespace.
+let count: int = int(input());
+let scale: float = float(input());
+print(count * 2, scale * 2.);

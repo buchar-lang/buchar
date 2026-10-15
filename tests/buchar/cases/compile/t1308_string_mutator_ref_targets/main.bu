@@ -1,0 +1,49 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1308_string_mutator_ref_targets\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-81 (DG-1-81-B): every writable place a `ref` can name is a target -
+# a variable, a fixed string, a ref or own parameter, a `for ref` element and a
+# record field - and a payload another binding shares is still copied first.
+var s: string = "hello";
+var shared: string = s;
+insert("!", ref s, 1);
+delete(ref s, 3, 2);
+print(s, shared);
+
+var fixed: string[16] = "abc";
+insert("xy", ref fixed, 1);
+delete(ref fixed, 0, 1);
+print(fixed);
+
+def lead(ref text: string) -> void:
+    insert(">> ", ref text, 1);
+::
+def louder(own text: string) -> string:
+    insert("!! ", ref text, 1);
+    return text;
+::
+lead(ref s);
+print(s);
+print(louder(s));
+print(s);
+
+var texts: array[string, 2] = ["a", "b"];
+for ref t in texts:
+    insert("<", ref t, 1);
+::
+print(texts[0], texts[1]);
+
+type Label = record:
+    name: string = "";
+::
+var label: Label = Label(name = "x");
+insert("y", ref label.name, 1);
+print(label.name);
+
+insert(s, ref s, 1);
+print(s);

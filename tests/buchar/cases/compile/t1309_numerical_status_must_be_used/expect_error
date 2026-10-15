@@ -1,0 +1,1 @@
+A dropped math.sparse numerical_status is rejected; a let-bound one is not.

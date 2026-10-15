@@ -21,40 +21,40 @@ def give() -> string:
 ::
 
 def bump(ref a: string) -> void:
-    insert("<", a, 1);
+    insert("<", ref a, 1);
 ::
 
 # Assignment.
 var s: string = "abc";
 var t: string = s;
-insert("!", s, 1);
+insert("!", ref s, 1);
 print(s, t);                    # !abc abc
-delete(s, 1, 2);
+delete(ref s, 1, 2);
 print(s, t);                    # bc abc
 
 # A list element.
 var u: string = "xyz";
 var xs: list[string] = [];
 xs.append(u);
-insert("?", u, 4);
+insert("?", ref u, 4);
 print(u, xs[0]);                # xyz? xyz
 
 # A set key keeps its hash.
 var k: string = "key";
 var keys: set[string] = set[string]();
 keys.add(k);
-delete(k, 1, 1);
+delete(ref k, 1, 1);
 print(k, keys.contains("key"), keys.contains("ey"));   # ey true false
 
 # A record field.
 var who: Person = Person(name="ada");
 var n: string = who.name;
-insert("l", n, 4);
+insert("l", ref n, 4);
 print(n, who.name);             # adal ada
 
 # A returned value.
 var r: string = give();
-delete(r, 1, 3);
+delete(ref r, 1, 3);
 print(r, g);                    # bal global
 
 # A ref parameter.
@@ -67,19 +67,19 @@ print(p, q);                    # <pq pq
 var w: string = "el";
 var arr: array[string, 2] = [w, w];
 for ref v in arr:
-    insert("#", v, 1);
+    insert("#", ref v, 1);
 ::
 print(w, arr[0], arr[1]);       # el #el #el
 
 # The source is the shared target.
 var a1: string = "ab";
 var a2: string = a1;
-insert(a1, a1, 2);
+insert(a1, ref a1, 2);
 print(a1, a2);                  # aabb ab
 
 # A string no one else holds, written repeatedly.
 var only: string = "solo";
-insert("+", only, 5);
-delete(only, 1, 1);
-insert("s", only, 1);
+insert("+", ref only, 5);
+delete(ref only, 1, 1);
+insert("s", ref only, 1);
 print(only);                    # solo+

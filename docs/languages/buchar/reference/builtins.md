@@ -18,7 +18,7 @@ shape and an explicit `ref`.
 | --- | --- | --- |
 | `print(values...)` | `void`; values keep their normal display units | Unsupported value or arity |
 | `input()` / `input(prompt)` | `string` | More than one argument |
-| `int(x)` | `int`; numeric or boolean conversion | Unsupported source; checked narrowing where applicable |
+| `int(x)` | `int`; numeric or boolean conversion, or a string read whole as one base-10 integer | Unsupported source; checked narrowing where applicable; at runtime, a string that is not wholly one integer, or one outside the `int` range |
 | `int8(x)` | `int8` | Runtime value outside the destination range |
 | `int16(x)` | `int16` | Runtime value outside the destination range |
 | `int32(x)` | `int32` | Runtime value outside the destination range |
@@ -27,7 +27,7 @@ shape and an explicit `ref`.
 | `uint16(x)` | `uint16` | Negative or out-of-range runtime value |
 | `uint32(x)` | `uint32` | Negative or out-of-range runtime value |
 | `uint64(x)` | `uint64` | Negative or out-of-range runtime value |
-| `float(x)` | `float`; integer widens | Unsupported source |
+| `float(x)` | `float`; integer widens, a string is read whole as one number | Unsupported source; at runtime, a string that is not wholly one number |
 | `complex(real, imag)` | `complex`; arguments are dimensionless numeric values | Wrong arity or nonnumeric argument |
 | `bool(x)` | `bool` | Unsupported source |
 | `str(x)` | `string` | Unsupported source |
