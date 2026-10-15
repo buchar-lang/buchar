@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\bubas\cases\compile\t53_missing_statement_separator\main.bas:9:14: error: Unexpected token. Expected <program>, got 'PRINT'. While matching rule: start.
+<repo>\tests\bubas\cases\compile\t53_missing_statement_separator\main.bas:9:14: error: Unexpected token. Expected <newline>, got 'PRINT'. While matching rule: program_line.
 10 LET A = 1 PRINT A
 -------------^~~~~
   got token: id=2048, lexeme='PRINT'

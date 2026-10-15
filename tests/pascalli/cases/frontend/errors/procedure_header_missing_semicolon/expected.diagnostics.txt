@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/procedure_header_missing_semicolon/main.pas:10:13: error: Unexpected token. Expected <unit_sequence>, got ')'. While matching rule: start.
+tests/pascalli/cases/frontend/errors/procedure_header_missing_semicolon/main.pas:10:13: error: Unexpected token. Expected <param_declaration_item>, got ')'. While matching rule: param_list.
 procedure P()  // grammar requires ';' after header
 ------------^
   got token: id=<id>, lexeme=')'

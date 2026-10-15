@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\bubas\cases\compile\t104_repeated_power_operator\main.bas:9:16: error: Unexpected token. Expected <expression>, got '^'. While matching rule: let_statement.
+<repo>\tests\bubas\cases\compile\t104_repeated_power_operator\main.bas:9:16: error: Unexpected token. Expected <primary>, got '^'. While matching rule: power_expression.
 10 LET A = 2 ^ ^ 3
 ---------------^
   got token: id=2014, lexeme='^'

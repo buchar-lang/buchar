@@ -109,6 +109,7 @@ int BubasParser::parse_identifier() {
     const auto& N = g_nodes_identifier[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -131,9 +132,11 @@ int BubasParser::parse_identifier() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "identifier", hard);
           return hard ? -1 : 0;
@@ -158,9 +161,17 @@ int BubasParser::parse_identifier() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 52: mr = this->parse_type_switch(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "identifier"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -264,6 +275,7 @@ int BubasParser::parse_type_switch() {
     const auto& N = g_nodes_type_switch[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -286,9 +298,11 @@ int BubasParser::parse_type_switch() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "type_switch", hard);
           return hard ? -1 : 0;
@@ -313,8 +327,16 @@ int BubasParser::parse_type_switch() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "type_switch"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -415,6 +437,7 @@ int BubasParser::parse_number() {
     const auto& N = g_nodes_number[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -437,9 +460,11 @@ int BubasParser::parse_number() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "number", hard);
           return hard ? -1 : 0;
@@ -464,8 +489,16 @@ int BubasParser::parse_number() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "number"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -532,6 +565,7 @@ int BubasParser::parse_expression() {
     const auto& N = g_nodes_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -554,9 +588,11 @@ int BubasParser::parse_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "expression", hard);
           return hard ? -1 : 0;
@@ -581,9 +617,17 @@ int BubasParser::parse_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 25: mr = this->parse_or_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -729,6 +773,7 @@ int BubasParser::parse_or_expression() {
     const auto& N = g_nodes_or_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -751,9 +796,11 @@ int BubasParser::parse_or_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "or_expression", hard);
           return hard ? -1 : 0;
@@ -778,9 +825,17 @@ int BubasParser::parse_or_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 2: mr = this->parse_and_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "or_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -847,6 +902,7 @@ int BubasParser::parse_numeric_expression() {
     const auto& N = g_nodes_numeric_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -869,9 +925,11 @@ int BubasParser::parse_numeric_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "numeric_expression", hard);
           return hard ? -1 : 0;
@@ -896,9 +954,17 @@ int BubasParser::parse_numeric_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "numeric_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -965,6 +1031,7 @@ int BubasParser::parse_string_expression() {
     const auto& N = g_nodes_string_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -987,9 +1054,11 @@ int BubasParser::parse_string_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "string_expression", hard);
           return hard ? -1 : 0;
@@ -1014,9 +1083,17 @@ int BubasParser::parse_string_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "string_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1162,6 +1239,7 @@ int BubasParser::parse_and_expression() {
     const auto& N = g_nodes_and_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1184,9 +1262,11 @@ int BubasParser::parse_and_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "and_expression", hard);
           return hard ? -1 : 0;
@@ -1211,9 +1291,17 @@ int BubasParser::parse_and_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 20: mr = this->parse_not_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "and_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1324,6 +1412,7 @@ int BubasParser::parse_not_expression() {
     const auto& N = g_nodes_not_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1346,9 +1435,11 @@ int BubasParser::parse_not_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "not_expression", hard);
           return hard ? -1 : 0;
@@ -1373,9 +1464,17 @@ int BubasParser::parse_not_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 35: mr = this->parse_relational_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "not_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1495,6 +1594,7 @@ int BubasParser::parse_relational_expression() {
     const auto& N = g_nodes_relational_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1517,9 +1617,11 @@ int BubasParser::parse_relational_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "relational_expression", hard);
           return hard ? -1 : 0;
@@ -1544,10 +1646,18 @@ int BubasParser::parse_relational_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 0: mr = this->parse_additive_expression(); break;
           case 36: mr = this->parse_relational_operator(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "relational_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1667,6 +1777,7 @@ int BubasParser::parse_additive_expression() {
     const auto& N = g_nodes_additive_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1689,9 +1800,11 @@ int BubasParser::parse_additive_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "additive_expression", hard);
           return hard ? -1 : 0;
@@ -1716,10 +1829,18 @@ int BubasParser::parse_additive_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 17: mr = this->parse_multiplicative_expression(); break;
           case 1: mr = this->parse_additive_operator(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "additive_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1947,6 +2068,7 @@ int BubasParser::parse_relational_operator() {
     const auto& N = g_nodes_relational_operator[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1969,9 +2091,11 @@ int BubasParser::parse_relational_operator() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "relational_operator", hard);
           return hard ? -1 : 0;
@@ -1996,8 +2120,16 @@ int BubasParser::parse_relational_operator() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "relational_operator"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -2117,6 +2249,7 @@ int BubasParser::parse_multiplicative_expression() {
     const auto& N = g_nodes_multiplicative_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -2139,9 +2272,11 @@ int BubasParser::parse_multiplicative_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "multiplicative_expression", hard);
           return hard ? -1 : 0;
@@ -2166,10 +2301,18 @@ int BubasParser::parse_multiplicative_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 53: mr = this->parse_unary_expression(); break;
           case 18: mr = this->parse_multiplicative_operator(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "multiplicative_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -2289,6 +2432,7 @@ int BubasParser::parse_additive_operator() {
     const auto& N = g_nodes_additive_operator[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -2311,9 +2455,11 @@ int BubasParser::parse_additive_operator() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "additive_operator", hard);
           return hard ? -1 : 0;
@@ -2338,8 +2484,16 @@ int BubasParser::parse_additive_operator() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "additive_operator"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -2494,6 +2648,7 @@ int BubasParser::parse_unary_expression() {
     const auto& N = g_nodes_unary_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -2516,9 +2671,11 @@ int BubasParser::parse_unary_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "unary_expression", hard);
           return hard ? -1 : 0;
@@ -2543,9 +2700,17 @@ int BubasParser::parse_unary_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 27: mr = this->parse_power_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "unary_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -2665,6 +2830,7 @@ int BubasParser::parse_multiplicative_operator() {
     const auto& N = g_nodes_multiplicative_operator[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -2687,9 +2853,11 @@ int BubasParser::parse_multiplicative_operator() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "multiplicative_operator", hard);
           return hard ? -1 : 0;
@@ -2714,8 +2882,16 @@ int BubasParser::parse_multiplicative_operator() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "multiplicative_operator"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -2861,6 +3037,7 @@ int BubasParser::parse_power_expression() {
     const auto& N = g_nodes_power_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -2883,9 +3060,11 @@ int BubasParser::parse_power_expression() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "power_expression", hard);
           return hard ? -1 : 0;
@@ -2910,9 +3089,17 @@ int BubasParser::parse_power_expression() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 28: mr = this->parse_primary(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "power_expression"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -3179,6 +3366,7 @@ int BubasParser::parse_primary() {
     const auto& N = g_nodes_primary[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -3201,9 +3389,11 @@ int BubasParser::parse_primary() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "primary", hard);
           return hard ? -1 : 0;
@@ -3228,6 +3418,7 @@ int BubasParser::parse_primary() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 21: mr = this->parse_number(); break;
           case 51: mr = this->parse_subscript_or_slice_opt(); break;
@@ -3239,6 +3430,13 @@ int BubasParser::parse_primary() {
           case 7: mr = this->parse_fn_argument_list(); break;
           case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "primary"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -3311,6 +3509,7 @@ int BubasParser::parse_subscript_or_slice_opt() {
     const auto& N = g_nodes_subscript_or_slice_opt[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -3333,9 +3532,11 @@ int BubasParser::parse_subscript_or_slice_opt() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "subscript_or_slice_opt", hard);
           return hard ? -1 : 0;
@@ -3360,9 +3561,17 @@ int BubasParser::parse_subscript_or_slice_opt() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 48: mr = this->parse_string_subscript_content(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "subscript_or_slice_opt"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -3464,6 +3673,7 @@ int BubasParser::parse_numeric_function_call() {
     const auto& N = g_nodes_numeric_function_call[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -3486,9 +3696,11 @@ int BubasParser::parse_numeric_function_call() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "numeric_function_call", hard);
           return hard ? -1 : 0;
@@ -3513,10 +3725,18 @@ int BubasParser::parse_numeric_function_call() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 24: mr = this->parse_numeric_unary_function(); break;
           case 53: mr = this->parse_unary_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "numeric_function_call"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -3670,6 +3890,7 @@ int BubasParser::parse_string_arg_numeric_function_call() {
     const auto& N = g_nodes_string_arg_numeric_function_call[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -3692,9 +3913,11 @@ int BubasParser::parse_string_arg_numeric_function_call() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "string_arg_numeric_function_call", hard);
           return hard ? -1 : 0;
@@ -3719,9 +3942,17 @@ int BubasParser::parse_string_arg_numeric_function_call() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 28: mr = this->parse_primary(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "string_arg_numeric_function_call"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -3869,6 +4100,7 @@ int BubasParser::parse_fn_call() {
     const auto& N = g_nodes_fn_call[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -3891,9 +4123,11 @@ int BubasParser::parse_fn_call() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "fn_call", hard);
           return hard ? -1 : 0;
@@ -3918,10 +4152,18 @@ int BubasParser::parse_fn_call() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 12: mr = this->parse_identifier(); break;
           case 7: mr = this->parse_fn_argument_list(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "fn_call"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -4128,6 +4370,7 @@ int BubasParser::parse_fn_argument_list() {
     const auto& N = g_nodes_fn_argument_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -4150,9 +4393,11 @@ int BubasParser::parse_fn_argument_list() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "fn_argument_list", hard);
           return hard ? -1 : 0;
@@ -4177,9 +4422,17 @@ int BubasParser::parse_fn_argument_list() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "fn_argument_list"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -4316,6 +4569,7 @@ int BubasParser::parse_subscript_continuation() {
     const auto& N = g_nodes_subscript_continuation[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -4338,9 +4592,11 @@ int BubasParser::parse_subscript_continuation() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "subscript_continuation", hard);
           return hard ? -1 : 0;
@@ -4365,9 +4621,17 @@ int BubasParser::parse_subscript_continuation() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 4: mr = this->parse_dim_argument_list(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "subscript_continuation"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -4555,6 +4819,7 @@ int BubasParser::parse_dim_argument_list() {
     const auto& N = g_nodes_dim_argument_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -4577,9 +4842,11 @@ int BubasParser::parse_dim_argument_list() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "dim_argument_list", hard);
           return hard ? -1 : 0;
@@ -4604,9 +4871,17 @@ int BubasParser::parse_dim_argument_list() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_argument_list"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -4996,6 +5271,7 @@ int BubasParser::parse_numeric_unary_function() {
     const auto& N = g_nodes_numeric_unary_function[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -5018,9 +5294,11 @@ int BubasParser::parse_numeric_unary_function() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "numeric_unary_function", hard);
           return hard ? -1 : 0;
@@ -5045,8 +5323,16 @@ int BubasParser::parse_numeric_unary_function() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "numeric_unary_function"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;

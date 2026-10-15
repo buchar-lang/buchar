@@ -219,6 +219,7 @@ int PascalliParser::parse_var_declaration() {
     const auto& N = g_nodes_var_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -241,9 +242,11 @@ int PascalliParser::parse_var_declaration() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "var_declaration", hard);
           return hard ? -1 : 0;
@@ -268,9 +271,17 @@ int PascalliParser::parse_var_declaration() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 76: mr = this->parse_var_declaration_item(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "var_declaration"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -474,6 +485,7 @@ int PascalliParser::parse_variables_sequence() {
     const auto& N = g_nodes_variables_sequence[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -496,9 +508,11 @@ int PascalliParser::parse_variables_sequence() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "variables_sequence", hard);
           return hard ? -1 : 0;
@@ -523,9 +537,17 @@ int PascalliParser::parse_variables_sequence() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 27: mr = this->parse_identifier(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "variables_sequence"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -645,6 +667,7 @@ int PascalliParser::parse_var_declaration_item() {
     const auto& N = g_nodes_var_declaration_item[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -667,9 +690,11 @@ int PascalliParser::parse_var_declaration_item() {
           if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
         }
         if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "var_declaration_item", hard);
           return hard ? -1 : 0;
@@ -694,10 +719,18 @@ int PascalliParser::parse_var_declaration_item() {
       }
       case 2: { // Nonterminal
         int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 77: mr = this->parse_variables_sequence(); break;
           case 71: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "var_declaration_item"); return -1; }
+          mr = -1;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;

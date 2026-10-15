@@ -59,8 +59,9 @@ Relative paths are resolved from `default-directory'."
   :group 'buchar)
 
 (defconst buchar--compilation-error-regexp
-  "^\\(.+\\):\\([0-9]+\\):\\([0-9]+\\): \\(?:error\\|\\(warning\\)\\|\\(note\\)\\): \\(.*\\)$"
-  "Regexp for BUCHAR's file:line:column diagnostic contract.")
+  "^\\(.+\\):\\([0-9]+\\):\\([0-9]+\\): \\(?:error\\(?:\\[[A-Z][0-9]\\{4\\}\\]\\)?\\|\\(warning\\)\\|\\(note\\)\\): \\(.*\\)$"
+  "Regexp for BUCHAR's file:line:column diagnostic contract.
+An error may carry a stable code, as in `error[B0001]:'.")
 
 (add-to-list 'compilation-error-regexp-alist-alist
              `(buchar ,buchar--compilation-error-regexp 1 2 3 (4 . 5)))

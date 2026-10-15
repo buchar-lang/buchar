@@ -1,0 +1,22 @@
+{
+  "language": "buchar",
+  "registryVersion": 1,
+  "prefix": "B",
+  "note": [
+    "BUCHAR's stable diagnostic codes, printed as `error[B0001]:`.",
+    "A code is a letter and four digits, issued in sequence and never reused:",
+    "a retired code stays listed with status `retired` so it is not reissued.",
+    "A code is assigned together with a compile-error case that triggers it.",
+    "`core_key` names the neutral key a core-emitted diagnostic carries; the",
+    "language registers the same pair with registerDiagnosticKeyCode.",
+    "tests/diagnostics/check_diagnostic_codes.py enforces this file."
+  ],
+  "codes": [
+    {
+      "code": "B0001",
+      "title": "a function declared to return 'void' returns a value",
+      "status": "active",
+      "documented": false
+    }
+  ]
+}

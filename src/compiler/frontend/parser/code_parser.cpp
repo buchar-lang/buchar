@@ -33,6 +33,18 @@ static std::string describeExpected(bucle::lex::TokenId id, const bucle::syntax:
     return "token#" + std::to_string(id);
 }
 
+// SYNERR-6: the diagnostic for a keyword where the grammar wanted a name. The
+// generated parser scaffold renders the identical text.
+static std::string keywordAsNameMessage(const std::string& lexeme) {
+    return "'" + lexeme + "' is a keyword and cannot be used as a name.";
+}
+
+static bool sameLocation(const bucle::lex::SourceLocation& a,
+                         const bucle::lex::SourceLocation& b) {
+    return a.fileId == b.fileId && a.unitId == b.unitId &&
+           a.line == b.line && a.column == b.column;
+}
+
 // --------------------------------- Ctor / Dtor --------------------------------
 
 CodeParser::~CodeParser() = default;
@@ -201,11 +213,9 @@ bool CodeParser::farther(const bucle::lex::Token& t,
         return true;
     }
 
-    // Position tie → prefer shallower (outer) rule
-    if (newDepth != e.ruleDepth) return newDepth < e.ruleDepth;
-
-    // Final tie → let the newer mismatch win (stable overwrite)
-    return true;
+    // Position tie → prefer shallower (outer) rule; at equal depth the older
+    // mismatch stays, as in the generated parser's fartherThanBest().
+    return newDepth < e.ruleDepth;
 }
 
 // ------------------------------- Lifecycle ------------------------------------
@@ -216,6 +226,7 @@ void CodeParser::prepareForParse() {
     isValid = false;
     pendingErr_ = PendingError{}; // clear any previous hint
     syntaxErrorCount_ = 0;        // SYNERR-3: reset recovered-error counter
+    kwNameHas_ = false;           // SYNERR-6: forget the last keyword-as-name token
 
     // Reset AST/VM
     clearRootNode();
@@ -371,13 +382,17 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
     std::size_t recDepth = 0;
 
     while (s) {
+        bool consumedThenFailed = false; // SYNERR-6: a callee failed after consuming input
         if (s->isNonterminal()) {
             // Recurse
+            const uint64_t seq0 = peek().seq;
             analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
 
             if (matchResult == 1) {
                 // Execute IR attached to the nonterminal node on success
                 if (!runIR(s)) { matchResult = -1; return; }
+            } else if (matchResult == 0 && s != predictEntry && peek().seq != seq0) {
+                consumedThenFailed = true;
             }
         } else if (s->isCut()) {
             // SYNERR-2: commit this rule; consumes no input, then falls through.
@@ -415,8 +430,13 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 if (chosen >= 0) break;
             }
             bool tookEpsilon = false;
-            if (chosen < 0 && plan.epsilonBranch >= 0) { chosen = plan.epsilonBranch; tookEpsilon = true; }
+            if (chosen < 0 && plan.epsilonBranch >= 0) {
+                chosen = plan.epsilonBranch;
+                tookEpsilon = true;
+                forgetKeywordWants(peek()); // SYNERR-6
+            }
             if (chosen < 0) {
+                for (auto tok : plan.unionTokens) noteKeywordAsName(tok, peek());
                 // No alternative's FIRST set contains the lookahead: localized error.
                 // SYNERR-4b: a mandatory (`predict!`) fork hard-fails so the message
                 // surfaces; an optional fork soft-fails (e.g. a list closer ends it).
@@ -444,6 +464,7 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         } else if (s->isEpsilon()) {
             // Epsilon: match without consuming
             matchResult = 1;
+            forgetKeywordWants(peek()); // SYNERR-6
             if (!runIR(s)) { matchResult = -1; return; }
         } else {
             // Terminal (including placeholders)
@@ -458,6 +479,7 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
             } else {
                 // Mismatch. Do NOT raise an error here (alternatives might still match).
                 // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
+                noteKeywordAsName(s->terminalId, t);
                 const int depthNow = static_cast<int>(ruleStack_.size());
                 const uint64_t seqNow = t.seq; // filled by your LexerEngine
                 if (!pendingErr_.has ||
@@ -482,12 +504,18 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         // sibling. Mirrors the generated parser's `s == predictEntry` handling.
         if (matchResult == 0 && s == predictEntry) matchResult = -1;
 
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one
+        // (committed, it pins below exactly as with no alternative left).
+        if (consumedThenFailed && !committed) matchResult = -1;
+
         // Follow result
         if (matchResult == 0) {
             // SYNERR-2: committed (past a cut) and no local alternative → pin a
             // sticky, localized error at the current token and hard-fail. Mirrors
             // the generated parser's pinMismatch(...) + return -1.
-            if (!s->altNode && committed) {
+            if ((!s->altNode || consumedThenFailed) && committed) {
                 const auto& ct = peek();
                 pendingErr_.has       = true;
                 pendingErr_.sticky    = true;
@@ -637,7 +665,10 @@ bool CodeParser::parseCode(const std::string& programPath) {
     // Failure path
     if (error == 0) {
         // Build a precise message from the pending hint if we have one.
-        if (pendingErr_.has) {
+        if (pendingIsKeywordAsName()) {
+            ErrorAt(pendingErr_.loc, pendingErr_.width,
+                    keywordAsNameMessage(pendingErr_.gotLexeme), /*code*/ 21);
+        } else if (pendingErr_.has) {
             const bool gotEOF = (pendingErr_.gotId == bucle::lex::TK_EOF);
             std::string got = gotEOF ? "<end of file>"
                                     : (pendingErr_.gotLexeme.empty()
@@ -686,6 +717,7 @@ void CodeParser::emitPendingSyntaxError() {
                                 : ("'" + pendingErr_.gotLexeme + "'"));
     std::string msg = "Unexpected token. Expected " + pendingErr_.expected + ", got " + got + ".";
     if (!pendingErr_.atRule.empty()) msg += " While matching rule: " + pendingErr_.atRule + ".";
+    if (pendingIsKeywordAsName()) msg = keywordAsNameMessage(pendingErr_.gotLexeme);
     L.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg,
                     /*tabWidth=*/4, /*useColor=*/false, std::cerr);
     ++syntaxErrorCount_;
@@ -713,6 +745,46 @@ void CodeParser::skipToSync(const std::vector<bucle::lex::TokenId>& syncSet) {
         }
         consume();
     }
+}
+
+// --------------------------------- SYNERR-6 keyword as a name -----------------
+
+// Accumulate what the grammar wanted at a keyword token. Called on every
+// terminal mismatch and for every FIRST token of a predict fork that matched no
+// branch. The keyword sits where a name belongs when an identifier was wanted
+// and nothing else word-like was: a wanted literal means a value could start
+// here, a wanted keyword that a statement, expression or type could.
+void CodeParser::noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t) {
+    using namespace bucle;
+    if (t.kind != lex::TokenKind::Keyword) return;
+    if (!kwNameHas_ || !sameLocation(kwNameLoc_, t.loc)) {
+        kwNameHas_   = true;
+        kwNameLoc_   = t.loc;
+        kwWantName_  = false;
+        kwWantOther_ = false;
+    }
+    if (idsEquivalent(grammarId, lex::TK_IDENTIFIER)) {
+        kwWantName_ = true;
+    } else if (idsEquivalent(grammarId, lex::TK_NUMBER) ||
+               idsEquivalent(grammarId, lex::TK_STRING) ||
+               idsEquivalent(grammarId, lex::TK_CHARLIT) ||
+               L.isKeywordId(grammarId)) {
+        kwWantOther_ = true;
+    }
+}
+
+// An optional element resolved to empty at this token: the alternatives it
+// passed over no longer describe what may stand here.
+void CodeParser::forgetKeywordWants(const bucle::lex::Token& t) {
+    if (!kwNameHas_ || !sameLocation(kwNameLoc_, t.loc)) return;
+    kwWantName_  = false;
+    kwWantOther_ = false;
+}
+
+// The pending error sits on a keyword where only a name was wanted.
+bool CodeParser::pendingIsKeywordAsName() const {
+    return pendingErr_.has && kwNameHas_ && kwWantName_ && !kwWantOther_ &&
+           !pendingErr_.gotLexeme.empty() && sameLocation(pendingErr_.loc, kwNameLoc_);
 }
 
 // --------------------------------- SYNERR-4 predictive dispatch --------------

@@ -1,7 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai172_log\main.bu:16:6: error: Unexpected token. Expected <postfix_expr>, got 'type'. While matching rule: postfix_stmt.
+<repo>\tests\buchar\cases\compile\ai172_log\main.bu:16:6: error: 'type' is a keyword and cannot be used as a name.
 @log[type="trace"]("m");              # error: use tag="trace"
 -----^~~~
-  got token: id=2091, lexeme='type'
 Failed to parse: <repo>\tests\buchar\cases\compile\ai172_log\main.bu

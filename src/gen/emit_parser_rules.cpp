@@ -346,7 +346,11 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
 
             std::string expected;
             if (n.kind == IRNode::Kind::Terminal) {
-                if (n.src && !n.src->terminalLexeme.empty()) {
+                if (n.terminalId == ::bucle::lex::TK_NEWLINE) {
+                    // The `nl` node's spelling is grammar syntax; describe it as
+                    // the dynamic CodeParser and the predict messages do.
+                    expected = "<newline>";
+                } else if (n.src && !n.src->terminalLexeme.empty()) {
                     expected.reserve(n.src->terminalLexeme.size() + 3);
                     expected.push_back('\'');
                     expected += ::bucle::gen::cxx_escape(n.src->terminalLexeme);
@@ -427,6 +431,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "    const auto& N = g_nodes_" << srn << "[s];\n"
             "    switch (N.kind) {\n"
             "      case 0: { // Epsilon\n"
+            "        this->forgetKeywordWants(); // SYNERR-6\n"
             "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
@@ -449,9 +454,11 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }\n"
             "        }\n"
             "        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch\n"
+            "          this->forgetKeywordWants(); // SYNERR-6\n"
             "          s = N.predEps; if (s < 0) return 1; continue;\n"
             "        }\n"
             "        if (!matched) { // localized 'expected one of {…}' at this token\n"
+            "          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6\n"
             "          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails\n"
             "          this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", hard);\n"
             "          return hard ? -1 : 0;\n"
@@ -476,6 +483,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "      }\n"
             "      case 2: { // Nonterminal\n"
             "        int mr = 0;\n"
+            "        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call\n"
             "        switch (N.calleeTag) {\n";
 
         // Generate only the cases that actually appear in THIS rule
@@ -489,6 +497,13 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             out << "          case " << tag << ": mr = this->parse_" << ::bucle::gen::sanitize_ident(n.nonterm->ruleName) << "(); break;\n";
         }
         out << "          default: mr = 1; break;\n"
+               "        }\n"
+               "        // SYNERR-6: the parser never rewinds, so a callee that consumed input\n"
+               "        // before failing leaves no position a sibling alternative could start\n"
+               "        // from. Fail here and keep the callee's error instead of trying one.\n"
+               "        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {\n"
+               "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"
+               "          mr = -1;\n"
                "        }\n"
                "        if (mr == 1) {\n"
                "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"

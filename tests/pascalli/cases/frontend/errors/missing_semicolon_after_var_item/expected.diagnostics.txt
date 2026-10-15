@@ -1,4 +1,5 @@
-tests/pascalli/cases/frontend/errors/missing_semicolon_after_var_item/main.pas:13:1: error: Syntax error (unexpected 'end' while matching compound_statement_end_forking)
-end.
-^~~
+tests/pascalli/cases/frontend/errors/missing_semicolon_after_var_item/main.pas:11:1: error: Unexpected token. Expected ';', got 'begin'. While matching rule: var_declaration_item.
+begin
+^~~~~
+  got token: id=<id>, lexeme='begin'
 Failed to parse: tests/pascalli/cases/frontend/errors/missing_semicolon_after_var_item/main.pas

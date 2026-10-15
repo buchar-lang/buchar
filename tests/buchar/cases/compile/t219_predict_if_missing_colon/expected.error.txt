@@ -3,7 +3,7 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t219_predict_if_missing_colon\main.bu:11:9: error: Unexpected token. Expected ':', got 'print'. While matching rule: if_stmt.
         print(1);
 --------^~~~~
-<repo>\tests\buchar\cases\compile\t219_predict_if_missing_colon\main.bu:12:5: error: Unexpected token. Expected <program_body>, got '::'. While matching rule: start.
+<repo>\tests\buchar\cases\compile\t219_predict_if_missing_colon\main.bu:12:5: error: Unexpected token. Expected <stmt_seq_body>, got '::'. While matching rule: stmt_seq.
     ::
 ----^~
   got token: id=2076, lexeme='::'

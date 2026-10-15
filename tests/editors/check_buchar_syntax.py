@@ -33,6 +33,11 @@ TEXTMATE = (ROOT / "editors" / "vscode" / "buchar-language-bu" /
             "extension" / "syntaxes" / "buchar.tmLanguage.json")
 VSCODE_EXTENSION = TEXTMATE.parent.parent
 VSCODE_MANIFEST = VSCODE_EXTENSION / "package.json"
+# (compile case, the code its diagnostic carries or None).
+DIAGNOSTIC_CASES = (
+    ("guide_diag_extent_bad", None),
+    ("t80_return_unexpected_value", "B0001"),
+)
 PACKAGE_AUTHOR = "Pavel Mokry"
 VSCODE_PUBLISHER = "pavel-mokry"
 
@@ -224,7 +229,8 @@ def validate_diagnostic_matcher(build: str) -> None:
         "line": 2,
         "column": 3,
         "severity": 4,
-        "message": 5,
+        "code": 5,
+        "message": 6,
     }
     for field, group in captures.items():
         if pattern.get(field) != group:
@@ -239,7 +245,17 @@ def validate_diagnostic_matcher(build: str) -> None:
     if not compiler.is_file():
         fail(f"BUCHAR cut CLI is missing beside the selected bucle: {compiler}")
 
-    case = ROOT / "tests" / "buchar" / "cases" / "compile" / "guide_diag_extent_bad"
+    # An uncoded diagnostic, and one carrying a stable code (BUCLE/DIAG-CODE-1).
+    for case_name, code in DIAGNOSTIC_CASES:
+        validate_diagnostic_case(compiler, diagnostic_re, captures,
+                                 case_name, code)
+
+
+def validate_diagnostic_case(compiler: pathlib.Path,
+                             diagnostic_re: "re.Pattern[str]",
+                             captures: dict, case_name: str,
+                             code: "str | None") -> None:
+    case = ROOT / "tests" / "buchar" / "cases" / "compile" / case_name
     source = (case / "main.bu").resolve()
     output_dir = ROOT / "out" / "tests" / "editors" / "diagnostic"
     result = subprocess.run(
@@ -251,7 +267,7 @@ def validate_diagnostic_matcher(build: str) -> None:
         check=False,
     )
     if result.returncode == 0:
-        fail("diagnostic fixture unexpectedly compiled successfully")
+        fail(f"diagnostic fixture {case_name} unexpectedly compiled successfully")
 
     matches = [diagnostic_re.fullmatch(line)
                for line in (result.stdout + "\n" + result.stderr).splitlines()]
@@ -270,14 +286,18 @@ def validate_diagnostic_matcher(build: str) -> None:
 
     if pathlib.Path(actual.group(1)).resolve() != source:
         fail(f"$buchar captured the wrong file: {actual.group(1)!r}")
-    for field in ("line", "column", "severity", "message"):
+    for field in ("line", "column", "severity", "code", "message"):
         group = captures[field]
         if actual.group(group) != golden.group(group):
             fail(f"$buchar {field} capture differs from the golden: "
                  f"{actual.group(group)!r} != {golden.group(group)!r}")
-    message = actual.group(captures["message"])
-    if ":" not in message or not any(character.isdigit() for character in message):
-        fail("diagnostic fixture must protect a message containing a colon and numbers")
+    if actual.group(captures["code"]) != code:
+        fail(f"$buchar captured code {actual.group(captures['code'])!r} "
+             f"from {case_name}, expected {code!r}")
+    if code is None:
+        message = actual.group(captures["message"])
+        if ":" not in message or not any(character.isdigit() for character in message):
+            fail("diagnostic fixture must protect a message containing a colon and numbers")
 
 
 def main() -> int:

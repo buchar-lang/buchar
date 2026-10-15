@@ -88,6 +88,17 @@
     (should-not (match-string 5 diagnostic))
     (should (equal (match-string 6 diagnostic)
                    "cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right")))
+  ;; A coded diagnostic, `error[B0001]:', matches as well (BUCLE/DIAG-CODE-1).
+  (let ((coded
+         "C:/work/physics/main.bu:10:13: error[B0001]: function declared to return 'void' cannot return a value"))
+    (should (string-match buchar--compilation-error-regexp coded))
+    (should (equal (match-string 1 coded) "C:/work/physics/main.bu"))
+    (should (equal (match-string 2 coded) "10"))
+    (should (equal (match-string 3 coded) "13"))
+    (should-not (match-string 4 coded))
+    (should-not (match-string 5 coded))
+    (should (equal (match-string 6 coded)
+                   "function declared to return 'void' cannot return a value")))
   (should (assq 'buchar compilation-error-regexp-alist-alist))
   (should (memq 'buchar compilation-error-regexp-alist))
   (should (commandp 'buchar-compile)))

@@ -161,6 +161,17 @@ probe there before it gets a name. Core never decides that an access is typed
 or that a pointer is non-null: `Builder::mark_typed_address`,
 `Instr::ptrFacts` and `Function::paramFacts` transport a language's claim.
 
+**A diagnostic code belongs to a language, and only a semantic error carries
+one** (`BUCLE/DIAG-CODE-1`). `SemDiagnostic::code` is opaque to core, which
+prints `error[<code>]:` when it is set and `error:` otherwise; a core call site
+never holds a code, and passes a neutral key through `addKeyedDiagnostic` that
+each language maps with `registerDiagnosticKeyCode`. Nothing in the compiler
+reads `languages/<lang>/diagnostics/<lang>_diagnostics.json`, so
+`check_diagnostic_codes.py` is the only thing keeping it equal to the call
+sites. A code is assigned together with a case that reaches it, and never
+reissued. Lowering errors stay uncoded - under SG1 one reaching a user is a
+defect - and `run_pipeline_on_ast` re-parses them at the literal `": error: "`.
+
 ## Harness, goldens and audits
 
 **A heap-balance marker is a claim, and the harness checks it both ways.**

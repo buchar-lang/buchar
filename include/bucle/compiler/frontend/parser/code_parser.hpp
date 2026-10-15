@@ -143,6 +143,18 @@ private:
         int ruleDepth = std::numeric_limits<int>::max(); // smaller = outer
     } pendingErr_;
 
+    // --- SYNERR-6: what the grammar wanted at the last keyword token it failed
+    // on. Where that was a name and nothing else word-like, a failure reported
+    // at the token says the word is a keyword instead of naming the rule being
+    // matched (mirrors the generated parser scaffold).
+    bool kwNameHas_ = false;
+    bucle::lex::SourceLocation kwNameLoc_{};
+    bool kwWantName_ = false;                  // an identifier was wanted
+    bool kwWantOther_ = false;                 // a literal or a keyword was wanted
+    void noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t);
+    void forgetKeywordWants(const bucle::lex::Token& t);
+    bool pendingIsKeywordAsName() const;
+
     // --- SYNERR-3: panic-mode recovery (mirrors the generated parser scaffold) ---
     int syntaxErrorCount_ = 0;
     static constexpr int kMaxSyntaxErrors = 20;

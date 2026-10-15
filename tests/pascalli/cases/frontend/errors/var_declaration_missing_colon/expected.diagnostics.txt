@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/var_declaration_missing_colon/main.pas:10:12: error: Unexpected token. Expected <unit_sequence>, got 'integer'. While matching rule: start.
+tests/pascalli/cases/frontend/errors/var_declaration_missing_colon/main.pas:10:12: error: Unexpected token. Expected ':', got 'integer'. While matching rule: var_declaration_item.
 var answer integer;
 -----------^~~~~~~
   got token: id=<id>, lexeme='integer'

@@ -334,6 +334,20 @@ void addDiagnostic(Context& sem,
                    const ::bucle::ast::BaseASTNode* node,
                    const std::string& message);
 
+// As above, with the stable code the language's diagnostic registry assigns
+// (languages/<lang>/diagnostics/<lang>_diagnostics.json).
+void addDiagnostic(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   const std::string& code,
+                   const std::string& message);
+
+// As above, for a diagnostic core emits on behalf of every language: `key` is
+// neutral, and each language's registry maps it to its own code.
+void addKeyedDiagnostic(Context& sem,
+                        const ::bucle::ast::BaseASTNode* node,
+                        const std::string& key,
+                        const std::string& message);
+
 } // namespace bucle::sem::helpers
 
 #endif // BUCLE_SEM_HELPERS_HPP

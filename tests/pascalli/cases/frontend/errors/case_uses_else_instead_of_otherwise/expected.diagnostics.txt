@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/case_uses_else_instead_of_otherwise/main.pas:15:3: error: Unexpected token. Expected <case_statement_item>, got 'else'. While matching rule: case_statement.
+tests/pascalli/cases/frontend/errors/case_uses_else_instead_of_otherwise/main.pas:15:3: error: Unexpected token. Expected ';', got 'else'. While matching rule: case_statement_item.
   else
 --^~~~
   got token: id=<id>, lexeme='else'

@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1312_keyword_as_def_name\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/SYNERR-6: `show` also starts a statement. The `def` has consumed its
+# keyword when the name fails, so no other declaration can start there and the
+# error stays on `show` instead of moving past it into a `show` block.
+
+def show(x: int):
+    print(x);
+::

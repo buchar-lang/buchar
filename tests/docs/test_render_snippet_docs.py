@@ -113,6 +113,25 @@ class RenderSnippetDocsTests(unittest.TestCase):
                                              "has no source-located diagnostic"):
                     renderer._render_snippet(data, master, 1)
 
+    def test_coded_diagnostic_owns_its_region(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "tests/buchar/cases/compile/guide/coded/main.bu"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "# snippet-doc:begin shown\n"
+                "let second: int = 2.;\n"
+                "# snippet-doc:end shown\n",
+                encoding="utf-8",
+            )
+            (source.parent / "expect_error").touch()
+            (source.parent / "expected.error.txt").write_text(
+                "<repo>/main.bu:2:19: error[B0001]: coded failure\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(renderer, "ROOT", root):
+                renderer._validate_region_diagnostic(source, "shown")
+
     def _book_page(self, root: pathlib.Path, golden: bool) -> pathlib.Path:
         source = root / "tests/buchar/cases/compile/rbe_01_hello/main.bu"
         source.parent.mkdir(parents=True)

@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t177_missing_dot_def\main.bu:10:17: error: Unexpected token. Expected <program_body>, got <end of file>. While matching rule: start.
+<repo>\tests\buchar\cases\compile\t177_missing_dot_def\main.bu:10:17: error: Unexpected token. Expected '::', got <end of file>. While matching rule: block_body.
     return a + b;
 ----------------^
   got token: id=1

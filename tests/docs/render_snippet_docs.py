@@ -305,7 +305,8 @@ def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
         int(match.group(1))
         for line in golden.read_text(encoding="utf-8").splitlines()
         if (match := re.search(
-            rf"{re.escape(source.name)}:(\d+):\d+: error:", line
+            rf"{re.escape(source.name)}:(\d+):\d+: error(?:\[[A-Z]\d{{4}}\])?:",
+            line
         ))
     }
     if not any(start <= line <= finish for line in diagnostic_lines):
