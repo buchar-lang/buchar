@@ -6,6 +6,6 @@ let bad1 := a * v;
 <repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:14:15: error: cannot add/subtract: axis 0 has extent 3 on the left and 4 on the right
 let bad2 := w + v;
 --------------^
-<repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:15:15: error: cannot add/subtract 'dynarray<float>[3]' and 'dynarray<float>[2,3]': ranks differ
+<repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:15:15: error: cannot add/subtract 'vector[float, 3]' and 'matrix[float, 2, 3]': ranks differ
 let bad3 := w + a;
 --------------^

@@ -3,6 +3,6 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t824_view_kernel_boundary\main.bu:24:39: error: 'transpose' takes a matrix
 var t: matrix[float, 4, 2] = transpose(block);
 --------------------------------------^
-<repo>\tests\buchar\cases\compile\t824_view_kernel_boundary\main.bu:25:34: error: '><' is the outer product of two vectors - 'view<float>[3]' and 'view<float>[4]' are not vectors
+<repo>\tests\buchar\cases\compile\t824_view_kernel_boundary\main.bu:25:34: error: '><' is the outer product of two vectors - 'view[float, 3]' and 'view[float, 4]' are not vectors
 let o: matrix[float, 3, 4] = col >< row;
 ---------------------------------^

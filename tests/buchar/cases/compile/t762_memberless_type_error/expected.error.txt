@@ -15,6 +15,6 @@ print(f.bar);
 <repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:20:9: error: bool has no member 'baz'
 print(b.baz);
 --------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:21:9: error: array<int>[2] has no member 'nope'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:21:9: error: array[int, 2] has no member 'nope'
 print(a.nope);
 --------^

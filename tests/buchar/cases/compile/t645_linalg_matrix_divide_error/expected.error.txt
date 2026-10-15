@@ -6,6 +6,6 @@ let bad1 := a / b;
 <repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:14:15: error: '/' between two collections is not defined - write 'linsolve(A, b)' to solve a linear system, or divide by a scalar
 let bad2 := v / w;
 --------------^
-<repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:15:15: error: matrix power is not implemented yet for 'dynarray<float>[2,2]' - write the repeated product
+<repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:15:15: error: matrix power is not implemented yet for 'matrix[float, 2, 2]' - write the repeated product
 let bad3 := a ^ 2;
 --------------^

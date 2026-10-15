@@ -3,7 +3,7 @@
 
 # BUCHAR/1-84 - semantics admits what lowering cannot honour
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `58722fda` (2026-10-15)
 
 The phase absorbed `BUCHAR/1-86` and `BUCHAR/1-87`; its plan is
 `buchar-1-84.spec.md` beside this log. Three defects were queued: `range`

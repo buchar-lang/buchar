@@ -21,15 +21,15 @@ swap(ref rec, ref rec);
 <repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:43:5: error: 'swap' exchanges two collection handles - a 'string', 'vector', 'matrix', 'dynarray', 'list', 'set', 'sparsearray' or 'sparsematrix'; a value type is copied rather than exchanged and a 'view' borrows rather than owns
 swap(ref row, ref col);
 ----^
-<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:48:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'dynarray<int>[3]' differ
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:48:5: error: 'swap' needs two collections of one type: 'vector[float, 3]' and 'vector[int, 3]' differ
 swap(ref a, ref i);
 ----^
-<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:49:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'dynarray<float>[2,2]' differ
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:49:5: error: 'swap' needs two collections of one type: 'vector[float, 3]' and 'matrix[float, 2, 2]' differ
 swap(ref a, ref m);
 ----^
-<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:50:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'string' differ
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:50:5: error: 'swap' needs two collections of one type: 'vector[float, 3]' and 'string' differ
 swap(ref a, ref text);
 ----^
-<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:51:5: error: 'swap' needs two collections of one type: 'list<int>' and 'dynarray<float>[3]' differ
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:51:5: error: 'swap' needs two collections of one type: 'list[int]' and 'vector[float, 3]' differ
 swap(ref l, ref a);
 ----^

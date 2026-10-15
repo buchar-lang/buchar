@@ -1,9 +1,9 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:23:25: error: type mismatch: cannot initialize 'ref<float>' from 'ref<int>'
+<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:23:25: error: type mismatch: cannot initialize 'ref[float]' from 'ref[int]'
 var alias: ref[float] = ref whole;
 ------------------------^~~
-<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:25:22: error: type mismatch: cannot initialize 'ref<int>' from 'ref<int8>'
+<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:25:22: error: type mismatch: cannot initialize 'ref[int]' from 'ref[int8]'
 var wide: ref[int] = ref narrow;
 ---------------------^~~
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:29:33: error: type mismatch: cannot initialize 'tuple[int, float]' from 'tuple[int, int]'
@@ -18,7 +18,7 @@ count, total = pair;
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:41:39: error: type mismatch: cannot initialize 'tuple[float, float]' from 'tuple[int, int]'
 let (a, b): tuple[float, float] = ints();
 --------------------------------------^
-<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:44:28: error: type mismatch: cannot initialize 'dynarray<float>[2]' from 'dynarray<int>[2]'
+<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:44:28: error: type mismatch: cannot initialize 'vector[float, 2]' from 'vector[int, 2]'
 var df: vector[float, 2] = di;
 ---------------------------^
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:50:28: error: type mismatch: cannot initialize 'def(float) -> int' from 'def(int) -> int'
@@ -27,6 +27,6 @@ var g: def(float) -> int = twice;
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:53:36: error: type mismatch: cannot initialize 'tuple[int, string[8]]' from 'tuple[int, string]'
 var boxed: tuple[int, string[8]] = named;
 -----------------------------------^
-<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:20:7: error: argument 1 to 'halve': cannot pass 'ref<int>' where 'ref<float>' is expected
+<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:20:7: error: argument 1 to 'halve': cannot pass 'ref[int]' where 'ref[float]' is expected
 halve(ref whole);                               # error: a 'ref float' aliases only a float
 ------^~~

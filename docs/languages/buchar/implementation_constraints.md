@@ -92,6 +92,15 @@ the same way. A literal that should widen is retyped to its slots before the
 check, as `buchar_propagate_tuple_literal_expected_type` retypes a tuple
 literal.
 
+**A diagnostic names a type through `buchar_type_spelling`, never through
+`Type::name`** (`1-85`). The name is the core's key - `dynarray<int>[2,2]`,
+`ref<float>` - which no program can write, and a tuple's or a function's key
+names no component, so two different types read as one. A new message in
+`json_hooks.cpp` that quotes a type calls the speller; `Type::name` stays the
+key for lookups, comparisons and type construction. A message produced by a
+core op, such as the `cannot be passed as` argument check, still uses the key,
+because core has no language seam for spelling a type.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
