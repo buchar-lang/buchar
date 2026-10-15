@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1332_keyword_as_later_parameter_name\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/SYNERR-8: `ref` and `own` are wanted beside a parameter name, but a
+# name follows each of them, so neither says that a construct could start
+# here. `unit` is reported as a keyword, as after `ref` itself.
+
+def f(a: int, unit: int):
+    print(a);
+::

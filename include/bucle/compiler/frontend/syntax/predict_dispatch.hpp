@@ -64,6 +64,17 @@ FirstSet first_of_sequence_head(const FirstTables& tables, const TNode* node);
 bucle::lex::TokenId map_placeholder_to_builtin(bucle::lex::TokenId id) noexcept;
 
 // -----------------------------------------------------------------------------
+// Words a name follows (SYNERR-8)
+// -----------------------------------------------------------------------------
+
+/// True iff the element after `terminal` in its sequence can begin only with an
+/// identifier, never with anything else and never empty: the `ref` of
+/// `'ref' <ident>`, a word a name follows rather than one that starts a
+/// construct of its own. False at the end of a rule, where the follower is not
+/// local. Both parsers ask this of the same graph, so they agree on it.
+bool terminal_leads_name(const FirstTables& tables, const TNode* terminal);
+
+// -----------------------------------------------------------------------------
 // Terminal spellings (for the "expected one of {…}" message)
 // -----------------------------------------------------------------------------
 
@@ -82,6 +93,8 @@ build_terminal_spellings(const TRule* startRule);
 struct PredictBranch {
     const TNode* head = nullptr;                 ///< branch sequence head node
     std::vector<bucle::lex::TokenId> first;      ///< per-branch FIRST, builtin-mapped, sorted, unique
+    std::vector<unsigned char> leadsName;        ///< parallel to `first`: 1 iff every terminal that
+                                                 ///< begins the branch with the token leads a name
 };
 
 /// Resolved predictive-dispatch plan for a `predict` sentinel node.

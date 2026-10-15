@@ -436,7 +436,9 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 forgetKeywordWants(peek()); // SYNERR-6
             }
             if (chosen < 0) {
-                for (auto tok : plan.unionTokens) noteKeywordAsName(tok, peek());
+                for (const auto& b : plan.branches)
+                    for (std::size_t k = 0; k < b.first.size(); ++k)
+                        noteKeywordAsName(b.first[k], peek(), b.leadsName[k] != 0);
                 // No alternative's FIRST set contains the lookahead: localized error.
                 // SYNERR-4b: a mandatory (`predict!`) fork hard-fails so the message
                 // surfaces; an optional fork soft-fails (e.g. a list closer ends it).
@@ -479,7 +481,9 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
             } else {
                 // Mismatch. Do NOT raise an error here (alternatives might still match).
                 // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
-                noteKeywordAsName(s->terminalId, t);
+                noteKeywordAsName(s->terminalId, t,
+                                  t.kind == bucle::lex::TokenKind::Keyword &&
+                                  terminalLeadsName(s.get()));
                 const int depthNow = static_cast<int>(ruleStack_.size());
                 const uint64_t seqNow = t.seq; // filled by your LexerEngine
                 if (!pendingErr_.has ||
@@ -753,8 +757,10 @@ void CodeParser::skipToSync(const std::vector<bucle::lex::TokenId>& syncSet) {
 // terminal mismatch and for every FIRST token of a predict fork that matched no
 // branch. The keyword sits where a name belongs when an identifier was wanted
 // and nothing else word-like was: a wanted literal means a value could start
-// here, a wanted keyword that a statement, expression or type could.
-void CodeParser::noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t) {
+// here, a wanted keyword that a statement, expression or type could. SYNERR-8:
+// a wanted keyword a name follows (`ref` in `'ref' <ident>`) says neither.
+void CodeParser::noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t,
+                                   bool leadsName) {
     using namespace bucle;
     if (t.kind != lex::TokenKind::Keyword) return;
     if (!kwNameHas_ || !sameLocation(kwNameLoc_, t.loc)) {
@@ -768,17 +774,26 @@ void CodeParser::noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::l
     } else if (idsEquivalent(grammarId, lex::TK_NUMBER) ||
                idsEquivalent(grammarId, lex::TK_STRING) ||
                idsEquivalent(grammarId, lex::TK_CHARLIT) ||
-               L.isKeywordId(grammarId)) {
+               (L.isKeywordId(grammarId) && !leadsName)) {
         kwWantOther_ = true;
     }
 }
 
 // An optional element resolved to empty at this token: the alternatives it
-// passed over no longer describe what may stand here.
+// passed over no longer describe what may stand here. SYNERR-8: where they
+// wanted a name and nothing else word-like, a name still could stand here
+// (`def f(record: int)`, whose parameter list may be empty); where a value or
+// construct could also start (`P( end`), the name went with it.
 void CodeParser::forgetKeywordWants(const bucle::lex::Token& t) {
     if (!kwNameHas_ || !sameLocation(kwNameLoc_, t.loc)) return;
-    kwWantName_  = false;
+    if (kwWantOther_) kwWantName_ = false;
     kwWantOther_ = false;
+}
+
+// SYNERR-8: the element after this terminal can begin only with a name.
+bool CodeParser::terminalLeadsName(const bucle::syntax::TNode* n) {
+    ensurePredictTables();
+    return bucle::syntax::terminal_leads_name(predictFirst_, n);
 }
 
 // The pending error sits on a keyword where only a name was wanted.

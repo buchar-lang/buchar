@@ -187,6 +187,7 @@ static void resolve_predict_nodes(
             } else {
                 IRPredictBranch irb;
                 irb.first  = b.first;
+                irb.leadsName = b.leadsName;
                 irb.target = target;
                 n.predictBranches.push_back(std::move(irb));
             }
@@ -214,6 +215,10 @@ IRProgram build_ir_program(const TRule* startRule) {
         if (!ir || is_empty(*ir)) continue;
 
         resolve_predict_nodes(*ir, firstTables, spellings);
+        for (auto& n : ir->nodes) { // SYNERR-8
+            if (n.kind == IRNode::Kind::Terminal)
+                n.leadsName = bucle::syntax::terminal_leads_name(firstTables, n.src);
+        }
 
         IRRule* raw = ir.get();
         prog.byName[r->ruleName] = raw;

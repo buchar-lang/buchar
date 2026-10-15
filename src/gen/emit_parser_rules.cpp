@@ -305,6 +305,22 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 }
             }
             out << "};\n";
+
+            // SYNERR-8: per-pair "the token leads a name" flags, only where one is set.
+            bool anyLead = false;
+            for (const auto& b : n.predictBranches)
+                for (const auto lead : b.leadsName) if (lead) anyLead = true;
+            if (!anyLead) continue;
+            out << "static const unsigned char g_predlead_" << srn << "_" << i << "[] = {";
+            first = true;
+            for (const auto& b : n.predictBranches) {
+                for (const auto lead : b.leadsName) {
+                    if (!first) out << ", ";
+                    out << (lead ? 1 : 0);
+                    first = false;
+                }
+            }
+            out << "};\n";
         }
 
         // Compact node table
@@ -317,6 +333,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "\tconst int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/\n\tint predPairCount;\n"
             "\tint predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/\n\tconst char* predMsg;\n"
             "\tint predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/\n"
+            "\tint leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/\n"
+            "\tconst unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
@@ -375,6 +393,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             std::string predCount = "0";
             std::string predEps = "-1";
             std::string predMsg = "nullptr";
+            std::string predLead = "nullptr";
             if (n.kind == IRNode::Kind::Predict && n.predictLL1) {
                 int pairCount = 0;
                 for (const auto& b : n.predictBranches) pairCount += (int)b.first.size();
@@ -384,6 +403,13 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                     predCount = std::to_string(pairCount);
                 }
                 predEps = std::to_string(n.predictEpsilonTarget);
+                for (const auto& b : n.predictBranches) {
+                    for (const auto lead : b.leadsName) {
+                        if (!lead) continue;
+                        std::ostringstream nm; nm << "g_predlead_" << srn << "_" << i;
+                        predLead = nm.str();
+                    }
+                }
                 predMsg = "\"" + ::bucle::gen::cxx_escape(n.predictExpectedOneOf) + "\"";
             }
 
@@ -402,7 +428,9 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << predCount << ", "
                 << predEps << ", "
                 << predMsg << ", "
-                << (n.kind == IRNode::Kind::Predict && n.predictMandatory ? 1 : 0)
+                << (n.kind == IRNode::Kind::Predict && n.predictMandatory ? 1 : 0) << ", "
+                << (n.kind == IRNode::Kind::Terminal && n.leadsName ? 1 : 0) << ", "
+                << predLead
                 << " },\n";
         }
         out << "};\n\n";
@@ -458,7 +486,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          s = N.predEps; if (s < 0) return 1; continue;\n"
             "        }\n"
             "        if (!matched) { // localized 'expected one of {…}' at this token\n"
-            "          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6\n"
+            "          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6\n"
             "          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails\n"
             "          this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", hard);\n"
             "          return hard ? -1 : 0;\n"
@@ -475,7 +503,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          this->consume();\n"
             "          s = N.next; if (s < 0) return 1; continue;\n"
             "        } else {\n"
-            "          this->rememberMismatch(N.termId, N.expected, \"" << rn << "\");\n"
+            "          this->rememberMismatch(N.termId, N.expected, \"" << rn << "\", N.leadsName != 0);\n"
             "          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"
             "          if (committed) { this->pinMismatch(N.termId, N.expected, \"" << rn << "\"); return -1; }\n"
             "          return 0;\n"
@@ -516,7 +544,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          // No alternative — record rule-level mismatch so the error\n"
                "          // message says \"expected <statement>\" not just the last terminal.\n"
                "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"
-               "          this->rememberMismatch(-1, N.expected, \"" << rn << "\");\n"
+               "          this->rememberMismatch(-1, N.expected, \"" << rn << "\", false);\n"
                "          return 0;\n"
                "        } else {\n"
                "          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler\n"
