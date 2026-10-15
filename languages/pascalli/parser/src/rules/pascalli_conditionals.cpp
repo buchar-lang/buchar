@@ -150,15 +150,17 @@ struct _Node_if_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
-  { 1, 2031, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2032, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2033, 5, 6, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2031, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2032, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2033, 5, 6, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_if_statement() {
@@ -201,7 +203,7 @@ int PascalliParser::parse_if_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "if_statement", hard);
           return hard ? -1 : 0;
@@ -218,7 +220,7 @@ int PascalliParser::parse_if_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "if_statement");
+          this->rememberMismatch(N.termId, N.expected, "if_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "if_statement"); return -1; }
           return 0;
@@ -250,7 +252,7 @@ int PascalliParser::parse_if_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "if_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "if_statement");
+          this->rememberMismatch(-1, N.expected, "if_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -404,12 +406,14 @@ struct _Node_selectors_list {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_selectors_list g_nodes_selectors_list[] = {
-  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 13, "<cvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 13, "<cvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_selectors_list_3, (int)(sizeof(g_code_selectors_list_3)/sizeof(g_code_selectors_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 13, "<cvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 13, "<cvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_selectors_list_3, (int)(sizeof(g_code_selectors_list_3)/sizeof(g_code_selectors_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_selectors_list() {
@@ -452,7 +456,7 @@ int PascalliParser::parse_selectors_list() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "selectors_list", hard);
           return hard ? -1 : 0;
@@ -469,7 +473,7 @@ int PascalliParser::parse_selectors_list() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "selectors_list");
+          this->rememberMismatch(N.termId, N.expected, "selectors_list", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "selectors_list"); return -1; }
           return 0;
@@ -500,7 +504,7 @@ int PascalliParser::parse_selectors_list() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "selectors_list"); return -1; }
-          this->rememberMismatch(-1, N.expected, "selectors_list");
+          this->rememberMismatch(-1, N.expected, "selectors_list", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -586,12 +590,14 @@ struct _Node_case_statement_item {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_case_statement_item g_nodes_case_statement_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 55, "<selectors_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 55, "<selectors_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2034, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2035, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_case_statement_item() {
@@ -634,7 +640,7 @@ int PascalliParser::parse_case_statement_item() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "case_statement_item", hard);
           return hard ? -1 : 0;
@@ -651,7 +657,7 @@ int PascalliParser::parse_case_statement_item() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "case_statement_item");
+          this->rememberMismatch(N.termId, N.expected, "case_statement_item", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "case_statement_item"); return -1; }
           return 0;
@@ -683,7 +689,7 @@ int PascalliParser::parse_case_statement_item() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_statement_item"); return -1; }
-          this->rememberMismatch(-1, N.expected, "case_statement_item");
+          this->rememberMismatch(-1, N.expected, "case_statement_item", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -955,18 +961,20 @@ struct _Node_case_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_case_statement g_nodes_case_statement[] = {
-  { 1, 2036, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2037, 3, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 7, "<case_statement_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 7, "<case_statement_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 6, -1, g_code_case_statement_5, (int)(sizeof(g_code_case_statement_5)/sizeof(g_code_case_statement_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2038, 7, 8, nullptr, 0, -1, "'otherwise'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 9, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, -1, -1, nullptr, 0, -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2036, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2037, 3, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 7, "<case_statement_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 7, "<case_statement_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 6, -1, g_code_case_statement_5, (int)(sizeof(g_code_case_statement_5)/sizeof(g_code_case_statement_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2038, 7, 8, nullptr, 0, -1, "'otherwise'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 9, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2039, -1, -1, nullptr, 0, -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_case_statement() {
@@ -1009,7 +1017,7 @@ int PascalliParser::parse_case_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "case_statement", hard);
           return hard ? -1 : 0;
@@ -1026,7 +1034,7 @@ int PascalliParser::parse_case_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "case_statement");
+          this->rememberMismatch(N.termId, N.expected, "case_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "case_statement"); return -1; }
           return 0;
@@ -1059,7 +1067,7 @@ int PascalliParser::parse_case_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "case_statement");
+          this->rememberMismatch(-1, N.expected, "case_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler

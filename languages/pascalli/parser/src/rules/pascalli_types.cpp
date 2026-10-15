@@ -198,12 +198,14 @@ struct _Node_type_alias_declaration {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_type_alias_declaration g_nodes_type_alias_declaration[] = {
-  { 1, 2082, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2082, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_type_alias_declaration() {
@@ -246,7 +248,7 @@ int PascalliParser::parse_type_alias_declaration() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "type_alias_declaration", hard);
           return hard ? -1 : 0;
@@ -263,7 +265,7 @@ int PascalliParser::parse_type_alias_declaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "type_alias_declaration");
+          this->rememberMismatch(N.termId, N.expected, "type_alias_declaration", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "type_alias_declaration"); return -1; }
           return 0;
@@ -294,7 +296,7 @@ int PascalliParser::parse_type_alias_declaration() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "type_alias_declaration"); return -1; }
-          this->rememberMismatch(-1, N.expected, "type_alias_declaration");
+          this->rememberMismatch(-1, N.expected, "type_alias_declaration", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -909,6 +911,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_36[] = {
 }
 };
 static const int g_pred_type_specification_0[] = {2005, 1, 2069, 3, 2070, 4, 2071, 5, 2072, 7, 2073, 8, 2074, 9, 2075, 10, 2076, 11, 2077, 12, 2078, 13, 10, 14, 2081, 15, 2000, 16, 11, 17, 2044, 18, 2045, 21, 2079, 26, 2080, 29};
+static const unsigned char g_predlead_type_specification_0[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0};
 struct _Node_type_specification {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -925,45 +928,47 @@ struct _Node_type_specification {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_type_specification g_nodes_type_specification[] = {
-  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_specification_0, 19, -1, "<identifier>, <number>, '(', '^', 'procedure', 'function', 'integer', 'real', 'string', 'boolean', 'char', 'byte', 'shortint', 'word', 'longword', 'cardinal', 'set', 'array', 'record'", 1 },
-  { 1, 2005, 2, -1, nullptr, 0, -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'integer'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2070, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, "'real'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2071, 6, 7, g_code_type_specification_5, (int)(sizeof(g_code_type_specification_5)/sizeof(g_code_type_specification_5[0])), -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 64, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2072, -1, 8, g_code_type_specification_7, (int)(sizeof(g_code_type_specification_7)/sizeof(g_code_type_specification_7[0])), -1, "'boolean'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2073, -1, 9, g_code_type_specification_8, (int)(sizeof(g_code_type_specification_8)/sizeof(g_code_type_specification_8[0])), -1, "'char'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2074, -1, 10, g_code_type_specification_9, (int)(sizeof(g_code_type_specification_9)/sizeof(g_code_type_specification_9[0])), -1, "'byte'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, 11, g_code_type_specification_10, (int)(sizeof(g_code_type_specification_10)/sizeof(g_code_type_specification_10[0])), -1, "'shortint'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2076, -1, 12, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), -1, "'word'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2077, -1, 13, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), -1, "'longword'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2078, -1, 14, g_code_type_specification_13, (int)(sizeof(g_code_type_specification_13)/sizeof(g_code_type_specification_13[0])), -1, "'cardinal'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 1004, -1, 15, g_code_type_specification_14, (int)(sizeof(g_code_type_specification_14)/sizeof(g_code_type_specification_14[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 16, nullptr, 0, 51, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 17, nullptr, 0, 16, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 18, nullptr, 0, 65, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2044, 19, 21, g_code_type_specification_18, (int)(sizeof(g_code_type_specification_18)/sizeof(g_code_type_specification_18[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_type_specification_20, (int)(sizeof(g_code_type_specification_20)/sizeof(g_code_type_specification_20[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2045, 22, 26, g_code_type_specification_21, (int)(sizeof(g_code_type_specification_21)/sizeof(g_code_type_specification_21[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 24, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 25, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2079, 27, 29, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2037, 28, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2080, 30, -1, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2002, 31, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 32, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2006, 33, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 34, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2003, 35, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2037, 36, -1, g_code_type_specification_35, (int)(sizeof(g_code_type_specification_35)/sizeof(g_code_type_specification_35[0])), -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_specification_0, 19, -1, "<identifier>, <number>, '(', '^', 'procedure', 'function', 'integer', 'real', 'string', 'boolean', 'char', 'byte', 'shortint', 'word', 'longword', 'cardinal', 'set', 'array', 'record'", 1, 0, g_predlead_type_specification_0 },
+  { 1, 2005, 2, -1, nullptr, 0, -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2069, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'integer'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2070, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, "'real'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2071, 6, 7, g_code_type_specification_5, (int)(sizeof(g_code_type_specification_5)/sizeof(g_code_type_specification_5[0])), -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 64, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2072, -1, 8, g_code_type_specification_7, (int)(sizeof(g_code_type_specification_7)/sizeof(g_code_type_specification_7[0])), -1, "'boolean'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2073, -1, 9, g_code_type_specification_8, (int)(sizeof(g_code_type_specification_8)/sizeof(g_code_type_specification_8[0])), -1, "'char'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2074, -1, 10, g_code_type_specification_9, (int)(sizeof(g_code_type_specification_9)/sizeof(g_code_type_specification_9[0])), -1, "'byte'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2075, -1, 11, g_code_type_specification_10, (int)(sizeof(g_code_type_specification_10)/sizeof(g_code_type_specification_10[0])), -1, "'shortint'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2076, -1, 12, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), -1, "'word'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2077, -1, 13, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), -1, "'longword'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2078, -1, 14, g_code_type_specification_13, (int)(sizeof(g_code_type_specification_13)/sizeof(g_code_type_specification_13[0])), -1, "'cardinal'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 1004, -1, 15, g_code_type_specification_14, (int)(sizeof(g_code_type_specification_14)/sizeof(g_code_type_specification_14[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 16, nullptr, 0, 51, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 17, nullptr, 0, 16, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 18, nullptr, 0, 65, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2044, 19, 21, g_code_type_specification_18, (int)(sizeof(g_code_type_specification_18)/sizeof(g_code_type_specification_18[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_type_specification_20, (int)(sizeof(g_code_type_specification_20)/sizeof(g_code_type_specification_20[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2045, 22, 26, g_code_type_specification_21, (int)(sizeof(g_code_type_specification_21)/sizeof(g_code_type_specification_21[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 24, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2034, 25, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2079, 27, 29, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2037, 28, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2080, 30, -1, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2002, 31, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 32, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2006, 33, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 34, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2003, 35, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2037, 36, -1, g_code_type_specification_35, (int)(sizeof(g_code_type_specification_35)/sizeof(g_code_type_specification_35[0])), -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -1006,7 +1011,7 @@ int PascalliParser::parse_type_specification() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "type_specification", hard);
           return hard ? -1 : 0;
@@ -1023,7 +1028,7 @@ int PascalliParser::parse_type_specification() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "type_specification");
+          this->rememberMismatch(N.termId, N.expected, "type_specification", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "type_specification"); return -1; }
           return 0;
@@ -1060,7 +1065,7 @@ int PascalliParser::parse_type_specification() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "type_specification"); return -1; }
-          this->rememberMismatch(-1, N.expected, "type_specification");
+          this->rememberMismatch(-1, N.expected, "type_specification", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1172,12 +1177,14 @@ struct _Node_string_capacity_opt {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_string_capacity_opt g_nodes_string_capacity_opt[] = {
-  { 1, 2002, 1, 3, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, nullptr, 0, 59, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2003, -1, -1, g_code_string_capacity_opt_2, (int)(sizeof(g_code_string_capacity_opt_2)/sizeof(g_code_string_capacity_opt_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_string_capacity_opt_3, (int)(sizeof(g_code_string_capacity_opt_3)/sizeof(g_code_string_capacity_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2002, 1, 3, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 59, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2003, -1, -1, g_code_string_capacity_opt_2, (int)(sizeof(g_code_string_capacity_opt_2)/sizeof(g_code_string_capacity_opt_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_string_capacity_opt_3, (int)(sizeof(g_code_string_capacity_opt_3)/sizeof(g_code_string_capacity_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_string_capacity_opt() {
@@ -1220,7 +1227,7 @@ int PascalliParser::parse_string_capacity_opt() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "string_capacity_opt", hard);
           return hard ? -1 : 0;
@@ -1237,7 +1244,7 @@ int PascalliParser::parse_string_capacity_opt() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "string_capacity_opt");
+          this->rememberMismatch(N.termId, N.expected, "string_capacity_opt", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "string_capacity_opt"); return -1; }
           return 0;
@@ -1268,7 +1275,7 @@ int PascalliParser::parse_string_capacity_opt() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "string_capacity_opt"); return -1; }
-          this->rememberMismatch(-1, N.expected, "string_capacity_opt");
+          this->rememberMismatch(-1, N.expected, "string_capacity_opt", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1472,13 +1479,15 @@ struct _Node_record_type_spec {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_record_type_spec g_nodes_record_type_spec[] = {
-  { 1, 2081, 1, -1, g_code_record_type_spec_0, (int)(sizeof(g_code_record_type_spec_0)/sizeof(g_code_record_type_spec_0[0])), -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_record_type_spec_1, (int)(sizeof(g_code_record_type_spec_1)/sizeof(g_code_record_type_spec_1[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, g_code_record_type_spec_2, (int)(sizeof(g_code_record_type_spec_2)/sizeof(g_code_record_type_spec_2[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, -1, -1, g_code_record_type_spec_4, (int)(sizeof(g_code_record_type_spec_4)/sizeof(g_code_record_type_spec_4[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2081, 1, -1, g_code_record_type_spec_0, (int)(sizeof(g_code_record_type_spec_0)/sizeof(g_code_record_type_spec_0[0])), -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_record_type_spec_1, (int)(sizeof(g_code_record_type_spec_1)/sizeof(g_code_record_type_spec_1[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, 3, g_code_record_type_spec_2, (int)(sizeof(g_code_record_type_spec_2)/sizeof(g_code_record_type_spec_2[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2039, -1, -1, g_code_record_type_spec_4, (int)(sizeof(g_code_record_type_spec_4)/sizeof(g_code_record_type_spec_4[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_record_type_spec() {
@@ -1521,7 +1530,7 @@ int PascalliParser::parse_record_type_spec() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "record_type_spec", hard);
           return hard ? -1 : 0;
@@ -1538,7 +1547,7 @@ int PascalliParser::parse_record_type_spec() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "record_type_spec");
+          this->rememberMismatch(N.termId, N.expected, "record_type_spec", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "record_type_spec"); return -1; }
           return 0;
@@ -1569,7 +1578,7 @@ int PascalliParser::parse_record_type_spec() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "record_type_spec"); return -1; }
-          this->rememberMismatch(-1, N.expected, "record_type_spec");
+          this->rememberMismatch(-1, N.expected, "record_type_spec", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1851,14 +1860,16 @@ struct _Node_enum_type_spec {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_enum_type_spec g_nodes_enum_type_spec[] = {
-  { 1, 2000, 1, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2001, -1, -1, g_code_enum_type_spec_5, (int)(sizeof(g_code_enum_type_spec_5)/sizeof(g_code_enum_type_spec_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 1, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2001, -1, -1, g_code_enum_type_spec_5, (int)(sizeof(g_code_enum_type_spec_5)/sizeof(g_code_enum_type_spec_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_enum_type_spec() {
@@ -1901,7 +1912,7 @@ int PascalliParser::parse_enum_type_spec() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "enum_type_spec", hard);
           return hard ? -1 : 0;
@@ -1918,7 +1929,7 @@ int PascalliParser::parse_enum_type_spec() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "enum_type_spec");
+          this->rememberMismatch(N.termId, N.expected, "enum_type_spec", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "enum_type_spec"); return -1; }
           return 0;
@@ -1949,7 +1960,7 @@ int PascalliParser::parse_enum_type_spec() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "enum_type_spec"); return -1; }
-          this->rememberMismatch(-1, N.expected, "enum_type_spec");
+          this->rememberMismatch(-1, N.expected, "enum_type_spec", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2035,11 +2046,13 @@ struct _Node_subrange_type_spec {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_subrange_type_spec g_nodes_subrange_type_spec[] = {
-  { 2, 0, 1, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2006, 2, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2006, 2, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_subrange_type_spec() {
@@ -2082,7 +2095,7 @@ int PascalliParser::parse_subrange_type_spec() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "subrange_type_spec", hard);
           return hard ? -1 : 0;
@@ -2099,7 +2112,7 @@ int PascalliParser::parse_subrange_type_spec() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "subrange_type_spec");
+          this->rememberMismatch(N.termId, N.expected, "subrange_type_spec", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "subrange_type_spec"); return -1; }
           return 0;
@@ -2130,7 +2143,7 @@ int PascalliParser::parse_subrange_type_spec() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "subrange_type_spec"); return -1; }
-          this->rememberMismatch(-1, N.expected, "subrange_type_spec");
+          this->rememberMismatch(-1, N.expected, "subrange_type_spec", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2242,12 +2255,14 @@ struct _Node_field_declaration_item {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_field_declaration_item g_nodes_field_declaration_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 2, -1, g_code_field_declaration_item_1, (int)(sizeof(g_code_field_declaration_item_1)/sizeof(g_code_field_declaration_item_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, -1, -1, g_code_field_declaration_item_3, (int)(sizeof(g_code_field_declaration_item_3)/sizeof(g_code_field_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2034, 2, -1, g_code_field_declaration_item_1, (int)(sizeof(g_code_field_declaration_item_1)/sizeof(g_code_field_declaration_item_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2035, -1, -1, g_code_field_declaration_item_3, (int)(sizeof(g_code_field_declaration_item_3)/sizeof(g_code_field_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_field_declaration_item() {
@@ -2290,7 +2305,7 @@ int PascalliParser::parse_field_declaration_item() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "field_declaration_item", hard);
           return hard ? -1 : 0;
@@ -2307,7 +2322,7 @@ int PascalliParser::parse_field_declaration_item() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "field_declaration_item");
+          this->rememberMismatch(N.termId, N.expected, "field_declaration_item", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "field_declaration_item"); return -1; }
           return 0;
@@ -2339,7 +2354,7 @@ int PascalliParser::parse_field_declaration_item() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "field_declaration_item"); return -1; }
-          this->rememberMismatch(-1, N.expected, "field_declaration_item");
+          this->rememberMismatch(-1, N.expected, "field_declaration_item", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2451,12 +2466,14 @@ struct _Node_type_alias_item {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_type_alias_item g_nodes_type_alias_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2024, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2024, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2035, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_type_alias_item() {
@@ -2499,7 +2516,7 @@ int PascalliParser::parse_type_alias_item() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "type_alias_item", hard);
           return hard ? -1 : 0;
@@ -2516,7 +2533,7 @@ int PascalliParser::parse_type_alias_item() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "type_alias_item");
+          this->rememberMismatch(N.termId, N.expected, "type_alias_item", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "type_alias_item"); return -1; }
           return 0;
@@ -2548,7 +2565,7 @@ int PascalliParser::parse_type_alias_item() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "type_alias_item"); return -1; }
-          this->rememberMismatch(-1, N.expected, "type_alias_item");
+          this->rememberMismatch(-1, N.expected, "type_alias_item", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler

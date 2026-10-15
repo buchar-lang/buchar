@@ -1,0 +1,6 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1332_keyword_as_later_parameter_name\main.bu:13:15: error: 'unit' is a keyword and cannot be used as a name.
+def f(a: int, unit: int):
+--------------^~~~
+Failed to parse: <repo>\tests\buchar\cases\compile\t1332_keyword_as_later_parameter_name\main.bu

@@ -456,6 +456,41 @@ where `'::'` is the right fix. Preferring the deeper rule would move
 expected-error goldens in all three languages for a message that is not wrong,
 only less likely.
 
+### A word a name follows is derived from the grammar - DG-SYNERR-8-A
+
+**DG-SYNERR-8-A - how core tells a keyword a name follows from one that starts
+a construct. Resolved (BUCLE/SYNERR-8): derived from the grammar, in both
+parsers.** SYNERR-6 reports a keyword as a misused name only where a name was
+wanted and nothing else word-like was, because a wanted keyword means a
+statement, expression or type could start there. `def f(record: int)` missed
+it twice. Beside the parameter name the grammar wants `ref` and `own`, which
+start nothing: a name follows each. And the list may be empty, so the
+parser falls back to its empty alternative, and SYNERR-6 dropped every want
+there, including the name.
+
+- **(a) Derive it, chosen.** A wanted keyword says nothing when the element
+  after it in the grammar can begin only with an identifier and never be empty,
+  computed by the shared syntax solver from the FIRST tables both parsers
+  already build (`terminal_leads_name`). The generated parser carries it as a
+  column of its node tables and per predict pair, so neither parser can
+  disagree. An empty alternative keeps a name it passed over when that name
+  was all it wanted, since a name could still stand there. When a value or
+  construct could also have started there (PASCALLI `P( end`, an argument list
+  that may be empty), the name goes with the rest, as before.
+- **(b) Declare a role in the grammar** - a `.bgsyn` declaration marking
+  modifier keywords, read into the terminal catalog. Explicit, but a role is a
+  property of the keyword everywhere, while `ref` also starts `ref[T]` and an
+  expression; and it extends the grammar language and asks each language to
+  adopt it.
+- **(c) No change.** `def f(record: int)` keeps `Expected ')'`.
+
+By the same derivation `var`, `let`, `def` and `type` are words a name
+follows. That moves a message only where nothing else that starts a statement
+is wanted beside them. Measured across the six suites, no existing golden
+moved. The first draft kept a passed-over name unconditionally and misreported
+`P( end` as a misused name, which is why the empty alternative tests what else
+was wanted.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

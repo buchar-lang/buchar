@@ -198,12 +198,14 @@ struct _Node_var_declaration {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_var_declaration g_nodes_var_declaration[] = {
-  { 1, 2061, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 76, "<var_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 76, "<var_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_var_declaration_3, (int)(sizeof(g_code_var_declaration_3)/sizeof(g_code_var_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2061, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 76, "<var_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 76, "<var_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_var_declaration_3, (int)(sizeof(g_code_var_declaration_3)/sizeof(g_code_var_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_var_declaration() {
@@ -246,7 +248,7 @@ int PascalliParser::parse_var_declaration() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "var_declaration", hard);
           return hard ? -1 : 0;
@@ -263,7 +265,7 @@ int PascalliParser::parse_var_declaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "var_declaration");
+          this->rememberMismatch(N.termId, N.expected, "var_declaration", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "var_declaration"); return -1; }
           return 0;
@@ -294,7 +296,7 @@ int PascalliParser::parse_var_declaration() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "var_declaration"); return -1; }
-          this->rememberMismatch(-1, N.expected, "var_declaration");
+          this->rememberMismatch(-1, N.expected, "var_declaration", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -464,12 +466,14 @@ struct _Node_variables_sequence {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_variables_sequence g_nodes_variables_sequence[] = {
-  { 2, 0, 1, -1, g_code_variables_sequence_0, (int)(sizeof(g_code_variables_sequence_0)/sizeof(g_code_variables_sequence_0[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_variables_sequence_2, (int)(sizeof(g_code_variables_sequence_2)/sizeof(g_code_variables_sequence_2[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_variables_sequence_3, (int)(sizeof(g_code_variables_sequence_3)/sizeof(g_code_variables_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_variables_sequence_0, (int)(sizeof(g_code_variables_sequence_0)/sizeof(g_code_variables_sequence_0[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 1, -1, g_code_variables_sequence_2, (int)(sizeof(g_code_variables_sequence_2)/sizeof(g_code_variables_sequence_2[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_variables_sequence_3, (int)(sizeof(g_code_variables_sequence_3)/sizeof(g_code_variables_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_variables_sequence() {
@@ -512,7 +516,7 @@ int PascalliParser::parse_variables_sequence() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "variables_sequence", hard);
           return hard ? -1 : 0;
@@ -529,7 +533,7 @@ int PascalliParser::parse_variables_sequence() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "variables_sequence");
+          this->rememberMismatch(N.termId, N.expected, "variables_sequence", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "variables_sequence"); return -1; }
           return 0;
@@ -560,7 +564,7 @@ int PascalliParser::parse_variables_sequence() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "variables_sequence"); return -1; }
-          this->rememberMismatch(-1, N.expected, "variables_sequence");
+          this->rememberMismatch(-1, N.expected, "variables_sequence", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -646,12 +650,14 @@ struct _Node_var_declaration_item {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_var_declaration_item g_nodes_var_declaration_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 77, "<variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 77, "<variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2034, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2035, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int PascalliParser::parse_var_declaration_item() {
@@ -694,7 +700,7 @@ int PascalliParser::parse_var_declaration_item() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "var_declaration_item", hard);
           return hard ? -1 : 0;
@@ -711,7 +717,7 @@ int PascalliParser::parse_var_declaration_item() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "var_declaration_item");
+          this->rememberMismatch(N.termId, N.expected, "var_declaration_item", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "var_declaration_item"); return -1; }
           return 0;
@@ -743,7 +749,7 @@ int PascalliParser::parse_var_declaration_item() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "var_declaration_item"); return -1; }
-          this->rememberMismatch(-1, N.expected, "var_declaration_item");
+          this->rememberMismatch(-1, N.expected, "var_declaration_item", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler

@@ -201,6 +201,61 @@ FirstSet first_of_sequence_head(const FirstTables& tables, const TNode* node) {
 }
 
 // -----------------------------------------------------------------------------
+// Words a name follows (SYNERR-8)
+// -----------------------------------------------------------------------------
+
+bool terminal_leads_name(const FirstTables& tables, const TNode* terminal) {
+    if (!terminal || !terminal->isTerminal() || !terminal->nextNode) return false;
+    auto it = tables.nodeFirst.find(terminal->nextNode.get());
+    if (it == tables.nodeFirst.end()) return false;
+    const FirstSet& f = it->second;
+    if (f.hasEpsilon || f.tokens.empty()) return false;
+    for (auto id : f.tokens) {
+        if (map_placeholder_to_builtin(id) != bucle::lex::TK_IDENTIFIER) return false;
+    }
+    return true;
+}
+
+namespace {
+
+bool producers_lead_name(const FirstTables& tables, const TNode* n, TokenId tok, bool withAlt,
+                         std::unordered_set<const TNode*>& seen, bool& found);
+
+// Every terminal that begins the sequence at `n` (without its sibling alt) with
+// `tok` leads a name. Walks the same shape eval_sequence_head does.
+bool sequence_producers_lead_name(const FirstTables& tables, const TNode* n, TokenId tok,
+                                  std::unordered_set<const TNode*>& seen, bool& found) {
+    const TNode* next = n->nextNode.get();
+    if (n->isCut() || n->isRecover() || n->terminalId == TK_PREDICT || n->isEpsilon())
+        return producers_lead_name(tables, next, tok, true, seen, found);
+    if (n->isTerminal()) {
+        if (map_placeholder_to_builtin(n->terminalId) != tok) return true;
+        found = true;
+        return terminal_leads_name(tables, n);
+    }
+    if (n->isNonterminal() && n->nonterminalSymbol) {
+        const TRule* r = n->nonterminalSymbol.get();
+        if (!producers_lead_name(tables, r->inputNode.get(), tok, true, seen, found)) return false;
+        auto it = tables.ruleFirst.find(r);
+        const bool nullable = (it == tables.ruleFirst.end()) || it->second.hasEpsilon;
+        return !nullable || producers_lead_name(tables, next, tok, true, seen, found);
+    }
+    return producers_lead_name(tables, next, tok, true, seen, found);
+}
+
+// The same over the position at `n`: `n` and, when `withAlt`, its alt chain.
+bool producers_lead_name(const FirstTables& tables, const TNode* n, TokenId tok, bool withAlt,
+                         std::unordered_set<const TNode*>& seen, bool& found) {
+    for (const TNode* a = n; a; a = withAlt ? a->altNode.get() : nullptr) {
+        if (!seen.insert(a).second) continue;
+        if (!sequence_producers_lead_name(tables, a, tok, seen, found)) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+// -----------------------------------------------------------------------------
 // Terminal spellings
 // -----------------------------------------------------------------------------
 
@@ -264,6 +319,12 @@ PredictPlan analyze_predict_fork(const TNode* predictNode,
         PredictBranch br;
         br.head  = h;
         br.first = mapped_sorted_unique(fs.tokens);
+        for (TokenId id : br.first) {
+            std::unordered_set<const TNode*> seen;
+            bool found = false;
+            const bool all = producers_lead_name(tables, h, id, false, seen, found);
+            br.leadsName.push_back(all && found ? 1 : 0);
+        }
 
         // Disjointness: any token already claimed by an earlier branch?
         for (TokenId id : br.first) {

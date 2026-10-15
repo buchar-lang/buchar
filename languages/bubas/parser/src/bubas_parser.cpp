@@ -80,7 +80,8 @@ static bool sameLocation(const ::bucle::lex::SourceLocation& a,
 // matched no branch. The keyword sits where a name belongs when an identifier
 // was wanted and nothing else word-like was: a wanted literal means a value
 // could start here, a wanted keyword that a statement, expression or type could.
-void BubasParser::noteKeywordAsName(int termId) {
+// SYNERR-8: a wanted keyword a name follows (`ref` in `'ref' <ident>`) says neither.
+void BubasParser::noteKeywordAsName(int termId, bool leadsName) {
   using namespace ::bucle;
   const auto t = this->peek();
   if (t.kind != lex::TokenKind::Keyword) return;
@@ -96,16 +97,19 @@ void BubasParser::noteKeywordAsName(int termId) {
   } else if (idsEquivalent(id, lex::TK_NUMBER) ||
              idsEquivalent(id, lex::TK_STRING) ||
              idsEquivalent(id, lex::TK_CHARLIT) ||
-             L_.isKeywordId(id)) {
+             (L_.isKeywordId(id) && !leadsName)) {
     kwWantOther_ = true;
   }
 }
 
 // SYNERR-6: an optional element resolved to empty at this token: the
-// alternatives it passed over no longer describe what may stand here.
+// alternatives it passed over no longer describe what may stand here. SYNERR-8:
+// where they wanted a name and nothing else word-like, a name still could stand
+// here (`def f(record: int)`, whose parameter list may be empty); where a value
+// or construct could also start (`P( end`), the name went with it.
 void BubasParser::forgetKeywordWants() {
   if (!kwNameHas_ || !sameLocation(kwNameLoc_, this->peek().loc)) return;
-  kwWantName_  = false;
+  if (kwWantOther_) kwWantName_ = false;
   kwWantOther_ = false;
 }
 
@@ -115,8 +119,9 @@ bool BubasParser::pendingIsKeywordAsName() const {
          !pendingErr_.gotLexeme.empty() && sameLocation(pendingErr_.loc, kwNameLoc_);
 }
 
-void BubasParser::rememberMismatch(int termId, const char* expected, const char* ruleName) {
-  this->noteKeywordAsName(termId);
+void BubasParser::rememberMismatch(int termId, const char* expected, const char* ruleName,
+                                 bool leadsName) {
+  this->noteKeywordAsName(termId, leadsName);
   const auto t = this->peek();
   const int depth = static_cast<int>(ruleStack_.size());
   if (!fartherThanBest(t.loc, depth)) return;

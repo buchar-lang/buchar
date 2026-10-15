@@ -180,13 +180,15 @@ struct _Node_program {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_program g_nodes_program[] = {
-  { 1, 2, 0, 1, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, g_code_program_2, (int)(sizeof(g_code_program_2)/sizeof(g_code_program_2[0])), 34, "<program_line>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, 4, g_code_program_3, (int)(sizeof(g_code_program_3)/sizeof(g_code_program_3[0])), 34, "<program_line>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_program_4, (int)(sizeof(g_code_program_4)/sizeof(g_code_program_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2, 0, 1, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, -1, g_code_program_2, (int)(sizeof(g_code_program_2)/sizeof(g_code_program_2[0])), 34, "<program_line>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, 4, g_code_program_3, (int)(sizeof(g_code_program_3)/sizeof(g_code_program_3[0])), 34, "<program_line>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_program_4, (int)(sizeof(g_code_program_4)/sizeof(g_code_program_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_program() {
@@ -229,7 +231,7 @@ int BubasParser::parse_program() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "program", hard);
           return hard ? -1 : 0;
@@ -246,7 +248,7 @@ int BubasParser::parse_program() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "program");
+          this->rememberMismatch(N.termId, N.expected, "program", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "program"); return -1; }
           return 0;
@@ -277,7 +279,7 @@ int BubasParser::parse_program() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "program"); return -1; }
-          this->rememberMismatch(-1, N.expected, "program");
+          this->rememberMismatch(-1, N.expected, "program", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -363,13 +365,15 @@ struct _Node_program_line {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_program_line g_nodes_program_line[] = {
-  { 2, 0, 1, -1, nullptr, 0, 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_program_line_1, (int)(sizeof(g_code_program_line_1)/sizeof(g_code_program_line_1[0])), 40, "<statement_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2, 3, -1, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2, 3, 4, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, -1, g_code_program_line_1, (int)(sizeof(g_code_program_line_1)/sizeof(g_code_program_line_1[0])), 40, "<statement_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2, 3, -1, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2, 3, 4, nullptr, 0, -1, "<newline>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_program_line() {
@@ -412,7 +416,7 @@ int BubasParser::parse_program_line() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "program_line", hard);
           return hard ? -1 : 0;
@@ -429,7 +433,7 @@ int BubasParser::parse_program_line() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "program_line");
+          this->rememberMismatch(N.termId, N.expected, "program_line", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "program_line"); return -1; }
           return 0;
@@ -461,7 +465,7 @@ int BubasParser::parse_program_line() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "program_line"); return -1; }
-          this->rememberMismatch(-1, N.expected, "program_line");
+          this->rememberMismatch(-1, N.expected, "program_line", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -531,9 +535,11 @@ struct _Node_line_number {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_line_number g_nodes_line_number[] = {
-  { 1, 1003, -1, -1, g_code_line_number_0, (int)(sizeof(g_code_line_number_0)/sizeof(g_code_line_number_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1003, -1, -1, g_code_line_number_0, (int)(sizeof(g_code_line_number_0)/sizeof(g_code_line_number_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_line_number() {
@@ -576,7 +582,7 @@ int BubasParser::parse_line_number() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "line_number", hard);
           return hard ? -1 : 0;
@@ -593,7 +599,7 @@ int BubasParser::parse_line_number() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "line_number");
+          this->rememberMismatch(N.termId, N.expected, "line_number", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "line_number"); return -1; }
           return 0;
@@ -623,7 +629,7 @@ int BubasParser::parse_line_number() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "line_number"); return -1; }
-          this->rememberMismatch(-1, N.expected, "line_number");
+          this->rememberMismatch(-1, N.expected, "line_number", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -777,12 +783,14 @@ struct _Node_statement_sequence {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_statement_sequence g_nodes_statement_sequence[] = {
-  { 2, 0, 1, -1, g_code_statement_sequence_0, (int)(sizeof(g_code_statement_sequence_0)/sizeof(g_code_statement_sequence_0[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2046, 2, 3, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_statement_sequence_2, (int)(sizeof(g_code_statement_sequence_2)/sizeof(g_code_statement_sequence_2[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_statement_sequence_3, (int)(sizeof(g_code_statement_sequence_3)/sizeof(g_code_statement_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_statement_sequence_0, (int)(sizeof(g_code_statement_sequence_0)/sizeof(g_code_statement_sequence_0[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2046, 2, 3, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_statement_sequence_2, (int)(sizeof(g_code_statement_sequence_2)/sizeof(g_code_statement_sequence_2[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_statement_sequence_3, (int)(sizeof(g_code_statement_sequence_3)/sizeof(g_code_statement_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_statement_sequence() {
@@ -825,7 +833,7 @@ int BubasParser::parse_statement_sequence() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "statement_sequence", hard);
           return hard ? -1 : 0;
@@ -842,7 +850,7 @@ int BubasParser::parse_statement_sequence() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "statement_sequence");
+          this->rememberMismatch(N.termId, N.expected, "statement_sequence", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "statement_sequence"); return -1; }
           return 0;
@@ -873,7 +881,7 @@ int BubasParser::parse_statement_sequence() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "statement_sequence"); return -1; }
-          this->rememberMismatch(-1, N.expected, "statement_sequence");
+          this->rememberMismatch(-1, N.expected, "statement_sequence", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -894,6 +902,7 @@ int BubasParser::parse_statement_sequence() {
 }
 
 static const int g_pred_statement_0[] = {2047, 1, 2048, 2, 2050, 3, 2051, 4, 2053, 5, 2055, 6, 2056, 7, 2057, 8, 2058, 9, 2059, 10, 2060, 11, 2061, 12};
+static const unsigned char g_predlead_statement_0[] = {1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0};
 struct _Node_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -910,21 +919,23 @@ struct _Node_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_statement_0, 12, -1, "'let', 'print', 'input', 'if', 'for', 'next', 'goto', 'gosub', 'return', 'def', 'dim', 'stop'", 0 },
-  { 2, 0, -1, -1, nullptr, 0, 15, "<let_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 3, nullptr, 0, 32, "<print_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 4, nullptr, 0, 14, "<input_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 5, nullptr, 0, 13, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 6, nullptr, 0, 9, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 7, nullptr, 0, 19, "<next_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 8, nullptr, 0, 11, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 9, nullptr, 0, 10, "<gosub_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 10, nullptr, 0, 37, "<return_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 11, nullptr, 0, 3, "<def_fn_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 12, nullptr, 0, 5, "<dim_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 42, "<stop_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_statement_0, 12, -1, "'let', 'print', 'input', 'if', 'for', 'next', 'goto', 'gosub', 'return', 'def', 'dim', 'stop'", 0, 0, g_predlead_statement_0 },
+  { 2, 0, -1, -1, nullptr, 0, 15, "<let_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 32, "<print_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 14, "<input_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 13, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 6, nullptr, 0, 9, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 7, nullptr, 0, 19, "<next_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 8, nullptr, 0, 11, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 9, nullptr, 0, 10, "<gosub_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 10, nullptr, 0, 37, "<return_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 11, nullptr, 0, 3, "<def_fn_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 12, nullptr, 0, 5, "<dim_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 42, "<stop_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_statement() {
@@ -967,7 +978,7 @@ int BubasParser::parse_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "statement", hard);
           return hard ? -1 : 0;
@@ -984,7 +995,7 @@ int BubasParser::parse_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "statement");
+          this->rememberMismatch(N.termId, N.expected, "statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "statement"); return -1; }
           return 0;
@@ -1026,7 +1037,7 @@ int BubasParser::parse_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "statement");
+          this->rememberMismatch(-1, N.expected, "statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1120,15 +1131,17 @@ struct _Node_let_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_let_statement g_nodes_let_statement[] = {
-  { 1, 2047, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, 3, nullptr, 0, 50, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2004, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 3, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_let_statement_6, (int)(sizeof(g_code_let_statement_6)/sizeof(g_code_let_statement_6[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2047, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 3, 3, nullptr, 0, 50, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2004, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 3, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_let_statement_6, (int)(sizeof(g_code_let_statement_6)/sizeof(g_code_let_statement_6[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_let_statement() {
@@ -1171,7 +1184,7 @@ int BubasParser::parse_let_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "let_statement", hard);
           return hard ? -1 : 0;
@@ -1188,7 +1201,7 @@ int BubasParser::parse_let_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "let_statement");
+          this->rememberMismatch(N.termId, N.expected, "let_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "let_statement"); return -1; }
           return 0;
@@ -1221,7 +1234,7 @@ int BubasParser::parse_let_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "let_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "let_statement");
+          this->rememberMismatch(-1, N.expected, "let_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1267,10 +1280,12 @@ struct _Node_print_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_print_statement g_nodes_print_statement[] = {
-  { 1, 2048, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 31, "<print_sequence_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2048, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 31, "<print_sequence_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_print_statement() {
@@ -1313,7 +1328,7 @@ int BubasParser::parse_print_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "print_statement", hard);
           return hard ? -1 : 0;
@@ -1330,7 +1345,7 @@ int BubasParser::parse_print_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "print_statement");
+          this->rememberMismatch(N.termId, N.expected, "print_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "print_statement"); return -1; }
           return 0;
@@ -1361,7 +1376,7 @@ int BubasParser::parse_print_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "print_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "print_statement");
+          this->rememberMismatch(-1, N.expected, "print_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1439,10 +1454,12 @@ struct _Node_input_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_input_statement g_nodes_input_statement[] = {
-  { 1, 2050, 1, -1, nullptr, 0, -1, "'input'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_input_statement_1, (int)(sizeof(g_code_input_statement_1)/sizeof(g_code_input_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2050, 1, -1, nullptr, 0, -1, "'input'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, -1, -1, g_code_input_statement_1, (int)(sizeof(g_code_input_statement_1)/sizeof(g_code_input_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_input_statement() {
@@ -1485,7 +1502,7 @@ int BubasParser::parse_input_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "input_statement", hard);
           return hard ? -1 : 0;
@@ -1502,7 +1519,7 @@ int BubasParser::parse_input_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "input_statement");
+          this->rememberMismatch(N.termId, N.expected, "input_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "input_statement"); return -1; }
           return 0;
@@ -1533,7 +1550,7 @@ int BubasParser::parse_input_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "input_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "input_statement");
+          this->rememberMismatch(-1, N.expected, "input_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1637,12 +1654,14 @@ struct _Node_if_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
-  { 1, 2051, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2052, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 40, "<statement_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2051, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2052, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 40, "<statement_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_if_statement() {
@@ -1685,7 +1704,7 @@ int BubasParser::parse_if_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "if_statement", hard);
           return hard ? -1 : 0;
@@ -1702,7 +1721,7 @@ int BubasParser::parse_if_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "if_statement");
+          this->rememberMismatch(N.termId, N.expected, "if_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "if_statement"); return -1; }
           return 0;
@@ -1734,7 +1753,7 @@ int BubasParser::parse_if_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "if_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "if_statement");
+          this->rememberMismatch(-1, N.expected, "if_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1880,15 +1899,17 @@ struct _Node_for_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2053, 1, -1, nullptr, 0, -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2004, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2045, 5, -1, nullptr, 0, -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 41, "<step_value_controller>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2053, 1, -1, nullptr, 0, -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2004, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2045, 5, -1, nullptr, 0, -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 41, "<step_value_controller>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_for_statement() {
@@ -1931,7 +1952,7 @@ int BubasParser::parse_for_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "for_statement", hard);
           return hard ? -1 : 0;
@@ -1948,7 +1969,7 @@ int BubasParser::parse_for_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "for_statement");
+          this->rememberMismatch(N.termId, N.expected, "for_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "for_statement"); return -1; }
           return 0;
@@ -1981,7 +2002,7 @@ int BubasParser::parse_for_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "for_statement");
+          this->rememberMismatch(-1, N.expected, "for_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2051,10 +2072,12 @@ struct _Node_next_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_next_statement g_nodes_next_statement[] = {
-  { 1, 2055, 1, -1, nullptr, 0, -1, "'next'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_next_statement_1, (int)(sizeof(g_code_next_statement_1)/sizeof(g_code_next_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2055, 1, -1, nullptr, 0, -1, "'next'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, -1, -1, g_code_next_statement_1, (int)(sizeof(g_code_next_statement_1)/sizeof(g_code_next_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_next_statement() {
@@ -2097,7 +2120,7 @@ int BubasParser::parse_next_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "next_statement", hard);
           return hard ? -1 : 0;
@@ -2114,7 +2137,7 @@ int BubasParser::parse_next_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "next_statement");
+          this->rememberMismatch(N.termId, N.expected, "next_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "next_statement"); return -1; }
           return 0;
@@ -2145,7 +2168,7 @@ int BubasParser::parse_next_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "next_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "next_statement");
+          this->rememberMismatch(-1, N.expected, "next_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2215,10 +2238,12 @@ struct _Node_goto_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2056, 1, -1, nullptr, 0, -1, "'goto'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2056, 1, -1, nullptr, 0, -1, "'goto'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_goto_statement() {
@@ -2261,7 +2286,7 @@ int BubasParser::parse_goto_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "goto_statement", hard);
           return hard ? -1 : 0;
@@ -2278,7 +2303,7 @@ int BubasParser::parse_goto_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "goto_statement");
+          this->rememberMismatch(N.termId, N.expected, "goto_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "goto_statement"); return -1; }
           return 0;
@@ -2309,7 +2334,7 @@ int BubasParser::parse_goto_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "goto_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "goto_statement");
+          this->rememberMismatch(-1, N.expected, "goto_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2379,10 +2404,12 @@ struct _Node_gosub_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_gosub_statement g_nodes_gosub_statement[] = {
-  { 1, 2057, 1, -1, nullptr, 0, -1, "'gosub'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_gosub_statement_1, (int)(sizeof(g_code_gosub_statement_1)/sizeof(g_code_gosub_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2057, 1, -1, nullptr, 0, -1, "'gosub'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_gosub_statement_1, (int)(sizeof(g_code_gosub_statement_1)/sizeof(g_code_gosub_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_gosub_statement() {
@@ -2425,7 +2452,7 @@ int BubasParser::parse_gosub_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "gosub_statement", hard);
           return hard ? -1 : 0;
@@ -2442,7 +2469,7 @@ int BubasParser::parse_gosub_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "gosub_statement");
+          this->rememberMismatch(N.termId, N.expected, "gosub_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "gosub_statement"); return -1; }
           return 0;
@@ -2473,7 +2500,7 @@ int BubasParser::parse_gosub_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "gosub_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "gosub_statement");
+          this->rememberMismatch(-1, N.expected, "gosub_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2535,9 +2562,11 @@ struct _Node_return_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_return_statement g_nodes_return_statement[] = {
-  { 1, 2058, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2058, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_return_statement() {
@@ -2580,7 +2609,7 @@ int BubasParser::parse_return_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "return_statement", hard);
           return hard ? -1 : 0;
@@ -2597,7 +2626,7 @@ int BubasParser::parse_return_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "return_statement");
+          this->rememberMismatch(N.termId, N.expected, "return_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "return_statement"); return -1; }
           return 0;
@@ -2627,7 +2656,7 @@ int BubasParser::parse_return_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "return_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "return_statement");
+          this->rememberMismatch(-1, N.expected, "return_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2773,16 +2802,18 @@ struct _Node_def_fn_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_def_fn_statement g_nodes_def_fn_statement[] = {
-  { 1, 2059, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2040, 2, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, g_code_def_fn_statement_2, (int)(sizeof(g_code_def_fn_statement_2)/sizeof(g_code_def_fn_statement_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2022, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 5, -1, nullptr, 0, 26, "<parameter_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2023, 6, -1, g_code_def_fn_statement_5, (int)(sizeof(g_code_def_fn_statement_5)/sizeof(g_code_def_fn_statement_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2004, 7, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_def_fn_statement_7, (int)(sizeof(g_code_def_fn_statement_7)/sizeof(g_code_def_fn_statement_7[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2059, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2040, 2, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 3, -1, g_code_def_fn_statement_2, (int)(sizeof(g_code_def_fn_statement_2)/sizeof(g_code_def_fn_statement_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2022, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 26, "<parameter_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2023, 6, -1, g_code_def_fn_statement_5, (int)(sizeof(g_code_def_fn_statement_5)/sizeof(g_code_def_fn_statement_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2004, 7, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_def_fn_statement_7, (int)(sizeof(g_code_def_fn_statement_7)/sizeof(g_code_def_fn_statement_7[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_def_fn_statement() {
@@ -2825,7 +2856,7 @@ int BubasParser::parse_def_fn_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "def_fn_statement", hard);
           return hard ? -1 : 0;
@@ -2842,7 +2873,7 @@ int BubasParser::parse_def_fn_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "def_fn_statement");
+          this->rememberMismatch(N.termId, N.expected, "def_fn_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "def_fn_statement"); return -1; }
           return 0;
@@ -2875,7 +2906,7 @@ int BubasParser::parse_def_fn_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "def_fn_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "def_fn_statement");
+          this->rememberMismatch(-1, N.expected, "def_fn_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2987,13 +3018,15 @@ struct _Node_dim_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_dim_statement g_nodes_dim_statement[] = {
-  { 1, 2060, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_dim_statement_1, (int)(sizeof(g_code_dim_statement_1)/sizeof(g_code_dim_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2022, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 4, "<dim_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2023, -1, -1, g_code_dim_statement_4, (int)(sizeof(g_code_dim_statement_4)/sizeof(g_code_dim_statement_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2060, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 2, -1, g_code_dim_statement_1, (int)(sizeof(g_code_dim_statement_1)/sizeof(g_code_dim_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2022, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 4, "<dim_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2023, -1, -1, g_code_dim_statement_4, (int)(sizeof(g_code_dim_statement_4)/sizeof(g_code_dim_statement_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_dim_statement() {
@@ -3036,7 +3069,7 @@ int BubasParser::parse_dim_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "dim_statement", hard);
           return hard ? -1 : 0;
@@ -3053,7 +3086,7 @@ int BubasParser::parse_dim_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "dim_statement");
+          this->rememberMismatch(N.termId, N.expected, "dim_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "dim_statement"); return -1; }
           return 0;
@@ -3085,7 +3118,7 @@ int BubasParser::parse_dim_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "dim_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "dim_statement");
+          this->rememberMismatch(-1, N.expected, "dim_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -3147,9 +3180,11 @@ struct _Node_stop_statement {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_stop_statement g_nodes_stop_statement[] = {
-  { 1, 2061, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2061, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_stop_statement() {
@@ -3192,7 +3227,7 @@ int BubasParser::parse_stop_statement() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "stop_statement", hard);
           return hard ? -1 : 0;
@@ -3209,7 +3244,7 @@ int BubasParser::parse_stop_statement() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "stop_statement");
+          this->rememberMismatch(N.termId, N.expected, "stop_statement", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "stop_statement"); return -1; }
           return 0;
@@ -3239,7 +3274,7 @@ int BubasParser::parse_stop_statement() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "stop_statement"); return -1; }
-          this->rememberMismatch(-1, N.expected, "stop_statement");
+          this->rememberMismatch(-1, N.expected, "stop_statement", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -3343,10 +3378,12 @@ struct _Node_print_sequence_opt {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_print_sequence_opt g_nodes_print_sequence_opt[] = {
-  { 2, 0, -1, 1, g_code_print_sequence_opt_0, (int)(sizeof(g_code_print_sequence_opt_0)/sizeof(g_code_print_sequence_opt_0[0])), 30, "<print_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_print_sequence_opt_1, (int)(sizeof(g_code_print_sequence_opt_1)/sizeof(g_code_print_sequence_opt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 1, g_code_print_sequence_opt_0, (int)(sizeof(g_code_print_sequence_opt_0)/sizeof(g_code_print_sequence_opt_0[0])), 30, "<print_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_print_sequence_opt_1, (int)(sizeof(g_code_print_sequence_opt_1)/sizeof(g_code_print_sequence_opt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_print_sequence_opt() {
@@ -3389,7 +3426,7 @@ int BubasParser::parse_print_sequence_opt() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "print_sequence_opt", hard);
           return hard ? -1 : 0;
@@ -3406,7 +3443,7 @@ int BubasParser::parse_print_sequence_opt() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "print_sequence_opt");
+          this->rememberMismatch(N.termId, N.expected, "print_sequence_opt", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "print_sequence_opt"); return -1; }
           return 0;
@@ -3437,7 +3474,7 @@ int BubasParser::parse_print_sequence_opt() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "print_sequence_opt"); return -1; }
-          this->rememberMismatch(-1, N.expected, "print_sequence_opt");
+          this->rememberMismatch(-1, N.expected, "print_sequence_opt", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -3591,11 +3628,13 @@ struct _Node_print_sequence {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_print_sequence g_nodes_print_sequence[] = {
-  { 2, 0, 1, -1, g_code_print_sequence_0, (int)(sizeof(g_code_print_sequence_0)/sizeof(g_code_print_sequence_0[0])), 29, "<print_element>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, 2, g_code_print_sequence_1, (int)(sizeof(g_code_print_sequence_1)/sizeof(g_code_print_sequence_1[0])), 29, "<print_element>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_print_sequence_2, (int)(sizeof(g_code_print_sequence_2)/sizeof(g_code_print_sequence_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_print_sequence_0, (int)(sizeof(g_code_print_sequence_0)/sizeof(g_code_print_sequence_0[0])), 29, "<print_element>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 2, g_code_print_sequence_1, (int)(sizeof(g_code_print_sequence_1)/sizeof(g_code_print_sequence_1[0])), 29, "<print_element>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_print_sequence_2, (int)(sizeof(g_code_print_sequence_2)/sizeof(g_code_print_sequence_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_print_sequence() {
@@ -3638,7 +3677,7 @@ int BubasParser::parse_print_sequence() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "print_sequence", hard);
           return hard ? -1 : 0;
@@ -3655,7 +3694,7 @@ int BubasParser::parse_print_sequence() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "print_sequence");
+          this->rememberMismatch(N.termId, N.expected, "print_sequence", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "print_sequence"); return -1; }
           return 0;
@@ -3686,7 +3725,7 @@ int BubasParser::parse_print_sequence() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "print_sequence"); return -1; }
-          this->rememberMismatch(-1, N.expected, "print_sequence");
+          this->rememberMismatch(-1, N.expected, "print_sequence", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -3824,11 +3863,13 @@ struct _Node_print_element {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_print_element g_nodes_print_element[] = {
-  { 2, 0, -1, 1, g_code_print_element_0, (int)(sizeof(g_code_print_element_0)/sizeof(g_code_print_element_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2049, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 1, g_code_print_element_0, (int)(sizeof(g_code_print_element_0)/sizeof(g_code_print_element_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2049, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2041, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_print_element() {
@@ -3871,7 +3912,7 @@ int BubasParser::parse_print_element() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "print_element", hard);
           return hard ? -1 : 0;
@@ -3888,7 +3929,7 @@ int BubasParser::parse_print_element() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "print_element");
+          this->rememberMismatch(N.termId, N.expected, "print_element", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "print_element"); return -1; }
           return 0;
@@ -3919,7 +3960,7 @@ int BubasParser::parse_print_element() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "print_element"); return -1; }
-          this->rememberMismatch(-1, N.expected, "print_element");
+          this->rememberMismatch(-1, N.expected, "print_element", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -3989,11 +4030,13 @@ struct _Node_step_value_controller {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_step_value_controller g_nodes_step_value_controller[] = {
-  { 1, 2054, 1, 2, nullptr, 0, -1, "'STEP'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_step_value_controller_1, (int)(sizeof(g_code_step_value_controller_1)/sizeof(g_code_step_value_controller_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2054, 1, 2, nullptr, 0, -1, "'STEP'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, g_code_step_value_controller_1, (int)(sizeof(g_code_step_value_controller_1)/sizeof(g_code_step_value_controller_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_step_value_controller() {
@@ -4036,7 +4079,7 @@ int BubasParser::parse_step_value_controller() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "step_value_controller", hard);
           return hard ? -1 : 0;
@@ -4053,7 +4096,7 @@ int BubasParser::parse_step_value_controller() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "step_value_controller");
+          this->rememberMismatch(N.termId, N.expected, "step_value_controller", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "step_value_controller"); return -1; }
           return 0;
@@ -4084,7 +4127,7 @@ int BubasParser::parse_step_value_controller() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "step_value_controller"); return -1; }
-          this->rememberMismatch(-1, N.expected, "step_value_controller");
+          this->rememberMismatch(-1, N.expected, "step_value_controller", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -4256,13 +4299,15 @@ struct _Node_parameter_list {
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
 };
 static const _Node_parameter_list g_nodes_parameter_list[] = {
-  { 2, 0, 1, 4, g_code_parameter_list_0, (int)(sizeof(g_code_parameter_list_0)/sizeof(g_code_parameter_list_0[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_parameter_list_2, (int)(sizeof(g_code_parameter_list_2)/sizeof(g_code_parameter_list_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_parameter_list_3, (int)(sizeof(g_code_parameter_list_3)/sizeof(g_code_parameter_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, -1, -1, g_code_parameter_list_4, (int)(sizeof(g_code_parameter_list_4)/sizeof(g_code_parameter_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, 4, g_code_parameter_list_0, (int)(sizeof(g_code_parameter_list_0)/sizeof(g_code_parameter_list_0[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, 1, -1, g_code_parameter_list_2, (int)(sizeof(g_code_parameter_list_2)/sizeof(g_code_parameter_list_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_parameter_list_3, (int)(sizeof(g_code_parameter_list_3)/sizeof(g_code_parameter_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 0, 0, -1, -1, g_code_parameter_list_4, (int)(sizeof(g_code_parameter_list_4)/sizeof(g_code_parameter_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
 };
 
 int BubasParser::parse_parameter_list() {
@@ -4305,7 +4350,7 @@ int BubasParser::parse_parameter_list() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k]); // SYNERR-6
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
           const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
           this->recordExpectedOneOf(N.predMsg, "parameter_list", hard);
           return hard ? -1 : 0;
@@ -4322,7 +4367,7 @@ int BubasParser::parse_parameter_list() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "parameter_list");
+          this->rememberMismatch(N.termId, N.expected, "parameter_list", N.leadsName != 0);
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "parameter_list"); return -1; }
           return 0;
@@ -4353,7 +4398,7 @@ int BubasParser::parse_parameter_list() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "parameter_list"); return -1; }
-          this->rememberMismatch(-1, N.expected, "parameter_list");
+          this->rememberMismatch(-1, N.expected, "parameter_list", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler

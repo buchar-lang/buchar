@@ -151,8 +151,10 @@ private:
     bucle::lex::SourceLocation kwNameLoc_{};
     bool kwWantName_ = false;                  // an identifier was wanted
     bool kwWantOther_ = false;                 // a literal or a keyword was wanted
-    void noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t);
+    void noteKeywordAsName(bucle::lex::TokenId grammarId, const bucle::lex::Token& t,
+                           bool leadsName);
     void forgetKeywordWants(const bucle::lex::Token& t);
+    bool terminalLeadsName(const bucle::syntax::TNode* n); // SYNERR-8
     bool pendingIsKeywordAsName() const;
 
     // --- SYNERR-3: panic-mode recovery (mirrors the generated parser scaffold) ---

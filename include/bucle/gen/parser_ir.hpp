@@ -30,6 +30,7 @@ namespace bucle::cppgen::parserir {
 // index of the branch's head node within THIS rule's IR vector.
 struct IRPredictBranch {
     std::vector<bucle::lex::TokenId> first;
+    std::vector<unsigned char> leadsName; // SYNERR-8: parallel to `first`
     int target{-1};
 };
 
@@ -55,6 +56,10 @@ struct IRNode {
     std::vector<IRPredictBranch> predictBranches;  // non-ε branches (token set → target)
     int  predictEpsilonTarget{-1};                 // ε-branch head index, or -1
     std::string predictExpectedOneOf;              // rendered "'a', 'b', …" for the message
+
+    // SYNERR-8: a Terminal whose next element can begin only with a name
+    // (syntax::terminal_leads_name). False for every other kind.
+    bool leadsName{false};
 
     // Original code snippet (for diagnostics / pretty printing only).
     // Semantics:

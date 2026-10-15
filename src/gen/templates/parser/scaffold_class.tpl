@@ -53,7 +53,7 @@ private:
   ::bucle::lex::SourceLocation kwNameLoc_{};
   bool kwWantName_ = false;                 // an identifier was wanted
   bool kwWantOther_ = false;                // a literal or a keyword was wanted
-  void noteKeywordAsName(int termId);
+  void noteKeywordAsName(int termId, bool leadsName);
   void forgetKeywordWants();
   bool pendingIsKeywordAsName() const;
 
@@ -82,7 +82,7 @@ private:
 
   // farthest comparator (loc + tie-break by outer rule)
   bool fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const;
-  void rememberMismatch(int termId, const char* expected, const char* ruleName);
+  void rememberMismatch(int termId, const char* expected, const char* ruleName, bool leadsName);
   // SYNERR-2: pin a localized, sticky error at the current token after a cut.
   void pinMismatch(int termId, const char* expected, const char* ruleName);
   // SYNERR-4: record a localized "expected one of { … }" at the current token when
