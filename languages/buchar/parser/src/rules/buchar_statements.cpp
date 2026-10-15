@@ -3773,7 +3773,7 @@ static const ::bucle::ast::assembler::Instr g_code_postfix_stmt_tail_16[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_postfix_stmt_tail_18[] = {
+static const ::bucle::ast::assembler::Instr g_code_postfix_stmt_tail_19[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3837,13 +3837,14 @@ static const _Node_postfix_stmt_tail g_nodes_postfix_stmt_tail[] = {
   { 2, 0, -1, -1, g_code_postfix_stmt_tail_9, (int)(sizeof(g_code_postfix_stmt_tail_9)/sizeof(g_code_postfix_stmt_tail_9[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2087, 11, 12, nullptr, 0, -1, "'%='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2010, 13, 19, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 13, 20, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 14, -1, g_code_postfix_stmt_tail_13, (int)(sizeof(g_code_postfix_stmt_tail_13)/sizeof(g_code_postfix_stmt_tail_13[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 15, 16, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 14, -1, g_code_postfix_stmt_tail_15, (int)(sizeof(g_code_postfix_stmt_tail_15)/sizeof(g_code_postfix_stmt_tail_15[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 17, -1, g_code_postfix_stmt_tail_16, (int)(sizeof(g_code_postfix_stmt_tail_16)/sizeof(g_code_postfix_stmt_tail_16[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2042, 18, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_18, (int)(sizeof(g_code_postfix_stmt_tail_18)/sizeof(g_code_postfix_stmt_tail_18[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 19, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_19, (int)(sizeof(g_code_postfix_stmt_tail_19)/sizeof(g_code_postfix_stmt_tail_19[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -3916,6 +3917,7 @@ int BucharParser::parse_postfix_stmt_tail() {
         switch (N.calleeTag) {
           case 49: mr = this->parse_expr(); break;
           case 77: mr = this->parse_ident(); break;
+          case 107: mr = this->parse_return_tail(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

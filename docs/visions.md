@@ -443,6 +443,19 @@ between the parsers, aligned on the generated one: at an equal position and
 depth the dynamic parser now keeps the older mismatch, and the generated parser
 names the newline terminal `<newline>`, not its grammar spelling `nl`.
 
+### Equal-position failures keep the outer rule - DG-SYNERR-7-B
+
+**DG-SYNERR-7-B - which mismatch is reported when two fail at one token.
+Resolved (BUCLE/SYNERR-7): the outer rule's, unchanged.** Inside a BUCHAR block
+a statement missing its `;` reads `Expected '::'`: the block's closer and the
+statement separator fail at the same token, and the shallower rule wins in both
+parsers. The options were to keep that or to prefer the deeper rule. The
+reported case, a tuple without parentheses, no longer fails at all
+(DG-SYNERR-7-A), and most goldens that name `'::'` fail at the end of the file,
+where `'::'` is the right fix. Preferring the deeper rule would move
+expected-error goldens in all three languages for a message that is not wrong,
+only less likely.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

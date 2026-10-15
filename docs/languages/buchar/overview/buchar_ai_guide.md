@@ -343,6 +343,20 @@ var r: int = 0;
 q, r = divmod(17, 5);
 ```
 
+The tuple value of a `return`, an unpacking assignment, or an unpacking
+declaration may be written without parentheses.
+
+```buchar
+var low: int = 9;
+var high: int = 4;
+low, high = high, low;                   # the whole value is read first
+print(low);                              # 4
+print(high);                             # 9
+
+var (x, y) := 1.5, 2;                    # same as (1.5, 2)
+print(x + y);                            # 3.5
+```
+
 ### Functions defined later
 
 ```buchar

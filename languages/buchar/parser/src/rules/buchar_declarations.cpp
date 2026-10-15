@@ -7476,7 +7476,7 @@ int BucharParser::parse_let_decl_tail() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_tuple_decl_value_tail_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_tuple_decl_value_tail_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -7510,7 +7510,7 @@ static const ::bucle::ast::assembler::Instr g_code_tuple_decl_value_tail_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_tuple_decl_value_tail_5[] = {
+static const ::bucle::ast::assembler::Instr g_code_tuple_decl_value_tail_7[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -7578,12 +7578,14 @@ struct _Node_tuple_decl_value_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_tuple_decl_value_tail g_nodes_tuple_decl_value_tail[] = {
-  { 1, 2094, 1, 2, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_tuple_decl_value_tail_1, (int)(sizeof(g_code_tuple_decl_value_tail_1)/sizeof(g_code_tuple_decl_value_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2042, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_tuple_decl_value_tail_5, (int)(sizeof(g_code_tuple_decl_value_tail_5)/sizeof(g_code_tuple_decl_value_tail_5[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2094, 1, 3, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_tuple_decl_value_tail_2, (int)(sizeof(g_code_tuple_decl_value_tail_2)/sizeof(g_code_tuple_decl_value_tail_2[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2071, 4, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 6, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 7, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_tuple_decl_value_tail_7, (int)(sizeof(g_code_tuple_decl_value_tail_7)/sizeof(g_code_tuple_decl_value_tail_7[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_tuple_decl_value_tail() {
@@ -7654,6 +7656,7 @@ int BucharParser::parse_tuple_decl_value_tail() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 49: mr = this->parse_expr(); break;
+          case 107: mr = this->parse_return_tail(); break;
           case 140: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }

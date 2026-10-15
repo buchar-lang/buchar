@@ -163,6 +163,11 @@ be a literal or a value of a different fixed capacity.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai021_tuple_return_and_unpacking/main.bu","outcome":"frontend-pass"} -->
 
+The tuple value of a `return`, an unpacking assignment, or an unpacking
+declaration may be written without parentheses.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai285_tuple_without_parentheses/main.bu","outcome":"compile-pass"} -->
+
 ### Functions defined later
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai270_functions_defined_later/main.bu","outcome":"compile-pass"} -->

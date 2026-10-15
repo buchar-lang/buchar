@@ -49,6 +49,11 @@
 
 // Single expr: nothing to do (expr already on stack).
 // Multiple exprs: wrap into a TupleLiteralASTNode chain.
+// Shared by every position whose value may be a tuple written without
+// parentheses: `return a, b`, the tuple-unpack assignment `a, b = b, a`
+// (<postfix_stmt_tail>) and the tuple-unpack declaration `var (a, b) := 1, 2`
+// (<tuple_decl_value_tail>). Each builds the same node as the parenthesised
+// tuple literal, so `a, b = b, a` swaps exactly as `a, b = (b, a)` does.
 <return_tail> =
     ',' : {
             POP RA;                    // RA = first return expr
@@ -410,8 +415,8 @@
             SETNODEB TARGETS RA;
             PUSH RB
         }
-    '=' <expr> : {
-            POP RA;
+    '=' <expr> <return_tail> : {
+            POP RA;                    // RA = value (expr or TupleLiteralASTNode)
             POP RB;
             SETNODEB VALUE RA;
             PUSH RB

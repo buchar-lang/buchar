@@ -4151,6 +4151,36 @@ were:
   needs.
 - **(C3) `io_status` and `net_status` only, documented.**
 
+## A tuple value without parentheses - DG-SYNERR-7-A
+
+`low, high = high, low;` was refused as `Expected ';', got ','` at the top level
+and `Expected '::', got ','` inside a block, while `return a // b, a % b;` had
+always built a tuple from the same spelling. Neither message said that the value
+needed parentheses, and the core parser cannot know a language's tuple syntax
+to say so.
+
+**DG-SYNERR-7-A - whether a tuple value may be written without parentheses.
+Resolved (BUCLE/SYNERR-7): yes, wherever a tuple is unpacked.** The unpacking
+assignment `a, b = b, a`, the declarations `var (a, b) := 1, 2` and
+`let (a, b): tuple[int, float] = ...`, and `return` share one grammar tail,
+which wraps two or more values into the `TupleLiteralASTNode` the parenthesised
+form builds. Semantics and lowering therefore see no new shape: the whole value
+is read before any target is written, so the swap is a swap, and a count
+mismatch is the same semantic error at the same caret. A single target
+(`x = 1, 2;`) is still refused, because nothing there asks for a tuple. The
+options were:
+
+- **(A) Accept it in the unpacking assignment only.** The reported spelling,
+  but `var (a, b) := 1, 2` would stay refused beside an accepted `a, b = 1, 2`.
+- **(A2) Accept it wherever a tuple is unpacked, chosen.** One rule for every
+  unpacking position, matching `return`.
+- **(B) Accept it in the parser and refuse it in semantics, naming the
+  parentheses.** The language is unchanged and the hint is exact, but a
+  semantic pass would do a parser's work.
+- **(C) A grammar directive that fails with an authored message.** The most
+  general, and new infrastructure in the generator, both parsers and the
+  scaffold, for one message.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
