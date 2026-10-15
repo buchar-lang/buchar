@@ -590,6 +590,7 @@ add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/numeric_domain.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/package.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/printer.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/type_spelling.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/validator.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/ops/sem_ops.cpp
 )

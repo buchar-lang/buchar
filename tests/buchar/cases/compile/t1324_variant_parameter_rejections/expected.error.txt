@@ -3,7 +3,7 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:18:10: error: argument 1 type mismatch: 'bool' cannot be passed as 'variant'
 describe(true);
 ---------^
-<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:19:10: error: argument 1 type mismatch: 'list<int>' cannot be passed as 'variant'
+<repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:19:10: error: argument 1 type mismatch: 'list[int]' cannot be passed as 'variant'
 describe(items);
 ---------^
 <repo>\tests\buchar\cases\compile\t1324_variant_parameter_rejections\main.bu:20:10: error: unknown identifier 'missing'

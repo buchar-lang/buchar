@@ -22,6 +22,7 @@
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
+#include <bucle/compiler/sem/type_spelling.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
@@ -232,7 +233,8 @@ static bool buchar_identifier_is_module_alias_base(
 // BUCHAR/1-82: a type as BUCHAR source writes it. `Type::name` is the core's
 // key - `dynarray<float>[3]`, `ref<int>` - which no program can spell, so a
 // diagnostic that names a type to its reader names it this way instead; since
-// BUCHAR/1-85 every one in this file does. A
+// BUCHAR/1-85 every one in this file does, and since BUCLE/TYPE-SPELL-1 a
+// core op's message too, through the speller registered below. A
 // rank-1 or rank-2 `dynarray` is the type `vector` and `matrix` spell
 // (DG-5-C), and is named by them. An extent known only at run time is `?`. A
 // kind with no source spelling of its own keeps its name.
@@ -16940,6 +16942,7 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
 }
 
 void registerBucharSemExtensions() {
+    ::bucle::sem::registerTypeSpeller("buchar", &buchar_type_spelling);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_variant_type",
         &hook_buchar_resolve_variant_type);

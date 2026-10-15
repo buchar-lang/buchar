@@ -3888,3 +3888,25 @@ code (LA1), and each language words its own page. Rejected: **a core range,
 `C0001` onward**, one page shared by languages that word the rule differently.
 Rejected: **core messages left uncoded**, which leaves a language unable to
 document a rule it enforces through core.
+
+## A core message spells a type in the language's words
+
+A message written by a core semantic op is read by a program's author, who
+knows the type by its source spelling, not by `Type::name`, the core's key
+(`list<int>`, `dynarray<float>[3]`). `BUCLE/TYPE-SPELL-1` resolved how core
+reaches that spelling without learning it.
+
+Resolved: **a language registers a type speller, and core consults it.**
+`registerTypeSpeller(language, fn)` in `include/bucle/compiler/sem/type_spelling.hpp`
+records it; `spellType(sem, type)` applies the one registered for
+`sem.languageKey`, which both modes set, and answers the key for a language
+that registers none. The spelling stays the language's (LA1); core holds the
+seam and one call per quoted type. The rule a message reports stays written
+once, in the core op, so a code `BUCHAR/8-2` assigns to it reaches the core
+site through its neutral key (DG-DIAG-CODE-D). Rejected: **the language
+reporting such arguments before the core check**, which copies the core's
+compatibility rule - string-like arguments, the widening lattice, tagged-union
+boxing, function arguments - into the language, where a drift reports a
+mismatch twice or not at all. Rejected: **spelling at print time**, the way a
+diagnostic code is resolved, which needs this same registry and also makes a
+`SemDiagnostic` carry `Type` pointers whose lifetime must outlast the pass.

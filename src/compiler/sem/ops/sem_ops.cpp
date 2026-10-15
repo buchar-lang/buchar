@@ -12,6 +12,7 @@
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/numeric_domain.hpp>
+#include <bucle/compiler/sem/type_spelling.hpp>
 
 #include <cmath>
 #include <iostream>
@@ -1373,11 +1374,12 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         }
         if (!compatible) {
           // var/out: exact type required.  value/const: type mismatch is also an error
-          // in Pascalli (no implicit coercion for now).
+          // in Pascalli (no implicit coercion for now). Both types are named
+          // as the language writes them (BUCLE/TYPE-SPELL-1).
           helpers::addDiagnostic(s.sem, argNode,
               std::string("argument ") + std::to_string(i + 1) +
-              " type mismatch: '" + argType->name +
-              "' cannot be passed as '" + expectedType->name + "'");
+              " type mismatch: '" + spellType(s.sem, argType) +
+              "' cannot be passed as '" + spellType(s.sem, expectedType) + "'");
           s.sem.resolvedType[argNode] = errorType;
         }
       }

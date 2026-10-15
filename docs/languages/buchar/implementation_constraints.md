@@ -98,8 +98,10 @@ literal.
 names no component, so two different types read as one. A new message in
 `json_hooks.cpp` that quotes a type calls the speller; `Type::name` stays the
 key for lookups, comparisons and type construction. A message produced by a
-core op, such as the `cannot be passed as` argument check, still uses the key,
-because core has no language seam for spelling a type.
+core op, such as the `cannot be passed as` argument check, reaches the same
+speller: `registerBucharSemExtensions` registers it with core's
+`registerTypeSpeller` (`BUCLE/TYPE-SPELL-1`), so a change to the speller moves
+those messages too.
 
 ## Symbolic VM
 
