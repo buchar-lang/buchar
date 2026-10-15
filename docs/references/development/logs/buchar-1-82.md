@@ -3,7 +3,7 @@
 
 # BUCHAR/1-82 - diagnostics that send a reader the wrong way
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `0c5e326d` (2026-10-15)
 
 Four messages pointed a reader at the wrong repair. Each now names the mistake
 at the place it was made. All four changes are in

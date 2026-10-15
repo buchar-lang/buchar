@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-7 - a tuple value without parentheses
 
-**Commit:** pending (2026-10-15)
+**Commit:** `cd85a793` (2026-10-15)
 
 `low, high = high, low;` now swaps, as `low, high = (high, low);` did. It was
 refused as `Expected ';', got ','` at the top level and `Expected '::', got ','`

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-83 - a `variant` parameter boxes its argument
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `62df0d63` (2026-10-15)
 
 `f(7)` against `def f(v: variant)` was refused twice at one caret, while an
 initializer, an assignment, a `return`, a record field and `list.append` all
