@@ -20,7 +20,7 @@ def name_of(light: traffic_light) -> string:
             return "red";
         case tl_amber:
             return "amber";
-        else:
+        case tl_green:
             return "green";
     ::
 ::
@@ -31,7 +31,7 @@ def after(light: traffic_light) -> traffic_light:
             return tl_amber;
         case tl_amber:
             return tl_red;
-        else:
+        case tl_red:
             return tl_green;
     ::
 ::
@@ -65,8 +65,9 @@ amber amber
 - The values are written without the type's name in front, so each carries a
   short prefix, `tl_`, made from the initials of `traffic_light`, as the style
   contract asks.
-- `match light:` with `case tl_red:` and `case tl_amber:` picks an arm by
-  value, and `else:` takes every value no `case` names.
+- `match light:` picks the `case` arm that names the value of `light`.
+- `name_of` and `after` give every value a `case`, so each returns on every
+  path and needs no `else:`. An `else:` arm takes every value no `case` names.
 - `ord` numbers the values from 0 in the order they are written, and `print`
   shows an enum value as that number, which is why `light` prints as `0`.
 - Values compare in the same order: `tl_red < tl_green` is `true`.
@@ -74,9 +75,10 @@ amber amber
 
 ## Activity
 
-Add a value `tl_red_amber` between `tl_red` and `tl_amber`. Give it a `case`
-in `name_of`, and a `case tl_red:` in `after` that returns it, then run the
-loop again.
+Add a value `tl_red_amber` between `tl_red` and `tl_amber`, and read what the
+compiler says about `name_of` and `after`. Give it a `case` in each: `name_of`
+names it, and `after` returns `tl_green` from it. Make `case tl_red:` in
+`after` return `tl_red_amber`, then run the loop again.
 
 ## See also
 

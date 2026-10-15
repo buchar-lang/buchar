@@ -1,0 +1,8 @@
+red false
+amber false
+green true
+count 42
+level 1.5
+magnitude 5
+note calibrate
+false true

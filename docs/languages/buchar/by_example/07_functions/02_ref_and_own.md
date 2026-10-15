@@ -13,8 +13,8 @@ variable, and `own` gives the function a copy of its own to change.
 # `ref` lets a function write the caller's variable. The caller writes
 # `ref` at the call too, so a change to its value is never hidden.
 def scale_all(ref values: list[float], factor: float) -> void:
-    for i in range(values.len):
-        values[i] *= factor;
+    for ref v in values:
+        v *= factor;
     ::
 ::
 
@@ -57,7 +57,8 @@ hello
 ## How it works
 
 - `ref values: list[float]` makes `values` another name for the caller's
-  list, so `values[i] *= factor` changes `readings` itself.
+  list, and `for ref v in values:` makes `v` another name for each of its
+  elements in turn, so `v *= factor` changes `readings` itself.
 - `ref` is written at the call too, `scale_all(ref readings, 2.)`, so the
   call site shows which arguments may change.
 - `exchange(ref x, ref y)` writes both of its arguments: `x` and `y` trade

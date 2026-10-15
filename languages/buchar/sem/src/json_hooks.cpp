@@ -74,6 +74,9 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
 static const ::bucle::ast::BaseASTNode* fwd_child(
     const ::bucle::ast::BaseASTNode& n, const char* field);
+static void fwd_collect_children(
+    const ::bucle::ast::BaseASTNode& n,
+    std::vector<const ::bucle::ast::BaseASTNode*>& out);
 static std::vector<const ::bucle::ast::BaseASTNode*>
 collect_seq_items(const ::bucle::ast::BaseASTNode* head);
 static void buchar_validate_resolved_call_arguments(
@@ -3250,6 +3253,30 @@ static bool buchar_check_real_literal_in_int_slot(
 // Returns true when the node was handled — either it was retyped to the
 // declared narrow type (so the generic check sees no narrowing at all), or the
 // range error was reported.
+//
+// BUCHAR/1-80: "literal" is meant literally. The shared folder also reads the
+// value a `let` was folded to, so `let byte: uint8 = measured;` used to narrow
+// a folded `let measured: int` silently while the same line over a `var` was
+// refused. A constant that reads a named binding has that binding's type, and
+// narrowing it is written as a conversion.
+static bool buchar_reads_named_binding(const ::bucle::sem::Context& sem,
+                                       const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return false;
+    const auto symIt = sem.resolvedSymbol.find(node);
+    if (symIt != sem.resolvedSymbol.end() && symIt->second) {
+        const auto kind = symIt->second->kind;
+        if (kind == ::bucle::sem::SymbolKind::Variable
+            || kind == ::bucle::sem::SymbolKind::Constant
+            || kind == ::bucle::sem::SymbolKind::Parameter)
+            return true;
+    }
+    std::vector<const ::bucle::ast::BaseASTNode*> children;
+    fwd_collect_children(*node, children);
+    for (const auto* child : children)
+        if (buchar_reads_named_binding(sem, child)) return true;
+    return false;
+}
+
 static bool buchar_check_narrow_int_literal(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* declaredType,
@@ -3304,6 +3331,7 @@ static bool buchar_check_narrow_int_literal(
                                                                value)) {
         return false;
     }
+    if (buchar_reads_named_binding(s.sem, valueNode)) return false;
 
     // The source must itself be an integer, so that `var a: int8 = 1.5;` still
     // takes the ordinary float-to-int rejection rather than a range message.
@@ -9204,6 +9232,33 @@ static const ::bucle::sem::Type* buchar_node_type(
     const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* node);
 static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node);
+
+// BUCHAR/1-80: `range(n)` counts from 0 and `range(a, b)` from `a`, both up to
+// but excluding the bound, and lowering reads exactly those two forms. Before
+// this check nothing else read the call: a third argument was dropped, so
+// `range(0, 10, 5)` counted every integer, and a `float` bound reached LLVM.
+static void buchar_validate_range_arguments(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* rangeNode) {
+    const auto args = buchar_call_args(fwd_child(*rangeNode, "ARGS"));
+    if (args.empty() || args.size() > 2) {
+        const auto* calleeNode = fwd_child(*rangeNode, "CALLEE");
+        ::bucle::sem::helpers::addDiagnostic(
+            sem, args.size() > 2 ? args[2] : calleeNode ? calleeNode : rangeNode,
+            "'range' expects 1 or 2 arguments (an end, or a start and an "
+            "end), got " + std::to_string(args.size()));
+        return;
+    }
+    for (const auto* arg : args) {
+        const auto* type = buchar_resolved_type(sem, arg);
+        if (!type || type->kind == ::bucle::sem::TypeKind::Error
+            || buchar_is_integer_type(type))
+            continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            sem, arg,
+            "'range' requires integer bounds, got '" + type->name + "'");
+    }
+}
+
 static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     ::bucle::sem::Context& sem,
     ::bucle::sem::IterationKind kind,
@@ -9419,6 +9474,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
             iterTy = iit->second.elementType;
     }
     if (!iterTy && rangeNode && buchar_is_range_iterable(rangeNode)) {
+        buchar_validate_range_arguments(s.sem, rangeNode);
         iterTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
         s.sem.iterationInfo[s.currentNode] = buchar_make_iteration_info(
             s.sem,
@@ -9427,6 +9483,11 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     }
     if (!iterTy && rangeNode) {
         const ::bucle::sem::Type* rangeTy = buchar_node_type(s.sem, rangeNode);
+        // BUCHAR/1-80: a `ref` parameter's symbol is declared `ref[T]`, and
+        // the loop walks the referent, as every other read of it does.
+        if (rangeTy && rangeTy->kind == ::bucle::sem::TypeKind::Reference
+            && !rangeTy->params.empty())
+            rangeTy = rangeTy->params[0];
         // BUCHAR/1-70: a bare bracket literal is read as BUCHAR/1-10 reads it
         // in a `:=` declaration - a `list` of its unified leaf type - so
         // `for x in [1, 2]:` iterates the same list `var xs := [1, 2];` holds.
@@ -11904,18 +11965,67 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
 // declared return type is `void` (a void function need not return).
 // ─────────────────────────────────────────────────────────────────────────────
 
-static bool buchar_stmt_chain_always_returns(const ::bucle::ast::BaseASTNode* head);
+static bool buchar_stmt_chain_always_returns(const ::bucle::sem::Context& sem,
+                                             const ::bucle::ast::BaseASTNode* head);
+
+// BUCHAR/1-80: whether the arms of a `match` with no `else` name every value
+// its subject can hold. A variant holds one of its four alternatives, so one
+// `case type` arm for each covers it, as `hook_buchar_validate_variant_match`
+// already requires. An enum is covered when its `case` selectors name every
+// enumerator of the subject's own type; a selector is recognised by its
+// symbol, because a predeclared enumerator such as `io_success` has no
+// declaring node to carry an ordinal. Anything else - an integer, a string -
+// has values no list of arms can exhaust.
+static bool buchar_match_arms_exhaustive(const ::bucle::sem::Context& sem,
+                                         const ::bucle::ast::BaseASTNode* matchNode) {
+    const auto* subjectType =
+        buchar_resolved_type(sem, fwd_child(*matchNode, "VALUE"));
+    if (!subjectType) return false;
+    const auto items = collect_seq_items(fwd_child(*matchNode, "ITEMS"));
+
+    if (subjectType->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+        std::vector<bool> seen(subjectType->params.size(), false);
+        for (const auto* item : items) {
+            if (!item || !fwd_nmatch(*item, "TypeCaseItemASTNode")) return false;
+            const int index = buchar_variant_alternative_index(
+                subjectType, buchar_resolved_type(sem, fwd_child(*item, "TYPE")));
+            if (index >= 0) seen[static_cast<std::size_t>(index)] = true;
+        }
+        return std::find(seen.begin(), seen.end(), false) == seen.end();
+    }
+
+    if (subjectType->kind != ::bucle::sem::TypeKind::Enum
+        || subjectType->enumValues.empty())
+        return false;
+    std::unordered_set<std::string> named;
+    for (const auto* item : items) {
+        if (!item || !fwd_nmatch(*item, "CaseItemASTNode")) return false;
+        for (const auto* selector :
+             collect_seq_items(fwd_child(*item, "SELECTORS"))) {
+            const auto symIt = sem.resolvedSymbol.find(selector);
+            if (symIt == sem.resolvedSymbol.end() || !symIt->second) continue;
+            const auto* sym = symIt->second;
+            if (sym->kind == ::bucle::sem::SymbolKind::Constant
+                && sym->declaredType == subjectType)
+                named.insert(sym->name);
+        }
+    }
+    for (const auto& value : subjectType->enumValues)
+        if (!named.count(value)) return false;
+    return true;
+}
 
 // True iff every reachable execution path through `node` (a single statement,
 // or the head of a StmtItemASTNode chain) ends in a `return`. Statements after
 // a guaranteed-return are unreachable and are not separately diagnosed here.
-static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
+static bool buchar_stmt_always_returns(const ::bucle::sem::Context& sem,
+                                       const ::bucle::ast::BaseASTNode* node) {
     if (!node) return false;
     std::string tn;
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), tn);
 
     if (tn.find("StmtItemASTNode") != std::string::npos)
-        return buchar_stmt_chain_always_returns(node);
+        return buchar_stmt_chain_always_returns(sem, node);
 
     if (tn.find("ReturnASTNode") != std::string::npos)
         return true;
@@ -11926,13 +12036,20 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
         node->getField("THEN_BODY", thenBody);
         node->getField("ELSE_BODY", elseBody);
         if (!elseBody) return false;
-        return buchar_stmt_always_returns(thenBody) && buchar_stmt_always_returns(elseBody);
+        return buchar_stmt_always_returns(sem, thenBody)
+            && buchar_stmt_always_returns(sem, elseBody);
     }
 
     if (tn.find("MatchASTNode") != std::string::npos) {
-        const ::bucle::ast::BaseASTNode* otherwise = nullptr;
-        node->getField("OTHERWISE", otherwise);
-        if (!otherwise || !buchar_stmt_always_returns(otherwise)) return false;
+        std::string hasElse;
+        node->getFieldStr("has_else", hasElse);
+        if (hasElse == "true") {
+            const ::bucle::ast::BaseASTNode* otherwise = nullptr;
+            node->getField("OTHERWISE", otherwise);
+            if (!buchar_stmt_always_returns(sem, otherwise)) return false;
+        } else if (!buchar_match_arms_exhaustive(sem, node)) {
+            return false;
+        }
 
         const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
         node->getField("ITEMS", itemsHead);
@@ -11944,7 +12061,7 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
             if (caseItem) {
                 const ::bucle::ast::BaseASTNode* body = nullptr;
                 caseItem->getField("BODY", body);
-                if (!buchar_stmt_always_returns(body)) return false;
+                if (!buchar_stmt_always_returns(sem, body)) return false;
             }
             const ::bucle::ast::BaseASTNode* next = nullptr;
             cur->getField("NEXT", next);
@@ -11956,7 +12073,7 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
     if (tn.find("WithASTNode") != std::string::npos) {
         const ::bucle::ast::BaseASTNode* body = nullptr;
         node->getField("BODY", body);
-        return buchar_stmt_always_returns(body);
+        return buchar_stmt_always_returns(sem, body);
     }
 
     // BUCHAR/1-50: a body-level `using` block runs its statements exactly once,
@@ -11965,7 +12082,7 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
     if (tn.find("UsingDeclASTNode") != std::string::npos) {
         const ::bucle::ast::BaseASTNode* body = nullptr;
         node->getField("BODY", body);
-        return buchar_stmt_always_returns(body);
+        return buchar_stmt_always_returns(sem, body);
     }
 
     // WhileASTNode / ForASTNode may run their body zero times or exit
@@ -11974,13 +12091,14 @@ static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
     return false;
 }
 
-static bool buchar_stmt_chain_always_returns(const ::bucle::ast::BaseASTNode* head) {
+static bool buchar_stmt_chain_always_returns(const ::bucle::sem::Context& sem,
+                                             const ::bucle::ast::BaseASTNode* head) {
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
     const ::bucle::ast::BaseASTNode* cur = head;
     while (cur && seen.insert(cur).second) {
         const ::bucle::ast::BaseASTNode* stmt = nullptr;
         cur->getField("STMT", stmt);
-        if (buchar_stmt_always_returns(stmt)) return true;
+        if (buchar_stmt_always_returns(sem, stmt)) return true;
         const ::bucle::ast::BaseASTNode* next = nullptr;
         cur->getField("NEXT", next);
         cur = next;
@@ -12005,7 +12123,7 @@ void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s) {
 
     const ::bucle::ast::BaseASTNode* body = nullptr;
     node.getField("BODY", body);
-    if (buchar_stmt_chain_always_returns(body)) return;
+    if (buchar_stmt_chain_always_returns(s.sem, body)) return;
 
     const ::bucle::ast::BaseASTNode* nameNode = nullptr;
     node.getField("NAME", nameNode);

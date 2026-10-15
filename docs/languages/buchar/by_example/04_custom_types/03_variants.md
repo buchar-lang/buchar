@@ -14,18 +14,16 @@ different types.
 # A variant holds one int, float, complex or string, and knows which.
 # A match with one `case type` per alternative binds the value as that type.
 def describe(reading: variant) -> string:
-    var text: string = "";
     match reading:
         case type int n:
-            text = "count " + str(n + 1);
+            return "count " + str(n + 1);
         case type float x:
-            text = "level " + str(x / 2.);
+            return "level " + str(x / 2.);
         case type complex z:
-            text = "magnitude " + str(abs(z));
+            return "magnitude " + str(abs(z));
         case type string s:
-            text = "note " + s;
+            return "note " + s;
     ::
-    return text;
 ::
 
 var reading: variant;
@@ -68,7 +66,9 @@ note calibrate
   the value as that type.
 - `match reading:` with one `case type int n:` arm per type picks the arm for
   the type held, and binds the value to the name, `n` here, with that type.
-  The arms cover all four types, or an `else:` takes the rest.
+  The arms cover all four types and each one returns, so `describe` needs
+  nothing after the `match`; an `else:` arm would take the types no arm
+  names.
 - `list[variant]` holds a mix of types; `append` adds each in turn.
 
 ## Activity

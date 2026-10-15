@@ -1,0 +1,26 @@
+# =============================================
+# File: testsuchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-80: narrowing never happens by itself, and a folded `let` is no
+# exception. Its value is known and fits, but it is a named `int`, so filling
+# a `uint8` from it - by declaration, assignment, argument or return - is
+# refused exactly as it is for a `var`.
+let measured: int = 200;
+
+def keep(byte: uint8) -> uint8:
+    return byte;
+::
+
+def widest() -> uint8:
+    return measured;
+::
+
+let byte: uint8 = measured;
+var small: uint8 = 0;
+small = measured;
+print(keep(measured), widest(), byte, small);
