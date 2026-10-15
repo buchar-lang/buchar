@@ -9,14 +9,14 @@
 # snippet-doc:begin rejected_1
 var count: int = 1;
 if count > 0:
-    var count: int = 2;   # error: 'count' would hide the outer 'count'
+    var count: int = 2;   # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
 ::
 # snippet-doc:end rejected_1
 # snippet-doc:begin rejected_2
-with count := 5:          # error: 'count' would hide the outer 'count'
+with count := 5:          # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
     print(count);
 ::
 # snippet-doc:end rejected_2
 # snippet-doc:begin rejected_3
-var count: int = 3;       # error: 'count' is already declared in this scope
+var count: int = 3;       # error: 'count' is already declared in this scope at line 10
 # snippet-doc:end rejected_3

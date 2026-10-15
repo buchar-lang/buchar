@@ -218,4 +218,4 @@ Quick reference:
 | --- | --- |
 | New `SymbolKind` that is never callable (regardless of type) | `hook_buchar_validate_call`, alongside the existing Function/Procedure/TypeName guards |
 | Existing `SymbolKind` is callable only when `declaredType` is a specific kind | `hook_buchar_validate_typed_call`, after the existing Function/Procedure guard |
-| `resolvedCall`-bound value builtins (pi, e) called as functions | Automatically handled by the no-symbol fallthrough in `hook_buchar_validate_call`; no change needed |
+| `resolvedCall`-bound value builtins (pi, e) called as functions | Handled by the `valueBuiltins` check in the no-symbol fallthrough of `hook_buchar_validate_call`; a name missing from that table reads as an unknown identifier instead |

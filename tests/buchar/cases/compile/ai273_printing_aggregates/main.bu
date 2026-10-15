@@ -8,5 +8,5 @@
 
 # snippet-doc:begin rejected_1
 let pair := (3, 4);
-print(pair);          # error: 'print' cannot print a value of type 'tuple'
+print(pair);          # error: 'print' cannot print a value of type 'tuple[int, int]'
 # snippet-doc:end rejected_1

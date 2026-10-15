@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai273_printing_aggregates\main.bu:11:7: error: 'print' cannot print a value of type 'tuple'
-print(pair);          # error: 'print' cannot print a value of type 'tuple'
+<repo>\tests\buchar\cases\compile\ai273_printing_aggregates\main.bu:11:7: error: 'print' cannot print a value of type 'tuple[int, int]'
+print(pair);          # error: 'print' cannot print a value of type 'tuple[int, int]'
 ------^

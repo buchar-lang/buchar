@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1323_variant_parameter_boxes_argument\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-83: a `variant` parameter boxes its argument as an initializer does -
+# every alternative, a narrow integer, fixed and dynamic strings, an owned
+# string temporary, a variant passed through, several parameters, a result,
+# and a call through a function value.
+
+# snippet-doc:begin variant_parameter
+def describe(v: variant) -> void:
+    print(v, v.typename);
+::
+
+describe(7);                                    # 7 int
+describe(2.5);                                  # 2.5 float
+describe("lit");                                # lit string
+# snippet-doc:end variant_parameter
+
+def keep(v: variant) -> variant:
+    return v;
+::
+
+def pair(a: variant, n: int, b: variant) -> void:
+    print(a, n, b);
+::
+
+var narrow: int8 = 5;
+var fixed: string[8] = "fix";
+var name: string = "dyn";
+var held: variant = 2.5;
+
+describe(narrow);
+describe(complex(1., -2.));
+describe(fixed);
+describe(name);
+describe(name + "!");
+describe(held);
+pair(1, 2, "three");
+var kept: variant = keep("owned");
+print(kept, keep(9));
+type Sink = def(variant) -> void;
+let sink: Sink = describe;
+sink(42);

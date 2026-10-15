@@ -3,9 +3,9 @@ Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:23:11: error: 'axpby_into' vector lengths must match
 axpby_into(a, 2., b, ref d);
 ----------^
-<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:26:11: error: 'axpby_into' takes a vector, a scalar factor, a second vector, and 'ref' vector destination
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:26:22: error: 'axpby_into' writes its destination, argument 4, and requires 'ref'
 axpby_into(a, 2., a, d);
-----------^
+---------------------^
 <repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:29:11: error: 'axpby_into' takes 4 argument(s), got 3
 axpby_into(a, 2., ref d);
 ----------^

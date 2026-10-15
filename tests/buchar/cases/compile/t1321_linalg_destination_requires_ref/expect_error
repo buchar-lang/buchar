@@ -1,0 +1,1 @@
+Every vector builtin that writes a destination reports a missing 'ref' at that argument.

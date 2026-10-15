@@ -751,6 +751,38 @@ of `@d[x]` names a free symbol and binds nothing.
 A record field and a constructor label are member names, not declarations.
 Name resolution now leaves both unbound, so a field may be named `e`.
 
+### DG-1-83-A — a `variant` argument converts as an initializer does
+
+`var v: variant = 7`, `v = 2.5`, `return "x"` from a `-> variant` routine, a
+record field and `list.append` all boxed a scalar into the variant they
+targeted; `f(7)` against `def f(v: variant)` alone refused it, with a second
+report of the same argument as `'error'`. Accepting it required lowering too:
+core passes a variant parameter by address, so admitting the argument at
+semantics alone would have spilled an `i64` into the tag/payload slot.
+
+Chosen: **A by-value `variant` parameter accepts whatever a `variant` variable
+accepts.** The guide states one rule for every target. A `ref variant`
+parameter aliases storage, and boxing makes a new variant, so it accepts a
+variant lvalue only — `ref whole` with `whole: int` was accepted before this
+gate and crashed when the callee stored a string through it.
+
+- Core's call check admits a by-value tagged-union parameter when its existing
+  by-value rules admit one of the alternatives. It names no language, and it
+  only answers whether the argument may cross. Which alternative is selected
+  stays BUCHAR's question (`int8` selects `int`, a fixed string `string`).
+- BUCHAR's call op boxes the argument into a staging buffer before the core
+  call and registers the buffer with the statement drain, as a container's
+  staging buffer is. Both engines dispatch that op, so the modes cannot differ.
+
+Rejected:
+
+- **No conversion; the caller passes a variant.** Smaller, but `return 7` would
+  box while `f(7)` would not, and every caller would need a named temporary.
+- **A BUCHAR flag on the core argument check that defers union parameters to
+  the language hook.** The same behaviour through a new semantic-op argument
+  in both packages, and a language that set the flag without a hook would
+  accept every argument.
+
 ## Modules and the standard library
 
 ### DG-7-4-A — a module's name follows its folder

@@ -743,16 +743,16 @@ def offset(g: int) -> int:         # a parameter may reuse a top-level name
 ```buchar
 var count: int = 1;
 if count > 0:
-    var count: int = 2;   # error: 'count' would hide the outer 'count'
+    var count: int = 2;   # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
 ::
 ```
 ```buchar
-with count := 5:          # error: 'count' would hide the outer 'count'
+with count := 5:          # error: 'count' would hide the 'count' declared at line 10; an inner declaration may not reuse an outer name
     print(count);
 ::
 ```
 ```buchar
-var count: int = 3;       # error: 'count' is already declared in this scope
+var count: int = 3;       # error: 'count' is already declared in this scope at line 10
 ```
 
 An `expr` formal and a symbolic range index are dummy variables of a
@@ -825,6 +825,28 @@ match observation:
 Equality requires the same alternative and equal payload. Records, tuples,
 `array`, and `list` may store variants; numerical collections and `set` reject
 them.
+
+A `variant` parameter accepts whatever a `variant` variable accepts. A
+`ref variant` parameter aliases the caller's storage, so its argument must
+already be a variant.
+
+```buchar
+def describe(v: variant) -> void:
+    print(v, v.typename);
+::
+
+describe(7);                                    # 7 int
+describe(2.5);                                  # 2.5 float
+describe("lit");                                # lit string
+```
+```buchar
+def reset(ref v: variant) -> void:
+    v = 0;
+::
+
+var whole: int = 3;
+reset(ref whole);                               # error: a 'ref variant' aliases only a variant
+```
 
 ### Enumeration
 
@@ -1697,7 +1719,7 @@ for x in xs:
 ```
 ```buchar
 let pair := (3, 4);
-print(pair);          # error: 'print' cannot print a value of type 'tuple'
+print(pair);          # error: 'print' cannot print a value of type 'tuple[int, int]'
 ```
 
 ### Conversions

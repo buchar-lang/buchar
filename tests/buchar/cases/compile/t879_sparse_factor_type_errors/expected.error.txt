@@ -6,6 +6,6 @@ sptrsv_lower_into(integer_matrix, integer_rhs, ref integer_destination);
 <repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:24:10: error: 'ilu0_into' requires a square sparse matrix
 ilu0_into(rectangular, ref factor);
 ---------^
-<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:26:10: error: 'ilu0_into' takes a sparse matrix and a 'ref' sparse matrix destination
+<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:26:19: error: 'ilu0_into' writes its destination, argument 2, and requires 'ref'
 ilu0_into(factor, factor);
----------^
+------------------^

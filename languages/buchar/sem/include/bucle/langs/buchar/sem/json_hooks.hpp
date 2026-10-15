@@ -366,6 +366,11 @@ void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s);
 // the `float` argument by kind.
 void hook_buchar_real_literal_call_arguments(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-82: an argument for a `ref` parameter written without `ref` is
+// reported at the argument, naming the missing word. Runs immediately before
+// the core validate_call_arguments op, which would report it as a kind mismatch.
+void hook_buchar_ref_call_arguments(::bucle::sem::SemOpState& s);
+
 // 5-11b Stage 3: general call-site argument checker. Runs in the
 // fixup_recursive_call_types follow-up pass (after all in-file and imported
 // callee signatures are ready). For a non-builtin, non-constructor callee with a

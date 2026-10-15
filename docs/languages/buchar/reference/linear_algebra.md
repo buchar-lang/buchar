@@ -25,8 +25,10 @@ different compile-time extents are rejected before execution.
 
 Destination builtins return `void`. Their explicit `ref` argument names mutable
 caller-owned storage and makes the write visible at the call site. Omitting
-`ref` is an error. The destination is reused rather than replaced, so it must
-already have the required length and element type.
+`ref` is an error at that argument: `axpy(2., x, y)` reports `'axpy' writes
+its destination, argument 3, and requires 'ref'`. The destination is reused
+rather than replaced, so it must already have the required length and element
+type.
 
 ## Dense kernel builtins
 

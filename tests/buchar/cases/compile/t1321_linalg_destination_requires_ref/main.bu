@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-82: a vector builtin's destination written without `ref` is
+# reported at that argument, and says what is missing, instead of
+# "'axpy' takes vector argument(s)" at the call's `(`.
+var x: vector[float, 3] = [1., 2., 3.];
+var y: vector[float, 3] = [0., 0., 0.];
+axpy(2., x, ref y);
+axpy(2., x, y);
+scale_into(2., x, y);
+copy_into(x, y);
+fill_into(1., y);
+axpby_into(x, 2., x, y);
+sqrt_into(x, y);

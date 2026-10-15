@@ -1317,23 +1317,23 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         // Named Function/Procedure sym passed to a function/procedure-typed parameter:
         // sem resolves such syms to their return type, but the lowering emits fn_addr.
         bool compatible = false;
-        // A by-value string parameter (Value/Const, or Copy — the independent
-        // checked-copy mode) accepts any string-like argument; the callee owns a
-        // distinct copy, so a cross-representation (ARC/literal → fixed) or
-        // cross-capacity source is materialised at the boundary.
-        if ((pm == ParamMode::Value || pm == ParamMode::Const ||
-             pm == ParamMode::Copy)
-            && helpers::isStringLike(expectedType)
-            && helpers::isStringLike(argType)) {
-          compatible = true;
-        }
-        // A by-value numeric argument may widen into its parameter when the
-        // language allows it; narrowing still requires an explicit conversion.
-        // A by-reference parameter aliases the caller's storage, so no
-        // representation change may happen at the boundary.
-        if (allowNumericWidening && !exactTypeRequired &&
-            (pm == ParamMode::Value || pm == ParamMode::Const ||
-             pm == ParamMode::Copy)) {
+        const bool byValue = pm == ParamMode::Value || pm == ParamMode::Const ||
+                             pm == ParamMode::Copy;
+        // The by-value representation changes a parameter of type `target`
+        // admits at the boundary.
+        const auto admitsByValue = [&](const Type* target) {
+          if (!byValue || exactTypeRequired || !target) return false;
+          // A by-value string parameter (Value/Const, or Copy — the independent
+          // checked-copy mode) accepts any string-like argument; the callee owns a
+          // distinct copy, so a cross-representation (ARC/literal → fixed) or
+          // cross-capacity source is materialised at the boundary.
+          if (helpers::isStringLike(target) && helpers::isStringLike(argType))
+            return true;
+          // A by-value numeric argument may widen into its parameter when the
+          // language allows it; narrowing still requires an explicit conversion.
+          // A by-reference parameter aliases the caller's storage, so no
+          // representation change may happen at the boundary.
+          if (!allowNumericWidening) return false;
           const auto isNum = [](TypeKind k) {
             return k == TypeKind::Integer || k == TypeKind::Real
                 || k == TypeKind::Longword || k == TypeKind::Byte
@@ -1347,9 +1347,21 @@ void impl_sem_validate_call_arguments(SemOpState& s,
           // decides which way the widening runs. For Integer and Real this is
           // exactly the rule it replaces; it additionally admits int and real
           // arguments to a complex parameter and refuses the reverse.
-          if (isNum(expectedType->kind) && isNum(argType->kind) &&
-              domainWidensTo(domainOf(argType), domainOf(expectedType)))
-            compatible = true;
+          return isNum(target->kind) && isNum(argType->kind) &&
+                 domainWidensTo(domainOf(argType), domainOf(target));
+        };
+        if (admitsByValue(expectedType)) compatible = true;
+        // BUCHAR/1-83 (DG-1-83-A): a by-value tagged-union parameter boxes its
+        // argument as an initializer does, so it admits whatever one of its
+        // alternatives would. Which alternative is selected stays the
+        // language's question, decided by its finer argument check.
+        if (byValue && !exactTypeRequired &&
+            expectedType->kind == TypeKind::TaggedUnion) {
+          for (const Type* alternative : expectedType->params) {
+            if (alternative && (alternative->kind == argType->kind ||
+                                admitsByValue(alternative)))
+              compatible = true;
+          }
         }
         if (expectedType->kind == TypeKind::Function ||
             expectedType->kind == TypeKind::Procedure) {

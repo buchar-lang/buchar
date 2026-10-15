@@ -715,6 +715,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_narrow_cast_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       hook_buchar_real_literal_call_arguments(_s);
+      hook_buchar_ref_call_arguments(_s);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE", true, false);
       hook_buchar_linalg_call_type(_s);
       hook_buchar_direct_call_type(_s);
