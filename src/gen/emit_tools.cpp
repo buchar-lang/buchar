@@ -76,6 +76,17 @@ std::string emit_main(const ToolsEmitOptions& opt) {
       {"ACRONYM",     opt.acronym},
       {"FMT_INCLUDE", opt.enableFmt ? "#include \"../commands/fmt_command.hpp\"" : ""},
       {"FMT_REGISTER", opt.enableFmt ? "  reg.add(\"fmt\",     &make_fmt_command);" : ""},
+      // Each value opens with its own line break, so a CLI without the
+      // command gets no empty line where it would have been.
+      {"EXPLAIN_INCLUDE", opt.enableExplain
+           ? "\n// The page a diagnostic code names, as the installation "
+             "carries it\n// (DOCS/WEB-13).\n"
+             "#include <bucle/cli/cmd/explain_command.hpp>"
+           : ""},
+      {"EXPLAIN_REGISTER", opt.enableExplain
+           ? std::string("\n  reg.add(\"explain\", [] { return make_explain_command(\"")
+             + opt.binaryName + "\", \"" + opt.language + "\"); });"
+           : ""},
   });
   return os.str();
 }

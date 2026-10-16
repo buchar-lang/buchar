@@ -538,6 +538,9 @@ add_library(bucle_cli_cmd_engines
   # The second of those, on the same terms (BUCLE/REPRO-1), plus the
   # configure-time facts it states.
   src/cli/cmd/version_command.cpp
+  # A third, for the cut CLIs whose manifest asks for it: the installed page
+  # a diagnostic code names (DOCS/WEB-13).
+  src/cli/cmd/explain_command.cpp
   "${_BUCLE_BUILD_INFO_SRC}"
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})

@@ -202,6 +202,10 @@ for the submit-safe vs bootstrap-only distinction.
 prefix in help text. All other values (namespace, class prefix, include paths) are derived
 from `language`.
 
+`"explain": true` also registers the `explain` subcommand, which prints the installed
+page a diagnostic code names (`docs/markdown/languages/<lang>/errors/<code>.md` beside the
+executable). A language sets it once it has error pages; it defaults to false.
+
 ## What the command does
 
 Depending on the selected artifacts, `bucle gen`:

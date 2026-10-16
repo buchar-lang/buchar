@@ -43,5 +43,5 @@ what the compiler says about a name whose block has ended.
 
 - [`let` and `var`](01_let_and_var.md)
 - [References with `ref`](03_ref.md)
-- [Diagnostics and pitfalls](../../user/diagnostics_and_pitfalls.md) - what
+- [Diagnostics and error codes](../../user/diagnostics_and_pitfalls.md) - what
   to do when the compiler refuses a program.

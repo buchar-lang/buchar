@@ -174,6 +174,81 @@ class RenderSnippetDocsTests(unittest.TestCase):
                                             "no expected.stdout.txt"):
                     renderer.render_master(master)
 
+    def _error_tree(self, root: pathlib.Path, repair: bool = True,
+                    name: str = "B0001") -> pathlib.Path:
+        """An error page for B0001: its cases, its master and a registry."""
+        bad = root / "tests/buchar/cases/compile/err_bad/main.bu"
+        bad.parent.mkdir(parents=True)
+        bad.write_text("let x: int = 1;\nx = 2;\n", encoding="utf-8")
+        (bad.parent / "expect_error").touch()
+        (bad.parent / "expected.error.txt").write_text(
+            "<repo>\\err_bad\\main.bu:2:1: error[B0001]: assignment\n"
+            "x = 2;\n^\n", encoding="utf-8")
+        good = root / "tests/buchar/cases/compile/err_good/main.bu"
+        good.parent.mkdir(parents=True)
+        good.write_text("var x: int = 1;\nx = 2;\n", encoding="utf-8")
+        registry = root / "languages/buchar/diagnostics/buchar_diagnostics.json"
+        registry.parent.mkdir(parents=True)
+        registry.write_text(
+            '{"codes": [{"code": "B0001", "title": "a write", '
+            '"documented": true}, {"code": "B0002", "title": "other", '
+            '"documented": false}]}', encoding="utf-8")
+        master = root / f"docs/languages/buchar/authoring/errors/{name}_master.md"
+        master.parent.mkdir(parents=True)
+        cases = "tests/buchar/cases/compile"
+        master.write_text(
+            f"<!-- snippet-doc {{\"output\":\"../../errors/{name}.md\"}} -->\n"
+            f"# {name}: a write\n\n"
+            f"<!-- snippet {{\"source\":\"{cases}/err_bad/main.bu\","
+            f"\"outcome\":\"compile-error\",\"code\":\"B0001\"}} -->\n\n"
+            f"<!-- case-diagnostic {{\"source\":\"{cases}/err_bad/main.bu\"}} -->\n"
+            + (f"\n<!-- snippet {{\"source\":\"{cases}/err_good/main.bu\","
+               f"\"outcome\":\"compile-pass\"}} -->\n" if repair else ""),
+            encoding="utf-8")
+        return master
+
+    def test_error_page_quotes_the_golden_diagnostic(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._error_tree(root)
+            with mock.patch.object(renderer, "ROOT", root):
+                output, text = renderer.render_master(master)
+            self.assertEqual(root / "docs/languages/buchar/errors/B0001.md",
+                             output)
+            self.assertIn("```text\nmain.bu:2:1: error[B0001]: assignment\n"
+                          "x = 2;\n^\n```", text)
+
+    def test_error_page_needs_its_repair(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._error_tree(root, repair=False)
+            with mock.patch.object(renderer, "ROOT", root):
+                with self.assertRaisesRegex(renderer.RenderError,
+                                            "compile-pass repair"):
+                    renderer.render_master(master)
+
+    def test_error_page_is_named_for_the_code_it_shows(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._error_tree(root, name="B0002")
+            with mock.patch.object(renderer, "ROOT", root):
+                with self.assertRaisesRegex(renderer.RenderError,
+                                            "reporting B0002"):
+                    renderer.render_master(master)
+
+    def test_error_index_lists_the_documented_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            self._error_tree(root)
+            index = root / "docs/languages/buchar/authoring/index_master.md"
+            index.write_text(
+                "<!-- snippet-doc {\"output\":\"../user/index.md\"} -->\n"
+                "# Errors\n\n<!-- error-index {} -->\n", encoding="utf-8")
+            with mock.patch.object(renderer, "ROOT", root):
+                _, text = renderer.render_master(index)
+            self.assertIn("| [B0001](../errors/B0001.md) | a write |", text)
+            self.assertNotIn("B0002", text)
+
 
 if __name__ == "__main__":
     unittest.main()

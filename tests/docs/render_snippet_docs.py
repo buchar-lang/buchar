@@ -94,6 +94,40 @@ harness gives it, from the case rather than restated by hand (DOCS/WEB-12)::
 that passes those arguments; ``case-stdin`` renders its ``stdin.txt``. Each
 refuses a case without the file, or one the page has not shown.
 
+THE ERROR INDEX (DOCS/WEB-13). A compile-error ``snippet`` may name the
+diagnostic code its case reports::
+
+    <!-- snippet {"source":"tests/.../main.bu","outcome":"compile-error","code":"B0023"} -->
+
+and is refused unless the first source-located diagnostic its golden holds for
+the code shown - the whole program, or the one named region - carries that
+code. A ``case-diagnostic`` then quotes that diagnostic as the golden records
+it: the message, the source line and the caret, so a page cannot quote a
+message the compiler no longer prints::
+
+    <!-- case-diagnostic {"source":"tests/.../main.bu"} -->
+
+It refuses a source no coded ``snippet`` above it on the page showed whole.
+Only the location changes: the path becomes the file's own name and the line
+is counted in the program as shown, without the repository banner, which is
+where a reader compiling that program sees it.
+
+A master ``docs/languages/<language>/authoring/errors/<code>_master.md``
+renders the page of one documented code to
+``docs/languages/<language>/errors/<code>.md``, and only such a master renders
+there. Its first heading starts with the code, and it shows the erroneous
+program as a ``snippet`` carrying its own code, the diagnostic, and at least
+one compile-pass program, the repair. Which codes have a page is the
+language's registry's to say, ``languages/<language>/diagnostics/
+<language>_diagnostics.json``, and ``tests/diagnostics/check_diagnostic_codes.py``
+holds the two equal. The index is rendered from that registry::
+
+    <!-- error-index {} -->
+
+one row per documented code - the code linked to its page, and the rule's
+title as the registry states it - so the index cannot list a page that does
+not exist or miss one that does.
+
 THE FOR-AI FILES (DOCS/WEB-9). Any master may show one file of the set
 ``docs/authoring/for-ai/`` ships to a user's project, byte for byte::
 
@@ -125,6 +159,7 @@ MASTER_GLOB = "*/authoring/*_master.md"
 EXAMPLE_MASTER_GLOB = "*/authoring/examples/*/*_master.md"
 BENCHMARK_MASTER_GLOB = "*/authoring/benchmarks/*/*_master.md"
 BOOK_MASTER_GLOB = "*/authoring/by_example/*/*_master.md"
+ERROR_MASTER_GLOB = "*/authoring/errors/*_master.md"
 HEADER_RE = re.compile(r"^<!-- snippet-doc (?P<json>\{.*\}) -->$")
 DIRECTIVE_RE = re.compile(r"^<!-- snippet (?P<json>\{.*\}) -->$")
 EXAMPLE_DIRECTIVE_RE = re.compile(
@@ -140,6 +175,10 @@ CASE_DIRECTIVE_RE = re.compile(
 # The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
 # only on a program written to be one.
 BOOK_CASE_PREFIX = "rbe_"
+CASE_DIAGNOSTIC_RE = re.compile(r"^<!-- case-diagnostic (?P<json>\{.*\}) -->$")
+ERROR_INDEX_RE = re.compile(r"^<!-- error-index (?P<json>\{.*\}) -->$")
+# DG-DIAG-CODE-B: one capital letter per language and four digits.
+DIAGNOSTIC_CODE_RE = re.compile(r"[A-Z]\d{4}")
 FOR_AI_DIRECTIVE_RE = re.compile(r"^<!-- for-ai-file (?P<json>\{.*\}) -->$")
 FOR_AI_ROOT = ROOT / "docs" / "authoring" / "for-ai"
 TILDE_FENCE_RE = re.compile(r"^\s*~~~", re.MULTILINE)
@@ -293,37 +332,77 @@ def _source_text(source: pathlib.Path, regions: list[str] | None,
     )
 
 
-def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
+def _golden_lines(source: pathlib.Path) -> list[str]:
+    golden = source.parent / "expected.error.txt"
+    return golden.read_text(encoding="utf-8").splitlines()
+
+
+def _located_diagnostics(source: pathlib.Path
+                         ) -> list[tuple[int, int, str, re.Match[str]]]:
+    """(golden line index, source line, code or "", match) per located error."""
+    pattern = re.compile(
+        rf"{re.escape(source.name)}:(\d+):\d+: error(?:\[([A-Z]\d{{4}})\])?: "
+    )
+    return [
+        (index, int(match.group(1)), match.group(2) or "", match)
+        for index, line in enumerate(_golden_lines(source))
+        if (match := pattern.search(line))
+    ]
+
+
+def _region_range(source: pathlib.Path, region: str) -> tuple[int, int]:
+    """The 1-based source lines between a region's begin and end markers."""
     lines = source.read_text(encoding="utf-8").splitlines()
     _, _, comment = _source_language(source)
     begin = f"{comment} snippet-doc:begin {region}"
     end = f"{comment} snippet-doc:end {region}"
-    start = lines.index(begin) + 2
-    finish = lines.index(end)
-    golden = source.parent / "expected.error.txt"
-    diagnostic_lines = {
-        int(match.group(1))
-        for line in golden.read_text(encoding="utf-8").splitlines()
-        if (match := re.search(
-            rf"{re.escape(source.name)}:(\d+):\d+: error(?:\[[A-Z]\d{{4}}\])?:",
-            line
-        ))
-    }
-    if not any(start <= line <= finish for line in diagnostic_lines):
+    return lines.index(begin) + 2, lines.index(end)
+
+
+def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
+    start, finish = _region_range(source, region)
+    if not any(start <= line <= finish
+               for _, line, _, _ in _located_diagnostics(source)):
         relative = source.relative_to(ROOT).as_posix()
         raise RenderError(
             f"{relative}: region {region!r} has no source-located diagnostic"
         )
 
 
+def _validate_diagnostic_code(source: pathlib.Path, region: str | None,
+                              code: str, master: pathlib.Path,
+                              line: int) -> None:
+    """The first located diagnostic in the shown code carries `code`."""
+    if not DIAGNOSTIC_CODE_RE.fullmatch(code):
+        raise RenderError(
+            f"{master}:{line}: code {code!r} is not a letter and four digits"
+        )
+    start, finish = (_region_range(source, region) if region is not None
+                     else (1, sys.maxsize))
+    shown = [found for _, at, found, _ in _located_diagnostics(source)
+             if start <= at <= finish]
+    if not shown or shown[0] != code:
+        relative = source.relative_to(ROOT).as_posix()
+        first = (shown[0] or "no code") if shown else "no located diagnostic"
+        raise RenderError(
+            f"{master}:{line}: {relative} reports {first} first, not {code}"
+        )
+
+
 def _render_snippet(data: dict[str, str], master: pathlib.Path,
-                    line: int) -> str:
-    allowed = {"source", "outcome", "region", "regions"}
+                    line: int,
+                    coded: dict[pathlib.Path, str] | None = None) -> str:
+    """One snippet. `coded` collects each whole program shown with a code."""
+    allowed = {"source", "outcome", "region", "regions", "code"}
     unexpected = set(data) - allowed
     if unexpected or "source" not in data or "outcome" not in data:
         raise RenderError(
             f"{master}:{line}: snippet needs source/outcome and only supports "
-            f"region/regions; unexpected={sorted(unexpected)}"
+            f"region/regions/code; unexpected={sorted(unexpected)}"
+        )
+    if "code" in data and data["outcome"] != "compile-error":
+        raise RenderError(
+            f"{master}:{line}: only a compile-error snippet names a code"
         )
     if "region" in data and "regions" in data:
         raise RenderError(
@@ -366,9 +445,100 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
                 f"{master}:{line}: compile-error supports one named region"
             )
         _validate_region_diagnostic(source, regions[0])
+    if "code" in data:
+        _validate_diagnostic_code(source, regions[0] if regions else None,
+                                  data["code"], master, line)
+        if regions is None and coded is not None:
+            coded[source] = data["code"]
     if not code:
         raise RenderError(f"{master}:{line}: snippet is empty")
     return f"```{fence}\n{code}\n```"
+
+
+def _render_case_diagnostic(data: dict[str, str],
+                            coded: dict[pathlib.Path, str],
+                            master: pathlib.Path, line: int) -> str:
+    """The coded diagnostic a shown program's golden records, as a reader sees it."""
+    if set(data) != {"source"}:
+        raise RenderError(
+            f"{master}:{line}: case-diagnostic needs exactly ['source']")
+    source = (ROOT / data["source"]).resolve()
+    relative = (source.relative_to(ROOT).as_posix()
+                if _inside(source, ROOT) else data["source"])
+    if source not in coded:
+        raise RenderError(
+            f"{master}:{line}: case-diagnostic for {relative}, which no "
+            f"snippet above it on this page shows whole with a code"
+        )
+    code = coded[source]
+    golden = _golden_lines(source)
+    located = _located_diagnostics(source)
+    index, at, _, match = next(
+        entry for entry in located if entry[2] == code)
+    _, _, comment = _source_language(source)
+    program = source.read_text(encoding="utf-8").splitlines()
+    shown = _strip_banner(program, comment)
+    offset = len(program) - len(shown)
+    if at <= offset:
+        raise RenderError(
+            f"{master}:{line}: {relative}'s {code} diagnostic is in the banner "
+            f"the page does not show"
+        )
+    starts = {entry[0] for entry in located}
+    quoted = [source.name + ":" + str(at - offset)
+              + golden[index][match.end(1):]]
+    # The source line and the caret beneath it, when the golden has them.
+    for after in range(index + 1, min(index + 3, len(golden))):
+        if after in starts or not golden[after].strip():
+            break
+        quoted.append(golden[after])
+    if len(quoted) > 1 and quoted[1] != program[at - 1]:
+        raise RenderError(
+            f"{master}:{line}: {relative}'s golden quotes line {at} as "
+            f"{quoted[1]!r}, which is not the source line"
+        )
+    text = "\n".join(quoted)
+    if "```" in text:
+        raise RenderError(
+            f"{master}:{line}: {relative}'s diagnostic holds a backtick fence"
+        )
+    return f"```text\n{text}\n```"
+
+
+def _render_error_index(data: dict[str, str], master: pathlib.Path,
+                        output: pathlib.Path, line: int) -> str:
+    """A table of every code the language's registry marks documented."""
+    if data:
+        raise RenderError(f"{master}:{line}: error-index takes no fields")
+    language = _master_language(master)
+    registry = ROOT / "languages" / language / "diagnostics" / (
+        f"{language}_diagnostics.json")
+    if not registry.is_file():
+        raise RenderError(
+            f"{master}:{line}: {language} has no diagnostic registry")
+    try:
+        entries = json.loads(registry.read_text(encoding="utf-8"))["codes"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise RenderError(f"{master}:{line}: unreadable registry: {error}")
+    documented = sorted((entry["code"], entry["title"]) for entry in entries
+                        if entry.get("documented") is True)
+    if not documented:
+        raise RenderError(
+            f"{master}:{line}: the registry documents no code to index")
+    errors_root = _authoring_root() / language / "errors"
+    rows = ["| Code | What the compiler refused |", "| --- | --- |"]
+    for code, title in documented:
+        page_master = (_authoring_root() / language / "authoring" / "errors"
+                       / f"{code}_master.md")
+        if not page_master.is_file():
+            raise RenderError(
+                f"{master}:{line}: the registry documents {code}, which has "
+                f"no {page_master.relative_to(ROOT).as_posix()}"
+            )
+        link = os.path.relpath(errors_root / f"{code}.md",
+                               output.parent).replace(os.sep, "/")
+        rows.append(f"| [{code}]({link}) | {title} |")
+    return "\n".join(rows)
 
 
 def _authoring_root() -> pathlib.Path:
@@ -397,6 +567,30 @@ def _is_book_master(master: pathlib.Path) -> bool:
 def _is_example_master(master: pathlib.Path) -> bool:
     relative = master.resolve().relative_to(_authoring_root().resolve()).parts
     return len(relative) > 2 and relative[1:3] == ("authoring", "examples")
+
+
+def _is_error_master(master: pathlib.Path) -> bool:
+    relative = master.resolve().relative_to(_authoring_root().resolve()).parts
+    return len(relative) > 2 and relative[1:3] == ("authoring", "errors")
+
+
+def _error_master_code(master: pathlib.Path, output: pathlib.Path,
+                       errors_root: pathlib.Path, lines: list[str],
+                       header_line: int) -> str:
+    """The code an error page documents: its file name, its output, its title."""
+    code = master.name.removesuffix("_master.md")
+    if not DIAGNOSTIC_CODE_RE.fullmatch(code):
+        raise RenderError(
+            f"{master}: an error master is named <code>_master.md")
+    if output != (errors_root / f"{code}.md").resolve():
+        raise RenderError(
+            f"{master}:{header_line}: an error page for {code} renders to "
+            f"{(errors_root / f'{code}.md').relative_to(ROOT).as_posix()}"
+        )
+    title = next((text for text in lines if text.startswith("# ")), "")
+    if not re.match(rf"# {code}\b", title):
+        raise RenderError(f"{master}: the page's title must start with {code}")
+    return code
 
 
 def _example_program(value: str, master: pathlib.Path,
@@ -796,6 +990,16 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             f"{master}:{header_line}: a benchmark page, and only a benchmark "
             f"page, renders below {benchmarks_root.relative_to(ROOT).as_posix()}/"
         )
+    error_master = _is_error_master(master)
+    errors_root = docs_root / _master_language(master) / "errors"
+    if _inside(output, errors_root) != error_master:
+        raise RenderError(
+            f"{master}:{header_line}: an error page, and only an error page, "
+            f"renders below {errors_root.relative_to(ROOT).as_posix()}/"
+        )
+    page_code = (_error_master_code(master, output, errors_root, lines,
+                                    header_line)
+                 if error_master else None)
     example = (_example_program(header["example"], master, header_line)
                if example_master else None)
     benchmark = (_benchmark(header["benchmark"], master, header_line)
@@ -804,13 +1008,38 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     rendered: list[str] = []
     figures = 0
     shown: set[pathlib.Path] = set()
+    coded: dict[pathlib.Path, str] = {}
+    quoted = 0
+    repairs = 0
     for line_number, line in enumerate(lines, 1):
         if line_number == header_line:
             continue
         directive = DIRECTIVE_RE.fullmatch(line)
         if directive:
-            rendered.append(_render_snippet(
-                _json(directive, master, line_number), master, line_number
+            data = _json(directive, master, line_number)
+            rendered.append(_render_snippet(data, master, line_number, coded))
+            if data.get("outcome") == "compile-pass":
+                repairs += 1
+            continue
+        case_diagnostic = CASE_DIAGNOSTIC_RE.fullmatch(line)
+        if case_diagnostic:
+            rendered.append(_render_case_diagnostic(
+                _json(case_diagnostic, master, line_number), coded, master,
+                line_number
+            ))
+            quoted += 1
+            continue
+        error_index = ERROR_INDEX_RE.fullmatch(line)
+        if error_index:
+            if error_master or example_master or benchmark_master or book_master:
+                raise RenderError(
+                    f"{master}:{line_number}: error-index belongs to a page "
+                    f"of its own, not to an error, example, benchmark or book "
+                    f"page"
+                )
+            rendered.append(_render_error_index(
+                _json(error_index, master, line_number), master, output,
+                line_number
             ))
             continue
         case_directive = CASE_DIRECTIVE_RE.fullmatch(line)
@@ -864,6 +1093,13 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             ))
             continue
         rendered.append(line)
+    if page_code is not None and (page_code not in coded.values()
+                                  or not quoted or not repairs):
+        raise RenderError(
+            f"{master}: an error page shows a program reporting {page_code} "
+            f"(a snippet with \"code\":\"{page_code}\"), its case-diagnostic, "
+            f"and a compile-pass repair"
+        )
     result = "\n".join(rendered).rstrip("\n") + "\n"
     if result.startswith("# "):
         first_newline = result.index("\n") + 1
@@ -878,7 +1114,8 @@ def masters() -> list[pathlib.Path]:
     return (sorted(authoring_root.glob(MASTER_GLOB))
             + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB))
             + sorted(authoring_root.glob(BENCHMARK_MASTER_GLOB))
-            + sorted(authoring_root.glob(BOOK_MASTER_GLOB)))
+            + sorted(authoring_root.glob(BOOK_MASTER_GLOB))
+            + sorted(authoring_root.glob(ERROR_MASTER_GLOB)))
 
 
 def run(check: bool) -> int:
@@ -1041,6 +1278,41 @@ def self_test() -> int:
              lambda: case("stdin", {"source": reads}))
     accepted("a shown case's arguments, as a command",
              lambda: case("args", {"source": takes}))
+
+    # The error kind (DOCS/WEB-13), against a pitfall case whose golden
+    # reports B0023 and its repair.
+    error_master = (_authoring_root() / "buchar" / "authoring" / "errors"
+                    / "B0023_master.md")
+    bad = "tests/buchar/cases/compile/guide_diag_dimension_bad/main.bu"
+    good = "tests/buchar/cases/compile/guide_diag_dimension_good/main.bu"
+    coded: dict[pathlib.Path, str] = {}
+    snippet = lambda data: _render_snippet(data, error_master, 1, coded)
+    diagnostic = lambda: _render_case_diagnostic({"source": bad}, coded,
+                                                 error_master, 1)
+    refused("a diagnostic before its program is shown", diagnostic)
+    refused("a code the golden does not report first",
+            lambda: snippet({"source": bad, "outcome": "compile-error",
+                             "code": "B0016"}))
+    refused("a code on a compile-pass snippet",
+            lambda: snippet({"source": good, "outcome": "compile-pass",
+                             "code": "B0023"}))
+    refused("a code that is not a letter and four digits",
+            lambda: snippet({"source": bad, "outcome": "compile-error",
+                             "code": "E23"}))
+    accepted("the code the golden reports",
+             lambda: snippet({"source": bad, "outcome": "compile-error",
+                              "code": "B0023"}))
+    try:
+        quoted = diagnostic()
+    except RenderError as error:
+        failures.append(f"refused: a shown program's diagnostic: {error}")
+    else:
+        # Line 14 of the case is line 6 of the program the page shows.
+        if "\nmain.bu:6:25: error[B0023]: " not in quoted:
+            failures.append("the diagnostic is not located in the shown program")
+    refused("an unknown case-diagnostic field",
+            lambda: _render_case_diagnostic({"source": bad, "code": "B0023"},
+                                            coded, error_master, 1))
 
     # The for-ai kind (DOCS/WEB-9).
     show = lambda data: _render_for_ai_file(data, master, 1)

@@ -2,142 +2,40 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# Diagnostics and pitfalls
+# Diagnostics and error codes
 
 BUCHAR reports syntax, type, shape, mutability, and dimension failures at their
-source before LLVM emission. Each rejected program below is followed by a
-separate program that compiles.
+source before LLVM emission. Many messages carry a code, and each code listed
+below has a page with a refused program, the message it produces, why the
+compiler refuses it, and a program that compiles.
 
-## Dimensions must agree
+## Reading a message
 
-```buchar
-import physics.units.si_units;
+A message names the file, the line and the column, then the error with its
+code in brackets, as in `error[B0023]:`, and then the source line with a caret
+under the place the compiler means. Each page below quotes its message in
+full.
 
-using SI:
-    var distance: meter = 10.;
-    var duration: second = 2.;
-    let bad := distance + duration;
-::
+The page for a code is also installed with the compiler, and `buchar explain`
+prints it in the terminal:
+
+```powershell
+buchar explain B0023
 ```
 
-The repair is to perform an operation whose dimensions make physical sense:
+## Error codes
 
-```buchar
-import physics.units.si_units;
+| Code | What the compiler refused |
+| --- | --- |
+| [B0015](../errors/B0015.md) | no operator is defined for these operand types |
+| [B0016](../errors/B0016.md) | collection operands have incompatible ranks or extents |
+| [B0023](../errors/B0023.md) | quantities of different dimensions are combined |
+| [B0049](../errors/B0049.md) | an immutable binding is written |
+| [B0054](../errors/B0054.md) | an argument the call writes is passed without 'ref' |
+| [B0088](../errors/B0088.md) | a symbolic operator's parameters do not match its signature |
+| [B0093](../errors/B0093.md) | a symbolic expression with formals is used as a plain symbol |
 
-using SI:
-    var distance: meter = 10.;
-    var duration: second = 2.;
-    let speed := distance / duration;
-    print(speed);
-::
-```
-
-## Collection extents are part of the operation
-
-```buchar
-var left: vector[float, 3] = [1., 2., 3.];
-var right: vector[float, 2] = [4., 5.];
-let bad := left + right;
-```
-
-Use equal extents, or explicitly construct the shape the operation requires:
-
-```buchar
-var left: vector[float, 3] = [1., 2., 3.];
-var right: vector[float, 3] = [4., 5., 6.];
-let total := left + right;
-print(total[2]);
-```
-
-## `or` joins conditions, not values
-
-A comparison binds more tightly than `or`, so the right operand here is the
-integer `2`, not a second comparison:
-
-```buchar
-var x: int = 2;
-let either := x == 1 or 2;
-```
-
-Write each condition in full:
-
-```buchar
-var x: int = 2;
-let either := x == 1 or x == 2;
-print(either);
-```
-
-## A symbolic expression with formals must be called
-
-A bare reference leaves its formals free, so it cannot stand in an ordinary
-value position:
-
-```buchar
-expr twice(value) = value * 2.;
-let result := twice;
-```
-
-Apply it with one argument for each formal:
-
-```buchar
-expr twice(value) = value * 2.;
-var sample: float = 3.;
-let result: float = twice(sample);
-print(result);
-```
-
-## Structural values must be known while compiling
-
-A runtime variable cannot decide the length of generated source:
-
-```buchar
-var count: int = 3;
-let bad := @table[i = 0..count](i);
-```
-
-A literal makes the generated extent explicit at the replay site:
-
-```buchar
-var values: vector[int, 4] = @table[i = 0..3](i);
-print(values[3]);
-```
-
-## Mutation requires `var`
-
-```buchar
-let count: int = 1;
-count = 2;
-```
-
-```buchar
-var count: int = 1;
-count = 2;
-print(count);
-```
-
-## Cross-call mutation requires `ref` twice
-
-The parameter and the call site both state that the callee may write storage:
-
-```buchar
-def bump(ref value: int) -> void:
-    value = value + 1;
-::
-
-var count: int = 1;
-bump(count);
-```
-
-```buchar
-def bump(ref value: int) -> void:
-    value = value + 1;
-::
-
-var count: int = 1;
-bump(ref count);
-print(count);
-```
+A code that is not in this table has no page.
 
 ## When a message surprises you
 

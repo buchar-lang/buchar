@@ -46,6 +46,13 @@ RENDERED_PAGES = (
     "docs/languages/buchar/user/symbolic_workflows.md",
     "docs/languages/buchar/user/performance.md",
     "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
+    "docs/languages/buchar/errors/B0015.md",
+    "docs/languages/buchar/errors/B0016.md",
+    "docs/languages/buchar/errors/B0023.md",
+    "docs/languages/buchar/errors/B0049.md",
+    "docs/languages/buchar/errors/B0054.md",
+    "docs/languages/buchar/errors/B0088.md",
+    "docs/languages/buchar/errors/B0093.md",
     "docs/languages/buchar/user/current_limits.md",
     "docs/languages/buchar/user/using_an_ai_agent.md",
     "docs/languages/buchar/overview/buchar_ai_guide.md",
@@ -189,6 +196,14 @@ _BOOK_PAGE_REASON = (
     "docs/languages/buchar/authoring/by_example/"
 )
 
+# DOCS/WEB-13: every error page ships for one reason, stated once.
+_ERROR_PAGE_REASON = (
+    "DG-INSTALL-1-H as amended 2026-10-16: the page a diagnostic code names - "
+    "a refused program, the message quoted from its golden, why, and the "
+    "repair - and what `buchar explain` prints; generated from a master under "
+    "docs/languages/buchar/authoring/errors/"
+)
+
 # DG-WEB-3-A: every benchmark page of a set ships for one reason, stated once.
 _BENCHMARK_PAGE_REASON = (
     "DG-INSTALL-1-H as amended 2026-10-12: how fast BUCHAR runs a program "
@@ -214,7 +229,8 @@ REASON = {
     "docs/languages/buchar/user/performance.md":
         "a physicist's first question after correctness",
     "docs/languages/buchar/user/diagnostics_and_pitfalls.md":
-        "what to do when the compiler refuses a program",
+        "what to do when the compiler refuses a program, and the index of "
+        "the error pages, rendered from the diagnostic registry",
     "docs/languages/buchar/user/current_limits.md":
         "what the release does not do; every site claim is checked against it",
     "docs/languages/buchar/user/using_an_ai_agent.md":
@@ -268,6 +284,8 @@ REASON = {
         "how a program runs in memory without an executable",
     **{page: _EXAMPLE_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/examples/")},
+    **{page: _ERROR_PAGE_REASON for page in RENDERED_PAGES
+       if page.startswith("docs/languages/buchar/errors/")},
     **{page: _BOOK_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/by_example/")},
     **{page: _BENCHMARK_PAGE_REASON for page in RENDERED_PAGES

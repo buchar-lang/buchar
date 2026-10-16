@@ -20,6 +20,7 @@ struct ToolsEmitOptions {
   std::string acronym;       // language acronym for file banners
   std::string binaryName;    // executable name, from manifest tools.binaryName
   bool        enableFmt = false; // register the handwritten cut-CLI fmt command
+  bool        enableExplain = false; // register the core explain command
 };
 
 struct ToolsEmitResult {

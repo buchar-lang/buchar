@@ -46,5 +46,5 @@ Compute the speed `sqrt(2. * g * height)` of a body that has fallen from
 
 - [Quantities and units](01_quantities.md)
 - [Units and dimensions](../../reference/units_and_dimensions.md)
-- [Diagnostics and pitfalls](../../user/diagnostics_and_pitfalls.md) - what
+- [Diagnostics and error codes](../../user/diagnostics_and_pitfalls.md) - what
   to do when the compiler refuses a program.

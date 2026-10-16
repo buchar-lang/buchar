@@ -35,6 +35,11 @@ WHAT IS CHECKED
    registry does not list as that code's `core_key` is refused too
    (DG-DIAG-CODE-D: the neutral key a core message carries is mapped by each
    language to its own code).
+7. A code is `documented` exactly when its page has a master,
+   docs/languages/<lang>/authoring/errors/<code>_master.md, and every such
+   master names a code of the registry (DOCS/WEB-13). The renderer proves what
+   a page shows; this rule keeps the set of pages and the registry equal, so
+   the error index the renderer builds from the registry lists every page.
 
 Run it directly, with --list to print every registry, or with --self-test to
 run the negative controls against a temporary tree:
@@ -60,6 +65,8 @@ SOURCE_SUFFIXES = (".c", ".cpp", ".h", ".hpp", ".inc", ".tpl")
 CODE_LITERAL = re.compile(r'"([A-Z][0-9]{4})"')
 STRING_LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 REGISTER_CALL = "registerDiagnosticKeyCode"
+ERROR_MASTERS = "docs/languages/{lang}/authoring/errors"
+MASTER_SUFFIX = "_master.md"
 
 
 def repository_root():
@@ -248,7 +255,29 @@ def audit(root):
             if registered.get(key) != code:
                 errors.append(f"{rel}: {code}'s core_key {key!r} is not registered "
                               f"by {REGISTER_CALL} in languages/{lang}/")
+
+        # Rule 7.
+        pages = error_page_masters(root, lang)
+        for code, entry in sorted(codes.items()):
+            if entry.get("documented") is True and code not in pages:
+                errors.append(f"{rel}: {code} is documented but has no "
+                              f"{ERROR_MASTERS.format(lang=lang)}/{code}_master.md")
+            if entry.get("documented") is False and code in pages:
+                errors.append(f"{pages[code]}: {code} has a page but {rel} does "
+                              "not mark it documented")
+        for code, page in sorted(pages.items()):
+            if code not in codes:
+                errors.append(f"{page}: {code} is not in {rel}")
     return registries, errors
+
+
+def error_page_masters(root, lang):
+    """{code: rel} for each error page master of a language (rule 7)."""
+    top = os.path.join(root, *ERROR_MASTERS.format(lang=lang).split("/"))
+    if not os.path.isdir(top):
+        return {}
+    return {name[:-len(MASTER_SUFFIX)]: os.path.relpath(os.path.join(top, name), root)
+            for name in sorted(os.listdir(top)) if name.endswith(MASTER_SUFFIX)}
 
 
 def list_registries(registries):
@@ -263,7 +292,7 @@ def list_registries(registries):
 def self_test():
     """Each rule must fire on a tree built to break it."""
 
-    def tree(base, registry, lang_source="", core_source=""):
+    def tree(base, registry, lang_source="", core_source="", pages=()):
         os.makedirs(os.path.join(base, "languages", "demo", "diagnostics"))
         os.makedirs(os.path.join(base, "languages", "demo", "sem"))
         os.makedirs(os.path.join(base, "src", "compiler"))
@@ -277,13 +306,18 @@ def self_test():
         with open(os.path.join(base, "src", "compiler", "ops.cpp"),
                   "w", encoding="utf-8") as h:
             h.write(core_source)
+        for code in pages:
+            top = os.path.join(base, *ERROR_MASTERS.format(lang="demo").split("/"))
+            os.makedirs(top, exist_ok=True)
+            open(os.path.join(top, code + MASTER_SUFFIX), "w").close()
 
     def registry(*entries):
         return {"language": "demo", "registryVersion": 1, "prefix": "D",
                 "codes": list(entries)}
 
-    def entry(code, status="active", **extra):
-        return dict(code=code, title="t", status=status, documented=False, **extra)
+    def entry(code, status="active", documented=False, **extra):
+        return dict(code=code, title="t", status=status, documented=documented,
+                    **extra)
 
     cases = [
         ("a passing tree", registry(entry("D0001")), 'emit("D0001");', "", None),
@@ -310,11 +344,23 @@ def self_test():
          registry(entry("D0001", core_key="k.live")),
          'registerDiagnosticKeyCode("demo", "k.live", "D0001");',
          'addKeyedDiagnostic(s, n, "k.live", "m");', None),
+        ("a documented code with no page",
+         registry(entry("D0001", documented=True)), 'emit("D0001");', "",
+         "is documented but has no"),
+        ("a page for a code not marked documented",
+         registry(entry("D0001")), 'emit("D0001");', "", "has a page but",
+         ("D0001",)),
+        ("a page for a code the registry lacks",
+         registry(entry("D0001")), 'emit("D0001");', "", "D0002 is not in",
+         ("D0002",)),
+        ("a passing documented code",
+         registry(entry("D0001", documented=True)), 'emit("D0001");', "",
+         None, ("D0001",)),
     ]
     failed = 0
-    for name, reg, lang_source, core_source, expected in cases:
+    for name, reg, lang_source, core_source, expected, *pages in cases:
         with tempfile.TemporaryDirectory() as base:
-            tree(base, reg, lang_source, core_source)
+            tree(base, reg, lang_source, core_source, pages[0] if pages else ())
             _, errors = audit(base)
         if expected is None:
             ok = not errors

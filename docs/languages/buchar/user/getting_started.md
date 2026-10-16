@@ -92,7 +92,7 @@ buchar run model.bu
 - [Units and dimensions](../reference/units_and_dimensions.md) - systems,
   prefixes, bridges, and dimension rules.
 - [Builtin lookup](../reference/builtins.md) - signatures and failure rules.
-- [Diagnostics and pitfalls](diagnostics_and_pitfalls.md) - common refusals and
+- [Diagnostics and error codes](diagnostics_and_pitfalls.md) - common refusals and
   their repairs.
 - Examples - the `examples\buchar` folder beside the compiler holds complete
   programs grouped by the question they answer; see
