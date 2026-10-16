@@ -4256,6 +4256,31 @@ options were:
   general, and new infrastructure in the generator, both parsers and the
   scaffold, for one message.
 
+## What a diagnostic says about the future - DG-8-3-A
+
+Since `DOCS/WEB-15` an error page quotes its message verbatim, so a message
+that promises something now promises it in the documentation as well. Several
+did: matrix power "is not implemented yet", a sparse format "is not
+implemented yet", references into reallocating containers "are a future
+feature", a complex exponent needs a branch-cut rule "which BUCHAR does not
+define yet". The language contract names none of these as planned.
+
+**DG-8-3-A - what a message says about a feature the compiler lacks.
+Resolved (BUCHAR/8-3): neutral present tense.** A message describes this
+compiler, as a language guide does under LA7: "matrix power is not supported
+for ... - write the repeated product", "only 'csr' is available". Where the
+absence has a reason, the message gives the reason rather than a date -
+"a structural operation may reallocate its storage, which would leave the
+reference dangling". The options were:
+
+- **(A1) Neutral present tense, chosen.** A promise in a message outlives the
+  plan behind it, and nothing ties the message to the roadmap that would
+  have to retract it.
+- **(A2) Keep "not yet" where the language contract names the feature as
+  planned.** Honest while the contract and the message agree, but it makes a
+  diagnostic depend on a roadmap document, and the contract named none of the
+  features these messages promised, so it would have kept nothing.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

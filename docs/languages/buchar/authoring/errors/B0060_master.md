@@ -17,9 +17,8 @@ The compiler reports:
 
 ## Why
 
-The message calls the loop's source its range. Here it is `count`, a
-single `int`, and a number has no elements, so the loop has nothing to
-visit. A `for` does not count up to an integer by itself; counting is what
+The loop's source is `count`, a single `int`, and a number has no
+elements, so the loop has nothing to visit. A `for` does not count up to an integer by itself; counting is what
 `range` does. A tuple, a record, or any other single value is refused in
 the same way.
 

@@ -51,7 +51,7 @@ program with the same conformance requirement.
 dimensions.
 
 **Rejects.** Non-vectors report `'dot' takes vector argument(s)`. A sparse
-matrix reports `'dot' does not accept a sparse matrix yet - the operators '*',
+matrix reports `'dot' does not accept a sparse matrix - the operators '*',
 '+' and '-' carry the sparse kernels`.
 
 ```buchar
@@ -83,7 +83,7 @@ infinite element makes the result infinite. Otherwise the result is the finite
 value for which both `x < 1.` and `x >= 1.` are false.
 
 **Rejects.** A matrix reports `'norm' takes vector argument(s)`. A sparse
-matrix reports `'norm' does not accept a sparse matrix yet - the operators '*',
+matrix reports `'norm' does not accept a sparse matrix - the operators '*',
 '+' and '-' carry the sparse kernels`.
 
 ```buchar

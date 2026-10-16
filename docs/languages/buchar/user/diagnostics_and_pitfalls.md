@@ -48,7 +48,7 @@ buchar explain B0023
 | [B0019](../errors/B0019.md) | a constant is divided by zero |
 | [B0020](../errors/B0020.md) | a constant is shifted by a negative count |
 | [B0021](../errors/B0021.md) | zero is raised to a constant negative power |
-| [B0022](../errors/B0022.md) | a combination the compiler does not support yet |
+| [B0022](../errors/B0022.md) | a combination the compiler does not support |
 | [B0023](../errors/B0023.md) | quantities of different dimensions are combined |
 | [B0024](../errors/B0024.md) | an argument that must be dimensionless carries a dimension |
 | [B0025](../errors/B0025.md) | a value's dimension differs from its declared dimension |

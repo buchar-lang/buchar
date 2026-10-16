@@ -1491,7 +1491,7 @@ An `expr` with no free symbol is already a value, so `@init` has nothing to do:
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai218_parsed_and_shape_checked_only/main.bu","outcome":"frontend-pass"} -->
 
-These report `recognised but not implemented yet`.
+These report `recognised but not supported`.
 
 ## Files and raw bytes
 

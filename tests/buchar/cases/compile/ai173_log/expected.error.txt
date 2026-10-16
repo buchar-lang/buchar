@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai173_log\main.bu:10:6: error[B0096]: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
+<repo>\tests\buchar\cases\compile\ai173_log\main.bu:10:6: error[B0096]: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'counter' is not available at compile time
 @log(counter);                        # error: counter is not readable while compiling
 -----^

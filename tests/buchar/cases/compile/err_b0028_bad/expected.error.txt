@@ -1,4 +1,4 @@
-<repo>\tests\buchar\cases\compile\err_b0028_bad\main.bu:11:32: error[B0028]: 'force' is declared differently by systems 'GravFPS' and 'SI'; use it inside a 'using' block that selects one of them
+<repo>\tests\buchar\cases\compile\err_b0028_bad\main.bu:11:32: error[B0028]: 'force' is declared differently by systems 'GravFPS' and 'SI', and no 'using' block selects one here - write a unit only one of them declares
 def report_load(load: quantity[force]) -> void:
 -------------------------------^
 <repo>\tests\buchar\cases\compile\err_b0028_bad\main.bu:17:17: error[B0002]: argument 1 to 'report_load': cannot pass 'newton' where 'dimensionless' is expected

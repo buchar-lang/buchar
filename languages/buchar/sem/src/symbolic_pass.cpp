@@ -654,10 +654,18 @@ bool appendCompileTimeText(const BaseASTNode& at, const TermPtr& t, VM& C,
     // used and the one their goldens record. Outside one there is no operator to
     // name, so the message is about the join itself.
     if (!env.textSite.empty()) {
+        // Named by its source spelling where it has one: the node's kind is a
+        // compiler class name, which no program writes.
+        std::string what = "This operand";
+        if (isNodeType(at, "IdentifierASTNode")) {
+            std::string name;
+            at.getFieldStr("name", name);
+            if (!name.empty()) what = "'" + name + "'";
+        }
         C.error(at, "B0096", "'@" + env.textSite + "' needs text it can read while "
                     "compiling: a string, a number, or those joined with '+' (a "
-                    "nested '@text(...)' has already become a string by then). '"
-                    + nodeTypeName(at) + "' is not available at compile time");
+                    "nested '@text(...)' has already become a string by then). "
+                    + what + " is not available at compile time");
         return false;
     }
     C.error(at, "B0096", "'" + renderText(t) + "' cannot be joined to a compile-time "
@@ -687,7 +695,7 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
                           bool applied, VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
         C.error(at, "B0092", "symbolic expression '" + name +
-                    "' is defined in terms of itself; the Symbolic VM cannot "
+                    "' is defined in terms of itself; the compiler cannot "
                     "expand it at compile time");
         return nullptr;
     }
@@ -757,7 +765,7 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
                   const DeriveDecl& decl, const std::vector<TermPtr>& args,
                   VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
-        C.error(at, "B0092", "'" + name + "' is defined in terms of itself; the Symbolic VM "
+        C.error(at, "B0092", "'" + name + "' is defined in terms of itself; the compiler "
                     "cannot expand it at compile time");
         return nullptr;
     }
@@ -806,8 +814,8 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
             // another's outputs). Refused rather than skipped: skipping would leave
             // its names silently unbound, which is the failure class this phase is
             // most concerned with.
-            C.error(*item, "a group binding inside a 'derive' body is not supported "
-                           "yet; bind the outputs one at a time");
+            C.error(*item, "a group binding inside a 'derive' body is not supported; "
+                           "bind the outputs one at a time");
             return nullptr;
         }
         const std::string local = declaredName(*item);
@@ -845,7 +853,7 @@ bool resolveDeclaration(const BaseASTNode& at, const std::string& name, VM& C,
     decl = lookupSymbolic(env.scope, name, ambiguous);
     if (!ambiguous) return true;
     C.error(at, "symbolic expression '" + name +
-                "' is declared more than once in the same scope; the Symbolic VM "
+                "' is declared more than once in the same scope; the compiler "
                 "cannot tell which declaration is meant");
     decl = nullptr;
     return false;
@@ -3169,6 +3177,13 @@ bool readSaveSpec(const BaseASTNode& symNode, const std::string& who, VM& C,
 bool checkBuexExtension(const BaseASTNode& at, const std::string& file,
                         const std::string& who, VM& C) {
     if (std::filesystem::path(file).extension() == kBuexExtension) return true;
+    // `@load` shares the guard but neither writes nor truncates, so it gets only
+    // the rule, not the reason a save needs it.
+    if (who == "load") {
+        C.error(at, "B0101", std::string("'@load' reads a saved expression, so its "
+                    "file must end in '") + kBuexExtension + "'; '" + file + "' does not");
+        return false;
+    }
     C.error(at, "B0101", "'@" + who + "' writes a saved expression, so its file must end "
                 "in '" + kBuexExtension + "'; '" + file + "' does not. The "
                 "extension is what keeps a save from overwriting source: '@" +
@@ -3900,8 +3915,8 @@ bool rejectListingDimRule(const BaseASTNode& at, const std::string& op,
                           VM& C, DimCheck& K, DimValue& out) {
     K.failed = true;
     C.error(at, "B0104", "'@" + op + "' cannot take a listing while '@dimcheck' checks a "
-                "recipe: the Symbolic VM defines this operator only over scalar "
-                "algebraic expressions; only '@d' has an elementwise listing law");
+                "recipe: the operator is defined only over scalar algebraic "
+                "expressions; only '@d' has an elementwise listing law");
     out = dimNone();
     return true;
 }
@@ -5667,9 +5682,9 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // list of what *is* evaluated — that list changes every phase, and the set
     // of cases still emitting this diagnostic is the ledger, not the wording.
     C.error(symNode, "symbolic operator '@" + opName +
-                     "' is recognised but not implemented yet: its signature is "
-                     "declared and its shape is checked, but the Symbolic VM has "
-                     "no evaluator for it (BUCHAR-3-2)");
+                     "' is recognised but not supported: its signature is "
+                     "declared and its shape is checked, but the compiler has "
+                     "no evaluator for it");
     return Eval::Failed;
 }
 

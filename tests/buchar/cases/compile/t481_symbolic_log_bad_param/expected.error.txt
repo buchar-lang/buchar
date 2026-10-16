@@ -16,6 +16,6 @@
 <repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:19:2: error[B0100]: 'local/tmp/buchar_log_bad/a.log' is already being written by an earlier '@log' in this compile, so 'rewrite' here would discard what it wrote; 'rewrite' belongs on the first '@log' that writes to a file
 @log[file="local/tmp/buchar_log_bad/a.log", rewrite]("cannot re-truncate it");
 -^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:21:57: error[B0096]: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:21:57: error[B0096]: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'n' is not available at compile time
 @log("a run-time variable is not compile-time text: " + n);
 --------------------------------------------------------^

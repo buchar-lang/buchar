@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai153_derive_a_replayable_recipe\main.bu:27:18: error[B0092]: 'Loop' is defined in terms of itself; the Symbolic VM cannot expand it at compile time
+<repo>\tests\buchar\cases\compile\ai153_derive_a_replayable_recipe\main.bu:27:18: error[B0092]: 'Loop' is defined in terms of itself; the compiler cannot expand it at compile time
     expr a = Loop(U, x);        # error: defined in terms of itself
 -----------------^

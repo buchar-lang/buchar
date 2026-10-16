@@ -106,39 +106,39 @@ struct IntegrityVisitor : ::bucle::ast::BaseASTNode::IVisitor {
         if (kind == "UsingDeclASTNode") {
             if (!has_child(node, "BODY")) {
                 const std::string nm = read_scalar(node, "system_name");
-                emit(node, "unterminated 'using " + nm + ":' block — missing closing '.'");
+                emit(node, "unterminated 'using " + nm + ":' block - missing closing '.'");
             }
         } else if (kind == "InitializationBlockASTNode") {
             if (!has_child(node, "BODY")) {
-                emit(node, "unterminated 'initialization:' block — missing closing '.'");
+                emit(node, "unterminated 'initialization:' block - missing closing '.'");
             }
         } else if (kind == "FinalizationBlockASTNode") {
             if (!has_child(node, "BODY")) {
-                emit(node, "unterminated 'finalization:' block — missing closing '.'");
+                emit(node, "unterminated 'finalization:' block - missing closing '.'");
             }
         } else if (kind == "DefFunctionDeclASTNode") {
             if (!has_child(node, "BODY")) {
                 const std::string nm = read_child_name(node);
-                emit(node, "unterminated 'def " + nm + "():' block — missing closing '.'");
+                emit(node, "unterminated 'def " + nm + "():' block - missing closing '.'");
             }
         } else if (kind == "ShowDeclASTNode") {
             if (!has_child(node, "BODY")) {
                 const std::string nm = read_scalar(node, "target_name");
-                emit(node, "unterminated 'show " + nm + ":' block — missing closing '.'");
+                emit(node, "unterminated 'show " + nm + ":' block - missing closing '.'");
             }
         } else if (kind == "RebaseDeclASTNode") {
             if (!has_child(node, "BODY")) {
                 const std::string nm = read_scalar(node, "target_name");
-                emit(node, "unterminated 'rebase " + nm + ":' block — missing closing '.'");
+                emit(node, "unterminated 'rebase " + nm + ":' block - missing closing '.'");
             }
         } else if (kind == "ForASTNode") {
             if (!has_child(node, "BODY")) {
-                emit(node, "unterminated 'for ... in ...:' block — missing closing '.'");
+                emit(node, "unterminated 'for ... in ...:' block - missing closing '.'");
             }
         } else if (kind == "TypeDeclASTNode") {
             if (!has_child(node, "BODY")) {
                 const std::string nm = read_child_name(node);
-                emit(node, "unterminated 'type " + nm + "' record block — missing closing '.'");
+                emit(node, "unterminated 'type " + nm + "' record block - missing closing '.'");
             }
         }
 

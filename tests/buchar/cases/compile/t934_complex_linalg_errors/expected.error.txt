@@ -1,13 +1,13 @@
 <repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:15:11: error[B0057]: 'scale_into' destination element domain must match the product
 scale_into(I, complex_vector, ref real_destination);
 ----------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:18:10: error[B0022]: 'sum' does not support complex operands yet
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:18:10: error[B0022]: 'sum' does not support complex operands
 print(sum(complex_vector));
 ---------^
 <repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:21:14: error[B0057]: 'adjoint' takes a matrix
 print(adjoint(complex_vector));
 -------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:27:26: error[B0022]: complex-valued physical quantities are not supported yet
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:27:26: error[B0022]: complex-valued physical quantities are not supported
     print(complex_vector * distance);
 -------------------------^
 <repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:36:16: error[B0002]: argument 1 to 'to_dense': cannot pass 'sparsematrix[complex, 2, 2]' where 'sparsematrix[float, 1, 1]' is expected

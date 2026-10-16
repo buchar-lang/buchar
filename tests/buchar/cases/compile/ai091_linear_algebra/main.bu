@@ -10,7 +10,7 @@
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 # snippet-doc:end rejected_1
 # snippet-doc:begin rejected_2
-var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not supported
 # snippet-doc:end rejected_2
 # snippet-doc:begin rejected_3
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors

@@ -115,6 +115,18 @@ it names. A core message is coded through its neutral key, registered in
 where its rule has a code, so the first case to reach one codes it and moves
 its golden.
 
+**A diagnostic is ASCII, says what the program wrote, and describes this
+compiler** (`8-3`, DG-8-3-A). An error page quotes a message verbatim, so its
+words are documentation. A non-ASCII byte reaches the golden as mojibake;
+`check_diagnostic_codes.py` refuses any non-ASCII string literal in the
+language's sources. A message names the source as written - an identifier's
+name, a type through `buchar_type_spelling` - and never a compiler-internal
+name: not an AST class, not "the Symbolic VM" - an `internal error:`, which
+reports a compiler defect, is the exception. A feature the compiler lacks is
+"not supported", with the reason or the repair, never "not yet" or "a future
+feature". A message shared between operators, as `@save` and `@load` share
+the extension check, says only what is true of each one.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written

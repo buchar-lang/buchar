@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\err_b0035_bad\main.bu:9:35: error[B0035]: a 'sparsearray' element must be numeric - 'bool' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\err_b0035_bad\main.bu:9:35: error[B0035]: a 'sparsearray' element type must be numeric - an integer, 'float', 'complex' or a quantity - not 'bool'
 var linked: sparsearray[bool, 4, 4];
 ----------------------------------^

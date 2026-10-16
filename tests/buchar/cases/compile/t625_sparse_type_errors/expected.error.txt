@@ -10,7 +10,7 @@ var b1: sparsearray[float];
 <repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:12:30: error[B0034]: 'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', optionally with a storage format as 'sparsematrix[T, n, m, csr]'
 var b2: sparsematrix[float, 4];
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:13:35: error[B0036]: sparse storage format 'csc' is not implemented yet - only 'csr' is available
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:13:35: error[B0036]: sparse storage format 'csc' is not supported - only 'csr' is available
 var b3: sparsematrix[float, 4, 4, csc];
 ----------------------------------^
 <repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:14:35: error[B0036]: unknown sparse storage format 'bogus' - the formats are 'csr', 'csc', 'bsr' and 'dia'
@@ -19,6 +19,6 @@ var b4: sparsematrix[float, 4, 4, bogus];
 <repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:15:35: error[B0034]: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
 var b5: sparsematrix[float, 4, 4, 5];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:16:33: error[B0035]: a 'sparsearray' element must be numeric - 'string' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:16:33: error[B0035]: a 'sparsearray' element type must be numeric - an integer, 'float', 'complex' or a quantity - not 'string'
 var b6: sparsearray[string, 2, 2];
 --------------------------------^
