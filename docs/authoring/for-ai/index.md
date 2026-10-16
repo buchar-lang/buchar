@@ -96,5 +96,7 @@ it is short enough to read whole. A construct that is in neither this table
 nor the guide is not in the language, and writing it because Python has it
 produces a program that does not compile.
 
-If the compiler refuses something, § **Diagnostics and pitfalls** covers the
-common refusals and their repairs.
+If the compiler refuses something, § **Diagnostics and error codes** lists
+the codes a message can carry, and the section named after a code, such as
+§ **B0023: quantities of different dimensions are combined**, shows a refused
+program and its repair.

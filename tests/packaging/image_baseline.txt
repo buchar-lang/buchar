@@ -125,6 +125,13 @@ docs/languages/buchar/by_example/19_outside_world/01_arguments.html
 docs/languages/buchar/by_example/19_outside_world/02_standard_input.html
 docs/languages/buchar/by_example/20_the_buchar_tool/01_compile_and_run.html
 docs/languages/buchar/by_example/index.html
+docs/languages/buchar/errors/B0015.html
+docs/languages/buchar/errors/B0016.html
+docs/languages/buchar/errors/B0023.html
+docs/languages/buchar/errors/B0049.html
+docs/languages/buchar/errors/B0054.html
+docs/languages/buchar/errors/B0088.html
+docs/languages/buchar/errors/B0093.html
 docs/languages/buchar/examples/basic/01_hello.html
 docs/languages/buchar/examples/basic/02_read_and_answer.html
 docs/languages/buchar/examples/basic/03_machin_pi.html
@@ -253,6 +260,13 @@ docs/markdown/languages/buchar/by_example/18_plotting/02_ranges_and_formats.md
 docs/markdown/languages/buchar/by_example/19_outside_world/01_arguments.md
 docs/markdown/languages/buchar/by_example/19_outside_world/02_standard_input.md
 docs/markdown/languages/buchar/by_example/20_the_buchar_tool/01_compile_and_run.md
+docs/markdown/languages/buchar/errors/B0015.md
+docs/markdown/languages/buchar/errors/B0016.md
+docs/markdown/languages/buchar/errors/B0023.md
+docs/markdown/languages/buchar/errors/B0049.md
+docs/markdown/languages/buchar/errors/B0054.md
+docs/markdown/languages/buchar/errors/B0088.md
+docs/markdown/languages/buchar/errors/B0093.md
 docs/markdown/languages/buchar/examples/basic/01_hello.md
 docs/markdown/languages/buchar/examples/basic/02_read_and_answer.md
 docs/markdown/languages/buchar/examples/basic/03_machin_pi.md

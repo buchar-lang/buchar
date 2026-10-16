@@ -11,7 +11,7 @@
 #include <bucle/cli/cmd/licence_command.hpp>
 // The second such subcommand, registered on the same terms: one build cannot
 // state a version its sibling binaries would disagree with (BUCLE/REPRO-1).
-#include <bucle/cli/cmd/version_command.hpp>
+#include <bucle/cli/cmd/version_command.hpp>{{EXPLAIN_INCLUDE}}
 
 #include <iostream>
 #include <vector>
@@ -28,7 +28,7 @@ static void register_all(Registry& reg) {
 {{FMT_REGISTER}}
   reg.add("run",     &make_run_command);
   reg.add("licence", &make_licence_command);
-  reg.add("version", [] { return make_version_command("{{BINARY_NAME}}", kTitle); });
+  reg.add("version", [] { return make_version_command("{{BINARY_NAME}}", kTitle); });{{EXPLAIN_REGISTER}}
 }
 
 static void print_usage(const Registry& reg) {

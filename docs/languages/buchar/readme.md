@@ -31,7 +31,7 @@ contributors.
 
 - [Getting started](user/getting_started.md)
 - [Language guide](overview/buchar_ai_guide.md)
-- [Diagnostics and pitfalls](user/diagnostics_and_pitfalls.md)
+- [Diagnostics and error codes](user/diagnostics_and_pitfalls.md)
 - [Current limits](user/current_limits.md)
 - [Examples](../../../examples/buchar/README.md)
 - [BUCHAR command line](../../cli/buchar.md)

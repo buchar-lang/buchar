@@ -102,13 +102,13 @@
       "code": "B0015",
       "title": "no operator is defined for these operand types",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0016",
       "title": "collection operands have incompatible ranks or extents",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0017",
@@ -153,7 +153,7 @@
       "code": "B0023",
       "title": "quantities of different dimensions are combined",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0024",
@@ -309,7 +309,7 @@
       "code": "B0049",
       "title": "an immutable binding is written",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0050",
@@ -339,7 +339,7 @@
       "code": "B0054",
       "title": "an argument the call writes is passed without 'ref'",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0055",
@@ -543,7 +543,7 @@
       "code": "B0088",
       "title": "a symbolic operator's parameters do not match its signature",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0089",
@@ -573,7 +573,7 @@
       "code": "B0093",
       "title": "a symbolic expression with formals is used as a plain symbol",
       "status": "active",
-      "documented": false
+      "documented": true
     },
     {
       "code": "B0094",

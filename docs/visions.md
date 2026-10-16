@@ -2470,6 +2470,32 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-13-A - an error page is one command away
+
+Resolved (2026-10-16): **(A1) the index pages, and `buchar explain <code>`.**
+Each documented diagnostic code has a page - the refused program, the message
+quoted from its case's golden, why, and the repair - and the diagnostics page
+is their index, rendered from the language's registry so it lists exactly the
+codes marked documented. `buchar explain B0023` prints the page from the
+canonical Markdown the installation already carries under `docs/markdown/`, so
+a message's code reaches its explanation offline, as `rustc --explain` does,
+and nothing is embedded in the binary a second time. The command is core and
+knows no code or language: the cut CLI passes its language key, and a
+manifest's `tools.explain` registers it, so PASCALLI and BUBAS, which have no
+pages, do not offer it. `check_install_image.py` runs it against every page
+the image carries.
+
+Decided with it: **the seven pitfall pairs became the first seven pages**, and
+`diagnostics_and_pitfalls.md` became the index rather than a second copy of
+them; the other codes stay `documented: false` until a page is written.
+`check_diagnostic_codes.py` holds `documented` equal to the set of page masters.
+
+Not taken: **(A2) the index pages alone**, which leave a message naming a
+code with no offline way to its page. Nor **the pages embedded in the
+binary**, which would let `explain` answer from a build tree, at the cost of
+rebuilding the compiler for a documentation edit and carrying each page twice
+in the image.
+
 ### DG-WEB-11-A..D - BUCHAR by Example
 
 Resolved (2026-10-15), each as the specification recommended:

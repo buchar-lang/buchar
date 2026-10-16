@@ -750,6 +750,7 @@ public:
       toolsOpt.acronym    = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
       toolsOpt.binaryName = S(JG(Jtools, "binaryName"), lang.c_str());
       toolsOpt.enableFmt  = B(JG(J("fmt"), "enabled"), false);
+      toolsOpt.enableExplain = B(JG(Jtools, "explain"), false);
 
       bucle::cppgen::toolsgen::ToolsEmitResult toolsResult;
       std::string toolsErr;

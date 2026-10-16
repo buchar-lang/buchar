@@ -20,6 +20,9 @@
 // The second such subcommand, registered on the same terms: one build cannot
 // state a version its sibling binaries would disagree with (BUCLE/REPRO-1).
 #include <bucle/cli/cmd/version_command.hpp>
+// The page a diagnostic code names, as the installation carries it
+// (DOCS/WEB-13).
+#include <bucle/cli/cmd/explain_command.hpp>
 
 #include <iostream>
 #include <vector>
@@ -37,6 +40,7 @@ static void register_all(Registry& reg) {
   reg.add("run",     &make_run_command);
   reg.add("licence", &make_licence_command);
   reg.add("version", [] { return make_version_command("buchar", kTitle); });
+  reg.add("explain", [] { return make_explain_command("buchar", "buchar"); });
 }
 
 static void print_usage(const Registry& reg) {

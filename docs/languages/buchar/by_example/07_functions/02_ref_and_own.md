@@ -97,4 +97,4 @@ the definition, and read what the compiler says about each argument.
 - [Defining functions](01_defining_functions.md)
 - [BUCHAR style contract](../../buchar_style_contract.md) - why a mutating
   call writes `ref`.
-- [Diagnostics and pitfalls](../../user/diagnostics_and_pitfalls.md)
+- [Diagnostics and error codes](../../user/diagnostics_and_pitfalls.md)

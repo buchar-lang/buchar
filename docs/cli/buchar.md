@@ -20,6 +20,7 @@ buchar <command> --help
 - `fmt` formats source or checks formatting.
 - `run` compiles one program and executes it in memory.
 - `licence` states what this compiler and the programs it builds contain.
+- `explain` prints the page that explains a diagnostic code.
 - `version` states the version, commit and LLVM this build was made from;
   `buchar --version` is the same command.
 
@@ -100,6 +101,20 @@ fact of the binary rather than something read from the file's name, so a copy
 someone renamed still reports what it actually is.
 
 The command takes no options besides `--help`; any other argument is an error.
+
+## `buchar explain`
+
+```powershell
+buchar explain B0023
+```
+
+Print the page for the code an error message carries in brackets, as in
+`error[B0023]:` - the refused program, the message, why the compiler refuses
+it, and a program that compiles. The code may be written in either case. The
+page is read from the documentation installed beside `buchar`, so the command
+answers offline; a code with no page is reported together with the codes that
+have one. The [diagnostics page](../languages/buchar/user/diagnostics_and_pitfalls.md)
+lists the same pages.
 
 ## `buchar fmt`
 

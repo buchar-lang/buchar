@@ -58,6 +58,7 @@ corresponding sections below.
 | `generator.parser.rules` | rule-emission object | output directory, split mode, banner, and common-header settings |
 | `generator.parser.dump` | diagnostic object | parser-IR diagnostic defaults |
 | `tools.binaryName` | string | cut CLI display name |
+| `tools.explain` | boolean | register the cut CLI's `explain` subcommand; default false |
 
 `artifacts.<name>` records the declared generated families. Current manifests
 use `{ "enabled": boolean, "inventory": "emitter"|"fixed", "root": path }`.

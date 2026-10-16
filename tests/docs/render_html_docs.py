@@ -166,6 +166,13 @@ EXAMPLE_BUNDLE_TITLES = {
             "and evolving in time."),
 }
 
+# The error pages (DOCS/WEB-13) are reached through their index, the
+# diagnostics page the Use group names, which `render_snippet_docs.py` renders
+# from the diagnostic registry - so no group names them, and the index cannot
+# miss one. In the bundle they follow that index.
+ERRORS_PREFIX = "docs/languages/buchar/errors/"
+ERRORS_INDEX_STEM = "diagnostics_and_pitfalls"
+
 # The benchmark pages (DOCS/WEB-3) are reached the way the example pages are:
 # the sidebar lists the sets, and a generated benchmarks index lists the pages.
 BENCHMARKS_PREFIX = "docs/languages/buchar/benchmarks/"
@@ -467,7 +474,8 @@ def strip_inline(text: str) -> str:
 
 def is_indexed_page(key: str) -> bool:
     """A page a generated index lists, rather than a group by name."""
-    return is_example_page(key) or is_benchmark_page(key) or is_book_page(key)
+    return (is_example_page(key) or is_benchmark_page(key)
+            or is_book_page(key) or is_error_page(key))
 
 
 def group_pages(keys: list[str], stems: tuple[str, ...]) -> list[str]:
@@ -592,6 +600,10 @@ def book_pager(key: str, keys: list[str], titles: dict[str, str]) -> str:
                      f'{html.escape(titles[after])} &rarr;</a>')
     return (f'<nav class="book-pager" aria-label="{BOOK_TITLE}">'
             + "".join(links) + "</nav>")
+
+
+def is_error_page(key: str) -> bool:
+    return key.startswith(ERRORS_PREFIX)
 
 
 def is_example_page(key: str) -> bool:
@@ -1041,10 +1053,16 @@ def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
     keys = [k for k in keys if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
     examples = [k for k in keys if is_example_page(k) or is_benchmark_page(k)]
     book = [k for _c, pages in book_chapters(keys) for k in pages]
-    language = [k for k in keys if k not in examples and k not in book]
+    errors = [k for k in keys if is_error_page(k)]
+    language = [k for k in keys
+                if k not in examples and k not in book and k not in errors]
     by_stem = {Path(k).stem: k for k in language}
     ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
     ordered += [k for k in language if k not in ordered]
+    # Each error page right after the index that lists it (DOCS/WEB-13).
+    index = by_stem.get(ERRORS_INDEX_STEM)
+    at = ordered.index(index) + 1 if index in ordered else len(ordered)
+    ordered = ordered[:at] + errors + ordered[at:]
     # DG-WEB-11-C, C1: whole programs right after the guide that explains
     # them, because they are what an agent copies.
     guide = by_stem.get("buchar_ai_guide")
@@ -1407,6 +1425,22 @@ def self_test() -> int:
          == ["docs/languages/buchar/overview/buchar_ai_guide.md",
              book[2], book[1],
              "docs/languages/buchar/user/current_limits.md"]),
+        # DOCS/WEB-13: an error page has no group of its own, and follows
+        # its index in the language bundle.
+        ("an error page needs no group, as an indexed page",
+         all(ERRORS_PREFIX not in problem for problem in nav_problems(
+             ["docs/languages/buchar/user/current_limits.md",
+              ERRORS_PREFIX + "B0001.md"]))),
+        ("the error pages follow their index in the language bundle",
+         bundle_pages(["docs/languages/buchar/user/current_limits.md",
+                       "docs/languages/buchar/user/"
+                       "diagnostics_and_pitfalls.md",
+                       ERRORS_PREFIX + "B0001.md",
+                       "docs/languages/buchar/reference/builtins.md"])[0]
+         == ["docs/languages/buchar/user/current_limits.md",
+             "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
+             ERRORS_PREFIX + "B0001.md",
+             "docs/languages/buchar/reference/builtins.md"]),
         # DG-WEB-9-B: the language in one file, examples and benchmarks in
         # the other, neither carrying a page written for someone else.
         ("the language bundle holds the language pages, in bundle order",

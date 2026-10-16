@@ -34,6 +34,10 @@ What it asserts, and why each is separate:
    siblings - the layout the renderer's own `--stage` mode had to simulate.
 6. **Its notices are complete**, its binaries **state no build path**, and it
    has a **hash manifest** for the download page.
+7. **`buchar explain` prints every error page the image carries**
+   (DOCS/WEB-13), run from the non-ASCII copy, so each page is found through
+   the directory the executable sits in, wherever that is; and it refuses a
+   code that has no page.
 
 This is not a second `check_clean_machine.py`. That gate answers for the fused
 `bucle` CLI and drives it with `--language buchar --mode hardcoded`, a
@@ -293,7 +297,7 @@ def check_relocated(report: Report, image: Path) -> Path:
     return copy
 
 
-def check_non_ascii_install_dir(report: Report, image: Path) -> None:
+def check_non_ascii_install_dir(report: Report, image: Path) -> Path:
     """DG-INSTALL-1-F's replacement obligation."""
     copy = stage_copy(image, NON_ASCII)
     exe = copy / "buchar.exe"
@@ -304,6 +308,46 @@ def check_non_ascii_install_dir(report: Report, image: Path) -> None:
     if not failures:
         report.ok(f"non-ASCII install directory: the image compiles and runs "
                   f"from {NON_ASCII!r}")
+    return copy
+
+
+def page_body(text: str) -> str:
+    """An error page as `explain` prints it: without its leading comments."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    while lines and (not lines[0] or (lines[0].startswith("<!--")
+                                      and lines[0].endswith("-->"))):
+        lines.pop(0)
+    return "\n".join(lines)
+
+
+def check_explain(report: Report, copy: Path) -> None:
+    """Every installed error page, printed by the command a message points to."""
+    pages = sorted((copy / "docs" / "markdown" / "languages" / "buchar"
+                    / "errors").glob("*.md"))
+    if not pages:
+        report.skip("buchar explain: the image carries no error pages "
+                    "(BUCHAR_INSTALL_DOCS=OFF)")
+        return
+    env = clean.scrubbed_environment()
+    exe = copy / "buchar.exe"
+    failures = []
+    for page in pages:
+        # Lower case, as a reader may type it: the command takes either.
+        code, out, err = clean.run([exe, "explain", page.stem.lower()], env)
+        if (code != 0 or out.replace("\r\n", "\n")
+                != page_body(page.read_text(encoding="utf-8"))):
+            failures.append(f"'buchar explain {page.stem.lower()}' exited "
+                            f"{code} and did not print {page.name}: "
+                            f"{(err or out).strip()[:200]}")
+    code, out, err = clean.run([exe, "explain", "Z9999"], env)
+    if code != 1 or pages[0].stem not in err:
+        failures.append(f"'buchar explain Z9999' exited {code} without naming "
+                        f"the pages it has: {(err or out).strip()[:200]}")
+    for failure in failures:
+        report.fail(failure)
+    if not failures:
+        report.ok(f"buchar explain: prints each of {len(pages)} error pages "
+                  f"from {NON_ASCII!r}, and refuses a code with none")
 
 
 def check_read_only(report: Report, image: Path) -> None:
@@ -456,7 +500,7 @@ def main() -> int:
     check_declared_set(report, image, skipped)
     check_baseline(report, image, args.write_baseline, skipped)
     check_relocated(report, image)
-    check_non_ascii_install_dir(report, image)
+    check_explain(report, check_non_ascii_install_dir(report, image))
     check_read_only(report, image)
     check_documentation(report, image)
     check_notices(report, image)
