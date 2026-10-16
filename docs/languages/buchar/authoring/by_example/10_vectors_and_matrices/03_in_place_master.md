@@ -45,6 +45,8 @@ Replace the `axpy` call with
 `position + 0.5 * direction` into its last argument, and check that the first
 line of output does not change.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_10_in_place_activity/main.bu"} -->
+
 ## See also
 
 - [Matrices](02_matrices.md)

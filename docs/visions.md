@@ -2470,6 +2470,26 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-14-A - an Activity is proven, not shown
+
+Resolved (2026-10-16): **each Activity of BUCHAR by Example is solved by a
+case the harness runs, and the page does not show the solution.** A solution
+is the page's program with exactly the change the Activity asks for, in a case
+named for the page's own: `<case>_activity`, and `<case>_activity_<step>` for
+each further state an Activity asks the reader to reach - the compiler's
+refusal before a repair, a second solver, a run without arguments. A compile
+error and a runtime error are outcomes as much as printed output, so a case may
+be any of the three, and a compile-pass one must have a run golden. An
+`activity` directive under the page's *Activity* binds each case and renders
+nothing: the renderer refuses an Activity bound to no case, a case named for no
+program the page shows, `case-source` on a solution, and a solution no page
+binds. The page keeps the exercise, and the harness keeps the answer under
+parity, so an Activity can no longer go stale unseen.
+
+Not taken: **the solutions rendered after each task**, which proves the same
+and spoils the exercise; nor **Activities left as prose**, compiled once by
+their author and by nothing after.
+
 ### DG-WEB-13-A - an error page is one command away
 
 Resolved (2026-10-16): **(A1) the index pages, and `buchar explain <code>`.**

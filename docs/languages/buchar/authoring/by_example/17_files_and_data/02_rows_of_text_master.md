@@ -39,6 +39,8 @@ Swap the order of `name` and `temperature` in the record, and add
 fits the record, no row is read, and the status says why: `status: false
 true`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_17_rows_of_text_activity/main.bu"} -->
+
 ## See also
 
 - [Numbers in a text file](01_numbers_as_text.md)

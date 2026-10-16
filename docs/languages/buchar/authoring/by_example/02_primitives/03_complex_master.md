@@ -34,8 +34,10 @@ It prints:
 ## Activity
 
 Find the two roots of x^2 + 2x + 5 = 0 with the quadratic formula: declare
-`a`, `b` and `c` as floats, take `sqrt(complex(b * b - 4. * a * c, 0.))`, and
-print `(-b + root) / (2. * a)` and `(-b - root) / (2. * a)`.
+`a`, `b` and `c` as floats, bind `root` to
+`sqrt(complex(b * b - 4. * a * c, 0.))`, and print `(-b + root) / (2. * a)` and `(-b - root) / (2. * a)`.
+
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_02_complex_activity/main.bu"} -->
 
 ## See also
 

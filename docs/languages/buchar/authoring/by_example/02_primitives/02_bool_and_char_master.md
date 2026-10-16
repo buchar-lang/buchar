@@ -35,6 +35,8 @@ It prints:
 Count the lowercase letters of `word` as well, with a second loop that tests
 `letter >= 'a' and letter <= 'z'`, and print the count after `capitals`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_02_bool_and_char_activity/main.bu"} -->
+
 ## See also
 
 - [Integers and floats](01_numbers.md)

@@ -1,0 +1,3 @@
+2 iterations  : ran out of iterations
+100 iterations: ran out of iterations
+tolerance 0   : invalid input

@@ -36,6 +36,8 @@ It prints:
 Start the sequence from 7 instead of 27. Count the steps by hand for the first
 few values, then check which message the last `if` chooses.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_06_if_and_while_activity/main.bu"} -->
+
 ## See also
 
 - [For loops](02_for_loops.md)

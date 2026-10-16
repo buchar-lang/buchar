@@ -1,0 +1,3 @@
+Hello, world!
+BUCHAR 1 2.5 true
+Ada Lovelace 2026

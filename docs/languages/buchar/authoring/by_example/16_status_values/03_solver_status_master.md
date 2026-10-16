@@ -42,6 +42,9 @@ Replace every `linsolve_cg` with `linsolve_jacobi`. The run with
 `solver_options()` now ends with `ran out of iterations`. Give that run
 `solver_options(max_iterations=1000)` and it converges to the same five values.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_16_solver_status_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_16_solver_status_activity_jacobi/main.bu"} -->
+
 ## See also
 
 - [Returning a status](01_returning_a_status.md)

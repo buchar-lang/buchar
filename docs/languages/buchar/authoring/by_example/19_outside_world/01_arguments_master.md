@@ -38,6 +38,9 @@ Run the program with `buchar run main.bu -- 2 1.5 "second run"`: everything
 after `--` becomes the program's arguments, and it prints two steps of 1.5.
 Then run it with no arguments and read which defaults it used.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_19_arguments_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_19_arguments_activity_defaults/main.bu"} -->
+
 ## See also
 
 - [Standard input](02_standard_input.md)

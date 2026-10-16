@@ -34,6 +34,8 @@ It prints:
 Change `range(5)` to `range(int(length * 20.))`, so that the bar's length
 follows `length`, and count the `#` marks.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_08_building_strings_activity/main.bu"} -->
+
 ## See also
 
 - [Slicing, searching and comparing](02_slicing_and_searching.md)

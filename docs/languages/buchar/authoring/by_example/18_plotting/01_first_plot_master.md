@@ -44,6 +44,8 @@ draws a dot of radius 3 at every point, and give `plot_options` the field
 `legend=false`. Open the SVG in a browser: the dots are there and the legend
 is gone.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_18_first_plot_activity/main.bu"} -->
+
 ## See also
 
 - [Ranges, annotations and formats](02_ranges_and_formats.md)

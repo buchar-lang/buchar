@@ -39,6 +39,8 @@ it prints:
 Keep the smallest reading as well, the way the loop keeps the largest, and
 print it after `largest`. It prints `smallest 0.750`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_19_standard_input_activity/main.bu"} -->
+
 ## See also
 
 - [Reading the command line](01_arguments.md)

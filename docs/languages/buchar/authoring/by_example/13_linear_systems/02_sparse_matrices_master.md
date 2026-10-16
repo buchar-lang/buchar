@@ -32,8 +32,10 @@ It prints:
 
 ## Activity
 
-Add `build.add(n - 1, 0, 5.);` before the conversion. Predict how the two
-`.nnz` lines and the last element of `y` change, then run it.
+Add `build.add(n - 1, 0, 5.);` beside the other `build.add` calls, before
+the first `.nnz` is printed. Predict how the two `.nnz` lines and the last element of `y` change, then run it.
+
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_13_sparse_matrices_activity/main.bu"} -->
 
 ## See also
 

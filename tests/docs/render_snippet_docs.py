@@ -94,6 +94,23 @@ harness gives it, from the case rather than restated by hand (DOCS/WEB-12)::
 that passes those arguments; ``case-stdin`` renders its ``stdin.txt``. Each
 refuses a case without the file, or one the page has not shown.
 
+``case-source`` may name another source of the case, a module the program
+imports from beside itself (DOCS/WEB-14)::
+
+    <!-- case-source {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu","file":"geometry.bu"} -->
+
+An Activity is proven and not shown (DG-WEB-14-A). Under a book page's
+``## Activity``, each state the Activity asks the reader to reach is bound to
+a case named for the page's program, ``<case>_activity`` or
+``<case>_activity_<step>``::
+
+    <!-- activity {"source":"tests/<language>/cases/compile/rbe_<...>_activity/main.bu"} -->
+
+The directive renders nothing. It refuses a case named for no program the
+page shows, and a compile-pass case with no run golden; a page whose Activity
+binds no case is refused, ``case-source`` refuses an activity case, and the
+run refuses an activity case no page binds.
+
 THE ERROR INDEX (DOCS/WEB-13). A compile-error ``snippet`` may name the
 diagnostic code its case reports::
 
@@ -175,6 +192,13 @@ CASE_DIRECTIVE_RE = re.compile(
 # The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
 # only on a program written to be one.
 BOOK_CASE_PREFIX = "rbe_"
+# An Activity's solution (DG-WEB-14-A): a case named for the page's own,
+# `<case>_activity` or `<case>_activity_<step>`, bound and never shown.
+ACTIVITY_DIRECTIVE_RE = re.compile(r"^<!-- activity (?P<json>\{.*\}) -->$")
+ACTIVITY_SUFFIX = "_activity"
+ACTIVITY_HEADING = "## Activity"
+# Every activity case the current run bound; `run` refuses one left unbound.
+_BOUND_ACTIVITIES: set[pathlib.Path] = set()
 CASE_DIAGNOSTIC_RE = re.compile(r"^<!-- case-diagnostic (?P<json>\{.*\}) -->$")
 ERROR_INDEX_RE = re.compile(r"^<!-- error-index (?P<json>\{.*\}) -->$")
 # DG-DIAG-CODE-B: one capital letter per language and four digits.
@@ -834,8 +858,11 @@ def _render_benchmark(kind: str, data: dict[str, str],
 def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
                  master: pathlib.Path, line: int) -> str:
     """A book page's program, or the output the harness compared it with."""
-    if set(data) != {"source"}:
-        raise RenderError(f"{master}:{line}: case-{kind} needs exactly ['source']")
+    allowed = ({"source"}, {"source", "file"}) if kind == "source" else ({"source"},)
+    if set(data) not in allowed:
+        raise RenderError(
+            f"{master}:{line}: case-{kind} needs exactly ['source']"
+            + (", and may name a 'file' beside it" if kind == "source" else ""))
     source = (ROOT / data["source"]).resolve()
     if not _inside(source, ROOT / "tests") or not source.is_file():
         raise RenderError(
@@ -850,12 +877,32 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
             f"tests/{language}/cases/compile/{BOOK_CASE_PREFIX}<...>/"
             f"main{source.suffix}"
         )
+    if _is_activity_case(source):
+        raise RenderError(
+            f"{master}:{line}: {relative} solves an Activity; the page binds it "
+            f"with an `activity` directive and does not show it"
+        )
     outcome = _case_outcome(source)
     if outcome != "compile-pass":
         raise RenderError(
             f"{master}:{line}: {relative} is {outcome}; a book page shows a "
             f"whole compile-pass program"
         )
+    if "file" in data:
+        # A module the program imports from beside itself (DOCS/WEB-14).
+        module = (source.parent / data["file"]).resolve()
+        if (module.parent != source.parent or module == source
+                or module.suffix != source.suffix or not module.is_file()):
+            raise RenderError(
+                f"{master}:{line}: {data['file']!r} is not another "
+                f"{source.suffix} file of {source.parent.name}/"
+            )
+        code = "\n".join(_strip_banner(
+            module.read_text(encoding="utf-8").splitlines(), comment
+        )).rstrip("\n")
+        if not code:
+            raise RenderError(f"{master}:{line}: {data['file']} is empty")
+        return f"```{fence}\n{code}\n```"
     if kind == "source":
         shown.add(source)
         code = "\n".join(_strip_banner(
@@ -893,6 +940,56 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
             f"{master}:{line}: {relative}'s output holds a backtick fence"
         )
     return f"```text\n{text}\n```"
+
+
+def _is_activity_case(source: pathlib.Path) -> bool:
+    name = source.parent.name
+    return name.startswith(BOOK_CASE_PREFIX) and (
+        name.endswith(ACTIVITY_SUFFIX) or f"{ACTIVITY_SUFFIX}_" in name)
+
+
+def _activity_cases() -> list[pathlib.Path]:
+    """Every activity case in the tree, by its program."""
+    return sorted(source for source in (ROOT / "tests").glob(
+                      f"*/cases/compile/{BOOK_CASE_PREFIX}*/main.*")
+                  if _is_activity_case(source))
+
+
+def _bind_activity(data: dict[str, str], shown: set[pathlib.Path],
+                   master: pathlib.Path, line: int) -> None:
+    """Prove an Activity can be done, without showing how (DG-WEB-14-A).
+
+    The case must be named for a program the page showed, and must be an
+    outcome the harness checks: a compile error, a runtime error, or a run
+    whose output it compares. Nothing is rendered, so the page keeps the
+    exercise and the harness keeps the answer.
+    """
+    if set(data) != {"source"}:
+        raise RenderError(f"{master}:{line}: activity needs exactly ['source']")
+    source = (ROOT / data["source"]).resolve()
+    if not _inside(source, ROOT / "tests") or not source.is_file():
+        raise RenderError(
+            f"{master}:{line}: source must be an existing file below tests/")
+    relative = source.relative_to(ROOT).as_posix()
+    owners = {shown_source.parent.name for shown_source in shown}
+    name = source.parent.name
+    if not any(name == owner + ACTIVITY_SUFFIX
+               or name.startswith(owner + ACTIVITY_SUFFIX + "_")
+               for owner in owners):
+        raise RenderError(
+            f"{master}:{line}: {relative} is not named for a program this page "
+            f"shows: an Activity's case is <case>{ACTIVITY_SUFFIX} or "
+            f"<case>{ACTIVITY_SUFFIX}_<step>"
+        )
+    if (_case_outcome(source) == "compile-pass"
+            and not (source.parent / "expected.stdout.txt").is_file()):
+        raise RenderError(
+            f"{master}:{line}: {relative} has no expected.stdout.txt, so the "
+            f"harness compares nothing the Activity asked for"
+        )
+    if source in _BOUND_ACTIVITIES:
+        raise RenderError(f"{master}:{line}: {relative} is already bound")
+    _BOUND_ACTIVITIES.add(source)
 
 
 def _render_case_args(source: pathlib.Path, relative: str,
@@ -1011,8 +1108,30 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     coded: dict[pathlib.Path, str] = {}
     quoted = 0
     repairs = 0
+    section = ""
+    activities = 0
+    drop_blank = False
     for line_number, line in enumerate(lines, 1):
         if line_number == header_line:
+            continue
+        if drop_blank:
+            drop_blank = False
+            if not line.strip():
+                continue
+        if line.startswith("## "):
+            section = line
+        activity = ACTIVITY_DIRECTIVE_RE.fullmatch(line)
+        if activity:
+            if not book_master or section != ACTIVITY_HEADING:
+                raise RenderError(
+                    f"{master}:{line_number}: an activity directive belongs "
+                    f"under a book page's {ACTIVITY_HEADING!r}"
+                )
+            _bind_activity(_json(activity, master, line_number), shown,
+                           master, line_number)
+            activities += 1
+            # It renders nothing, so it takes its blank line with it.
+            drop_blank = bool(rendered) and not rendered[-1].strip()
             continue
         directive = DIRECTIVE_RE.fullmatch(line)
         if directive:
@@ -1093,6 +1212,11 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             ))
             continue
         rendered.append(line)
+    if book_master and ACTIVITY_HEADING in lines and not activities:
+        raise RenderError(
+            f"{master}: its Activity is bound to no case; add "
+            f"<!-- activity {{\"source\":...}} --> under {ACTIVITY_HEADING!r}"
+        )
     if page_code is not None and (page_code not in coded.values()
                                   or not quoted or not repairs):
         raise RenderError(
@@ -1125,6 +1249,7 @@ def run(check: bool) -> int:
         print("ERROR: no snippet-document masters found", file=sys.stderr)
         return 1
     outputs: set[pathlib.Path] = set()
+    _BOUND_ACTIVITIES.clear()
     for master in selected:
         try:
             output, rendered = render_master(master)
@@ -1143,6 +1268,13 @@ def run(check: bool) -> int:
                 print(f"wrote {output.relative_to(ROOT)}")
         except RenderError as error:
             failures.append(str(error))
+    # An Activity's case no page binds proves an exercise nobody is set.
+    for source in _activity_cases():
+        if source not in _BOUND_ACTIVITIES:
+            failures.append(
+                f"{source.parent.relative_to(ROOT).as_posix()} solves an "
+                f"Activity no book page binds with an activity directive"
+            )
     for failure in failures:
         print(f"ERROR: {failure}", file=sys.stderr)
     return 1 if failures else 0
@@ -1278,6 +1410,49 @@ def self_test() -> int:
              lambda: case("stdin", {"source": reads}))
     accepted("a shown case's arguments, as a command",
              lambda: case("args", {"source": takes}))
+
+    # A module beside the program, and an Activity's binding (DOCS/WEB-14).
+    own = "tests/buchar/cases/compile/rbe_15_own_module/main.bu"
+    solved = "tests/buchar/cases/compile/rbe_15_own_module_activity/main.bu"
+    module_seen: set[pathlib.Path] = set()
+    accepted("a module beside the program",
+             lambda: _render_case("source", {"source": own,
+                                             "file": "geometry.bu"},
+                                  module_seen, book_master, 1))
+    refused("a file outside the case",
+            lambda: _render_case("source", {"source": own,
+                                            "file": "../rbe_01_hello_world/main.bu"},
+                                 module_seen, book_master, 1))
+    refused("the program itself as its module",
+            lambda: _render_case("source", {"source": own, "file": "main.bu"},
+                                 module_seen, book_master, 1))
+    refused("a file on case-output",
+            lambda: _render_case("output", {"source": own,
+                                            "file": "geometry.bu"},
+                                 module_seen, book_master, 1))
+    refused("an Activity's solution shown as a program",
+            lambda: _render_case("source", {"source": solved},
+                                 module_seen, book_master, 1))
+    bound = set(_BOUND_ACTIVITIES)
+    try:
+        refused("an Activity bound before its page's program is shown",
+                lambda: _bind_activity({"source": solved}, module_seen,
+                                       book_master, 1))
+        _render_case("source", {"source": own}, module_seen, book_master, 1)
+        _BOUND_ACTIVITIES.discard((ROOT / solved).resolve())
+        accepted("an Activity named for the page's program",
+                 lambda: _bind_activity({"source": solved}, module_seen,
+                                        book_master, 1))
+        refused("an Activity bound twice",
+                lambda: _bind_activity({"source": solved}, module_seen,
+                                       book_master, 1))
+        refused("an Activity named for another page's program",
+                lambda: _bind_activity({"source": "tests/buchar/cases/compile/"
+                                        "rbe_01_hello_world/main.bu"},
+                                       module_seen, book_master, 1))
+    finally:
+        _BOUND_ACTIVITIES.clear()
+        _BOUND_ACTIVITIES.update(bound)
 
     # The error kind (DOCS/WEB-13), against a pitfall case whose golden
     # reports B0023 and its repair.

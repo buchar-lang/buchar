@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\rbe_15_own_module_activity_private\main.bu:16:7: error[B0064]: '_pi' is private to module 'geometry'; a name that starts with '_' is not exported
+print(_pi);
+------^

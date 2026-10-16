@@ -40,6 +40,8 @@ Divide `velocity` by its own `norm` with `/` to get a vector of length one,
 and print its `norm` and its three elements. Call it `heading`: `unit` is a
 keyword.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_10_vectors_activity/main.bu"} -->
+
 ## See also
 
 - [Matrices](02_matrices.md)

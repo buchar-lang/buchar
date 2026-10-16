@@ -37,6 +37,8 @@ It prints:
 Compute `x * a_t`, a vector times a matrix, into a `vector[float, 2]` and
 print its two elements. Compare them with `ax`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_10_matrices_activity/main.bu"} -->
+
 ## See also
 
 - [Vectors](01_vectors.md)

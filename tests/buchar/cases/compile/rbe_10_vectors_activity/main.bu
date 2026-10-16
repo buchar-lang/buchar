@@ -1,0 +1,40 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_10_vectors_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# A vector holds numbers of one type, indexed from 0.
+var position: vector[float, 3] = [1., 2., 2.];
+let velocity: vector[float, 3] = [0.5, -1., 0.];
+print(position.dimensions(0), position[0], position[2]);
+
+# An element is assigned through its index.
+position[2] = 4.;
+print(position[2]);
+
+# + and - work element by element; a number scales every element.
+let moved: vector[float, 3] = position + 2. * velocity;
+for x in moved:
+    print(x);
+::
+
+# Two vectors multiplied with * give one number: the inner product.
+print(position * velocity);
+print(dot(position, velocity));      # the same product, by name
+print(norm(velocity));               # the Euclidean length
+
+let heading: vector[float, 3] = velocity / norm(velocity);
+print(norm(heading));
+print(heading[0], heading[1], heading[2]);
+
+# The length may be any integer expression.
+let n: int = 5;
+var counts: vector[int, n];
+for i in range(n):
+    counts[i] = (3 * i + 1) % 7;
+::
+print(counts[0], counts[1], counts[2], counts[3], counts[4]);
+print(sum(counts), minimum(counts), maximum(counts));

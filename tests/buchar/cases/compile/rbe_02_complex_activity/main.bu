@@ -1,0 +1,35 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_02_complex_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# complex(re, im) builds a complex number; I is the imaginary unit.
+let z: complex = complex(3., 4.);
+let w := 1. - 2. * I;
+print(z, w);
+
+# The four operations, and integer powers.
+print(z + w, z - w, z * w, z / w);
+print(I ^ 2, z ^ -1);
+
+# An int or a float widens to complex; its imaginary part is zero.
+let two: complex = 2;
+print(two, z * 2);
+
+# The parts of a complex number are read by functions.
+print(real(z), imag(z), conj(z));
+print(abs(z), arg(I), abs2(z));
+
+# Principal square root of -4.
+print(sqrt(complex(-4., 0.)));
+print(z == complex(3., 4.));
+
+# The two roots of x^2 + 2x + 5 = 0, by the quadratic formula.
+let a: float = 1.;
+let b: float = 2.;
+let c: float = 5.;
+let root: complex = sqrt(complex(b * b - 4. * a * c, 0.));
+print((-b + root) / (2. * a), (-b - root) / (2. * a));

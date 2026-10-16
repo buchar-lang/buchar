@@ -28,6 +28,8 @@ It prints:
 Save the program as `main.bu` and run it with `buchar run main.bu`. Then add a
 third `print` that writes your name and the year, as two separate values.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_01_hello_world_activity/main.bu"} -->
+
 ## See also
 
 - [Getting started with BUCHAR](../../user/getting_started.md) - installing,

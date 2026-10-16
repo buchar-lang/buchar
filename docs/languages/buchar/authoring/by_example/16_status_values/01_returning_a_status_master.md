@@ -35,6 +35,8 @@ and `high` to `-c / b` and return it before the `rs_not_quadratic` test. Give
 `report` a `case rs_linear:` arm, and the last call then prints `linear, root
 -0.5`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_16_returning_a_status_activity/main.bu"} -->
+
 ## See also
 
 - [A value or a message](02_value_or_message.md)

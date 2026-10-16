@@ -1,0 +1,4 @@
+copper wire: 4 readings
+mean     1.906
+largest  3.125
+smallest 0.750

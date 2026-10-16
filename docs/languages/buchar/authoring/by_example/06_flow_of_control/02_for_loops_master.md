@@ -35,6 +35,8 @@ Add `at i` to the `where` loop, so that it reads
 `for p at i in primes where p % 2 == 1:`, and print each odd prime with its
 index inside it.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_06_for_loops_activity/main.bu"} -->
+
 ## See also
 
 - [If and while](01_if_and_while.md)

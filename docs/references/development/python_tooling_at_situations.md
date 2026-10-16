@@ -146,6 +146,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | Semantic tables, BIR or LLVM IR are relevant | the same run with `--deep` | [R] |
 | Goldens to accept | `python tests/harness/test.py update <lang> <suite> --case <case> --write-missing --build dev` (`--force` for an existing golden; `--deep` also writes the sem, BIR and LLVM goldens) | [M], the only accepted way |
 | Generator, template, manifest or language JSON | `python tests/harness/test.py idempotence --language <lang> --build dev`; then `git status` | [M] |
+| The cut-CLI tool layer (`src/gen/templates/tools/*.tpl`, `emit_tools.cpp`, a manifest's `tools` block) | `bucle gen --language <lang>`, `bucle submit --language <lang> --what tools`, then build **both** presets *(not Python)* and exercise the command with each tree's cut CLI. Both presets compile the cut CLI from the submitted `languages/<lang>/tools/`, so a Dev build alone runs the old one | [M] |
 | The phase submitted to `languages/<lang>/` | build `build-llvm-mingw-release-stable` *(not Python)*, then the touched suites with `--build stable` | [R] |
 | `tests/harness/**` | `python -m unittest discover -s tests/harness/selftest -p "test_*.py"` | [R] |
 | Any BUCHAR change | `python tests/runtime/check_vocabulary_agreement.py` | [R]; [M] for a new runtime symbol, `provides` entry, mode, delimiter or variant alternative |
@@ -163,7 +164,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | A benchmark, its record, `driver.py` or `generate_content.py` | situation 7 or 8, content half | [M] |
 | `render_snippet_docs.py` itself | `python tests/docs/render_snippet_docs.py --self-test`; `python tests/docs/test_render_snippet_docs.py` | [R] |
 | An editor adapter, fixture, icon or the diagnostic format | `python tests/editors/check_buchar_syntax.py --build dev` | [R] |
-| A diagnostic code, a language's diagnostic registry, or a call site emitting a code or core key | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
+| A diagnostic code, a language's diagnostic registry, a call site emitting a code or core key, or an error page master (`docs/languages/<lang>/authoring/errors/`) | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |
@@ -309,7 +310,8 @@ python tests/packaging/install_set.py --list --component <docs|examples>   # [O]
 
 # I3 [M for an image] Stage, audit (check_install_image.py, which itself runs
 #        check_rendered_image.py --root, check_license_notices.py --image and
-#        check_reproducible_paths.py --image), package, record.
+#        check_reproducible_paths.py --image, and runs `buchar explain` on
+#        every error page from the non-ASCII copy), package, record.
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
 
 # I4 [M if the audit reports image_baseline.txt and every difference is a path
@@ -436,7 +438,10 @@ then [tail I](#tail-i-stage-and-audit-the-installer-image).
 The image's `docs` component installs `out/docs/html/`: every page
 `shipped_docs.RENDERED_PAGES` names, rendered. Some pages are generated from a
 master under `docs/languages/buchar/authoring/` (the AI guide, three user
-pages, the example and the benchmark pages); the rest are written by hand.
+pages, BUCHAR by Example, the error pages and their index, the example and the
+benchmark pages); the rest are written by hand. A page of a family the
+`DG-INSTALL-1-H` table already admits - a book, error, example or benchmark
+page - joins the set without a new gate; any other page needs one.
 
 ### Content half, situation 5 (agent, phase worktree)
 
@@ -451,6 +456,14 @@ python tests/docs/render_snippet_docs.py --check
 #        first) and image_baseline.txt.
 python tests/docs/shipped_docs.py --list           # [O] the set, in reading order
 python tests/docs/shipped_docs.py --reasons        # [O] why each page ships
+
+# 2b [M if an error page is added] Its master is
+#        docs/languages/<lang>/authoring/errors/<code>_master.md, drawing on a
+#        compile-error case whose golden reports the code and a compile-pass
+#        repair; the registry marks the code `"documented": true`; the page
+#        joins RENDERED_PAGES and image_baseline.txt (its .html and its
+#        docs/markdown/ .md). The index row is rendered from the registry.
+python tests/diagnostics/check_diagnostic_codes.py
 
 # 3  [R] The shipped-documentation checks, in this order.
 python tests/docs/check_doc_closure.py

@@ -174,6 +174,42 @@ class RenderSnippetDocsTests(unittest.TestCase):
                                             "no expected.stdout.txt"):
                     renderer.render_master(master)
 
+    def _activity_page(self, root: pathlib.Path, bind: bool) -> pathlib.Path:
+        """A book page whose Activity is solved by rbe_01_hello_activity."""
+        master = self._book_page(root, golden=True)
+        solution = root / "tests/buchar/cases/compile/rbe_01_hello_activity"
+        solution.mkdir(parents=True)
+        (solution / "main.bu").write_text('print("hi", 2);\n', encoding="utf-8")
+        (solution / "expected.stdout.txt").write_text("hi 2\n",
+                                                       encoding="utf-8")
+        case = "tests/buchar/cases/compile/rbe_01_hello_activity/main.bu"
+        master.write_text(
+            master.read_text(encoding="utf-8")
+            + "\n## Activity\n\nPrint a second value.\n\n"
+            + (f"<!-- activity {{\"source\":\"{case}\"}} -->\n\n" if bind else "")
+            + "## See also\n", encoding="utf-8")
+        return master
+
+    def test_activity_is_bound_and_not_shown(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._activity_page(root, bind=True)
+            with mock.patch.object(renderer, "ROOT", root):
+                renderer._BOUND_ACTIVITIES.clear()
+                _, text = renderer.render_master(master)
+                renderer._BOUND_ACTIVITIES.clear()
+            self.assertIn("Print a second value.\n\n## See also", text)
+            self.assertNotIn("hi 2", text)
+
+    def test_unbound_activity_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            master = self._activity_page(root, bind=False)
+            with mock.patch.object(renderer, "ROOT", root):
+                with self.assertRaisesRegex(renderer.RenderError,
+                                            "bound to no case"):
+                    renderer.render_master(master)
+
     def _error_tree(self, root: pathlib.Path, repair: bool = True,
                     name: str = "B0001") -> pathlib.Path:
         """An error page for B0001: its cases, its master and a registry."""

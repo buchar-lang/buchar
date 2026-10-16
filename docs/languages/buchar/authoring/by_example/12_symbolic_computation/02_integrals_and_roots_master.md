@@ -33,6 +33,8 @@ It prints:
 Solve `x^2. - 5.*x + 6.` with `@solve`, then integrate the same formula from
 the smaller root to the larger one and print both with `@text`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_12_integrals_and_roots_activity/main.bu"} -->
+
 ## See also
 
 - [Derivatives while compiling](01_derivatives.md)

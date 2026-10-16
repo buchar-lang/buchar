@@ -41,6 +41,8 @@ Give the logarithmic plot `ymin=1., ymax=100.` and print the `ymin` and `ymax`
 of its `plot_make_frame`. On a logarithmic axis the frame holds base-ten
 logarithms, so they are `0` and `2`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_18_ranges_and_formats_activity/main.bu"} -->
+
 ## See also
 
 - [A first plot](01_first_plot.md)

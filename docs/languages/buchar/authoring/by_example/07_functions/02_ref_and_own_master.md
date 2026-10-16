@@ -45,6 +45,8 @@ work on a copy.
 Remove both `ref` markers from the call `exchange(ref x, ref y)`, keep them in
 the definition, and read what the compiler says about each argument.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_07_ref_and_own_activity/main.bu"} -->
+
 ## See also
 
 - [Defining functions](01_defining_functions.md)

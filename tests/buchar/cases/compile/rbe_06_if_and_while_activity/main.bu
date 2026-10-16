@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_06_if_and_while_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The Collatz rule: halve an even number, otherwise triple it and add one.
+var n: int = 7;
+var steps: int = 0;
+var peak: int = n;
+
+while n != 1:
+    if n % 2 == 0:
+        n = n // 2;
+    else:
+        n = 3 * n + 1;
+    ::
+    steps += 1;
+    if n > peak:
+        peak = n;
+    ::
+::
+
+print("steps:", steps);
+print("peak:", peak);
+
+# A choice among three nests a second `if` inside the `else`.
+if steps < 50:
+    print("a short run");
+else:
+    if steps < 200:
+        print("a medium run");
+    else:
+        print("a long run");
+    ::
+::

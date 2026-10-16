@@ -1,0 +1,6 @@
+0 3 true
+red-amber amber
+0 red
+1 red-amber
+2 green
+3 amber

@@ -41,6 +41,9 @@ Replace the first `linsolve_cg` with `linsolve_gmres`, then with
 `linsolve_bicgstab`. Both solve general systems; check whether the output
 changes.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_13_iterative_solvers_activity_bicgstab/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_13_iterative_solvers_activity_gmres/main.bu"} -->
+
 ## See also
 
 - [Sparse matrices](02_sparse_matrices.md)

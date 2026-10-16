@@ -33,6 +33,8 @@ It prints:
 Add `def reciprocal(x: float) -> float` returning `1. / x`, and print
 `midpoint_sum(reciprocal, 1., 2., 100)`. Compare it with `ln(2.)`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_07_function_values_activity/main.bu"} -->
+
 ## See also
 
 - [Defining functions](01_defining_functions.md)

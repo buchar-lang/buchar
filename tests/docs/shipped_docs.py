@@ -94,6 +94,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/by_example/14_finite_differences/01_boundary_value_problem.md",
     "docs/languages/buchar/by_example/14_finite_differences/02_newton.md",
     "docs/languages/buchar/by_example/15_modules/01_importing_modules.md",
+    "docs/languages/buchar/by_example/15_modules/02_your_own_module.md",
     "docs/languages/buchar/by_example/16_status_values/01_returning_a_status.md",
     "docs/languages/buchar/by_example/16_status_values/02_value_or_message.md",
     "docs/languages/buchar/by_example/16_status_values/03_solver_status.md",

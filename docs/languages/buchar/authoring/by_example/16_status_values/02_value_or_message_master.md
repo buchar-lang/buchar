@@ -36,6 +36,8 @@ meets a value below zero, then call `report(mean(mixed))` with
 `var mixed: list[float] = [1., -2.];`. It prints `error: a reading is
 negative`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_16_value_or_message_activity/main.bu"} -->
+
 ## See also
 
 - [Returning a status](01_returning_a_status.md)

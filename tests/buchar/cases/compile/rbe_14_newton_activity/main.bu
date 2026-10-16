@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_14_newton_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import pde.fdm;
+import math.sparse;
+import io.text.format;
+
+# A nonlinear problem: u'' - u^3 + f(x) = 0, u(0) = u(1) = 0.
+# f is chosen so that the exact solution is u = x - x^2.
+expr exact(x) = x - x * x;
+expr equation(uu, du, d2u, x) = d2u - uu * uu * uu + 2.
+                                + exact(x) * exact(x) * exact(x);
+expr model(uu, du, d2u, x) = fdm_model(equation(uu, du, d2u, x));
+print(@text(model(u, ux, uxx, x)));
+
+def interior(uu: float, du: float, d2u: float, x: float) -> vector[float, 1]:
+    var t: vector[float, 4] = model(uu, du, d2u, x);
+    return t;
+::
+
+let n: int = 11;
+let order: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+var slope: vector[float, n];
+var curvature: vector[float, n];
+var table: matrix[float, n, 4];
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-9,
+                                   tolerance=1.e-12, max_residual=1.e-10);
+
+# Newton's method: rebuild the rows at the current u, then take one step.
+for iteration in range(1, 21):
+    let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
+    for i in range(n):
+        var t: vector[float, 4];
+        if (i == 0) or (i == n - 1):
+            t = fdm_dirichlet(u[i], 0.);
+        else:
+            t = interior(u[i], slope[i], curvature[i], grid[i]);
+        ::
+        table[i, 0] = t[0]; table[i, 1] = t[1];
+        table[i, 2] = t[2]; table[i, 3] = t[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, table, ref u, ctl);
+    print(iteration, fmt_sci(report.step_norm, 2),
+          fmt_sci(report.residual_rms, 2));
+    if fdm_step_converged(report, ctl):
+        break;
+    ::
+::
+print(fmt_fixed(u[5], 6), fmt_fixed(exact(grid[5]), 6));

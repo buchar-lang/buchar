@@ -1,0 +1,51 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_13_dense_solve_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Gaussian elimination with back substitution. `own` gives the function its
+# own copies of `a` and `b`, so it may overwrite them; the caller's are kept.
+def gauss_solve(own a: matrix[float, 1, 1],
+                own b: vector[float, 1]) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    for k in range(n - 1):
+        for i in range(k + 1, n):
+            let factor: float = a[i, k] / a[k, k];
+            for j in range(k, n):
+                a[i, j] -= factor * a[k, j];
+            ::
+            b[i] -= factor * b[k];
+        ::
+    ::
+    var x: vector[float, n];
+    for step in range(n):
+        let i: int = n - 1 - step;
+        var rest: float = b[i];
+        for j in range(i + 1, n):
+            rest -= a[i, j] * x[j];
+        ::
+        x[i] = rest / a[i, i];
+    ::
+    return x;
+::
+
+let a: matrix[float, 3, 3] = [ 4., -1.,  0.,
+                              -1.,  4., -1.,
+                               0., -1.,  4.];
+let b: vector[float, 3] = [2., 4., 10.];
+
+let x: vector[float, 3] = gauss_solve(a, b);
+print(x[0], x[1], x[2]);
+
+# The residual b - a x measures how well x satisfies the system.
+let r: vector[float, 3] = b - a * x;
+print(norm(r) < 1.e-12);
+print(a[1, 0], b[0]);              # the caller's a and b are unchanged
+
+# A second system with the same matrix.
+let b2: vector[float, 3] = [3., 2., 3.];
+let x2: vector[float, 3] = gauss_solve(a, b2);
+print(x2[0], x2[1], x2[2]);

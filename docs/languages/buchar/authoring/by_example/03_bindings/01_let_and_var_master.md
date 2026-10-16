@@ -35,6 +35,9 @@ It prints:
 Add `rate = 0.06;` after the loop and read what the compiler says. Then
 declare `rate` with `var` instead, and check that the program compiles again.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_03_let_and_var_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_03_let_and_var_activity_error/main.bu"} -->
+
 ## See also
 
 - [Scope](02_scope.md)

@@ -32,6 +32,8 @@ It prints:
 Change both `array[int, 2, 3]` to `array[int, 2, 2]`, which has room for four
 elements, not six, and run the program to see what it reports.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_05_collections_activity/main.bu"} -->
+
 ## See also
 
 - [Converting between numbers](01_numeric.md)
