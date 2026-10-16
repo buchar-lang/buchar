@@ -21,7 +21,8 @@ The compiler reports:
 belong to arrays and other collections, whose elements share one type; the
 elements of a tuple may each have their own, so a tuple is never indexed.
 The same code reports an index that is not an integer, and the wrong number
-of indices on a collection reached through a record field.
+of indices, such as `grid[1]` on an `array[int, 2, 3]`, whether the
+collection is a variable or is reached through a record field.
 
 ## The repair
 

@@ -113,7 +113,15 @@ the message, and `buchar_unresolved_name_message` returns the code of the cause
 it names. A core message is coded through its neutral key, registered in
 `registerBucharSemExtensions`. A message no case reaches stays uncoded, even
 where its rule has a code, so the first case to reach one codes it and moves
-its golden.
+its golden. The page of a rule that gains a form is revised by hand: its *Why*
+lists the forms the code also reports, and the renderer cannot see that a
+sentence is now incomplete (`8-4`).
+
+**A bracket literal nothing types is B0007 wherever it stands** (`8-4`,
+DG-8-4-A). An arm that refuses an operand or argument checks
+`buchar_reject_untyped_bracket_literal` before reporting under its own rule, so
+`v + [1., 0.]` and `sum([1, 2])` are refused at the literal, as `[1] == [1]`
+is, and not as B0015 or B0057.
 
 **A diagnostic is ASCII, says what the program wrote, and describes this
 compiler** (`8-3`, DG-8-3-A). An error page quotes a message verbatim, so its

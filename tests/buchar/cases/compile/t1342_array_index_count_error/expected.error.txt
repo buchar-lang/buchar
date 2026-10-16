@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1342_array_index_count_error\main.bu:12:13: error[B0067]: wrong number of indices: expected 2 but got 1
+print(grid[1]);
+------------^

@@ -4254,6 +4254,43 @@ static const ::bucle::sem::ConstValue* buchar_assoc_const_value(
     return it != sem.constValue.end() ? &it->second : nullptr;
 }
 
+// BUCHAR/8-4: the string literal a constant string key spells - the key itself,
+// or the initializer of the immutable `let` it names. `string_literal` records
+// no constValue, so neither reaches buchar_assoc_const_value, and a duplicate
+// string key used to escape B0006 and fail at run time in `assoc.insert`. The
+// `let` is found under the scope that declares it rather than given a constValue
+// of its own, which core lowering would materialise in place of the binding.
+static const ::bucle::ast::BaseASTNode* buchar_assoc_string_literal_key(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* key) {
+    if (!key) return nullptr;
+    if (fwd_nmatch(*key, "StringLiteralASTNode")) return key;
+    auto sit = sem.resolvedSymbol.find(key);
+    if (sit == sem.resolvedSymbol.end() || !sit->second) return nullptr;
+    const ::bucle::sem::Symbol* sym = sit->second;
+    if (sym->isMutable || !sym->declNode || !sym->scope || !sym->scope->owner)
+        return nullptr;
+
+    struct LetFinder : ::bucle::ast::BaseASTNode::IVisitor {
+        const ::bucle::ast::BaseASTNode* name = nullptr;
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+                const ::bucle::ast::BaseASTNode& node, int) override {
+            if (!fwd_nmatch(node, "LetValueDeclASTNode")
+                || fwd_child(node, "NAME") != name)
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            value = fwd_child(node, "VALUE");
+            return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+        }
+    };
+    LetFinder finder;
+    finder.name = sym->declNode;
+    sym->scope->owner->traverse(finder);
+    if (!finder.value || !fwd_nmatch(*finder.value, "StringLiteralASTNode"))
+        return nullptr;
+    return finder.value;
+}
+
 static bool buchar_assoc_constant_key(
     const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* key,
@@ -4263,11 +4300,16 @@ static bool buchar_assoc_constant_key(
         identity = "i:" + std::to_string(integer);
         return true;
     }
+    std::string text;
     const ::bucle::sem::ConstValue* value = buchar_assoc_const_value(sem, key);
-    if (!value || value->kind != ::bucle::sem::ConstValue::Kind::String)
+    if (value && value->kind == ::bucle::sem::ConstValue::Kind::String) {
+        text = value->stringValue;
+    } else if (const auto* literal = buchar_assoc_string_literal_key(sem, key)) {
+        literal->getFieldStr("text", text);
+    } else {
         return false;
-    identity = "s:" + std::to_string(value->stringValue.size()) + ":"
-        + value->stringValue;
+    }
+    identity = "s:" + std::to_string(text.size()) + ":" + text;
     return true;
 }
 
@@ -5116,6 +5158,7 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
                 sz = 1;
             } else if (sz < 1) {
                 ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "B0033",
                     "array dimension must be positive");
                 sz = 1;
             }
@@ -5270,6 +5313,7 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
             if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
                 if (sz < 0) {
                     ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "B0033",
                         "dynarray dimension must be non-negative");
                     sz = 0;
                 }
@@ -5439,6 +5483,7 @@ static long long buchar_sparse_extent(::bucle::sem::SemOpState& s,
     if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
         if (sz < 0) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                "B0033",
                 std::string(what) + " dimension must be non-negative");
             sz = 0;
         }
@@ -5651,6 +5696,7 @@ static std::vector<long long> buchar_read_extent_list(
             if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
                 if (sz < 0) {
                     ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "B0033",
                         std::string(what) + " dimension must be non-negative");
                     sz = 0;
                 }
@@ -6393,6 +6439,17 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     // the operator were fine.
     if ((!lColl && !buchar_is_linalg_scalar(lTy))
         || (!rColl && !buchar_is_linalg_scalar(rTy))) {
+        // BUCHAR/8-4: `v + [1., 0.]` - the untyped operand is a bracket
+        // literal, so the cause is B0007's and is reported at the literal, as
+        // hook_buchar_operand_type_error does for an operator with no
+        // collection operand.
+        const bool untyped =
+            buchar_reject_untyped_bracket_literal(s.sem, lhsNode)
+            | buchar_reject_untyped_bracket_literal(s.sem, rhsNode);
+        if (untyped) {
+            s.sem.resolvedType[s.currentNode] = errTy;
+            return;
+        }
         fail("no operator '" + op + "' between "
              + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
         return;
@@ -8237,6 +8294,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     for (std::size_t i = firstVec; i < args.size(); ++i) {
         const auto* t = (bk == BK::Axpy && i == 2) ? refTargetType(i) : argType(i);
         if (!isVector(t)) {
+            // BUCHAR/8-4: `sum([1, 2])` - a bracket literal nothing types is
+            // B0007's cause, reported at the literal, not a wrong argument kind.
+            if (buchar_reject_untyped_bracket_literal(s.sem, args[i])) {
+                s.sem.resolvedType[s.currentNode] = errTy;
+                return;
+            }
             fail(std::string("'") + name + "' takes vector argument(s)"
                  + (bk == BK::Axpy ? "; its destination must use 'ref'" : ""), "B0057");
             return;
@@ -10861,7 +10924,7 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     if (indexCount != rank) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "wrong number of indices: expected " + std::to_string(rank)
-            + " but got " + std::to_string(indexCount)});
+            + " but got " + std::to_string(indexCount), "B0067"});
     }
 }
 
@@ -11245,6 +11308,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             }
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0065",
             "record type '" + buchar_type_spelling(objTy) + "' has no field '" + memberName + "'");
         return;
     }
@@ -11748,6 +11812,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             return;
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0065",
             "list has no member '" + memberName + "'");
         return;
     }

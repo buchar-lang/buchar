@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1340_record_unknown_field_error\main.bu:17:9: error[B0065]: record type 'point' has no field 'z'
+print(p.z);
+--------^

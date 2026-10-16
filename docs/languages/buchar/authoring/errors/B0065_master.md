@@ -19,9 +19,11 @@ The compiler reports:
 
 `greeting` is a `string`, and the only member a string has is `len`, the
 number of bytes it holds. `length` is a name other languages use, but it is
-not a member of a BUCHAR string. The same code reports a named argument
-that a record constructor does not declare, and a member that a file or
-network handle does not have.
+not a member of a BUCHAR string. The same code reports a field that a
+record type does not declare, such as `p.z` on a record of `x` and `y`, a
+member that a `list` does not have, such as `size`, a named argument that a
+record constructor does not declare, and a member that a file or network
+handle does not have.
 
 ## The repair
 

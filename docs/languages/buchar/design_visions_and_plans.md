@@ -4281,6 +4281,44 @@ reference dangling". The options were:
   diagnostic depend on a roadmap document, and the contract named none of the
   features these messages promised, so it would have kept nothing.
 
+## A refusal that no case reached - DG-8-4-A and DG-8-4-B
+
+`DOCS/WEB-15` wrote programs that read naturally and reached refusals no
+regression case had, each printing without a code: an unknown record field,
+`.size` on a list, one index on a rank-2 array, a non-positive extent, and
+`v + [1., 0.]` beside a vector. DG-DIAG-CODE-C gives one code per rule, and
+BUCHAR/8-2 coded only the sites a case reached.
+
+**DG-8-4-A - which rule such a refusal joins. Resolved (BUCHAR/8-4): the
+rule it already describes, and `v + [...]` joins B0007.** The record field
+and the list member join B0065, the index count B0067, and every extent that
+folds to a value its shape cannot hold B0033; the registry gains no code.
+`v + [1., 0.]` is reported at the literal as B0007, exactly as `[1] == [1]`
+has been since BUCHAR/1-76. The options were:
+
+- **(A1) The existing rule, chosen.** Each is a mistake its rule's page
+  already describes, so every page stays one rule and needs one more sentence
+  rather than a twin.
+- **(A2) A new code where the message differs.** Each would need a registry
+  entry and a page of its own for the same mistake.
+- **For `v + [...]`: B0007, chosen, over B0015.** B0007 names the cause, a
+  literal nothing types; B0015 names the symptom, the operator, and would
+  give one mistake two codes by whether the other operand is a vector.
+
+**DG-8-4-B - how far. Resolved (BUCHAR/8-4): the reached forms, and the
+bracket literal passed to a vector builtin.** The five forms have a coded case
+each. `sum([1, 2])`, `norm([...])` and `dot([...], v)` reported B0057 for the
+same cause as `v + [...]`, so they moved to B0007 with the operator. The
+options were:
+
+- **(B1) The forms a natural program reached.** The evidence was in hand,
+  and each needed a case anyway.
+- **(B1 with the builtins), chosen.** One cause keeps one code across the
+  operator and the builtin that take the same literal.
+- **(B2) Every uncoded semantic site.** Complete, but BUCHAR/8-2's catalogue
+  saw only the sites a golden reaches, so the sweep would first have to find
+  the rest; a campaign of its own.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
