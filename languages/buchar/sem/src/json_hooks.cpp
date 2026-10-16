@@ -14747,6 +14747,7 @@ bool buchar_symbolic_body_builtin(::bucle::sem::BuiltinKind builtin) {
         case Bk::Asin: case Bk::Acos: case Bk::Atan:
         case Bk::Exp: case Bk::Ln: case Bk::Log2: case Bk::Log10:
         case Bk::Expm1: case Bk::Log1p:
+        case Bk::Floor: case Bk::Ceil:
             return true;
         default:
             return false;
@@ -14813,7 +14814,7 @@ static const ::bucle::sem::Type* buchar_symbolic_builtin_type(
     if (builtin == Bk::AbsSquared)
         return ensureQuantityType(sem,
             dimPow(args[0]->dimVec, ::bucle::sem::Rational(2)));
-    return args[0];   // abs, norm
+    return args[0];   // abs, norm, floor, ceil
 }
 
 // SEX-3b: Recursive body dimension inference with formal-to-actual substitution.

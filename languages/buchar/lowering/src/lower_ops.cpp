@@ -7115,6 +7115,7 @@ static ValueId buchar_symbolic_builtin_call(
       : builtin == BK::Exp   ? "Exp"   : builtin == BK::Ln    ? "Ln"
       : builtin == BK::Log2  ? "Log2"  : builtin == BK::Log10 ? "Log10"
       : builtin == BK::Expm1 ? "Expm1" : builtin == BK::Log1p ? "Log1p"
+      : builtin == BK::Floor ? "Floor" : builtin == BK::Ceil  ? "Ceil"
       : nullptr;
   if (!key) return kNoValue;
   const bool binary =

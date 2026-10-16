@@ -129,15 +129,15 @@ site that builds a term from a number literal reads its lexeme, never its
 `value`.
 
 **A symbolic formal can be passed only to a math builtin with a dimension
-rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`
-and `abs2`. Handing it to a user `def` is refused with *'expr_var' cannot be
-passed as 'float'*, and to any other builtin (`floor`, `round`) with *'x' has a
-type that cannot be given program-lifetime storage*: at the expansion site the
-formal is still a symbol, and only those calls are typed under the actuals and
-expanded on them. Admitting a user `def` is symbolic-VM work that must resolve
-overloads and `ref` against the actuals' types; a further builtin must join
-`buchar_symbolic_body_builtin`, its body-inference rule and the expansion's
-call arm together.
+rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`,
+`abs2`, `floor` and `ceil`. Handing it to a user `def` is refused with
+*'expr_var' cannot be passed as 'float'*, and to any other builtin (`round`,
+`trunc`) with *'x' has a type that cannot be given program-lifetime storage*:
+at the expansion site the formal is still a symbol, and only those calls are
+typed under the actuals and expanded on them. Admitting a user `def` is
+symbolic-VM work that must resolve overloads and `ref` against the actuals'
+types; a further builtin must join `buchar_symbolic_body_builtin`, its
+body-inference rule, the expansion's call arm and `@dimcheck`'s rule together.
 
 ## Lowering and ARC
 
