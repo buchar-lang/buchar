@@ -3,7 +3,7 @@
 
 # BUCHAR/8-2 - every semantic diagnostic a case reaches carries a code
 
-**Commit:** `pending` (2026-10-16)
+**Commit:** `0d266899` (2026-10-16)
 
 Every BUCHAR semantic diagnostic that an existing compile-error case reaches now
 prints a stable code - `error[B0002]:` to `error[B0109]:`, beside `B0001`,

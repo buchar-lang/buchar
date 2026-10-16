@@ -3,7 +3,7 @@
 
 # CLI/BANNER-1 - the banner leaves standard output
 
-**Commit:** `pending` (2026-10-15)
+**Commit:** `85dec040` (2026-10-15)
 
 Every CLI - `bucle`, `buchar`, `pascalli`, `bubas` - printed its two-line
 banner to standard output before dispatching any command. `buchar run` wrapped
