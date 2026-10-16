@@ -3,7 +3,7 @@
 
 # BUCHAR/8-4 - rule gaps: a duplicate string key, and refusals with no code
 
-**Commit:** `pending` (2026-10-16)
+**Commit:** `3bd62099` (2026-10-17)
 
 A duplicate constant string key in an `assoc` literal is refused with B0006,
 and the five refusals `DOCS/WEB-15` reached without a code now carry the code
