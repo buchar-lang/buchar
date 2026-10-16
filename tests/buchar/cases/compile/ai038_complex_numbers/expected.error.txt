@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:9:7: error: unknown identifier 'z'
+<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:9:7: error[B0063]: unknown identifier 'z'
 print(z ^ 2);              # -3+4i
 ------^
-<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:10:7: error: unknown identifier 'z'
+<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:10:7: error[B0063]: unknown identifier 'z'
 print(z ^ 0);              # 1+0i
 ------^
-<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:11:7: error: unknown identifier 'z'
+<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:11:7: error[B0063]: unknown identifier 'z'
 print(z ^ -1);             # 0.2-0.4i
 ------^
-<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:14:12: error: unknown identifier 'z'
+<repo>\tests\buchar\cases\compile\ai038_complex_numbers\main.bu:14:12: error[B0063]: unknown identifier 'z'
 let bad := z ^ 2.5;        # error: '^' with a 'complex' base needs an integer exponent, got 'float'
 -----------^

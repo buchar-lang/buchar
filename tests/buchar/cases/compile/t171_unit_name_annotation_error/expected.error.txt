@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t171_unit_name_annotation_error\main.bu:15:12: error: 'kilo_newton' has a non-unit scale factor; only coherent (scale-1) unit expressions may be used as type annotations.
+<repo>\tests\buchar\cases\compile\t171_unit_name_annotation_error\main.bu:15:12: error[B0029]: 'kilo_newton' has a non-unit scale factor; only coherent (scale-1) unit expressions may be used as type annotations.
     var f: kilo_newton = 5.;
 -----------^

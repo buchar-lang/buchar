@@ -1,38 +1,36 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:26:14: error: argument to 'sin' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:26:14: error[B0024]: argument to 'sin' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(sin(d));
 -------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:27:14: error: argument to 'cos' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:27:14: error[B0024]: argument to 'cos' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(cos(d));
 -------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:28:14: error: argument to 'tan' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:28:14: error[B0024]: argument to 'tan' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(tan(d));
 -------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:29:15: error: argument to 'asin' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:29:15: error[B0024]: argument to 'asin' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(asin(d));
 --------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:30:15: error: argument to 'acos' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:30:15: error[B0024]: argument to 'acos' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(acos(d));
 --------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:31:15: error: argument to 'atan' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:31:15: error[B0024]: argument to 'atan' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(atan(d));
 --------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:32:14: error: argument to 'exp' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:32:14: error[B0024]: argument to 'exp' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(exp(d));
 -------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:33:13: error: argument to 'ln' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:33:13: error[B0024]: argument to 'ln' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(ln(d));
 ------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:34:15: error: argument to 'log2' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:34:15: error[B0024]: argument to 'log2' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(log2(d));
 --------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:35:16: error: argument to 'log10' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:35:16: error[B0024]: argument to 'log10' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(log10(d));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:36:16: error: argument to 'expm1' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:36:16: error[B0024]: argument to 'expm1' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(expm1(d));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:37:16: error: argument to 'log1p' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t1070_dimensionless_set_refuses_dimensioned\main.bu:37:16: error[B0024]: argument to 'log1p' must be dimensionless; quantity [quantity[meter]] is not allowed
     print(log1p(d));
 ---------------^

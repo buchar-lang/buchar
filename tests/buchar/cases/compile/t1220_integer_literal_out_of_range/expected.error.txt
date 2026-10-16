@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:14:16: error: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
+<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:14:16: error[B0010]: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
 let top: int = 9223372036854775808;      # error: integer literal 9223372036854775808 is out of range
 ---------------^
-<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:15:17: error: integer literal 18446744073709551616 is out of range (the largest is 9223372036854775807)
+<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:15:17: error[B0010]: integer literal 18446744073709551616 is out of range (the largest is 9223372036854775807)
 let inferred := 18446744073709551616;    # error: integer literal 18446744073709551616 is out of range
 ----------------^
-<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:16:19: error: integer literal 100000000000000000000 is out of range (the largest is 9223372036854775807)
+<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:16:19: error[B0010]: integer literal 100000000000000000000 is out of range (the largest is 9223372036854775807)
 let real: float = 100000000000000000000; # error: integer literal 100000000000000000000 is out of range
 ------------------^
-<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:17:20: error: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
+<repo>\tests\buchar\cases\compile\t1220_integer_literal_out_of_range\main.bu:17:20: error[B0010]: integer literal 9223372036854775808 is out of range (the largest is 9223372036854775807)
 let lowest: int = -9223372036854775808;  # error: integer literal 9223372036854775808 is out of range
 -------------------^

@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:21:30: error: parameter 'goal' of '@simplify' must be 'speed', 'accuracy' or 'structure'
+<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:21:30: error[B0088]: parameter 'goal' of '@simplify' must be 'speed', 'accuracy' or 'structure'
 print(@text(@simplify[goal = fastest](e(x))));
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:24:23: error: parameter 'goal' of '@simplify' must be '= value'
+<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:24:23: error[B0088]: parameter 'goal' of '@simplify' must be '= value'
 print(@text(@simplify[goal](e(x))));
 ----------------------^
-<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:27:37: error: '@simplify' accepts 'goal' only once
+<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:27:37: error[B0088]: '@simplify' accepts 'goal' only once
 print(@text(@simplify[goal = speed, goal = accuracy](e(x))));
 ------------------------------------^
-<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:30:23: error: '@simplify' does not accept parameter 'gaol = ...'
+<repo>\tests\buchar\cases\compile\t515_symbolic_simplify_goal_errors\main.bu:30:23: error[B0088]: '@simplify' does not accept parameter 'gaol = ...'
 print(@text(@simplify[gaol = speed](e(x))));
 ----------------------^

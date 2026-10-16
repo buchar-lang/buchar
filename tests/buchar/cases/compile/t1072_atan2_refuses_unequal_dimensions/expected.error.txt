@@ -1,20 +1,18 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:31:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:31:16: error[B0023]: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
     print(atan2(d, s));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:34:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and dimensionless
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:34:16: error[B0023]: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and dimensionless
     print(atan2(d, 1.0));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:37:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got dimensionless and quantity[meter]
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:37:16: error[B0023]: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got dimensionless and quantity[meter]
     print(atan2(1.0, d));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:40:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter^2] and quantity[meter]
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:40:16: error[B0023]: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter^2] and quantity[meter]
     print(atan2(d * a, d));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:43:16: error: 'atan2' expects 2 arguments, got 1
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:43:16: error[B0056]: 'atan2' expects 2 arguments, got 1
     print(atan2(1.0));
 ---------------^
-<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:44:16: error: 'atan2' expects 2 arguments, got 3
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:44:16: error[B0056]: 'atan2' expects 2 arguments, got 3
     print(atan2(1.0, 2.0, 3.0));
 ---------------^

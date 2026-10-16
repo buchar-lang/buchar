@@ -1,11 +1,9 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:9:33: error: set element type is not a valid key: 'complex' elements are not hashable (component IEEE-754 equality is not reflexive: NaN != NaN)
+<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:9:33: error[B0040]: set element type is not a valid key: 'complex' elements are not hashable (component IEEE-754 equality is not reflexive: NaN != NaN)
 var unsupported_set: set[complex];
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:15:10: error: 'sum' does not support complex operands yet
+<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:15:10: error[B0022]: 'sum' does not support complex operands yet
 print(sum(vector_value));
 ---------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:12:20: error: 'print' cannot print a value of type 'vector[complex, 2]'
+<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:12:20: error[B0057]: 'print' cannot print a value of type 'vector[complex, 2]'
 print(matrix_value * vector_value);
 -------------------^

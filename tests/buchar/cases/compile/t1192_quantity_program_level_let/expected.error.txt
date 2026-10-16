@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1192_quantity_program_level_let\main.bu:20:5: error: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1192_quantity_program_level_let\main.bu:20:5: error[B0026]: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
 let d: length = 2.5;            # error: 'd' is a quantity, and a quantity is defined only inside a 'using <system>:' block
 ----^

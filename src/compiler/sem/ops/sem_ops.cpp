@@ -12,6 +12,7 @@
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/numeric_domain.hpp>
+#include <bucle/compiler/sem/type_spelling.hpp>
 
 #include <cmath>
 #include <iostream>
@@ -310,7 +311,8 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
   const bool known = lexeme.status != helpers::NumberLexeme::Status::Malformed;
   const bool isIntegral = known ? !lexeme.realSpelling : (std::floor(d) == d);
   if (isIntegral && lexeme.status == helpers::NumberLexeme::Status::OutOfRange) {
-    helpers::addDiagnostic(s.sem, s.currentNode,
+    helpers::addKeyedDiagnostic(s.sem, s.currentNode,
+        "sem.integer-literal-out-of-range",
         "integer literal " + lexText
             + " is out of range (the largest is 9223372036854775807)");
     helpers::setBuiltinType(s.sem, s.currentNode, "error");
@@ -577,7 +579,8 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   if ((oper == "/" || oper == "div" || oper == "//" || oper == "mod"
        || oper == "%")
       && provenInt(rhsNode, false, rhsValue) && rhsValue == 0) {
-    helpers::addDiagnostic(s.sem, rhsNode,
+    helpers::addKeyedDiagnostic(s.sem, rhsNode,
+        "sem.constant-division-by-zero",
         "division by zero: the divisor of '" + oper + "' is zero");
   }
   // BUCHAR/1-60 (DG-1-60-C): the same split for a shift count. A count at or
@@ -587,7 +590,8 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   // the run knows traps in lowering.
   if ((oper == "shl" || oper == "<<" || oper == "shr" || oper == ">>")
       && provenInt(rhsNode, true, rhsValue) && rhsValue < 0) {
-    helpers::addDiagnostic(s.sem, rhsNode,
+    helpers::addKeyedDiagnostic(s.sem, rhsNode,
+        "sem.negative-shift-count",
         "negative shift count: the count of '" + oper + "' is "
             + std::to_string(rhsValue));
   }
@@ -601,7 +605,8 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   if (oper == "^" && !helpers::isUnsignedIntKind(rhsType->kind)
       && provenInt(rhsNode, true, rhsValue) && rhsValue < 0
       && provenInt(lhsNode, true, lhsValue) && lhsValue == 0) {
-    helpers::addDiagnostic(s.sem, rhsNode,
+    helpers::addKeyedDiagnostic(s.sem, rhsNode,
+        "sem.zero-to-negative-power",
         "zero raised to a negative power: the exponent of '" + oper + "' is "
             + std::to_string(rhsValue));
   }
@@ -1373,11 +1378,13 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         }
         if (!compatible) {
           // var/out: exact type required.  value/const: type mismatch is also an error
-          // in Pascalli (no implicit coercion for now).
-          helpers::addDiagnostic(s.sem, argNode,
+          // in Pascalli (no implicit coercion for now). Both types are named
+          // as the language writes them (BUCLE/TYPE-SPELL-1).
+          helpers::addKeyedDiagnostic(s.sem, argNode,
+              "sem.call-argument-type-mismatch",
               std::string("argument ") + std::to_string(i + 1) +
-              " type mismatch: '" + argType->name +
-              "' cannot be passed as '" + expectedType->name + "'");
+              " type mismatch: '" + spellType(s.sem, argType) +
+              "' cannot be passed as '" + spellType(s.sem, expectedType) + "'");
           s.sem.resolvedType[argNode] = errorType;
         }
       }

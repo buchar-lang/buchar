@@ -87,15 +87,6 @@ def program_args(case_path: pathlib.Path) -> list[str]:
     return value
 
 
-def strip_bucle_banner(text: str) -> str:
-    """Remove the fused CLI's two banner lines from captured program output."""
-    lines = text.splitlines(keepends=True)
-    if (len(lines) >= 2 and lines[0].startswith("Bucle - ")
-            and lines[1].startswith("Created as part of the Buchar")):
-        return "".join(lines[2:])
-    return text
-
-
 def find_bucle() -> str:
     """The executable under test, chosen by bucle_locator.
 

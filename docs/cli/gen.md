@@ -280,7 +280,7 @@ files never appear in ordinary `generated_files.json` and are never promoted by
 
 Writes into `out/generated/languages/<lang>/tools/<lang>/`:
 
-* `cli/main.cpp` — entry point; registers lex, parse, compile commands; prints banner
+* `cli/main.cpp` — entry point; registers the subcommands; passes its banner title to `version` and prints it only above the bare usage screen
 * `cli/args.hpp` — `ArgvPack` / `make_argv` utility for cxxopts subcommand parsing
 * `cli/registry.hpp` — `Registry` class declaration
 * `cli/registry.cpp` — `Registry` method implementations

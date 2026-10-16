@@ -1,20 +1,18 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:15:13: error: 'axpy' writes its destination, argument 3, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:15:13: error[B0054]: 'axpy' writes its destination, argument 3, and requires 'ref'
 axpy(2., x, y);
 ------------^
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:16:19: error: 'scale_into' writes its destination, argument 3, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:16:19: error[B0054]: 'scale_into' writes its destination, argument 3, and requires 'ref'
 scale_into(2., x, y);
 ------------------^
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:17:14: error: 'copy_into' writes its destination, argument 2, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:17:14: error[B0054]: 'copy_into' writes its destination, argument 2, and requires 'ref'
 copy_into(x, y);
 -------------^
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:18:15: error: 'fill_into' writes its destination, argument 2, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:18:15: error[B0054]: 'fill_into' writes its destination, argument 2, and requires 'ref'
 fill_into(1., y);
 --------------^
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:19:22: error: 'axpby_into' writes its destination, argument 4, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:19:22: error[B0054]: 'axpby_into' writes its destination, argument 4, and requires 'ref'
 axpby_into(x, 2., x, y);
 ---------------------^
-<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:20:14: error: 'sqrt_into' writes its destination, argument 2, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1321_linalg_destination_requires_ref\main.bu:20:14: error[B0054]: 'sqrt_into' writes its destination, argument 2, and requires 'ref'
 sqrt_into(x, y);
 -------------^

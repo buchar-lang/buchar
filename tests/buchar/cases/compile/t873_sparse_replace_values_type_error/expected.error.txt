@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t873_sparse_replace_values_type_error\main.bu:15:18: error: sparsematrix .replace_values expects a rank-1 vector or view with the matrix element type
+<repo>\tests\buchar\cases\compile\t873_sparse_replace_values_type_error\main.bu:15:18: error[B0057]: sparsematrix .replace_values expects a rank-1 vector or view with the matrix element type
 a.replace_values(ints);
 -----------------^
-<repo>\tests\buchar\cases\compile\t873_sparse_replace_values_type_error\main.bu:16:18: error: sparsematrix .replace_values expects a rank-1 vector or view with the matrix element type
+<repo>\tests\buchar\cases\compile\t873_sparse_replace_values_type_error\main.bu:16:18: error[B0057]: sparsematrix .replace_values expects a rank-1 vector or view with the matrix element type
 a.replace_values(matrix_values);
 -----------------^

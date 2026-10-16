@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t99_repeated_slice_to\main.bas:9:23: error: Unexpected token. Expected ')', got 'TO'. While matching rule: subscript_or_slice_opt.
 10 LET A$ = S$(1 TO 2 TO 3)
 ----------------------^~

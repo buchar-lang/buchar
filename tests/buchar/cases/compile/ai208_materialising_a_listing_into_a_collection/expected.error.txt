@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai208_materialising_a_listing_into_a_collection\main.bu:22:25: error: the listing '{1, {1, 1}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
+<repo>\tests\buchar\cases\compile\ai208_materialising_a_listing_into_a_collection\main.bu:22:25: error[B0108]: the listing '{1, {1, 1}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
 let mixed_value := mixed(1.);
 ------------------------^

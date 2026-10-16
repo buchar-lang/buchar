@@ -1,17 +1,15 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:23:14: error: '@limit[x = 0]' is not determined: it diverges: the denominator vanishes at that point and the numerator does not
+<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:23:14: error[B0105]: '@limit[x = 0]' is not determined: it diverges: the denominator vanishes at that point and the numerator does not
 print(@text(@limit[x = 0.](pole)));
 -------------^
-<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:28:14: error: '@limit[x = 0]' is not determined: 'ln' is evaluated outside its domain there
+<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:28:14: error[B0105]: '@limit[x = 0]' is not determined: 'ln' is evaluated outside its domain there
 print(@text(@limit[x = 0.](logx)));
 -------------^
-<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:35:14: error: '@limit[x = 0]' is not determined: 'ln' is evaluated outside its domain there
+<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:35:14: error[B0105]: '@limit[x = 0]' is not determined: 'ln' is evaluated outside its domain there
 print(@text(@limit[x = 0.](prod)));
 -------------^
-<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:40:14: error: '@limit[x = 0]' is not determined: the argument of 'sin' has no finite value there, so the call has no limit
+<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:40:14: error[B0105]: '@limit[x = 0]' is not determined: the argument of 'sin' has no finite value there, so the call has no limit
 print(@text(@limit[x = 0.](osc)));
 -------------^
-<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:45:14: error: '@limit[x = x]' is not determined: the point mentions 'x' itself
+<repo>\tests\buchar\cases\compile\t535_symbolic_limit_errors\main.bu:45:14: error[B0105]: '@limit[x = x]' is not determined: the point mentions 'x' itself
 print(@text(@limit[x = x](pole)));
 -------------^

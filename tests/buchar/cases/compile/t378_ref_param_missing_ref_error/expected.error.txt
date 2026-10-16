@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t378_ref_param_missing_ref_error\main.bu:13:3: error: argument 1 to 'f' requires 'ref': its parameter is declared 'ref'
+<repo>\tests\buchar\cases\compile\t378_ref_param_missing_ref_error\main.bu:13:3: error[B0054]: argument 1 to 'f' requires 'ref': its parameter is declared 'ref'
 f(v);
 --^

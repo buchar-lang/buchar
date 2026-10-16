@@ -1,23 +1,21 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:24:12: error: 'accept' is a member of 'listener', not of 'connection'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:24:12: error[B0065]: 'accept' is a member of 'listener', not of 'connection'
 let a := c.accept();
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:25:12: error: 'receive' is a member of 'connection', not of 'listener'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:25:12: error[B0065]: 'receive' is a member of 'connection', not of 'listener'
 let n := l.receive(ref buf);
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:26:12: error: 'send' is a member of 'connection', not of 'listener'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:26:12: error[B0065]: 'send' is a member of 'connection', not of 'listener'
 let s := l.send(buf, 0, 4);
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:27:12: error: 'sendtext' is a member of 'connection', not of 'listener'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:27:12: error[B0065]: 'sendtext' is a member of 'connection', not of 'listener'
 let t := l.sendtext("x", 0);
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:28:12: error: 'receivetext' is a member of 'connection', not of 'listener'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:28:12: error[B0065]: 'receivetext' is a member of 'connection', not of 'listener'
 let r := l.receivetext(16);
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:29:12: error: 'shutdown' is a member of 'connection', not of 'listener'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:29:12: error[B0065]: 'shutdown' is a member of 'connection', not of 'listener'
 let d := l.shutdown();
 -----------^
-<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:30:9: error: 'port' is a member of 'listener', not of 'connection'
+<repo>\tests\buchar\cases\compile\t1115_socket_wrong_receiver\main.bu:30:9: error[B0065]: 'port' is a member of 'listener', not of 'connection'
 print(c.port);
 --------^

@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t955_immutable_aug_assignment_error\main.bu:12:1: error: assignment to immutable binding 'count'
+<repo>\tests\buchar\cases\compile\t955_immutable_aug_assignment_error\main.bu:12:1: error[B0049]: assignment to immutable binding 'count'
 count += 2;
 ^
-<repo>\tests\buchar\cases\compile\t955_immutable_aug_assignment_error\main.bu:15:5: error: assignment to immutable binding 'scoped'
+<repo>\tests\buchar\cases\compile\t955_immutable_aug_assignment_error\main.bu:15:5: error[B0049]: assignment to immutable binding 'scoped'
     scoped *= 3;
 ----^

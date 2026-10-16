@@ -1,35 +1,33 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 BUCHAR warning: integer width mismatch (int8 and int) - result promoted to int
 BUCHAR warning: integer width mismatch (int8 and int) - result promoted to int
 BUCHAR warning: integer width mismatch (uint8 and int) - result promoted to int
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:38:6: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:38:6: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 i += 2.5;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:39:6: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:39:6: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 i -= 2.5;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:40:6: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:40:6: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 i *= 2.5;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:41:6: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:41:6: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 i /= 2.0;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:42:6: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:42:6: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 i += 1.0e300;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:46:6: error: type mismatch: cannot initialize 'int8' from 'int'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:46:6: error[B0002]: type mismatch: cannot initialize 'int8' from 'int'
 n += m;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:47:6: error: type mismatch: cannot initialize 'int8' from 'int'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:47:6: error[B0002]: type mismatch: cannot initialize 'int8' from 'int'
 n += 300;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:50:6: error: type mismatch: cannot initialize 'uint8' from 'float'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:50:6: error[B0002]: type mismatch: cannot initialize 'uint8' from 'float'
 u += 1.5;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:51:6: error: type mismatch: cannot initialize 'uint8' from 'int'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:51:6: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
 u += 300;
 -----^
-<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:54:13: error: type mismatch: cannot initialize 'float' from 'complex'
+<repo>\tests\buchar\cases\compile\t1142_aug_assign_narrowing_refusals\main.bu:54:13: error[B0002]: type mismatch: cannot initialize 'float' from 'complex'
 f += complex(1., 2.);
 ------------^

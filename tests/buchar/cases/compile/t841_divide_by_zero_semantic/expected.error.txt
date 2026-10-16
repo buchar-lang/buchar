@@ -1,11 +1,9 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:24:16: error: division by zero: the divisor of '//' is zero
+<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:24:16: error[B0019]: division by zero: the divisor of '//' is zero
 print(value // 0);
 ---------------^
-<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:25:15: error: division by zero: the divisor of '%' is zero
+<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:25:15: error[B0019]: division by zero: the divisor of '%' is zero
 print(value % 0);
 --------------^
-<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:26:15: error: division by zero: the divisor of '/' is zero
+<repo>\tests\buchar\cases\compile\t841_divide_by_zero_semantic\main.bu:26:15: error[B0019]: division by zero: the divisor of '/' is zero
 print(value / zero);
 --------------^

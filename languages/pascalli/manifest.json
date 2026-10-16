@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "language": "pascalli",
   "version": "1.0.9",
-  "acronym": "PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation",
+  "acronym": "PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation",
 
   "inputs": {
     "grammar": "grammar/pascalli.bgsyn",

@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t734_nested_literal_flat_error\main.bu:15:35: error: type mismatch: cannot initialize 'list[int]' from 'int'
+<repo>\tests\buchar\cases\compile\t734_nested_literal_flat_error\main.bu:15:35: error[B0002]: type mismatch: cannot initialize 'list[int]' from 'int'
     var a: array[list[int], 2] = [1, 2];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t734_nested_literal_flat_error\main.bu:15:38: error: type mismatch: cannot initialize 'list[int]' from 'int'
+<repo>\tests\buchar\cases\compile\t734_nested_literal_flat_error\main.bu:15:38: error[B0002]: type mismatch: cannot initialize 'list[int]' from 'int'
     var a: array[list[int], 2] = [1, 2];
 -------------------------------------^

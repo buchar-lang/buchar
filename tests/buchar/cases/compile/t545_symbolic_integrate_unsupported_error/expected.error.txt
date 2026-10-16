@@ -1,32 +1,30 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:28:14: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for a product of 'cos(x)' and 'sin(x)' in 'x'
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:28:14: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for a product of 'cos(x)' and 'sin(x)' in 'x'
 print(@text(@integrate[x](sin(x)*cos(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:33:14: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'exp(-x^2)': its argument is not linear in 'x'
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:33:14: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'exp(-x^2)': its argument is not linear in 'x'
 print(@text(@integrate[x](exp(-1.*x^2.))));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:36:14: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'sin(x^2)': its argument is not linear in 'x'
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:36:14: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'sin(x^2)': its argument is not linear in 'x'
 print(@text(@integrate[x](sin(x^2.))));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:41:14: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - 'tan' has no integration rule
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:41:14: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - 'tan' has no integration rule
 print(@text(@integrate[x](tan(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:44:14: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for the power '1 / (x^2 + 1)': its base is not linear in 'x'
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:44:14: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for the power '1 / (x^2 + 1)': its base is not linear in 'x'
 print(@text(@integrate[x](1./(x^2. + 1.))));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:49:14: error: '@integrate[x]' cannot be computed: 'ln' is evaluated outside its domain there
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:49:14: error[B0105]: '@integrate[x]' cannot be computed: 'ln' is evaluated outside its domain there
 print(@text(@integrate[x = 0. .. 1.](1./x)));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:55:14: error: '@integrate[x = ...]' needs a range: write 'x = a..b' for a definite integral, or a bare 'x' for an indefinite one
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:55:14: error[B0089]: '@integrate[x = ...]' needs a range: write 'x = a..b' for a definite integral, or a bare 'x' for an indefinite one
 print(@text(@integrate[x = 1.](2.*x)));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:60:14: error: '@integrate' cannot mix bounded and unbounded variables: 'y' is written with a range while another is not; give every variable a range 'a..b' or none of them
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:60:14: error[B0089]: '@integrate' cannot mix bounded and unbounded variables: 'y' is written with a range while another is not; give every variable a range 'a..b' or none of them
 print(@text(@integrate[x, y = 0. .. 1.](x + y)));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:66:14: error: the bounds of 'y' mention 'x', which '@integrate' has already integrated out; the variables are applied left to right, innermost first, so a bound may mention a variable integrated later but never one integrated earlier
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:66:14: error[B0089]: the bounds of 'y' mention 'x', which '@integrate' has already integrated out; the variables are applied left to right, innermost first, so a bound may mention a variable integrated later but never one integrated earlier
 print(@text(@integrate[x = 0. .. 1., y = 0. .. x](x + y)));
 -------------^
-<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:69:14: error: '@integrate' integrates over 'x' twice; each variable may appear once
+<repo>\tests\buchar\cases\compile\t545_symbolic_integrate_unsupported_error\main.bu:69:14: error[B0089]: '@integrate' integrates over 'x' twice; each variable may appear once
 print(@text(@integrate[x, x](x)));
 -------------^

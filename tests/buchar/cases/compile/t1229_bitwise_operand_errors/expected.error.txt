@@ -1,35 +1,33 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:18:9: error: no operator 'and' between 'float' and 'int'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:18:9: error[B0015]: no operator 'and' between 'float' and 'int'
 print(f and x);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:19:9: error: no operator 'xor' between 'complex' and 'complex'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:19:9: error[B0015]: no operator 'xor' between 'complex' and 'complex'
 print(z xor z);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:20:9: error: no operator 'or' between 'string' and 'string'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:20:9: error[B0015]: no operator 'or' between 'string' and 'string'
 print(s or s);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:21:9: error: no operator 'shl' between 'bool' and 'int'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:21:9: error[B0015]: no operator 'shl' between 'bool' and 'int'
 print(b shl 1);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:22:9: error: no operator 'shr' between 'int' and 'float'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:22:9: error[B0015]: no operator 'shr' between 'int' and 'float'
 print(x shr 1.0);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:23:9: error: no operator 'nand' between 'int' and 'bool'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:23:9: error[B0015]: no operator 'nand' between 'int' and 'bool'
 print(x nand b);
 --------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:24:14: error: no operator 'or' between 'bool' and 'int'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:24:14: error[B0015]: no operator 'or' between 'bool' and 'int'
 print(x == 1 or 2);
 -------------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:25:7: error: no unary operator 'not' for 'float'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:25:7: error[B0015]: no unary operator 'not' for 'float'
 print(not f);
 ------^~~
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:26:13: error: negative shift count: the count of 'shl' is -1
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:26:13: error[B0020]: negative shift count: the count of 'shl' is -1
 print(x shl -1);
 ------------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:29:13: error: operator 'xor' does not apply to a quantity; it takes 'bool' or integer operands
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:29:13: error[B0015]: operator 'xor' does not apply to a quantity; it takes 'bool' or integer operands
     print(d xor d);
 ------------^
-<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:30:11: error: no unary operator 'not' for 'length'
+<repo>\tests\buchar\cases\compile\t1229_bitwise_operand_errors\main.bu:30:11: error[B0015]: no unary operator 'not' for 'length'
     print(not d);
 ----------^~~

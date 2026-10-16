@@ -1,17 +1,15 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:18:2: error: a parenthesized tuple cannot be assigned - write the unpacking targets without parentheses, e.g. 'a, b = b, a'
+<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:18:2: error[B0051]: a parenthesized tuple cannot be assigned - write the unpacking targets without parentheses, e.g. 'a, b = b, a'
 (low, high) = (high, low);                      # error: write 'low, high = high, low'
 -^
-<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:22:1: error: a literal cannot be assigned - the target must be a variable, an element or a field
+<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:22:1: error[B0051]: a literal cannot be assigned - the target must be a variable, an element or a field
 3 = low;
 ^
-<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:23:1: error: a literal cannot be assigned - the target must be a variable, an element or a field
+<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:23:1: error[B0051]: a literal cannot be assigned - the target must be a variable, an element or a field
 "text" = "other";
 ^
-<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:24:1: error: a literal cannot be assigned - the target must be a variable, an element or a field
+<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:24:1: error[B0051]: a literal cannot be assigned - the target must be a variable, an element or a field
 true = false;
 ^
-<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:25:2: error: a literal cannot be assigned - the target must be a variable, an element or a field
+<repo>\tests\buchar\cases\compile\t1330_assignment_to_literal\main.bu:25:2: error[B0051]: a literal cannot be assigned - the target must be a variable, an element or a field
 [1, 2][0] = 7;
 -^

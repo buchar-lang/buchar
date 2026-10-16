@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t246_dynarray_bare_error\main.bu:9:20: error: bare 'dynarray[T]' requires at least one dimension â€” write 'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' for a growable 1-D collection
+<repo>\tests\buchar\cases\compile\t246_dynarray_bare_error\main.bu:9:20: error[B0034]: bare 'dynarray[T]' requires at least one dimension â€” write 'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' for a growable 1-D collection
 var x: dynarray[int];
 -------------------^

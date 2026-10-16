@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu:22:2: error: '@collect' names 'x' twice; each symbol may appear once
+<repo>\tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu:22:2: error[B0089]: '@collect' names 'x' twice; each symbol may appear once
 @collect[x, x](a*x + c);          # error: duplicate name
 -^
-<repo>\tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu:25:2: error: '@collect' cannot use 'sin': it occurs in this expression only as the function 'sin(...)', and this operator works on symbols, not calls
+<repo>\tests\buchar\cases\compile\ai185_expand_collect_coefficient\main.bu:25:2: error[B0089]: '@collect' cannot use 'sin': it occurs in this expression only as the function 'sin(...)', and this operator works on symbols, not calls
 @collect[sin](sin(x) + 1.);       # error: `sin` occurs only as a callee
 -^

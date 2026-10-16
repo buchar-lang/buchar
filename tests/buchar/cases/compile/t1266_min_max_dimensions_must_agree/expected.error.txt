@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:25:14: error: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:25:14: error[B0023]: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
     print(min(a, t));                  # error: arguments to 'min'
 -------------^
-<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:26:14: error: arguments to 'max' must have the same dimension; got quantity[second] and quantity[meter]
+<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:26:14: error[B0023]: arguments to 'max' must have the same dimension; got quantity[second] and quantity[meter]
     print(max(t, a));                  # error: arguments to 'max'
 -------------^
-<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:27:14: error: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:27:14: error[B0023]: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
     print(min(max(a, b), t));          # error: arguments to 'min'
 -------------^
-<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:28:24: error: arguments to 'max' must have the same dimension; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\t1266_min_max_dimensions_must_agree\main.bu:28:24: error[B0023]: arguments to 'max' must have the same dimension; got quantity[meter] and quantity[second]
     let x: second = max(a, t);         # error: arguments to 'max'
 -----------------------^

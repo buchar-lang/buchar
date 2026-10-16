@@ -35,12 +35,19 @@ no options besides `--help`; any other argument is an error.
 
 ```text
 buchar 0.1.0
+    build   2412
     commit  36370720af
     LLVM    22.1.8
+
+Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+
+Run `buchar licence` for what this compiler and the programs it builds
+contain.
 ```
 
 The first line is product and version, space separated, and is the line to
-quote or to parse. The two lines under it are context.
+quote or to parse. The lines under it are context.
 
 * **version** — `project(... VERSION)` in `CMakeLists.txt`. It is hand-set:
   this repository carries no tags, so nothing derives it.
@@ -48,10 +55,15 @@ quote or to parse. The two lines under it are context.
   tree was last configured**, with `-dirty` appended when tracked files had
   uncommitted changes. It reads `unknown` when the tree was not a Git
   worktree, which is what a source archive looks like.
+* **build** — the number of commits reachable from that commit, so two builds
+  can be ordered without reading a hash. It reads `unknown` outside a Git
+  worktree.
 * **LLVM** — the version of LLVM this compiler is linked against.
 
-The two banner lines above the block are printed by every command and are not
-part of the version statement.
+The two banner lines - the product's name and the project's copyright - are
+stated here and above the usage screen a bare invocation prints, and by no
+other command, so every other command's standard output is only what it was
+asked for. One function, `bucle::cli::write_banner`, prints them for every CLI.
 
 ### The commit is a configure-time fact, and that matters
 

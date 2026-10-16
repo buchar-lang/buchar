@@ -8,7 +8,7 @@ run_fmt.py — FMT-3 test harness for the BUBAS formatter.
 For each *.bas file in the same directory that has a corresponding *.bas.fmt.golden
 file, runs:
   bucle fmt --language bubas <file>
-and compares stdout (excluding the 2-line CLI banner) against the golden.
+and compares stdout against the golden.
 
 Exit code: 0 if all pass, 1 if any fail.
 """
@@ -31,14 +31,6 @@ def find_bucle() -> pathlib.Path:
     return pathlib.Path(bucle_locator.resolve_or_exit(root=REPO_ROOT))
 
 
-def strip_banner(text: str) -> str:
-    """Remove the 2-line CLI banner that bucle.exe prints to stdout."""
-    lines = text.splitlines(keepends=True)
-    if len(lines) >= 2 and lines[0].startswith("Bucle -") and lines[1].startswith("Created as part"):
-        return "".join(lines[2:])
-    return text
-
-
 def run_case(bas_file: pathlib.Path, bucle: pathlib.Path) -> bool:
     golden_file = bas_file.with_suffix(bas_file.suffix + ".fmt.golden")
     if not golden_file.exists():
@@ -56,7 +48,7 @@ def run_case(bas_file: pathlib.Path, bucle: pathlib.Path) -> bool:
             print("  stderr:", result.stderr.strip())
         return False
 
-    actual   = strip_banner(result.stdout)
+    actual   = result.stdout
     expected = golden_file.read_text(encoding="utf-8")
 
     if actual == expected:

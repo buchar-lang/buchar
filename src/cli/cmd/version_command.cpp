@@ -20,7 +20,8 @@ namespace {
 
 class VersionCommand final : public Subcommand {
 public:
-  explicit VersionCommand(const char* product) : product_(product) {}
+  VersionCommand(const char* product, const char* title)
+      : product_(product), title_(title) {}
 
   const char* name() const override { return "version"; }
   const char* help() const override {
@@ -55,8 +56,9 @@ public:
     std::cout << product_ << " " << buildVersion() << "\n"
               << "    build   " << buildNumber() << "\n"
               << "    commit  " << buildCommit() << "\n"
-              << "    LLVM    " << buildLlvmVersion() << "\n"
-              << "\nRun `" << product_
+              << "    LLVM    " << buildLlvmVersion() << "\n\n";
+    write_banner(std::cout, title_);
+    std::cout << "\nRun `" << product_
               << " licence` for what this compiler and the programs it builds\n"
                  "contain.\n";
     return 0;
@@ -64,12 +66,20 @@ public:
 
 private:
   const char* product_;
+  const char* title_;
 };
 
 } // namespace
 
-std::unique_ptr<Subcommand> make_version_command(const char* product) {
-  return std::make_unique<VersionCommand>(product);
+std::unique_ptr<Subcommand> make_version_command(const char* product,
+                                                 const char* title) {
+  return std::make_unique<VersionCommand>(product, title);
+}
+
+void write_banner(std::ostream& os, const char* title) {
+  os << title << "\n"
+     << "Created as part of the Buchar and Bucle project (c) 2025-2026 "
+        "Pavel Mokry\n";
 }
 
 } // namespace bucle::cli

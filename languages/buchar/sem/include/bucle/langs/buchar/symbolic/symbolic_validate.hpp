@@ -23,6 +23,8 @@ namespace bucle::langs::buchar::symbolic {
 struct Diagnostic {
     const ::bucle::ast::BaseASTNode* node = nullptr;
     std::string message;
+    // The stable code BUCHAR's diagnostic registry assigns; empty = uncoded.
+    std::string code;
 };
 
 // Check one SymbolicASTNode against its signature-table entry: operator known,

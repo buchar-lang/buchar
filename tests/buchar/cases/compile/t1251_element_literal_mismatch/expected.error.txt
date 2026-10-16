@@ -1,26 +1,24 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:22:37: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:22:37: error[B0003]: list element initializer type does not match 'int'
 var a: tuple[int, list[int]] = (1, [1.5, 2]);      # error: list element initializer type does not match 'int'
 ------------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:23:38: error: value 200 is out of range for 'int8' (-128 to 127)
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:23:38: error[B0009]: value 200 is out of range for 'int8' (-128 to 127)
 var b: tuple[int, list[int8]] = (1, [200]);        # error: value 200 is out of range for 'int8'
 -------------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:24:37: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:24:37: error[B0003]: list element initializer type does not match 'int'
 var c: tuple[int, list[int]] = (1, ["x"]);         # error: list element initializer type does not match 'int'
 ------------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:27:40: error: array initializer has 3 element(s) but declared size is 2
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:27:40: error[B0005]: array initializer has 3 element(s) but declared size is 2
 var h: Holder = Holder(cells = [3, 1, 4]);         # error: array initializer has 3 element(s) but declared size is 2
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:28:32: error: set element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:28:32: error[B0003]: set element initializer type does not match 'int'
 var k: Holder = Holder(keys = [1.5]);              # error: set element initializer type does not match 'int'
 -------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:29:48: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:29:48: error[B0003]: list element initializer type does not match 'int'
 var pairs: list[tuple[int, list[int]]] = [(1, [0.5])];   # error: list element initializer type does not match 'int'
 -----------------------------------------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:25:17: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:25:17: error[B0003]: list element initializer type does not match 'int'
 print(take((1, [2.5])));                           # error: list element initializer type does not match 'int'
 ----------------^
-<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:26:22: error: tuple literal has 3 element(s) but declared type has 2 element(s)
+<repo>\tests\buchar\cases\compile\t1251_element_literal_mismatch\main.bu:26:22: error[B0005]: tuple literal has 3 element(s) but declared type has 2 element(s)
 print(take((1, [2], 3)));                          # error: tuple literal has 3 element(s) but declared type has 2 element(s)
 ---------------------^

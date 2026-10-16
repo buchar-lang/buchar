@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t522_module_direct_nonstorable_global\main.bu:25:6: error: module 'direct_nonstorable': global 'w' has a type that is not yet supported for cross-module storage (a module global holds a scalar, string, fixed-string, list, set, assoc, dynarray, sparse array or matrix, resource, static array, tuple, record, or variant)
 var w: view[int, 3] = view[int, ..](t);
 -----^

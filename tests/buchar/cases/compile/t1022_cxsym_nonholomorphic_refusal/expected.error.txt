@@ -1,23 +1,21 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:22:14: error: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:22:14: error[B0105]: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](conj(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:23:14: error: '@d' cannot differentiate by 'x': 'real' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:23:14: error[B0105]: '@d' cannot differentiate by 'x': 'real' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](real(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:24:14: error: '@d' cannot differentiate by 'x': 'imag' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:24:14: error[B0105]: '@d' cannot differentiate by 'x': 'imag' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](imag(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:25:14: error: '@d' cannot differentiate by 'x': 'abs' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:25:14: error[B0105]: '@d' cannot differentiate by 'x': 'abs' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](abs(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:26:14: error: '@d' cannot differentiate by 'x': 'arg' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:26:14: error[B0105]: '@d' cannot differentiate by 'x': 'arg' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](arg(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:27:14: error: '@d' cannot differentiate by 'x': 'abs2' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:27:14: error[B0105]: '@d' cannot differentiate by 'x': 'abs2' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](abs2(x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:28:14: error: '@d' cannot differentiate by 'x': 'norm' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\t1022_cxsym_nonholomorphic_refusal\main.bu:28:14: error[B0105]: '@d' cannot differentiate by 'x': 'norm' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](norm(x))));
 -------------^

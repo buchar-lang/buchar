@@ -1,41 +1,39 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:35:13: error: wrong number of indices: expected 1 but got 2
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:35:13: error[B0067]: wrong number of indices: expected 1 but got 2
     print(c.a[0, 1]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:36:13: error: wrong number of indices: expected 2 but got 1
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:36:13: error[B0067]: wrong number of indices: expected 2 but got 1
     print(c.q[0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:37:13: error: wrong number of indices: expected 2 but got 3
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:37:13: error[B0067]: wrong number of indices: expected 2 but got 3
     print(c.q[0, 1, 2]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:41:13: error: wrong number of indices: expected 1 but got 3
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:41:13: error[B0067]: wrong number of indices: expected 1 but got 3
     print(c.d[0, 1, 2]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:42:13: error: wrong number of indices: expected 2 but got 1
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:42:13: error[B0067]: wrong number of indices: expected 2 but got 1
     print(c.t[0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:45:13: error: wrong number of indices: expected 1 but got 2
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:45:13: error[B0067]: wrong number of indices: expected 1 but got 2
     print(c.l[0, 1]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:48:13: error: wrong number of indices: expected 1 but got 2
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:48:13: error[B0067]: wrong number of indices: expected 1 but got 2
     print(c.g[0, 1]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:49:15: error: assoc subscript key type does not match 'int'
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:49:15: error[B0003]: assoc subscript key type does not match 'int'
     print(c.g["x"]);
 --------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:52:15: error: subscript index must be an integer
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:52:15: error[B0067]: subscript index must be an integer
     print(c.a["x"]);
 --------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:55:7: error: wrong number of indices: expected 1 but got 2
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:55:7: error[B0067]: wrong number of indices: expected 1 but got 2
     c.a[0, 1] = 5;
 ------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:56:7: error: wrong number of indices: expected 1 but got 3
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:56:7: error[B0067]: wrong number of indices: expected 1 but got 3
     c.d[0, 1, 2] = 6;
 ------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:60:13: error: wrong number of indices: expected 1 but got 2
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:60:13: error[B0067]: wrong number of indices: expected 1 but got 2
     print(m.shared_a[0, 1]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:61:13: error: wrong number of indices: expected 1 but got 3
+<repo>\tests\buchar\cases\compile\t1041_member_bracket_index_errors\main.bu:61:13: error[B0067]: wrong number of indices: expected 1 but got 3
     print(m.shared_d[0, 1, 2]);
 ------------^

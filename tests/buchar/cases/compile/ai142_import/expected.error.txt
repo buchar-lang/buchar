@@ -1,11 +1,9 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai142_import\main.bu:12:8: error: module not found: math.nosuch (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
+<repo>\tests\buchar\cases\compile\ai142_import\main.bu:12:8: error[B0079]: module not found: math.nosuch (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
 import math.nosuch;              # error: module not found: math.nosuch
 -------^
-<repo>\tests\buchar\cases\compile\ai142_import\main.bu:15:8: error: module not found: alpha.shapes (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
+<repo>\tests\buchar\cases\compile\ai142_import\main.bu:15:8: error[B0079]: module not found: alpha.shapes (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
 import alpha.shapes;             # alpha/shapes.bu
 -------^
-<repo>\tests\buchar\cases\compile\ai142_import\main.bu:17:8: error: module not found: beta.shapes (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
+<repo>\tests\buchar\cases\compile\ai142_import\main.bu:17:8: error[B0079]: module not found: beta.shapes (searched: <repo>\tests\buchar\cases\compile\ai142_import, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
 import beta.shapes;              # error: same file name as module 'alpha.shapes'
 -------^

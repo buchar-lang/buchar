@@ -1,23 +1,21 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:24:5: error: 'v' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:24:5: error[B0026]: 'v' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var v: vector[length, 2] = [1., 2.];
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:25:5: error: 'm' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:25:5: error[B0026]: 'm' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var m: matrix[length, 2, 2];
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:26:5: error: 'a' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:26:5: error[B0026]: 'a' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var a: array[length, 2];
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:27:5: error: 'd' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:27:5: error[B0026]: 'd' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var d: dynarray[length, 1];
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:28:5: error: 'l' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:28:5: error[B0026]: 'l' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var l: list[length];
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:29:5: error: 't' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:29:5: error[B0026]: 't' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var t: tuple[length, float] = (2., 3.);
 ----^
-<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:30:5: error: 's' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
+<repo>\tests\buchar\cases\compile\t1198_quantity_holder_outside_using\main.bu:30:5: error[B0026]: 's' holds a quantity, and a quantity is defined only inside a 'using <system>:' block
 var s: segment;
 ----^

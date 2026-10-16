@@ -1,17 +1,15 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:19:13: error: a 'def' cannot be declared inside a 'using' block; declare 'half' at the top level
+<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:19:13: error[B0083]: a 'def' cannot be declared inside a 'using' block; declare 'half' at the top level
         def half(x: length) -> length:  # error: inside a 'using' block
 ------------^
-<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:26:9: error: a 'def' cannot be declared inside an 'if' block; declare 'a' at the top level
+<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:26:9: error[B0083]: a 'def' cannot be declared inside an 'if' block; declare 'a' at the top level
     def a() -> int:                     # error: inside an 'if' block
 --------^
-<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:32:9: error: a 'def' cannot be declared inside a 'for' block; declare 'b' at the top level
+<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:32:9: error[B0083]: a 'def' cannot be declared inside a 'for' block; declare 'b' at the top level
     def b() -> int:                     # error: inside a 'for' block
 --------^
-<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:39:13: error: a 'def' cannot be declared inside a 'case' block; declare 'c' at the top level
+<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:39:13: error[B0083]: a 'def' cannot be declared inside a 'case' block; declare 'c' at the top level
         def c() -> int:                 # error: inside a 'case' block
 ------------^
-<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:46:9: error: a 'def' cannot be declared inside a 'while' block; declare 'e' at the top level
+<repo>\tests\buchar\cases\compile\t1202_def_inside_nested_blocks\main.bu:46:9: error[B0083]: a 'def' cannot be declared inside a 'while' block; declare 'e' at the top level
     def e() -> int:                     # error: inside a 'while' block
 --------^

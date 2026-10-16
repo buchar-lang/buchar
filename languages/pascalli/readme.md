@@ -3,7 +3,7 @@
 
 # Pascalli
 
-## Pascalli — PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
+## Pascalli — PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 > A Pascal-inspired fully functional demo that teaches language implementation on BUCLE.
 

@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:12:5: error: 'e' is a reserved builtin constant and cannot be redeclared
+<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:12:5: error[B0070]: 'e' is a reserved builtin constant and cannot be redeclared
 let e: float = 2.;   # error: 'e' is a reserved builtin constant and cannot be redeclared
 ----^
-<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:15:5: error: 'pi' is a reserved builtin constant and cannot be redeclared
+<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:15:5: error[B0070]: 'pi' is a reserved builtin constant and cannot be redeclared
 for pi in xs:        # error: 'pi' is a reserved builtin constant and cannot be redeclared
 ----^
-<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:21:19: error: 'I' is a reserved builtin constant and cannot be redeclared
+<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:21:19: error[B0070]: 'I' is a reserved builtin constant and cannot be redeclared
     case type int I: # error: 'I' is a reserved builtin constant and cannot be redeclared
 ------------------^
-<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:28:11: error: 'e' is a reserved builtin constant and cannot be redeclared
+<repo>\tests\buchar\cases\compile\ai283_reserved_constant_names\main.bu:28:11: error[B0070]: 'e' is a reserved builtin constant and cannot be redeclared
 def scale(e: float) -> float:   # error: 'e' is a reserved builtin constant and cannot be redeclared
 ----------^

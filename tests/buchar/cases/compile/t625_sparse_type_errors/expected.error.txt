@@ -1,26 +1,24 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:9:26: error: 'vector' has rank 1 - write 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:9:26: error[B0034]: 'vector' has rank 1 - write 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
 var v: vector[float, 3, 4];
 -------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:10:23: error: 'matrix' has rank 2 - write 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:10:23: error[B0034]: 'matrix' has rank 2 - write 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
 var m: matrix[float, 3];
 ----------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:11:26: error: bare 'sparsearray[T]' requires at least one dimension - write 'sparsearray[T, n1, ...]' for a rank-N coordinate-list array
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:11:26: error[B0034]: bare 'sparsearray[T]' requires at least one dimension - write 'sparsearray[T, n1, ...]' for a rank-N coordinate-list array
 var b1: sparsearray[float];
 -------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:12:30: error: 'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', optionally with a storage format as 'sparsematrix[T, n, m, csr]'
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:12:30: error[B0034]: 'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', optionally with a storage format as 'sparsematrix[T, n, m, csr]'
 var b2: sparsematrix[float, 4];
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:13:35: error: sparse storage format 'csc' is not implemented yet - only 'csr' is available
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:13:35: error[B0036]: sparse storage format 'csc' is not implemented yet - only 'csr' is available
 var b3: sparsematrix[float, 4, 4, csc];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:14:35: error: unknown sparse storage format 'bogus' - the formats are 'csr', 'csc', 'bsr' and 'dia'
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:14:35: error[B0036]: unknown sparse storage format 'bogus' - the formats are 'csr', 'csc', 'bsr' and 'dia'
 var b4: sparsematrix[float, 4, 4, bogus];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:15:35: error: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:15:35: error[B0034]: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
 var b5: sparsematrix[float, 4, 4, 5];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:16:33: error: a 'sparsearray' element must be numeric - 'string' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:16:33: error[B0035]: a 'sparsearray' element must be numeric - 'string' has no zero to leave unstored
 var b6: sparsearray[string, 2, 2];
 --------------------------------^

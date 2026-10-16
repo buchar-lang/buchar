@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t448_view_all_fixed_error\main.bu:12:31: error: this view fixes every axis, so it has rank 0 â€” use plain subscripting to read a single element instead
+<repo>\tests\buchar\cases\compile\t448_view_all_fixed_error\main.bu:12:31: error[B0042]: this view fixes every axis, so it has rank 0 â€” use plain subscripting to read a single element instead
 var v: view[int, 1] = view[int, 1, 2](t);
 ------------------------------^

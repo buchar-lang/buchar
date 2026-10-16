@@ -33,9 +33,12 @@ TEXTMATE = (ROOT / "editors" / "vscode" / "buchar-language-bu" /
             "extension" / "syntaxes" / "buchar.tmLanguage.json")
 VSCODE_EXTENSION = TEXTMATE.parent.parent
 VSCODE_MANIFEST = VSCODE_EXTENSION / "package.json"
-# (compile case, the code its diagnostic carries or None).
+# (compile case, the code its diagnostic carries or None). Since BUCHAR/8-2
+# every semantic diagnostic a case reaches is coded, so the uncoded form is
+# protected by a syntax error.
 DIAGNOSTIC_CASES = (
-    ("guide_diag_extent_bad", None),
+    ("ai195_listings_listings_table_sum_product_part_length", None),
+    ("guide_diag_extent_bad", "B0016"),
     ("t80_return_unexpected_value", "B0001"),
 )
 PACKAGE_AUTHOR = "Pavel Mokry"

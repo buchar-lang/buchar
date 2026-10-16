@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 
 -- lexing reference output: tests/pascalli/cases/frontend/smoke/function_definition/main.pas --
    1:   9:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"

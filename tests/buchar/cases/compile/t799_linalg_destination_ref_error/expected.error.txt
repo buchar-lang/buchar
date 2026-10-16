@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t799_linalg_destination_ref_error\main.bu:11:18: error: 'axpy' writes its destination, argument 3, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t799_linalg_destination_ref_error\main.bu:11:18: error[B0054]: 'axpy' writes its destination, argument 3, and requires 'ref'
 axpy(1., source, destination);
 -----------------^

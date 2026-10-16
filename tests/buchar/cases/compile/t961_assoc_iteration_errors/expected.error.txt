@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:12:1: error: assoc iteration requires one key binding - write 'for value at key in association'
+<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:12:1: error[B0062]: assoc iteration requires one key binding - write 'for value at key in association'
 for value in values:
 ^
-<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:16:1: error: for-loop index count (2) does not match the iterable rank (1)
+<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:16:1: error[B0062]: for-loop index count (2) does not match the iterable rank (1)
 for value at key, extra in values:
 ^
-<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:21:12: error: cannot structurally modify collection 'values' (.put) while iterating over it
+<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:21:12: error[B0053]: cannot structurally modify collection 'values' (.put) while iterating over it
     values.put(2, [3]);
 -----------^
-<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:22:11: error: cannot mutate borrowed assoc value 'value' while iterating
+<repo>\tests\buchar\cases\compile\t961_assoc_iteration_errors\main.bu:22:11: error[B0053]: cannot mutate borrowed assoc value 'value' while iterating
     value.append(4);
 ----------^

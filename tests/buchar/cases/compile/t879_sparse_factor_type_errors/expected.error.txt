@@ -1,11 +1,9 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:16:18: error: 'sptrsv_lower_into' requires float elements
+<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:16:18: error[B0057]: 'sptrsv_lower_into' requires float elements
 sptrsv_lower_into(integer_matrix, integer_rhs, ref integer_destination);
 -----------------^
-<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:24:10: error: 'ilu0_into' requires a square sparse matrix
+<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:24:10: error[B0057]: 'ilu0_into' requires a square sparse matrix
 ilu0_into(rectangular, ref factor);
 ---------^
-<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:26:19: error: 'ilu0_into' writes its destination, argument 2, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t879_sparse_factor_type_errors\main.bu:26:19: error[B0054]: 'ilu0_into' writes its destination, argument 2, and requires 'ref'
 ilu0_into(factor, factor);
 ------------------^

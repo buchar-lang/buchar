@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\t178_missing_dot_show\main.bu:21:1: error: Unexpected token. Expected '::', got <end of file>. While matching rule: using_decl.
 ::
 ^

@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:18:10: error: 'range' can only be the source of a 'for' loop
+<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:18:10: error[B0061]: 'range' can only be the source of a 'for' loop
 let r := range(3);                              # error: 'range' only feeds a 'for'
 ---------^
-<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:21:7: error: 'range' can only be the source of a 'for' loop
+<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:21:7: error[B0061]: 'range' can only be the source of a 'for' loop
 print(range(3));
 ------^
-<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:22:24: error: 'range' can only be the source of a 'for' loop
+<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:22:24: error[B0061]: 'range' can only be the source of a 'for' loop
 var total: int = count(range(2));
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:25:11: error: 'range' can only be the source of a 'for' loop
+<repo>\tests\buchar\cases\compile\t1329_range_outside_for\main.bu:25:11: error[B0061]: 'range' can only be the source of a 'for' loop
     print(range(i));
 ----------^

@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t366_foreach_index_out_of_scope_error\main.bu:16:7: error: subscript index must be an integer
+<repo>\tests\buchar\cases\compile\t366_foreach_index_out_of_scope_error\main.bu:16:7: error[B0067]: subscript index must be an integer
 texts[i] = "x";
 ------^
-<repo>\tests\buchar\cases\compile\t366_foreach_index_out_of_scope_error\main.bu:16:7: error: unknown identifier 'i'
+<repo>\tests\buchar\cases\compile\t366_foreach_index_out_of_scope_error\main.bu:16:7: error[B0063]: unknown identifier 'i'
 texts[i] = "x";
 ------^

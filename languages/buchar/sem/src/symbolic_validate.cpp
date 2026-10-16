@@ -171,7 +171,7 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
         std::string msg = "unknown symbolic operator '@" + opName + "'";
         const std::string suggestion = closestOperatorName(opName);
         if (!suggestion.empty()) msg += "; did you mean '@" + suggestion + "'?";
-        out.push_back({symNode, msg});
+        out.push_back({symNode, msg, "B0087"});
         return;
     }
 
@@ -201,7 +201,7 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
 
         if (slotIdx == sig->slots.size()) {
             out.push_back({p.node,
-                "'@" + opName + "' does not accept parameter " + describe(p)});
+                "'@" + opName + "' does not accept parameter " + describe(p), "B0088"});
             continue;
         }
 
@@ -210,14 +210,14 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
 
         if (!slot.repeatable && fills[slotIdx] > 1) {
             out.push_back({p.node,
-                "'@" + opName + "' accepts '" + p.key + "' only once"});
+                "'@" + opName + "' accepts '" + p.key + "' only once", "B0088"});
             continue;
         }
 
         if (!binderAccepted(slot.binder, p.binder)) {
             out.push_back({p.node,
                 "parameter " + describe(p) + " of '@" + opName + "' must be "
-                + binderRuleText(slot.binder)});
+                + binderRuleText(slot.binder), "B0088"});
             continue;
         }
 
@@ -237,14 +237,14 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
         if (p.isRange && reservedNames.count(p.key)) {
             out.push_back({p.node,
                 "'" + p.key + "' is a reserved builtin constant and cannot be "
-                "bound by '@" + opName + "'"});
+                "bound by '@" + opName + "'", "B0070"});
             continue;
         }
 
         if (!enumValueAccepted(slot, p)) {
             out.push_back({p.value ? p.value : p.node,
                 "parameter '" + p.key + "' of '@" + opName
-                + "' must be " + enumValuesText(slot.identifierEnumValues)});
+                + "' must be " + enumValuesText(slot.identifierEnumValues), "B0088"});
             continue;
         }
     }
@@ -255,7 +255,7 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
                 ? std::string("at least one parameter")
                 : ("parameter '" + sig->slots[i].name + "'");
             out.push_back({symNode,
-                "'@" + opName + "' requires " + what + " (" + sig->summary + ")"});
+                "'@" + opName + "' requires " + what + " (" + sig->summary + ")", "B0088"});
         }
     }
 
@@ -271,7 +271,7 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
         }
         out.push_back({symNode,
             "'@" + opName + "' takes " + expected + " operand(s), got "
-            + std::to_string(operands)});
+            + std::to_string(operands), "B0056"});
     }
 }
 

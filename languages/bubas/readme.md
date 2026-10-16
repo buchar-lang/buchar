@@ -3,7 +3,7 @@
 
 # Bubas
 
-## Bubas — BUBAS’s Ultrasimple BUCLE Applied Syntax
+## Bubas — BUBAS's Ultrasimple BUCLE Applied Syntax
 
 > A TinyBASIC-inspired learning demo with nostalgic ZX Spectrum flavour that teaches language implementation on BUCLE.
 

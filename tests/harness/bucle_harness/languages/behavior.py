@@ -13,7 +13,7 @@ from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text, program_args,
-                       run_process, strip_bucle_banner, unit_cache_dir)
+                       run_process, unit_cache_dir)
 
 
 @dataclass(frozen=True)
@@ -255,7 +255,7 @@ class BehaviorAdapter:
                 after = {path.relative_to(output_dir).as_posix()
                          for path in output_dir.rglob("*") if path.is_file()}
                 result.execution_artifacts_changed = before != after
-                stdout = strip_bucle_banner(run_result.stdout)
+                stdout = run_result.stdout
             else:
                 executable = output_dir / "main.exe"
                 if not executable.exists():

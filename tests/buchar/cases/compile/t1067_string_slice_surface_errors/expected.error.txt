@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:14:23: error: a string slice needs a 'string' source (got 'array[int, 3]') â€” slice an 'array' or a 'dynarray' with 'view[T, a..b](src)'
+<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:14:23: error[B0043]: a string slice needs a 'string' source (got 'array[int, 3]') â€” slice an 'array' or a 'dynarray' with 'view[T, a..b](src)'
 let x := string[0..1](a);
 ----------------------^
-<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:15:18: error: a string slice needs a range 'a..b', 'a..', '..b' or '..' â€” read a single byte with 's[i]'
+<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:15:18: error[B0043]: a string slice needs a range 'a..b', 'a..', '..b' or '..' â€” read a single byte with 's[i]'
 let y := string[2](s);
 -----------------^
-<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:16:16: error: a string slice takes exactly one range, e.g. 'string[a..b](s)' â€” but got 2 specifier(s)
+<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:16:16: error[B0043]: a string slice takes exactly one range, e.g. 'string[a..b](s)' â€” but got 2 specifier(s)
 let z := string[0..1, 2..3](s);
 ---------------^
-<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:17:17: error: a string slice bound must be an integer expression
+<repo>\tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu:17:17: error[B0043]: a string slice bound must be an integer expression
 let w := string[0.5..2](s);
 ----------------^

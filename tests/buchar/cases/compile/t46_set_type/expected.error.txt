@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t46_set_type\main.bu:9:17: error: set element type is not a valid key: 'float' elements are not hashable (IEEE-754 equality is not reflexive: NaN != NaN)
+<repo>\tests\buchar\cases\compile\t46_set_type\main.bu:9:17: error[B0040]: set element type is not a valid key: 'float' elements are not hashable (IEEE-754 equality is not reflexive: NaN != NaN)
 var t: set[float];
 ----------------^

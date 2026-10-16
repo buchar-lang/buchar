@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai210_factor\main.bu:23:2: error: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope
+<repo>\tests\buchar\cases\compile\ai210_factor\main.bu:23:2: error[B0105]: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope
 @factor(x^2. + 1.);        # error: declines
 -^
-<repo>\tests\buchar\cases\compile\ai210_factor\main.bu:26:2: error: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope
+<repo>\tests\buchar\cases\compile\ai210_factor\main.bu:26:2: error[B0105]: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope
 @factor(x^2. - 2.);        # error: declines â€” irrational factors
 -^

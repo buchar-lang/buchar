@@ -172,6 +172,14 @@ sites. A code is assigned together with a case that reaches it, and never
 reissued. Lowering errors stay uncoded - under SG1 one reaching a user is a
 defect - and `run_pipeline_on_ast` re-parses them at the literal `": error: "`.
 
+**A core message names a type through `spellType`, never through
+`Type::name`** (`BUCLE/TYPE-SPELL-1`). The name is the core's key, which a
+language need not be able to write; `spellType(sem, type)` applies the speller
+the compiling language registered with `registerTypeSpeller` and falls back to
+the key, so a language that registers none reads exactly what it read before.
+Nothing enforces this: a new core message that writes `->name` for a type
+still compiles.
+
 ## Harness, goldens and audits
 
 **A heap-balance marker is a claim, and the harness checks it both ways.**

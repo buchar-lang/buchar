@@ -1,14 +1,12 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:23:19: error: type mismatch: cannot initialize 'uint8' from 'int'
+<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:23:19: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
 let byte: uint8 = measured;
 ------------------^
-<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:25:9: error: type mismatch: cannot initialize 'uint8' from 'int'
+<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:25:9: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
 small = measured;
 --------^
-<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:20:12: error: type mismatch: cannot initialize 'uint8' from 'int'
+<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:20:12: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
     return measured;
 -----------^
-<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:26:12: error: argument 1 to 'keep': cannot pass 'int' where 'uint8' is expected
+<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:26:12: error[B0002]: argument 1 to 'keep': cannot pass 'int' where 'uint8' is expected
 print(keep(measured), widest(), byte, small);
 -----------^

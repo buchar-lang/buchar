@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\bubas\cases\compile\t124_keyword_as_let_name\main.bas:11:8: error: 'PRINT' is a keyword and cannot be used as a name.
 10 LET PRINT = 1
 -------^~~~~

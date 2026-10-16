@@ -1,32 +1,30 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:32: error: '><' is the outer product of two vectors - 'error' and 'error' are not vectors
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:32: error[B0016]: '><' is the outer product of two vectors - 'error' and 'error' are not vectors
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
 -------------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:10:30: error: unknown identifier 'a'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:10:30: error[B0063]: unknown identifier 'a'
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 -----------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:10:34: error: unknown identifier 'b'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:10:34: error[B0063]: unknown identifier 'b'
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 ---------------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:13:30: error: unknown identifier 'a'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:13:30: error[B0063]: unknown identifier 'a'
 var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
 -----------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:30: error: unknown identifier 'v'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:30: error[B0063]: unknown identifier 'v'
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
 -----------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:35: error: unknown identifier 'a'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:35: error[B0063]: unknown identifier 'a'
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:19:27: error: unknown identifier 'b'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:19:27: error[B0063]: unknown identifier 'b'
 var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
 --------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:19:31: error: unknown identifier 'v'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:19:31: error[B0063]: unknown identifier 'v'
 var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
 ------------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:22:27: error: unknown identifier 'v'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:22:27: error[B0063]: unknown identifier 'v'
 var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
 --------------------------^
-<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:22:31: error: unknown identifier 'mv'
+<repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:22:31: error[B0063]: unknown identifier 'mv'
 var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
 ------------------------------^

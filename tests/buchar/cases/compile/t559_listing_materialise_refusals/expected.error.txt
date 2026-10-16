@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:24:33: error: the listing '{1, {2, 3}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
+<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:24:33: error[B0108]: the listing '{1, {2, 3}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
 var bad1: list[int] = {1, {2, 3}};
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:30:42: error: the listing '{{1}, {2, 3}}' has rows of different lengths; an 'array' or 'dynarray' is rectangular, so declare a 'list' type here (and convert afterwards with 'array[T, n, ...](...)' if a fixed shape is wanted)
+<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:30:42: error[B0108]: the listing '{{1}, {2, 3}}' has rows of different lengths; an 'array' or 'dynarray' is rectangular, so declare a 'list' type here (and convert afterwards with 'array[T, n, ...](...)' if a fixed shape is wanted)
 var bad2: array[int, 2, 2] = {{1}, {2, 3}};
 -----------------------------------------^

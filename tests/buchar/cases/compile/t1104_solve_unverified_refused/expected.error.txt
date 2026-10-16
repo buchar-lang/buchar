@@ -1,11 +1,9 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:19:14: error: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
+<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:19:14: error[B0105]: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
 print(@text(@solve[x](sqrt(x) + 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:23:14: error: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
+<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:23:14: error[B0105]: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
 print(@text(@solve[x](sqrt(x) + a)));
 -------------^
-<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:26:14: error: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
+<repo>\tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu:26:14: error[B0105]: '@solve' cannot solve this: a candidate solution could not be verified by substituting it back into the equation
 print(@text(@solve[x](asin(x) - a)));
 -------------^

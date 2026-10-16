@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project.
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// BUBAS’s Ultrasimple BUCLE Applied Syntax
+// BUBAS's Ultrasimple BUCLE Applied Syntax
 
 #include <bucle/langs/bubas/lowering/lowering_engine.hpp>
 #include <bucle/compiler/lowering/ops/lower_ops.hpp>

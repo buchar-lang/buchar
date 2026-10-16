@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai108_command_line_arguments\main.bu:10:11: error: 'argc' expects no arguments, got 1
+<repo>\tests\buchar\cases\compile\ai108_command_line_arguments\main.bu:10:11: error[B0056]: 'argc' expects no arguments, got 1
 print(argc(1));    # error: 'argc' expects no arguments, got 1
 ----------^
-<repo>\tests\buchar\cases\compile\ai108_command_line_arguments\main.bu:13:12: error: 'argv' requires an 'int' index, got 'float'
+<repo>\tests\buchar\cases\compile\ai108_command_line_arguments\main.bu:13:12: error[B0057]: 'argv' requires an 'int' index, got 'float'
 print(argv(1.));   # error: 'argv' requires an 'int' index, got 'float'
 -----------^

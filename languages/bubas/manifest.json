@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "language": "bubas",
   "version": "0.0.1",
-  "acronym": "BUBAS’s Ultrasimple BUCLE Applied Syntax",
+  "acronym": "BUBAS's Ultrasimple BUCLE Applied Syntax",
 
   "inputs": {
     "grammar": "grammar/bubas.bgsyn",

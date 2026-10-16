@@ -1,26 +1,24 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:25:10: error: no operator '-' between 'string' and 'string'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:25:10: error[B0015]: no operator '-' between 'string' and 'string'
 s -= "ab";
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:26:10: error: no operator '*' between 'string' and 'string'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:26:10: error[B0015]: no operator '*' between 'string' and 'string'
 s *= "ab";
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:27:10: error: no operator '/' between 'string' and 'string'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:27:10: error[B0015]: no operator '/' between 'string' and 'string'
 s /= "ab";
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:28:10: error: no operator '%' between 'string' and 'string'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:28:10: error[B0015]: no operator '%' between 'string' and 'string'
 s %= "ab";
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:31:10: error: no operator '+' between 'bool' and 'bool'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:31:10: error[B0015]: no operator '+' between 'bool' and 'bool'
 b += true;
 ---------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:35:7: error: no operator '+' between 'list[int]' and 'list[int]': 'list' has no arithmetic - write 'a.extend(b)' to join two lists, or use 'dynarray[T, n]' for elementwise arithmetic
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:35:7: error[B0015]: no operator '+' between 'list[int]' and 'list[int]': 'list' has no arithmetic - write 'a.extend(b)' to join two lists, or use 'dynarray[T, n]' for elementwise arithmetic
 l += m;
 ------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:39:9: error: no operator '+' between 'set[int]' and 'set[int]'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:39:9: error[B0015]: no operator '+' between 'set[int]' and 'set[int]'
 st += su;
 --------^
-<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:43:7: error: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
+<repo>\tests\buchar\cases\compile\t1137_aug_assign_operator_refusals\main.bu:43:7: error[B0015]: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 a += c;
 ------^

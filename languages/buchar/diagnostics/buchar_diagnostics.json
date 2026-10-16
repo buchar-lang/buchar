@@ -17,6 +17,659 @@
       "title": "a function declared to return 'void' returns a value",
       "status": "active",
       "documented": false
+    },
+    {
+      "code": "B0002",
+      "title": "a value's type does not match the type its destination requires",
+      "status": "active",
+      "documented": false,
+      "core_key": "sem.call-argument-type-mismatch"
+    },
+    {
+      "code": "B0003",
+      "title": "a collection element, key or value does not have the collection's type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0004",
+      "title": "a collection conversion's source does not fit the target collection",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0005",
+      "title": "an initializer's element count does not match the declared shape",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0006",
+      "title": "an assoc initializer entry is not a unique key-value pair",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0007",
+      "title": "a bracket literal stands where nothing gives it a type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0008",
+      "title": "the element type of a literal cannot be inferred",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0009",
+      "title": "a constant does not fit the range of its destination type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0010",
+      "title": "an integer literal is larger than any integer type holds",
+      "status": "active",
+      "documented": false,
+      "core_key": "sem.integer-literal-out-of-range"
+    },
+    {
+      "code": "B0011",
+      "title": "a character literal does not hold exactly one character",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0012",
+      "title": "a literal does not fit a fixed-capacity string",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0013",
+      "title": "a function is used as a plain value",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0014",
+      "title": "a type alias is used as a constructor",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0015",
+      "title": "no operator is defined for these operand types",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0016",
+      "title": "collection operands have incompatible ranks or extents",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0017",
+      "title": "dense and sparse storage are combined directly",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0018",
+      "title": "a complex power has no defined branch",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0019",
+      "title": "a constant is divided by zero",
+      "status": "active",
+      "documented": false,
+      "core_key": "sem.constant-division-by-zero"
+    },
+    {
+      "code": "B0020",
+      "title": "a constant is shifted by a negative count",
+      "status": "active",
+      "documented": false,
+      "core_key": "sem.negative-shift-count"
+    },
+    {
+      "code": "B0021",
+      "title": "zero is raised to a constant negative power",
+      "status": "active",
+      "documented": false,
+      "core_key": "sem.zero-to-negative-power"
+    },
+    {
+      "code": "B0022",
+      "title": "a combination the compiler does not support yet",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0023",
+      "title": "quantities of different dimensions are combined",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0024",
+      "title": "an argument that must be dimensionless carries a dimension",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0025",
+      "title": "a value's dimension differs from its declared dimension",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0026",
+      "title": "a quantity is used outside a 'using' block",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0027",
+      "title": "a dimensional system is unknown",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0028",
+      "title": "a dimension name is ambiguous between the systems in scope",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0029",
+      "title": "a scaled unit is used where a coherent unit is required",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0030",
+      "title": "no conversion rules connect the two dimensional systems",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0031",
+      "title": "a physical quantity is assigned inside a 'show' block",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0032",
+      "title": "a retired type spelling is used",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0033",
+      "title": "a type's extent or capacity is not a valid compile-time integer",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0034",
+      "title": "a collection type is written with the wrong number of dimensions",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0035",
+      "title": "a numeric collection is given a non-numeric element type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0036",
+      "title": "a sparse storage format is unknown or not available",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0037",
+      "title": "a sparse matrix is finalised from something other than a rank-2 sparse array",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0038",
+      "title": "a sparse array, an assembly buffer, is used as a finished collection",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0039",
+      "title": "the structure of a finalised sparse matrix is changed",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0040",
+      "title": "a set element or assoc key type cannot be hashed",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0041",
+      "title": "a collection with a runtime extent is stored inside an aggregate",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0042",
+      "title": "a view slices a source or axes it cannot",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0043",
+      "title": "a string slice is malformed",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0044",
+      "title": "a reference could outlive its referent",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0045",
+      "title": "a reference to a reference is written",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0046",
+      "title": "a reference binding has no initializer",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0047",
+      "title": "a view parameter is declared 'ref' or 'own'",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0048",
+      "title": "a reference is taken into an element of a reallocating collection",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0049",
+      "title": "an immutable binding is written",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0050",
+      "title": "an immutable parameter is written",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0051",
+      "title": "the target of an assignment or reference cannot be written",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0052",
+      "title": "a mutable foreach alias is taken over values with no writable slot",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0053",
+      "title": "a collection is changed while it is being iterated",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0054",
+      "title": "an argument the call writes is passed without 'ref'",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0055",
+      "title": "an argument the call only reads is marked 'ref'",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0056",
+      "title": "a call has the wrong number of arguments",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0057",
+      "title": "a builtin is given an argument of a kind it does not accept",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0058",
+      "title": "a value that is not a function is called",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0059",
+      "title": "a name is used before it is declared",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0060",
+      "title": "a value that is not iterable is iterated",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0061",
+      "title": "a range is used outside the source of a 'for' loop",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0062",
+      "title": "a foreach names the wrong number of index bindings",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0063",
+      "title": "a name is not declared, or not in scope as written",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0064",
+      "title": "a name private to a module is used outside it",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0065",
+      "title": "a value has no member of this name",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0066",
+      "title": "a method is used as a property, or a property is called",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0067",
+      "title": "a subscript does not fit the value it indexes",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0068",
+      "title": "a name is declared twice in one scope",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0069",
+      "title": "an inner declaration hides an outer one",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0070",
+      "title": "a reserved builtin name is redeclared or bound",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0071",
+      "title": "a value name conflicts with a module alias",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0072",
+      "title": "a function that returns a value can end without returning one",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0073",
+      "title": "a 'return' statement stands outside a function",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0074",
+      "title": "a function's local frame exceeds the target's storage limit",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0075",
+      "title": "a variant inspection names a value or alternative that is not a variant's",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0076",
+      "title": "a match mixes arm forms or repeats an arm",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0077",
+      "title": "a match does not cover every variant alternative",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0078",
+      "title": "a binding's target count does not match the values it unpacks",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0079",
+      "title": "an imported module is not found",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0080",
+      "title": "a module declares a name that does not match its import path",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0081",
+      "title": "two modules of one program share a file name",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0082",
+      "title": "a module has statements at its top level",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0083",
+      "title": "a declaration that belongs at the top level is written inside a block",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0084",
+      "title": "an I/O mode or delimiter is not one of the literal strings it accepts",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0085",
+      "title": "a value cannot be transferred through a file",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0086",
+      "title": "a status result is discarded",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0087",
+      "title": "an unknown symbolic operator is used",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0088",
+      "title": "a symbolic operator's parameters do not match its signature",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0089",
+      "title": "a symbolic operator's variable list is malformed",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0090",
+      "title": "a rewrite rule is malformed",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0091",
+      "title": "an '@select' condition is malformed, or none holds",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0092",
+      "title": "a symbolic expression is defined in terms of itself",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0093",
+      "title": "a symbolic expression with formals is used as a plain symbol",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0094",
+      "title": "a listing index is not valid",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0095",
+      "title": "an operator has no symbolic meaning",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0096",
+      "title": "a compile-time string is used where it has no meaning",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0097",
+      "title": "a symbolic operator stands where its result cannot be used",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0098",
+      "title": "a compile-time listing exceeds its size limit",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0099",
+      "title": "a units rendering is given an operand with no physical quantity type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0100",
+      "title": "an '@log' is misplaced or misconfigured",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0101",
+      "title": "an '@save' cannot write its file",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0102",
+      "title": "an '@load' file does not hold a valid saved expression",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0103",
+      "title": "'@dimcheck' cannot prove that operands share a dimension",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0104",
+      "title": "an operation is unavailable inside '@dimcheck'",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0105",
+      "title": "a symbolic operation has no result for this input",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0106",
+      "title": "an '@init' does not fold to a compile-time value",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0107",
+      "title": "a symbolic result is non-finite",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0108",
+      "title": "a compile-time listing has no runtime type",
+      "status": "active",
+      "documented": false
+    },
+    {
+      "code": "B0109",
+      "title": "a symbolic expression's body rejects these arguments",
+      "status": "active",
+      "documented": false
     }
   ]
 }

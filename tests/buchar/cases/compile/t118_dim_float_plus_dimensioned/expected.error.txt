@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t118_dim_float_plus_dimensioned\main.bu:15:16: error: cannot mix dimensionless value and quantity[meter]
+<repo>\tests\buchar\cases\compile\t118_dim_float_plus_dimensioned\main.bu:15:16: error[B0023]: cannot mix dimensionless value and quantity[meter]
     let r := x + d;
 ---------------^

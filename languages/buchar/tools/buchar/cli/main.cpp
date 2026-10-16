@@ -21,12 +21,13 @@
 // state a version its sibling binaries would disagree with (BUCLE/REPRO-1).
 #include <bucle/cli/cmd/version_command.hpp>
 
-#include <cstdio>
 #include <iostream>
 #include <vector>
 #include <string>
 
 using namespace bucle::cli;
+
+static const char* const kTitle = "Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research";
 
 static void register_all(Registry& reg) {
   reg.add("lex",     &make_lex_command);
@@ -35,7 +36,7 @@ static void register_all(Registry& reg) {
   reg.add("fmt",     &make_fmt_command);
   reg.add("run",     &make_run_command);
   reg.add("licence", &make_licence_command);
-  reg.add("version", [] { return make_version_command("buchar"); });
+  reg.add("version", [] { return make_version_command("buchar", kTitle); });
 }
 
 static void print_usage(const Registry& reg) {
@@ -45,11 +46,10 @@ static void print_usage(const Registry& reg) {
 }
 
 int main(int argc, char** argv) {
-  printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
-  printf("Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry\n");
-  std::fflush(stdout);
   Registry reg; register_all(reg);
-  if (argc < 2) { print_usage(reg); return 0; }
+  // The banner belongs to `version` and to this screen only, so every other
+  // command's standard output is what was asked for (CLI/BANNER-1).
+  if (argc < 2) { write_banner(std::cerr, kTitle); print_usage(reg); return 0; }
 
   std::string cmd = argv[1];
   // One implementation behind two spellings: `--version` is the flag a

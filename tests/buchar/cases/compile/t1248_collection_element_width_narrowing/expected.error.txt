@@ -1,35 +1,33 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:16:26: error: list element initializer type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:16:26: error[B0003]: list element initializer type does not match 'int8'
 var bytes: list[int8] = [n];                 # error: list element initializer type does not match 'int8'
 -------------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:17:14: error: list element argument type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:17:14: error[B0003]: list element argument type does not match 'int8'
 bytes.append(n);                             # error: list element argument type does not match 'int8'
 -------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:18:36: error: list element initializer type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:18:36: error[B0003]: list element initializer type does not match 'int8'
 var built: list[int8] = list[int8](n);       # error: list element initializer type does not match 'int8'
 -----------------------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:19:35: error: cannot convert to 'list[int8]': source element type 'int' does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:19:35: error[B0004]: cannot convert to 'list[int8]': source element type 'int' does not match 'int8'
 var conv: list[int8] = list[int8](wide);     # error: cannot convert to 'list[int8]'
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:20:24: error: set element initializer type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:20:24: error[B0003]: set element initializer type does not match 'int8'
 var keys: set[int8] = [n];                   # error: set element initializer type does not match 'int8'
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:21:10: error: set element argument type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:21:10: error[B0003]: set element argument type does not match 'int8'
 keys.add(n);                                 # error: set element argument type does not match 'int8'
 ---------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:22:23: error: value 200 is out of range for 'int8' (-128 to 127)
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:22:23: error[B0009]: value 200 is out of range for 'int8' (-128 to 127)
 var lit: set[int8] = [200];                  # error: value 200 is out of range for 'int8'
 ----------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:23:10: error: value 300 is out of range for 'int8' (-128 to 127)
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:23:10: error[B0009]: value 300 is out of range for 'int8' (-128 to 127)
 keys.add(300);                               # error: value 300 is out of range for 'int8'
 ---------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:24:33: error: value 400 is out of range for 'int8' (-128 to 127)
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:24:33: error[B0009]: value 400 is out of range for 'int8' (-128 to 127)
 var made: set[int8] = set[int8](400);        # error: value 400 is out of range for 'int8'
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:26:13: error: assoc subscript key type does not match 'int8'
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:26:13: error[B0003]: assoc subscript key type does not match 'int8'
 print(table[n]);                             # error: assoc subscript key type does not match 'int8'
 ------------^
-<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:27:13: error: value 200 is out of range for 'int8' (-128 to 127)
+<repo>\tests\buchar\cases\compile\t1248_collection_element_width_narrowing\main.bu:27:13: error[B0009]: value 200 is out of range for 'int8' (-128 to 127)
 print(table[200]);                           # error: value 200 is out of range for 'int8'
 ------------^

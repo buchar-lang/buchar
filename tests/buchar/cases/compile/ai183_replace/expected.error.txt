@@ -1,5 +1,3 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai183_replace\main.bu:19:2: error: unknown identifier 'B'
+<repo>\tests\buchar\cases\compile\ai183_replace\main.bu:19:2: error[B0063]: unknown identifier 'B'
 @replace[A](pair(1., 2.), sin(A) == B);            # error: B is never bound
 -^

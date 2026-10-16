@@ -1,44 +1,42 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:27:10: error: 'sqrt_into' takes 2 argument(s), got 1
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:27:10: error[B0056]: 'sqrt_into' takes 2 argument(s), got 1
 sqrt_into(v);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:28:10: error: 'sqrt_into' takes 2 argument(s), got 3
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:28:10: error[B0056]: 'sqrt_into' takes 2 argument(s), got 3
 sqrt_into(v, ref d3, ref d3);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:32:14: error: 'sqrt_into' writes its destination, argument 2, and requires 'ref'
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:32:14: error[B0054]: 'sqrt_into' writes its destination, argument 2, and requires 'ref'
 sqrt_into(v, d3);
 -------------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:35:10: error: 'sqrt_into' input and destination lengths must match
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:35:10: error[B0016]: 'sqrt_into' input and destination lengths must match
 sqrt_into(v, ref d4);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:40:9: error: 'sin_into' needs a real element type; 'int' is an integer
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:40:9: error[B0057]: 'sin_into' needs a real element type; 'int' is an integer
 sin_into(iv, ref id3);
 --------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:41:10: error: 'sqrt_into' needs a real element type; 'int' is an integer
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:41:10: error[B0057]: 'sqrt_into' needs a real element type; 'int' is an integer
 sqrt_into(iv, ref id3);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:42:11: error: 'floor_into' needs a real element type; 'int' is an integer
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:42:11: error[B0057]: 'floor_into' needs a real element type; 'int' is an integer
 floor_into(iv, ref id3);
 ----------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:45:10: error: 'sqrt_into' needs numeric elements: 'int' is not float or a dimensioned quantity
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:45:10: error[B0057]: 'sqrt_into' needs numeric elements: 'int' is not float or a dimensioned quantity
 sqrt_into(v, ref id3);
 ---------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:46:9: error: 'abs_into' destination element type must match the operand's
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:46:9: error[B0057]: 'abs_into' destination element type must match the operand's
 abs_into(iv, ref d3);
 --------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:13: error: argument to 'exp_into' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:13: error[B0024]: argument to 'exp_into' must be dimensionless; quantity [quantity[meter]] is not allowed
     exp_into(q, ref d3);
 ------------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:55:13: error: 'exp_into' destination element must be dimensionless
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:55:13: error[B0024]: 'exp_into' destination element must be dimensionless
     exp_into(v, ref q);
 ------------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:58:14: error: 'sqrt_into' destination element dimension must be [quantity[meter]]
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:58:14: error[B0025]: 'sqrt_into' destination element dimension must be [quantity[meter]]
     sqrt_into(q2, ref q2);
 -------------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:61:13: error: 'abs_into' destination element dimension must be [quantity[meter^2]]
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:61:13: error[B0025]: 'abs_into' destination element dimension must be [quantity[meter^2]]
     abs_into(q2, ref q);
 ------------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:68:10: error: 'sqrt_into' takes a vector and a 'ref' vector destination
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:68:10: error[B0057]: 'sqrt_into' takes a vector and a 'ref' vector destination
 sqrt_into(m, ref mo);
 ---------^

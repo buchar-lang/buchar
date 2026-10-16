@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\ai175_snapshot_save_load\main.bu:20:2: error: '@save' writes a saved expression, so its file must end in '.buex'; 'force.bu' does not. The extension is what keeps a save from overwriting source: '@save' truncates the file it writes
+<repo>\tests\buchar\cases\compile\ai175_snapshot_save_load\main.bu:20:2: error[B0101]: '@save' writes a saved expression, so its file must end in '.buex'; 'force.bu' does not. The extension is what keeps a save from overwriting source: '@save' truncates the file it writes
 @save[file="force.bu"](energy);       # error: the extension must be .buex
 -^
-<repo>\tests\buchar\cases\compile\ai175_snapshot_save_load\main.bu:23:2: error: 'force.buex' holds an expression with 2 formal(s), so '@load' needs that many operand(s) to bind them, and got 1
+<repo>\tests\buchar\cases\compile\ai175_snapshot_save_load\main.bu:23:2: error[B0056]: 'force.buex' holds an expression with 2 formal(s), so '@load' needs that many operand(s) to bind them, and got 1
 @load[file="force.buex"](k);          # error: saved with two formals
 -^

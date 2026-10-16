@@ -1,8 +1,6 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t551_listing_escapes_vm_error\main.bu:27:23: error: '@table' evaluates to the listing '{0, 1, 2}', and a listing is a compile-time value that cannot become part of the compiled program unless something says what shape it takes; declare the target with a 'list', 'array', 'dynarray' or 'tuple' type, or select an element with '@part' or its size with '@length'
+<repo>\tests\buchar\cases\compile\t551_listing_escapes_vm_error\main.bu:27:23: error[B0108]: '@table' evaluates to the listing '{0, 1, 2}', and a listing is a compile-time value that cannot become part of the compiled program unless something says what shape it takes; declare the target with a 'list', 'array', 'dynarray' or 'tuple' type, or select an element with '@part' or its size with '@length'
 let escaped: float = @table[i = 0..2](i);
 ----------------------^
-<repo>\tests\buchar\cases\compile\t551_listing_escapes_vm_error\main.bu:34:29: error: a '{...}' listing is a compile-time value and cannot be used as an ordinary expression; give the declaration a 'list', 'array', 'dynarray' or 'tuple' type, or use it as the operand of a symbolic '@' operator or the body of an 'expr' declaration
+<repo>\tests\buchar\cases\compile\t551_listing_escapes_vm_error\main.bu:34:29: error[B0108]: a '{...}' listing is a compile-time value and cannot be used as an ordinary expression; give the declaration a 'list', 'array', 'dynarray' or 'tuple' type, or use it as the operand of a symbolic '@' operator or the body of an 'expr' declaration
 let literal: float = {1., 2.};
 ----------------------------^
