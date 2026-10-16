@@ -2764,9 +2764,18 @@ TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
             // Determinate, if we can see both halves. A denominator that
             // vanishes against a numerator that does not is a genuine pole, and
             // saying "it diverges" is the useful answer for a numerical model.
+            // After a L'Hopital step the halves are derivatives, not the
+            // expression the author wrote, and the message says so.
             if (isNumValue(dv, 0.0)) {
-                error = "it diverges: the denominator vanishes at that point and "
-                        "the numerator does not";
+                error = applied == 0
+                    ? std::string("it diverges: the denominator vanishes at that "
+                                  "point and the numerator does not")
+                    : "it diverges: numerator and denominator both vanish at "
+                      "that point, and after "
+                      + (applied == 1 ? std::string("one application")
+                                      : std::to_string(applied) + " applications")
+                      + " of L'Hopital's rule the denominator's derivative "
+                        "still vanishes there while the numerator's does not";
                 return nullptr;
             }
             // Anything else we cannot classify — a denominator that is neither

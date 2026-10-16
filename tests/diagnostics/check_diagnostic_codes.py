@@ -40,6 +40,10 @@ WHAT IS CHECKED
    master names a code of the registry (DOCS/WEB-13). The renderer proves what
    a page shows; this rule keeps the set of pages and the registry equal, so
    the error index the renderer builds from the registry lists every page.
+8. Every string literal in the sources of a language with a registry is ASCII
+   (BUCHAR/8-3). A message reaches its golden byte for byte, a non-ASCII byte
+   arrives there as mojibake, and an error page refuses to quote it. A line
+   that is wholly a comment is not read.
 
 Run it directly, with --list to print every registry, or with --self-test to
 run the negative controls against a temporary tree:
@@ -67,6 +71,7 @@ STRING_LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 REGISTER_CALL = "registerDiagnosticKeyCode"
 ERROR_MASTERS = "docs/languages/{lang}/authoring/errors"
 MASTER_SUFFIX = "_master.md"
+COMMENT_STARTS = ("//", "/*", "*")
 
 
 def repository_root():
@@ -178,6 +183,19 @@ def string_literals(top):
     return found
 
 
+def non_ascii_literals(top, root):
+    """[(rel:line, literal)] for each non-ASCII string literal (rule 8)."""
+    found = []
+    for path in source_files(top):
+        for number, line in enumerate(read_lines(path), 1):
+            if line.lstrip().startswith(COMMENT_STARTS):
+                continue
+            for text in STRING_LITERAL.findall(line):
+                if not text.isascii():
+                    found.append((f"{os.path.relpath(path, root)}:{number}", text))
+    return found
+
+
 def key_registrations(top, root):
     """[(rel:line, literals)] for each line that registers a key's code."""
     found = []
@@ -255,6 +273,10 @@ def audit(root):
             if registered.get(key) != code:
                 errors.append(f"{rel}: {code}'s core_key {key!r} is not registered "
                               f"by {REGISTER_CALL} in languages/{lang}/")
+
+        # Rule 8.
+        for site, text in non_ascii_literals(top, root):
+            errors.append(f"{site}: string literal {text!r} is not ASCII")
 
         # Rule 7.
         pages = error_page_masters(root, lang)
@@ -353,6 +375,12 @@ def self_test():
         ("a page for a code the registry lacks",
          registry(entry("D0001")), 'emit("D0001");', "", "D0002 is not in",
          ("D0002",)),
+        ("a non-ASCII message",
+         registry(entry("D0001")), 'emit("D0001", "a — b");', "",
+         "is not ASCII"),
+        ("a non-ASCII comment",
+         registry(entry("D0001")), 'emit("D0001");\n// "a — b"\n', "",
+         None),
         ("a passing documented code",
          registry(entry("D0001", documented=True)), 'emit("D0001");', "",
          None, ("D0001",)),

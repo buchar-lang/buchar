@@ -43,8 +43,8 @@ the spelling of the type: `elapsed / tau` is still a quantity, one whose
 dimensions have cancelled. Pass `elapsed` itself and the call is refused:
 
 ```text
-error: argument to 'exp' must be dimensionless; quantity [quantity[second]]
-is not allowed
+error: argument to 'exp' must be dimensionless; 'quantity[second]' is not
+allowed
 ```
 
 An exponent with a unit attached means the formula lost its time constant

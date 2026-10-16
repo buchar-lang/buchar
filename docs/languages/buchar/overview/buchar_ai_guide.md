@@ -1575,7 +1575,7 @@ print(chain[2]);                          # 96
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 ```
 ```buchar
-var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not supported
 ```
 ```buchar
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
@@ -3445,7 +3445,7 @@ let units_form     := @units(expression);
 let dimension_form := @dimension(expression);
 ```
 
-These report `recognised but not implemented yet`.
+These report `recognised but not supported`.
 
 ## Files and raw bytes
 

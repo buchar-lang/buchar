@@ -608,7 +608,7 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         else
             ::bucle::sem::helpers::addDiagnostic(s.sem,
                 nameNode ? nameNode : s.currentNode,
-                "an 'own' parameter '" + nm + "' is not yet supported for type '"
+                "an 'own' parameter '" + nm + "' is not supported for type '"
                 + buchar_type_spelling(t) + "'");
     }
     s.sem.resolvedType[s.currentNode] = t;
@@ -1262,7 +1262,8 @@ static std::string dimNameConflictMessage(const std::string& name,
         list += "'" + systems[i] + "'";
     }
     return "'" + name + kDimNameConflict + list
-        + "; use it inside a 'using' block that selects one of them";
+        + ", and no 'using' block selects one here - write a unit only one of "
+          "them declares";
 }
 
 // A binding refused for holding a quantity outside `using` is refused for the
@@ -2008,7 +2009,7 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
             if (!rv.empty()) {
                 // Exponent carries actual dimensions — always an error.
                 s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                    "exponent must be dimensionless; quantity [" + dimStr(rv) + "] is not allowed as an exponent"});
+                    "exponent must be dimensionless; '" + dimStr(rv) + "' is not allowed as an exponent"});
                 ok = false;
             } else if (lhsIsQ) {
                 // Dimensioned base ^ dimensionless runtime quantity:
@@ -2364,7 +2365,7 @@ void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s) {
             s.sem, s.currentNode,
             "B0018",
             "'^' does not accept a 'complex' exponent: raising to a complex "
-            "power needs a branch-cut rule, which BUCHAR does not define yet");
+            "power needs a branch-cut rule, which BUCHAR does not define");
         return;
     }
     if (rDom != D::Integer) {
@@ -3118,7 +3119,7 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         }
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "argument to '" + calleeName + "' must be dimensionless; "
-            "quantity [" + dimStr(argTy->dimVec) + "] is not allowed", "B0024"});
+            "'" + dimStr(argTy->dimVec) + "' is not allowed", "B0024"});
         // One diagnostic per call. Every member of the set takes one argument
         // today, so this only decides what a later multi-argument member would
         // report - and a caller who got the dimension wrong wants the first
@@ -4253,6 +4254,43 @@ static const ::bucle::sem::ConstValue* buchar_assoc_const_value(
     return it != sem.constValue.end() ? &it->second : nullptr;
 }
 
+// BUCHAR/8-4: the string literal a constant string key spells - the key itself,
+// or the initializer of the immutable `let` it names. `string_literal` records
+// no constValue, so neither reaches buchar_assoc_const_value, and a duplicate
+// string key used to escape B0006 and fail at run time in `assoc.insert`. The
+// `let` is found under the scope that declares it rather than given a constValue
+// of its own, which core lowering would materialise in place of the binding.
+static const ::bucle::ast::BaseASTNode* buchar_assoc_string_literal_key(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* key) {
+    if (!key) return nullptr;
+    if (fwd_nmatch(*key, "StringLiteralASTNode")) return key;
+    auto sit = sem.resolvedSymbol.find(key);
+    if (sit == sem.resolvedSymbol.end() || !sit->second) return nullptr;
+    const ::bucle::sem::Symbol* sym = sit->second;
+    if (sym->isMutable || !sym->declNode || !sym->scope || !sym->scope->owner)
+        return nullptr;
+
+    struct LetFinder : ::bucle::ast::BaseASTNode::IVisitor {
+        const ::bucle::ast::BaseASTNode* name = nullptr;
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+                const ::bucle::ast::BaseASTNode& node, int) override {
+            if (!fwd_nmatch(node, "LetValueDeclASTNode")
+                || fwd_child(node, "NAME") != name)
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            value = fwd_child(node, "VALUE");
+            return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+        }
+    };
+    LetFinder finder;
+    finder.name = sym->declNode;
+    sym->scope->owner->traverse(finder);
+    if (!finder.value || !fwd_nmatch(*finder.value, "StringLiteralASTNode"))
+        return nullptr;
+    return finder.value;
+}
+
 static bool buchar_assoc_constant_key(
     const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* key,
@@ -4262,11 +4300,16 @@ static bool buchar_assoc_constant_key(
         identity = "i:" + std::to_string(integer);
         return true;
     }
+    std::string text;
     const ::bucle::sem::ConstValue* value = buchar_assoc_const_value(sem, key);
-    if (!value || value->kind != ::bucle::sem::ConstValue::Kind::String)
+    if (value && value->kind == ::bucle::sem::ConstValue::Kind::String) {
+        text = value->stringValue;
+    } else if (const auto* literal = buchar_assoc_string_literal_key(sem, key)) {
+        literal->getFieldStr("text", text);
+    } else {
         return false;
-    identity = "s:" + std::to_string(value->stringValue.size()) + ":"
-        + value->stringValue;
+    }
+    identity = "s:" + std::to_string(text.size()) + ":" + text;
     return true;
 }
 
@@ -5115,6 +5158,7 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
                 sz = 1;
             } else if (sz < 1) {
                 ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "B0033",
                     "array dimension must be positive");
                 sz = 1;
             }
@@ -5269,6 +5313,7 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
             if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
                 if (sz < 0) {
                     ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "B0033",
                         "dynarray dimension must be non-negative");
                     sz = 0;
                 }
@@ -5330,7 +5375,7 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     if (dims.empty()) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0034",
-            "bare 'dynarray[T]' requires at least one dimension — write "
+            "bare 'dynarray[T]' requires at least one dimension - write "
             "'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' "
             "for a growable 1-D collection");
         s.sem.resolvedType[s.currentNode] =
@@ -5391,8 +5436,9 @@ static bool buchar_reject_nonnumeric_sparse_element(
         return false;
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
         "B0035",
-        std::string("a '") + collection + "' element must be numeric - '"
-        + buchar_type_spelling(elemTy) + "' has no zero to leave unstored");
+        std::string("a '") + collection + "' element type must be numeric - "
+        "an integer, 'float', 'complex' or a quantity - not '"
+        + buchar_type_spelling(elemTy) + "'");
     return true;
 }
 
@@ -5437,6 +5483,7 @@ static long long buchar_sparse_extent(::bucle::sem::SemOpState& s,
     if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
         if (sz < 0) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                "B0033",
                 std::string(what) + " dimension must be non-negative");
             sz = 0;
         }
@@ -5537,7 +5584,7 @@ void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
         }
         if (!buchar_sparse_storage_implemented(storage)) {
             fail(tagNode, "sparse storage format '" + storage +
-                          "' is not implemented yet - only 'csr' is available", "B0036");
+                          "' is not supported - only 'csr' is available", "B0036");
             return;
         }
     }
@@ -5649,6 +5696,7 @@ static std::vector<long long> buchar_read_extent_list(
             if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
                 if (sz < 0) {
                     ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "B0033",
                         std::string(what) + " dimension must be non-negative");
                     sz = 0;
                 }
@@ -5690,7 +5738,7 @@ void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
     if (dims.empty()) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0034",
-            "bare 'view[T]' requires at least one dimension — write "
+            "bare 'view[T]' requires at least one dimension - write "
             "'view[T, n1, ...]' for a rank-N slice; the rank must match the "
             "number of axes the slice keeps");
         s.sem.resolvedType[s.currentNode] =
@@ -5747,7 +5795,7 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
     if (argCount != 1) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "a view constructor takes exactly one source collection, e.g. "
-            "'view[int, .., 0](tab)' — but got " + std::to_string(argCount)
+            "'view[int, .., 0](tab)' - but got " + std::to_string(argCount)
             + " argument(s)");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
@@ -5769,7 +5817,7 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
             "B0042",
             "a view can only slice an 'array' or a 'dynarray'"
             + std::string(srcTy ? " (got '" + buchar_type_spelling(srcTy) + "')" : "")
-            + " — a list, set or sparse collection has no dense strided layout");
+            + " - a list, set or sparse collection has no dense strided layout");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
     }
@@ -5843,10 +5891,16 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
     }
 
     if (specCount != srcRank) {
+        // The source is named as written, never by its type: a rank-2
+        // `dynarray` spells as `matrix`, a type the program may not have named.
+        std::string srcName;
+        if (fwd_nmatch(*srcNode, "IdentifierASTNode"))
+            srcNode->getFieldStr("name", srcName);
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0042",
-            "a view needs exactly one specifier per source axis: '"
-            + buchar_type_spelling(srcTy) + "' has rank " + std::to_string(srcRank)
+            "a view needs exactly one specifier per source axis: "
+            + (srcName.empty() ? std::string("the source") : "'" + srcName + "'")
+            + " has rank " + std::to_string(srcRank)
             + " but got " + std::to_string(specCount) + " specifier(s)");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
@@ -5854,7 +5908,7 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
     if (resultDims.empty()) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0042",
-            "this view fixes every axis, so it has rank 0 — use plain subscripting "
+            "this view fixes every axis, so it has rank 0 - use plain subscripting "
             "to read a single element instead");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
@@ -5966,7 +6020,7 @@ void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
             "B0043",
             "a string slice needs a 'string' source"
             + std::string(srcTy ? " (got '" + buchar_type_spelling(srcTy) + "')" : "")
-            + " — slice an 'array' or a 'dynarray' with 'view[T, a..b](src)'");
+            + " - slice an 'array' or a 'dynarray' with 'view[T, a..b](src)'");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
     }
@@ -5986,7 +6040,7 @@ void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
     if (specCount != 1) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0043",
-            "a string slice takes exactly one range, e.g. 'string[a..b](s)' — but got "
+            "a string slice takes exactly one range, e.g. 'string[a..b](s)' - but got "
             + std::to_string(specCount) + " specifier(s)");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
@@ -5996,7 +6050,7 @@ void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
     if (isRange != "true") {
         ::bucle::sem::helpers::addDiagnostic(s.sem, spec,
             "B0043",
-            "a string slice needs a range 'a..b', 'a..', '..b' or '..' — read a "
+            "a string slice needs a range 'a..b', 'a..', '..b' or '..' - read a "
             "single byte with 's[i]'");
         s.sem.resolvedType[s.currentNode] = errTy;
         return;
@@ -6385,12 +6439,23 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     // the operator were fine.
     if ((!lColl && !buchar_is_linalg_scalar(lTy))
         || (!rColl && !buchar_is_linalg_scalar(rTy))) {
+        // BUCHAR/8-4: `v + [1., 0.]` - the untyped operand is a bracket
+        // literal, so the cause is B0007's and is reported at the literal, as
+        // hook_buchar_operand_type_error does for an operator with no
+        // collection operand.
+        const bool untyped =
+            buchar_reject_untyped_bracket_literal(s.sem, lhsNode)
+            | buchar_reject_untyped_bracket_literal(s.sem, rhsNode);
+        if (untyped) {
+            s.sem.resolvedType[s.currentNode] = errTy;
+            return;
+        }
         fail("no operator '" + op + "' between "
              + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
         return;
     }
     if (buchar_linalg_mixes_complex_quantity(lElem, rElem)) {
-        fail("complex-valued physical quantities are not supported yet", "B0022");
+        fail("complex-valued physical quantities are not supported", "B0022");
         return;
     }
 
@@ -6403,8 +6468,8 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     // ever withdrawn.
     //
     // Placed ahead of the storage-class gate below rather than beside the `*`
-    // arm, because that gate would answer `A >< v` with "convert one to the
-    // other's storage first" - true of `*`, but beside the point here, where the
+    // arm, because that gate would answer `A >< v` with "both operands must be
+    // sparse or both dense" - true of `*`, but beside the point here, where the
     // operand is the wrong *rank* whatever its storage.
     if (op == "><") {
         const bool lSp = lColl && lTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
@@ -6442,7 +6507,8 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         if (lSp != rSp && !spmv) {
             fail("cannot combine " + buchar_linalg_what(lTy) + " and "
                  + buchar_linalg_what(rTy)
-                 + " directly - convert one to the other's storage first", "B0017");
+                 + " - both operands must be sparse or both dense; only a "
+                   "sparse matrix times a dense vector mixes the two", "B0017");
             return;
         }
     }
@@ -6506,7 +6572,7 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
     // collection-with-collection gate would otherwise claim it first and report
     // a generic "no operator" instead of naming what is actually missing.
     if (op == "^") {
-        fail("matrix power is not implemented yet for "
+        fail("matrix power is not supported for "
              + buchar_linalg_what(lColl ? lTy : rTy)
              + " - write the repeated product", "B0022");
         return;
@@ -7635,7 +7701,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (!supportsComplex && hasComplexDomain(argType(i))) {
             fail(std::string("'") + name
-                 + "' does not support complex operands yet", "B0022");
+                 + "' does not support complex operands", "B0022");
             return;
         }
     }
@@ -7652,7 +7718,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             || (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
     }
     if (sawComplex && sawQuantity) {
-        fail("complex-valued physical quantities are not supported yet");
+        fail("complex-valued physical quantities are not supported");
         return;
     }
 
@@ -7928,8 +7994,8 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             // diagnostic deliberately reads like the scalar one.
             if (!srcDim.empty()) {
                 fail(std::string("argument to '") + name
-                     + "' must be dimensionless; quantity ["
-                     + dimStr(srcDim) + "] is not allowed", "B0024");
+                     + "' must be dimensionless; '"
+                     + dimStr(srcDim) + "' is not allowed", "B0024");
                 return;
             }
             if (!dstDim.empty()) {
@@ -8197,7 +8263,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         if (t && t->kind == ::bucle::sem::TypeKind::SparseMatrix
             && bk != BK::Transpose && bk != BK::Adjoint) {
             fail(std::string("'") + name
-                 + "' does not accept a sparse matrix yet - the operators "
+                 + "' does not accept a sparse matrix - the operators "
                    "'*', '+' and '-' carry the sparse kernels", "B0022");
             return;
         }
@@ -8228,6 +8294,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     for (std::size_t i = firstVec; i < args.size(); ++i) {
         const auto* t = (bk == BK::Axpy && i == 2) ? refTargetType(i) : argType(i);
         if (!isVector(t)) {
+            // BUCHAR/8-4: `sum([1, 2])` - a bracket literal nothing types is
+            // B0007's cause, reported at the literal, not a wrong argument kind.
+            if (buchar_reject_untyped_bracket_literal(s.sem, args[i])) {
+                s.sem.resolvedType[s.currentNode] = errTy;
+                return;
+            }
             fail(std::string("'") + name + "' takes vector argument(s)"
                  + (bk == BK::Axpy ? "; its destination must use 'ref'" : ""), "B0057");
             return;
@@ -9124,7 +9196,7 @@ static void buchar_check_collection_ctor_conversion(
             s.sem, firstArg ? firstArg : s.currentNode,
             std::string(kindName) + " constructor takes a single collection to "
             "convert (or no arguments); element-by-element construction is not "
-            "supported — use an array literal");
+            "supported - use an array literal");
         return;
     }
     const ::bucle::sem::Type* srcElem = buchar_collection_element_type(srcTy);
@@ -9760,8 +9832,7 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
                 "B0048",
                 std::string("cannot take a 'ref' into a '") + k
                 + "' element; a structural operation may reallocate its "
-                "storage (references into reallocating containers are a "
-                "future feature)");
+                "storage, which would leave the reference dangling");
         }
     }
 
@@ -9858,7 +9929,11 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
                         "it as a 'sparsematrix' first");
                 } else {
                     ::bucle::sem::helpers::addDiagnostic(
-                        s.sem, rangeNode, "B0060", "for-in range is not iterable");
+                        s.sem, rangeNode, "B0060",
+                        rangeTy ? "a 'for ... in' loop cannot iterate a value of "
+                                  "type '" + buchar_type_spelling(rangeTy) + "'"
+                                : std::string("a 'for ... in' loop cannot "
+                                              "iterate its source"));
                 }
             }
         }
@@ -10849,7 +10924,7 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     if (indexCount != rank) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "wrong number of indices: expected " + std::to_string(rank)
-            + " but got " + std::to_string(indexCount)});
+            + " but got " + std::to_string(indexCount), "B0067"});
     }
 }
 
@@ -11233,6 +11308,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             }
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0065",
             "record type '" + buchar_type_spelling(objTy) + "' has no field '" + memberName + "'");
         return;
     }
@@ -11421,7 +11497,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
                     "B0056",
                     ".resize requires exactly " + std::to_string(rank)
-                    + " argument(s) — one new extent per dimension — but got "
+                    + " argument(s) - one new extent per dimension - but got "
                     + std::to_string(argCount));
             }
             setResult(voidTy);
@@ -11736,6 +11812,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             return;
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0065",
             "list has no member '" + memberName + "'");
         return;
     }
@@ -13068,11 +13145,16 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
         if (sym->declNode) {
             std::string calleeName;
             calleeNode->getFieldStr("name", calleeName);
+            // An enumeration is not an alias and has no underlying type to
+            // write, so it is named for what it is.
             ::bucle::sem::helpers::addDiagnostic(
                 s.sem, calleeNode,
                 "B0014",
-                "type alias '" + calleeName + "' is not a constructor - write "
-                "the underlying type explicitly");
+                sym->declaredType->kind == ::bucle::sem::TypeKind::Enum
+                    ? "enumeration '" + calleeName + "' is not a constructor - "
+                      "write one of its enumerators"
+                    : "type alias '" + calleeName + "' is not a constructor - "
+                      "write the underlying type explicitly");
             s.sem.resolvedType[s.currentNode] =
                 ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         }
@@ -14788,7 +14870,7 @@ static const ::bucle::sem::Type* buchar_symbolic_builtin_type(
         if (args.size() != 1) return nullptr;
         if (!dimOf(args[0]).empty())
             return fail("argument to '" + name + "' must be dimensionless; "
-                        "quantity [" + dimStr(dimOf(args[0])) + "] is not allowed");
+                        "'" + dimStr(dimOf(args[0])) + "' is not allowed");
         return floatTy;
     }
     if (mathFnRequiresEqualDimensions(name) || builtin == Bk::Min

@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1337_load_wrong_extension_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/8-3: '@load' shares '@save''s extension guard, but it reads the file
+# rather than writing it, so its message states the rule without the reason a
+# save needs it.
+expr force(k, x) = @load[file="force.bu"](k, x);
+print(1);

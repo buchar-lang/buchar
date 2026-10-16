@@ -28,9 +28,9 @@ var keys: set[variant];
 <repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:36:31: error[B0035]: 'vector' requires a numerical element type; 'variant' is not supported
 var numbers: vector[variant, 2];
 ------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:37:42: error[B0035]: a 'sparsearray' element must be numeric - 'variant' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:37:42: error[B0035]: a 'sparsearray' element type must be numeric - an integer, 'float', 'complex' or a quantity - not 'variant'
 var sparse_values: sparsearray[variant, 2];
 -----------------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:38:46: error[B0035]: a 'sparsematrix' element must be numeric - 'variant' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:38:46: error[B0035]: a 'sparsematrix' element type must be numeric - an integer, 'float', 'complex' or a quantity - not 'variant'
 var sparse_matrix: sparsematrix[variant, 2, 2];
 ---------------------------------------------^

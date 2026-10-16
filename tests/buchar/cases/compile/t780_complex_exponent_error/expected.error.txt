@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t780_complex_exponent_error\main.bu:11:12: error[B0018]: '^' does not accept a 'complex' exponent: raising to a complex power needs a branch-cut rule, which BUCHAR does not define yet
+<repo>\tests\buchar\cases\compile\t780_complex_exponent_error\main.bu:11:12: error[B0018]: '^' does not accept a 'complex' exponent: raising to a complex power needs a branch-cut rule, which BUCHAR does not define
 let b := 2 ^ z;
 -----------^

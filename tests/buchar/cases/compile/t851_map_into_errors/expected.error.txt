@@ -25,7 +25,7 @@ sqrt_into(v, ref id3);
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:46:9: error[B0057]: 'abs_into' destination element type must match the operand's
 abs_into(iv, ref d3);
 --------^
-<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:13: error[B0024]: argument to 'exp_into' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:54:13: error[B0024]: argument to 'exp_into' must be dimensionless; 'quantity[meter]' is not allowed
     exp_into(q, ref d3);
 ------------^
 <repo>\tests\buchar\cases\compile\t851_map_into_errors\main.bu:55:13: error[B0024]: 'exp_into' destination element must be dimensionless

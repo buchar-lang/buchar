@@ -137,7 +137,7 @@ const std::vector<OperatorSig>& table() {
            "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
            "`@d[x:2, y:3]` mixed; `@d[wrt = e]` takes the variable from an "
            "expression, a listing of variables gives the gradient, and a listing "
-           "operand differentiates elementwise — the two together are the "
+           "operand differentiates elementwise - the two together are the "
            "Jacobian"),
 
         // The only row whose parameter may carry a closed range, and therefore

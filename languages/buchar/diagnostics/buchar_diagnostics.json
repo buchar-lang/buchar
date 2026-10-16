@@ -145,7 +145,7 @@
     },
     {
       "code": "B0022",
-      "title": "a combination the compiler does not support yet",
+      "title": "a combination the compiler does not support",
       "status": "active",
       "documented": true
     },

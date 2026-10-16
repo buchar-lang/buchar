@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t1167_expr_builtin_call_dimension_error\main.bu:25:17: error[B0109]: symbolic expression 'growth' cannot take these arguments: argument to 'exp' must be dimensionless; quantity [quantity[second]] is not allowed
+<repo>\tests\buchar\cases\compile\t1167_expr_builtin_call_dimension_error\main.bu:25:17: error[B0109]: symbolic expression 'growth' cannot take these arguments: argument to 'exp' must be dimensionless; 'quantity[second]' is not allowed
     print(growth(t));
 ----------------^

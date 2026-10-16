@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\t1339_assoc_duplicate_string_key_error\main.bu:12:49: error[B0006]: duplicate key in assoc initializer
+let ports: assoc[string, int] = [("http", 80), ("http", 8080)];
+------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1339_assoc_duplicate_string_key_error\main.bu:15:48: error[B0006]: duplicate key in assoc initializer
+let secure: assoc[string, int] = [(web, 443), ("https", 8443)];
+-----------------------------------------------^

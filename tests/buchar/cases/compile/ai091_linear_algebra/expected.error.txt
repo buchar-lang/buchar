@@ -8,7 +8,7 @@ var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is n
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
 ---------------------------------^
 <repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:13:30: error[B0063]: unknown identifier 'a'
-var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not implemented yet
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power is not supported
 -----------------------------^
 <repo>\tests\buchar\cases\compile\ai091_linear_algebra\main.bu:16:30: error[B0063]: unknown identifier 'v'
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors

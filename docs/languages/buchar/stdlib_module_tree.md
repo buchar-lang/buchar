@@ -180,7 +180,7 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   are one kind. A parameter, a return, and a record field carrying one all work
   since BUCHAR/5-31, which is what lets `io.plot.serve` hand back a `server`
   holding a listener. A bare `var shared: file;` at module level is still
-  refused with a located "cross-module storage is not yet supported"; the
+  refused with a located "cross-module storage is not supported"; the
   CALLER owns the handle and the module owns the logic.
 - **Writing through a `ref[T]` binding is now an ordinary assignment, and used
   not to be.** Until BUCHAR/5-33 a write-through emitted a bare store, so it

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t315_module_nonscalar_export_error\store.bu:12:5: error[B0022]: module 'store': exported global 'v' has a type whose cross-module storage is not yet supported â€” expose it through a function returning the value instead
+<repo>\tests\buchar\cases\compile\t315_module_nonscalar_export_error\store.bu:12:5: error[B0022]: module 'store': exported global 'v' has a type whose cross-module storage is not supported - expose it through a function returning the value instead
 var v: view[int, 3] = view[int, ..](backing);
 ----^

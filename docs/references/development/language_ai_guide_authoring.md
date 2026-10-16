@@ -153,8 +153,8 @@ need human judgement and are not machine-checked.
 
 Banned-phrase checks run against **prose only**: fenced blocks and inline code
 spans are removed before matching. Quoting a diagnostic the compiler actually
-emits is therefore legal — `` `recognised but not implemented yet` `` passes,
-while the same words in a sentence do not. This is the mechanism behind AG4's
+emits is therefore legal — a banned phrase inside a code span passes, while
+the same words in a sentence do not. This is the mechanism behind AG4's
 exception, so use a code span when naming an inert surface. The same stripping
 is why an AG9 error comment inside a snippet is never matched by any of these
 checks: it is code, not prose.

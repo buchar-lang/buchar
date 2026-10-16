@@ -218,7 +218,7 @@ bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
   sem.errors.push_back({declNode ? earliest_location(*declNode)
                                  : ::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported " + kindWord + " '" + symName +
-      "' has a parameter or return type that cannot yet cross a module boundary"});
+      "' has a parameter or return type that cannot cross a module boundary"});
   return true;
 }
 
@@ -671,7 +671,7 @@ void diagnose_nonstorable_global(::bucle::sem::Context& sem,
   sem.errors.push_back({declNode ? earliest_location(*declNode)
                                  : ::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported global '" + symName +
-      "' has a type whose cross-module storage is not yet supported — expose it "
+      "' has a type whose cross-module storage is not supported - expose it "
       "through a function returning the value instead", "B0022"});
 }
 

@@ -7,7 +7,7 @@ print(minimum());
 <repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:23:14: error[B0057]: 'maximum' takes vector argument(s)
 print(maximum(m));
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:26:10: error[B0022]: 'sum' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:26:10: error[B0022]: 'sum' does not accept a sparse matrix - the operators '*', '+' and '-' carry the sparse kernels
 print(sum(s));
 ---------^
 <repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:29:14: error[B0057]: 'minimum' takes vector argument(s)

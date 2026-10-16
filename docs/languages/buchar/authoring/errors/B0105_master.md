@@ -18,10 +18,10 @@ The compiler reports:
 ## Why
 
 At `t = 0` both halves of `decay` vanish, so `@limit` applies L'Hopital's
-rule and differentiates each half. That gives `exp(-t)` over `2 * t`, and
-the message describes this quotient: its denominator vanishes at `0` and
-its numerator does not, so the function grows without bound and has no
-limit there. The same code reports `@d`, `@integrate`, `@series`, `@solve`,
+rule and differentiates each half. That gives `exp(-t)` over `2 * t`,
+whose denominator still vanishes at `0` while its numerator does not, as
+the message says, so the function grows without bound and has no limit
+there. The same code reports `@d`, `@integrate`, `@series`, `@solve`,
 `@factor` and `@polar` when they have no answer for an operand.
 
 ## The repair

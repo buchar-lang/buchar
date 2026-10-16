@@ -2,11 +2,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
 <!-- snippet-doc {"output":"../../errors/B0022.md"} -->
-# B0022: a combination this release does not support
+# B0022: a combination the compiler does not support
 
 Some operations are defined for most operand types but not for every one.
-This code marks a combination that this release of the compiler does not
-support, and the message names it.
+This code marks a combination that the compiler does not support, and the
+message names it.
 
 ## The refused program
 

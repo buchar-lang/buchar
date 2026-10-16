@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1343_extent_not_positive_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/8-4: an extent that folds to a value the type cannot hold joins
+# B0033 - zero or less for an array, a negative one for every other shape.
+let n: int = 0;
+var a: array[int, n];
+var d: dynarray[int, -1];
+var k: sparsearray[float, -1, 2];
+var c: sparsearray[float, 2, 2];
+let s: sparsematrix[float, 2, -1] = sparsematrix[float, 2, -1](c);
+var w: view[int, -1] = view[int, ..](d);
