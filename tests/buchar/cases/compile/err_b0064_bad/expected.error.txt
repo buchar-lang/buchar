@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0064_bad\main.bu:12:30: error[B0064]: '_vat_rate' is private to module 'prices'; a name that starts with '_' is not exported
+print("gross: ", net * (1. + _vat_rate));
+-----------------------------^

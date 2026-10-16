@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0106_bad\main.bu:11:16: error[B0106]: '@init' must fold completely at compile time, but '100 * x^2' still requires evaluation
+let stored := @init[k = 200.](energy);
+---------------^

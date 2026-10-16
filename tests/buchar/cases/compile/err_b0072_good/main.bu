@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0072_good\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+def index_of(values: list[int], wanted: int) -> int:
+    for value at i in values:
+        if value == wanted:
+            return i;
+        ::
+    ::
+    return -1;
+::
+
+print("found at:", index_of(list[int](4, 9, 2), 9));

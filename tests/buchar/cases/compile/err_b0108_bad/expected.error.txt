@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0108_bad\main.bu:9:23: error[B0108]: '@table' evaluates to the listing '{1, 4, 9, 16}', and a listing is a compile-time value that cannot become part of the compiled program unless something says what shape it takes; declare the target with a 'list', 'array', 'dynarray' or 'tuple' type, or select an element with '@part' or its size with '@length'
+let squares: float = @table[i = 1..4](i * i);
+----------------------^

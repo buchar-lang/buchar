@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0026_bad\main.bu:11:5: error[B0026]: 'lap_length' is a quantity, and a quantity is defined only inside a 'using <system>:' block
+let lap_length: meter = 400.;
+----^

@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
-import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each -I root, else in the standard library
+import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each BUCLE_MODULE_PATH root, else in the standard library
 import math.sparse as sp;        # math/sparse.bu, qualified through sp
 
 import alpha.shapes;             # alpha/shapes.bu

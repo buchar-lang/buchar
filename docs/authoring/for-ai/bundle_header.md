@@ -10,8 +10,9 @@ rebuilt from the documentation at each release, and an edit here is lost.
 for a reader who already knows how to program and needs to know how *this*
 language differs. Drop it into a project beside `AGENTS.md` and point an agent
 at it. The pages on how the compiler itself is built are left out: they
-describe the compiler, not the language. The worked example programs and the
-benchmarks are in `buchar-examples-for-ai.md`, a second file beside this one.
+describe the compiler, not the language. The worked example programs, the
+benchmarks and the page of each error code are in `buchar-examples-for-ai.md`,
+a second file beside this one.
 
 **What BUCHAR is.** A statically typed compiled language for scientific
 computing. Physical dimensions are part of its type system, so adding metres

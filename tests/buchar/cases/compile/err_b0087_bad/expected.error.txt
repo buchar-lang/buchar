@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0087_bad\main.bu:10:21: error[B0087]: unknown symbolic operator '@integral'; did you mean '@integrate'?
+expr distance(t) = @integral[t](velocity(t));
+--------------------^

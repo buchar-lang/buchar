@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0042_good\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var grid: array[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
+var row: view[int, 4] = view[int, 1, ..](grid);
+for cell in row:
+    print(cell);
+::

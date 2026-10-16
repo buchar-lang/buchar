@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0059_bad\main.bu:9:7: error[B0059]: 'celsius' is called before its definition; define it above this use
+print(celsius(98.6));
+------^

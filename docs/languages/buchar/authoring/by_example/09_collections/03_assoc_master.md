@@ -37,6 +37,8 @@ Count the letters of `"mississippi"` in an `assoc[char, int]`, the same way
 the program counts words, and print the counts for `'s'`, `'i'`, `'p'` and
 `'m'`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_09_assoc_activity/main.bu"} -->
+
 ## See also
 
 - [Lists and sets](02_lists_and_sets.md)

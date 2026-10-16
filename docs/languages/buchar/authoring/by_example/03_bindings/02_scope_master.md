@@ -39,6 +39,8 @@ A block may not declare a name that a block around it already holds:
 Print `stride` on the line after the first loop, next to `position`, and read
 what the compiler says about a name whose block has ended.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_03_scope_activity/main.bu"} -->
+
 ## See also
 
 - [`let` and `var`](01_let_and_var.md)

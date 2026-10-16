@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_12_integrals_and_roots_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+expr g(x) = 2. * x + 3.;
+
+# An antiderivative, a definite integral, and the roots of an equation,
+# each found while compiling.
+print("integral of g    :", @text(@integrate[x](g(x))));
+print("over [0, 2]      :", @text(@integrate[x = 0. .. 2.](g(x))));
+print("roots of x^2 - 4 :", @text(@solve[x](x^2. - 4.)));
+
+# The roots of a quadratic, and the integral between them.
+print("roots of x^2 - 5 x + 6 :", @text(@solve[x](x^2. - 5.*x + 6.)));
+print("over [2, 3]           :", @text(@integrate[x = 2. .. 3.](x^2. - 5.*x + 6.)));
+
+# A definite integral is a number, so it can initialise a float.
+expr area = @integrate[x = 0. .. 2.](g(x));
+let value: float = area;
+print(value * 10.);

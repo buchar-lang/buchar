@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\rbe_04_enums_activity_error\main.bu:13:12: error[B0072]: function 'name_of' declared to return 'string' must return a value on all paths
+def name_of(light: traffic_light) -> string:
+-----------^
+<repo>\tests\buchar\cases\compile\rbe_04_enums_activity_error\main.bu:24:10: error[B0072]: function 'after' declared to return 'traffic_light' must return a value on all paths
+def after(light: traffic_light) -> traffic_light:
+---------^

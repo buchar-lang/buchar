@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0065_bad\main.bu:10:29: error[B0065]: string has no member 'length'
+print("letters: ", greeting.length);
+----------------------------^

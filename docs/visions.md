@@ -2470,6 +2470,65 @@ from inside the editor, at the cost of a publisher account each and an
 outward-facing act that is the maintainer's; it is reconsidered after
 `OTHER/IP-1`.
 
+### DG-WEB-15-A, -B - the remaining error pages
+
+Resolved (2026-10-16), each as the specification recommended:
+
+- **(A1) Each page draws on a pair written for it**,
+  `tests/buchar/cases/compile/err_<code>_bad` and `err_<code>_good`, short
+  programs written to be read, as the `guide_diag_*` pairs were. A regression
+  case is shaped by the defect it pins rather than by a reader, and nine codes
+  had no case that reported them first. The names carry the code, so they need
+  no numbers from the maintainer's block. Not taken: (A2) the existing coded
+  cases, each with a new repair beside it.
+- **(B1) The error pages follow the examples and benchmarks in
+  `buchar-examples-for-ai.md`.** The language file keeps the index, whose
+  table names every page and whose text names `buchar explain`: an agent that
+  hits a code has the compiler, and the command prints the page. The language
+  file stays one an agent can read, inside the 500 KB of `DG-WEB-9-B` as
+  amended, and the placement `DOCS/WEB-13` gave the first seven pages - after
+  their index in the language file - moves with them. Not taken: (B2) the
+  budget raised to about 600 KB, and (B3) a third file of error pages.
+
+Decided with them: **a page may show a module of its case.** Three rules are
+about modules - a private name used outside its module, a module whose
+declared name does not match its import path, two modules sharing a file
+name - and the second is reported in the module, not in the program. A
+`snippet` on an error page may name another source of its case by its path
+inside the case, `"file"`; with a `code` it is held to the coded rule against
+the diagnostics located in that file, and a `case-diagnostic` naming the same
+file quotes one, located by that path. Not taken: the module described in
+prose only, which leaves the second rule without a page.
+
+Decided with them, too: **B0030's message is made ASCII in this phase.** It
+printed `'SI' → 'CGS'`, which the console delivered to its golden as
+mojibake, and a page may not quote a mangled message - the renderer now
+refuses a non-ASCII diagnostic. The arrow became `->` at its two sites, so
+every code has a page. The other non-ASCII messages, the dashes of the view,
+`dynarray` and string-slice refusals among them, are left as they are: no
+page quotes one. Not taken: the page deferred to a phase that makes every
+diagnostic ASCII.
+
+### DG-WEB-14-A - an Activity is proven, not shown
+
+Resolved (2026-10-16): **each Activity of BUCHAR by Example is solved by a
+case the harness runs, and the page does not show the solution.** A solution
+is the page's program with exactly the change the Activity asks for, in a case
+named for the page's own: `<case>_activity`, and `<case>_activity_<step>` for
+each further state an Activity asks the reader to reach - the compiler's
+refusal before a repair, a second solver, a run without arguments. A compile
+error and a runtime error are outcomes as much as printed output, so a case may
+be any of the three, and a compile-pass one must have a run golden. An
+`activity` directive under the page's *Activity* binds each case and renders
+nothing: the renderer refuses an Activity bound to no case, a case named for no
+program the page shows, `case-source` on a solution, and a solution no page
+binds. The page keeps the exercise, and the harness keeps the answer under
+parity, so an Activity can no longer go stale unseen.
+
+Not taken: **the solutions rendered after each task**, which proves the same
+and spoils the exercise; nor **Activities left as prose**, compiled once by
+their author and by nothing after.
+
 ### DG-WEB-13-A - an error page is one command away
 
 Resolved (2026-10-16): **(A1) the index pages, and `buchar explain <code>`.**

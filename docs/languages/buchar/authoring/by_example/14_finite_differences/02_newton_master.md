@@ -43,6 +43,8 @@ Make the equation cubic: replace `uu * uu` with `uu * uu * uu`, and
 `exact(x) * exact(x)` with its cube. Read in the first line of output what
 `fdm_model` derives now, and count the iterations.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_14_newton_activity/main.bu"} -->
+
 ## See also
 
 - [A boundary-value problem](01_boundary_value_problem.md)

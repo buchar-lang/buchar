@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0090_bad\main.bu:10:72: error[B0090]: each operand of '@replace' after the first must be a rewrite rule written 'pattern == replacement'
+expr small_angle(m, g, theta) = @replace[A](restoring(m, g, theta), sin(A), A);
+-----------------------------------------------------------------------^

@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_19_arguments_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Started as:  program.exe 5 0.25 "my run"
+print("arguments:", argc());
+for i in range(1, argc() + 1):
+    print("  argv(" + str(i) + ") =", argv(i));
+::
+
+# Each argument is a string; convert it before computing with it.
+var steps: int = 3;
+var step: float = 0.5;
+var label: string = "default";
+if argc() >= 3:
+    steps = int(argv(1));
+    step = float(argv(2));
+    label = argv(3);
+::
+
+print(label + ":", steps, "steps of", step);
+for k in range(steps):
+    print("  t =", float(k + 1) * step);
+::
+
+# An index past the last argument gives an empty string.
+print("argv(4) is empty:", argv(4) == "");

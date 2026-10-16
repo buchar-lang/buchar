@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\rbe_04_variants_activity\main.bu:12:18: error[B0077]: non-exhaustive variant match; missing string (or add else)
+    match reading:
+-----------------^
+<repo>\tests\buchar\cases\compile\rbe_04_variants_activity\main.bu:11:13: error[B0072]: function 'describe' declared to return 'string' must return a value on all paths
+def describe(reading: variant) -> string:
+------------^

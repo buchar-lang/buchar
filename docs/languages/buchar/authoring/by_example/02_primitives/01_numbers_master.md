@@ -45,6 +45,8 @@ A declared `int` does not take a number with a fraction:
 Declare `level` as a `uint16` instead of a `uint8`, and check that the sum now
 prints as 260.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_02_numbers_activity/main.bu"} -->
+
 ## See also
 
 - [Booleans and characters](02_bool_and_char.md)

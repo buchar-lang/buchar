@@ -42,6 +42,9 @@ Compute the speed `sqrt(2. * g * height)` of a body that has fallen from
 `height`, and declare it with `:=`. Print its `.dim`, then try to add it to
 `energy` and read what the compiler says.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_11_dimensions_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_11_dimensions_activity_error/main.bu"} -->
+
 ## See also
 
 - [Quantities and units](01_quantities.md)

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0053_bad\main.bu:12:18: error[B0053]: cannot structurally modify collection 'readings' (.remove) while iterating over it
+        readings.remove(r);
+-----------------^

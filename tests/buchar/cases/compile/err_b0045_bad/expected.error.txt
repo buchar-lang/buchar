@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0045_bad\main.bu:11:24: error[B0045]: 'ref[ref[T]]' is not allowed; a reference to a reference collapses to 'ref[T]'
+var alias: ref[ref[int]] = ref counter;
+-----------------------^

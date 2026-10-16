@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\rbe_07_ref_and_own_activity\main.bu:36:10: error[B0054]: argument 1 to 'exchange' requires 'ref': its parameter is declared 'ref'
+exchange(x, y);
+---------^
+<repo>\tests\buchar\cases\compile\rbe_07_ref_and_own_activity\main.bu:36:13: error[B0054]: argument 2 to 'exchange' requires 'ref': its parameter is declared 'ref'
+exchange(x, y);
+------------^

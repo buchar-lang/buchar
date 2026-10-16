@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0027_bad\main.bu:11:7: error[B0027]: using: unknown dimensional system 'si'
+using si:
+------^

@@ -32,8 +32,10 @@ It prints:
 
 ## Activity
 
-Replace `f` with `cos(x) - x` and start from `x = 1.`. Print `df` with `@text`
-first, to see what `@d` makes of `cos`.
+Replace `f` with `cos(x) - x` and start from `x = 1.`. The second line of
+output, `df` printed with `@text`, shows what `@d` makes of `cos`.
+
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_12_derivatives_activity/main.bu"} -->
 
 ## See also
 

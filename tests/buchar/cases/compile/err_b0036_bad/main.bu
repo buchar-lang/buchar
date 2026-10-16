@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0036_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var k: sparsearray[float, 3, 3];
+k.add(0, 0, 2.0);
+k.add(2, 1, 1.5);
+var a: sparsematrix[float, 3, 3, csc] = sparsematrix[float, 3, 3](k);
+print(a[2, 1]);

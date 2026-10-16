@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_03_let_and_var_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# let names a value that never changes; var names storage that may.
+var rate: float = 0.05;
+var balance: float = 1000.;
+for year in range(1, 4):
+    balance = balance * (1. + rate);
+    print(year, balance);
+::
+rate = 0.06;
+
+# := takes the type from the value instead of an annotation.
+let years := 3;
+let label := "after " + str(years) + " years";
+print(label, balance);
+
+# One declaration may name several bindings.
+var low, high: int = 1, 10;
+low, high = (high, low);
+print(low, high);
+
+# A tuple unpacks into one binding per element.
+let (quotient, remainder) := (17 // 5, 17 % 5);
+print(quotient, remainder);

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0105_bad\main.bu:11:14: error[B0105]: '@limit[t = 0]' is not determined: it diverges: the denominator vanishes at that point and the numerator does not
+print(@text(@limit[t = 0.](decay)));
+-------------^

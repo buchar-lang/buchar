@@ -33,6 +33,9 @@ It prints:
 Add `case 5:` to the first `match` so that day 5 prints `friday`. Then move
 it below `else:` and read what the compiler says.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_06_match_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_06_match_activity_friday/main.bu"} -->
+
 ## See also
 
 - [If and while](01_if_and_while.md)

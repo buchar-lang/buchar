@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0101_bad\main.bu:11:2: error[B0101]: '@save' writes a saved expression, so its file must end in '.buex'; 'energy.bu' does not. The extension is what keeps a save from overwriting source: '@save' truncates the file it writes
+@save[file="energy.bu"](energy);
+-^

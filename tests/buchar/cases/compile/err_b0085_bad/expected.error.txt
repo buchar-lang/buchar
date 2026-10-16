@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0085_bad\main.bu:11:33: error[B0085]: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
+let saved := savebin("row.bud", row);
+--------------------------------^

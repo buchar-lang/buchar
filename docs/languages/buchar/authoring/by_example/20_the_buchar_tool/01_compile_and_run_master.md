@@ -69,6 +69,8 @@ Indent the `print` line by two spaces only and run
 four spaces. Then run `buchar fmt --in-place main.bu`, and `--check` is
 satisfied.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_20_compile_and_run_activity/main.bu"} -->
+
 ## See also
 
 - [The buchar command](../../../../cli/buchar.md) - every command and option.

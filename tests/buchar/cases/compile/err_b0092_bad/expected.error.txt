@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0092_bad\main.bu:10:26: error[B0092]: symbolic expression 'velocity' is defined in terms of itself; the Symbolic VM cannot expand it at compile time
+expr velocity(t) = @d[t](velocity);
+-------------------------^

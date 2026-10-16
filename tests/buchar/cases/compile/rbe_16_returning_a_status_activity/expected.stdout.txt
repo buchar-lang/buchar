@@ -1,0 +1,4 @@
+roots 1 and 2
+double root -1
+no real roots
+linear, root -0.5

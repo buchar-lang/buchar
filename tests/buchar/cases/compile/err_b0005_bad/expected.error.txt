@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0005_bad\main.bu:9:61: error[B0005]: array initializer has 4 element(s) but declared size is 5
+let workdays: array[string, 5] = ["mon", "tue", "wed", "thu"];
+------------------------------------------------------------^

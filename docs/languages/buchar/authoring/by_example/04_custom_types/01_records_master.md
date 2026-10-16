@@ -37,6 +37,8 @@ It prints:
 Give `point` a third field `z` with a default of `0.`, set `z = 12.` in
 `target`, and add the `z` term to `distance`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_04_records_activity/main.bu"} -->
+
 ## See also
 
 - [Enumerations](02_enums.md)

@@ -33,6 +33,8 @@ It prints:
 Add `var first: ref[int] = ref counts[0];`, assign `first = 7;`, and print the
 three elements of `counts` again.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_03_ref_activity/main.bu"} -->
+
 ## See also
 
 - [Scope](02_scope.md)

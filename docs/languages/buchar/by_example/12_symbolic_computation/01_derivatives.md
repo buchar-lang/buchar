@@ -59,8 +59,8 @@ f'(x) = 3 * x^2 - 2
 
 ## Activity
 
-Replace `f` with `cos(x) - x` and start from `x = 1.`. Print `df` with `@text`
-first, to see what `@d` makes of `cos`.
+Replace `f` with `cos(x) - x` and start from `x = 1.`. The second line of
+output, `df` printed with `@text`, shows what `@d` makes of `cos`.
 
 ## See also
 

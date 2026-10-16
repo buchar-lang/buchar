@@ -36,6 +36,8 @@ It prints:
 Add a `set[char]`, put every character of `"mississippi"` into it with a
 loop, and print its `.len`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_09_lists_and_sets_activity/main.bu"} -->
+
 ## See also
 
 - [Arrays, dynamic arrays and views](01_arrays_and_views.md)

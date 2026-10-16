@@ -1,0 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0034_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var rotation: vector[float, 3, 3];
+rotation[2, 2] = 1.0;
+print(rotation[2, 2]);

@@ -14,6 +14,7 @@
 @text(@factor(x^2. - y^2.));            # (-y + x) * (x + y)
 @text(@factor(x + y));                  # x + y — finished, not a decline
 @text(@factor(3.*x));                   # 3 * x
+@text(@factor(0.3*x + 0.6*y));          # 0.3 * x + 0.6 * y - 0.3 is not exact
 
 @simplify(a*x + b*x);      # x * (a + b)
 @simplify(6.*x + 9.*y);    # 6 * x + 9 * y

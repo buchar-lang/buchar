@@ -32,6 +32,11 @@ python tests/harness/test.py update <lang> <suite> --case <case> --write-missing
 # generator / template / manifest / language JSON
 # <lang>: buchar | pascalli | bubas
 python tests/harness/test.py idempotence --language <lang> --build dev; git status --short  # [M]
+# cut-CLI tool layer (tools/*.tpl, emit_tools.cpp, manifest tools block): both presets build the cut CLI from the submitted tree
+# <lang>: buchar | pascalli | bubas
+$bucle = "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe"
+& $bucle gen --language <lang>; & $bucle submit --language <lang> --what tools  # [M]
+cmake --build --preset build-llvm-mingw-release-dev; cmake --build --preset build-llvm-mingw-release-stable  # [M] then run the command from each tree
 # phase submitted to languages/<lang>/
 cmake --build --preset build-llvm-mingw-release-stable  # [R] Stable tree
 # <lang>: buchar | pascalli | bubas | all
@@ -62,7 +67,7 @@ python tests/docs/render_snippet_docs.py; python tests/docs/render_snippet_docs.
 python tests/docs/render_snippet_docs.py --self-test; python tests/docs/test_render_snippet_docs.py  # [R]
 # editor adapter, fixture, icon, diagnostic format
 python tests/editors/check_buchar_syntax.py --build dev  # [R]
-# diagnostic code, registry, or a call site emitting a code or core key
+# diagnostic code, registry, a call site emitting a code or core key, or an error page master
 python tests/diagnostics/check_diagnostic_codes.py  # [M]
 # formatter
 # <lang>: buchar | pascalli | bubas

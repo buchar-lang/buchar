@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0052_bad\main.bu:10:1: error[B0052]: cannot take a mutable 'ref' alias over assoc values: associative traversal exposes immutable borrowed values
+for ref count at name in stock:
+^

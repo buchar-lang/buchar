@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0051_bad\main.bu:10:7: error[B0051]: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+word[0] = 'H';
+------^

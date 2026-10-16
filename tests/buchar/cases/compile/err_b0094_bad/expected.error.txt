@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0094_bad\main.bu:10:21: error[B0094]: listing index 3 is out of range: the listing has 3 element(s), so the last index is 2
+expr height(r) = r[3];
+--------------------^

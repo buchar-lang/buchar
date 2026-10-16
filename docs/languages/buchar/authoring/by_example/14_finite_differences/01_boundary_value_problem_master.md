@@ -45,6 +45,8 @@ Fix the value at the right end too, with `fdm_dirichlet(u[i], 0.)`. The exact
 solution becomes `x (1 - x) / 2`: change `exact` to match and compare the
 middle value.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_14_boundary_value_problem_activity/main.bu"} -->
+
 ## See also
 
 - [Newton's method for a nonlinear problem](02_newton.md)

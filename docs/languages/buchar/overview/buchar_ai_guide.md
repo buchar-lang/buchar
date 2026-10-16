@@ -1004,7 +1004,12 @@ var short: string[3] = "123456789";   # error: exceeds capacity 3
 var bad: string[0];                   # error: capacity must be positive
 ```
 
-An overflowing write leaves the destination unchanged.
+A write that overflows at run time stops the program:
+
+```buchar
+var source: string = "overflow";
+var destination: string[3] = source;   # stops: runtime error: fixed-string capacity exceeded (length=8, capacity=3)
+```
 
 ### Record and constructor
 
@@ -2499,7 +2504,7 @@ print(c.answer);             # 42
 ```
 
 ```buchar
-import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each -I root, else in the standard library
+import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each BUCLE_MODULE_PATH root, else in the standard library
 import math.sparse as sp;        # math/sparse.bu, qualified through sp
 
 import alpha.shapes;             # alpha/shapes.bu
@@ -2730,7 +2735,8 @@ expr a(x, y) = x + y;
 ```
 
 - A reference leaves formals free; an application is arity-checked.
-- Names resolve lexically; declaration order does not matter.
+- Names resolve lexically. An operator's operand may name an `expr` declared
+  below it; anywhere else, an `expr` must be declared before its use.
 
 ### `@simplify` and `@canonical`
 
@@ -2748,9 +2754,9 @@ expr a(x, y) = x + y;
 @simplify(sin(2.*x)^2. + cos(x + x)^2.);   # 1
 @simplify(sin(x)^2. + 2.*cos(x)^2.);       # sin(x)^2 + 2 * cos(x)^2
 
-@simplify(1./0.);                # 1 / 0
-@simplify(1.0e308 * 1.0e308);    # 1e308 * 1e308
-@simplify(0. * (1./0.));         # 0 / 0
+@simplify(1./0.);                # undefined
+@simplify(1.0e308 * 1.0e308);    # undefined
+@simplify(0. * (1./0.));         # undefined
 
 @text(@canonical((x + y)^2));            # 2 * x * y + x^2 + y^2
 @text(@canonical(x^2 + 2.*x*y + y^2));   # 2 * x * y + x^2 + y^2
@@ -2758,7 +2764,8 @@ expr a(x, y) = x + y;
 
 - `@canonical` is the expanded normal form, so it is the equivalence test.
 - `@simplify` ranks candidate spellings and returns the first.
-- Neither folds to a value that is not a number.
+- A result that is not a finite number is `undefined`: `@text` shows it, and
+  compiling it is an error.
 
 ### `@simplify[goal = ...]`
 
@@ -3315,6 +3322,7 @@ let mixed_value := mixed(1.);
 @text(@factor(x^2. - y^2.));            # (-y + x) * (x + y)
 @text(@factor(x + y));                  # x + y — finished, not a decline
 @text(@factor(3.*x));                   # 3 * x
+@text(@factor(0.3*x + 0.6*y));          # 0.3 * x + 0.6 * y - 0.3 is not exact
 
 @simplify(a*x + b*x);      # x * (a + b)
 @simplify(6.*x + 9.*y);    # 6 * x + 9 * y
@@ -3324,10 +3332,7 @@ let mixed_value := mixed(1.);
 @factor(x^2. + 1.);        # error: declines
 ```
 ```buchar
-@factor(x^2. - 2.);        # error: declines — irrational factors
-```
-```buchar
-@factor(0.3*x + 0.6*y);    # error: declines — 0.3 is not exact
+@factor(x^2. - 2.);        # error: declines - irrational factors
 ```
 
 - `@expand`'s named inverse, and the only rewriting operator that can decline.

@@ -35,6 +35,8 @@ It prints:
 Add a function `lcm(a: int, b: int) -> int` that returns
 `a // gcd(a, b) * b`, define it below `gcd`, and print `lcm(84, 36)`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_07_defining_functions_activity/main.bu"} -->
+
 ## See also
 
 - [Parameters: ref and own](02_ref_and_own.md)

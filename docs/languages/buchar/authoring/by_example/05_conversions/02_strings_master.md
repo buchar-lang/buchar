@@ -37,6 +37,8 @@ it prints:
 Run the program with other numbers, for example with
 `buchar run main.bu -- 3 1.5`, and check the product on the fourth line.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_05_strings_activity/main.bu"} -->
+
 ## See also
 
 - [Converting between numbers](01_numeric.md)

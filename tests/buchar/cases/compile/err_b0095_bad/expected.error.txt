@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0095_bad\main.bu:9:25: error[B0095]: operator '//' has no symbolic meaning; a symbolic expression is built from + - * / ^ and the numeric builtins
+expr cell(x, width) = x // width;
+------------------------^

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0075_bad\main.bu:10:15: error[B0075]: 'int32' is not a variant alternative; expected int, float, complex, or string
+if reading is int32:
+--------------^

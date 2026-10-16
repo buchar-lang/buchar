@@ -37,6 +37,8 @@ Add a `quantity[meter]` for the distance of a marathon, 42.195 km, and print
 how many hours it takes at the same speed. Divide the distance by the speed,
 and read the result with `.mag[hour]`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_11_quantities_activity/main.bu"} -->
+
 ## See also
 
 - [Units and dimensions](../../reference/units_and_dimensions.md) - the

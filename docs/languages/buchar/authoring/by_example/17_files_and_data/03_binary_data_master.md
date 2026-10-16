@@ -41,6 +41,8 @@ Before the reader is closed, print `reader.read(4, ref frame) == io_invalid`.
 The file holds records 0 to 3, so asking for record 4 is a mistake in the
 program, and it prints `true`.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_17_binary_data_activity/main.bu"} -->
+
 ## See also
 
 - [Numbers in a text file](01_numbers_as_text.md)

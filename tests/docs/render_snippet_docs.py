@@ -94,6 +94,23 @@ harness gives it, from the case rather than restated by hand (DOCS/WEB-12)::
 that passes those arguments; ``case-stdin`` renders its ``stdin.txt``. Each
 refuses a case without the file, or one the page has not shown.
 
+``case-source`` may name another source of the case, a module the program
+imports from beside itself (DOCS/WEB-14)::
+
+    <!-- case-source {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu","file":"geometry.bu"} -->
+
+An Activity is proven and not shown (DG-WEB-14-A). Under a book page's
+``## Activity``, each state the Activity asks the reader to reach is bound to
+a case named for the page's program, ``<case>_activity`` or
+``<case>_activity_<step>``::
+
+    <!-- activity {"source":"tests/<language>/cases/compile/rbe_<...>_activity/main.bu"} -->
+
+The directive renders nothing. It refuses a case named for no program the
+page shows, and a compile-pass case with no run golden; a page whose Activity
+binds no case is refused, ``case-source`` refuses an activity case, and the
+run refuses an activity case no page binds.
+
 THE ERROR INDEX (DOCS/WEB-13). A compile-error ``snippet`` may name the
 diagnostic code its case reports::
 
@@ -110,7 +127,20 @@ message the compiler no longer prints::
 It refuses a source no coded ``snippet`` above it on the page showed whole.
 Only the location changes: the path becomes the file's own name and the line
 is counted in the program as shown, without the repository banner, which is
-where a reader compiling that program sees it.
+where a reader compiling that program sees it. A line the message itself names
+- ``declared at line 10`` - is counted the same way (DOCS/WEB-15), and one in
+the banner is refused.
+
+A ``snippet`` may name another source of the same case, a module the program
+imports, by its path inside the case (DOCS/WEB-15)::
+
+    <!-- snippet {"source":"tests/.../main.bu","outcome":"compile-error","file":"geometry/shapes.bu"} -->
+
+It shows that file instead of the program, under the case's outcome. With a
+``code`` it is held to the same rule against the diagnostics located in that
+file, and a ``case-diagnostic`` naming the same ``file`` quotes one of them,
+its location the file's path inside the case - for a rule a module breaks
+where it is declared rather than where it is imported.
 
 A master ``docs/languages/<language>/authoring/errors/<code>_master.md``
 renders the page of one documented code to
@@ -175,6 +205,13 @@ CASE_DIRECTIVE_RE = re.compile(
 # The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
 # only on a program written to be one.
 BOOK_CASE_PREFIX = "rbe_"
+# An Activity's solution (DG-WEB-14-A): a case named for the page's own,
+# `<case>_activity` or `<case>_activity_<step>`, bound and never shown.
+ACTIVITY_DIRECTIVE_RE = re.compile(r"^<!-- activity (?P<json>\{.*\}) -->$")
+ACTIVITY_SUFFIX = "_activity"
+ACTIVITY_HEADING = "## Activity"
+# Every activity case the current run bound; `run` refuses one left unbound.
+_BOUND_ACTIVITIES: set[pathlib.Path] = set()
 CASE_DIAGNOSTIC_RE = re.compile(r"^<!-- case-diagnostic (?P<json>\{.*\}) -->$")
 ERROR_INDEX_RE = re.compile(r"^<!-- error-index (?P<json>\{.*\}) -->$")
 # DG-DIAG-CODE-B: one capital letter per language and four digits.
@@ -337,11 +374,19 @@ def _golden_lines(source: pathlib.Path) -> list[str]:
     return golden.read_text(encoding="utf-8").splitlines()
 
 
-def _located_diagnostics(source: pathlib.Path
+def _located_diagnostics(source: pathlib.Path,
+                         shown: pathlib.Path | None = None
                          ) -> list[tuple[int, int, str, re.Match[str]]]:
-    """(golden line index, source line, code or "", match) per located error."""
+    """(golden line index, source line, code or "", match) per located error.
+
+    In `shown`, the program or another source of its case, by default the
+    program; the golden is the program's either way.
+    """
+    parts = (shown or source).relative_to(source.parent).parts
+    # Anchored, so that `main.bu` is not found inside `domain.bu`.
+    location = r"(?:^|[\\/])" + r"[\\/]".join(re.escape(part) for part in parts)
     pattern = re.compile(
-        rf"{re.escape(source.name)}:(\d+):\d+: error(?:\[([A-Z]\d{{4}})\])?: "
+        rf"{location}:(\d+):\d+: error(?:\[([A-Z]\d{{4}})\])?: "
     )
     return [
         (index, int(match.group(1)), match.group(2) or "", match)
@@ -371,7 +416,8 @@ def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
 
 def _validate_diagnostic_code(source: pathlib.Path, region: str | None,
                               code: str, master: pathlib.Path,
-                              line: int) -> None:
+                              line: int,
+                              module: pathlib.Path | None = None) -> None:
     """The first located diagnostic in the shown code carries `code`."""
     if not DIAGNOSTIC_CODE_RE.fullmatch(code):
         raise RenderError(
@@ -379,10 +425,10 @@ def _validate_diagnostic_code(source: pathlib.Path, region: str | None,
         )
     start, finish = (_region_range(source, region) if region is not None
                      else (1, sys.maxsize))
-    shown = [found for _, at, found, _ in _located_diagnostics(source)
+    shown = [found for _, at, found, _ in _located_diagnostics(source, module)
              if start <= at <= finish]
     if not shown or shown[0] != code:
-        relative = source.relative_to(ROOT).as_posix()
+        relative = (module or source).relative_to(ROOT).as_posix()
         first = (shown[0] or "no code") if shown else "no located diagnostic"
         raise RenderError(
             f"{master}:{line}: {relative} reports {first} first, not {code}"
@@ -393,12 +439,16 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
                     line: int,
                     coded: dict[pathlib.Path, str] | None = None) -> str:
     """One snippet. `coded` collects each whole program shown with a code."""
-    allowed = {"source", "outcome", "region", "regions", "code"}
+    allowed = {"source", "outcome", "region", "regions", "code", "file"}
     unexpected = set(data) - allowed
     if unexpected or "source" not in data or "outcome" not in data:
         raise RenderError(
             f"{master}:{line}: snippet needs source/outcome and only supports "
-            f"region/regions/code; unexpected={sorted(unexpected)}"
+            f"region/regions/code/file; unexpected={sorted(unexpected)}"
+        )
+    if "file" in data and ("region" in data or "regions" in data):
+        raise RenderError(
+            f"{master}:{line}: a snippet showing another file shows it whole"
         )
     if "code" in data and data["outcome"] != "compile-error":
         raise RenderError(
@@ -438,7 +488,10 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
             raise RenderError(
                 f"{master}:{line}: regions needs at least two names"
             )
-    code = _source_text(source, regions)
+    module = (_case_file(source, data["file"], master, line)
+              if "file" in data else None)
+    code = (_source_text(module, None) if module is not None
+            else _source_text(source, regions))
     if outcome == "compile-error" and regions:
         if len(regions) != 1:
             raise RenderError(
@@ -447,36 +500,52 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
         _validate_region_diagnostic(source, regions[0])
     if "code" in data:
         _validate_diagnostic_code(source, regions[0] if regions else None,
-                                  data["code"], master, line)
+                                  data["code"], master, line, module)
         if regions is None and coded is not None:
-            coded[source] = data["code"]
+            coded[module or source] = data["code"]
     if not code:
         raise RenderError(f"{master}:{line}: snippet is empty")
     return f"```{fence}\n{code}\n```"
+
+
+def _case_file(source: pathlib.Path, name: str, master: pathlib.Path,
+               line: int) -> pathlib.Path:
+    """Another source of `source`'s case, named by its path inside the case."""
+    module = (source.parent / name).resolve()
+    if (not _inside(module, source.parent) or module == source
+            or module.suffix != source.suffix or not module.is_file()):
+        raise RenderError(
+            f"{master}:{line}: {name!r} is not another {source.suffix} file "
+            f"of {source.parent.name}/"
+        )
+    return module
 
 
 def _render_case_diagnostic(data: dict[str, str],
                             coded: dict[pathlib.Path, str],
                             master: pathlib.Path, line: int) -> str:
     """The coded diagnostic a shown program's golden records, as a reader sees it."""
-    if set(data) != {"source"}:
+    if set(data) not in ({"source"}, {"source", "file"}):
         raise RenderError(
-            f"{master}:{line}: case-diagnostic needs exactly ['source']")
+            f"{master}:{line}: case-diagnostic needs exactly ['source'], and "
+            f"may name a 'file' beside it")
     source = (ROOT / data["source"]).resolve()
-    relative = (source.relative_to(ROOT).as_posix()
-                if _inside(source, ROOT) else data["source"])
-    if source not in coded:
+    shown_file = (_case_file(source, data["file"], master, line)
+                  if "file" in data else source)
+    relative = (shown_file.relative_to(ROOT).as_posix()
+                if _inside(shown_file, ROOT) else data["source"])
+    if shown_file not in coded:
         raise RenderError(
             f"{master}:{line}: case-diagnostic for {relative}, which no "
             f"snippet above it on this page shows whole with a code"
         )
-    code = coded[source]
+    code = coded[shown_file]
     golden = _golden_lines(source)
-    located = _located_diagnostics(source)
+    located = _located_diagnostics(source, shown_file)
     index, at, _, match = next(
         entry for entry in located if entry[2] == code)
     _, _, comment = _source_language(source)
-    program = source.read_text(encoding="utf-8").splitlines()
+    program = shown_file.read_text(encoding="utf-8").splitlines()
     shown = _strip_banner(program, comment)
     offset = len(program) - len(shown)
     if at <= offset:
@@ -485,8 +554,19 @@ def _render_case_diagnostic(data: dict[str, str],
             f"the page does not show"
         )
     starts = {entry[0] for entry in located}
-    quoted = [source.name + ":" + str(at - offset)
-              + golden[index][match.end(1):]]
+    # A message may name another line of the file - where a name was first
+    # declared - and that line is counted in the file as shown too. One in the
+    # banner is a line of no file the reader has, so it is refused.
+    def shown_line(named: re.Match[str]) -> str:
+        if int(named.group(1)) <= offset:
+            raise RenderError(
+                f"{master}:{line}: {relative}'s {code} diagnostic names "
+                f"line {named.group(1)}, which the page does not show")
+        return f"line {int(named.group(1)) - offset}"
+    message = re.sub(r"\bline (\d+)\b", shown_line,
+                     golden[index][match.end(1):])
+    quoted = [shown_file.relative_to(source.parent).as_posix() + ":"
+              + str(at - offset) + message]
     # The source line and the caret beneath it, when the golden has them.
     for after in range(index + 1, min(index + 3, len(golden))):
         if after in starts or not golden[after].strip():
@@ -498,6 +578,13 @@ def _render_case_diagnostic(data: dict[str, str],
             f"{quoted[1]!r}, which is not the source line"
         )
     text = "\n".join(quoted)
+    # A diagnostic is ASCII. A non-ASCII byte in a golden is a message the
+    # console mangled on its way there, and a page would quote the mojibake.
+    if not text.isascii():
+        raise RenderError(
+            f"{master}:{line}: {relative}'s diagnostic is not ASCII; the golden "
+            f"holds a message the console mangled"
+        )
     if "```" in text:
         raise RenderError(
             f"{master}:{line}: {relative}'s diagnostic holds a backtick fence"
@@ -834,8 +921,11 @@ def _render_benchmark(kind: str, data: dict[str, str],
 def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
                  master: pathlib.Path, line: int) -> str:
     """A book page's program, or the output the harness compared it with."""
-    if set(data) != {"source"}:
-        raise RenderError(f"{master}:{line}: case-{kind} needs exactly ['source']")
+    allowed = ({"source"}, {"source", "file"}) if kind == "source" else ({"source"},)
+    if set(data) not in allowed:
+        raise RenderError(
+            f"{master}:{line}: case-{kind} needs exactly ['source']"
+            + (", and may name a 'file' beside it" if kind == "source" else ""))
     source = (ROOT / data["source"]).resolve()
     if not _inside(source, ROOT / "tests") or not source.is_file():
         raise RenderError(
@@ -850,12 +940,32 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
             f"tests/{language}/cases/compile/{BOOK_CASE_PREFIX}<...>/"
             f"main{source.suffix}"
         )
+    if _is_activity_case(source):
+        raise RenderError(
+            f"{master}:{line}: {relative} solves an Activity; the page binds it "
+            f"with an `activity` directive and does not show it"
+        )
     outcome = _case_outcome(source)
     if outcome != "compile-pass":
         raise RenderError(
             f"{master}:{line}: {relative} is {outcome}; a book page shows a "
             f"whole compile-pass program"
         )
+    if "file" in data:
+        # A module the program imports from beside itself (DOCS/WEB-14).
+        module = (source.parent / data["file"]).resolve()
+        if (module.parent != source.parent or module == source
+                or module.suffix != source.suffix or not module.is_file()):
+            raise RenderError(
+                f"{master}:{line}: {data['file']!r} is not another "
+                f"{source.suffix} file of {source.parent.name}/"
+            )
+        code = "\n".join(_strip_banner(
+            module.read_text(encoding="utf-8").splitlines(), comment
+        )).rstrip("\n")
+        if not code:
+            raise RenderError(f"{master}:{line}: {data['file']} is empty")
+        return f"```{fence}\n{code}\n```"
     if kind == "source":
         shown.add(source)
         code = "\n".join(_strip_banner(
@@ -893,6 +1003,56 @@ def _render_case(kind: str, data: dict[str, str], shown: set[pathlib.Path],
             f"{master}:{line}: {relative}'s output holds a backtick fence"
         )
     return f"```text\n{text}\n```"
+
+
+def _is_activity_case(source: pathlib.Path) -> bool:
+    name = source.parent.name
+    return name.startswith(BOOK_CASE_PREFIX) and (
+        name.endswith(ACTIVITY_SUFFIX) or f"{ACTIVITY_SUFFIX}_" in name)
+
+
+def _activity_cases() -> list[pathlib.Path]:
+    """Every activity case in the tree, by its program."""
+    return sorted(source for source in (ROOT / "tests").glob(
+                      f"*/cases/compile/{BOOK_CASE_PREFIX}*/main.*")
+                  if _is_activity_case(source))
+
+
+def _bind_activity(data: dict[str, str], shown: set[pathlib.Path],
+                   master: pathlib.Path, line: int) -> None:
+    """Prove an Activity can be done, without showing how (DG-WEB-14-A).
+
+    The case must be named for a program the page showed, and must be an
+    outcome the harness checks: a compile error, a runtime error, or a run
+    whose output it compares. Nothing is rendered, so the page keeps the
+    exercise and the harness keeps the answer.
+    """
+    if set(data) != {"source"}:
+        raise RenderError(f"{master}:{line}: activity needs exactly ['source']")
+    source = (ROOT / data["source"]).resolve()
+    if not _inside(source, ROOT / "tests") or not source.is_file():
+        raise RenderError(
+            f"{master}:{line}: source must be an existing file below tests/")
+    relative = source.relative_to(ROOT).as_posix()
+    owners = {shown_source.parent.name for shown_source in shown}
+    name = source.parent.name
+    if not any(name == owner + ACTIVITY_SUFFIX
+               or name.startswith(owner + ACTIVITY_SUFFIX + "_")
+               for owner in owners):
+        raise RenderError(
+            f"{master}:{line}: {relative} is not named for a program this page "
+            f"shows: an Activity's case is <case>{ACTIVITY_SUFFIX} or "
+            f"<case>{ACTIVITY_SUFFIX}_<step>"
+        )
+    if (_case_outcome(source) == "compile-pass"
+            and not (source.parent / "expected.stdout.txt").is_file()):
+        raise RenderError(
+            f"{master}:{line}: {relative} has no expected.stdout.txt, so the "
+            f"harness compares nothing the Activity asked for"
+        )
+    if source in _BOUND_ACTIVITIES:
+        raise RenderError(f"{master}:{line}: {relative} is already bound")
+    _BOUND_ACTIVITIES.add(source)
 
 
 def _render_case_args(source: pathlib.Path, relative: str,
@@ -1011,8 +1171,30 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     coded: dict[pathlib.Path, str] = {}
     quoted = 0
     repairs = 0
+    section = ""
+    activities = 0
+    drop_blank = False
     for line_number, line in enumerate(lines, 1):
         if line_number == header_line:
+            continue
+        if drop_blank:
+            drop_blank = False
+            if not line.strip():
+                continue
+        if line.startswith("## "):
+            section = line
+        activity = ACTIVITY_DIRECTIVE_RE.fullmatch(line)
+        if activity:
+            if not book_master or section != ACTIVITY_HEADING:
+                raise RenderError(
+                    f"{master}:{line_number}: an activity directive belongs "
+                    f"under a book page's {ACTIVITY_HEADING!r}"
+                )
+            _bind_activity(_json(activity, master, line_number), shown,
+                           master, line_number)
+            activities += 1
+            # It renders nothing, so it takes its blank line with it.
+            drop_blank = bool(rendered) and not rendered[-1].strip()
             continue
         directive = DIRECTIVE_RE.fullmatch(line)
         if directive:
@@ -1093,6 +1275,11 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             ))
             continue
         rendered.append(line)
+    if book_master and ACTIVITY_HEADING in lines and not activities:
+        raise RenderError(
+            f"{master}: its Activity is bound to no case; add "
+            f"<!-- activity {{\"source\":...}} --> under {ACTIVITY_HEADING!r}"
+        )
     if page_code is not None and (page_code not in coded.values()
                                   or not quoted or not repairs):
         raise RenderError(
@@ -1125,6 +1312,7 @@ def run(check: bool) -> int:
         print("ERROR: no snippet-document masters found", file=sys.stderr)
         return 1
     outputs: set[pathlib.Path] = set()
+    _BOUND_ACTIVITIES.clear()
     for master in selected:
         try:
             output, rendered = render_master(master)
@@ -1143,6 +1331,13 @@ def run(check: bool) -> int:
                 print(f"wrote {output.relative_to(ROOT)}")
         except RenderError as error:
             failures.append(str(error))
+    # An Activity's case no page binds proves an exercise nobody is set.
+    for source in _activity_cases():
+        if source not in _BOUND_ACTIVITIES:
+            failures.append(
+                f"{source.parent.relative_to(ROOT).as_posix()} solves an "
+                f"Activity no book page binds with an activity directive"
+            )
     for failure in failures:
         print(f"ERROR: {failure}", file=sys.stderr)
     return 1 if failures else 0
@@ -1279,6 +1474,49 @@ def self_test() -> int:
     accepted("a shown case's arguments, as a command",
              lambda: case("args", {"source": takes}))
 
+    # A module beside the program, and an Activity's binding (DOCS/WEB-14).
+    own = "tests/buchar/cases/compile/rbe_15_own_module/main.bu"
+    solved = "tests/buchar/cases/compile/rbe_15_own_module_activity/main.bu"
+    module_seen: set[pathlib.Path] = set()
+    accepted("a module beside the program",
+             lambda: _render_case("source", {"source": own,
+                                             "file": "geometry.bu"},
+                                  module_seen, book_master, 1))
+    refused("a file outside the case",
+            lambda: _render_case("source", {"source": own,
+                                            "file": "../rbe_01_hello_world/main.bu"},
+                                 module_seen, book_master, 1))
+    refused("the program itself as its module",
+            lambda: _render_case("source", {"source": own, "file": "main.bu"},
+                                 module_seen, book_master, 1))
+    refused("a file on case-output",
+            lambda: _render_case("output", {"source": own,
+                                            "file": "geometry.bu"},
+                                 module_seen, book_master, 1))
+    refused("an Activity's solution shown as a program",
+            lambda: _render_case("source", {"source": solved},
+                                 module_seen, book_master, 1))
+    bound = set(_BOUND_ACTIVITIES)
+    try:
+        refused("an Activity bound before its page's program is shown",
+                lambda: _bind_activity({"source": solved}, module_seen,
+                                       book_master, 1))
+        _render_case("source", {"source": own}, module_seen, book_master, 1)
+        _BOUND_ACTIVITIES.discard((ROOT / solved).resolve())
+        accepted("an Activity named for the page's program",
+                 lambda: _bind_activity({"source": solved}, module_seen,
+                                        book_master, 1))
+        refused("an Activity bound twice",
+                lambda: _bind_activity({"source": solved}, module_seen,
+                                       book_master, 1))
+        refused("an Activity named for another page's program",
+                lambda: _bind_activity({"source": "tests/buchar/cases/compile/"
+                                        "rbe_01_hello_world/main.bu"},
+                                       module_seen, book_master, 1))
+    finally:
+        _BOUND_ACTIVITIES.clear()
+        _BOUND_ACTIVITIES.update(bound)
+
     # The error kind (DOCS/WEB-13), against a pitfall case whose golden
     # reports B0023 and its repair.
     error_master = (_authoring_root() / "buchar" / "authoring" / "errors"
@@ -1313,6 +1551,65 @@ def self_test() -> int:
     refused("an unknown case-diagnostic field",
             lambda: _render_case_diagnostic({"source": bad, "code": "B0023"},
                                             coded, error_master, 1))
+
+    # A line the message names is counted as shown too (DOCS/WEB-15): the
+    # golden says 'declared at line 10', line 2 of the program on the page.
+    hidden = "tests/buchar/cases/compile/err_b0069_bad/main.bu"
+    try:
+        snippet({"source": hidden, "outcome": "compile-error",
+                 "code": "B0069"})
+        named = _render_case_diagnostic({"source": hidden}, coded,
+                                        error_master, 1)
+    except RenderError as error:
+        failures.append(f"refused: a diagnostic naming a line: {error}")
+    else:
+        if "declared at line 2;" not in named:
+            failures.append("a line the message names is not counted as "
+                            f"shown: {named.splitlines()[1]!r}")
+
+    # A message the console mangled is not quoted (DOCS/WEB-15): this golden
+    # holds a non-ASCII dash as mojibake.
+    mangled = "tests/buchar/cases/compile/t446_view_of_view_source_error/main.bu"
+    accepted("a program whose golden is mangled, shown",
+             lambda: snippet({"source": mangled, "outcome": "compile-error",
+                              "code": "B0042"}))
+    refused("its mangled diagnostic quoted",
+            lambda: _render_case_diagnostic({"source": mangled}, coded,
+                                            error_master, 1))
+
+    # A module of the case, and a rule it breaks where it is declared
+    # (DOCS/WEB-15): the golden reports B0080 in geometry/shapes.bu alone.
+    declared = "tests/buchar/cases/compile/t1055_module_path_declaration_mismatch/main.bu"
+    module = {"source": declared, "outcome": "compile-error",
+              "file": "geometry/shapes.bu"}
+    module_diagnostic = lambda: _render_case_diagnostic(
+        {"source": declared, "file": "geometry/shapes.bu"}, coded,
+        error_master, 1)
+    refused("a code the program itself does not report",
+            lambda: snippet({"source": declared, "outcome": "compile-error",
+                             "code": "B0080"}))
+    refused("a module's diagnostic before the module is shown with a code",
+            module_diagnostic)
+    accepted("a module shown without a code", lambda: snippet(module))
+    refused("a module's diagnostic after it is shown without one",
+            module_diagnostic)
+    refused("a file outside the case",
+            lambda: snippet({**module, "file": "../t1317_private_name_not_in_scope/tally.bu"}))
+    refused("the program itself as its module",
+            lambda: snippet({**module, "file": "main.bu"}))
+    refused("a region of another file",
+            lambda: snippet({**module, "region": "x"}))
+    accepted("the code a module reports",
+             lambda: snippet({**module, "code": "B0080"}))
+    try:
+        quoted = module_diagnostic()
+    except RenderError as error:
+        failures.append(f"refused: a module's diagnostic: {error}")
+    else:
+        # Line 9 of the module is line 1 of the module the page shows.
+        if not quoted.startswith("```text\ngeometry/shapes.bu:1:8: error[B0080]: "):
+            failures.append("a module's diagnostic is not located in the module "
+                            f"as shown: {quoted.splitlines()[1]!r}")
 
     # The for-ai kind (DOCS/WEB-9).
     show = lambda data: _render_for_ai_file(data, master, 1)

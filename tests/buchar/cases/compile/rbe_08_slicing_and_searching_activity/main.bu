@@ -1,0 +1,38 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_08_slicing_and_searching_activity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let reading: string = "T=293.15;P=101325";
+
+# s[i] reads one byte as a char; indices start at 0.
+print(reading[0], reading[reading.len - 1]);
+
+# pos finds the first occurrence and counts from 1; 0 means not found.
+let split: int = pos(";", reading);
+print("';' at", split, "and 'Q' at", pos("Q", reading));
+
+# string[a..b](s) copies bytes a to b, both included, into a new string.
+let first: string = string[..split - 2](reading);
+let second: string = string[split..](reading);
+print(first, "|", second);
+print(string[2..](first));
+print(string[pos("=", second)..](second));
+
+# Strings compare with == and != only; chars are ordered.
+print(first == "T=293.15", first != second);
+print(first[0] < second[0]);
+
+# There is no case conversion: ord and chr do it one char at a time.
+var upper: string = "";
+for c in "kelvin":
+    if c >= 'a' and c <= 'z':
+        upper += chr(ord(c) - 32);
+    else:
+        upper += c;
+    ::
+::
+print(upper);

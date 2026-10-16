@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0077_bad\main.bu:10:14: error[B0077]: non-exhaustive variant match; missing string (or add else)
+match reading:
+-------------^

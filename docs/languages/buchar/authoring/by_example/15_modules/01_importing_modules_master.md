@@ -42,6 +42,8 @@ alias:
 Add `import math.linalg;` beside the aliased import, and create a second
 identity matrix with a plain `eye(2)`. Print the number of rows of both.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_15_importing_modules_activity/main.bu"} -->
+
 ## See also
 
 - [Formatted output](../01_hello_world/02_formatted_output.md) - the

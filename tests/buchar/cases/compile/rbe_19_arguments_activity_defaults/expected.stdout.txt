@@ -1,0 +1,6 @@
+arguments: 0
+default: 3 steps of 0.5
+  t = 0.5
+  t = 1
+  t = 1.5
+argv(4) is empty: true

@@ -35,6 +35,8 @@ It prints:
 Delete the `case type string s:` arm and its line from `describe`, and read
 what the compiler says.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_04_variants_activity/main.bu"} -->
+
 ## See also
 
 - [Enumerations](02_enums.md)

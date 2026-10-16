@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0068_bad\main.bu:12:5: error[B0068]: 'attempts' is already declared in this scope at line 9
+var attempts: int = 5;
+----^

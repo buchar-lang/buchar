@@ -39,6 +39,8 @@ It prints:
 Solve a second system with the same `a` and `b = [3., 2., 3.]`. Work out by
 hand what `x` should be before you run it.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_13_dense_solve_activity/main.bu"} -->
+
 ## See also
 
 - [Sparse matrices](02_sparse_matrices.md)

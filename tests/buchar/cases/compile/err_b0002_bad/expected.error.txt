@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0002_bad\main.bu:11:24: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
+var share: int = total / count;
+-----------------------^

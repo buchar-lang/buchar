@@ -1,0 +1,8 @@
+T 5
+';' at 9 and 'Q' at 0
+T=293.15 | P=101325
+293.15
+101325
+true true
+false
+KELVIN

@@ -40,6 +40,8 @@ would fit:
 Set `measured` to `300`, which does not fit in a `uint8`, and run the program
 to see where it stops and what it reports.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_05_numeric_activity/main.bu"} -->
+
 ## See also
 
 - [Integers and floats](../02_primitives/01_numbers.md)

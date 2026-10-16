@@ -48,6 +48,8 @@ Declare `var wrong: array[float, 3, 4];` and print
 prints `true`: the file has four rows of three, and an `array` cannot be
 resized to hold them.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_17_numbers_as_text_activity/main.bu"} -->
+
 ## See also
 
 - [Rows of text](02_rows_of_text.md)

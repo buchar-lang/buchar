@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0082_bad\banner.bu:12:1: error[B0082]: module 'banner': statements are not allowed at the top level of a module outside 'initialization:'/'finalization:' blocks
+print("heat solver", version);
+^

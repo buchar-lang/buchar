@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0069_bad\main.bu:13:17: error[B0069]: 'best' would hide the 'best' declared at line 10; an inner declaration may not reuse an outer name
+            var best: int = value;
+----------------^

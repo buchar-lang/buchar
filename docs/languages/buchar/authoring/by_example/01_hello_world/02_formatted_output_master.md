@@ -35,6 +35,8 @@ It prints:
 Add a fourth column with `n` cubed, eight characters wide, and widen the rule
 under the header to match.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_01_formatted_output_activity/main.bu"} -->
+
 ## See also
 
 - [Builtin lookup](../../reference/builtins.md) - `print`, `str`, `sqrt` and

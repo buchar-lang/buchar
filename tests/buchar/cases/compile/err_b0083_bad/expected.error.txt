@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0083_bad\main.bu:10:9: error[B0083]: a 'def' cannot be declared inside a 'def' block; declare 'square' at the top level
+    def square(x: float) -> float:
+--------^

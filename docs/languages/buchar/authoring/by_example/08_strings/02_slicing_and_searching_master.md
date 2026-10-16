@@ -45,6 +45,8 @@ A program that needs an order compares the strings character by character.
 Read the number after the `=` of `second`: slice it from index
 `pos("=", second)` to the end and print it.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_08_slicing_and_searching_activity/main.bu"} -->
+
 ## See also
 
 - [Building strings](01_building_strings.md)

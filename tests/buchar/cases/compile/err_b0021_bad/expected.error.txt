@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0021_bad\main.bu:10:26: error[B0021]: zero raised to a negative power: the exponent of '^' is -1
+let density := spacing ^ -1;
+-------------------------^

@@ -37,6 +37,9 @@ compiler says about `name_of` and `after`. Give it a `case` in each: `name_of`
 names it, and `after` returns `tl_green` from it. Make `case tl_red:` in
 `after` return `tl_red_amber`, then run the loop again.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_04_enums_activity/main.bu"} -->
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_04_enums_activity_error/main.bu"} -->
+
 ## See also
 
 - [Records](01_records.md)

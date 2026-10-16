@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0050_bad\main.bu:12:9: error[B0050]: assignment to immutable parameter 'steps'; a parameter without 'ref' or 'own' is an immutable borrow - declare it 'ref' to change the caller's value or 'own' to work on a local copy
+        steps -= 1;
+--------^

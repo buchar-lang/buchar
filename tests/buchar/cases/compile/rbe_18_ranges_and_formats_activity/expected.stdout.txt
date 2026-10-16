@@ -1,0 +1,7 @@
+x window -0.50 .. 10.50
+y window -1.72 .. 104.84
+log y window 0 .. 2
+svg  true
+pdf  true
+html true
+log  true

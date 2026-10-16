@@ -1,0 +1,7 @@
+pendulum: 0.75 m
+pendulum: 0.75 m, period 2 s (28 bytes)
+first
+second
+max speed
+speed
+[###############]

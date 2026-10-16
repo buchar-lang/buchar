@@ -452,7 +452,9 @@ A string is not writable through a byte; build a new one from slices.
 <!-- snippet {"source":"tests/buchar/cases/compile/ai060_fixed_capacity_string/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai060_fixed_capacity_string/main.bu","outcome":"compile-error","region":"rejected_2"} -->
 
-An overflowing write leaves the destination unchanged.
+A write that overflows at run time stops the program:
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t211_fixed_string_runtime_overflow/main.bu","outcome":"runtime-error","region":"rejected_1"} -->
 
 ### Record and constructor
 
@@ -1189,7 +1191,8 @@ accepts none.
 <!-- snippet {"source":"tests/buchar/cases/compile/ai160_d_differentiation/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 - A reference leaves formals free; an application is arity-checked.
-- Names resolve lexically; declaration order does not matter.
+- Names resolve lexically. An operator's operand may name an `expr` declared
+  below it; anywhere else, an `expr` must be declared before its use.
 
 ### `@simplify` and `@canonical`
 
@@ -1197,7 +1200,8 @@ accepts none.
 
 - `@canonical` is the expanded normal form, so it is the equivalence test.
 - `@simplify` ranks candidate spellings and returns the first.
-- Neither folds to a value that is not a number.
+- A result that is not a finite number is `undefined`: `@text` shows it, and
+  compiling it is an error.
 
 ### `@simplify[goal = ...]`
 
@@ -1427,7 +1431,6 @@ A `.buex` file is ordinary BUCHAR source, read back by the real parser:
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai209_factor/main.bu","outcome":"frontend-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai210_factor/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai210_factor/main.bu","outcome":"compile-error","region":"rejected_2"} -->
-<!-- snippet {"source":"tests/buchar/cases/compile/ai211_factor/main.bu","outcome":"compile-error","region":"rejected_3"} -->
 
 - `@expand`'s named inverse, and the only rewriting operator that can decline.
 - A decline is a positioned error, not a quiet return.

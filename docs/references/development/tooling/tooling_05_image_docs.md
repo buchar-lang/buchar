@@ -11,7 +11,7 @@ Set-Location <agent-worktree>
 $env:BUCLE_BUILD = "dev"
 ```
 
-Master changed (AI guide, getting_started, coming_from..., diagnostics_and_pitfalls, example/benchmark pages), or a case a guide cites:
+Master changed (AI guide, getting_started, coming_from..., diagnostics_and_pitfalls, by-example/error/example/benchmark pages), or a case a guide cites:
 
 ```powershell
 # <suite>: frontend | compile
@@ -21,13 +21,23 @@ python tests/docs/render_snippet_docs.py  # [M] regenerate pages
 python tests/docs/render_snippet_docs.py --check  # [M] current
 ```
 
-Page added/removed (DG-INSTALL-1-H change: gate first):
+Page added/removed (DG-INSTALL-1-H change: gate first, unless the page is of a family the table admits - book, error, example, benchmark):
 
 ```powershell
 # (edit) tests/docs/shipped_docs.py: RENDERED_PAGES + REASON
 # (edit) tests/packaging/image_baseline.txt
 python tests/docs/shipped_docs.py --list  # [O] shipped set, reading order
 python tests/docs/shipped_docs.py --reasons  # [O] why each page ships
+```
+
+Error page added (one documented diagnostic code):
+
+```powershell
+# (edit) docs/languages/buchar/authoring/errors/<code>_master.md: coded compile-error snippet, case-diagnostic, compile-pass repair
+# (edit) languages/buchar/diagnostics/buchar_diagnostics.json: "documented": true
+# (edit) shipped_docs.py RENDERED_PAGES; image_baseline.txt: errors/<code>.html and markdown/.../errors/<code>.md
+python tests/diagnostics/check_diagnostic_codes.py  # [M] documented == has a master
+python tests/docs/render_snippet_docs.py  # [M] page and index row
 ```
 
 Shipped-docs checks, in order:

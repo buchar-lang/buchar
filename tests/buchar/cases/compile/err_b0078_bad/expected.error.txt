@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0078_bad\main.bu:15:11: error[B0078]: tuple unpack target count does not match tuple element count
+low, high = stats(3., 8.);
+----------^

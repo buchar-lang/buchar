@@ -38,6 +38,8 @@ It prints:
 Add a view `view[int, .., 0](grid)` of the first column after the `for ref`
 loop, sum it with a loop, and work out the total before you run it.
 
+<!-- activity {"source":"tests/buchar/cases/compile/rbe_09_arrays_and_views_activity/main.bu"} -->
+
 ## See also
 
 - [Lists and sets](02_lists_and_sets.md)
