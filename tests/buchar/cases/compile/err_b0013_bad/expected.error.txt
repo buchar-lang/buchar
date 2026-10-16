@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0013_bad\main.bu:13:16: error[B0013]: 'read_temperature' is a function and cannot be used as a plain value; use an explicit function-type annotation
+let current := read_temperature;
+---------------^

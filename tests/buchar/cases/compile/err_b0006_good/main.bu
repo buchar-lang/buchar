@@ -1,0 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0006_good\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let status_text: assoc[int, string] =
+    [(200, "OK"), (404, "Not Found"), (410, "Gone"), (500, "Server Error")];
+print(404, status_text[404]);

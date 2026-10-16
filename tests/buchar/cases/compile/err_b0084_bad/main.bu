@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0084_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var out: file = open("results.bin", "w");
+var bytes: dynarray[uint8, 4] = [1, 2, 3, 4];
+let written := out.writebytes(bytes);
+let closed := out.close();
+print(written == io_success, closed == io_success);

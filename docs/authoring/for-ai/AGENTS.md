@@ -64,9 +64,9 @@ confidently, because it looks like it should work.
 **The bundle's section *Current BUCHAR limits* is the list of what does not
 exist.** Read it. If a construct is not in the guide, it is not in the
 language - do not infer it from Python, and do not write it hoping it
-compiles. When the compiler refuses something, the section *Diagnostics and
-pitfalls* explains the common refusals and their repairs; start there rather
-than guessing.
+compiles. When the compiler refuses something, its message names a code
+such as `B0023`, and `buchar explain B0023` prints that code's page: a refused
+program, why it is refused, and the repair. Start there rather than guessing.
 
 ## Building and running
 

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0043_bad\main.bu:11:20: error[B0043]: a string slice bound must be an integer expression
+print(string[..cut - 1](title));
+-------------------^

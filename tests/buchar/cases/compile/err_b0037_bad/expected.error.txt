@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0037_bad\main.bu:12:62: error[B0037]: a 'sparsematrix' is finalised from a 'sparsearray', not from 'matrix[float, 2, 2]'
+var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](dense);
+-------------------------------------------------------------^

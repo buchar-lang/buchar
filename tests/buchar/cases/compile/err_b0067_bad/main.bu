@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0067_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+def divide(a: int, b: int) -> tuple[int, int]:
+    return a // b, a % b;
+::
+
+let result := divide(17, 5);
+print("remainder: ", result[1]);

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0003_bad\main.bu:10:17: error[B0003]: list element argument type does not match 'int'
+readings.append(22.5);
+----------------^

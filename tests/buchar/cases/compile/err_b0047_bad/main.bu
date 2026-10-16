@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0047_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+def doubled_first(own values: view[int, 3]) -> int:
+    values[0] *= 2;
+    return values[0];
+::
+
+var data: array[int, 3] = [4, 5, 6];
+print(doubled_first(view[int, ..](data)));
+print(data[0]);

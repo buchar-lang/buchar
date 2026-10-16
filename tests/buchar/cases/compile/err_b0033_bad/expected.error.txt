@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0033_bad\main.bu:10:28: error[B0033]: array dimension must be a compile-time integer constant
+var rainfall: array[float, days];
+---------------------------^

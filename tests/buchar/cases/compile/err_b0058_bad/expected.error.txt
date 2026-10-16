@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0058_bad\main.bu:10:19: error[B0058]: 'pi' is not callable
+let area: float = pi() * radius * radius;
+------------------^

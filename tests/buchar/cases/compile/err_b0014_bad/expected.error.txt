@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0014_bad\main.bu:11:15: error[B0014]: type alias 'celsius' is not a constructor - write the underlying type explicitly
+let indoor := celsius(21.5);
+--------------^

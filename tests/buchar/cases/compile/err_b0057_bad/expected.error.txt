@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0057_bad\main.bu:11:7: error[B0057]: 'print' cannot print a value of type 'list[int]'
+print(scores);
+------^

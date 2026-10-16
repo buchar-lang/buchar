@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0038_bad\main.bu:13:13: error[B0038]: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
+print(k[0, 0]);
+------------^

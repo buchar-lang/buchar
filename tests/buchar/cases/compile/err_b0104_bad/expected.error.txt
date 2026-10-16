@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0104_bad\main.bu:11:19: error[B0104]: '@denominator' is permanently unavailable inside '@dimcheck': it partitions the simplified expression into exact quotient factors, while the dimension domain intentionally retains only the combined dimension and cannot reconstruct either factor
+    expr poles = @denominator(total);
+------------------^

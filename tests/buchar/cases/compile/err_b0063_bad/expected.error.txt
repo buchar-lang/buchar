@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0063_bad\main.bu:15:7: error[B0063]: unknown identifier 'grade'
+print(grade);
+------^

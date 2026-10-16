@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0046_bad\main.bu:11:5: error[B0046]: reference 'larger' requires an initializer; 'ref[T]' is non-null and has no default value
+var larger: ref[int];
+----^

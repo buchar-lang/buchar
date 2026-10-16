@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0055_bad\main.bu:10:35: error[B0055]: 'savetxt' does not write its argument; drop the 'ref'
+let status := savetxt("grid.txt", ref grid);
+----------------------------------^

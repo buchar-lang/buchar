@@ -127,7 +127,20 @@ message the compiler no longer prints::
 It refuses a source no coded ``snippet`` above it on the page showed whole.
 Only the location changes: the path becomes the file's own name and the line
 is counted in the program as shown, without the repository banner, which is
-where a reader compiling that program sees it.
+where a reader compiling that program sees it. A line the message itself names
+- ``declared at line 10`` - is counted the same way (DOCS/WEB-15), and one in
+the banner is refused.
+
+A ``snippet`` may name another source of the same case, a module the program
+imports, by its path inside the case (DOCS/WEB-15)::
+
+    <!-- snippet {"source":"tests/.../main.bu","outcome":"compile-error","file":"geometry/shapes.bu"} -->
+
+It shows that file instead of the program, under the case's outcome. With a
+``code`` it is held to the same rule against the diagnostics located in that
+file, and a ``case-diagnostic`` naming the same ``file`` quotes one of them,
+its location the file's path inside the case - for a rule a module breaks
+where it is declared rather than where it is imported.
 
 A master ``docs/languages/<language>/authoring/errors/<code>_master.md``
 renders the page of one documented code to
@@ -361,11 +374,19 @@ def _golden_lines(source: pathlib.Path) -> list[str]:
     return golden.read_text(encoding="utf-8").splitlines()
 
 
-def _located_diagnostics(source: pathlib.Path
+def _located_diagnostics(source: pathlib.Path,
+                         shown: pathlib.Path | None = None
                          ) -> list[tuple[int, int, str, re.Match[str]]]:
-    """(golden line index, source line, code or "", match) per located error."""
+    """(golden line index, source line, code or "", match) per located error.
+
+    In `shown`, the program or another source of its case, by default the
+    program; the golden is the program's either way.
+    """
+    parts = (shown or source).relative_to(source.parent).parts
+    # Anchored, so that `main.bu` is not found inside `domain.bu`.
+    location = r"(?:^|[\\/])" + r"[\\/]".join(re.escape(part) for part in parts)
     pattern = re.compile(
-        rf"{re.escape(source.name)}:(\d+):\d+: error(?:\[([A-Z]\d{{4}})\])?: "
+        rf"{location}:(\d+):\d+: error(?:\[([A-Z]\d{{4}})\])?: "
     )
     return [
         (index, int(match.group(1)), match.group(2) or "", match)
@@ -395,7 +416,8 @@ def _validate_region_diagnostic(source: pathlib.Path, region: str) -> None:
 
 def _validate_diagnostic_code(source: pathlib.Path, region: str | None,
                               code: str, master: pathlib.Path,
-                              line: int) -> None:
+                              line: int,
+                              module: pathlib.Path | None = None) -> None:
     """The first located diagnostic in the shown code carries `code`."""
     if not DIAGNOSTIC_CODE_RE.fullmatch(code):
         raise RenderError(
@@ -403,10 +425,10 @@ def _validate_diagnostic_code(source: pathlib.Path, region: str | None,
         )
     start, finish = (_region_range(source, region) if region is not None
                      else (1, sys.maxsize))
-    shown = [found for _, at, found, _ in _located_diagnostics(source)
+    shown = [found for _, at, found, _ in _located_diagnostics(source, module)
              if start <= at <= finish]
     if not shown or shown[0] != code:
-        relative = source.relative_to(ROOT).as_posix()
+        relative = (module or source).relative_to(ROOT).as_posix()
         first = (shown[0] or "no code") if shown else "no located diagnostic"
         raise RenderError(
             f"{master}:{line}: {relative} reports {first} first, not {code}"
@@ -417,12 +439,16 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
                     line: int,
                     coded: dict[pathlib.Path, str] | None = None) -> str:
     """One snippet. `coded` collects each whole program shown with a code."""
-    allowed = {"source", "outcome", "region", "regions", "code"}
+    allowed = {"source", "outcome", "region", "regions", "code", "file"}
     unexpected = set(data) - allowed
     if unexpected or "source" not in data or "outcome" not in data:
         raise RenderError(
             f"{master}:{line}: snippet needs source/outcome and only supports "
-            f"region/regions/code; unexpected={sorted(unexpected)}"
+            f"region/regions/code/file; unexpected={sorted(unexpected)}"
+        )
+    if "file" in data and ("region" in data or "regions" in data):
+        raise RenderError(
+            f"{master}:{line}: a snippet showing another file shows it whole"
         )
     if "code" in data and data["outcome"] != "compile-error":
         raise RenderError(
@@ -462,7 +488,10 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
             raise RenderError(
                 f"{master}:{line}: regions needs at least two names"
             )
-    code = _source_text(source, regions)
+    module = (_case_file(source, data["file"], master, line)
+              if "file" in data else None)
+    code = (_source_text(module, None) if module is not None
+            else _source_text(source, regions))
     if outcome == "compile-error" and regions:
         if len(regions) != 1:
             raise RenderError(
@@ -471,36 +500,52 @@ def _render_snippet(data: dict[str, str], master: pathlib.Path,
         _validate_region_diagnostic(source, regions[0])
     if "code" in data:
         _validate_diagnostic_code(source, regions[0] if regions else None,
-                                  data["code"], master, line)
+                                  data["code"], master, line, module)
         if regions is None and coded is not None:
-            coded[source] = data["code"]
+            coded[module or source] = data["code"]
     if not code:
         raise RenderError(f"{master}:{line}: snippet is empty")
     return f"```{fence}\n{code}\n```"
+
+
+def _case_file(source: pathlib.Path, name: str, master: pathlib.Path,
+               line: int) -> pathlib.Path:
+    """Another source of `source`'s case, named by its path inside the case."""
+    module = (source.parent / name).resolve()
+    if (not _inside(module, source.parent) or module == source
+            or module.suffix != source.suffix or not module.is_file()):
+        raise RenderError(
+            f"{master}:{line}: {name!r} is not another {source.suffix} file "
+            f"of {source.parent.name}/"
+        )
+    return module
 
 
 def _render_case_diagnostic(data: dict[str, str],
                             coded: dict[pathlib.Path, str],
                             master: pathlib.Path, line: int) -> str:
     """The coded diagnostic a shown program's golden records, as a reader sees it."""
-    if set(data) != {"source"}:
+    if set(data) not in ({"source"}, {"source", "file"}):
         raise RenderError(
-            f"{master}:{line}: case-diagnostic needs exactly ['source']")
+            f"{master}:{line}: case-diagnostic needs exactly ['source'], and "
+            f"may name a 'file' beside it")
     source = (ROOT / data["source"]).resolve()
-    relative = (source.relative_to(ROOT).as_posix()
-                if _inside(source, ROOT) else data["source"])
-    if source not in coded:
+    shown_file = (_case_file(source, data["file"], master, line)
+                  if "file" in data else source)
+    relative = (shown_file.relative_to(ROOT).as_posix()
+                if _inside(shown_file, ROOT) else data["source"])
+    if shown_file not in coded:
         raise RenderError(
             f"{master}:{line}: case-diagnostic for {relative}, which no "
             f"snippet above it on this page shows whole with a code"
         )
-    code = coded[source]
+    code = coded[shown_file]
     golden = _golden_lines(source)
-    located = _located_diagnostics(source)
+    located = _located_diagnostics(source, shown_file)
     index, at, _, match = next(
         entry for entry in located if entry[2] == code)
     _, _, comment = _source_language(source)
-    program = source.read_text(encoding="utf-8").splitlines()
+    program = shown_file.read_text(encoding="utf-8").splitlines()
     shown = _strip_banner(program, comment)
     offset = len(program) - len(shown)
     if at <= offset:
@@ -509,8 +554,19 @@ def _render_case_diagnostic(data: dict[str, str],
             f"the page does not show"
         )
     starts = {entry[0] for entry in located}
-    quoted = [source.name + ":" + str(at - offset)
-              + golden[index][match.end(1):]]
+    # A message may name another line of the file - where a name was first
+    # declared - and that line is counted in the file as shown too. One in the
+    # banner is a line of no file the reader has, so it is refused.
+    def shown_line(named: re.Match[str]) -> str:
+        if int(named.group(1)) <= offset:
+            raise RenderError(
+                f"{master}:{line}: {relative}'s {code} diagnostic names "
+                f"line {named.group(1)}, which the page does not show")
+        return f"line {int(named.group(1)) - offset}"
+    message = re.sub(r"\bline (\d+)\b", shown_line,
+                     golden[index][match.end(1):])
+    quoted = [shown_file.relative_to(source.parent).as_posix() + ":"
+              + str(at - offset) + message]
     # The source line and the caret beneath it, when the golden has them.
     for after in range(index + 1, min(index + 3, len(golden))):
         if after in starts or not golden[after].strip():
@@ -522,6 +578,13 @@ def _render_case_diagnostic(data: dict[str, str],
             f"{quoted[1]!r}, which is not the source line"
         )
     text = "\n".join(quoted)
+    # A diagnostic is ASCII. A non-ASCII byte in a golden is a message the
+    # console mangled on its way there, and a page would quote the mojibake.
+    if not text.isascii():
+        raise RenderError(
+            f"{master}:{line}: {relative}'s diagnostic is not ASCII; the golden "
+            f"holds a message the console mangled"
+        )
     if "```" in text:
         raise RenderError(
             f"{master}:{line}: {relative}'s diagnostic holds a backtick fence"
@@ -1488,6 +1551,65 @@ def self_test() -> int:
     refused("an unknown case-diagnostic field",
             lambda: _render_case_diagnostic({"source": bad, "code": "B0023"},
                                             coded, error_master, 1))
+
+    # A line the message names is counted as shown too (DOCS/WEB-15): the
+    # golden says 'declared at line 10', line 2 of the program on the page.
+    hidden = "tests/buchar/cases/compile/err_b0069_bad/main.bu"
+    try:
+        snippet({"source": hidden, "outcome": "compile-error",
+                 "code": "B0069"})
+        named = _render_case_diagnostic({"source": hidden}, coded,
+                                        error_master, 1)
+    except RenderError as error:
+        failures.append(f"refused: a diagnostic naming a line: {error}")
+    else:
+        if "declared at line 2;" not in named:
+            failures.append("a line the message names is not counted as "
+                            f"shown: {named.splitlines()[1]!r}")
+
+    # A message the console mangled is not quoted (DOCS/WEB-15): this golden
+    # holds a non-ASCII dash as mojibake.
+    mangled = "tests/buchar/cases/compile/t446_view_of_view_source_error/main.bu"
+    accepted("a program whose golden is mangled, shown",
+             lambda: snippet({"source": mangled, "outcome": "compile-error",
+                              "code": "B0042"}))
+    refused("its mangled diagnostic quoted",
+            lambda: _render_case_diagnostic({"source": mangled}, coded,
+                                            error_master, 1))
+
+    # A module of the case, and a rule it breaks where it is declared
+    # (DOCS/WEB-15): the golden reports B0080 in geometry/shapes.bu alone.
+    declared = "tests/buchar/cases/compile/t1055_module_path_declaration_mismatch/main.bu"
+    module = {"source": declared, "outcome": "compile-error",
+              "file": "geometry/shapes.bu"}
+    module_diagnostic = lambda: _render_case_diagnostic(
+        {"source": declared, "file": "geometry/shapes.bu"}, coded,
+        error_master, 1)
+    refused("a code the program itself does not report",
+            lambda: snippet({"source": declared, "outcome": "compile-error",
+                             "code": "B0080"}))
+    refused("a module's diagnostic before the module is shown with a code",
+            module_diagnostic)
+    accepted("a module shown without a code", lambda: snippet(module))
+    refused("a module's diagnostic after it is shown without one",
+            module_diagnostic)
+    refused("a file outside the case",
+            lambda: snippet({**module, "file": "../t1317_private_name_not_in_scope/tally.bu"}))
+    refused("the program itself as its module",
+            lambda: snippet({**module, "file": "main.bu"}))
+    refused("a region of another file",
+            lambda: snippet({**module, "region": "x"}))
+    accepted("the code a module reports",
+             lambda: snippet({**module, "code": "B0080"}))
+    try:
+        quoted = module_diagnostic()
+    except RenderError as error:
+        failures.append(f"refused: a module's diagnostic: {error}")
+    else:
+        # Line 9 of the module is line 1 of the module the page shows.
+        if not quoted.startswith("```text\ngeometry/shapes.bu:1:8: error[B0080]: "):
+            failures.append("a module's diagnostic is not located in the module "
+                            f"as shown: {quoted.splitlines()[1]!r}")
 
     # The for-ai kind (DOCS/WEB-9).
     show = lambda data: _render_for_ai_file(data, master, 1)

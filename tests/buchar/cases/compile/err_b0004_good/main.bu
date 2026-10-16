@@ -1,0 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\err_b0004_good\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+let table: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+let flat: array[int, 6] = array[int, 6](table);
+print("last:", flat[5]);

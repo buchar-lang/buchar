@@ -1,0 +1,9 @@
+<repo>\tests\buchar\cases\compile\err_b0007_bad\main.bu:9:30: error[B0007]: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
+var scores: int = [90, 85, 77];
+-----------------------------^
+<repo>\tests\buchar\cases\compile\err_b0007_bad\main.bu:10:8: error[B0065]: int has no member 'append'
+scores.append(64);
+-------^
+<repo>\tests\buchar\cases\compile\err_b0007_bad\main.bu:11:26: error[B0065]: int has no member 'len'
+print("entries:", scores.len);
+-------------------------^

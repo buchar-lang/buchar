@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0008_bad\main.bu:9:15: error[B0008]: cannot infer the element type of an empty literal; annotate the declaration instead (for example 'var x: list[int] = [];')
+var names := [];
+--------------^

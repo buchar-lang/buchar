@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0044_bad\main.bu:13:13: error[B0044]: reference to 'raised_limit' would outlive it; 'raised_limit' does not live as long as the reference binding 'limit'
+    limit = ref raised_limit;
+------------^~~

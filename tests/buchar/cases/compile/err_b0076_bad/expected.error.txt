@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0076_bad\main.bu:10:14: error[B0076]: a match cannot mix 'case type' arms with value-selector arms
+match reading:
+-------------^

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0020_bad\main.bu:10:26: error[B0020]: negative shift count: the count of 'shl' is -4
+let scaled := sample shl -4;
+-------------------------^

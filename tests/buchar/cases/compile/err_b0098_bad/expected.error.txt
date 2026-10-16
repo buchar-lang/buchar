@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0098_bad\main.bu:11:30: error[B0098]: '@d' would build 2000 x 3 derivatives, which exceeds the limit of 4096 elements in a compile-time listing
+expr sensitivity(a, b, c) = @d[wrt = {a, b, c}](samples(a, b, c));
+-----------------------------^

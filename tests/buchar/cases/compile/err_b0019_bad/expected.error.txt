@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0019_bad\main.bu:11:37: error[B0019]: division by zero: the divisor of '//' is zero
+let seats_per_row := total_seats // rows;
+------------------------------------^

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0089_bad\main.bu:11:27: error[B0089]: '@solve' needs an unknown: write '@solve[x](e)' for a named one, or '@solve[wrt = V](E)' to take them from a listing
+let root: string = @text(@solve(balance(x)));
+--------------------------^

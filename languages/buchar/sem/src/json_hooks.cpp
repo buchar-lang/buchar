@@ -9456,7 +9456,7 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
     auto rit = s.sem.conversionRules.find(key);
     if (rit == s.sem.conversionRules.end()) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "rebase: no conversion rules defined for '" + srcName + "' → '" + dstName + "'", "B0030"});
+            "rebase: no conversion rules defined for '" + srcName + "' -> '" + dstName + "'", "B0030"});
         return;
     }
     // DG-5: check all base dims of src have a rule.
@@ -9503,7 +9503,7 @@ void hook_buchar_declare_show(::bucle::sem::SemOpState& s) {
     auto key = std::make_pair(srcName, dstName);
     if (s.sem.conversionRules.find(key) == s.sem.conversionRules.end()) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "show: no conversion rules defined for '" + srcName + "' → '" + dstName + "'", "B0030"});
+            "show: no conversion rules defined for '" + srcName + "' -> '" + dstName + "'", "B0030"});
     }
 }
 

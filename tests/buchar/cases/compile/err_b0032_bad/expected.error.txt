@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0032_bad\main.bu:9:26: error[B0032]: bare 'array[T]' is retired; use 'array[T, n, ...]' for a fixed-size static array or 'dynarray[T, d, ...]' for a resizable N-D field
+var readings: array[float];
+-------------------------^

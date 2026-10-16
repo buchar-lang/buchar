@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0004_bad\main.bu:10:41: error[B0004]: cannot convert to 'array[int, 5]': source has 6 element(s) but the target holds 5
+let flat: array[int, 5] = array[int, 5](table);
+----------------------------------------^

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0022_bad\main.bu:10:27: error[B0022]: matrix power is not implemented yet for 'matrix[float, 2, 2]' - write the repeated product
+let half_turn := rotation ^ 2;
+--------------------------^

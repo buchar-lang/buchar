@@ -1053,21 +1053,21 @@ def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
     keys = [k for k in keys if not k.startswith(BUNDLE_EXCLUDED_PREFIXES)]
     examples = [k for k in keys if is_example_page(k) or is_benchmark_page(k)]
     book = [k for _c, pages in book_chapters(keys) for k in pages]
+    # DG-WEB-15-B, B1: an error page is a refused program and its repair, so
+    # the pages follow the examples and benchmarks. The language file keeps
+    # the index, whose table names every page and whose text names `buchar
+    # explain`, which prints a page to an agent that has hit its code.
     errors = [k for k in keys if is_error_page(k)]
     language = [k for k in keys
                 if k not in examples and k not in book and k not in errors]
     by_stem = {Path(k).stem: k for k in language}
     ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
     ordered += [k for k in language if k not in ordered]
-    # Each error page right after the index that lists it (DOCS/WEB-13).
-    index = by_stem.get(ERRORS_INDEX_STEM)
-    at = ordered.index(index) + 1 if index in ordered else len(ordered)
-    ordered = ordered[:at] + errors + ordered[at:]
     # DG-WEB-11-C, C1: whole programs right after the guide that explains
     # them, because they are what an agent copies.
     guide = by_stem.get("buchar_ai_guide")
     at = ordered.index(guide) + 1 if guide in ordered else len(ordered)
-    return ordered[:at] + book + ordered[at:], examples
+    return ordered[:at] + book + ordered[at:], examples + errors
 
 
 def build_bundle(version: str, header: str, keys: list[str],
@@ -1425,22 +1425,25 @@ def self_test() -> int:
          == ["docs/languages/buchar/overview/buchar_ai_guide.md",
              book[2], book[1],
              "docs/languages/buchar/user/current_limits.md"]),
-        # DOCS/WEB-13: an error page has no group of its own, and follows
-        # its index in the language bundle.
+        # DOCS/WEB-13: an error page has no group of its own. DG-WEB-15-B:
+        # the language bundle keeps its index, and the page follows the
+        # examples and benchmarks in the other bundle.
         ("an error page needs no group, as an indexed page",
          all(ERRORS_PREFIX not in problem for problem in nav_problems(
              ["docs/languages/buchar/user/current_limits.md",
               ERRORS_PREFIX + "B0001.md"]))),
-        ("the error pages follow their index in the language bundle",
+        ("the error pages follow the examples, their index stays",
          bundle_pages(["docs/languages/buchar/user/current_limits.md",
                        "docs/languages/buchar/user/"
                        "diagnostics_and_pitfalls.md",
                        ERRORS_PREFIX + "B0001.md",
-                       "docs/languages/buchar/reference/builtins.md"])[0]
-         == ["docs/languages/buchar/user/current_limits.md",
-             "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
-             ERRORS_PREFIX + "B0001.md",
-             "docs/languages/buchar/reference/builtins.md"]),
+                       EXAMPLES_PREFIX + "basic/01_hello.md",
+                       "docs/languages/buchar/reference/builtins.md"])
+         == (["docs/languages/buchar/user/current_limits.md",
+              "docs/languages/buchar/user/diagnostics_and_pitfalls.md",
+              "docs/languages/buchar/reference/builtins.md"],
+             [EXAMPLES_PREFIX + "basic/01_hello.md",
+              ERRORS_PREFIX + "B0001.md"])),
         # DG-WEB-9-B: the language in one file, examples and benchmarks in
         # the other, neither carrying a page written for someone else.
         ("the language bundle holds the language pages, in bundle order",

@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0074_bad\main.bu:9:15: error[B0074]: local frame storage of function 'corner_sum' (32000000 bytes) exceeds the supported target limit of 8388608 bytes
+def corner_sum() -> float:
+--------------^
