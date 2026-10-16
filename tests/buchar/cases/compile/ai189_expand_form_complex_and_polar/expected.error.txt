@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai189_expand_form_complex_and_polar\main.bu:19:2: error: '@polar' cannot put this in polar form: it recognises a numeric constant and the rectangular form 'cos(u) + I * sin(u)', and this is neither
+<repo>\tests\buchar\cases\compile\ai189_expand_form_complex_and_polar\main.bu:19:2: error[B0105]: '@polar' cannot put this in polar form: it recognises a numeric constant and the rectangular form 'cos(u) + I * sin(u)', and this is neither
 @polar(x + y);   # error: @polar recognises a numeric constant and cos(u) + I * sin(u)
 -^

@@ -1,12 +1,12 @@
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:10:14: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:10:14: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 var y: int = 5.7;
 -------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:28: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:28: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 ---------------------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:33: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:33: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:38: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:38: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 -------------------------------------^

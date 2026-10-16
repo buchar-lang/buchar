@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t199_fixed_string_zero_capacity\main.bu:9:27: error: fixed-string capacity must be at least 1 byte
+<repo>\tests\buchar\cases\compile\t199_fixed_string_zero_capacity\main.bu:9:27: error[B0033]: fixed-string capacity must be at least 1 byte
 type InvalidName = string[0];
 --------------------------^

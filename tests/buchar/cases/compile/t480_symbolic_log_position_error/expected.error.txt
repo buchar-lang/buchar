@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t480_symbolic_log_position_error\main.bu:17:15: error: '@log' produces no value, so it cannot stand here: write it as a statement of its own, '@log(...);', on its own line
+<repo>\tests\buchar\cases\compile\t480_symbolic_log_position_error\main.bu:17:15: error[B0097]: '@log' produces no value, so it cannot stand here: write it as a statement of its own, '@log(...);', on its own line
 let x: int = @log("in a declaration initialiser");
 --------------^
-<repo>\tests\buchar\cases\compile\t480_symbolic_log_position_error\main.bu:18:14: error: '@log' produces no value, so it cannot stand here: write it as a statement of its own, '@log(...);', on its own line
+<repo>\tests\buchar\cases\compile\t480_symbolic_log_position_error\main.bu:18:14: error[B0097]: '@log' produces no value, so it cannot stand here: write it as a statement of its own, '@log(...);', on its own line
 expr g(v) = @log("inside a symbolic expression") + v;
 -------------^

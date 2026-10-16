@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:17:2: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for a product of 'cos(x)' and 'sin(x)' in 'x'
+<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:17:2: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - no rule for a product of 'cos(x)' and 'sin(x)' in 'x'
 @integrate[x](sin(x)*cos(x));               # error: declines, naming the scope
 -^
-<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:20:2: error: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'exp(x^2)': its argument is not linear in 'x'
+<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:20:2: error[B0105]: '@integrate[x]' cannot be computed: no antiderivative within the supported scope (linearity, the power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear argument, with integration by parts for a polynomial times one of those; numeric quadrature is deliberately not a silent fallback) - cannot integrate 'exp(x^2)': its argument is not linear in 'x'
 @integrate[x](exp(x^2.));                   # error: not a linear argument
 -^
-<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:23:2: error: the bounds of 'y' mention 'x', which '@integrate' has already integrated out; the variables are applied left to right, innermost first, so a bound may mention a variable integrated later but never one integrated earlier
+<repo>\tests\buchar\cases\compile\ai213_integrate\main.bu:23:2: error[B0089]: the bounds of 'y' mention 'x', which '@integrate' has already integrated out; the variables are applied left to right, innermost first, so a bound may mention a variable integrated later but never one integrated earlier
 @integrate[x = 0. .. y, y = 0. .. x](x);    # error: bound names a variable already out
 -^

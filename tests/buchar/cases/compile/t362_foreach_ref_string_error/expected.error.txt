@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t362_foreach_ref_string_error\main.bu:10:1: error: cannot take a mutable 'ref' alias over a string: foreach over a string yields byte values, not writable character slots
+<repo>\tests\buchar\cases\compile\t362_foreach_ref_string_error\main.bu:10:1: error[B0052]: cannot take a mutable 'ref' alias over a string: foreach over a string yields byte values, not writable character slots
 for ref c in s:
 ^
-<repo>\tests\buchar\cases\compile\t362_foreach_ref_string_error\main.bu:11:11: error: no operator '+' between 'char' and 'int'
+<repo>\tests\buchar\cases\compile\t362_foreach_ref_string_error\main.bu:11:11: error[B0015]: no operator '+' between 'char' and 'int'
     c = c + 1;
 ----------^

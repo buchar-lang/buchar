@@ -1,21 +1,21 @@
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:13:6: error: '@log' does not accept parameter 'dat'
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:13:6: error[B0088]: '@log' does not accept parameter 'dat'
 @log[dat]("a misspelled switch");
 -----^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:14:6: error: parameter 'tag' of '@log' must be '= value'
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:14:6: error[B0088]: parameter 'tag' of '@log' must be '= value'
 @log[tag]("'tag' needs a value");
 -----^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:15:12: error: '@log' accepts 'date' only once
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:15:12: error[B0088]: '@log' accepts 'date' only once
 @log[date, date]("a switch repeated");
 -----------^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:16:2: error: '@log' takes 1 operand(s), got 2
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:16:2: error[B0056]: '@log' takes 1 operand(s), got 2
 @log("one", "two");
 -^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:17:2: error: '@log[rewrite]' also needs 'file = "..."': 'rewrite' says how to open a log file, and the console has no file to open
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:17:2: error[B0100]: '@log[rewrite]' also needs 'file = "..."': 'rewrite' says how to open a log file, and the console has no file to open
 @log[rewrite]("'rewrite' with no file to open");
 -^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:19:2: error: 'local/tmp/buchar_log_bad/a.log' is already being written by an earlier '@log' in this compile, so 'rewrite' here would discard what it wrote; 'rewrite' belongs on the first '@log' that writes to a file
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:19:2: error[B0100]: 'local/tmp/buchar_log_bad/a.log' is already being written by an earlier '@log' in this compile, so 'rewrite' here would discard what it wrote; 'rewrite' belongs on the first '@log' that writes to a file
 @log[file="local/tmp/buchar_log_bad/a.log", rewrite]("cannot re-truncate it");
 -^
-<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:21:57: error: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
+<repo>\tests\buchar\cases\compile\t481_symbolic_log_bad_param\main.bu:21:57: error[B0096]: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
 @log("a run-time variable is not compile-time text: " + n);
 --------------------------------------------------------^

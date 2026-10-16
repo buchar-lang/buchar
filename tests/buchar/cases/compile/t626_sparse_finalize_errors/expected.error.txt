@@ -1,12 +1,12 @@
-<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:10:62: error: only a rank-2 'sparsearray' finalises to a 'sparsematrix' - this one has rank 3; a higher-rank sparse array stays in coordinate form
+<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:10:62: error[B0037]: only a rank-2 'sparsearray' finalises to a 'sparsematrix' - this one has rank 3; a higher-rank sparse array stays in coordinate form
 let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](t);
 -------------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:12:62: error: a 'sparsematrix' is finalised from a 'sparsearray', not from 'vector[float, 4]'
+<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:12:62: error[B0037]: a 'sparsematrix' is finalised from a 'sparsearray', not from 'vector[float, 4]'
 let b: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](d);
 -------------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:14:3: error: a finalised 'sparsematrix' cannot take new entries - assemble into a 'sparsearray' and convert with 'sparsematrix[T, n, m](k)'
+<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:14:3: error[B0039]: a finalised 'sparsematrix' cannot take new entries - assemble into a 'sparsearray' and convert with 'sparsematrix[T, n, m](k)'
 q.add(0, 0, 1.0);
 --^
-<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:15:3: error: a finalised 'sparsematrix' cannot be cleared - its structure is fixed; assemble into a 'sparsearray' instead
+<repo>\tests\buchar\cases\compile\t626_sparse_finalize_errors\main.bu:15:3: error[B0039]: a finalised 'sparsematrix' cannot be cleared - its structure is fixed; assemble into a 'sparsearray' instead
 q.clear();
 --^

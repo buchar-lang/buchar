@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:25:14: error: argument to 'exp' must be dimensionless; quantity [quantity[second]] is not allowed
+<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:25:14: error[B0024]: argument to 'exp' must be dimensionless; quantity [quantity[second]] is not allowed
     print(exp(t));                 # error: argument to 'exp' must be dimensionless
 -------------^
-<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:35:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:35:16: error[B0023]: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
     print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
 ---------------^
-<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:40:14: error: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
+<repo>\tests\buchar\cases\compile\ai136_dimensions_in_mathematical_functions\main.bu:40:14: error[B0023]: arguments to 'min' must have the same dimension; got quantity[meter] and quantity[second]
     print(min(dy, t));             # error: arguments to 'min' must have the same dimension
 -------------^

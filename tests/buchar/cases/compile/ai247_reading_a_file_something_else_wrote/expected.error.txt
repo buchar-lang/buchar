@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\ai247_reading_a_file_something_else_wrote\main.bu:11:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+<repo>\tests\buchar\cases\compile\ai247_reading_a_file_something_else_wrote\main.bu:11:28: error[B0085]: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
 let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 ---------------------------^
-<repo>\tests\buchar\cases\compile\ai247_reading_a_file_something_else_wrote\main.bu:15:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
+<repo>\tests\buchar\cases\compile\ai247_reading_a_file_something_else_wrote\main.bu:15:28: error[B0085]: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
 let e2 := savetxt("b.txt", b);           # error: no text spelling for bool
 ---------------------------^

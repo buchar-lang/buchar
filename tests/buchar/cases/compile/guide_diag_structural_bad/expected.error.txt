@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\guide_diag_structural_bad\main.bu:10:13: error: the upper bound of 'i' must be a compile-time constant, but 'count' is not one; a listing's size has to be known while the program is being compiled, so a bound may use literals and 'let' constants but not a variable
+<repo>\tests\buchar\cases\compile\guide_diag_structural_bad\main.bu:10:13: error[B0088]: the upper bound of 'i' must be a compile-time constant, but 'count' is not one; a listing's size has to be known while the program is being compiled, so a bound may use literals and 'let' constants but not a variable
 let bad := @table[i = 0..count](i);
 ------------^

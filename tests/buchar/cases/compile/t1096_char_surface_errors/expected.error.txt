@@ -1,27 +1,27 @@
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:16:26: error: a character literal holds one character, but 'ab' holds 2
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:16:26: error[B0011]: a character literal holds one character, but 'ab' holds 2
 let long_literal: char = 'ab';
 -------------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:19:27: error: a character literal is empty; write "" for the empty string
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:19:27: error[B0011]: a character literal is empty; write "" for the empty string
 let empty_literal: char = '';
 --------------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:22:25: error: a 'char' takes one character, but this string literal holds 3
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:22:25: error[B0011]: a 'char' takes one character, but this string literal holds 3
 let long_string: char = "abc";
 ------------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:27:20: error: no operator '+' between 'char' and 'int'
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:27:20: error[B0015]: no operator '+' between 'char' and 'int'
 let arith: int = c + 1;
 -------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:30:25: error: no operator '+' between 'char' and 'char'
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:30:25: error[B0015]: no operator '+' between 'char' and 'char'
 let two_chars: char = c + c;
 ------------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:33:24: error: no operator '==' between 'char' and 'string'
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:33:24: error[B0015]: no operator '==' between 'char' and 'string'
 let mixed_eq: bool = c == "a";
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:36:21: error: 'chr' takes a byte value in 0..255, got 300
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:36:21: error[B0009]: 'chr' takes a byte value in 0..255, got 300
 let big: char = chr(300);
 --------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:39:25: error: 'chr' requires an integer argument, got 'string'
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:39:25: error[B0057]: 'chr' requires an integer argument, got 'string'
 let not_int: char = chr("x");
 ------------------------^
-<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:42:24: error: 'ord' requires an enum or 'char' argument, got 'float'
+<repo>\tests\buchar\cases\compile\t1096_char_surface_errors\main.bu:42:24: error[B0057]: 'ord' requires an enum or 'char' argument, got 'float'
 let bad_ord: int = ord(1.5);
 -----------------------^

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t375_ref_nested_type_error\main.bu:10:20: error: 'ref[ref[T]]' is not allowed; a reference to a reference collapses to 'ref[T]'
+<repo>\tests\buchar\cases\compile\t375_ref_nested_type_error\main.bu:10:20: error[B0045]: 'ref[ref[T]]' is not allowed; a reference to a reference collapses to 'ref[T]'
 var r: ref[ref[int]] = ref v;
 -------------------^

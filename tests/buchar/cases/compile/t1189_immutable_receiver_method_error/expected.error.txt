@@ -1,18 +1,18 @@
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:13:4: error: cannot call mutating method '.resize' on immutable binding 'xs'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:13:4: error[B0049]: cannot call mutating method '.resize' on immutable binding 'xs'
 xs.resize(5);
 ---^
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:16:3: error: cannot call mutating method '.append' on immutable binding 'l'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:16:3: error[B0049]: cannot call mutating method '.append' on immutable binding 'l'
 l.append(4);
 --^
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:19:4: error: cannot call mutating method '.add' on immutable binding 'st'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:19:4: error[B0049]: cannot call mutating method '.add' on immutable binding 'st'
 st.add(3);
 ---^
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:22:13: error: cannot call mutating method '.put' on immutable binding 'names'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:22:13: error[B0049]: cannot call mutating method '.put' on immutable binding 'names'
 print(names.put(2, "two"));
 ------------^
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:27:3: error: cannot call mutating method '.update' on immutable binding 'a'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:27:3: error[B0049]: cannot call mutating method '.update' on immutable binding 'a'
 a.update(0, 0, 2.5);
 --^
-<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:31:9: error: cannot call mutating method '.append' on immutable binding 'row'
+<repo>\tests\buchar\cases\compile\t1189_immutable_receiver_method_error\main.bu:31:9: error[B0049]: cannot call mutating method '.append' on immutable binding 'row'
     row.append(0);
 --------^

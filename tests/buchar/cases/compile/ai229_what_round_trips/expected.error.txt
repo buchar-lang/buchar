@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\ai229_what_round_trips\main.bu:12:31: error: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
+<repo>\tests\buchar\cases\compile\ai229_what_round_trips\main.bu:12:31: error[B0085]: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
 let bad := savebin("row.bud", row);
 ------------------------------^
-<repo>\tests\buchar\cases\compile\ai229_what_round_trips\main.bu:17:35: error: 'savebin' cannot transfer this value: a resource handle names something outside the program
+<repo>\tests\buchar\cases\compile\ai229_what_round_trips\main.bu:17:35: error[B0085]: 'savebin' cannot transfer this value: a resource handle names something outside the program
 let bad2 := savebin("handle.bud", handle);
 ----------------------------------^

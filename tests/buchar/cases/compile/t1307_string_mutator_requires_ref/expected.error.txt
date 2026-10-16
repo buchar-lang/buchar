@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:14:13: error: 'insert' writes its target and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:14:13: error[B0054]: 'insert' writes its target and requires 'ref'
 insert("x", text, 1);       # error: 'insert' writes its target and requires 'ref'
 ------------^
-<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:16:8: error: 'delete' writes its target and requires 'ref'
+<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:16:8: error[B0054]: 'delete' writes its target and requires 'ref'
 delete(text, 1, 1);
 -------^
-<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:18:13: error: cannot create a writable 'ref' to immutable storage 'frozen' (declared with 'let')
+<repo>\tests\buchar\cases\compile\t1307_string_mutator_requires_ref\main.bu:18:13: error[B0049]: cannot create a writable 'ref' to immutable storage 'frozen' (declared with 'let')
 insert("x", ref frozen, 1);
 ------------^~~

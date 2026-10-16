@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t112_use_before_decl\main.bu:9:16: error: use of 'k' before its declaration
+<repo>\tests\buchar\cases\compile\t112_use_before_decl\main.bu:9:16: error[B0059]: use of 'k' before its declaration
 let x: float = k / m;
 ---------------^
-<repo>\tests\buchar\cases\compile\t112_use_before_decl\main.bu:9:20: error: use of 'm' before its declaration
+<repo>\tests\buchar\cases\compile\t112_use_before_decl\main.bu:9:20: error[B0059]: use of 'm' before its declaration
 let x: float = k / m;
 -------------------^

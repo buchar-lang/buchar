@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t759_complex_arity_error\main.bu:9:25: error: 'complex' expects 2 arguments (real, imaginary), got 1
+<repo>\tests\buchar\cases\compile\t759_complex_arity_error\main.bu:9:25: error[B0056]: 'complex' expects 2 arguments (real, imaginary), got 1
 let a: complex = complex(1.);
 ------------------------^
-<repo>\tests\buchar\cases\compile\t759_complex_arity_error\main.bu:10:25: error: 'complex' expects 2 arguments (real, imaginary), got 3
+<repo>\tests\buchar\cases\compile\t759_complex_arity_error\main.bu:10:25: error[B0056]: 'complex' expects 2 arguments (real, imaginary), got 3
 let b: complex = complex(1., 2., 3.);
 ------------------------^

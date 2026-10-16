@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t146_in_unit_incompatible\main.bu:15:29: error: source unit 'meter' has a different dimension than declared type 'joule'
+<repo>\tests\buchar\cases\compile\t146_in_unit_incompatible\main.bu:15:29: error[B0025]: source unit 'meter' has a different dimension than declared type 'joule'
     var bad: joule = 1.0 in meter;
 ----------------------------^

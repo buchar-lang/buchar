@@ -1,15 +1,15 @@
-<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:17:13: error: 'permute_rows' permutation must be an integer vector
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:17:13: error[B0057]: 'permute_rows' permutation must be an integer vector
 permute_rows(float_matrix, wrong_permutation_type);
 ------------^
-<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:20:16: error: 'permute_columns' vector length must match the selected matrix axis
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:20:16: error[B0016]: 'permute_columns' vector length must match the selected matrix axis
 permute_columns(float_matrix, wrong_axis);
 ---------------^
-<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:23:11: error: 'scale_rows' scale factors must be dimensionless and match the matrix numeric domain
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:23:11: error[B0057]: 'scale_rows' scale factors must be dimensionless and match the matrix numeric domain
 scale_rows(float_matrix, integer_scales);
 ----------^
-<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:26:14: error: 'scale_columns' scale factors must be dimensionless and match the matrix numeric domain
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:26:14: error[B0057]: 'scale_columns' scale factors must be dimensionless and match the matrix numeric domain
 scale_columns(integer_matrix, real_scales);
 -------------^
-<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:28:20: error: 'inverse_permutation' takes an integer vector
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:28:20: error[B0057]: 'inverse_permutation' takes an integer vector
 inverse_permutation(real_scales);
 -------------------^

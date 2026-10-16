@@ -1,18 +1,18 @@
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:18:10: error: 'sum' takes 1 argument(s), got 2
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:18:10: error[B0056]: 'sum' takes 1 argument(s), got 2
 print(sum(v, v));
 ---------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:19:14: error: 'minimum' takes 1 argument(s), got 0
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:19:14: error[B0056]: 'minimum' takes 1 argument(s), got 0
 print(minimum());
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:23:14: error: 'maximum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:23:14: error[B0057]: 'maximum' takes vector argument(s)
 print(maximum(m));
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:26:10: error: 'sum' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:26:10: error[B0022]: 'sum' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
 print(sum(s));
 ---------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:29:14: error: 'minimum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:29:14: error[B0057]: 'minimum' takes vector argument(s)
 print(minimum(2.5));
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:31:14: error: 'maximum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:31:14: error[B0057]: 'maximum' takes vector argument(s)
 print(maximum(text));
 -------------^

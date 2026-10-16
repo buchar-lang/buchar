@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t304_list_literal_type_mismatch_error\main.bu:12:21: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t304_list_literal_type_mismatch_error\main.bu:12:21: error[B0003]: list element initializer type does not match 'int'
 var l: list[int] = ["a", "b"];
 --------------------^
-<repo>\tests\buchar\cases\compile\t304_list_literal_type_mismatch_error\main.bu:12:26: error: list element initializer type does not match 'int'
+<repo>\tests\buchar\cases\compile\t304_list_literal_type_mismatch_error\main.bu:12:26: error[B0003]: list element initializer type does not match 'int'
 var l: list[int] = ["a", "b"];
 -------------------------^

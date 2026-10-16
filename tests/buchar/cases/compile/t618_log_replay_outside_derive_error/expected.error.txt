@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t618_log_replay_outside_derive_error\main.bu:11:2: error: 'when = replay' is meaningful only for an '@log' inside a 'derive' body; an ordinary '@log' runs at declaration time
+<repo>\tests\buchar\cases\compile\t618_log_replay_outside_derive_error\main.bu:11:2: error[B0100]: 'when = replay' is meaningful only for an '@log' inside a 'derive' body; an ordinary '@log' runs at declaration time
 @log[when=replay]("never emitted");
 -^

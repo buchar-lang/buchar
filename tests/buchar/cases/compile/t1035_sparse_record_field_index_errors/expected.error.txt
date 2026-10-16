@@ -1,33 +1,33 @@
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:31:20: error: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:31:20: error[B0038]: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
     print(bare[0, 0]);
 -------------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:32:13: error: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:32:13: error[B0038]: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
     print(b.k[0, 0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:35:13: error: a 'tuple' cannot be indexed - access its elements by unpacking it
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:35:13: error[B0067]: a 'tuple' cannot be indexed - access its elements by unpacking it
     print(b.t[0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:38:13: error: field 'n' of type 'int' is not indexable
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:38:13: error[B0067]: field 'n' of type 'int' is not indexable
     print(b.n[0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:46:13: error: wrong number of indices: expected 2 but got 1
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:46:13: error[B0067]: wrong number of indices: expected 2 but got 1
     print(c.m[0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:47:13: error: wrong number of indices: expected 2 but got 3
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:47:13: error[B0067]: wrong number of indices: expected 2 but got 3
     print(c.m[0, 1, 2]);
 ------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:48:18: error: subscript index must be an integer
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:48:18: error[B0067]: subscript index must be an integer
     print(c.m[0, "x"]);
 -----------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:53:10: error: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:53:10: error[B0051]: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
     bump(ref c.m[0, 0]);
 ---------^~~
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:54:10: error: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:54:10: error[B0051]: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
     bump(ref a[0, 0]);
 ---------^~~
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:58:14: error: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:58:14: error[B0038]: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
     print(sp.shared_k[0, 0]);
 -------------^
-<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:59:14: error: wrong number of indices: expected 2 but got 3
+<repo>\tests\buchar\cases\compile\t1035_sparse_record_field_index_errors\main.bu:59:14: error[B0067]: wrong number of indices: expected 2 but got 3
     print(sp.shared_m[0, 1, 2]);
 -------------^

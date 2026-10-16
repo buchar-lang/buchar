@@ -1,27 +1,27 @@
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:37:7: error: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:37:7: error[B0015]: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 a += b;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:38:15: error: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:38:15: error[B0015]: no operator '+' between 'array[int, 3]' and 'array[int, 3]': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 let bad1 := a + b;
 --------------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:39:7: error: no operator '*' between 'array[int, 3]' and 'int': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:39:7: error[B0015]: no operator '*' between 'array[int, 3]' and 'int': elementwise arithmetic is defined over 'dynarray' - convert with 'dynarray[T, n](a)', or declare the value as 'vector[T, n]'
 a *= 2;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:44:7: error: no operator '+' between 'sparsearray[float, 2, 2]' and 'sparsearray[float, 2, 2]': a 'sparsearray' is the assembly buffer, not a compute structure - finalise it with 'sparsematrix[T, r, c](k)' first
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:44:7: error[B0015]: no operator '+' between 'sparsearray[float, 2, 2]' and 'sparsearray[float, 2, 2]': a 'sparsearray' is the assembly buffer, not a compute structure - finalise it with 'sparsematrix[T, r, c](k)' first
 k += j;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:45:15: error: no operator '-' between 'sparsearray[float, 2, 2]' and 'sparsearray[float, 2, 2]': a 'sparsearray' is the assembly buffer, not a compute structure - finalise it with 'sparsematrix[T, r, c](k)' first
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:45:15: error[B0015]: no operator '-' between 'sparsearray[float, 2, 2]' and 'sparsearray[float, 2, 2]': a 'sparsearray' is the assembly buffer, not a compute structure - finalise it with 'sparsematrix[T, r, c](k)' first
 let bad2 := k - j;
 --------------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:50:7: error: no operator '+' between 'list[int]' and 'list[int]': 'list' has no arithmetic - write 'a.extend(b)' to join two lists, or use 'dynarray[T, n]' for elementwise arithmetic
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:50:7: error[B0015]: no operator '+' between 'list[int]' and 'list[int]': 'list' has no arithmetic - write 'a.extend(b)' to join two lists, or use 'dynarray[T, n]' for elementwise arithmetic
 l += n;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:55:7: error: no operator '+' between 'set[int]' and 'set[int]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:55:7: error[B0015]: no operator '+' between 'set[int]' and 'set[int]'
 s += t;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:59:7: error: no operator '+' between 'assoc[int, string]' and 'assoc[int, string]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:59:7: error[B0015]: no operator '+' between 'assoc[int, string]' and 'assoc[int, string]'
 p += q;
 ------^
-<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:66:15: error: no operator '+' between 'view[int, 4]' and 'view[int, 4]'
+<repo>\tests\buchar\cases\compile\t1147_aug_assign_collection_kind_refusals\main.bu:66:15: error[B0015]: no operator '+' between 'view[int, 4]' and 'view[int, 4]'
 let bad3 := v + w;
 --------------^

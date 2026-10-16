@@ -1,24 +1,24 @@
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:30:40: error: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:30:40: error[B0085]: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
 let e1 := savebin("out/test/t942.bud", col);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:31:40: error: 'savebin' cannot transfer this value: a resource handle names something outside the program
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:31:40: error[B0085]: 'savebin' cannot transfer this value: a resource handle names something outside the program
 let e2 := savebin("out/test/t942.bud", f);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:42:40: error: 'savebin' does not write its argument; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:42:40: error[B0055]: 'savebin' does not write its argument; drop the 'ref'
 let e5 := savebin("out/test/t942.bud", ref v);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:43:40: error: 'loadbin' writes its destination and requires 'ref'
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:43:40: error[B0054]: 'loadbin' writes its destination and requires 'ref'
 let e6 := loadbin("out/test/t942.bud", v);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:46:18: error: 'savebin' expects 2 argument(s), got 1 - savebin(path, value)
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:46:18: error[B0056]: 'savebin' expects 2 argument(s), got 1 - savebin(path, value)
 let e7 := savebin("out/test/t942.bud");
 -----------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:47:19: error: 'loadbin' expects a string path as argument 1
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:47:19: error[B0057]: 'loadbin' expects a string path as argument 1
 let e8 := loadbin(1, ref v);
 ------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:52:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:52:8: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 loadbin("out/test/t942.bud", ref v);
 -------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:51:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:51:8: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 savebin("out/test/t942.bud", v);
 -------^

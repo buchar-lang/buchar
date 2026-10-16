@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t454_symbolic_operand_arity\main.bu:12:15: error: '@simplify' takes 1 operand(s), got 2
+<repo>\tests\buchar\cases\compile\t454_symbolic_operand_arity\main.bu:12:15: error[B0056]: '@simplify' takes 1 operand(s), got 2
 let r: int = @simplify(f, g);
 --------------^

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t81_return_type_mismatch\main.bu:10:12: error: type mismatch: cannot initialize 'int' from 'string'
+<repo>\tests\buchar\cases\compile\t81_return_type_mismatch\main.bu:10:12: error[B0002]: type mismatch: cannot initialize 'int' from 'string'
     return "oops";
 -----------^

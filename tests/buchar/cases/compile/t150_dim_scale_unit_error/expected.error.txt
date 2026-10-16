@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t150_dim_scale_unit_error\main.bu:11:5: error: 'length': 'dim' requires a scale-1 unit; 'kilometer' has a non-unit scale. Use 'unit length = kilometer;' instead.
+<repo>\tests\buchar\cases\compile\t150_dim_scale_unit_error\main.bu:11:5: error[B0029]: 'length': 'dim' requires a scale-1 unit; 'kilometer' has a non-unit scale. Use 'unit length = kilometer;' instead.
 dim length = kilometer;
 ----^

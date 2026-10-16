@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t1320_unknown_callee_name\main.bu:12:7: error: unknown identifier 'nowhere'
+<repo>\tests\buchar\cases\compile\t1320_unknown_callee_name\main.bu:12:7: error[B0063]: unknown identifier 'nowhere'
 print(nowhere(3));
 ------^
-<repo>\tests\buchar\cases\compile\t1320_unknown_callee_name\main.bu:13:7: error: 'pi' is not callable
+<repo>\tests\buchar\cases\compile\t1320_unknown_callee_name\main.bu:13:7: error[B0058]: 'pi' is not callable
 print(pi(2));
 ------^

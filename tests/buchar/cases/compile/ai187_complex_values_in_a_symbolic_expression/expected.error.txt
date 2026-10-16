@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai187_complex_values_in_a_symbolic_expression\main.bu:41:2: error: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+<repo>\tests\buchar\cases\compile\ai187_complex_values_in_a_symbolic_expression\main.bu:41:2: error[B0105]: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 @d[x](conj(x));   # error: conj is not holomorphic, so it has no derivative
 -^

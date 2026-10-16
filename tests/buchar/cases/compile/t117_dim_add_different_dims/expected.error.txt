@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t117_dim_add_different_dims\main.bu:16:16: error: cannot add/subtract quantity[meter] and quantity[second]: dimensions must be identical
+<repo>\tests\buchar\cases\compile\t117_dim_add_different_dims\main.bu:16:16: error[B0023]: cannot add/subtract quantity[meter] and quantity[second]: dimensions must be identical
     let r := d + t;
 ---------------^

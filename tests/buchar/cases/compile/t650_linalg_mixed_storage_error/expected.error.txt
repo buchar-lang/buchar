@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:13:15: error: cannot combine 'sparsematrix[float, 3, 3]' and 'matrix[float, 3, 3]' directly - convert one to the other's storage first
+<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:13:15: error[B0017]: cannot combine 'sparsematrix[float, 3, 3]' and 'matrix[float, 3, 3]' directly - convert one to the other's storage first
 let bad1 := a + dm;
 --------------^
-<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:14:16: error: cannot combine 'matrix[float, 3, 3]' and 'sparsematrix[float, 3, 3]' directly - convert one to the other's storage first
+<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:14:16: error[B0017]: cannot combine 'matrix[float, 3, 3]' and 'sparsematrix[float, 3, 3]' directly - convert one to the other's storage first
 let bad2 := dm * a;
 ---------------^

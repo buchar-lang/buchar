@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai196_listings_listings_table_sum_product_part_length\main.bu:26:19: error: '@table' evaluates to the listing '{0, 1, 2}', and a listing is a compile-time value that cannot become part of the compiled program unless something says what shape it takes; declare the target with a 'list', 'array', 'dynarray' or 'tuple' type, or select an element with '@part' or its size with '@length'
+<repo>\tests\buchar\cases\compile\ai196_listings_listings_table_sum_product_part_length\main.bu:26:19: error[B0108]: '@table' evaluates to the listing '{0, 1, 2}', and a listing is a compile-time value that cannot become part of the compiled program unless something says what shape it takes; declare the target with a 'list', 'array', 'dynarray' or 'tuple' type, or select an element with '@part' or its size with '@length'
 let bad: float = @table[i = 0..2](i);   # error: a scalar slot takes no listing
 ------------------^

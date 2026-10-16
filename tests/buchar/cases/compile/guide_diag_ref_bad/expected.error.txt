@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\guide_diag_ref_bad\main.bu:14:6: error: argument 1 to 'bump' requires 'ref': its parameter is declared 'ref'
+<repo>\tests\buchar\cases\compile\guide_diag_ref_bad\main.bu:14:6: error[B0054]: argument 1 to 'bump' requires 'ref': its parameter is declared 'ref'
 bump(count);
 -----^

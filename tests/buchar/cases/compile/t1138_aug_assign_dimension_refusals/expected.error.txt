@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu:32:11: error: cannot add/subtract quantity[kilogram*meter*second^-2] and quantity[meter]: dimensions must be identical
+<repo>\tests\buchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu:32:11: error[B0023]: cannot add/subtract quantity[kilogram*meter*second^-2] and quantity[meter]: dimensions must be identical
     f += m;
 ----------^
-<repo>\tests\buchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu:36:13: error: type mismatch: cannot initialize 'float' from 'complex'
+<repo>\tests\buchar\cases\compile\t1138_aug_assign_dimension_refusals\main.bu:36:13: error[B0002]: type mismatch: cannot initialize 'float' from 'complex'
 g += complex(1., 2.);
 ------------^

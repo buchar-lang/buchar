@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t687_dimcheck_coefficient_listing_error\main.bu:10:15: error: '@coefficient' cannot take a listing while '@dimcheck' checks a recipe: the Symbolic VM defines this operator only over scalar algebraic expressions; only '@d' has an elementwise listing law
+<repo>\tests\buchar\cases\compile\t687_dimcheck_coefficient_listing_error\main.bu:10:15: error[B0104]: '@coefficient' cannot take a listing while '@dimcheck' checks a recipe: the Symbolic VM defines this operator only over scalar algebraic expressions; only '@d' has an elementwise listing law
     expr r = @coefficient[x]({F, F});
 --------------^

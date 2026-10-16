@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t172_basedim_name_annotation_error\main.bu:13:12: error: type expression has a non-unit scale factor; only coherent (scale-1) unit expressions may be used as type annotations.
+<repo>\tests\buchar\cases\compile\t172_basedim_name_annotation_error\main.bu:13:12: error[B0029]: type expression has a non-unit scale factor; only coherent (scale-1) unit expressions may be used as type annotations.
     var m: milli * kilogram = 5.;
 -----------^

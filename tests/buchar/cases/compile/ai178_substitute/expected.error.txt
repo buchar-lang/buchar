@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai178_substitute\main.bu:10:8: error: '@substitute' cannot bind 'sin': it occurs in this expression only as the function 'sin(...)', and substitution replaces symbols, not calls
+<repo>\tests\buchar\cases\compile\ai178_substitute\main.bu:10:8: error[B0089]: '@substitute' cannot bind 'sin': it occurs in this expression only as the function 'sin(...)', and substitution replaces symbols, not calls
 @text(@substitute[sin = cos](sin(x)));       # error: a callee is not a symbol
 -------^

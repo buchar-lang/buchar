@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t580_enum_declaration_errors\main.bu:9:24: error: duplicate enumerator 'North'
+<repo>\tests\buchar\cases\compile\t580_enum_declaration_errors\main.bu:9:24: error[B0068]: duplicate enumerator 'North'
 type Bad = enum[North, North, ord];
 -----------------------^
-<repo>\tests\buchar\cases\compile\t580_enum_declaration_errors\main.bu:9:31: error: 'ord' is a reserved builtin function and cannot be an enumerator
+<repo>\tests\buchar\cases\compile\t580_enum_declaration_errors\main.bu:9:31: error[B0070]: 'ord' is a reserved builtin function and cannot be an enumerator
 type Bad = enum[North, North, ord];
 ------------------------------^

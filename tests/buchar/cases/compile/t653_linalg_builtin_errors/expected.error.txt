@@ -1,18 +1,18 @@
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:18:14: error: 'dot' needs vectors of one length: 3 and 2
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:18:14: error[B0016]: 'dot' needs vectors of one length: 3 and 2
 let e1 := dot(v, short);
 -------------^
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:19:14: error: 'dot' takes 2 argument(s), got 1
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:19:14: error[B0056]: 'dot' takes 2 argument(s), got 1
 let e2 := dot(v);
 -------------^
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:20:15: error: 'norm' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:20:15: error[B0057]: 'norm' takes vector argument(s)
 let e3 := norm(a);
 --------------^
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:21:20: error: 'transpose' takes a matrix
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:21:20: error[B0057]: 'transpose' takes a matrix
 let e4 := transpose(v);
 -------------------^
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:22:15: error: 'norm' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:22:15: error[B0022]: 'norm' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
 let e5 := norm(sm);
 --------------^
-<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:27:9: error: 'axpy' would add quantity[meter] to quantity[kilogram*meter*second^-2]: dimensions must be identical
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:27:9: error[B0023]: 'axpy' would add quantity[meter] to quantity[kilogram*meter*second^-2]: dimensions must be identical
     axpy(2., d, ref f);
 --------^

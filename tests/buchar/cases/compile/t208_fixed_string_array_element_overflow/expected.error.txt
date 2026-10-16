@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t208_fixed_string_array_element_overflow\main.bu:9:35: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
+<repo>\tests\buchar\cases\compile\t208_fixed_string_array_element_overflow\main.bu:9:35: error[B0012]: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
 let names: array[string[3], 2] = ["four", "ok"];
 ----------------------------------^

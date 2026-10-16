@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:28:2: error: '@solve' cannot solve this: the equation is of degree 3 in 'x', and only degree 1 and 2 have a closed form worth emitting
+<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:28:2: error[B0105]: '@solve' cannot solve this: the equation is of degree 3 in 'x', and only degree 1 and 2 have a closed form worth emitting
 @solve[x](x^3. + x - 1.);               # error: degree 3 declines
 -^
-<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:31:2: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
+<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:31:2: error[B0105]: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
 @solve[x](abs(x) - 2.);                 # error: abs is not invertible
 -^
-<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:34:2: error: '@solve' names 'x' twice; each unknown may appear once
+<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:34:2: error[B0089]: '@solve' names 'x' twice; each unknown may appear once
 @solve[x, x](x - 1.);                   # error: the unknown slot is a set
 -^

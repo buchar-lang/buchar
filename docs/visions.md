@@ -3854,8 +3854,8 @@ measurement and the phases are in
 it; every code belongs to a language and is listed in
 `languages/<lang>/diagnostics/<lang>_diagnostics.json`, which
 `tests/diagnostics/check_diagnostic_codes.py` holds equal to the call sites.
-DG-DIAG-CODE-C, one code per rule or per message template, stays open with
-`BUCHAR/8-2`.
+`BUCHAR/8-2` coded every BUCHAR semantic diagnostic a case reaches, under
+DG-DIAG-CODE-C.
 
 ### DG-DIAG-CODE-A - the printed form
 
@@ -3888,6 +3888,25 @@ code (LA1), and each language words its own page. Rejected: **a core range,
 `C0001` onward**, one page shared by languages that word the rule differently.
 Rejected: **core messages left uncoded**, which leaves a language unable to
 document a rule it enforces through core.
+
+### DG-DIAG-CODE-C - granularity
+
+Resolved: **one code per rule the user broke**, as `E0308` covers every
+mismatched type. Every message template that reports one rule takes that rule's
+code, at every call site that reports it, so `B0056` is every wrong argument
+count and `B0049` every write to an immutable binding. A message that wraps a
+reason - `'@solve' cannot solve this: <why>` - takes the code of the rule the
+outer template states. Where one call site reports several rules, the code is
+chosen where the message is, never at the site that relays it. A rule splits
+only where its repairs differ: writing an immutable parameter (`B0050`, declare
+it `ref` or `own`) is not writing an immutable binding (`B0049`, declare it
+`var`), and a private module name (`B0064`) is not an unknown one (`B0063`).
+`8-2` issued 108 codes this way, `B0002` to `B0109`.
+Rejected: **one code per message template**, close to 400 codes for the 387
+call sites `8-2` reached, most of whose pages would be one sentence. It would also have had to
+carry a code through every reason a relaying site appends. And it fails the way
+B1 cannot repair: merging two template codes leaves a retired number behind for
+good, while a rule's code can always be split later by issuing a new one.
 
 ## A core message spells a type in the language's words
 

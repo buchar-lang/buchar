@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t865_alias_imported_value_collision\main.bu:10:8: error: module alias 'mx' conflicts with imported value 'mx' from module 'flat_names'
+<repo>\tests\buchar\cases\compile\t865_alias_imported_value_collision\main.bu:10:8: error[B0071]: module alias 'mx' conflicts with imported value 'mx' from module 'flat_names'
 import qualified_values as mx;
 -------^

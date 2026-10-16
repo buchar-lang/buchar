@@ -1,21 +1,21 @@
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:17:20: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:17:20: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 let n: int = 1 + [1];                       # error: a bracket literal has no type here
 -------------------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:19:28: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:19:28: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 let same: bool = a == [1, 2];               # error: a bracket literal has no type here
 ---------------------------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:20:10: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:20:10: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 print(-[1]);                                # error: a bracket literal has no type here
 ---------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:13:12: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:13:12: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 print([1, 2]);                              # error: a bracket literal has no type here
 -----------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:14:13: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:14:13: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 print(str([1]));                            # error: a bracket literal has no type here
 ------------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:15:17: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:15:17: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 print(round([1.5]));                        # error: a bracket literal has no type here
 ----------------^
-<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:16:13: error: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+<repo>\tests\buchar\cases\compile\t1262_untyped_bracket_literal_rejected\main.bu:16:13: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
 print(min([1], 2));                         # error: a bracket literal has no type here
 ------------^

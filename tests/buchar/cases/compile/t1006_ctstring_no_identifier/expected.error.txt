@@ -1,15 +1,15 @@
-<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:26:24: error: unknown symbolic operator '@symbol'
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:26:24: error[B0087]: unknown symbolic operator '@symbol'
 let a: string = @text(@symbol("x"));
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:29:24: error: unknown symbolic operator '@name'
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:29:24: error[B0087]: unknown symbolic operator '@name'
 let b: string = @text(@name("x"));
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:32:24: error: unknown symbolic operator '@eval'
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:32:24: error[B0087]: unknown symbolic operator '@eval'
 let c: string = @text(@eval("x + 1"));
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:37:15: error: symbolic expression 's' expects 0 argument(s), got 1
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:37:15: error[B0056]: symbolic expression 's' expects 0 argument(s), got 1
 let d: int = s(1);
 --------------^
-<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:42:24: error: '@d' cannot differentiate by 's': cannot differentiate a compile-time string; '@d' differentiates an algebraic expression, and a string is text rather than a quantity that varies
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:42:24: error[B0105]: '@d' cannot differentiate by 's': cannot differentiate a compile-time string; '@d' differentiates an algebraic expression, and a string is text rather than a quantity that varies
 let e: string = @text(@d[s](s));
 -----------------------^

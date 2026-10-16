@@ -103,6 +103,18 @@ speller: `registerBucharSemExtensions` registers it with core's
 `registerTypeSpeller` (`BUCLE/TYPE-SPELL-1`), so a change to the speller moves
 those messages too.
 
+**A diagnostic carries the code of the rule it reports** (`8-2`,
+DG-DIAG-CODE-C). A new message for a rule already in
+`languages/buchar/diagnostics/buchar_diagnostics.json` reuses that rule's code,
+and only a new rule takes the next number. The code is chosen where the message
+is chosen: the `fail` lambdas, `buchar_io_error`, `reportDimNameOnce`, the
+symbolic `C.error` and symbolic validation's `Diagnostic` each take one beside
+the message, and `buchar_unresolved_name_message` returns the code of the cause
+it names. A core message is coded through its neutral key, registered in
+`registerBucharSemExtensions`. A message no case reaches stays uncoded, even
+where its rule has a code, so the first case to reach one codes it and moves
+its golden.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written

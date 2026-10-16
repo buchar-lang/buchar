@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t1027_alias_constructor_error\main.bu:12:18: error: type alias 'Grid' is not a constructor - write the underlying type explicitly
+<repo>\tests\buchar\cases\compile\t1027_alias_constructor_error\main.bu:12:18: error[B0014]: type alias 'Grid' is not a constructor - write the underlying type explicitly
 let grid: Grid = Grid(source);
 -----------------^

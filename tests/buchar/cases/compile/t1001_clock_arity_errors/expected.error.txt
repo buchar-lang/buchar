@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:17:19: error: 'now' expects no arguments, got 1
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:17:19: error[B0056]: 'now' expects no arguments, got 1
 var a: float = now(1);
 ------------------^
-<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:18:20: error: 'cycles' expects no arguments, got 2
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:18:20: error[B0056]: 'cycles' expects no arguments, got 2
 var b: int = cycles(2, 3);
 -------------------^
-<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:19:21: error: 'unix_ms' expects no arguments, got 1
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:19:21: error[B0056]: 'unix_ms' expects no arguments, got 1
 var c: int = unix_ms(0.);
 --------------------^

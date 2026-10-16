@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t1299_match_missing_a_value_must_still_return\main.bu:15:12: error: function 'name_of' declared to return 'string' must return a value on all paths
+<repo>\tests\buchar\cases\compile\t1299_match_missing_a_value_must_still_return\main.bu:15:12: error[B0072]: function 'name_of' declared to return 'string' must return a value on all paths
 def name_of(light: traffic_light) -> string:
 -----------^
-<repo>\tests\buchar\cases\compile\t1299_match_missing_a_value_must_still_return\main.bu:24:15: error: function 'digit_name' declared to return 'string' must return a value on all paths
+<repo>\tests\buchar\cases\compile\t1299_match_missing_a_value_must_still_return\main.bu:24:15: error[B0072]: function 'digit_name' declared to return 'string' must return a value on all paths
 def digit_name(n: int) -> string:
 --------------^

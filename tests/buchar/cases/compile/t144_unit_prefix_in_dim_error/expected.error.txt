@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:12:5: error: 'km': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit km = ...' for a scaled unit alias.
+<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:12:5: error[B0029]: 'km': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit km = ...' for a scaled unit alias.
 dim km   = kilo * meter;
 ----^
-<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:13:5: error: 'gram': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit gram = ...' for a scaled unit alias.
+<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:13:5: error[B0029]: 'gram': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit gram = ...' for a scaled unit alias.
 dim gram = milli * kilogram;
 ----^

@@ -672,7 +672,7 @@ void diagnose_nonstorable_global(::bucle::sem::Context& sem,
                                  : ::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported global '" + symName +
       "' has a type whose cross-module storage is not yet supported — expose it "
-      "through a function returning the value instead"});
+      "through a function returning the value instead", "B0022"});
 }
 
 // 5-11b: materialise an exported symbol's declared type and inject it. Composite
@@ -812,10 +812,11 @@ bool validate_module_structure(const std::string&               moduleName,
   bool ok = true;
   bool first = true;
 
-  auto report = [&](const ::bucle::ast::BaseASTNode* at, std::string message) {
+  auto report = [&](const ::bucle::ast::BaseASTNode* at, std::string message,
+                    std::string code = std::string()) {
     sem.errors.push_back({at ? earliest_location(*at)
                              : ::bucle::lex::SourceLocation{},
-                          1, std::move(message)});
+                          1, std::move(message), std::move(code)});
     ok = false;
   };
 
@@ -834,7 +835,7 @@ bool validate_module_structure(const std::string&               moduleName,
       if (declaredName != moduleName) {
         report(item, "module '" + moduleName + "' declares itself as '" +
                      declaredName + "' - expected 'module " + moduleName +
-                     ";' to match the imported module path");
+                     ";' to match the imported module path", "B0080");
       }
       sawModuleDecl = true;
 
@@ -881,7 +882,7 @@ bool validate_module_structure(const std::string&               moduleName,
     } else {
       report(item, "module '" + moduleName + "': statements are not allowed at "
                    "the top level of a module outside "
-                   "'initialization:'/'finalization:' blocks");
+                   "'initialization:'/'finalization:' blocks", "B0082");
     }
   }
 
@@ -1192,7 +1193,7 @@ void resolve_module(const std::string&               name,
       searched += root.empty() ? std::string(".") : root.string();
     }
     sem.errors.push_back({importLoc, 1,
-        "module not found: " + name + " (searched: " + searched + ")"});
+        "module not found: " + name + " (searched: " + searched + ")", "B0079"});
     inProgress.erase(name);
     resolved.insert(name);
     return;
@@ -1220,7 +1221,7 @@ void resolve_module(const std::string&               name,
     sem.errors.push_back({importLoc, 1,
         "module '" + name + "' has the same file name as module '" +
         clash->second + "' ('" + file.filename().string() + "'); the modules "
-        "of one program must have distinct file names"});
+        "of one program must have distinct file names", "B0081"});
     inProgress.erase(name);
     resolved.insert(name);
     return;

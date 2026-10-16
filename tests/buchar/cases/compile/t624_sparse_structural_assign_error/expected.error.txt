@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:12:7: error: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
+<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:12:7: error[B0039]: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
 a[0, 0] = 9.0;
 ------^
-<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:13:13: error: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
+<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:13:13: error[B0038]: a 'sparsearray' cannot be indexed - it is an assembly buffer whose duplicate contributions are merged only at finalisation; convert it with 'sparsematrix[T, n, m](k)' and index that
 print(k[0, 0]);
 ------------^
-<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:14:3: error: 'sparsearray' has no '.update' - a coordinate list has no single value to overwrite; use '.add(i, ..., v)', whose duplicates merge at finalisation
+<repo>\tests\buchar\cases\compile\t624_sparse_structural_assign_error\main.bu:14:3: error[B0038]: 'sparsearray' has no '.update' - a coordinate list has no single value to overwrite; use '.add(i, ..., v)', whose duplicates merge at finalisation
 k.update(0, 0, 1.0);
 --^

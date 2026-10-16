@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t450_symbolic_unknown_operator\main.bu:12:15: error: unknown symbolic operator '@dd'; did you mean '@d'?
+<repo>\tests\buchar\cases\compile\t450_symbolic_unknown_operator\main.bu:12:15: error[B0087]: unknown symbolic operator '@dd'; did you mean '@d'?
 let r: int = @dd[x](f);
 --------------^

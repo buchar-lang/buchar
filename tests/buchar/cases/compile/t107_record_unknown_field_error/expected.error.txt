@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t107_record_unknown_field_error\main.bu:14:34: error: record type 'Point' has no field 'z'
+<repo>\tests\buchar\cases\compile\t107_record_unknown_field_error\main.bu:14:34: error[B0065]: record type 'Point' has no field 'z'
 let p: Point = Point(x=1.0, z=3.0);
 ---------------------------------^

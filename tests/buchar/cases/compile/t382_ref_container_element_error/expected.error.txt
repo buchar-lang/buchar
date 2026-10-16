@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t382_ref_container_element_error\main.bu:10:19: error: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
+<repo>\tests\buchar\cases\compile\t382_ref_container_element_error\main.bu:10:19: error[B0048]: cannot take a 'ref' into a 'list' element; a structural operation may reallocate its storage (references into reallocating containers are a future feature)
 var r: ref[int] = ref l[1];
 ------------------^~~

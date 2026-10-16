@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t401_convert_elem_type_mismatch\main.bu:12:46: error: cannot convert to 'array[string, 4]': source element type 'int' does not match 'string'
+<repo>\tests\buchar\cases\compile\t401_convert_elem_type_mismatch\main.bu:12:46: error[B0004]: cannot convert to 'array[string, 4]': source element type 'int' does not match 'string'
 let tab: array[string, 4] = array[string, 4](lst);
 ---------------------------------------------^

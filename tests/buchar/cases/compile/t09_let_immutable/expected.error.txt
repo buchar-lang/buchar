@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t09_let_immutable\main.bu:10:1: error: assignment to immutable binding 'n'
+<repo>\tests\buchar\cases\compile\t09_let_immutable\main.bu:10:1: error[B0049]: assignment to immutable binding 'n'
 n = 5;
 ^

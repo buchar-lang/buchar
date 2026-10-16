@@ -1,39 +1,39 @@
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:9:35: error: assoc key type is not valid: 'float' elements are not hashable (IEEE-754 equality is not reflexive: NaN != NaN)
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:9:35: error[B0040]: assoc key type is not valid: 'float' elements are not hashable (IEEE-754 equality is not reflexive: NaN != NaN)
 var floating_key: assoc[float, int];
 ----------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:10:43: error: assoc key type is not valid: an 'assoc' cannot be used as a hash key
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:10:43: error[B0040]: assoc key type is not valid: an 'assoc' cannot be used as a hash key
 var nested_key: assoc[assoc[int, int], int];
 ------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:11:41: error: a reference ('ref[T]') cannot be stored in an assoc value; a reference is a non-owning alias and may not outlive its referent
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:11:41: error[B0044]: a reference ('ref[T]') cannot be stored in an assoc value; a reference is a non-owning alias and may not outlive its referent
 var reference_value: assoc[int, ref[int]];
 ----------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:13:50: error: assoc initializer entry must contain exactly two items: key and value
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:13:50: error[B0006]: assoc initializer entry must contain exactly two items: key and value
 var malformed: assoc[int, string] = [(1, "one", 2), 7];
 -------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:13:53: error: assoc initializer entries must be '(key, value)' tuple pairs
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:13:53: error[B0006]: assoc initializer entries must be '(key, value)' tuple pairs
 var malformed: assoc[int, string] = [(1, "one", 2), 7];
 ----------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:14:51: error: duplicate key in assoc initializer
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:14:51: error[B0006]: duplicate key in assoc initializer
 var duplicate: assoc[int, string] = [(1, "one"), (1, "again")];
 --------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:15:43: error: assoc initializer key type does not match 'int'
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:15:43: error[B0003]: assoc initializer key type does not match 'int'
 var wrong_literal: assoc[int, string] = [("key", 3)];
 ------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:15:50: error: assoc initializer value type does not match 'string'
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:15:50: error[B0003]: assoc initializer value type does not match 'string'
 var wrong_literal: assoc[int, string] = [("key", 3)];
 -------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:18:15: error: assoc key argument type does not match 'int'
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:18:15: error[B0003]: assoc key argument type does not match 'int'
 values.insert("key", 3);
 --------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:18:22: error: assoc value argument type does not match 'string'
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:18:22: error[B0003]: assoc value argument type does not match 'string'
 values.insert("key", 3);
 ---------------------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:19:8: error: assoc .put expects 2 arguments (key, value) but got 1 argument(s)
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:19:8: error[B0056]: assoc .put expects 2 arguments (key, value) but got 1 argument(s)
 values.put(1);
 -------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:20:8: error: assoc .contains expects 1 argument (the key) but got 0 argument(s)
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:20:8: error[B0056]: assoc .contains expects 1 argument (the key) but got 0 argument(s)
 values.contains();
 -------^
-<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:21:8: error: assoc .clear expects no arguments but got 1 argument(s)
+<repo>\tests\buchar\cases\compile\t959_assoc_semantic_errors\main.bu:21:8: error[B0056]: assoc .clear expects no arguments but got 1 argument(s)
 values.clear(1);
 -------^

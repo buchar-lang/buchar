@@ -418,6 +418,11 @@ struct VM {
     void error(const BaseASTNode& at, std::string message) {
         sem.errors.push_back({ at.getToken().loc, 1, std::move(message) });
     }
+    // As above, with the stable code BUCHAR's diagnostic registry assigns.
+    void error(const BaseASTNode& at, std::string code, std::string message) {
+        sem.errors.push_back({ at.getToken().loc, 1, std::move(message),
+                               std::move(code) });
+    }
     bool clean() const { return sem.errors.size() == errorsAtEntry; }
 };
 
@@ -649,13 +654,13 @@ bool appendCompileTimeText(const BaseASTNode& at, const TermPtr& t, VM& C,
     // used and the one their goldens record. Outside one there is no operator to
     // name, so the message is about the join itself.
     if (!env.textSite.empty()) {
-        C.error(at, "'@" + env.textSite + "' needs text it can read while "
+        C.error(at, "B0096", "'@" + env.textSite + "' needs text it can read while "
                     "compiling: a string, a number, or those joined with '+' (a "
                     "nested '@text(...)' has already become a string by then). '"
                     + nodeTypeName(at) + "' is not available at compile time");
         return false;
     }
-    C.error(at, "'" + renderText(t) + "' cannot be joined to a compile-time "
+    C.error(at, "B0096", "'" + renderText(t) + "' cannot be joined to a compile-time "
                 "string: beside a string, '+' joins text, and only a string or a "
                 "value already known while compiling has any. A formal is bound "
                 "to a value only where the expression is applied to one, so join "
@@ -681,13 +686,13 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
                           const SymbolicDecl& decl, const std::vector<TermPtr>& args,
                           bool applied, VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
-        C.error(at, "symbolic expression '" + name +
+        C.error(at, "B0092", "symbolic expression '" + name +
                     "' is defined in terms of itself; the Symbolic VM cannot "
                     "expand it at compile time");
         return nullptr;
     }
     if (applied && args.size() != decl.formals.size()) {
-        C.error(at, "symbolic expression '" + name + "' expects " +
+        C.error(at, "B0056", "symbolic expression '" + name + "' expects " +
                     std::to_string(decl.formals.size()) + " argument(s), got " +
                     std::to_string(args.size()));
         return nullptr;
@@ -752,12 +757,12 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
                   const DeriveDecl& decl, const std::vector<TermPtr>& args,
                   VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
-        C.error(at, "'" + name + "' is defined in terms of itself; the Symbolic VM "
+        C.error(at, "B0092", "'" + name + "' is defined in terms of itself; the Symbolic VM "
                     "cannot expand it at compile time");
         return nullptr;
     }
     if (args.size() != decl.formals.size()) {
-        C.error(at, "'" + name + "' expects " + std::to_string(decl.formals.size()) +
+        C.error(at, "B0056", "'" + name + "' expects " + std::to_string(decl.formals.size()) +
                     " argument(s), got " + std::to_string(args.size()));
         return nullptr;
     }
@@ -917,7 +922,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
                 return inlineDeclaration(n, name, *decl, {}, /*applied=*/true, C, env);
             if (pos != Position::Reference) {
                 const std::string arity = std::to_string(decl->formals.size());
-                C.error(n, "'" + name + "' is a symbolic expression declared with " +
+                C.error(n, "B0093", "'" + name + "' is a symbolic expression declared with " +
                            arity + " formal(s), so it cannot stand here as a plain "
                            "symbol: write '" + name + "(...)' with " + arity +
                            " argument(s), or reference it as the whole operand of a "
@@ -1005,7 +1010,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
                     // indistinguishable at this stage — both are plain symbols —
                     // so the message must not assert which one this is. It names
                     // the two ways a reader can arrive here instead.
-                    C.error(n, "cannot index '" + current->name + "': inside a "
+                    C.error(n, "B0094", "cannot index '" + current->name + "': inside a "
                                "symbolic expression '" + current->name +
                                "[i]' selects an element of a listing, and '" +
                                current->name + "' is a plain symbol here. A "
@@ -1013,7 +1018,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
                                "expression is applied to one; a runtime array's "
                                "elements do not exist at compile time");
                 } else {
-                    C.error(n, "'" + renderText(current) + "' is a single "
+                    C.error(n, "B0094", "'" + renderText(current) + "' is a single "
                                "expression, not a listing, so it cannot be "
                                "indexed");
                 }
@@ -1025,14 +1030,14 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
             const TermPtr folded = simplify(raw);
             if (!isNum(folded) || folded->number < 0.0 ||
                 std::floor(folded->number) != folded->number) {
-                C.error(n, "a listing index must be a non-negative compile-time "
+                C.error(n, "B0094", "a listing index must be a non-negative compile-time "
                            "whole number, but '" + renderText(folded) +
                            "' is not one");
                 return nullptr;
             }
             const std::size_t index = static_cast<std::size_t>(folded->number);
             if (index >= current->args.size()) {
-                C.error(n, "listing index " + numText(folded->number) +
+                C.error(n, "B0094", "listing index " + numText(folded->number) +
                            " is out of range: the listing has " +
                            std::to_string(current->args.size()) +
                            " element(s), so the last index is " +
@@ -1087,7 +1092,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
                 // rules would catch it either way -- a string is not an
                 // algebraic operand -- but they would catch it having lost which
                 // symbol the author actually typed.
-                C.error(n, "'" + op + "' has no meaning on a compile-time "
+                C.error(n, "B0096", "'" + op + "' has no meaning on a compile-time "
                            "string; '+' joins text, and '@length', '@part' and "
                            "'@slice' read it, but a string is not a number and "
                            "has no arithmetic");
@@ -1129,14 +1134,14 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         // written, and there is no term that can hold one, so it cannot be
         // named, nested, or built.
         if (op == "==") {
-            C.error(n, "'==' is how an equation is written for '@solve', and it "
+            C.error(n, "B0097", "'==' is how an equation is written for '@solve', and it "
                        "is legal only as one of its operands or inside a listing "
                        "written there. Anywhere else (a declaration body, a "
                        "subexpression, an operand of another operator) write "
                        "the residual instead: 'a - b' rather than 'a == b'");
             return nullptr;
         }
-        C.error(n, "operator '" + op + "' has no symbolic meaning; a symbolic "
+        C.error(n, "B0095", "operator '" + op + "' has no symbolic meaning; a symbolic "
                    "expression is built from + - * / ^ and the numeric builtins");
         return nullptr;
     }
@@ -1151,7 +1156,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         // negation of text, and saying so beats a sort refusal further down that
         // no longer knows a minus sign was written.
         if (isStr(x)) {
-            C.error(n, "unary '" + op + "' has no meaning on a compile-time "
+            C.error(n, "B0096", "unary '" + op + "' has no meaning on a compile-time "
                        "string");
             return nullptr;
         }
@@ -2032,13 +2037,13 @@ std::vector<const BaseASTNode*> readOperands(const BaseASTNode& symNode) {
 bool readCountLiteral(const BaseASTNode* value, const BaseASTNode& at, VM& C,
                       const std::string& where, int& out) {
     if (!value || !isNodeType(*value, "NumberLiteralASTNode")) {
-        C.error(at, where + " must be a non-negative integer literal");
+        C.error(at, "B0088", where + " must be a non-negative integer literal");
         return false;
     }
     double v = 0.0;
     value->getField("value", v);
     if (v < 0.0 || std::floor(v) != v) {
-        C.error(at, where + " must be a non-negative integer literal, got " + numText(v));
+        C.error(at, "B0088", where + " must be a non-negative integer literal, got " + numText(v));
         return false;
     }
     out = static_cast<int>(v);
@@ -2126,7 +2131,7 @@ bool isUnboundFormal(const TermPtr& t, const Env& env) {
 // `@solve[wrt = v]` defer for exactly this reason; so does this.
 Eval readSelectCondition(const BaseASTNode& n, VM& C, Env& env, bool& out) {
     if (!isNodeType(n, "BinaryOpASTNode")) {
-        C.error(n, "'@select' needs a comparison as its condition: write "
+        C.error(n, "B0091", "'@select' needs a comparison as its condition: write "
                    "'a == b', '!=', '<', '<=', '>' or '>='");
         return Eval::Failed;
     }
@@ -2210,7 +2215,7 @@ bool readListingBound(const BaseASTNode* node, const BaseASTNode& at, VM& C,
     if (!t) return false;
     const TermPtr folded = simplify(t);
     if (!isNum(folded)) {
-        C.error(at, what + " must be a compile-time constant, but '" +
+        C.error(at, "B0088", what + " must be a compile-time constant, but '" +
                     renderText(folded) + "' is not one; a listing's size has to "
                     "be known while the program is being compiled, so a bound "
                     "may use literals and 'let' constants but not a variable");
@@ -2528,7 +2533,7 @@ bool checkDerivativeSize(const BaseASTNode& at, VM& C, std::size_t rows,
     if (static_cast<double>(rows) * static_cast<double>(columns)
         <= static_cast<double>(kMaxListingElements))
         return true;
-    C.error(at, "'@d' would build " + std::to_string(rows) + " x " +
+    C.error(at, "B0098", "'@d' would build " + std::to_string(rows) + " x " +
                 std::to_string(columns) + " derivatives, which exceeds the "
                 "limit of " + std::to_string(kMaxListingElements) +
                 " elements in a compile-time listing");
@@ -2561,7 +2566,7 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand,
 
     for (const auto& p : readParams(symNode)) {
         if (out.count(p.key) != 0) {
-            C.error(symNode, "'@" + opName + "' binds '" + p.key + "' twice; a symbol "
+            C.error(symNode, "B0089", "'@" + opName + "' binds '" + p.key + "' twice; a symbol "
                              "can have only one replacement");
             return false;
         }
@@ -2594,7 +2599,7 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand,
         // presence. A name used as a function is never a symbol leaf, whatever
         // operand it meets, so this stays sound where the presence check did not.
         if (symbols.count(p.key) == 0 && callNames.count(p.key) != 0) {
-            C.error(symNode, "'@" + opName + "' cannot bind '" + p.key +
+            C.error(symNode, "B0089", "'@" + opName + "' cannot bind '" + p.key +
                              "': it occurs in this expression only as the "
                              "function '" + p.key + "(...)', and substitution "
                              "replaces symbols, not calls");
@@ -2634,7 +2639,7 @@ bool readPatternVariables(const BaseASTNode& symNode, VM& C,
                           std::set<std::string>& out) {
     for (const auto& p : readParams(symNode)) {
         if (!out.insert(p.key).second) {
-            C.error(symNode, "'@replace' names the pattern variable '" + p.key +
+            C.error(symNode, "B0089", "'@replace' names the pattern variable '" + p.key +
                              "' twice; each variable may appear once");
             return false;
         }
@@ -2653,7 +2658,7 @@ bool readRewriteRule(const BaseASTNode& ruleNode, const std::set<std::string>& v
                      VM& C, Env& env, Rule& out) {
     if (!isNodeType(ruleNode, "BinaryOpASTNode") ||
         scalarOf(ruleNode, "op") != "==") {
-        C.error(ruleNode, "each operand of '@replace' after the first must be a "
+        C.error(ruleNode, "B0090", "each operand of '@replace' after the first must be a "
                           "rewrite rule written 'pattern == replacement'");
         return false;
     }
@@ -2678,7 +2683,7 @@ bool readRewriteRule(const BaseASTNode& ruleNode, const std::set<std::string>& v
     // reached. It is always a mistake, and it has an exact repair.
     if (out.pattern->kind == TermKind::Sym &&
         vars.count(out.pattern->name) != 0) {
-        C.error(ruleNode, "the pattern '" + out.pattern->name +
+        C.error(ruleNode, "B0090", "the pattern '" + out.pattern->name +
                           "' is a bare pattern variable, so it matches the whole "
                           "expression; use '@substitute[" + out.pattern->name +
                           " = ...]' to bind a symbol");
@@ -2696,7 +2701,7 @@ bool readRewriteRule(const BaseASTNode& ruleNode, const std::set<std::string>& v
     for (const auto& name : replacementSymbols) {
         if (vars.count(name) == 0) continue;          // an ordinary free symbol
         if (patternSymbols.count(name) != 0) continue;
-        C.error(ruleNode, "the pattern variable '" + name + "' occurs in the "
+        C.error(ruleNode, "B0090", "the pattern variable '" + name + "' occurs in the "
                           "replacement but not in the pattern, so nothing would "
                           "bind it");
         return false;
@@ -2728,12 +2733,12 @@ bool readSymbolNames(const BaseASTNode& symNode, const TermPtr& operand,
     std::set<std::string> seen;
     for (const auto& p : readParams(symNode)) {
         if (!seen.insert(p.key).second) {
-            C.error(symNode, "'@" + op + "' names '" + p.key + "' twice; each "
+            C.error(symNode, "B0089", "'@" + op + "' names '" + p.key + "' twice; each "
                              "symbol may appear once");
             return false;
         }
         if (symbols.count(p.key) == 0 && callNames.count(p.key) != 0) {
-            C.error(symNode, "'@" + op + "' cannot use '" + p.key +
+            C.error(symNode, "B0089", "'@" + op + "' cannot use '" + p.key +
                              "': it occurs in this expression only as the "
                              "function '" + p.key + "(...)', and this operator "
                              "works on symbols, not calls");
@@ -2843,7 +2848,7 @@ bool unitLabelFor(const BaseASTNode& symNode, const BaseASTNode& operandNode,
                   "dimension yet; apply it to typed quantities first";
         else if (ty)
             why = "'" + ty->name + "' is not a physical quantity";
-        C.error(symNode, "'@text[mode=units]' needs an operand whose physical "
+        C.error(symNode, "B0099", "'@text[mode=units]' needs an operand whose physical "
                          "quantity type is known here; " + why);
         return false;
     }
@@ -2947,7 +2952,7 @@ bool readLogSpec(const BaseASTNode& symNode, VM& C, Env& env, LogSpec& out) {
     }
 
     if (out.truncate && out.file.empty()) {
-        C.error(symNode, "'@log[rewrite]' also needs 'file = \"...\"': 'rewrite' "
+        C.error(symNode, "B0100", "'@log[rewrite]' also needs 'file = \"...\"': 'rewrite' "
                          "says how to open a log file, and the console has no "
                          "file to open");
         return false;
@@ -3022,7 +3027,7 @@ std::ostream* sinkFor(const BaseASTNode& at, const LogSpec& spec, VM& C) {
     const auto it = C.logSinks.find(spec.file);
     if (it != C.logSinks.end()) {
         if (spec.truncate) {
-            C.error(at, "'" + spec.file + "' is already being written by an "
+            C.error(at, "B0100", "'" + spec.file + "' is already being written by an "
                         "earlier '@log' in this compile, so 'rewrite' here would "
                         "discard what it wrote; 'rewrite' belongs on the first "
                         "'@log' that writes to a file");
@@ -3059,7 +3064,7 @@ Eval evaluateLog(const BaseASTNode& symNode, const BaseASTNode& operandNode,
     const LogWhen when = readLogWhen(symNode);
     if (!env.insideDerive &&
         (when == LogWhen::Replay || when == LogWhen::Both)) {
-        C.error(symNode, "'when = " + enumParamSpelling(symNode, "when") +
+        C.error(symNode, "B0100", "'when = " + enumParamSpelling(symNode, "when") +
                          "' is meaningful only for an '@log' inside a 'derive' "
                          "body; an ordinary '@log' runs at declaration time");
         return Eval::Failed;
@@ -3164,7 +3169,7 @@ bool readSaveSpec(const BaseASTNode& symNode, const std::string& who, VM& C,
 bool checkBuexExtension(const BaseASTNode& at, const std::string& file,
                         const std::string& who, VM& C) {
     if (std::filesystem::path(file).extension() == kBuexExtension) return true;
-    C.error(at, "'@" + who + "' writes a saved expression, so its file must end "
+    C.error(at, "B0101", "'@" + who + "' writes a saved expression, so its file must end "
                 "in '" + kBuexExtension + "'; '" + file + "' does not. The "
                 "extension is what keeps a save from overwriting source: '@" +
                 who + "' truncates the file it writes");
@@ -3269,7 +3274,7 @@ bool writeBuex(const BaseASTNode& at, const SaveSpec& spec,
                const std::vector<std::string>& formals, const TermPtr& term,
                const std::string& who, VM& C) {
     if (!C.saveTargets.insert(spec.file).second) {
-        C.error(at, "'" + spec.file + "' has already been written by an earlier "
+        C.error(at, "B0101", "'" + spec.file + "' has already been written by an earlier "
                     "save in this compile; a saved file holds exactly one "
                     "expression, so writing it twice would discard the first");
         return false;
@@ -3366,7 +3371,7 @@ bool performSnapshot(const BaseASTNode& symNode, const BaseASTNode& operandNode,
     const TermPtr term = termFromAst(operandNode, C, env, Position::Reference);
     if (!term) return false;
     if (containsUndefined(term)) {
-        C.error(symNode, "'@" + who + "' cannot save 'undefined': it has no "
+        C.error(symNode, "B0101", "'@" + who + "' cannot save 'undefined': it has no "
                          "BUCHAR source expression that '@load' could parse");
         return false;
     }
@@ -3427,7 +3432,7 @@ bool readBuexDecls(const BaseASTNode& root, const std::string& file,
     // The version declaration is what makes "is this a saved expression?" a
     // parsed question rather than a guess about the file's name.
     if (version < 0) {
-        C.error(at, "'" + file + "' is not a saved expression: it declares no '" +
+        C.error(at, "B0102", "'" + file + "' is not a saved expression: it declares no '" +
                     std::string(kVersionDecl) + "'");
         return false;
     }
@@ -3465,7 +3470,7 @@ Eval evaluateLoad(const BaseASTNode& symNode,
     const std::filesystem::path path(spec.file);
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
-        C.error(symNode, "'@load' cannot find '" + spec.file +
+        C.error(symNode, "B0102", "'@load' cannot find '" + spec.file +
                          "' (resolved against the compiler's working directory)");
         return Eval::Failed;
     }
@@ -3492,7 +3497,7 @@ Eval evaluateLoad(const BaseASTNode& symNode,
     if (!readBuexDecls(*root, spec.file, symNode, C, loaded)) return Eval::Failed;
 
     if (loaded.formals.size() != operands.size()) {
-        C.error(symNode, "'" + spec.file + "' holds an expression with " +
+        C.error(symNode, "B0056", "'" + spec.file + "' holds an expression with " +
                          std::to_string(loaded.formals.size()) +
                          " formal(s), so '@load' needs that many operand(s) to "
                          "bind them, and got " + std::to_string(operands.size()));
@@ -3523,7 +3528,7 @@ Eval evaluateLoad(const BaseASTNode& symNode,
     if (const TermPtr saved = termFromAst(*loaded.body, C, bare, Position::Value)) {
         const std::string actual = buexKey(saved);
         if (actual != loaded.key) {
-            C.error(symNode, "'" + spec.file + "' does not hold what it says it "
+            C.error(symNode, "B0102", "'" + spec.file + "' does not hold what it says it "
                              "holds: its recorded key is '" + loaded.key +
                              "' and its expression keys as '" + actual +
                              "'. The file was edited by hand, or written by a "
@@ -3613,13 +3618,13 @@ Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
     const BaseASTNode* wrtNode = namedParamValue(symNode, "wrt");
 
     if (!wrtNode && positional.empty()) {
-        C.error(symNode, "'@solve' needs an unknown: write '@solve[x](e)' for a "
+        C.error(symNode, "B0089", "'@solve' needs an unknown: write '@solve[x](e)' for a "
                          "named one, or '@solve[wrt = V](E)' to take them from a "
                          "listing");
         return Eval::Failed;
     }
     if (wrtNode && !positional.empty()) {
-        C.error(symNode, "'@solve' takes either named unknowns ('@solve[x, y]') "
+        C.error(symNode, "B0089", "'@solve' takes either named unknowns ('@solve[x, y]') "
                          "or 'wrt = ...', not both");
         return Eval::Failed;
     }
@@ -3639,7 +3644,7 @@ Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
             shaped ? spec->args : std::vector<TermPtr>{ spec };
         for (const TermPtr& v : items) {
             if (!v || v->kind != TermKind::Sym) {
-                C.error(symNode, "'@solve[wrt = ...]' needs a variable or a "
+                C.error(symNode, "B0089", "'@solve[wrt = ...]' needs a variable or a "
                                  "listing of variables, but '" + renderText(v) +
                                  "' is not a variable");
                 return Eval::Failed;
@@ -3656,7 +3661,7 @@ Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
     std::set<std::string> seen;
     for (const auto& name : unknowns) {
         if (seen.insert(name).second) continue;
-        C.error(symNode, "'@solve' names '" + name + "' twice; each unknown may "
+        C.error(symNode, "B0089", "'@solve' names '" + name + "' twice; each unknown may "
                          "appear once");
         return Eval::Failed;
     }
@@ -3812,7 +3817,7 @@ void requireEqual(const BaseASTNode& at, const DimValue& a, const DimValue& b,
     if (a.isListing) {
         if (a.parts.size() != b.parts.size()) {
             K.failed = true;
-            C.error(at, what + " must have the same dimension shape, but the "
+            C.error(at, "B0103", what + " must have the same dimension shape, but the "
                         "listings contain " + std::to_string(a.parts.size()) +
                         " and " + std::to_string(b.parts.size()) + " element(s)");
             return;
@@ -3840,7 +3845,7 @@ void requireEqual(const BaseASTNode& at, const DimValue& a, const DimValue& b,
     // dimensionless would usually be nonsense, so the repair is named as the
     // choice it actually is.
     K.failed = true;
-    C.error(at, "the operands of " + what + " must have the same dimension, and "
+    C.error(at, "B0103", "the operands of " + what + " must have the same dimension, and "
                 "that does not follow from the stated relations: they differ by " +
                 dimStrFormal(residual) +
                 ". Either a relation is missing from '@dimcheck', or the body is "
@@ -3885,7 +3890,7 @@ bool rejectDimRule(const BaseASTNode& at, const std::string& op,
                    const std::string& reason, VM& C, DimCheck& K,
                    DimValue& out) {
     K.failed = true;
-    C.error(at, "'@" + op + "' is permanently unavailable inside '@dimcheck': " +
+    C.error(at, "B0104", "'@" + op + "' is permanently unavailable inside '@dimcheck': " +
                 reason);
     out = dimNone();
     return true;
@@ -3894,7 +3899,7 @@ bool rejectDimRule(const BaseASTNode& at, const std::string& op,
 bool rejectListingDimRule(const BaseASTNode& at, const std::string& op,
                           VM& C, DimCheck& K, DimValue& out) {
     K.failed = true;
-    C.error(at, "'@" + op + "' cannot take a listing while '@dimcheck' checks a "
+    C.error(at, "B0104", "'@" + op + "' cannot take a listing while '@dimcheck' checks a "
                 "recipe: the Symbolic VM defines this operator only over scalar "
                 "algebraic expressions; only '@d' has an elementwise listing law");
     out = dimNone();
@@ -3940,7 +3945,7 @@ bool readDimIndexRanges(const BaseASTNode& symNode, const OperatorSig& sig,
             !readDimConstant(*p.upper, env, upper) ||
             (stepNode && !readDimConstant(*stepNode, env, step))) {
             K.failed = true;
-            C.error(symNode, "'@" + op + "' has a range whose values are not "
+            C.error(symNode, "B0104", "'@" + op + "' has a range whose values are not "
                              "known where '@dimcheck' checks the recipe; a "
                              "replay-time formal cannot determine a definition-"
                              "time listing shape");
@@ -4756,7 +4761,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         validateSymbolic(&symNode, reservedConstantNames(), shape);
         if (!shape.empty()) {
             for (const auto& d : shape)
-                C.error(d.node ? *d.node : symNode, d.message);
+                C.error(d.node ? *d.node : symNode, d.code, d.message);
             return Eval::Failed;
         }
     } else if (!C.clean()) {
@@ -4851,7 +4856,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         }
 
         if (!hasDefault) {
-            C.error(symNode, "no '@select' condition held and there is no default; "
+            C.error(symNode, "B0091", "no '@select' condition held and there is no default; "
                              "add a final operand to stand for the remaining case");
             return Eval::Failed;
         }
@@ -4983,7 +4988,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                       "(...)', and this operator solves for symbols, not calls"
                     : ". If '" + unknown + "' names a listing of unknowns, write "
                       "'@solve[wrt = " + unknown + "(...)](...)'";
-            C.error(symNode, "'@solve' cannot solve for '" + unknown +
+            C.error(symNode, "B0089", "'@solve' cannot solve for '" + unknown +
                              "': it does not occur in the equations" + tail);
             return Eval::Failed;
         }
@@ -4991,7 +4996,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         std::vector<Solution> solutions;
         std::string error;
         if (!solveSystem(equations, unknowns, solutions, error)) {
-            C.error(symNode, "'@solve' cannot solve this: " + error);
+            C.error(symNode, "B0105", "'@solve' cannot solve this: " + error);
             return Eval::Failed;
         }
 
@@ -5111,7 +5116,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                 continue;
             }
             if (!isListing(current)) {
-                C.error(symNode, "'@part' has more indices than the listing has "
+                C.error(symNode, "B0094", "'@part' has more indices than the listing has "
                                  "levels: '" + renderText(current) +
                                  "' is a single expression, not a listing");
                 return Eval::Failed;
@@ -5173,7 +5178,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         std::string error;
         const TermPtr polar = polarForm(operand, error);
         if (!polar) {
-            C.error(symNode, error);
+            C.error(symNode, "B0105", error);
             return Eval::Failed;
         }
         out = AlgebraicResult{ polar };
@@ -5202,6 +5207,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         TermPtr factored;
         if (factorForm(operand, factored) == FactorOutcome::Declined) {
             C.error(symNode,
+                    "B0105",
                     "'@factor' found no factorisation of '" + renderText(operand) +
                     "' within the supported scope: numeric content, a common "
                     "monomial factor, univariate square-free and rational-root "
@@ -5276,7 +5282,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         const BaseASTNode* wrtNode = namedParamValue(symNode, "wrt");
 
         if (!wrtNode && positional.empty()) {
-            C.error(symNode, "'@d' needs a variable: write '@d[x](e)' for a "
+            C.error(symNode, "B0089", "'@d' needs a variable: write '@d[x](e)' for a "
                              "named one, or '@d[wrt = v](e)' to take it from an "
                              "expression");
             return Eval::Failed;
@@ -5285,7 +5291,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         // mixed partial — they are two ways of saying the same slot — so the
         // combination is refused rather than given an invented order.
         if (wrtNode && !positional.empty()) {
-            C.error(symNode, "'@d' takes either named variables ('@d[x, y]') or "
+            C.error(symNode, "B0089", "'@d' takes either named variables ('@d[x, y]') or "
                              "'wrt = ...', not both");
             return Eval::Failed;
         }
@@ -5302,7 +5308,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                 std::string err;
                 t = differentiate(t, var, err);
                 if (!t) {
-                    C.error(symNode, "'@d' cannot differentiate " +
+                    C.error(symNode, "B0105", "'@d' cannot differentiate " +
                                      (path.empty() ? std::string()
                                                    : "element " + path + " ") +
                                      "by '" + var + "': " + err);
@@ -5343,7 +5349,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             // here too: `wrt` is a flat listing, and its elements are variables.
             for (const TermPtr& v : spec_items) {
                 if (!v || v->kind != TermKind::Sym) {
-                    C.error(symNode, "'@d[wrt = ...]' needs a variable or a "
+                    C.error(symNode, "B0089", "'@d[wrt = ...]' needs a variable or a "
                                      "listing of variables, but '" +
                                      renderText(v) + "' is not a variable");
                     return Eval::Failed;
@@ -5432,7 +5438,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         const bool ranged = vars.front().isRange;
         for (const auto& v : vars) {
             if (!v.isRange && v.binder == "eq") {
-                C.error(symNode, "'@integrate[" + v.key + " = ...]' needs a "
+                C.error(symNode, "B0089", "'@integrate[" + v.key + " = ...]' needs a "
                                  "range: write '" + v.key + " = a..b' for a "
                                  "definite integral, or a bare '" + v.key +
                                  "' for an indefinite one");
@@ -5443,7 +5449,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             // unreadable, because nothing in the notation says which result the
             // remaining variable belongs to.
             if (v.isRange != ranged) {
-                C.error(symNode, "'@integrate' cannot mix bounded and unbounded "
+                C.error(symNode, "B0089", "'@integrate' cannot mix bounded and unbounded "
                                  "variables: '" + v.key + "' is written " +
                                  (v.isRange ? "with" : "without") +
                                  " a range while another is not; give every "
@@ -5457,7 +5463,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         for (const auto& v : vars) {
             if (std::find(integrated.begin(), integrated.end(), v.key)
                 != integrated.end()) {
-                C.error(symNode, "'@integrate' integrates over '" + v.key +
+                C.error(symNode, "B0089", "'@integrate' integrates over '" + v.key +
                                  "' twice; each variable may appear once");
                 return Eval::Failed;
             }
@@ -5487,7 +5493,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                 for (const auto& done : integrated) {
                     if (!referencesSymbol(lower, done) &&
                         !referencesSymbol(upper, done)) continue;
-                    C.error(symNode, "the bounds of '" + v.key + "' mention '" +
+                    C.error(symNode, "B0089", "the bounds of '" + v.key + "' mention '" +
                                      done + "', which '@integrate' has already "
                                      "integrated out; the variables are applied "
                                      "left to right, innermost first, so a bound "
@@ -5499,7 +5505,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             }
 
             if (!result) {
-                C.error(symNode, "'@integrate[" + v.key + "]' cannot be "
+                C.error(symNode, "B0105", "'@integrate[" + v.key + "]' cannot be "
                                  "computed: " + err);
                 return Eval::Failed;
             }
@@ -5535,7 +5541,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         if (opName == "limit") {
             const TermPtr value = limitAt(operand, at.key, point, err);
             if (!value) {
-                C.error(symNode, "'@limit[" + at.key + " = " + renderText(point) +
+                C.error(symNode, "B0105", "'@limit[" + at.key + " = " + renderText(point) +
                                  "]' is not determined: " + err);
                 return Eval::Failed;
             }
@@ -5550,7 +5556,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 
         const TermPtr value = taylorSeries(operand, at.key, point, order, err);
         if (!value) {
-            C.error(symNode, "'@series[" + at.key + " = " + renderText(point) +
+            C.error(symNode, "B0105", "'@series[" + at.key + " = " + renderText(point) +
                              ", order = " + std::to_string(order) +
                              "]' cannot be computed: " + err);
             return Eval::Failed;
@@ -5577,7 +5583,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 
         const TermPtr folded = simplify(substituted);
         if (!isCompileTimeValue(folded)) {
-            C.error(symNode, "'@init' must fold completely at compile time, but '" +
+            C.error(symNode, "B0106", "'@init' must fold completely at compile time, but '" +
                              renderText(folded) + "' still requires evaluation");
             return Eval::Failed;
         }
@@ -5592,7 +5598,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         if (!readPatternVariables(symNode, C, vars)) return Eval::Failed;
 
         if (operands.size() < 2) {
-            C.error(symNode, "'@replace' needs at least one rewrite rule: write "
+            C.error(symNode, "B0090", "'@replace' needs at least one rewrite rule: write "
                              "'@replace[A](expr, pattern == replacement)'");
             return Eval::Failed;
         }
@@ -5663,7 +5669,7 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
     if (isEffectOperator(findOperator(scalarOf(symNode, "operation_name")))) {
         const std::string opName = scalarOf(symNode, "operation_name");
         if (!env.textSite.empty()) {
-            C.error(symNode, "'@" + opName + "' produces no value, so it cannot "
+            C.error(symNode, "B0097", "'@" + opName + "' produces no value, so it cannot "
                              "be used as compile-time text inside '@" +
                              env.textSite + "'");
             return nullptr;
@@ -5769,13 +5775,13 @@ bool prepareListingSynth(const TermPtr& listing, const ListingTargetSpec& spec,
                          Synth& S) {
     bool allIntegral = true;
     if (listingDepth(listing, allIntegral) < 0) {
-        C.error(at, what + " '" + renderText(listing) + "' has elements nested to "
+        C.error(at, "B0108", what + " '" + renderText(listing) + "' has elements nested to "
                     "different depths; a collection's element type is the same at "
                     "every position, so this listing has no runtime type");
         return false;
     }
     if (spec.kind == ListingTarget::Aggregate && !listingIsRectangular(listing)) {
-        C.error(at, what + " '" + renderText(listing) + "' has rows of different "
+        C.error(at, "B0108", what + " '" + renderText(listing) + "' has rows of different "
                     "lengths; an 'array' or 'dynarray' is rectangular, so declare "
                     "a 'list' type here (and convert afterwards with "
                     "'array[T, n, ...](...)' if a fixed shape is wanted)");
@@ -5845,7 +5851,7 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
         if (containsUndefined(*produced)) {
             if (insideSymbolicOperand)
                 return { Rewrite::LeaveStanding, nullptr };
-            C.error(at, "'@" + sig.name + "' evaluates to 'undefined', a "
+            C.error(at, "B0107", "'@" + sig.name + "' evaluates to 'undefined', a "
                         "proved non-finite symbolic result that cannot be compiled; "
                         "inspect it with '@text(...)' or change the expression");
             return {};
@@ -5937,7 +5943,7 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
             return {};
         }
         else if (!inTemplateBody) {
-            C.error(at, "'@" + sig.name + "' evaluates to the listing '" +
+            C.error(at, "B0108", "'@" + sig.name + "' evaluates to the listing '" +
                         renderText(*produced) + "', and a listing is a "
                         "compile-time value that cannot become part of the "
                         "compiled program unless something says what shape it "
@@ -6191,7 +6197,7 @@ std::unique_ptr<BaseASTNode> expandBareSymbolicReference(
 
     if (!decl->formals.empty()) {
         const std::string arity = std::to_string(decl->formals.size());
-        C.error(child, "'" + name + "' is a symbolic expression declared with " +
+        C.error(child, "B0093", "'" + name + "' is a symbolic expression declared with " +
                        arity + " formal(s), so it cannot stand here as a plain "
                        "symbol: write '" + name + "(...)' with " + arity +
                        " argument(s)");
@@ -6349,7 +6355,7 @@ bool expandExpressionGroup(BaseASTNode& parent, const std::string& field,
     if (expanded.empty()) return false;
 
     if (expanded.size() != targets.size()) {
-        C.error(group, "this binding names " + std::to_string(targets.size()) +
+        C.error(group, "B0078", "this binding names " + std::to_string(targets.size()) +
                        " target(s) but the 'derive' produces " +
                        std::to_string(expanded.size()) +
                        "; the two must match one for one, in order");
@@ -6502,7 +6508,7 @@ bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
     };
 
     if (sig->placement == Placement::StatementOnly && !statementSlot) {
-        C.error(symNode, "'@" + sig->name + "' produces no value, so it cannot "
+        C.error(symNode, "B0097", "'@" + sig->name + "' produces no value, so it cannot "
                          "stand here: write it as a statement of its own, '@" +
                          sig->name + "(...);', on its own line" +
                          repair("saves the expression and keeps it"));
@@ -6510,7 +6516,7 @@ bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
     }
 
     if (sig->placement == Placement::ValueOnly && statementSlot) {
-        C.error(symNode, "'@" + sig->name + "' keeps the expression it saves, so "
+        C.error(symNode, "B0097", "'@" + sig->name + "' keeps the expression it saves, so "
                          "as a statement of its own its result would be "
                          "discarded" + repair("saves without keeping"));
         return false;
@@ -6766,7 +6772,7 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
     if (isNodeType(node, "ListingLiteralASTNode") && !W.insideSymbolicOperand &&
         !W.enclosingDecl && !W.insideListingLiteral &&
         W.listingTarget.kind == ListingTarget::None) {
-        C.error(node, "a '{...}' listing is a compile-time value and cannot be "
+        C.error(node, "B0108", "a '{...}' listing is a compile-time value and cannot be "
                       "used as an ordinary expression; give the declaration a "
                       "'list', 'array', 'dynarray' or 'tuple' type, or use it as "
                       "the operand of a symbolic '@' operator or the body of an "
@@ -7185,7 +7191,7 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
         auto moduleIt = directModules.find(moduleName);
         if (moduleIt == directModules.end() || !moduleIt->second) continue;
         if (imports->modules.count(alias)) {
-            C.error(*importDecl, "duplicate module alias '" + alias + "'");
+            C.error(*importDecl, "B0068", "duplicate module alias '" + alias + "'");
             continue;
         }
         if (imports->bindings.count(alias)) {
@@ -7209,7 +7215,7 @@ void validateAliasValueCollisions(const DeclScope& imports, VM& C) {
     };
     auto checkName = [&](const std::string& name, const BaseASTNode* at) {
         if (!at || name.empty() || !imports.modules.count(name)) return;
-        C.error(*at, "value name '" + name
+        C.error(*at, "B0071", "value name '" + name
             + "' conflicts with module alias '" + name + "'");
     };
 

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t201_fixed_string_excess_capacity\main.bu:9:27: error: fixed-string capacity exceeds the maximum of 4294967294 bytes
+<repo>\tests\buchar\cases\compile\t201_fixed_string_excess_capacity\main.bu:9:27: error[B0033]: fixed-string capacity exceeds the maximum of 4294967294 bytes
 type InvalidName = string[4294967295];
 --------------------------^

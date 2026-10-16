@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t690_dimcheck_unknown_range_error\main.bu:10:15: error: '@table' has a range whose values are not known where '@dimcheck' checks the recipe; a replay-time formal cannot determine a definition-time listing shape
+<repo>\tests\buchar\cases\compile\t690_dimcheck_unknown_range_error\main.bu:10:15: error[B0104]: '@table' has a range whose values are not known where '@dimcheck' checks the recipe; a replay-time formal cannot determine a definition-time listing shape
     expr r = @table[i = 0..n](x);
 --------------^

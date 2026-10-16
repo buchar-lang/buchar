@@ -1,12 +1,12 @@
-<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:23:11: error: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
+<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:23:11: error[B0039]: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
     a[0, 0] = 9.0;
 ----------^
-<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:24:7: error: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
+<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:24:7: error[B0039]: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
     c.m[0, 0] = 9.0;
 ------^
-<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:25:7: error: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
+<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:25:7: error[B0039]: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
     c.m[1, 1] = 9.0;
 ------^
-<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:27:8: error: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
+<repo>\tests\buchar\cases\compile\t1036_sparsematrix_field_structural_assign_error\main.bu:27:8: error[B0039]: assignment cannot change the structure of a finalised 'sparsematrix' - use '.update(i, j, v)' to overwrite an existing nonzero, or assemble into a 'sparsearray' and finalise again to add one
     sp.shared_m[0, 0] = 9.0;
 -------^

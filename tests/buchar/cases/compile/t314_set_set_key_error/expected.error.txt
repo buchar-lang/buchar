@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t314_set_set_key_error\main.bu:9:20: error: set element type is not a valid key: a 'set' cannot be an element of a 'set' (nested set keys are not supported)
+<repo>\tests\buchar\cases\compile\t314_set_set_key_error\main.bu:9:20: error[B0040]: set element type is not a valid key: a 'set' cannot be an element of a 'set' (nested set keys are not supported)
 var s: set[set[int]];
 -------------------^

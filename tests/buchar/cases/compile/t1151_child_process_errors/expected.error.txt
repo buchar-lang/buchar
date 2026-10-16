@@ -1,15 +1,15 @@
-<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:18:10: error: 'run' expects at least 1 argument - run(path, arg...), with the executable's own path first and nothing searching for it
+<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:18:10: error[B0056]: 'run' expects at least 1 argument - run(path, arg...), with the executable's own path first and nothing searching for it
 print(run());
 ---------^
-<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:19:11: error: 'run' expects a string path
+<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:19:11: error[B0057]: 'run' expects a string path
 print(run(n));
 ----------^
-<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:20:20: error: 'run' expects string arguments - argument 1 is not a string
+<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:20:20: error[B0057]: 'run' expects string arguments - argument 1 is not a string
 print(run("a.exe", n));
 -------------------^
-<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:21:18: error: 'run_process' expects at least 1 argument - run_process(path, arg...), with the executable's own path first and nothing searching for it
+<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:21:18: error[B0056]: 'run_process' expects at least 1 argument - run_process(path, arg...), with the executable's own path first and nothing searching for it
 print(run_process());
 -----------------^
-<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:22:19: error: 'run_process' expects a string path
+<repo>\tests\buchar\cases\compile\t1151_child_process_errors\main.bu:22:19: error[B0057]: 'run_process' expects a string path
 print(run_process(n, "x"));
 ------------------^

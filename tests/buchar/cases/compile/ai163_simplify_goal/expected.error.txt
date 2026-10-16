@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\ai163_simplify_goal\main.bu:23:18: error: parameter 'goal' of '@simplify' must be 'speed', 'accuracy' or 'structure'
+<repo>\tests\buchar\cases\compile\ai163_simplify_goal\main.bu:23:18: error[B0088]: parameter 'goal' of '@simplify' must be 'speed', 'accuracy' or 'structure'
 @simplify[goal = fastest](x + x);       # error: goal is speed, accuracy or structure
 -----------------^

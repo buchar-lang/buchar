@@ -1,27 +1,27 @@
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:34:7: error: '*' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:34:7: error[B0016]: '*' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
 a *= b;
 ------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:36:15: error: '*' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:36:15: error[B0016]: '*' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
 let bad1 := a * b;   # error: '*' between two collections is defined over rank 1 and rank 2
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:42:7: error: '/' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:42:7: error[B0016]: '/' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
 a /= b;
 ------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:43:15: error: '/' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:43:15: error[B0016]: '/' between two collections is defined over rank 1 and rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3; '+', '-' and scaling by a scalar work at any rank
 let bad2 := a / b;
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:47:15: error: '><' is the outer product of two vectors - 'dynarray[int, 2, 2, 2]' and 'dynarray[int, 2, 2, 2]' are not both rank-1
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:47:15: error[B0016]: '><' is the outer product of two vectors - 'dynarray[int, 2, 2, 2]' and 'dynarray[int, 2, 2, 2]' are not both rank-1
 let bad3 := a >< b;
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:52:15: error: no operator '%' between 'dynarray[int, 2, 2, 2]' and 'dynarray[int, 2, 2, 2]'
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:52:15: error[B0015]: no operator '%' between 'dynarray[int, 2, 2, 2]' and 'dynarray[int, 2, 2, 2]'
 let bad4 := a % b;
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:57:15: error: '^' is not defined above rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:57:15: error[B0016]: '^' is not defined above rank 2 - 'dynarray[int, 2, 2, 2]' has rank 3
 let bad5 := a ^ 2;
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:61:15: error: cannot divide a scalar by 'dynarray[int, 2, 2, 2]'
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:61:15: error[B0015]: cannot divide a scalar by 'dynarray[int, 2, 2, 2]'
 let bad6 := 2 / a;
 --------------^
-<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:65:15: error: cannot add/subtract 'dynarray[int, 2, 2, 2]' and 'matrix[int, 2, 2]': ranks differ
+<repo>\tests\buchar\cases\compile\t1146_linalg_rank_bound\main.bu:65:15: error[B0016]: cannot add/subtract 'dynarray[int, 2, 2, 2]' and 'matrix[int, 2, 2]': ranks differ
 let bad7 := a + m;
 --------------^

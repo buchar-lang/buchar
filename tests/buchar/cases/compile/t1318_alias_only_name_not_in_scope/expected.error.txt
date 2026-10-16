@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t1318_alias_only_name_not_in_scope\main.bu:15:7: error: 'count' is not in scope: module 'tally' is imported as 't', so write 't.count'
+<repo>\tests\buchar\cases\compile\t1318_alias_only_name_not_in_scope\main.bu:15:7: error[B0063]: 'count' is not in scope: module 'tally' is imported as 't', so write 't.count'
 print(count(1));
 ------^
-<repo>\tests\buchar\cases\compile\t1318_alias_only_name_not_in_scope\main.bu:16:7: error: 'limit' is not in scope: module 'tally' is imported as 't', so write 't.limit'
+<repo>\tests\buchar\cases\compile\t1318_alias_only_name_not_in_scope\main.bu:16:7: error[B0063]: 'limit' is not in scope: module 'tally' is imported as 't', so write 't.limit'
 print(limit);
 ------^

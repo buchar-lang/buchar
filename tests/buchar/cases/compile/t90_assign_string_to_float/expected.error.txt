@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t90_assign_string_to_float\main.bu:9:16: error: type mismatch: cannot initialize 'float' from 'string'
+<repo>\tests\buchar\cases\compile\t90_assign_string_to_float\main.bu:9:16: error[B0002]: type mismatch: cannot initialize 'float' from 'string'
 let x: float = "3.14";
 ---------------^

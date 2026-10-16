@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t385_ref_aggregate_field_error\main.bu:10:15: error: a reference ('ref[T]') cannot be stored in a record field; a reference is a non-owning alias and may not outlive its referent
+<repo>\tests\buchar\cases\compile\t385_ref_aggregate_field_error\main.bu:10:15: error[B0044]: a reference ('ref[T]') cannot be stored in a record field; a reference is a non-owning alias and may not outlive its referent
     r: ref[int];
 --------------^

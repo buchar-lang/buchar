@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:14:29: error: 'abs' requires a number or a physical quantity, got 'vector[int, 2]'
+<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:14:29: error[B0057]: 'abs' requires a number or a physical quantity, got 'vector[int, 2]'
 var w: vector[int, 2] = abs(v);             # error: 'abs' requires a number or a physical quantity
 ----------------------------^
-<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:16:11: error: 'abs' requires a number or a physical quantity, got 'string'
+<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:16:11: error[B0057]: 'abs' requires a number or a physical quantity, got 'string'
 print(abs(s));                              # error: 'abs' requires a number or a physical quantity
 ----------^
-<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:17:11: error: 'abs' requires a number or a physical quantity, got 'bool'
+<repo>\tests\buchar\cases\compile\t1261_abs_argument_rejected\main.bu:17:11: error[B0057]: 'abs' requires a number or a physical quantity, got 'bool'
 print(abs(true));                           # error: 'abs' requires a number or a physical quantity
 ----------^

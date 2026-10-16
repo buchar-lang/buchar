@@ -1,9 +1,9 @@
-<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:11:24: error: 'ord' requires an enum or 'char' argument, got 'int'
+<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:11:24: error[B0057]: 'ord' requires an enum or 'char' argument, got 'int'
 let bad_ord: int = ord(1);
 -----------------------^
-<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:12:31: error: 'pred' expects 1 argument, got 0
+<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:12:31: error[B0056]: 'pred' expects 1 argument, got 0
 let bad_pred: Direction = pred();
 ------------------------------^
-<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:13:31: error: 'succ' expects 1 argument, got 2
+<repo>\tests\buchar\cases\compile\t579_enum_builtin_errors\main.bu:13:31: error[B0056]: 'succ' expects 1 argument, got 2
 let bad_succ: Direction = succ(North, South);
 ------------------------------^

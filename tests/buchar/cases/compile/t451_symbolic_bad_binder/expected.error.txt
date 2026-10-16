@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t451_symbolic_bad_binder\main.bu:12:17: error: parameter 'x = ...' of '@d' must be a bare name or ': count'
+<repo>\tests\buchar\cases\compile\t451_symbolic_bad_binder\main.bu:12:17: error[B0088]: parameter 'x = ...' of '@d' must be a bare name or ': count'
 let r: int = @d[x = a](f);
 ----------------^

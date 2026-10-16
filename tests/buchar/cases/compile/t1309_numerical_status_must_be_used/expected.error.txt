@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t1309_numerical_status_must_be_used\main.bu:21:20: error: the numerical_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t1309_numerical_status_must_be_used\main.bu:21:20: error[B0086]: the numerical_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 jacobi_precondition(a, ref inverse);   # error: the numerical_status must be used
 -------------------^

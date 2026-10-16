@@ -159,11 +159,12 @@ struct IntegrityVisitor : ::bucle::ast::BaseASTNode::IVisitor {
         const std::string where = blocks.empty() ? "a block" : blocks.back();
         emit(nameNode ? *nameNode : node,
              "a 'def' cannot be declared inside " + where + "; declare '" +
-             name + "' at the top level");
+             name + "' at the top level", "B0083");
     }
 
-    void emit(const ::bucle::ast::BaseASTNode& node, std::string msg) {
-        sem.errors.push_back({node.getToken().loc, 1, std::move(msg)});
+    void emit(const ::bucle::ast::BaseASTNode& node, std::string msg,
+              std::string code = std::string()) {
+        sem.errors.push_back({node.getToken().loc, 1, std::move(msg), std::move(code)});
     }
 };
 

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t365_foreach_structural_mutation_error\main.bu:11:7: error: cannot structurally modify collection 'l' (.append) while iterating over it
+<repo>\tests\buchar\cases\compile\t365_foreach_structural_mutation_error\main.bu:11:7: error[B0053]: cannot structurally modify collection 'l' (.append) while iterating over it
     l.append(x);
 ------^

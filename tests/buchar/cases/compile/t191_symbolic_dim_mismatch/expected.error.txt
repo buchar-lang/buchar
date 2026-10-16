@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t191_symbolic_dim_mismatch\main.bu:16:10: error: 's': declared as quantity[meter] but symbolic expression evaluates to quantity[meter^2]
+<repo>\tests\buchar\cases\compile\t191_symbolic_dim_mismatch\main.bu:16:10: error[B0025]: 's': declared as quantity[meter] but symbolic expression evaluates to quantity[meter^2]
     let s: meter = prod(a, b);
 ---------^

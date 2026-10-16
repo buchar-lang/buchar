@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t960_assoc_ref_iteration_error\main.bu:10:1: error: cannot take a mutable 'ref' alias over assoc values: associative traversal exposes immutable borrowed values
+<repo>\tests\buchar\cases\compile\t960_assoc_ref_iteration_error\main.bu:10:1: error[B0052]: cannot take a mutable 'ref' alias over assoc values: associative traversal exposes immutable borrowed values
 for ref value at key in values:
 ^

@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t779_complex_float_exponent_error\main.bu:12:12: error: '^' with a 'complex' base needs an integer exponent, got 'float'
+<repo>\tests\buchar\cases\compile\t779_complex_float_exponent_error\main.bu:12:12: error[B0018]: '^' with a 'complex' base needs an integer exponent, got 'float'
 let b := z ^ 2.5;
 -----------^

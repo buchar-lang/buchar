@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\ai157_select_choosing_while_compiling\main.bu:20:20: error: no '@select' condition held and there is no default; add a final operand to stand for the remaining case
+<repo>\tests\buchar\cases\compile\ai157_select_choosing_while_compiling\main.bu:20:20: error[B0091]: no '@select' condition held and there is no default; add a final operand to stand for the remaining case
 expr no_d(a, b) = @select(1. == 2., a, 2. == 3., b);
 -------------------^
-<repo>\tests\buchar\cases\compile\ai157_select_choosing_while_compiling\main.bu:24:27: error: '@select' needs a comparison as its condition: write 'a == b', '!=', '<', '<=', '>' or '>='
+<repo>\tests\buchar\cases\compile\ai157_select_choosing_while_compiling\main.bu:24:27: error[B0091]: '@select' needs a comparison as its condition: write 'a == b', '!=', '<', '<=', '>' or '>='
 expr bare(a, b) = @select(1., a, b);   # error: needs a comparison as its condition
 --------------------------^

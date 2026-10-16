@@ -1,6 +1,6 @@
-<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:9:26: error: 'complex' real argument must be a value that widens to 'float', got 'string'
+<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:9:26: error[B0057]: 'complex' real argument must be a value that widens to 'float', got 'string'
 let a: complex = complex("one", 2.);
 -------------------------^
-<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:10:30: error: 'complex' imaginary argument must be a value that widens to 'float', got 'bool'
+<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:10:30: error[B0057]: 'complex' imaginary argument must be a value that widens to 'float', got 'bool'
 let b: complex = complex(1., true);
 -----------------------------^
