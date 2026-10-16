@@ -23,7 +23,7 @@
 @factor(x^2. + 1.);        # error: declines
 # snippet-doc:end rejected_1
 # snippet-doc:begin rejected_2
-@factor(x^2. - 2.);        # error: declines — irrational factors
+@factor(x^2. - 2.);        # error: declines - irrational factors
 # snippet-doc:end rejected_2
 # snippet-doc:begin rejected_3
 @factor(0.3*x + 0.6*y);    # error: declines — 0.3 is not exact

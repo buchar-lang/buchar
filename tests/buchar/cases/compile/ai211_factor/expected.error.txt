@@ -20,8 +20,8 @@
 @simplify(x^2. - 1.);      # (x - 1) * (x + 1)
 -^
 <repo>\tests\buchar\cases\compile\ai211_factor\main.bu:23:2: error[B0063]: unknown identifier 'x'
-@factor(0.3*x + 0.6*y);    # error: declines â€” 0.3 is not exact
+@factor(0.3*x + 0.6*y);    # error: declines - 0.3 is not exact
 -^
 <repo>\tests\buchar\cases\compile\ai211_factor\main.bu:23:2: error[B0063]: unknown identifier 'y'
-@factor(0.3*x + 0.6*y);    # error: declines â€” 0.3 is not exact
+@factor(0.3*x + 0.6*y);    # error: declines - 0.3 is not exact
 -^

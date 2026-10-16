@@ -19,9 +19,9 @@
 @simplify(sin(2.*x)^2. + cos(x + x)^2.);   # 1
 @simplify(sin(x)^2. + 2.*cos(x)^2.);       # sin(x)^2 + 2 * cos(x)^2
 
-@simplify(1./0.);                # 1 / 0
-@simplify(1.0e308 * 1.0e308);    # 1e308 * 1e308
-@simplify(0. * (1./0.));         # 0 / 0
+@simplify(1./0.);                # undefined
+@simplify(1.0e308 * 1.0e308);    # undefined
+@simplify(0. * (1./0.));         # undefined
 
 @text(@canonical((x + y)^2));            # 2 * x * y + x^2 + y^2
 @text(@canonical(x^2 + 2.*x*y + y^2));   # 2 * x * y + x^2 + y^2
