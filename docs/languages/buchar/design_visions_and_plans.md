@@ -1778,6 +1778,44 @@ doubles it had. The options were:
   change, but `@` would then reject values that ordinary code accepts, and an
   arithmetic result crossing 2^53 would still round silently.
 
+### DG-3-18-A — the compiler's stack under a 4096-element listing
+
+**Resolved (BUCHAR/3-18): every compiler executable reserves an 8 MiB stack.**
+A list is a chain of `NEXT` links, and the compiler's AST walks recurse, so
+their depth grows with the element count. The symbolic pass's rewrite walk
+spent about 1.3 KB per element and overflowed the Windows default of 1 MB at
+about 770, with no diagnostic. It now walks a chain in a loop. The walks after
+it, among them reserved-name validation and core's `BaseASTNode::traverse`,
+still overflowed at about 2200, below `@table`'s 4096-element limit. 2 MB was
+measured to pass 4096. `bucle_add_compiler_stack` links `bucle` and every cut
+CLI with `--stack,8388608`, the stack clang and rustc give their compile
+threads. A program `bucle run` JITs runs on that thread too, while an emitted
+executable keeps the platform default. The options were:
+
+- **(A) An 8 MiB link flag, chosen.** One build-wiring site covers every
+  recursive walk, including one not yet written, with about four times the
+  measured need.
+- **(B) Compile on a dedicated 8 MiB thread.** It keeps the JIT'd program's
+  stack unchanged, but it changes the core compile entry, and every
+  thread-affine registry would need an audit.
+- **(C) Make every walk iterative.** It removes each cause, but the number of
+  sites was unknown, it reaches core AST infrastructure, and the next new walk
+  would not be covered.
+- **(D) Only the symbolic walk.** It would leave a silent crash between about
+  2200 and 4096 elements, under a limit that promises them.
+
+### DG-3-18-B — `floor` and `ceil` in an `expr` body
+
+**Resolved (BUCHAR/3-18): both join DG-3-16-C's set, and `@dimcheck` agrees.**
+A numeric call of an `expr` whose body called `floor` reached generic lowering
+with its formal unsubstituted and was refused with an uncoded message about
+program-lifetime storage. `floor` and `ceil` keep their argument's dimension,
+as the concrete check types them, so body inference uses the `abs`/`norm` arm
+and the expansion emits them under the language's runtime names. `@dimcheck`
+treated both as opaque runtime functions, which disagreed with the concrete
+check, and now keeps the dimension too. `round` and `trunc` return `int`,
+which the f64 expansion does not compute, and stay outside the set.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

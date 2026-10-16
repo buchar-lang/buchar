@@ -301,6 +301,20 @@ function(bucle_add_win_manifest TARGET)
   endif()
 endfunction()
 
+# BUCHAR/3-18 (DG-3-18-A): give one compiler executable an 8 MiB main-thread
+# stack. The frontend, the semantic passes and lowering walk the AST
+# recursively, and a list is a chain of NEXT links, so the depth grows with the
+# element count: at the Windows default of 1 MB a literal of about 2200
+# elements overflowed with no diagnostic, below `@table`'s own limit of 4096.
+# 2 MB was measured to pass 4096; 8 MiB is what clang and rustc give their
+# compile threads. A program `bucle run` JITs runs on this thread and so gets
+# the same stack, while an emitted executable keeps the platform default.
+function(bucle_add_compiler_stack TARGET)
+  if(WIN32 AND NOT MSVC)
+    target_link_options(${TARGET} PRIVATE "LINKER:--stack,8388608")
+  endif()
+endfunction()
+
 # BUCHAR/INSTALL-7: give one executable its icons. RC_FILE is the target's own
 # resource script, compiled by the same custom-command route as the manifest
 # and for the same reason. It is a second resource object rather than an edit
@@ -1884,6 +1898,7 @@ function(bucle_add_cut_cli L)
     ${_CUT_CMD_SRCS}
   )
   bucle_add_win_manifest(${L})
+  bucle_add_compiler_stack(${L})
   # BUCHAR/INSTALL-7: a language that ships Windows resources - its program
   # icon and the icons of its file types - states them in its own tree, so
   # this loop names no language.
@@ -2102,6 +2117,7 @@ if(BUCLE_BUILD_TOOLS)
     $<TARGET_OBJECTS:cmd_fmt>
   )
   bucle_add_win_manifest(bucle)
+  bucle_add_compiler_stack(bucle)
   bucle_add_win_resource(bucle "${BUCLE_SRC_DIR}/platform/windows/bucle.rc")
   target_include_directories(bucle PRIVATE ${BUCLE_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into bucle

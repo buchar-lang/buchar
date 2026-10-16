@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1336_table_past_listing_limit\main.bu:12:17: error[B0098]: '@...[i = 0..5000]' would produce 5001 elements, and the limit is 4096
+expr samples = @table[i = 0..5000](i * 2.);     # error: 5001 elements
+----------------^

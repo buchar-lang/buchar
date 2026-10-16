@@ -2294,7 +2294,7 @@ bool indexValues(const IndexRange& r, const BaseASTNode& at, VM& C,
         exact ? static_cast<double>(exactSpan.ratio.num / exactSpan.ratio.den) + 1.0
               : std::floor((upper - lower) / step + 1e-9) + 1.0;
     if (countReal > static_cast<double>(kMaxListingElements)) {
-        C.error(at, "'@...[" + r.name + " = " + boundText(r.lower) + ".." +
+        C.error(at, "B0098", "'@...[" + r.name + " = " + boundText(r.lower) + ".." +
                     boundText(r.upper) + "]' would produce " + numText(countReal) +
                     " elements, and the limit is " +
                     std::to_string(kMaxListingElements));
@@ -4559,6 +4559,10 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         if (name == "abs2" && args.size() == 1)
             return dimScalar(dimPow(args.front().vec, ::bucle::sem::Rational(2)));
         if (name == "norm" && args.size() == 1) return args.front();
+        // BUCHAR/3-18: `floor` and `ceil` round a magnitude without changing
+        // what it measures, as the concrete check and `expr` inference type it.
+        if ((name == "floor" || name == "ceil") && args.size() == 1)
+            return args.front();
         if ((name == "abs" || name == "min" || name == "max") && !args.empty()) {
             for (std::size_t i = 1; i < args.size(); ++i)
                 requireEqual(n, args[i], args.front(),
@@ -5582,12 +5586,25 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         }
 
         const TermPtr folded = simplify(substituted);
-        if (!isCompileTimeValue(folded)) {
+        // BUCHAR/3-18: `pi` and `e` stay exact through simplify(), so a value
+        // that still holds one is evaluated here with the doubles lowering
+        // gives them. Both are reserved, and every binding is already
+        // substituted, so a `pi` or `e` left now is the constant. A refusal
+        // still quotes the exact form.
+        TermPtr value = folded;
+        if (!isCompileTimeValue(value)) {
+            const std::map<std::string, TermPtr> constants{
+                { "pi", makeNum(3.141592653589793238462643383279502884) },
+                { "e",  makeNum(2.718281828459045235360287471352662498) },
+            };
+            value = simplify(substituteSymbols(folded, constants));
+        }
+        if (!isCompileTimeValue(value)) {
             C.error(symNode, "B0106", "'@init' must fold completely at compile time, but '" +
                              renderText(folded) + "' still requires evaluation");
             return Eval::Failed;
         }
-        out = AlgebraicResult{ folded };
+        out = AlgebraicResult{ value };
         return Eval::Ok;
     }
 
@@ -6725,7 +6742,13 @@ std::unique_ptr<BaseASTNode> materialiseListingValue(BaseASTNode& child, VM& C,
     return astFromTerm(term, S);
 }
 
-void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
+void rewrite(BaseASTNode& node, VM& C, WalkContext W);
+
+// One node of the rewrite walk, with its `NEXT` link handed back in `chainNext`
+// and `chainW` rather than walked here (BUCHAR/3-18). `site` is this node's own
+// statement site, drained by the caller once the rest of the chain is walked.
+void rewriteLink(BaseASTNode& node, VM& C, WalkContext W, StatementSite& site,
+                 BaseASTNode*& chainNext, WalkContext& chainW) {
     const auto sit = C.scopeOf.find(&node);
     if (sit != C.scopeOf.end()) W.scope = sit->second;
 
@@ -6846,8 +6869,6 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
     // statement and the rest of the chain into their new links, and by then both
     // have been walked, so the copies carry the finished form and nothing the
     // loop still reads is replaced underneath it.
-    StatementSite site;
-
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
 
@@ -6880,6 +6901,15 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
         }
         if (isNodeType(node, "ListingLiteralASTNode")) CW.insideListingLiteral = true;
         if (isNodeType(node, "DeriveDeclASTNode")) CW.insideDeriveDecl = true;
+
+        // `NEXT` is the last child field of every link, and a link is no
+        // operator, call, reference or listing, so none of the arms below
+        // applies to it: walking it after this node is the same order.
+        if (fieldNameIs(f.name, "next")) {
+            chainNext = child;
+            chainW = CW;
+            continue;
+        }
 
         rewrite(*child, C, CW);
 
@@ -7013,8 +7043,27 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
                 break;
         }
     }
+}
 
-    splicePending(site);
+// The rewrite walk over `node` and, when it is a link, the rest of its chain.
+//
+// BUCHAR/3-18: a chain is walked in a loop, not by recursion through `NEXT`.
+// Recursing put one frame per element on the stack, and an 800-element literal
+// overflowed it with no diagnostic, far below `@table`'s 4096-element limit.
+// The sites are drained last link first, which is the order the recursion
+// drained them in: each splice copies the rest of its chain, so the rest has
+// to be in its final form first.
+void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
+    std::vector<std::unique_ptr<StatementSite>> sites;
+    for (BaseASTNode* link = &node; link; ) {
+        sites.push_back(std::make_unique<StatementSite>());
+        BaseASTNode* next = nullptr;
+        WalkContext nextW;
+        rewriteLink(*link, C, W, *sites.back(), next, nextW);
+        link = next;
+        W = nextW;
+    }
+    for (auto it = sites.rbegin(); it != sites.rend(); ++it) splicePending(**it);
 }
 
 // Drop every `derive` declaration from the tree (BUCHAR/3-3).

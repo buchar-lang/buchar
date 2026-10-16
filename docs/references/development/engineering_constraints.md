@@ -180,6 +180,15 @@ the key, so a language that registers none reads exactly what it read before.
 Nothing enforces this: a new core message that writes `->name` for a type
 still compiles.
 
+**An AST walk recurses once per list element, so the compiler's stack is a
+budget** (DG-3-18-A). A list is a chain of `NEXT` links, so a walk's depth
+grows with the element count, and an overflow ends the compiler with no
+diagnostic. `bucle_add_compiler_stack` gives `bucle` and every cut CLI 8 MiB;
+a 4096-element listing was measured to need 2 MB. A new executable that hosts
+the compiler takes the helper, or it compiles at the 1 MB Windows default. A
+walk whose frame is large walks a chain in a loop, as the symbolic pass's
+rewrite does: at 1.3 KB per element it alone overflowed 1 MB at 770 elements.
+
 ## Harness, goldens and audits
 
 **A heap-balance marker is a claim, and the harness checks it both ways.**

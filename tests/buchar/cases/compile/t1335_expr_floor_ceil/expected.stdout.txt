@@ -1,0 +1,6 @@
+1.5
+t - p * floor(t / p)
+1
+1.5 [meter]
+8 [meter]
+9.5

@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1333_listing_bound_to_expr_at_limit\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-18: a listing of `@table`'s full 4096 elements, bound to an `expr`
+# and used, and materialised into a `list`. Each overflowed the compiler's
+# stack with no diagnostic from about 800 elements.
+
+expr samples = @table[i = 0..4095](i * 2.);
+let rows: int = @length(samples);
+print(rows);                                    # 4096
+
+let values: list[float] = @table[i = 0..4095](i * 0.5);
+print(values[4095]);                            # 2047.5
