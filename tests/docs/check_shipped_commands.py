@@ -117,7 +117,8 @@ def self_test() -> int:
     import tempfile
 
     root = shipped_docs.repo_root()
-    (root / "out").mkdir(exist_ok=True)
+    scratch = root / "local" / "tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
     cases = [
         (True, "```powershell\nbucle compile main.bu\n```\n"),
         (True, "```\n$ bucle licence\n```\n"),
@@ -141,7 +142,7 @@ def self_test() -> int:
         (False, "```powershell\nbuchar compile -o build languages/buchar/stdlib/x.bu\n```\n"),
     ]
     failures = 0
-    with tempfile.TemporaryDirectory(dir=root / "out") as tmp:
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         probe = Path(tmp) / "probe.md"
         key = probe.relative_to(root).as_posix()
         for should_flag, body in cases:

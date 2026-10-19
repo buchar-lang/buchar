@@ -125,9 +125,15 @@ Every completed task reports:
    neither build tree holds one, build `llvm-mingw-release-stable` first - it
    compiles from the submitted `languages/<lang>/` tree and needs no generated
    input - then generate, then build Dev.
-7. Put temporary source only under `local/playground/<language>/`. Put every
-   executable, object, IR, BIR, bitcode, DLL, and other compile artifact under
-   `local/` or `out/`, using an explicit output directory.
+7. `out/` holds only what a repository tool or a documented recipe writes from
+   the tracked tree, for distribution or for reuse; it is safe to delete.
+   `local/` is the development arena: `playground/<language>/` for phase
+   source, `tmp/<phase-or-tool>/` for scratch artifacts and harness work,
+   `logs/<phase>/` for captured logs; it is safe to delete. Never add a
+   top-level folder to either. A phase log names no `local/` path. Emit every
+   executable, object, IR, BIR, bitcode, DLL, and other compile artifact
+   through an explicit output directory. Folder contract:
+   `docs/references/development/worktree_folders_contract.md`.
 8. Documentation-only diagnostics are advisory unless cleanup is requested.
 
 These constraints are non-negotiable. Editor diagnostics are not a work queue;

@@ -164,7 +164,8 @@ needed.
 - When writing or changing BUCHAR source, also read:
   `docs/languages/buchar/buchar_style_contract.md`.
 - Copy the nearest accepted snippet into `local/playground/<lang>/`.
-- Put every emitted artifact under `local/` or `out/`.
+- Put every emitted artifact under `local/tmp/<phase>/`; see
+  [Worktree Folders Contract](worktree_folders_contract.md).
 
 ### Tests or current feature support
 
@@ -227,7 +228,9 @@ campaign, and `--deep` when semantic/BIR/LLVM observations are relevant.
 Dynamic/hardcoded meaning must remain equivalent.
 
 Only release presets are permitted. Experimental inputs belong under
-`local/playground/`; emitted artifacts belong under `local/` or `out/`.
+`local/playground/`; emitted artifacts belong under `local/tmp/`. `out/` holds
+only what a repository tool writes; see
+[Worktree Folders Contract](worktree_folders_contract.md).
 
 ## Router maintenance
 

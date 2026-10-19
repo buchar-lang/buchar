@@ -164,6 +164,33 @@ def recent_logs(generate_phase_index) -> list:
     return recent
 
 
+# DT10 — `local/` is disposable, so a phase log naming a path in it is a
+# reference the next housekeeping breaks. DT5 keeps older logs as written; the
+# rule binds the logs of phases committed from its adoption on, and every log
+# still marked `pending`. A bare `local/` is the folder's name, not a path.
+LOCAL_PATH_SINCE = "2026-10-19"
+LOCAL_PATH_RE = re.compile(
+    r"(?<![\w.$-])local[/\\](?:[\w.<>-]+[/\\]|(?:playground|tmp|logs)\b)"
+)
+
+
+def local_path_logs(generate_phase_index) -> list:
+    """Logs DT10 binds: committed since LOCAL_PATH_SINCE, or still pending."""
+    parts, _ = generate_phase_index.collect_committed()
+    committed = {(part, row["code"])
+                 for part, rows in parts.items() for row in rows}
+    paths = {LOG_DIR / generate_phase_index.log_name(part, row["code"])
+             for part, rows in parts.items() for row in rows
+             if row["date"] >= LOCAL_PATH_SINCE}
+    # A stale `pending` marker on a log that predates the rule is not new work.
+    for log in generate_phase_index.read_logs():
+        if (log["part"] and (log["part"], log["code"]) not in committed
+                and log["commit"].lower().strip("`") == "pending"
+                and log["date"] >= LOCAL_PATH_SINCE):
+            paths.add(LOG_DIR / log["name"])
+    return sorted(path for path in paths if path.is_file())
+
+
 def check_work_tracking() -> None:
     todo = ROOT / "docs" / "todo.md"
     if not todo.is_file():
@@ -257,6 +284,12 @@ def check_work_tracking() -> None:
             )
         if not re.search(r"^\*\*Commit:\*\*", text, flags=re.MULTILINE):
             fail(f"{path.relative_to(ROOT)} carries no Commit field (DT5)")
+
+    for path in local_path_logs(generate_phase_index):
+        match = LOCAL_PATH_RE.search(path.read_text(encoding="utf-8"))
+        if match:
+            fail(f"{path.relative_to(ROOT)} names a path under local/, which "
+                 f"housekeeping may delete: {match.group(0)!r} (DT10)")
 
     # DT5 — the same freshness obligation for the logs' phase-identity fields.
     # A `pending` log no commit carries is not a repair, so this stays quiet

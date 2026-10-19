@@ -18,7 +18,7 @@ Two scripts operate on them, both under
 
 | Script | What it does |
 | --- | --- |
-| `build_vsix.ps1` | packages an extension source tree into `out/vsix/<name>-<version>.vsix` |
+| `build_vsix.ps1` | packages an extension source tree into `out/editors/vscode/<name>-<version>.vsix` |
 | `install_to_vsc.ps1` | installs a packaged `.vsix` into the VS Code on this machine |
 
 No `.vsix` is committed. `out/` and `*.vsix` are both ignored by Git, so a
@@ -59,7 +59,7 @@ From the repository root:
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1
 ```
 
-That packages both extensions into `out/vsix/`. For one of them:
+That packages both extensions into `out/editors/vscode/`. For one of them:
 
 ```powershell
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
@@ -70,8 +70,8 @@ Each file is named from the extension's own `package.json`, so a version bump
 in the manifest is the only thing that renames a package:
 
 ```text
-out/vsix/buchar-language-bu-0.9.0.vsix
-out/vsix/bucle-grammar-bgsyn-0.3.0.vsix
+out/editors/vscode/buchar-language-bu-0.9.0.vsix
+out/editors/vscode/bucle-grammar-bgsyn-0.3.0.vsix
 ```
 
 **The extension icons are generated.** Each extension's `icon.png` is produced
@@ -85,7 +85,7 @@ Options:
 | Option | Meaning |
 | --- | --- |
 | `-Extension all\|buchar\|bgsyn` | which extension to package; `all` is the default |
-| `-OutDir <path>` | where packages land; `out/vsix` by default |
+| `-OutDir <path>` | where packages land; `out/editors/vscode` by default |
 | `-VsceVersion <version>` | the packager release; pinned to `4.0.0` so a release is reproducible |
 | `-Install` | install each package into VS Code straight after building it |
 | `-InstallCommand code\|codium` | editor command used with `-Install`; `code` by default |
@@ -116,7 +116,7 @@ Options:
 | Option | Meaning |
 | --- | --- |
 | `-Extension all\|buchar\|bgsyn` | which extension to install; `all` is the default |
-| `-VsixDir <path>` | where to look for packages; `out/vsix` by default |
+| `-VsixDir <path>` | where to look for packages; `out/editors/vscode` by default |
 | `-Build` | package a missing `.vsix` instead of failing |
 | `-Editor vscode\|vscodium` | choose `code`/`.vscode` or `codium`/`.vscode-oss` |
 | `-ExtensionsDir <path>` | install into an isolated extension directory |
@@ -133,7 +133,7 @@ VSCodium's default gallery is Open VSX rather than Microsoft's marketplace,
 but a locally built VSIX needs neither service. See [`buchar.md`](buchar.md)
 for the other editor packages and clean-profile checks.
 
-The script looks for a package in `out/vsix/`, then in the extension's own
+The script looks for a package in `out/editors/vscode/`, then in the extension's own
 directory, and installs what it finds with `code --install-extension --force`.
 With no package, pass `-Build` or run the build script first. Source-tree copies
 are deliberately unsupported because they bypass the editor's extension

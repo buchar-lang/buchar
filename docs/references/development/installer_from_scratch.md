@@ -135,7 +135,7 @@ cmake --build out/build/llvm-mingw-release-stable-win --target buchar_direct_one
 ```
 
 The SuperLU script is the slow one, and it is the only one that uses the
-network. It downloads and builds SuperLU under `local/providers/superlu/`. It
+network. It downloads and builds SuperLU under `out/providers/superlu/`. It
 also reconfigures the Stable preset with `BUCHAR_SUPERLU_ROOT` and builds the
 adapter. That is why it comes before the full build in step 3. Re-runs can
 skip the download with `-SkipFetch -SkipSuperluBuild`.
@@ -219,7 +219,7 @@ one.
 # HTML documentation -> out/docs/html/
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 
-# VS Code extension -> out/vsix/buchar-language-bu-<version>.vsix
+# VS Code extension -> out/editors/vscode/buchar-language-bu-<version>.vsix
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
 
 # Pulsar grammar package -> out/editors/pulsar/language-buchar/

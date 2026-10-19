@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCLE infrastructure
 #
-# Package the VS Code editor extensions into out/vsix/.
+# Package the VS Code editor extensions into out/editors/vscode/.
 #
 # THE ONE DOCUMENTED COMMAND for turning an extension source tree under
 # editors/vscode/ into the .vsix file an installer ships and a user installs:
@@ -19,8 +19,8 @@
 #
 # WHAT IT PUTS WHERE, all of it outside Git:
 #
-#   out/vsix/buchar-language-bu-<version>.vsix      BUCHAR editing and CLI integration
-#   out/vsix/bucle-grammar-bgsyn-<version>.vsix     BGSYN grammar highlighting
+#   out/editors/vscode/buchar-language-bu-<version>.vsix   BUCHAR editing and CLI integration
+#   out/editors/vscode/bucle-grammar-bgsyn-<version>.vsix  BGSYN grammar highlighting
 #
 # The version in each file name is read from that extension's package.json, so
 # the name follows the extension rather than being restated here. `out/` and
@@ -47,7 +47,7 @@ param(
 
     # Where the .vsix files land, relative to the repository root unless
     # absolute.
-    [string] $OutDir = 'out/vsix',
+    [string] $OutDir = 'out/editors/vscode',
 
     # The @vscode/vsce release used to package. Pinned so a release is
     # reproducible; override only to test a newer packager deliberately.

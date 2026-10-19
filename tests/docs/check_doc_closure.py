@@ -383,13 +383,16 @@ def self_test() -> int:
     cases = [
         ("missing", "[x](./nope.md)\n"),
         ("anchor", "# Real\n\n[x](#not-a-heading)\n"),
-        # The probe sits at <root>/out/<tmp>/probe.md, so two levels reach
-        # README.md, which exists in the tree and is not in the shipped set.
-        ("out-of-set", "[x](../../README.md)\n"),
+        # The probe sits at <root>/local/tmp/<tmp>/probe.md, so three levels
+        # reach README.md, which exists in the tree and is not in the shipped
+        # set.
+        ("out-of-set", "[x](../../../README.md)\n"),
         ("missing", "![x](./no-such.png)\n"),
     ]
     failures = 0
-    with tempfile.TemporaryDirectory(dir=ROOT / "out") as tmp:
+    scratch = ROOT / "local" / "tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         probe_dir = Path(tmp)
         for expected, body in cases:
             probe = probe_dir / "probe.md"
