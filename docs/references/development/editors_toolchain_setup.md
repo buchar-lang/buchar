@@ -106,8 +106,8 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1
 ```
 
 It ends with a table of both packages,
-`out/vsix/buchar-language-bu-<version>.vsix` and
-`out/vsix/bucle-grammar-bgsyn-<version>.vsix`, the version read from each
+`out/editors/vscode/buchar-language-bu-<version>.vsix` and
+`out/editors/vscode/bucle-grammar-bgsyn-<version>.vsix`, the version read from each
 extension's `package.json`. The meaningful verification is that a release
 accepts the package: `release.py`'s `editors` step compares the `.vsix` with
 `editors/` and fails on any difference.
@@ -159,7 +159,7 @@ Remove-Item -Recurse -Force "$env:LOCALAPPDATA\npm-cache\_npx"  # the fetched vs
 winget uninstall --id OpenJS.NodeJS.LTS --exact  # Node.js itself
 ```
 
-Nothing in the repository changes; `out/vsix/` is ordinary build output.
+Nothing in the repository changes; `out/editors/vscode/` is ordinary build output.
 
 ## If the machine has no network
 

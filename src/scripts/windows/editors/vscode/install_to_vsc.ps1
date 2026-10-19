@@ -21,7 +21,7 @@
 # removed. Their logic is here in one place, with three differences worth
 # knowing:
 #
-#   1. It looks in out/vsix/ first, where build_vsix.ps1 writes. The batch
+#   1. It looks in out/editors/vscode/ first, where build_vsix.ps1 writes. The batch
 #      files looked only inside the extension directory, which is where a .vsix
 #      used to be committed and no longer is.
 #   2. -Build packages a missing .vsix instead of failing, so a fresh clone
@@ -38,7 +38,7 @@ param(
 
     # Where to look for packaged .vsix files, relative to the repository root
     # unless absolute. This is build_vsix.ps1's output directory.
-    [string] $VsixDir = 'out/vsix',
+    [string] $VsixDir = 'out/editors/vscode',
 
     # VSCodium uses the same package format but its own command.
     [ValidateSet('vscode', 'vscodium')]

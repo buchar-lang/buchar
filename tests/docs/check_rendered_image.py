@@ -272,7 +272,9 @@ def stage(render: Path, into: Path | None = None) -> Path:
     figure that left the render cannot survive in the preview.
     """
     if into is None:
-        area = Path(tempfile.mkdtemp(prefix="bucle-docs-", dir=ROOT / "out"))
+        scratch = ROOT / "local" / "tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        area = Path(tempfile.mkdtemp(prefix="bucle-docs-", dir=scratch))
     else:
         area = into
         if area.exists():

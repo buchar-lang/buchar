@@ -194,6 +194,14 @@ is built from, so a malformed subject removes a phase from the lookup that
 prevents code collisions. Subjects predating the convention are counted in the
 index's *Unclassified history* section and are not retrofitted.
 
+**DT10 — A phase log names no path under `local/`.** `local/` is the disposable
+development arena ([Worktree Folders Contract](worktree_folders_contract.md)),
+so a path into it is a reference the next housekeeping breaks; about sixty
+older logs already name playground folders that are gone. Name the command that
+recreates an artifact instead. The rule binds logs of phases committed from
+2026-10-19 on, and every log still marked `pending`; DT5 keeps older logs as
+they were written.
+
 ## What the validator enforces
 
 `tests/docs/validate_agent_docs.py` checks the mechanical subset. DT3's sorting
@@ -208,6 +216,7 @@ and DT4's destination need human judgement and are not machine-checked.
 | DT5 | `sync_log_metadata.py` reports no outstanding repair |
 | DT6 | the newest 10 committed phases' log titles parse as `<PART>/<CODE> - <summary>` |
 | DT7 | the phase index still builds from the commit history |
+| DT10 | no log bound by the rule names a path under `local/`; a bare `local/` is the folder's name and stays legal |
 
 DT1's marker list is deliberately narrow — `**DONE**`, `~~…~~`, a heading
 naming a completed or resolved item, and a `**Status.** Done:` recap. The word

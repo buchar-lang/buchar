@@ -246,8 +246,9 @@ def self_test() -> int:
          "| A | B |\n| --- | --- |\n| `x|y` | two |\n"),
     ]
     failures = 0
-    (ROOT / "out").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT / "out") as tmp:
+    scratch = ROOT / "local" / "tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         probe = Path(tmp) / "probe.md"
         key = probe.relative_to(ROOT).as_posix()
         for expected, body in cases:

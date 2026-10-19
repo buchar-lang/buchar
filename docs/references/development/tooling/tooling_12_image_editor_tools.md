@@ -10,7 +10,7 @@ which packages the `.vsix`, and the editors the checks run under:
 
 | Editor | Source | Build | Image path (`editors/`) |
 | --- | --- | --- | --- |
-| VS Code / VSCodium | `editors/vscode/buchar-language-bu/extension/` | `build_vsix.ps1` -> `out/vsix/*.vsix` | `buchar-language-bu-<version>.vsix` |
+| VS Code / VSCodium | `editors/vscode/buchar-language-bu/extension/` | `build_vsix.ps1` -> `out/editors/vscode/*.vsix` | `buchar-language-bu-<version>.vsix` |
 | Pulsar | `editors/pulsar/language-buchar/` + the VS Code TextMate grammar | `build_package.ps1` -> `out/editors/pulsar/` | `pulsar/language-buchar/` |
 | GNU Emacs | `editors/emacs/buchar-mode.el` | none; `build_package.ps1` byte-compiles a check copy | `emacs/` (source, never `.elc`) |
 | Vim / Neovim | `editors/vim/buchar/` | none | `vim/buchar/` |
@@ -37,7 +37,7 @@ Per editor, after its adapter changed:
 
 ```powershell
 # <extension>: all | buchar | bgsyn
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension <extension>  # [M if VS Code] -> out/vsix/
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension <extension>  # [M if VS Code] -> out/editors/vscode/
 # <extension>: all | buchar | bgsyn
 powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 -Extension <extension> `
     -ExtensionsDir local/tmp/vscode-ext -UserDataDir local/tmp/vscode-user                 # [O] clean profile, not yours
@@ -123,7 +123,7 @@ Build the editor inputs, stage and audit:
 
 ```powershell
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] release input: image docs
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar  # [M] -> out/vsix/, from this commit
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar  # [M] -> out/editors/vscode/, from this commit
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # [M] -> out/editors/pulsar/language-buchar/
 python tests/packaging/install_set.py  # [M] no "missing:" lines (vscode + editors components)
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] "editors: 6 downloads, equal to editors/"

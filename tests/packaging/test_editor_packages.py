@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src" / "scripts" / "windows" / "packaging"))
 import editor_packages  # noqa: E402
 import install_set  # noqa: E402
 
-SCRATCH = ROOT / "out" / "test" / "editor_packages"
+SCRATCH = ROOT / "local" / "tmp" / "editor_packages"
 VERSION = "0.0.0-test"
 ADAPTERS = {"emacs", "ksyntaxhighlighting", "notepadpp", "pulsar", "vim"}
 VSIX_IGNORED = (".vscodeignore",)

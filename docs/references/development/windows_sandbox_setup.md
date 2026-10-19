@@ -150,7 +150,7 @@ PowerShell:
 ```powershell
 $root   = (Resolve-Path .).Path
 $pkg    = Join-Path $root 'out\package'
-$stage  = Join-Path $root 'local\sandbox'
+$stage  = Join-Path $root 'out\sandbox'
 $outbox = Join-Path $stage 'out'
 New-Item -ItemType Directory -Force -Path $outbox | Out-Null
 @"
@@ -173,15 +173,15 @@ New-Item -ItemType Directory -Force -Path $outbox | Out-Null
 Start-Process (Join-Path $stage 'buchar_manual.wsb')
 ```
 
-The `.wsb` is under `local/`, which Git ignores. Once it exists, you can
-double-click `local\sandbox\buchar_manual.wsb` in Explorer.
+The `.wsb` is under `out/`, which Git ignores. Once it exists, you can
+double-click `out\sandbox\buchar_manual.wsb` in Explorer.
 
 When the window opens, the sandbox desktop has two folders:
 
 | Sandbox desktop | Host folder | Access |
 | --- | --- | --- |
 | `package` | `out\package\` | read-only, so nothing in the sandbox can alter the build |
-| `out` | `local\sandbox\out\` | writable, for bringing logs and screenshots back |
+| `out` | `out\sandbox\out\` | writable, for bringing logs and screenshots back |
 
 The mapping is live. A rebuild of the installer on the host shows up in
 `package` without restarting Sandbox.

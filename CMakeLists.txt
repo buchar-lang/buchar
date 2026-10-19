@@ -2337,7 +2337,7 @@ add_custom_target(buchar_direct_fixtures DEPENDS
 #
 # The root is the `devel/` tree of a locally built sequential SuperLU, which the
 # documented recipe puts under
-# local/providers/superlu/<version>/<target>/devel/. SuperLU itself is never in
+# out/providers/superlu/<version>/<target>/devel/. SuperLU itself is never in
 # this repository - not its source, not its headers, not its archives - and
 # neither is the adapter this builds.
 #

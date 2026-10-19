@@ -123,6 +123,19 @@ def git(*args: str) -> str:
     return done.stdout.strip()
 
 
+def snapshot_name(version: str, label: str) -> str:
+    """`<version>-<yyyy>-<mm>-<dd>-<label>`, a kept copy beside `<version>/`.
+
+    The unlabelled `<version>/` stays the default and the only name the
+    checkers and the site import read (DG-INSTALL-4-C, DG-WEB-1-J). A snapshot
+    is one the maintainer chose to keep, so it is named, never defaulted.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", label):
+        raise ValueError(f"--label {label!r}: use letters, digits, '.', '_' "
+                         f"and '-', starting with a letter or digit")
+    return f"{version}-{time.strftime('%Y-%m-%d')}-{label}"
+
+
 def run(report: Report, label: str, command: list[str],
         cwd: Path = ROOT) -> bool:
     print(f"\n--- {label}: {' '.join(command)}", flush=True)
@@ -171,6 +184,9 @@ def main() -> int:
     parser.add_argument("--prefix", type=Path,
                         help="where to stage the image "
                              "(default out/install/<version>)")
+    parser.add_argument("--label",
+                        help="stage a kept snapshot at out/install/"
+                             "<version>-<yyyy>-<mm>-<dd>-<label> instead")
     parser.add_argument("--replace-image", action="store_true",
                         help="remove an existing image at --prefix first; "
                              "refused outside out/ and local/")
@@ -205,7 +221,18 @@ def main() -> int:
               f"pass --trust none for an unsigned release", file=sys.stderr)
         return 2
 
-    image = (args.prefix or ROOT / "out" / "install" / version).resolve()
+    if args.label and args.prefix:
+        print("error: --label names the folder under out/install/; it cannot "
+              "be combined with --prefix", file=sys.stderr)
+        return 2
+    folder = version
+    if args.label:
+        try:
+            folder = snapshot_name(version, args.label)
+        except ValueError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+    image = (args.prefix or ROOT / "out" / "install" / folder).resolve()
     if image.exists() and any(image.iterdir()):
         inside = any(root in image.parents
                      for root in (ROOT / "out", ROOT / "local"))

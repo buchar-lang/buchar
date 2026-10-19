@@ -152,6 +152,9 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="where <version>/ is written "
                              "(default out/web-export)")
+    parser.add_argument("--label",
+                        help="write a kept snapshot, <version>-<yyyy>-<mm>-"
+                             "<dd>-<label>/, instead of <version>/")
     parser.add_argument("--replace", action="store_true",
                         help="replace an existing export of this version; "
                              "refused outside out/ and local/")
@@ -194,9 +197,15 @@ def main() -> int:
         except (FileNotFoundError, ValueError) as error:
             return fail(str(error))
 
+    folder = version
+    if args.label:
+        try:
+            folder = release.snapshot_name(version, args.label)
+        except ValueError as error:
+            return fail(str(error))
     out = args.out.resolve()
-    target = out / version
-    partial = out / f"{version}.partial"
+    target = out / folder
+    partial = out / f"{folder}.partial"
     if target.exists():
         if not args.replace:
             return fail(f"{release.shown(target)} exists; pass --replace")
