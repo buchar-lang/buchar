@@ -38,6 +38,12 @@ CMakeLists.txt text eol=lf
 # BUCHAR/1-18B: a .bud fixture is a byte-exact contract, never text.
 *.bud    binary
 
+# OTHER/EOL-1: generated figures and pages are compared byte for byte
+# (check_examples.py, check_release_current.py) against output the tools
+# write as LF; a CRLF checkout under core.autocrlf=true breaks that.
+*.svg    text eol=lf
+*.html   text eol=lf
+
 # BUCHAR/1-18D: a text-I/O fixture is a byte-exact contract too, and one of
 # them carries CRLF on purpose - it is what proves the reader accepts a file
 # written on another platform. `text=auto` above would normalize exactly that
