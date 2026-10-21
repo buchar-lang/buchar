@@ -376,6 +376,11 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     const ::bucle::ast::BaseASTNode* valueNode,
     bool inForRange = false);
 
+// BUCHAR/1-40: the representable range of a narrow integer type; false for a
+// 64-bit or non-integer one.
+static bool buchar_narrow_int_range(const ::bucle::sem::Type* t,
+                                    long long& low, long long& high);
+
 static bool buchar_eval_integer_constant(
     const ::bucle::ast::BaseASTNode* node,
     const ::bucle::sem::Context& sem,
@@ -708,6 +713,15 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
 // used where a constant is required still diagnoses. Runs in resolve_types
 // postorder, after the VALUE child has been typed/folded and before any later
 // declaration's type-spec that references the binding is resolved.
+//
+// BUCHAR/1-86: only a literal records a constValue of its own, so an integer
+// initializer that is an expression - `3 - 1`, `-1`, `n + 1` - is folded here
+// with the shared folder, the one every extent resolver uses. Without it such a
+// `let` was refused as a static-array extent and silently became a run-time
+// dynarray extent. The folder computes in 64 bits whatever the operands' width,
+// so a value is recorded only when it lies inside both the binding's type and
+// the initializer's own: one outside either is not the value the program holds,
+// and the binding stays a run-time value as before.
 // ─────────────────────────────────────────────────────────────────────────────
 void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -717,8 +731,31 @@ void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("VALUE", valueNode);
     if (!nameNode || !valueNode) return;
     auto cvIt = s.sem.constValue.find(valueNode);
-    if (cvIt == s.sem.constValue.end()) return;
-    s.sem.constValue[nameNode] = cvIt->second;
+    if (cvIt != s.sem.constValue.end()) {
+        s.sem.constValue[nameNode] = cvIt->second;
+        return;
+    }
+    const auto holds = [&s](const ::bucle::ast::BaseASTNode* node,
+                            long long value) {
+        auto it = s.sem.resolvedType.find(node);
+        const ::bucle::sem::Type* t =
+            (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!t || !::bucle::sem::helpers::isIntegerFamilyKind(t->kind))
+            return false;
+        long long low = 0;
+        long long high = 0;
+        if (buchar_narrow_int_range(t, low, high))
+            return value >= low && value <= high;
+        return value >= 0 || !::bucle::sem::helpers::isUnsignedIntKind(t->kind);
+    };
+    long long value = 0;
+    if (!buchar_eval_integer_constant(valueNode, s.sem, value)
+        || !holds(nameNode, value) || !holds(valueNode, value))
+        return;
+    ::bucle::sem::ConstValue cv;
+    cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+    cv.intValue = value;
+    s.sem.constValue[nameNode] = cv;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

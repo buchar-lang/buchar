@@ -1,0 +1,12 @@
+<repo>\tests\buchar\cases\compile\t1347_let_expression_extent_error\main.bu:14:19: error[B0033]: array dimension must be positive
+var a: array[int, neg];
+------------------^
+<repo>\tests\buchar\cases\compile\t1347_let_expression_extent_error\main.bu:16:19: error[B0033]: array dimension must be positive
+var b: array[int, zero];
+------------------^
+<repo>\tests\buchar\cases\compile\t1347_let_expression_extent_error\main.bu:18:22: error[B0033]: dynarray dimension must be non-negative
+var d: dynarray[int, m];
+---------------------^
+<repo>\tests\buchar\cases\compile\t1347_let_expression_extent_error\main.bu:21:19: error[B0033]: array dimension must be a compile-time integer constant
+var c: array[int, r];
+------------------^
