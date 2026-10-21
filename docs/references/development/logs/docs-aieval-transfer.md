@@ -3,7 +3,7 @@
 
 # DOCS/AIEVAL-TRANSFER - the agent evaluation leaves this repository
 
-**Commit:** pending (2026-10-22)
+**Commit:** `7a3fb421` (2026-10-22)
 
 The agent evaluation is a study of BUCHAR, not part of developing it, and the
 maintainer decided to keep it internal and publish only its results, on the
