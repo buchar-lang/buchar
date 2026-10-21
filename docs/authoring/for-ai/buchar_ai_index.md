@@ -1,22 +1,32 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# What BUCHAR calls it
+# Where BUCHAR says it
 
-BUCHAR {{VERSION}}. **Read this before searching the documentation.**
+BUCHAR {{VERSION}}. **Search this file; do not read it whole.**
+
+Every line that names a place names it as `file:first-last`, the lines of one
+section of a file beside this one. Read exactly those lines: with a file tool,
+offset = first and limit = last - first + 1; in PowerShell,
+`(Get-Content file)[(first - 1)..(last - 1)]`. Read several sections in one
+step when you need several. The line numbers are those of the files
+as shipped, so they hold until a file is edited or replaced by another
+release's.
 
 BUCHAR resembles Python closely enough that its *logic* transfers, and its
-names do not. Searching the guide for `dictionary`, `lambda`, `hash map`,
+names do not. Searching the reference for `dictionary`, `lambda`, `hash map`,
 `list comprehension` or `root finding` returns nothing at all, because BUCHAR
-spells those `assoc`, a function value, `for ... where` and `@solve`. This
-table is the bridge. Find the row for what you want, then read the section it
-names.
+spells those `assoc`, a function value, `for ... where` and `@solve`. The
+tables below are the bridge: search this file for the word you would use, and
+read the range the row names. Every section of every file is listed after the
+tables, one line each, so a search for a BUCHAR name finds its range too.
 
-Every § names a heading of `buchar-for-ai.md`, the file beside this one,
-exactly as it is written there: search the file for that text. **A › B** is
-heading B inside the section A, where B alone occurs more than once. A line
-that starts with `#` inside a code block is a BUCHAR comment, not a heading;
-the contents list at the top of `buchar-for-ai.md` names every section.
+## Start here
+
+Before writing a program, read `buchar_ai_essentials.md` whole: the rules
+every line obeys, whole programs with their output, the mistakes the compiler
+refuses, the comparison with Python and what this release does not have. Come
+back here for anything it does not show.
 
 ## Data and collections
 
@@ -92,11 +102,12 @@ the contents list at the top of `buchar-for-ai.md` names every section.
 
 **Assume it does not exist before assuming it is spelled differently.**
 § **Current BUCHAR limits** is the list of what this release does not do, and
-it is short enough to read whole. A construct that is in neither this table
-nor the guide is not in the language, and writing it because Python has it
+it is short enough to read whole. A construct that is in neither this file nor
+the reference is not in the language, and writing it because Python has it
 produces a program that does not compile.
 
-If the compiler refuses something, § **Diagnostics and error codes** lists
-the codes a message can carry. Each code has a page - a refused program, the
-message, why, and the repair - which `buchar explain B0023` prints, and which
-`buchar-examples-for-ai.md` carries as the section named after the code.
+If the compiler refuses something, its message names a code such as `B0023`,
+and `buchar explain B0023` prints that code's page - a refused program, the
+message, why, and the repair. § **Diagnostics and error codes** lists every
+code; `buchar_ai_anthology.md` carries each page as the section named after
+its code.

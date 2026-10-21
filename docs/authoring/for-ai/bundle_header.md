@@ -1,18 +1,18 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# BUCHAR, for an AI agent
+# The BUCHAR reference, for an AI agent
 
 Generated for BUCHAR {{VERSION}}. Do not edit: this file is
 rebuilt from the documentation at each release, and an edit here is lost.
 
 **What this is.** The BUCHAR language documentation as one document, ordered
 for a reader who already knows how to program and needs to know how *this*
-language differs. Drop it into a project beside `AGENTS.md` and point an agent
-at it. The pages on how the compiler itself is built are left out: they
-describe the compiler, not the language. The worked example programs, the
-benchmarks and the page of each error code are in `buchar-examples-for-ai.md`,
-a second file beside this one.
+language differs. Drop it into a project beside `buchar_ai_index.md`, which
+names the lines of each section, and `AGENTS.md`. The pages on how the
+compiler itself is built are left out: they describe the compiler, not the
+language. The worked example programs, the benchmarks and the page of each
+error code are in `buchar_ai_anthology.md`, a third file beside this one.
 
 **What BUCHAR is.** A statically typed compiled language for scientific
 computing. Physical dimensions are part of its type system, so adding metres
@@ -27,8 +27,9 @@ The syntax guide follows. Then `current_limits` - what this release does not
 do - which matters more than its length suggests: a language that reads like
 Python invites constructs it does not have, and that section is the list.
 The references follow, and the command reference closes the file. The
-contents list below names every section in order; a line starting with `#` inside a code
-block is a BUCHAR comment, not a heading.
+contents list below names every section in order, and `buchar_ai_index.md`
+names the lines of each; a line starting with `#` inside a code block is a
+BUCHAR comment, not a heading.
 
 **Every snippet comes from a passing test.** The guide is generated from a
 test corpus, and each snippet is taken from a case that passes, with its

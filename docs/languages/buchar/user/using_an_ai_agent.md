@@ -20,17 +20,19 @@ They are in the `docs\for-ai` folder of the installation, beside
 | --- | --- |
 | `AGENTS.md` | The instruction file. Most agents read a file of this name on their own when they open a project. |
 | `CLAUDE.md` | The same text under the name Claude Code looks for. Keep one or both. |
-| `buchar-for-ai.md` | The language: the comparison with Python, MATLAB and Fortran, the syntax guide, what this release does not do, the diagnostics, the references and the command reference. |
-| `index.md` | A table from what an agent searches for - `dictionary`, `lambda`, `derivative` - to what BUCHAR calls it and the heading of `buchar-for-ai.md` that explains it. |
-| `buchar-examples-for-ai.md` | Optional. The worked example programs and the benchmarks, each a whole program with the output it printed. |
+| `buchar_ai_essentials.md` | What most programs need, read whole before the agent writes one: the rules, whole programs with the output each printed, the mistakes the compiler refuses, the comparison with Python, MATLAB and Fortran, and what this release does not do. |
+| `buchar_ai_index.md` | Where everything else is: a table from what an agent searches for - `dictionary`, `lambda`, `derivative` - to what BUCHAR calls it, and every section of the two files below, each with its lines. |
+| `buchar_ai_reference.md` | The language: the comparison with Python, MATLAB and Fortran, the syntax guide, what this release does not do, the diagnostics, the references and the command reference. |
+| `buchar_ai_anthology.md` | Optional. The worked example programs, the benchmarks and the error pages, each a whole program with the output it printed. |
 | `README.md` | What this page says, for the folder itself. It need not be copied. |
 
 ```text
 your-project/
   AGENTS.md                   <- edit freely once copied
-  buchar-for-ai.md            <- replace at each upgrade
-  index.md                    <- replace at each upgrade
-  buchar-examples-for-ai.md   <- optional; replace at each upgrade
+  buchar_ai_essentials.md     <- replace at each upgrade
+  buchar_ai_index.md          <- replace at each upgrade
+  buchar_ai_reference.md      <- replace at each upgrade
+  buchar_ai_anthology.md      <- optional; replace at each upgrade
   src/main.bu
 ```
 
@@ -43,7 +45,7 @@ This is the whole mechanism. The template below is the `AGENTS.md` the
 installation ships, shown as it is; the installed copy states its release on
 the line that names the BUCHAR version. Once copied it is yours: add your
 project's own conventions to it, and keep the parts that send the agent to
-the bundle and to the list of limits.
+the index and to the list of limits.
 
 ~~~markdown
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
@@ -60,26 +62,35 @@ BUCHAR {{VERSION}}.
 
 ## Read this first
 
-**`index.md` sits beside this file and is the fastest way in.** It maps what
-you would search for - `dictionary`, `lambda`, `derivative`, `sparse matrix` -
-onto what BUCHAR calls it and the section that explains it. Searching the guide
-with Python vocabulary returns nothing, because the names differ even where the
-ideas do not; the index is the bridge. Read it before searching.
+**Read `buchar_ai_essentials.md` whole before writing or changing a `.bu`
+file.** It is short, and it holds what most programs need: the rules every
+line obeys, whole programs with the output each printed, the mistakes the
+compiler refuses, the comparison with Python and what this release does not
+have.
 
-`buchar-for-ai.md` carries the whole language reference in one document: the
-comparison with Python, the full syntax guide, what the release cannot do, the
-diagnostics, the standard-library references and the command reference. The
-contents list at its top names every section in order. **Read it before
-writing or changing a `.bu` file.** Every snippet in it comes from a test that
-passes: most are compiled, the rest parsed, and one whose trailing comment
-says `error:` is refused with that message. A construct spelled as the guide
+**For anything else, search `buchar_ai_index.md`; do not read it whole.** Its
+tables map what you would search for - `dictionary`, `lambda`, `derivative`,
+`sparse matrix` - onto what BUCHAR calls it, and its listing names every
+section, one line each. Every place it names is `file:first-last`, the lines
+of one section of a file beside it: read exactly those lines, and read several
+in one step when you need several. Searching the reference with Python
+vocabulary returns nothing, because the names differ even where the ideas do
+not; the index is the bridge.
+
+`buchar_ai_reference.md` is the whole language reference: the comparison with
+Python, the full syntax guide, what the release cannot do, the diagnostics,
+the standard-library references and the command reference. Read it by the
+ranges the index gives. Every snippet in it comes from a test that passes:
+most are compiled, the rest parsed, and one whose trailing comment says
+`error:` is refused with that message. A construct spelled as the reference
 spells it is accepted; a short snippet may lean on a declaration it does not
 show.
 
-`buchar-examples-for-ai.md`, when it sits beside this file, holds the worked
-example programs and the benchmarks: whole programs, each with the output it
-printed. Search it for a program close to the one you are writing. For what a
-construct is guaranteed to do, `buchar-for-ai.md` is the authority.
+`buchar_ai_anthology.md`, when it sits beside this file, holds the worked
+example programs, the benchmarks and the page of each error code: whole
+programs, each with the output it printed. The index lists its sections too.
+For what a construct is guaranteed to do, `buchar_ai_reference.md` is the
+authority.
 
 ## BUCHAR is close to Python, and the gaps are the point
 
@@ -89,7 +100,7 @@ what lets an agent transfer what it knows. It is also the trap.
 
 **Write Python's logic, not Python's library.** Where BUCHAR differs it
 differs deliberately, and the differences are stated in the first section of
-the bundle. The ones that catch a Python author most often:
+the reference. The ones that catch a Python author most often:
 
 * A block opens with `:` and closes with `::`. Indentation is conventional
   only; the `::` is what ends the block.
@@ -109,8 +120,8 @@ This is the single most useful instruction in this file. An agent fluent in
 Python will reach for a construct BUCHAR does not have and write it
 confidently, because it looks like it should work.
 
-**The bundle's section *Current BUCHAR limits* is the list of what does not
-exist.** Read it. If a construct is not in the guide, it is not in the
+***Current BUCHAR limits*, which closes the essentials, is the list of what
+does not exist.** If a construct is not in the reference, it is not in the
 language - do not infer it from Python, and do not write it hoping it
 compiles. When the compiler refuses something, its message names a code
 such as `B0023`, and `buchar explain B0023` prints that code's page: a refused
@@ -131,7 +142,7 @@ buchar fmt main.bu
 `-O 0` through `-O 3` select optimization. For an extra module search root,
 set `BUCLE_MODULE_PATH` - the command line does not take `-I`.
 
-The bundle's section *buchar - BUCHAR language CLI* is the full command
+The reference's section *buchar - BUCHAR language CLI* is the full command
 reference.
 
 ## What to check before saying a change works
@@ -147,32 +158,41 @@ line and column, and quoting it is more useful than describing it.
 
 ## What the agent reads
 
-**`buchar-for-ai.md` is the language, in the order an agent needs it.** The
-comparison with Python comes first, because that is the knowledge an agent
+**`buchar_ai_essentials.md` is what the agent reads first, whole.** It is
+short, and every program in it is shown with the output it printed when the
+test suite last ran, so an agent can copy a pattern rather than infer one.
+It ends with *Current BUCHAR limits* - the list of what does not exist, which
+stops an agent writing a construct that looks as if it should work.
+
+**`buchar_ai_index.md` is where the agent finds the rest.** It names a place
+as a file and a range of its lines, so the agent reads one section in one step
+instead of searching a large file for it and guessing where the section ends.
+Its tables are the bridge
+between the two vocabularies - searching for `hash map` or `list
+comprehension` finds nothing, because BUCHAR calls them `assoc` and `for ...
+where` - and a listing after them names every section of the other two files,
+one line each, for the agent to search.
+
+**`buchar_ai_reference.md` is the language, in the order an agent needs it.**
+The comparison with Python comes first, because that is the knowledge an agent
 arrives with; the syntax guide follows, and then *Current BUCHAR limits* - the
 list of what does not exist, which stops an agent writing a construct that
-looks as if it should work. A contents list at the top names every section.
-Every snippet in it is taken from a test that passes: most are compiled, the
-rest parsed, and one whose trailing comment says `error:` is refused with that
-message.
+looks as if it should work. Every snippet in it is taken from a test that
+passes: most are compiled, the rest parsed, and one whose trailing comment
+says `error:` is refused with that message.
 
-**`index.md` is the bridge between the two vocabularies.** Searching the guide
-for `hash map` or `list comprehension` finds nothing, because BUCHAR calls
-them `assoc` and `for ... where`. Each row of the index names the heading to
-search for instead.
-
-**`buchar-examples-for-ai.md` is for copying from.** The example programs are
-several times the size of the language file, so they are a second file: an
-agent can read most of `buchar-for-ai.md` and search the examples for a
-program close to the one it is writing. Leave the file out if the agent's
-context is small, or if your project is far from what the examples do.
+**`buchar_ai_anthology.md` is for copying from.** The example programs are
+several times the size of the reference, so they are a file of their own, and
+the index names the lines of each. Leave the file out if your project is far
+from what the examples do.
 
 ## Keeping the files current
 
 Every file states the BUCHAR version it was made for. When you upgrade the
-compiler, copy `buchar-for-ai.md`, `index.md` and `buchar-examples-for-ai.md`
-again: the language moves between releases, and an agent working from the last
-release's files writes constructs this one has changed. Compare your edited
+compiler, copy `buchar_ai_essentials.md`, `buchar_ai_index.md`,
+`buchar_ai_reference.md` and `buchar_ai_anthology.md` again, together: the language moves between releases,
+an agent working from the last release's files writes constructs this one has
+changed, and the index names lines of the files it was made with. Compare your edited
 `AGENTS.md` with the new template rather than replacing it.
 
 ## Checking what the agent wrote

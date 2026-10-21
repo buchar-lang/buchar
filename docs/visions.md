@@ -2666,6 +2666,28 @@ Resolved (2026-10-21), all as recommended:
   *For AI*, which instructs; a separate pipeline; a hand-written page, whose
   numbers could drift from the record.
 
+### DG-AIEVAL-1B-A..C - the for-ai set an agent reads in few requests
+
+Resolved (2026-10-21), all as recommended. The pilot's BUCHAR sessions held
+20-37k tokens of documentation but spent 8-19 requests reaching it, so the
+cost is round trips, not reading.
+
+- **A - line ranges in the index, and an essentials file read whole.** The
+  index names each section's file and line range, so one grep gives a `Read`
+  its offset and length; the essentials file carries what a typical program
+  needs in one read. Not taken: `buchar explain <topic>`, a core CLI command
+  and a generated topic table that save no more than the ranges do, and whose
+  lookups the eval wrapper would count as toolchain calls.
+- **B - four files named `buchar_ai_*`**: essentials, index, reference,
+  anthology. The names describe their roles and sort together, and renaming
+  costs least before the release. Not taken: three files with the reference
+  merged into the anthology, which reverses `DG-WEB-9-B` and makes the
+  required copy four times larger; the old names kept beside one new file.
+- **C - the essentials file is a snippet-first master**, each snippet from a
+  passing case, with the Python comparison and the limits pages appended.
+  Not taken: assembling it from selected guide headings, which writes no new
+  prose but lands near 25-30k tokens.
+
 ### DG-WEB-9-B - the language and its examples are two files
 
 Resolved (2026-10-14): **(B1) split.** `buchar-for-ai.md` carries the

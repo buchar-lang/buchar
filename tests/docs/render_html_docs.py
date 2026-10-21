@@ -198,7 +198,7 @@ BENCHMARK_SET_TITLES = {
 
 # A page whose own H1 is written for a repository reader, or whose file name
 # reads better than its title in a navigation list.
-# DG-HELP-1-G3: the order buchar-for-ai.md concatenates its pages in. The
+# DG-HELP-1-G3: the order buchar_ai_reference.md concatenates its pages in. The
 # Python comparison leads deliberately - an agent already knows Python, and the
 # delta is what transfers that knowledge - and current_limits.md follows the
 # guide rather than trailing the file, because an agent fluent in Python will
@@ -1027,12 +1027,17 @@ def markdown_payload(version: str) -> dict[str, str]:
         files["markdown/" + key[len(BASE):]] =             (ROOT / key).read_text(encoding="utf-8")
 
     language, examples = bundle_pages(shipped_docs.rendered_page_keys())
-    files["for-ai/buchar-for-ai.md"] = build_bundle(
-        version, "bundle_header.md", language, "buchar-for-ai.md")
-    files["for-ai/buchar-examples-for-ai.md"] = build_bundle(
-        version, "examples_bundle_header.md", examples,
-        "buchar-examples-for-ai.md")
-    for name in ("AGENTS.md", "README.md", "index.md"):
+    files["for-ai/" + REFERENCE_FILE] = build_bundle(
+        version, "bundle_header.md", language, REFERENCE_FILE)
+    files["for-ai/" + ANTHOLOGY_FILE] = build_bundle(
+        version, "examples_bundle_header.md", examples, ANTHOLOGY_FILE)
+    files["for-ai/" + INDEX_FILE] = agent_index(
+        version, files["for-ai/" + REFERENCE_FILE],
+        files["for-ai/" + ANTHOLOGY_FILE])
+    files["for-ai/" + ESSENTIALS_FILE] = build_bundle(
+        version, "essentials_header.md", list(ESSENTIALS_PAGES),
+        ESSENTIALS_FILE)
+    for name in ("AGENTS.md", "README.md"):
         files["for-ai/" + name] = (ASSETS / "for-ai" / name)             .read_text(encoding="utf-8").replace("{{VERSION}}", version)
 
     # CLAUDE.md is generated from AGENTS.md rather than authored beside it.
@@ -1046,6 +1051,66 @@ def markdown_payload(version: str) -> dict[str, str]:
 
 MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
                "     under the name Claude Code looks for. Edit AGENTS.md. -->\n")
+
+# DG-AIEVAL-1B-B: the files a project copies, named for what each is.
+REFERENCE_FILE = "buchar_ai_reference.md"
+ANTHOLOGY_FILE = "buchar_ai_anthology.md"
+INDEX_FILE = "buchar_ai_index.md"
+INDEX_TARGET = re.compile(r"§ \*\*(.+?)\*\*")
+# DG-AIEVAL-1B-C: the file an agent reads whole before writing. Its first page
+# is rendered from a snippet master for this file alone and is not a page of
+# the shipped set; the two after it are, and travel here whole.
+ESSENTIALS_FILE = "buchar_ai_essentials.md"
+ESSENTIALS_PAGES = (
+    "docs/languages/buchar/overview/buchar_ai_essentials.md",
+    "docs/languages/buchar/user/coming_from_python_matlab_fortran.md",
+    "docs/languages/buchar/user/current_limits.md",
+)
+
+
+def agent_index(version: str, reference: str, anthology: str) -> str:
+    """The authored synonym tables, given line ranges, then every section.
+
+    DG-AIEVAL-1B-A. The pilot's agents grepped the reference for its headings
+    to find a section's lines - a search that also returns every comment of
+    every program - and then read at guessed offsets. Each `§ **heading**` the
+    authored file names now carries the range of that heading in the
+    reference, and the listing after the tables carries every section of both
+    files, one line each, so one search gives a `Read` its offset and length.
+    The first heading of each file is its title, not a section, and is left
+    out.
+    """
+    text = ((ASSETS / "for-ai" / INDEX_FILE).read_text(encoding="utf-8")
+            .replace("{{VERSION}}", version))
+    listed = {name: check_doc_closure.heading_ranges(body)[1:]
+              for name, body in ((REFERENCE_FILE, reference),
+                                 (ANTHOLOGY_FILE, anthology))}
+
+    def ranged(match: re.Match) -> str:
+        scope, _, heading = match.group(1).rpartition(" › ")
+        hits = [(first, last)
+                for _level, titles, first, last in listed[REFERENCE_FILE]
+                if titles[-1] == heading and (not scope or titles[0] == scope)]
+        if len(hits) != 1:
+            raise RenderError(
+                f"{INDEX_FILE}: '§ {match.group(1)}' names {len(hits)} "
+                f"headings of {REFERENCE_FILE}; it must name one, qualified "
+                f"as '<section> › <heading>' when the heading repeats")
+        first, last = hits[0]
+        return f"{match.group(0)} `{REFERENCE_FILE}:{first}-{last}`"
+
+    parts = [INDEX_TARGET.sub(ranged, text).rstrip("\n") + "\n"]
+    for name, note in (
+            (REFERENCE_FILE, "The language: the guide, the book, the limits, "
+                             "the diagnostics and the references."),
+            (ANTHOLOGY_FILE, "Whole programs, each with its output, and one "
+                             "page per error code. Only when this optional "
+                             "file is beside this one.")):
+        parts.append(f"\n## Every section of `{name}`\n\n{note}\n\n")
+        parts += [f"- {name}:{first}-{last} {' › '.join(titles)}\n"
+                  for titles, first, last in check_doc_closure.index_entries(
+                      listed[name], name == REFERENCE_FILE)]
+    return "".join(parts)
 
 
 def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
@@ -1111,7 +1176,7 @@ INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)",
 
 
 def bundle_section(text: str, fallback: str) -> tuple[str, str]:
-    """One page as a section of `buchar-for-ai.md`: its title, and the section.
+    """One page as a section of a bundle: its title, and the section.
 
     Every page becomes a section of one document, so its headings drop one
     level and its relative links - which point at files the bundle does not
@@ -1277,6 +1342,12 @@ def self_test() -> int:
         unlisted_refused = False
     except RenderError:
         unlisted_refused = True
+    # DOCS/AIEVAL-1B: an index target the reference does not hold.
+    try:
+        agent_index("0", "# Reference\n\n---\n\n# Elsewhere\n", "# A\n")
+        unranged_refused = False
+    except RenderError:
+        unranged_refused = True
     BASE = FIXTURES
     split = bundle_pages([
         EXAMPLES_PREFIX + "basic/01_hello.md",
@@ -1460,6 +1531,8 @@ def self_test() -> int:
         ("the examples bundle holds the example and benchmark pages",
          split[1] == [EXAMPLES_PREFIX + "basic/01_hello.md",
                       BENCHMARKS_PREFIX + "cross_language/nbody.md"]),
+        ("an index target the reference does not hold fails the render",
+         unranged_refused),
         ("only a content SVG of a shipped set is a benchmark figure",
          shipped_docs.benchmark_figure_destination(
              "benchmarks/cross_language/x/results/r.json") is None

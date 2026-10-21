@@ -115,7 +115,7 @@ def check(docs_root: Path) -> list[str]:
 
 
 def check_agent_index(docs_root: Path) -> list[str]:
-    """Every heading `for-ai/index.md` names must be one heading of the bundle.
+    """Every place `for-ai/buchar_ai_index.md` names must be where it says.
 
     The index maps the vocabulary an agent arrives with - `dictionary`,
     `lambda`, `derivative` - onto BUCHAR's spelling and the section that
@@ -124,55 +124,73 @@ def check_agent_index(docs_root: Path) -> list[str]:
     here rather than send an agent searching for text that is not there.
 
     DOCS/WEB-8: a target is `§ **<heading>**`, or `§ **<section> › <heading>**`
-    for a heading that occurs more than once, and it resolves in
-    `buchar-for-ai.md`. The index named pages under `../markdown/` before,
-    which the copy workflow `README.md` prescribes does not carry - and this
-    check never saw those paths, because each sat inside a code span.
+    for a heading that occurs more than once, and it resolves in the
+    reference. DOCS/AIEVAL-1B: each target and each line of the listing names
+    `file:first-last`, and an agent reads exactly those lines, so every range
+    is recomputed here from the file the image carries and must agree, and
+    the listing must name every section `INDEX_WHOLE_LINES` says it lists.
     """
     problems: list[str] = []
-    index = docs_root / "for-ai" / "index.md"
-    bundle = docs_root / "for-ai" / "buchar-for-ai.md"
-    if not index.is_file() or not bundle.is_file():
-        return ["for-ai/index.md or buchar-for-ai.md: missing"]
+    folder = docs_root / "for-ai"
+    index = folder / AGENT_INDEX
+    missing = [name for name in (AGENT_INDEX,) + AGENT_BUNDLES
+               if not (folder / name).is_file()]
+    if missing:
+        return [f"for-ai/{name}: missing" for name in missing]
 
     text = index.read_text(encoding="utf-8")
     for stale in ("G#", "../markdown/"):
         if stale in text:
-            problems.append(f"for-ai/index.md: names '{stale}', a target "
-                            f"outside the files a project copies")
-    targets = re.findall(r"§ \*\*(.+?)\*\*", text)
+            problems.append(f"for-ai/{AGENT_INDEX}: names '{stale}', a "
+                            f"target outside the files a project copies")
+    targets = re.findall(r"§ \*\*(.+?)\*\* `([\w.]+):(\d+)-(\d+)`", text)
     if not targets:
-        return problems + ["for-ai/index.md: names no targets; the table is "
-                           "not parsing"]
+        return problems + [f"for-ai/{AGENT_INDEX}: names no targets; the "
+                           f"table is not parsing"]
 
-    lines = check_doc_closure.without_code_blocks(
-        bundle.read_text(encoding="utf-8").splitlines())
-    found: list[tuple[str, str]] = []
-    section = ""
-    for line in lines:
-        match = check_doc_closure.ATX_HEADING.match(line)
-        if not match:
-            continue
-        if len(match.group(1)) == 1:
-            section = match.group("text")
-        found.append((section, match.group("text")))
-
-    for raw in targets:
+    # The first heading of a file is its title, not a section.
+    sections = {name: check_doc_closure.heading_ranges(
+                    (folder / name).read_text(encoding="utf-8"))[1:]
+                for name in AGENT_BUNDLES}
+    at = {name: {(first, last): titles
+                 for _level, titles, first, last in found}
+          for name, found in sections.items()}
+    for raw, name, first, last in targets:
         scope, _, heading = raw.rpartition(" › ")
-        hits = [entry for entry in found if entry[1] == heading
-                and (not scope or entry[0] == scope)]
-        if not hits:
-            problems.append(f"for-ai/index.md: '§ {raw}' names no heading "
-                            f"of buchar-for-ai.md")
-        elif len(hits) > 1:
-            problems.append(
-                f"for-ai/index.md: '§ {raw}' names {len(hits)} headings of "
-                f"buchar-for-ai.md; qualify it as '<section> › <heading>'")
+        titles = at.get(name, {}).get((int(first), int(last)))
+        if (titles is None or titles[-1] != heading
+                or (scope and titles[0] != scope)):
+            problems.append(f"for-ai/{AGENT_INDEX}: '§ {raw}' names "
+                            f"{name}:{first}-{last}, which is not that "
+                            f"heading's section")
+
+    listed = re.findall(r"^- ([\w.]+):(\d+)-(\d+) (.+)$", text, re.MULTILINE)
+    for name, first, last, path in listed:
+        titles = at.get(name, {}).get((int(first), int(last)))
+        if titles is None or " › ".join(titles) != path:
+            problems.append(f"for-ai/{AGENT_INDEX}: lists {name}:{first}-"
+                            f"{last} as '{path}', which is not that section")
+    named = {(name, int(first), int(last)) for name, first, last, _ in listed}
+    for name, found in sections.items():
+        absent = [first for _titles, first, last
+                  in check_doc_closure.index_entries(
+                      found, name == AGENT_BUNDLES[0])
+                  if (name, first, last) not in named]
+        if absent:
+            problems.append(f"for-ai/{AGENT_INDEX}: leaves out {len(absent)} "
+                            f"section(s) of {name}, the first at line "
+                            f"{absent[0]}")
     return problems
 
 
-# DG-WEB-9-B: the language, and the examples and benchmarks beside it.
-AGENT_BUNDLES = ("buchar-for-ai.md", "buchar-examples-for-ai.md")
+# DG-WEB-9-B: the language, and the examples and benchmarks beside it, named
+# by DG-AIEVAL-1B-B; the index names places in both.
+AGENT_BUNDLES = ("buchar_ai_reference.md", "buchar_ai_anthology.md")
+AGENT_INDEX = "buchar_ai_index.md"
+# DG-AIEVAL-1B-C: the file an agent reads whole before writing. Read whole, it
+# is worth having only while it is short; about 15k tokens is the limit.
+AGENT_ESSENTIALS = "buchar_ai_essentials.md"
+ESSENTIALS_BUDGET = 60_000
 # DG-WEB-9-B as amended by DOCS/WEB-12: the language file is one an agent can
 # mostly read. It was split from the examples to stay small, and BUCHAR by
 # Example joined it after the guide (DG-WEB-11-C); a budget nobody checks is
@@ -187,7 +205,9 @@ def check_agent_bundle(docs_root: Path) -> list[str]:
     links become text - and that rewrite once ran inside code too, deleting
     the operands of every `@d[x](f)` on 317 lines. The shipped Markdown is
     proven byte-identical to the repository by `check_markdown`, so each
-    block a bundle holds must be one of its blocks.
+    block a bundle holds must be one of its blocks. The essentials' own page
+    is not shipped, and every block it shows is a guide snippet or a book
+    program, so the same rule holds for it.
     """
     tree = docs_root / "markdown"
     if not tree.is_dir():
@@ -200,12 +220,19 @@ def check_agent_bundle(docs_root: Path) -> list[str]:
         problems.append(
             f"for-ai/{AGENT_BUNDLES[0]}: {language.stat().st_size:,} bytes, "
             f"over the {LANGUAGE_BUNDLE_BUDGET:,} DG-WEB-9-B allows")
-    for name in AGENT_BUNDLES:
+    essentials = docs_root / "for-ai" / AGENT_ESSENTIALS
+    if essentials.is_file() and essentials.stat().st_size > ESSENTIALS_BUDGET:
+        problems.append(
+            f"for-ai/{AGENT_ESSENTIALS}: {essentials.stat().st_size:,} bytes, "
+            f"over the {ESSENTIALS_BUDGET:,} DG-AIEVAL-1B-C allows")
+    for name in AGENT_BUNDLES + (AGENT_ESSENTIALS,):
         bundle = docs_root / "for-ai" / name
         if not bundle.is_file():
             continue
         altered = check_doc_closure.altered_code(
-            bundle.read_text(encoding="utf-8"), sources)
+            bundle.read_text(encoding="utf-8"), sources,
+            check_doc_closure.fenced_blocks if name == AGENT_ESSENTIALS
+            else check_doc_closure.code_blocks)
         if altered:
             problems.append(
                 f"for-ai/{name}: {len(altered)} code block(s) differ from "
@@ -241,8 +268,8 @@ def check_markdown(docs_root: Path) -> list[str]:
                 f"shipped Markdown is the canonical text and nothing may "
                 f"rewrite it at packaging.")
 
-    for name in AGENT_BUNDLES + ("AGENTS.md", "CLAUDE.md", "README.md",
-                                 "index.md"):
+    for name in AGENT_BUNDLES + (AGENT_INDEX, AGENT_ESSENTIALS, "AGENTS.md",
+                                 "CLAUDE.md", "README.md"):
         if not (docs_root / "for-ai" / name).is_file():
             problems.append(f"for-ai/{name}: missing")
 

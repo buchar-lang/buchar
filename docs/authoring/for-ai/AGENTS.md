@@ -12,26 +12,35 @@ BUCHAR {{VERSION}}.
 
 ## Read this first
 
-**`index.md` sits beside this file and is the fastest way in.** It maps what
-you would search for - `dictionary`, `lambda`, `derivative`, `sparse matrix` -
-onto what BUCHAR calls it and the section that explains it. Searching the guide
-with Python vocabulary returns nothing, because the names differ even where the
-ideas do not; the index is the bridge. Read it before searching.
+**Read `buchar_ai_essentials.md` whole before writing or changing a `.bu`
+file.** It is short, and it holds what most programs need: the rules every
+line obeys, whole programs with the output each printed, the mistakes the
+compiler refuses, the comparison with Python and what this release does not
+have.
 
-`buchar-for-ai.md` carries the whole language reference in one document: the
-comparison with Python, the full syntax guide, what the release cannot do, the
-diagnostics, the standard-library references and the command reference. The
-contents list at its top names every section in order. **Read it before
-writing or changing a `.bu` file.** Every snippet in it comes from a test that
-passes: most are compiled, the rest parsed, and one whose trailing comment
-says `error:` is refused with that message. A construct spelled as the guide
+**For anything else, search `buchar_ai_index.md`; do not read it whole.** Its
+tables map what you would search for - `dictionary`, `lambda`, `derivative`,
+`sparse matrix` - onto what BUCHAR calls it, and its listing names every
+section, one line each. Every place it names is `file:first-last`, the lines
+of one section of a file beside it: read exactly those lines, and read several
+in one step when you need several. Searching the reference with Python
+vocabulary returns nothing, because the names differ even where the ideas do
+not; the index is the bridge.
+
+`buchar_ai_reference.md` is the whole language reference: the comparison with
+Python, the full syntax guide, what the release cannot do, the diagnostics,
+the standard-library references and the command reference. Read it by the
+ranges the index gives. Every snippet in it comes from a test that passes:
+most are compiled, the rest parsed, and one whose trailing comment says
+`error:` is refused with that message. A construct spelled as the reference
 spells it is accepted; a short snippet may lean on a declaration it does not
 show.
 
-`buchar-examples-for-ai.md`, when it sits beside this file, holds the worked
-example programs and the benchmarks: whole programs, each with the output it
-printed. Search it for a program close to the one you are writing. For what a
-construct is guaranteed to do, `buchar-for-ai.md` is the authority.
+`buchar_ai_anthology.md`, when it sits beside this file, holds the worked
+example programs, the benchmarks and the page of each error code: whole
+programs, each with the output it printed. The index lists its sections too.
+For what a construct is guaranteed to do, `buchar_ai_reference.md` is the
+authority.
 
 ## BUCHAR is close to Python, and the gaps are the point
 
@@ -41,7 +50,7 @@ what lets an agent transfer what it knows. It is also the trap.
 
 **Write Python's logic, not Python's library.** Where BUCHAR differs it
 differs deliberately, and the differences are stated in the first section of
-the bundle. The ones that catch a Python author most often:
+the reference. The ones that catch a Python author most often:
 
 * A block opens with `:` and closes with `::`. Indentation is conventional
   only; the `::` is what ends the block.
@@ -61,8 +70,8 @@ This is the single most useful instruction in this file. An agent fluent in
 Python will reach for a construct BUCHAR does not have and write it
 confidently, because it looks like it should work.
 
-**The bundle's section *Current BUCHAR limits* is the list of what does not
-exist.** Read it. If a construct is not in the guide, it is not in the
+***Current BUCHAR limits*, which closes the essentials, is the list of what
+does not exist.** If a construct is not in the reference, it is not in the
 language - do not infer it from Python, and do not write it hoping it
 compiles. When the compiler refuses something, its message names a code
 such as `B0023`, and `buchar explain B0023` prints that code's page: a refused
@@ -83,7 +92,7 @@ buchar fmt main.bu
 `-O 0` through `-O 3` select optimization. For an extra module search root,
 set `BUCLE_MODULE_PATH` - the command line does not take `-I`.
 
-The bundle's section *buchar - BUCHAR language CLI* is the full command
+The reference's section *buchar - BUCHAR language CLI* is the full command
 reference.
 
 ## What to check before saying a change works

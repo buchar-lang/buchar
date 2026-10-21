@@ -26,11 +26,16 @@ docs/editors/installed_editor_support.html
 docs/for-ai/AGENTS.md
 docs/for-ai/CLAUDE.md
 docs/for-ai/README.md
-docs/for-ai/buchar-examples-for-ai.md
-docs/for-ai/buchar-for-ai.md
-docs/for-ai/index.md
+docs/for-ai/buchar_ai_anthology.md
+docs/for-ai/buchar_ai_essentials.md
+docs/for-ai/buchar_ai_index.md
+docs/for-ai/buchar_ai_reference.md
 docs/howto/enable_external_direct_solvers.html
 docs/index.html
+docs/languages/buchar/benchmarks/ai_eval/pilot.html
+docs/languages/buchar/benchmarks/ai_eval/pilot/calls.svg
+docs/languages/buchar/benchmarks/ai_eval/pilot/record.json
+docs/languages/buchar/benchmarks/ai_eval/pilot/tokens.svg
 docs/languages/buchar/benchmarks/buchar/linear_solve.html
 docs/languages/buchar/benchmarks/buchar/linear_solve/accuracy.svg
 docs/languages/buchar/benchmarks/buchar/linear_solve/direct.svg
@@ -299,6 +304,7 @@ docs/markdown/cli/buchar.md
 docs/markdown/cli/licence.md
 docs/markdown/editors/installed_editor_support.md
 docs/markdown/howto/enable_external_direct_solvers.md
+docs/markdown/languages/buchar/benchmarks/ai_eval/pilot.md
 docs/markdown/languages/buchar/benchmarks/buchar/linear_solve.md
 docs/markdown/languages/buchar/benchmarks/buchar/method.md
 docs/markdown/languages/buchar/benchmarks/cross_language/chudnovsky.md

@@ -208,6 +208,61 @@ def without_code_blocks(lines: list[str]) -> list[str]:
     return out
 
 
+def heading_ranges(text: str) -> list[tuple[int, list[str], int, int]]:
+    """Each heading outside code: its level, its path, its 1-based lines.
+
+    DOCS/AIEVAL-1B. The path is the titles of the headings around it, its own
+    last. A section runs from its heading to the line before the next heading
+    at its own level or shallower, less the blank lines and the `---` that
+    separate it from that heading, so a `Read` of the range holds the section
+    and nothing after it. The agent index states these ranges and
+    `check_rendered_image.py` recomputes them from the file it ships, so both
+    ask this one function.
+    """
+    lines = without_code_blocks(text.split("\n"))
+    found: list[tuple[int, list[str], int]] = []
+    path: list[tuple[int, str]] = []
+    for index, line in enumerate(lines):
+        match = ATX_HEADING.match(line)
+        if not match:
+            continue
+        level = len(match.group(1))
+        while path and path[-1][0] >= level:
+            path.pop()
+        path.append((level, match.group("text")))
+        found.append((level, [title for _, title in path], index))
+    raw = text.split("\n")
+    ranges = []
+    for position, (level, titles, start) in enumerate(found):
+        end = next((later for deeper, _, later in found[position + 1:]
+                    if deeper <= level), len(raw))
+        while end > start + 1 and raw[end - 1].strip() in ("", "---"):
+            end -= 1
+        ranges.append((level, titles, start + 1, end))
+    return ranges
+
+
+# The agent index lists every section, and a section's subsections only when
+# the section is longer than this: a shorter one costs less to read whole than
+# a second search does.
+INDEX_WHOLE_LINES = 120
+
+
+def index_entries(ranges: list[tuple[int, list[str], int, int]],
+                  deep: bool) -> list[tuple[list[str], int, int]]:
+    """The sections of `heading_ranges` the agent index lists, in order.
+
+    `deep` is false for the anthology, whose sections are one program each,
+    read whole or not at all, so their subsections are never listed.
+    """
+    extent = {tuple(titles): last - first + 1
+              for _level, titles, first, last in ranges}
+    return [(titles, first, last)
+            for level, titles, first, last in ranges
+            if level == 1 or (deep and extent.get(tuple(titles[:-1]), 0)
+                              > INDEX_WHOLE_LINES)]
+
+
 def code_runs(text: str) -> list[tuple[bool, str]]:
     """The text as consecutive (is_code, run) pairs, losslessly.
 
@@ -244,17 +299,49 @@ def code_blocks(text: str) -> list[str]:
     return [run for code, run in code_runs(text) if code]
 
 
-def altered_code(derived: str, sources: list[str]) -> list[str]:
+def fenced_blocks(text: str) -> list[str]:
+    """Every fenced block of `text` on its own, and each indented run whole.
+
+    A code run joins fences that touch, so a page that places a snippet beside
+    a different neighbour holds a different run of the same blocks. The
+    essentials does exactly that with the guide's snippets and the book's
+    programs (DOCS/AIEVAL-1B).
+    """
+    blocks: list[str] = []
+    for run in code_blocks(text):
+        lines = run.split("\n")
+        if not FENCE.match(lines[0]):
+            blocks.append(run)
+            continue
+        current: list[str] = []
+        mark = None
+        for line in lines:
+            match = FENCE.match(line)
+            current.append(line)
+            if mark is None and match:
+                mark = match.group("mark")[0] * 3
+            elif (mark is not None and match
+                  and match.group("mark").startswith(mark)):
+                blocks.append("\n".join(current))
+                current, mark = [], None
+        if current:
+            blocks.append("\n".join(current))
+    return blocks
+
+
+def altered_code(derived: str, sources: list[str],
+                 blocks=code_blocks) -> list[str]:
     """The code blocks of `derived` that no text of `sources` holds verbatim.
 
     Counted with multiplicity: a block carried twice must be in the sources
-    twice. The bundle builder refuses to write `buchar-for-ai.md` while this
-    is not empty, and `check_rendered_image.py` asks it again of an image.
+    twice. The bundle builder refuses to write a for-ai bundle while this is
+    not empty, and `check_rendered_image.py` asks it again of an image.
+    `blocks` is `fenced_blocks` for a file whose pages are not all shipped.
     """
     available = Counter(block for text in sources
-                        for block in code_blocks(text))
+                        for block in blocks(text))
     altered = []
-    for block in code_blocks(derived):
+    for block in blocks(derived):
         if available[block]:
             available[block] -= 1
         else:
@@ -438,7 +525,35 @@ def self_test() -> int:
         print(f"SELF-TEST FAIL: code_runs partitioned wrongly: {runs!r}")
         failures += 1
 
-    print("self-test: 7 controls, "
+    # A range stops before the next heading of its level and the `---` and
+    # blank lines before it, and a `#` comment in code is no heading; a short
+    # section is listed without its subsections, a long one with them.
+    sample = ("# T\n\n---\n\n# A\n\ntext\n\n### A1\n\n```buchar\n# c\n```\n\n"
+              "---\n\n# B\n\n" + "line\n" * INDEX_WHOLE_LINES
+              + "### B1\n\nend\n")
+    ranges = heading_ranges(sample)
+    if [(level, titles, first, last) for level, titles, first, last
+            in ranges[:3]] != [(1, ["T"], 1, 1), (1, ["A"], 5, 13),
+                               (3, ["A", "A1"], 9, 13)]:
+        print(f"SELF-TEST FAIL: heading_ranges measured wrongly: {ranges!r}")
+        failures += 1
+    listed = [titles for titles, _, _ in index_entries(ranges[1:], True)]
+    if listed != [["A"], ["B"], ["B", "B1"]] or [
+            titles for titles, _, _ in index_entries(ranges[1:], False)] \
+            != [["A"], ["B"]]:
+        print(f"SELF-TEST FAIL: index_entries chose wrongly: {listed!r}")
+        failures += 1
+
+    # Touching fences are one code run and two fenced blocks.
+    touching = "```buchar\nprint(1);\n```\n```text\n1\n```\n"
+    if (fenced_blocks(touching) != ["```buchar\nprint(1);\n```",
+                                    "```text\n1\n```"]
+            or len(code_blocks(touching)) != 1):
+        print(f"SELF-TEST FAIL: fenced_blocks split wrongly: "
+              f"{fenced_blocks(touching)!r}")
+        failures += 1
+
+    print("self-test: 10 controls, "
           f"{'all pass' if failures == 0 else f'{failures} FAILED'}")
     return 1 if failures else 0
 
