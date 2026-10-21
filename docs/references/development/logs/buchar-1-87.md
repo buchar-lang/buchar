@@ -3,7 +3,7 @@
 
 # BUCHAR/1-87 - a negative run-time sparse extent is refused when built
 
-**Commit:** pending (2026-10-21)
+**Commit:** `095ad605` (2026-10-21)
 
 A `sparsearray` or `sparsematrix` whose run-time extent is negative is now
 refused where it is created, as a `dynarray` already was:
