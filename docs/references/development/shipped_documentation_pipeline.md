@@ -40,7 +40,7 @@ docs/**.md                     canonical text, authored or generated
          └── out/docs/html/
                *.html            the browsable corpus, index and all.html
                markdown/**.md    the canonical text, verbatim
-               for-ai/           the two bundles, index.md, AGENTS.md, CLAUDE.md, README.md
+               for-ai/           the essentials, the reference, the anthology, their index, AGENTS.md, CLAUDE.md, README.md
 ```
 
 ### What decides the set
@@ -73,9 +73,10 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | `languages/buchar/examples/index.html` | A generated index of the example pages, one card per page under its bundle; the sidebar's *Learn* group lists the bundles beneath *All examples* and links into it | a person |
 | `all.html` | Every page in one document | a person using the browser's find |
 | `markdown/**.md` | The canonical text, byte for byte | an AI agent, and anyone copying a page into their own project |
-| `for-ai/buchar-for-ai.md` | The language as one Markdown file, Python comparison first, under a contents list; only its prose is rewritten, and every code block is a page's, byte for byte | an AI agent, dropped into a user's repository |
-| `for-ai/buchar-examples-for-ai.md` | The example and benchmark pages as a second file, built the same way under a header of their own (`DG-WEB-9-B`), followed by the error pages in code order (`DG-WEB-15-B`); the language file keeps their index | an AI agent that wants whole programs, optionally copied beside the first |
-| `for-ai/index.md` | What an agent searches for, mapped onto BUCHAR's names and a heading of the bundle | an AI agent, beside the bundle |
+| `for-ai/buchar_ai_reference.md` | The language as one Markdown file, Python comparison first, under a contents list; only its prose is rewritten, and every code block is a page's, byte for byte | an AI agent, dropped into a user's repository |
+| `for-ai/buchar_ai_anthology.md` | The example and benchmark pages as a second file, built the same way under a header of their own (`DG-WEB-9-B`), followed by the error pages in code order (`DG-WEB-15-B`); the language file keeps their index | an AI agent that wants whole programs, optionally copied beside the first |
+| `for-ai/buchar_ai_essentials.md` | What most programs need, read whole first: a page `render_snippet_docs.py` renders from `buchar_ai_essentials_master.md` for this file alone - guide snippets, book programs with their output, the book's refused programs - followed by the Python comparison and the limits pages (`DG-AIEVAL-1B-C`) | an AI agent, before it writes a program |
+| `for-ai/buchar_ai_index.md` | The sections to read first, what an agent searches for mapped onto BUCHAR's names, and every section of the two files above, each as `file:first-last` computed from the files it ships with (`DG-AIEVAL-1B-A`) | an AI agent, which searches it rather than reading it |
 | `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the index and the bundle | an AI agent |
 
 ### Why both Markdown and HTML
@@ -101,7 +102,7 @@ something a reader would have noticed.
 | `check_doc_closure.py` | Does every link, anchor and image in a shipped page have a target **in the shipped set**? | anything in prose; anything about how a page renders |
 | `check_shipped_commands.py` | Does every command in a fenced block name only what an installation **has** — the right binary, and no repository-only path? | prose, deliberately — a page may name `bucle` or `tests/` when stating a fact about the project |
 | `scan_doc_constructs.py` | Is every Markdown construct one the renderer handles, and is every table well-formed? | whether the content is right |
-| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, is the shipped Markdown unchanged, does each bundle carry every code block as a page does, and does every heading `for-ai/index.md` names exist once in the language bundle? | nothing above it; it is the end-to-end one |
+| `check_rendered_image.py` | In the **image's own layout**, does every reference and anchor resolve, is the shipped Markdown unchanged, does each bundle carry every code block as a page does, and does every range `for-ai/buchar_ai_index.md` names hold the section it names, with none left out? | nothing above it; it is the end-to-end one |
 
 Two of those exist because of defects the others passed cleanly. A link into
 `examples/` satisfied the closure check and could not be rewritten by the

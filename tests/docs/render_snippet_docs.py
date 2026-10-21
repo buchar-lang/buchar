@@ -90,6 +90,11 @@ harness gives it, from the case rather than restated by hand (DOCS/WEB-12)::
     <!-- case-args {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
     <!-- case-stdin {"source":"tests/<language>/cases/compile/rbe_<...>/main.bu"} -->
 
+A language's essentials, ``authoring/<language>_ai_essentials_master.md``,
+may use the four directives above too, on the same book cases and under the
+same rules (DOCS/AIEVAL-1B): it is the one file an agent reads whole, and a
+whole program with its output teaches more per line than a fragment.
+
 ``case-args`` renders the case's ``args.json`` as the ``buchar run`` command
 that passes those arguments; ``case-stdin`` renders its ``stdin.txt``. Each
 refuses a case without the file, or one the page has not shown.
@@ -205,6 +210,9 @@ CASE_DIRECTIVE_RE = re.compile(
 # The book's cases are named for it (DG-WEB-11-B, B1), so a page can draw
 # only on a program written to be one.
 BOOK_CASE_PREFIX = "rbe_"
+# DOCS/AIEVAL-1B: `<language>_ai_essentials_master.md` shows the book's
+# programs too, so the file an agent reads whole holds whole programs.
+ESSENTIALS_MASTER_SUFFIX = "_ai_essentials_master.md"
 # An Activity's solution (DG-WEB-14-A): a case named for the page's own,
 # `<case>_activity` or `<case>_activity_<step>`, bound and never shown.
 ACTIVITY_DIRECTIVE_RE = re.compile(r"^<!-- activity (?P<json>\{.*\}) -->$")
@@ -650,6 +658,13 @@ def _master_language(master: pathlib.Path) -> str:
 def _is_book_master(master: pathlib.Path) -> bool:
     relative = master.resolve().relative_to(_authoring_root().resolve()).parts
     return len(relative) > 2 and relative[1:3] == ("authoring", "by_example")
+
+
+def _is_essentials_master(master: pathlib.Path) -> bool:
+    """A language's essentials master, which may show book programs too."""
+    relative = master.resolve().relative_to(_authoring_root().resolve()).parts
+    return (len(relative) == 3 and relative[1] == "authoring"
+            and relative[2] == f"{relative[0]}{ESSENTIALS_MASTER_SUFFIX}")
 
 
 def _is_example_master(master: pathlib.Path) -> bool:
@@ -1227,10 +1242,10 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
             continue
         case_directive = CASE_DIRECTIVE_RE.fullmatch(line)
         if case_directive:
-            if not book_master:
+            if not (book_master or _is_essentials_master(master)):
                 raise RenderError(
                     f"{master}:{line_number}: case directives belong to a "
-                    f"book page"
+                    f"book page or a language's essentials"
                 )
             rendered.append(_render_case(
                 case_directive.group("kind"),

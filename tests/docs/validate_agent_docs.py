@@ -442,6 +442,30 @@ for language, guide_name in guide_names.items():
             + ", ".join(missing_spellings)
         )
 
+# DG-AIEVAL-1B-C: a language's essentials is read whole by an agent with no
+# repository before it writes a program, so it is held to a guide's rules.
+for essentials in sorted((ROOT / "docs" / "languages").glob(
+        "*/overview/*_ai_essentials.md")):
+    text = essentials.read_text(encoding="utf-8")
+    prose = guide_prose(text)
+    for pattern, label in GUIDE_BANNED_PATTERNS:
+        match = pattern.search(prose)
+        if match:
+            fail(f"{essentials.relative_to(ROOT)} contains a {label}: "
+                 f"{match.group(0)}")
+    for phrase in GUIDE_BANNED_PHRASES:
+        if phrase in prose.lower():
+            fail(f"{essentials.relative_to(ROOT)} contains roadmap or "
+                 f"rationale language (AG4): {phrase}")
+    for dependency in ("tests/", "languages/", "local/playground"):
+        if dependency in prose:
+            fail(f"{essentials.relative_to(ROOT)} contains "
+                 f"repository-dependent guidance: {dependency}")
+    ratio = guide_prose_ratio(text)
+    if ratio > GUIDE_PROSE_CEILING:
+        fail(f"{essentials.relative_to(ROOT)} is {ratio:.0%} prose, over the "
+             f"{GUIDE_PROSE_CEILING:.0%} ceiling (AG2)")
+
 # Example pages (DG-WEB-1-K) ship and publish to a reader with no repository,
 # so their prose obeys AG3 as a guide's does. The AG4 phrase list is a guide's
 # alone: an example page may explain why a program is written as it is, which
