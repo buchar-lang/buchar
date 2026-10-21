@@ -3,7 +3,7 @@
 
 # BUCHAR/1-88 - a `string` record field can be indexed
 
-**Commit:** pending (2026-10-21)
+**Commit:** `4d4f1ecd` (2026-10-21)
 
 A string reached through a member now reads one byte as `char`, exactly as a
 variable does: with `type Entry = record: word: string = ""; ::`,
