@@ -304,6 +304,14 @@ if the two tags ever coincide or the header stops being read as `_BitInt(64)`.
 A `list`'s `len`, `cap` and `elemSize` take the same type since BUCHAR/6-13,
 for the same reason, and check 11 does not cover them.
 
+**No sparse extent is negative.** A declared or converted sparse value takes
+its extents through `buchar_sparsearray_set_extent` or
+`buchar_sparsematrix_new`, which refuse a negative one as `dynarray` creation
+does, and both `.bud` reshape thunks are reached only after the container
+refuses a negative shape. `buchar_sparsematrix_adopt` checks nothing, so a new
+caller passes extents read from an existing value, as the kernels do, or
+checks them itself.
+
 **A resource runtime door answers a NULL handle instead of dereferencing it**,
 with `io_invalid` / `net_invalid` - never opened, which is not `io_closed`. All
 five fragments keep this and a new family or door must too, guarding before the

@@ -342,8 +342,13 @@ BucharSparseArray* buchar_sparsearray_new(int64_t rank, int64_t elem_size) {
   return (BucharSparseArray*)self;
 }
 
+/* A negative extent is refused where the value is created, as
+ * buchar_dynarray_new_shaped refuses one (BUCHAR/1-87). Stored, it accepted
+ * every coordinate and reached the program only at conversion, as a coordinate
+ * outside a shape nobody wrote. */
 void buchar_sparsearray_set_extent(BucharSparseArray* self, int64_t axis,
                                    int64_t extent) {
+  if (extent < 0) bucle_rt_extent_error("sparsearray", extent);
   self->shape[axis] = extent;
 }
 
@@ -455,9 +460,17 @@ void buchar_sparsematrix_arc_destructor(void* payload) {
 
 /* An empty CSR matrix. `rowOffsets` is rows + 1 zeros, which is the valid
  * encoding of "every row empty" - so a freshly built matrix is already
- * canonical, not a special case the readers must test for. */
+ * canonical, not a special case the readers must test for.
+ *
+ * Each extent is refused before the offsets are counted (BUCHAR/1-87): through
+ * rows + 1, a row count of -1 asked for no offsets and was accepted, -3 was
+ * reported as -2, a negative column count was never looked at, and INT64_MAX
+ * rows overflowed the count. A declaration and a conversion both build here. */
 BucharSparseMatrix* buchar_sparsematrix_new(int64_t rows, int64_t columns,
                                             int64_t elem_size) {
+  if (rows < 0 || rows == INT64_MAX)
+    bucle_rt_extent_error("sparsematrix", rows);
+  if (columns < 0) bucle_rt_extent_error("sparsematrix", columns);
   buchar_sparsematrix_init();
   struct BucharSparseMatrix* self =
       bucle_arc_alloc_checked(kBucharSparseMatrixTypeId, "sparsematrix");
