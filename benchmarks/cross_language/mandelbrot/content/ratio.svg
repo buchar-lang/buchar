@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="508" viewBox="0 0 720 508" role="img" aria-labelledby="title desc">
 <title id="title">mandelbrot: time relative to C++</title>
-<desc id="desc">n = 200: BUCHAR 0.88x, C++ (unguarded) 0.88x, Python 62x, NumPy reference 2.9x; n = 1 000: BUCHAR 0.88x, C++ (unguarded) 0.88x, Python 62x, NumPy reference 2.1x; n = 4 000: BUCHAR 0.87x, C++ (unguarded) 0.88x, Python skipped, NumPy reference 1.8x</desc>
+<desc id="desc">n = 200: BUCHAR 0.77x, C++ (unguarded) 0.79x, Python 45x, NumPy reference 2.4x; n = 1 000: BUCHAR 0.79x, C++ (unguarded) 0.81x, Python 45x, NumPy reference 1.7x; n = 4 000: BUCHAR 0.79x, C++ (unguarded) 0.81x, Python skipped, NumPy reference 1.6x</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -33,52 +33,50 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 </style>
 <text x="0" y="20" class="title">mandelbrot: time relative to C++</text>
 <text x="0" y="40" class="soft">Time relative to C++, logarithmic: right of the line is slower, left is faster.</text>
-<line class="grid" x1="295.9" y1="58" x2="295.9" y2="478"/>
-<text x="295.9" y="496" class="soft" text-anchor="middle">1x</text>
-<line class="grid" x1="475.9" y1="58" x2="475.9" y2="478"/>
-<text x="475.9" y="496" class="soft" text-anchor="middle">10x</text>
-<line class="grid" x1="656" y1="58" x2="656" y2="478"/>
-<text x="656" y="496" class="soft" text-anchor="middle">100x</text>
-<line class="base" x1="295.9" y1="58" x2="295.9" y2="478"/>
+<line class="grid" x1="311.7" y1="58" x2="311.7" y2="478"/>
+<text x="311.7" y="496" class="soft" text-anchor="middle">1x</text>
+<line class="grid" x1="514.3" y1="58" x2="514.3" y2="478"/>
+<text x="514.3" y="496" class="soft" text-anchor="middle">10x</text>
+<line class="base" x1="311.7" y1="58" x2="311.7" y2="478"/>
 <text x="0" y="75" class="title">n = 200</text>
 <text x="160" y="100" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="286.1" y="89" width="9.7" height="14" rx="2"/>
-<text x="280.1" y="100" class="value" text-anchor="end">0.88x</text>
+<rect class="bar k-buchar" x="288.9" y="89" width="22.7" height="14" rx="2"/>
+<text x="282.9" y="100" class="value" text-anchor="end">0.77x</text>
 <text x="160" y="124" text-anchor="end">C++ (unguarded)</text>
-<rect class="bar k-cpp variant" x="286.2" y="113" width="9.7" height="14" rx="2"/>
-<text x="280.2" y="124" class="value" text-anchor="end">0.88x</text>
+<rect class="bar k-cpp variant" x="291.1" y="113" width="20.6" height="14" rx="2"/>
+<text x="285.1" y="124" class="value" text-anchor="end">0.79x</text>
 <text x="160" y="148" text-anchor="end">Python</text>
-<rect class="bar k-python" x="295.9" y="137" width="322.3" height="14" rx="2"/>
-<text x="624.2" y="148" class="value">62x</text>
+<rect class="bar k-python" x="311.7" y="137" width="334.4" height="14" rx="2"/>
+<text x="652" y="148" class="value">45x</text>
 <line class="axis" x1="50" y1="160" x2="656" y2="160"/>
 <text x="160" y="180" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="295.9" y="169" width="83.1" height="14" rx="2"/>
-<text x="385" y="180" class="value">2.9x</text>
+<rect class="bar k-ref" x="311.7" y="169" width="75.5" height="14" rx="2"/>
+<text x="393.1" y="180" class="value">2.4x</text>
 <text x="0" y="215" class="title">n = 1 000</text>
 <text x="160" y="240" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="285.7" y="229" width="10.1" height="14" rx="2"/>
-<text x="279.7" y="240" class="value" text-anchor="end">0.88x</text>
+<rect class="bar k-buchar" x="291.3" y="229" width="20.3" height="14" rx="2"/>
+<text x="285.3" y="240" class="value" text-anchor="end">0.79x</text>
 <text x="160" y="264" text-anchor="end">C++ (unguarded)</text>
-<rect class="bar k-cpp variant" x="286" y="253" width="9.9" height="14" rx="2"/>
-<text x="280" y="264" class="value" text-anchor="end">0.88x</text>
+<rect class="bar k-cpp variant" x="293.2" y="253" width="18.4" height="14" rx="2"/>
+<text x="287.2" y="264" class="value" text-anchor="end">0.81x</text>
 <text x="160" y="288" text-anchor="end">Python</text>
-<rect class="bar k-python" x="295.9" y="277" width="323" height="14" rx="2"/>
-<text x="624.8" y="288" class="value">62x</text>
+<rect class="bar k-python" x="311.7" y="277" width="334.5" height="14" rx="2"/>
+<text x="652.1" y="288" class="value">45x</text>
 <line class="axis" x1="50" y1="300" x2="656" y2="300"/>
 <text x="160" y="320" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="295.9" y="309" width="59.4" height="14" rx="2"/>
-<text x="361.3" y="320" class="value">2.1x</text>
+<rect class="bar k-ref" x="311.7" y="309" width="47.8" height="14" rx="2"/>
+<text x="365.5" y="320" class="value">1.7x</text>
 <text x="0" y="355" class="title">n = 4 000</text>
 <text x="160" y="380" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="285.3" y="369" width="10.5" height="14" rx="2"/>
-<text x="279.3" y="380" class="value" text-anchor="end">0.87x</text>
+<rect class="bar k-buchar" x="290.8" y="369" width="20.8" height="14" rx="2"/>
+<text x="284.8" y="380" class="value" text-anchor="end">0.79x</text>
 <text x="160" y="404" text-anchor="end">C++ (unguarded)</text>
-<rect class="bar k-cpp variant" x="285.7" y="393" width="10.2" height="14" rx="2"/>
-<text x="279.7" y="404" class="value" text-anchor="end">0.88x</text>
+<rect class="bar k-cpp variant" x="292.6" y="393" width="19.1" height="14" rx="2"/>
+<text x="286.6" y="404" class="value" text-anchor="end">0.81x</text>
 <text x="160" y="428" text-anchor="end">Python</text>
-<text x="303.9" y="428" class="soft">skipped</text>
+<text x="319.7" y="428" class="soft">skipped</text>
 <line class="axis" x1="50" y1="440" x2="656" y2="440"/>
 <text x="160" y="460" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="295.9" y="449" width="45.3" height="14" rx="2"/>
-<text x="347.2" y="460" class="value">1.8x</text>
+<rect class="bar k-ref" x="311.7" y="449" width="42.3" height="14" rx="2"/>
+<text x="360" y="460" class="value">1.6x</text>
 </svg>

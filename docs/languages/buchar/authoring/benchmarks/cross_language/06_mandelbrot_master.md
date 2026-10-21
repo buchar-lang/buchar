@@ -88,7 +88,7 @@ it - followed by
 `abs2`'s two squares and an addition, with no branch but the escape test. The
 C++ lanes compute the same product; the default lane adds the two NaN tests
 after it and the two infinity tests before the escape test. With both gone, C++
-and BUCHAR run at the same speed, to within a percent.
+and BUCHAR run at the same speed, to within a few percent.
 
 Neither compiler packs the arithmetic into vector instructions. Each point's
 iterations depend on each other, and both compilers keep the real and

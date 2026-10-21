@@ -62,8 +62,9 @@ of the nest into a main part, which runs without the checks for every index it
 can prove inside the matrix, and checked parts around it, which run only for an
 index past an extent and stop the program at the same element as a checked
 loop would. The price is code: the factorisation compiles to about eight times
-as much as it would unsplit. BUCHAR is a few percent behind C++ at `n = 100`,
-where rows are short, and level with it by `n = 1000`.
+as much as it would unsplit. BUCHAR is behind C++ at `n = 100`,
+where rows are short and a trial takes tens of microseconds, and level with
+it by `n = 1000`.
 
 The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
 storage `factors` already has, as `std::vector`'s assignment does, because

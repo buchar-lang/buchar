@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title desc">
 <title id="title">heat2d: seconds against size</title>
-<desc id="desc">BUCHAR: 100 584 µs, 300 4.76 ms, 1 000 219 ms; BUCHAR (units): 100 474 µs, 300 4.85 ms, 1 000 187 ms; C++: 100 465 µs, 300 4.59 ms, 1 000 183 ms; Python: 100 236 ms, 300 2.64 s; NumPy (reference): 100 7.12 ms, 300 331 ms, 1 000 3.87 s</desc>
+<desc id="desc">BUCHAR: 100 259 µs, 300 2.11 ms, 1 000 50.1 ms; BUCHAR (units): 100 259 µs, 300 2.11 ms, 1 000 50.2 ms; C++: 100 229 µs, 300 2.07 ms, 1 000 48.7 ms; Python: 100 102 ms, 300 985 ms; NumPy (reference): 100 3.10 ms, 300 81.1 ms, 1 000 1.75 s</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -48,14 +48,14 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <line class="line k-ref" x1="236" y1="80" x2="264" y2="80"/>
 <polygon class="mark k-ref" points="250,74.5 255.5,80 250,85.5 244.5,80"/>
 <text x="272" y="84.5">NumPy (reference)</text>
-<line class="grid" x1="78" y1="354.3" x2="696" y2="354.3"/>
-<text x="70" y="358.8" class="soft" text-anchor="end">1 ms</text>
-<line class="grid" x1="78" y1="286.1" x2="696" y2="286.1"/>
-<text x="70" y="290.6" class="soft" text-anchor="end">10 ms</text>
-<line class="grid" x1="78" y1="217.9" x2="696" y2="217.9"/>
-<text x="70" y="222.4" class="soft" text-anchor="end">100 ms</text>
-<line class="grid" x1="78" y1="149.7" x2="696" y2="149.7"/>
-<text x="70" y="154.2" class="soft" text-anchor="end">1 s</text>
+<line class="grid" x1="78" y1="349.6" x2="696" y2="349.6"/>
+<text x="70" y="354.1" class="soft" text-anchor="end">1 ms</text>
+<line class="grid" x1="78" y1="274.6" x2="696" y2="274.6"/>
+<text x="70" y="279.1" class="soft" text-anchor="end">10 ms</text>
+<line class="grid" x1="78" y1="199.6" x2="696" y2="199.6"/>
+<text x="70" y="204.1" class="soft" text-anchor="end">100 ms</text>
+<line class="grid" x1="78" y1="124.6" x2="696" y2="124.6"/>
+<text x="70" y="129.1" class="soft" text-anchor="end">1 s</text>
 <line class="grid" x1="128.2" y1="102" x2="128.2" y2="402"/>
 <text x="128.2" y="420" class="soft" text-anchor="middle">100</text>
 <line class="grid" x1="375.2" y1="102" x2="375.2" y2="402"/>
@@ -64,23 +64,23 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <text x="645.8" y="420" class="soft" text-anchor="middle">1 000</text>
 <line class="axis" x1="78" y1="402" x2="696" y2="402"/>
 <text x="387" y="440" class="soft" text-anchor="middle">n</text>
-<polyline class="line k-buchar" points="128.2,370.3 375.2,308.1 645.8,194.7"/>
-<circle class="mark k-buchar" cx="128.2" cy="370.3" r="4.5"/>
-<circle class="mark k-buchar" cx="375.2" cy="308.1" r="4.5"/>
-<circle class="mark k-buchar" cx="645.8" cy="194.7" r="4.5"/>
-<polyline class="line k-buchar variant" points="128.2,376.4 375.2,307.5 645.8,199.4"/>
-<circle class="mark k-buchar variant" cx="128.2" cy="376.4" r="4.5"/>
-<circle class="mark k-buchar variant" cx="375.2" cy="307.5" r="4.5"/>
-<circle class="mark k-buchar variant" cx="645.8" cy="199.4" r="4.5"/>
-<polyline class="line k-cpp" points="128.2,377 375.2,309.2 645.8,199.9"/>
-<rect class="mark k-cpp" x="124.2" y="373" width="8" height="8"/>
-<rect class="mark k-cpp" x="371.2" y="305.2" width="8" height="8"/>
-<rect class="mark k-cpp" x="641.8" y="195.9" width="8" height="8"/>
-<polyline class="line k-python" points="128.2,192.5 375.2,120.9"/>
-<polygon class="mark k-python" points="128.2,187.5 133.2,196.5 123.2,196.5"/>
-<polygon class="mark k-python" points="375.2,115.9 380.2,124.9 370.2,124.9"/>
-<polyline class="line k-ref" points="128.2,296.2 375.2,182.4 645.8,109.6"/>
-<polygon class="mark k-ref" points="128.2,290.7 133.7,296.2 128.2,301.7 122.7,296.2"/>
-<polygon class="mark k-ref" points="375.2,176.9 380.7,182.4 375.2,187.9 369.7,182.4"/>
-<polygon class="mark k-ref" points="645.8,104.1 651.3,109.6 645.8,115.1 640.3,109.6"/>
+<polyline class="line k-buchar" points="128.2,393.6 375.2,325.3 645.8,222.1"/>
+<circle class="mark k-buchar" cx="128.2" cy="393.6" r="4.5"/>
+<circle class="mark k-buchar" cx="375.2" cy="325.3" r="4.5"/>
+<circle class="mark k-buchar" cx="645.8" cy="222.1" r="4.5"/>
+<polyline class="line k-buchar variant" points="128.2,393.6 375.2,325.3 645.8,222"/>
+<circle class="mark k-buchar variant" cx="128.2" cy="393.6" r="4.5"/>
+<circle class="mark k-buchar variant" cx="375.2" cy="325.3" r="4.5"/>
+<circle class="mark k-buchar variant" cx="645.8" cy="222" r="4.5"/>
+<polyline class="line k-cpp" points="128.2,397.5 375.2,325.9 645.8,223"/>
+<rect class="mark k-cpp" x="124.2" y="393.5" width="8" height="8"/>
+<rect class="mark k-cpp" x="371.2" y="321.9" width="8" height="8"/>
+<rect class="mark k-cpp" x="641.8" y="219" width="8" height="8"/>
+<polyline class="line k-python" points="128.2,198.9 375.2,125.1"/>
+<polygon class="mark k-python" points="128.2,193.9 133.2,202.9 123.2,202.9"/>
+<polygon class="mark k-python" points="375.2,120.1 380.2,129.1 370.2,129.1"/>
+<polyline class="line k-ref" points="128.2,312.7 375.2,206.4 645.8,106.3"/>
+<polygon class="mark k-ref" points="128.2,307.2 133.7,312.7 128.2,318.2 122.7,312.7"/>
+<polygon class="mark k-ref" points="375.2,200.9 380.7,206.4 375.2,211.9 369.7,206.4"/>
+<polygon class="mark k-ref" points="645.8,100.8 651.3,106.3 645.8,111.8 640.3,106.3"/>
 </svg>

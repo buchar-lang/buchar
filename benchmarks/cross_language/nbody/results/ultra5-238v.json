@@ -1,15 +1,15 @@
 {
   "format": 1,
   "benchmark": "cross_language/nbody",
-  "machine": "i5-8350u",
+  "machine": "ultra5-238v",
   "provenance": {
-    "commit": "65e423539968eff5d8315c479df2196f819c5177",
-    "dirty": true,
-    "date": "2026-10-12",
-    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
-    "os": "Windows-10-10.0.19045-SP0",
+    "commit": "fe780b94f21f6b5a7e67896f316f29b4fb32a7b4",
+    "dirty": false,
+    "date": "2026-10-21",
+    "cpu": "Intel(R) Core(TM) Ultra 5 238V",
+    "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
-      "tree": "llvm-mingw-release-dev-win",
+      "tree": "llvm-mingw-release-stable-win",
       "release": "0.1.0",
       "llvm": "22.1.8",
       "flags": [
@@ -29,10 +29,10 @@
         "-static"
       ]
     },
-    "python": "3.13.15",
+    "python": "3.15.0",
     "libraries": {}
   },
-  "trials": 3,
+  "trials": 10,
   "size_key": "steps",
   "sizes": [
     1000,
@@ -67,20 +67,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 6.46e-05,
-          "seconds_process": 0.018651600112207234,
+          "seconds": 3.31e-05,
+          "seconds_process": 0.028705200005788356,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 6.73e-05,
-          "seconds_process": 0.020121300010941923,
+          "seconds": 3.29e-05,
+          "seconds_process": 0.09816100000170991,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0083496,
-          "seconds_process": 0.08574819995556027,
+          "seconds": 0.0026532,
+          "seconds_process": 0.053156099980697036,
           "lane": "Python"
         }
       ],
@@ -91,20 +91,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0665392,
-          "seconds_process": 0.22825239994563162,
+          "seconds": 0.0337981,
+          "seconds_process": 0.35033390001626685,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0668467,
-          "seconds_process": 0.2178431999636814,
+          "seconds": 0.0335683,
+          "seconds_process": 0.3505736999795772,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 9.04107,
-          "seconds_process": 29.061951600015163,
+          "seconds": 2.75695,
+          "seconds_process": 28.110646200017072,
           "lane": "Python"
         }
       ],
@@ -115,14 +115,14 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 3.66492,
-          "seconds_process": 11.221023200079799,
+          "seconds": 1.68553,
+          "seconds_process": 16.93809930002317,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 3.57279,
-          "seconds_process": 11.514093999983743,
+          "seconds": 1.66531,
+          "seconds_process": 16.710592499992345,
           "lane": "C++"
         },
         {

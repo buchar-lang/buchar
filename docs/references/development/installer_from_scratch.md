@@ -97,7 +97,8 @@ byte the way an example's results are, so a release carries records that were
 made for it (DG-WEB-3-C, R1). On the reference machine, from a clean tree at
 the commit you mean to release, with the Stable tree built as step 3 builds it
 (and the SuperLU pack from step 2 for `linear_solve`), run every recorded
-benchmark against the Stable tree with `--record <machine>`, then
+benchmark against the Stable tree with `--record <machine>`, each
+cross-language one with `--trials 10` as well, then
 `python benchmarks/generate_content.py` and
 `python tests/docs/render_snippet_docs.py`. The records, their content and the
 pages are a change, so they are committed and merged like any other, and this
@@ -113,7 +114,7 @@ dirty for the records after it.
 Get-ChildItem benchmarks/*/*/results -Name           # the existing record name
 Get-ChildItem benchmarks/cross_language -Directory |
   Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --record <machine> }
+  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record <machine> }
 python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
   --sizes 20,40,80,160 --max-iterations 2000 --record <machine>
 python benchmarks/generate_content.py                # draw every content/ from the records

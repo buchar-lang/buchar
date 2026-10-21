@@ -47,11 +47,11 @@ The reference is itself checked before it is trusted: at `n = 100` and
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 847 µs (1.8x) | 465 µs | 101 ms (217x) | 240 µs |
-| 1 000 | 62.7 ms (1.4x) | 46.3 ms | 11.4 s (247x) | 59.0 ms |
-| 5 500 | 1.82 s (1.2x) | 1.49 s | skipped | 1.95 s |
+| 100 | 306 µs (1.0x) | 305 µs | 26.4 ms (86x) | 91.2 µs |
+| 1 000 | 31.7 ms (1.0x) | 31.3 ms | 2.84 s (91x) | 22.7 ms |
+| 5 500 | 932 ms (1.0x) | 925 ms | skipped | 577 ms |
 
-Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
 ![Each lane's time relative to C++ at each matrix order, on a logarithmic axis, with NumPy, the reference row, drawn apart.](../../../../../benchmarks/cross_language/spectralnorm/content/ratio.svg)
 
@@ -160,13 +160,13 @@ print(int(answer * 1.0e15));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-12, at commit `65e42353`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.15, NumPy 2.2.5 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0, NumPy 2.5.4 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 100, 1 000, 5 500 |
 
 ## What this does not measure

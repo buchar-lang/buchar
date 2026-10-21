@@ -48,15 +48,15 @@ pure-Python lane stops at `n = 500`.
 
 | n | BUCHAR | C++ | Python | heapq (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 815 µs (1.2x) | 674 µs | 21.9 ms (32x) | 12.6 ms |
-| 500 | 26.4 ms (1.3x) | 19.9 ms | 784 ms (39x) | 396 ms |
-| 2 000 | 555 ms (1.3x) | 441 ms | skipped | 8.08 s |
+| 100 | 719 µs (1.2x) | 618 µs | 11.6 ms (19x) | 5.46 ms |
+| 500 | 22.6 ms (1.2x) | 19.3 ms | 366 ms (19x) | 175 ms |
+| 2 000 | 479 ms (1.2x) | 412 ms | skipped | 3.71 s |
 
-Smallest of 3 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
-![Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a quarter times C++'s time; pure Python takes 30 to 40 times.](../../../../../benchmarks/cross_language/dijkstra/content/ratio.svg)
+![Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about 1.2 times C++'s time; pure Python takes about 20 times.](../../../../../benchmarks/cross_language/dijkstra/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about one and a quarter times C++'s time; pure Python takes 30 to 40 times.
+*Figure 1.* Each lane's time relative to C++ at each grid side n, on a logarithmic axis, with heapq, the reference row, drawn apart. BUCHAR takes about 1.2 times C++'s time; pure Python takes about 20 times.
 
 ![Seconds against n, both axes logarithmic. Every line rises with the n^2 nodes of the grid; heapq lies between the compiled lanes and pure Python.](../../../../../benchmarks/cross_language/dijkstra/content/seconds.svg)
 
@@ -293,13 +293,13 @@ print(distances, depths);
 
 | Recorded with | |
 | --- | --- |
-| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-15, at commit `ac3d1111`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.0 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 100, 500, 2 000 |
 
 ## What this does not measure

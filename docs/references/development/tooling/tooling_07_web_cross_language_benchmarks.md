@@ -17,7 +17,7 @@ $env:BUCLE_BUILD = "dev"
 # <small-size>: chudnovsky --digits 1000 | dijkstra --sizes 100 | heat2d --sizes 100 | interpreter --sizes 10000 | knucleotide --lengths 100000 | lu --sizes 100 | mandelbrot --sizes 200 | matmul --sizes 100 | nbody --steps 1000 | spectralnorm --sizes 100 | symbolic_jacobian --sides 22
 python benchmarks/cross_language/<name>/run.py --build dev <small-size>  # [R] iterate; every lane must agree
 python benchmarks/cross_language/<name>/run.py --build stable <small-size>  # [R] both trees agree
-python benchmarks/cross_language/<name>/run.py --build dev --record i5-8350u  # [M for a new page] dirty record - re-recorded at release
+python benchmarks/cross_language/<name>/run.py --build dev --trials 10 --record ultra5-238v  # [M for a new page] dirty record - re-recorded at release
 python benchmarks/generate_content.py  # [M] draw content/ from records
 python benchmarks/generate_content.py --check  # [M] content current
 python tests/docs/render_snippet_docs.py  # [M] render benchmark pages
@@ -60,10 +60,10 @@ Set-Location <integration>  # or a phase worktree branched from the release base
 git status --short  # must print nothing
 cmake --build --preset build-llvm-mingw-release-stable
 Get-ChildItem benchmarks/cross_language/*/results -Name  # confirm the machine name
-$machine = "i5-8350u"
+$machine = "ultra5-238v"
 Get-ChildItem benchmarks/cross_language -Directory |
   Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --record $machine }   # [M] every recorded benchmark
+  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record $machine }   # [M] every recorded benchmark
 python benchmarks/generate_content.py  # [M] content/ from the new records
 python benchmarks/generate_content.py --check  # [M]
 python tests/docs/render_snippet_docs.py  # [M] pages

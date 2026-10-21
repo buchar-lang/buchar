@@ -1,15 +1,15 @@
 {
   "format": 1,
-  "benchmark": "cross_language/chudnovsky",
-  "machine": "i5-8350u",
+  "benchmark": "cross_language/dijkstra",
+  "machine": "ultra5-238v",
   "provenance": {
-    "commit": "65e423539968eff5d8315c479df2196f819c5177",
-    "dirty": true,
-    "date": "2026-10-12",
-    "cpu": "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
-    "os": "Windows-10-10.0.19045-SP0",
+    "commit": "fe780b94f21f6b5a7e67896f316f29b4fb32a7b4",
+    "dirty": false,
+    "date": "2026-10-21",
+    "cpu": "Intel(R) Core(TM) Ultra 5 238V",
+    "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
-      "tree": "llvm-mingw-release-dev-win",
+      "tree": "llvm-mingw-release-stable-win",
       "release": "0.1.0",
       "llvm": "22.1.8",
       "flags": [
@@ -29,108 +29,108 @@
         "-static"
       ]
     },
-    "python": "3.13.15",
+    "python": "3.15.0",
     "libraries": {}
   },
-  "trials": 3,
-  "size_key": "digits",
+  "trials": 10,
+  "size_key": "n",
   "sizes": [
-    1000,
-    10000,
-    100000
+    100,
+    500,
+    2000
   ],
   "lanes": [
     {
       "name": "BUCHAR",
-      "source": "pi.bu",
+      "source": "dijkstra.bu",
       "max_size": null
     },
     {
       "name": "C++",
-      "source": "pi.cpp",
+      "source": "dijkstra.cpp",
       "max_size": null
     },
     {
       "name": "Python",
-      "source": "pi.py",
-      "max_size": 10000
+      "source": "dijkstra.py",
+      "max_size": 500
     }
   ],
   "reference": {
-    "label": "Python int",
-    "source": "pi_reference.py"
+    "label": "heapq",
+    "source": "dijkstra_reference.py"
   },
   "oracle": null,
   "results": [
     {
-      "digits": 1000,
+      "n": 100,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0006549,
-          "seconds_process": 0.024948200094513595,
+          "seconds": 0.0007186,
+          "seconds_process": 0.05919899995205924,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0004852,
-          "seconds_process": 0.02585690002888441,
+          "seconds": 0.0006184,
+          "seconds_process": 0.04066850000526756,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0273809,
-          "seconds_process": 0.17538939998485148,
+          "seconds": 0.0115796,
+          "seconds_process": 0.15060260001337156,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.000263,
-        "seconds_process": 0.09302079991903156
+        "seconds": 0.0054609,
+        "seconds_process": 0.0887368000112474
       }
     },
     {
-      "digits": 10000,
+      "n": 500,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0236982,
-          "seconds_process": 0.0982306000078097,
+          "seconds": 0.0226208,
+          "seconds_process": 0.24687859998084605,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.01744,
-          "seconds_process": 0.0844493000768125,
+          "seconds": 0.0193141,
+          "seconds_process": 0.2086027999757789,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 1.28866,
-          "seconds_process": 4.330256000044756,
+          "seconds": 0.366369,
+          "seconds_process": 3.797410500003025,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0078378,
-        "seconds_process": 0.16275530005805194
+        "seconds": 0.174877,
+        "seconds_process": 2.0331223999965005
       }
     },
     {
-      "digits": 100000,
+      "n": 2000,
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.763339,
-          "seconds_process": 2.4540519000729546,
+          "seconds": 0.478917,
+          "seconds_process": 4.908124100009445,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.683669,
-          "seconds_process": 2.271670400048606,
+          "seconds": 0.41193,
+          "seconds_process": 4.202654999971855,
           "lane": "C++"
         },
         {
@@ -140,8 +140,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.312345,
-        "seconds_process": 1.1024609000887722
+        "seconds": 3.71132,
+        "seconds_process": 37.99356670002453
       }
     }
   ]

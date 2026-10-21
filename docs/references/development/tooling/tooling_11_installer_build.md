@@ -34,9 +34,9 @@ phase (sheets 2-3), then come back to step 1 on the commit that carries it.
 Get-ChildItem benchmarks/*/*/results -Name  # existing record name = <machine>
 Get-ChildItem benchmarks/cross_language -Directory |
   Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --record i5-8350u }   # record all first
+  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record ultra5-238v }   # record all first
 python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
-  --sizes 20,40,80,160 --max-iterations 2000 --record i5-8350u                         # solver record
+  --sizes 20,40,80,160 --max-iterations 2000 --record ultra5-238v                      # solver record
 python benchmarks/generate_content.py  # content/ from records
 python tests/docs/render_snippet_docs.py  # pages quoting content/
 git status --short  # records + content + pages = the change to commit

@@ -55,7 +55,7 @@ must print exactly the reference's checksum. The pure-Python lane stops at
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are faster than C++ at n = 100 and 300 and level with it at n = 1000; pure Python is several hundred times slower."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. The compiled lanes lie close together and rise as n cubed; NumPy's line lies well below them."} -->
 
@@ -82,7 +82,7 @@ generated different code.
   by placement, not by the code.
 
 The answer to the second question is the operator. It is the same loop,
-compiled by clang, and it was as fast as the BUCHAR loop at every size.
+compiled by clang, and it was within a few percent of the BUCHAR loop at every size.
 
 ## The BUCHAR lane
 

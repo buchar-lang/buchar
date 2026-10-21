@@ -48,10 +48,10 @@ The report is integers, so every lane's must equal the reference's exactly.
 
 | length | BUCHAR | C++ | Python | Counter (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 000 | 254 ms (2.6x) | 97.9 ms | 241 ms (2.5x) | 189 ms |
-| 1 000 000 | 1.77 s (2.7x) | 659 ms | 2.00 s (3.0x) | 2.06 s |
+| 100 000 | 82.4 ms (2.6x) | 32.2 ms | 57.1 ms (1.8x) | 55.0 ms |
+| 1 000 000 | 555 ms (2.4x) | 233 ms | 522 ms (2.2x) | 507 ms |
 
-Smallest of 3 trials. The ratio in brackets is to C++. Counter is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. Counter is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
 ![Each lane's time relative to C++ at each sequence length, on a logarithmic axis, with Counter, the reference row, drawn apart.](../../../../../benchmarks/cross_language/knucleotide/content/ratio.svg)
 
@@ -163,13 +163,13 @@ for x in report:
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-12, at commit `65e42353`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.15 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | length = 100 000, 1 000 000 |
 
 ## What this does not measure

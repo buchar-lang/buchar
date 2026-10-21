@@ -52,11 +52,11 @@ sums pairwise and the lanes in order. The pure-Python lane stops at
 
 | n | BUCHAR | BUCHAR (units) | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 584 µs (1.3x) | 474 µs (1.0x) | 465 µs | 236 ms (507x) | 7.12 ms |
-| 300 | 4.76 ms (1.0x) | 4.85 ms (1.1x) | 4.59 ms | 2.64 s (575x) | 331 ms |
-| 1 000 | 219 ms (1.2x) | 187 ms (1.0x) | 183 ms | skipped | 3.87 s |
+| 100 | 259 µs (1.1x) | 259 µs (1.1x) | 229 µs | 102 ms (445x) | 3.10 ms |
+| 300 | 2.11 ms (1.0x) | 2.11 ms (1.0x) | 2.07 ms | 985 ms (476x) | 81.1 ms |
+| 1 000 | 50.1 ms (1.0x) | 50.2 ms (1.0x) | 48.7 ms | skipped | 1.75 s |
 
-Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
 ![Each lane's time relative to C++ at each grid size, on a logarithmic axis. The BUCHAR lanes sit close to C++; pure Python is several hundred times slower. NumPy, the reference row, is drawn apart.](../../../../../benchmarks/cross_language/heat2d/content/ratio.svg)
 
@@ -252,13 +252,13 @@ using SI:
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-12, at commit `65e42353`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.15, NumPy 2.2.5 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0, NumPy 2.5.4 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 100, 300, 1 000 |
 
 ## What this does not measure

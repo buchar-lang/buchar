@@ -58,10 +58,12 @@ the tree was dirty, the BUCHAR tree and the C++ compiler with versions and
 flags, Python's version and NumPy's where a reference needs it, the CPU, the
 OS, the date, the trials and the sizes - and refuses a run in which a lane
 failed or disagreed. The records are tracked, and they are the only source of
-a published number.
+a published number. A record is made with `--trials 10`: on a processor whose
+clock and cores vary under load, three trials leave a small size's ratio to
+C++ moving by a tenth or more from one run to the next.
 
 ```powershell
-python benchmarks/cross_language/heat2d/run.py --build stable --record <machine>
+python benchmarks/cross_language/heat2d/run.py --build stable --trials 10 --record <machine>
 python benchmarks/generate_content.py           # draw content/ from the records
 python tests/docs/render_snippet_docs.py        # render the pages
 ```
