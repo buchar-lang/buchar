@@ -38,6 +38,26 @@
   },
   "functions": [
     {
+      "name": "array_index",
+      "legacyName": "buchar_array_index",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "index",
+          "type": "i64"
+        },
+        {
+          "name": "bound",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "BUCHAR/5-36: one axis index of a fixed-extent `array` subscript, returned unchanged when it lies in [0, bound), and otherwise reported and the program terminated. Called once per axis with that axis's compile-time extent."
+    },
+    {
       "name": "assoc_arc_destructor",
       "legacyName": "buchar_assoc_arc_destructor",
       "domain": "assoc",

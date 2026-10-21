@@ -291,6 +291,7 @@ void registerBucharRuntime() {
        "buchar_max_i64",
        "buchar_collection_convert_length_error",
        "buchar_narrow_cast_range_error",
+       "buchar_array_index",
        "buchar_sparse_index_error",
        "buchar_sparse_absent_error",
        "buchar_sparse_coord_error",

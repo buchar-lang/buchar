@@ -7,22 +7,28 @@ module bucle-module {
       %15 = sizeof.array()
       memcpy %13, %14, %15
       %16 = const.i64 0
-      %17 = gep.ptr(%13, %16)
-      %18 = load.i64(%17)
-      call void @buchar_print_i64_noeol(%18)
+      %17 = const.i64 3
+      %18 = call i64 @buchar_array_index(%16, %17)
+      %19 = gep.ptr(%13, %18)
+      %20 = load.i64(%19)
+      call void @buchar_print_i64_noeol(%20)
       call void @write_newline()
-      %19 = const.i64 1
-      %20 = gep.ptr(%13, %19)
-      %21 = load.i64(%20)
-      call void @buchar_print_i64_noeol(%21)
+      %21 = const.i64 1
+      %22 = const.i64 3
+      %23 = call i64 @buchar_array_index(%21, %22)
+      %24 = gep.ptr(%13, %23)
+      %25 = load.i64(%24)
+      call void @buchar_print_i64_noeol(%25)
       call void @write_newline()
-      %22 = const.i64 2
-      %23 = gep.ptr(%13, %22)
-      %24 = load.i64(%23)
-      call void @buchar_print_i64_noeol(%24)
+      %26 = const.i64 2
+      %27 = const.i64 3
+      %28 = call i64 @buchar_array_index(%26, %27)
+      %29 = gep.ptr(%13, %28)
+      %30 = load.i64(%29)
+      call void @buchar_print_i64_noeol(%30)
       call void @write_newline()
-      %25 = const.i64 0
-      ret.i64 %25
+      %31 = const.i64 0
+      ret.i64 %31
   }
   func __bucle.src.4.pick(): void {
     entry:
@@ -43,6 +49,8 @@ module bucle-module {
       %12 = sizeof.array()
       memcpy %1, %2, %12
       ret.void
+  }
+  func buchar_array_index(): i64 {
   }
   func buchar_print_i64_noeol(): void {
   }

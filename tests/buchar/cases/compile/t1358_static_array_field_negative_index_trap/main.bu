@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1358_static_array_field_negative_index_trap\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-36: an `array` reached through a record field is checked as a bare
+# one is, and a negative index is out of range too.
+type grid = record:
+    xs: array[int, 3] = [10, 20, 30];
+::
+
+var g: grid = grid();
+print(g.xs[0]);
+var i: int = -1;
+print(g.xs[i]);
+print("unreachable");

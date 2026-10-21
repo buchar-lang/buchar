@@ -12,28 +12,28 @@ target triple = "x86_64-w64-windows-gnu"
 @__bucle.src.5.LIMBS = local_unnamed_addr global i64 0
 @.str.3 = private unnamed_addr constant [5 x i8] c"true\00", align 1
 @.str.4 = private unnamed_addr constant [6 x i8] c"false\00", align 1
-@.str.36 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
-@.str.37 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
-@.str.38 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
+@.str.38 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
+@.str.39 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.40 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
   store i64 3, ptr @__bucle.src.5.carry, align 8
   store i64 4, ptr @__bucle.src.5.LIMBS, align 8
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef 567891357) #4
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, i64 noundef 567891357) #4
   %putchar.i = tail call i32 @putchar(i32 10)
-  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 4.500000e+00) #4
+  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.40, double noundef 4.500000e+00) #4
   %putchar.i1 = tail call i32 @putchar(i32 10)
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.37, ptr noundef nonnull @.str.3) #4
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.39, ptr noundef nonnull @.str.3) #4
   %putchar.i2 = tail call i32 @putchar(i32 10)
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef 4) #4
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, i64 noundef 4) #4
   %putchar.i3 = tail call i32 @putchar(i32 10)
   %4 = load i64, ptr @__bucle.src.5.carry, align 8
   %5 = load i64, ptr @__bucle.src.5.LIMBS, align 8
   %6 = add i64 %5, %4
   store i64 %6, ptr @__bucle.src.5.carry, align 8
-  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %6) #4
+  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, i64 noundef %6) #4
   %putchar.i4 = tail call i32 @putchar(i32 10)
   ret i64 0
 }
@@ -50,20 +50,20 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.36, i64 noundef %0) #4
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, i64 noundef %0) #4
   ret void
 }
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #4
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.40, double noundef %0) #4
   ret void
 }
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_bool_noeol(i1 noundef zeroext %0) local_unnamed_addr #2 {
   %2 = select i1 %0, ptr @.str.3, ptr @.str.4
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.37, ptr noundef nonnull %2) #4
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.39, ptr noundef nonnull %2) #4
   ret void
 }
 

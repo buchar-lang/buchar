@@ -1,0 +1,39 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1355_static_array_index_in_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-36: every `array` subscript is checked against its axis's extent,
+# and an index inside it reads and writes the element it always did - bare,
+# per axis of a rank-2 array, through a narrow index, through a record field,
+# through a nested array, and in a loop.
+type grid = record:
+    xs: array[int, 3] = [10, 20, 30];
+::
+
+var xs: array[int, 3] = [10, 20, 30];
+var i: int = 2;
+print(xs[i]);
+xs[i] = 31;
+print(xs[0], xs[i]);
+var k: uint8 = 1;
+print(xs[k]);
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+var r: int = 1;
+var c: int = 2;
+print(m[r, c]);
+m[r, 0] += 10;
+print(m[1, 0], m[0, c]);
+var g: grid = grid();
+g.xs[i] = 7;
+print(g.xs[0], g.xs[i]);
+var nested: array[array[int, 2], 2] = [[1, 2], [3, 4]];
+print(nested[r][0]);
+var total: int = 0;
+for j in range(3):
+    total += xs[j];
+::
+print(total);

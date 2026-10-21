@@ -5,12 +5,12 @@ target triple = "x86_64-w64-windows-gnu"
 
 @__bucle.src.1.y = local_unnamed_addr constant double 2.000000e+00
 @__bucle.src.1.n = local_unnamed_addr constant i64 3
-@.str.38 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
+@.str.40 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef 8.000000e+00) #6
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.40, double noundef 8.000000e+00) #6
   %putchar.i = tail call i32 @putchar(i32 10)
   ret i64 0
 }
@@ -27,7 +27,7 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.38, double noundef %0) #6
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.40, double noundef %0) #6
   ret void
 }
 

@@ -139,6 +139,12 @@ static void buchar_lower_subscript_impl(
     const ::bucle::ast::BaseASTNode* objectNode,
     const ::bucle::ast::BaseASTNode* indexNode);
 
+// BUCHAR/5-36: the checked row-major element offset of an `array` subscript.
+// Declared here because the record-field subscript lowers far above it.
+static ValueId buchar_static_array_offset(
+    Context& C, const ::bucle::sem::Type* arrayTy,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& indexItems);
+
 // BUCHAR/5-26: true for a type a bracket literal builds, so a nested literal's
 // levels are partitioned between this array's dimensions and its element's own.
 // Declared here because the static-array declaration path (earlier in this file)
@@ -5158,23 +5164,10 @@ void impl_buchar_lower_member_expr(
       ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
       const auto* bargs = child_field(node, "BRACKET_ARGS");
       lower_operand_items_once(C, bargs);
-      auto idxItems = collect_sequence_items(bargs);
-      if (idxItems.empty()) return;
-      std::vector<ValueId> idxVals;
-      idxVals.reserve(idxItems.size());
-      for (const auto* item : idxItems) {
-        auto iit = C.val.find(item);
-        if (iit == C.val.end() || iit->second == kNoValue) return;
-        idxVals.push_back(iit->second);
-      }
-      // Row-major flat offset (mirrors impl_buchar_lower_subscript).
-      ValueId flatIdx = idxVals[0];
-      const auto& dims = fieldSemTy->arrayDims;
-      if (idxVals.size() > 1 && idxVals.size() == dims.size()) {
-        for (std::size_t k = 1; k < idxVals.size(); ++k)
-          flatIdx = C.B.add_i64(C.B.mul_i64(flatIdx, C.B.const_i64(dims[k])),
-                                idxVals[k]);
-      }
+      // The checked offset a bare `a[i, ...]` takes (BUCHAR/5-36).
+      ValueId flatIdx = buchar_static_array_offset(
+          C, fieldSemTy, collect_sequence_items(bargs));
+      if (flatIdx == kNoValue) return;
       ValueId elemPtr = C.B.gep(elemTy, fieldPtr, flatIdx);
       C.addr[&node] = elemPtr;
       if (is_inline_aggregate_elem(elemSemTy))
@@ -14203,6 +14196,34 @@ static ValueId buchar_string_index_i64(Context& C,
   return value;
 }
 
+// BUCHAR/5-36: an `array` element offset is
+//   ((i0 * d1 + i1) * d2 + i2) * ... * dN + iN
+// with each index first passed through buchar_array_index against its own
+// axis's extent - per axis rather than the flat offset against the product,
+// because `a[0, 5]` of an `array[int, 2, 3]` lands inside the buffer and is
+// still out of range, exactly as dynarray addressing checks it. Before this
+// phase the offset was unchecked, so a run-time index past the extent read
+// whatever followed the array and the program went on. Semantics has already
+// required one integer index per axis; kNoValue when an index has no value.
+static ValueId buchar_static_array_offset(
+    Context& C, const ::bucle::sem::Type* arrayTy,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& indexItems) {
+  const auto& dims = arrayTy->arrayDims;
+  if (indexItems.empty() || indexItems.size() != dims.size()) return kNoValue;
+  auto* i64Ty = C.B.typeI64();
+  ValueId offset = kNoValue;
+  for (std::size_t k = 0; k < indexItems.size(); ++k) {
+    ValueId index = buchar_string_index_i64(C, indexItems[k]);
+    if (index == kNoValue) return kNoValue;
+    ValueId extent = C.B.const_i64(dims[k]);
+    ValueId checked = dynarray_rt_call(C, "buchar_array_index", i64Ty,
+                                       {i64Ty, i64Ty}, {index, extent});
+    offset = k == 0 ? checked
+                    : C.B.add_i64(C.B.mul_i64(offset, extent), checked);
+  }
+  return offset;
+}
+
 // BUCHAR/1-88: one string byte read, `s[i]`, of a string value in hand - the
 // bare spelling's lowered operand, a field's value, or an export's global.
 // Value only, through the checked kernel; semantics made every reach an RValue,
@@ -14604,28 +14625,10 @@ static void buchar_lower_subscript_impl(
   // side effects a second time — `arr[g()]` called `g` twice (1-11/R2a).
   lower_operand_items_once(C, idxNode);
 
-  // Collect per-dimension index values from the ITEM children.
-  auto idxItems = collect_sequence_items(idxNode);
-  if (idxItems.empty()) return;
-
-  std::vector<ValueId> idxVals;
-  idxVals.reserve(idxItems.size());
-  for (const auto* item : idxItems) {
-    auto iit = C.val.find(item);
-    if (iit == C.val.end() || iit->second == kNoValue) return;
-    idxVals.push_back(iit->second);
-  }
-
-  // Compute flat row-major offset:
-  //   offset = ((i0 * d1 + i1) * d2 + i2) * ... * dN + iN
-  ValueId flatIdx = idxVals[0];
-  const auto& dims = objSemTy->arrayDims;
-  if (idxVals.size() > 1 && idxVals.size() == dims.size()) {
-    for (std::size_t k = 1; k < idxVals.size(); ++k) {
-      ValueId dimK = C.B.const_i64(dims[k]);
-      flatIdx = C.B.add_i64(C.B.mul_i64(flatIdx, dimK), idxVals[k]);
-    }
-  }
+  // Checked flat row-major offset from the per-dimension ITEM children.
+  ValueId flatIdx =
+      buchar_static_array_offset(C, objSemTy, collect_sequence_items(idxNode));
+  if (flatIdx == kNoValue) return;
 
   ValueId elemPtr = C.B.gep(elemTy, basePtr, flatIdx);
 

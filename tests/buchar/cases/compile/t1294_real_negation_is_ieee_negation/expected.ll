@@ -10,8 +10,8 @@ target triple = "x86_64-w64-windows-gnu"
 @__bucle.src.3.inf = local_unnamed_addr global double 0.000000e+00
 @__bucle.src.1.z = local_unnamed_addr global { double, double } zeroinitializer
 @__bucle.src.1.s = local_unnamed_addr global { double, double } zeroinitializer
-@.str.1.41 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
-@.str.2.42 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
+@.str.1.43 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
+@.str.2.44 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
@@ -20,87 +20,87 @@ entry:
   store double 0.000000e+00, ptr @__bucle.src.2.pz, align 8
   store double -0.000000e+00, ptr @__bucle.src.2.nz, align 8
   store double 0x7FF0000000000000, ptr @__bucle.src.3.inf, align 8
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef -0.000000e+00) #5
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef -0.000000e+00) #5
   %putchar.i = tail call i32 @putchar(i32 32)
-  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef 0xFFF0000000000000) #5
+  %1 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef 0xFFF0000000000000) #5
   %putchar.i45 = tail call i32 @putchar(i32 32)
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef -0.000000e+00) #5
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef -0.000000e+00) #5
   %putchar.i46 = tail call i32 @putchar(i32 32)
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef 0xFFF0000000000000) #5
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef 0xFFF0000000000000) #5
   %putchar.i47 = tail call i32 @putchar(i32 10)
   %4 = load double, ptr @__bucle.src.2.nz, align 8
   %5 = fneg double %4
   %6 = fdiv double -1.000000e+00, %4
-  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %5) #5
+  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %5) #5
   %putchar.i48 = tail call i32 @putchar(i32 32)
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %6) #5
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %6) #5
   %putchar.i49 = tail call i32 @putchar(i32 32)
-  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %5) #5
+  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %5) #5
   %putchar.i50 = tail call i32 @putchar(i32 32)
-  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %6) #5
+  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %6) #5
   %putchar.i51 = tail call i32 @putchar(i32 10)
-  %11 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef -2.500000e+00) #5
+  %11 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef -2.500000e+00) #5
   %putchar.i52 = tail call i32 @putchar(i32 32)
-  %12 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef -4.000000e-01) #5
+  %12 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef -4.000000e-01) #5
   %putchar.i53 = tail call i32 @putchar(i32 32)
-  %13 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef -2.500000e+00) #5
+  %13 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef -2.500000e+00) #5
   %putchar.i54 = tail call i32 @putchar(i32 10)
   %14 = load double, ptr @__bucle.src.3.inf, align 8
   %15 = fneg double %14
   %16 = fdiv double -1.000000e+00, %14
-  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %15) #5
+  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %15) #5
   %putchar.i55 = tail call i32 @putchar(i32 32)
-  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %16) #5
+  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %16) #5
   %putchar.i56 = tail call i32 @putchar(i32 32)
-  %19 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %15) #5
+  %19 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %15) #5
   %putchar.i57 = tail call i32 @putchar(i32 10)
   %20 = load double, ptr @__bucle.src.2.pz, align 8
   %21 = fneg double %20
   %22 = fdiv double -1.000000e+00, %20
   %23 = load double, ptr @__bucle.src.2.nz, align 8
   %24 = fdiv double -1.000000e+00, %23
-  %25 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %21) #5
+  %25 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %21) #5
   %putchar.i58 = tail call i32 @putchar(i32 32)
-  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %22) #5
+  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %22) #5
   %putchar.i59 = tail call i32 @putchar(i32 32)
-  %27 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %24) #5
+  %27 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %24) #5
   %putchar.i60 = tail call i32 @putchar(i32 10)
   %28 = load double, ptr @__bucle.src.2.pz, align 8
   %29 = fneg double %28
   %30 = fdiv double -1.000000e+00, %28
   %31 = load double, ptr @__bucle.src.2.nz, align 8
   %32 = fdiv double -1.000000e+00, %31
-  %33 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %29) #5
+  %33 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %29) #5
   %putchar.i61 = tail call i32 @putchar(i32 32)
-  %34 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %30) #5
+  %34 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %30) #5
   %putchar.i62 = tail call i32 @putchar(i32 32)
-  %35 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %32) #5
+  %35 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %32) #5
   %putchar.i63 = tail call i32 @putchar(i32 10)
   %36 = load double, ptr @__bucle.src.2.pz, align 8
   %37 = fneg double %36
   store double %37, ptr @__bucle.src.1.z, align 8
   store double %37, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 8), align 8
   %38 = fdiv double -1.000000e+00, %36
-  %39 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %37) #5
-  %40 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %37) #5
+  %39 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %37) #5
+  %40 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.44, double noundef %37) #5
   %putchar.i64 = tail call i32 @putchar(i32 105)
   %putchar.i65 = tail call i32 @putchar(i32 32)
-  %41 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %38) #5
+  %41 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %38) #5
   %putchar.i66 = tail call i32 @putchar(i32 32)
-  %42 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %38) #5
+  %42 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %38) #5
   %putchar.i67 = tail call i32 @putchar(i32 10)
   %43 = load double, ptr @__bucle.src.2.pz, align 8
   %44 = fneg double %43
   store double %44, ptr @__bucle.src.1.s, align 8
   store double %44, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.s, i64 8), align 8
   %45 = fdiv double -1.000000e+00, %43
-  %46 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %44) #5
-  %47 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %44) #5
+  %46 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %44) #5
+  %47 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.44, double noundef %44) #5
   %putchar.i68 = tail call i32 @putchar(i32 105)
   %putchar.i69 = tail call i32 @putchar(i32 32)
-  %48 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %45) #5
+  %48 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %45) #5
   %putchar.i70 = tail call i32 @putchar(i32 32)
-  %49 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %45) #5
+  %49 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %45) #5
   %putchar.i71 = tail call i32 @putchar(i32 10)
   ret i64 0
 }
@@ -117,7 +117,7 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %0) #5
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %0) #5
   ret void
 }
 
@@ -129,8 +129,8 @@ define dso_local void @buchar_print_sep() local_unnamed_addr #2 {
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_complex_noeol(double noundef %0, double noundef %1) local_unnamed_addr #2 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %0) #5
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %1) #5
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.43, double noundef %0) #5
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.44, double noundef %1) #5
   %putchar = tail call i32 @putchar(i32 105)
   ret void
 }

@@ -302,6 +302,24 @@ void buchar_linalg_status_error(const char* op, int32_t category,
   bucle_rt_exit(1);
 }
 
+/* BUCHAR/5-36: one axis of a fixed-extent `array` subscript. The array is inline
+ * storage with no header, so lowering passes the axis's compile-time extent and
+ * addresses the element itself; this is only the check, worded as the dynarray
+ * and list ones are (DG-1-37-C). It knows no payload, so it lives here rather
+ * than beside the collections, and a program indexing only an `array` links no
+ * collection runtime. */
+int64_t buchar_array_index(int64_t index, int64_t bound) {
+  if (index < 0 || index >= bound) {
+    bucle_rt_print_cstr("array index ");
+    bucle_rt_print_i64(index);
+    bucle_rt_print_cstr(" out of range [0, ");
+    bucle_rt_print_i64(bound);
+    bucle_rt_print_cstr(")\n");
+    bucle_rt_exit(1);
+  }
+  return index;
+}
+
 void buchar_sparse_index_error(int64_t row, int64_t column) {
   bucle_rt_print_cstr("sparsematrix index [");
   bucle_rt_print_i64(row);
