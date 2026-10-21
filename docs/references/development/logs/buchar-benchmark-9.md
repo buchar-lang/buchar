@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-9 - every benchmark re-recorded on a new reference machine
 
-**Commit:** pending (2026-10-21)
+**Commit:** `0bf32550` (2026-10-21)
 
 The maintainer moved the reference machine (DG-WEB-3-C, R1) to an Intel Core
 Ultra 5 238V, record name `ultra5-238v`. Until now the twelve records came from

@@ -3,7 +3,7 @@
 
 # OTHER/EOL-1 - generated figures and pages are compared byte for byte
 
-**Commit:** pending (2026-10-21)
+**Commit:** `2e7b3287` (2026-10-21)
 
 `.gitattributes` gave `.svg` and `.html` only the catch-all `* text=auto`. Under
 `core.autocrlf=true`, which Git for Windows sets in its system configuration, a
