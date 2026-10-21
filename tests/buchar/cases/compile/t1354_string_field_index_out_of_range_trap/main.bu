@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1354_string_field_index_out_of_range_trap\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-88: a byte read through a field traps outside the string exactly as
+# a bare `s[i]` does, against the stored length.
+type Entry = record:
+    word: string = "";
+::
+
+let a: Entry = Entry(word="abc");
+print(a.word[2]);
+var i: int = 3;
+print(a.word[i]);
+print("unreachable");

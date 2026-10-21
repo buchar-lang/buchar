@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-88: a string byte reached through a member is checked as a bare
+# `s[i]` is - one integer index, and no write form - on both member reaches.
+import smb as m;
+
+type Entry = record:
+    word: string = "";
+    tag: string[8] = "";
+::
+
+var a: Entry = Entry(word="ab", tag="cd");
+
+# A string byte only reads, through a field as through a variable.
+a.word[0] = 'x';
+a.tag[0] = 'x';
+
+# The index must be an integer, and there is exactly one.
+print(a.word["x"]);
+print(a.tag[0, 1]);
+
+# The qualified export answers identically.
+m.shared_s[0] = 'x';
+print(m.shared_s["x"]);
+print(m.shared_f[0, 1]);

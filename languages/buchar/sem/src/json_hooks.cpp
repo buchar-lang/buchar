@@ -10835,6 +10835,27 @@ static void buchar_check_bracket_indices(
             + " but got " + std::to_string(count), "B0067"});
 }
 
+// BUCHAR/1-88: a string reached through a member - a record field or a
+// qualified module export - reads one byte as `char`, exactly as the String arm
+// of hook_buchar_resolve_subscript_type does for a bare `s[i]`: one integer
+// index, value only. It is not in buchar_subscript_elem_type for the reason the
+// sparse read beside it is not: that helper's kinds have an addressable element,
+// and a string byte has no address. Both member reaches refused the form as
+// "not indexable" until this phase, so `r.word[0]` needed a local copy that
+// `w[0]` did not. Returns false for any other kind.
+static bool buchar_member_string_byte_read(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* t) {
+    if (!t || (t->kind != ::bucle::sem::TypeKind::String
+               && t->kind != ::bucle::sem::TypeKind::FixedString))
+        return false;
+    buchar_check_bracket_indices(s, 1);
+    s.sem.resolvedType[s.currentNode] = buchar_char_type(s.sem);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+    return true;
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -11214,6 +11235,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                         ::bucle::sem::ValueCategory::RValue);
                     return;
                 }
+                if (buchar_member_string_byte_read(s, symbol->declaredType))
+                    return;
                 const ::bucle::sem::Type* elemTy =
                     buchar_subscript_elem_type(symbol->declaredType);
                 if (!elemTy) {
@@ -11317,6 +11340,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                             ::bucle::sem::ValueCategory::RValue);
                         return;
                     }
+                    if (buchar_member_string_byte_read(s, fieldTy)) return;
                     const ::bucle::sem::Type* elemTy =
                         buchar_subscript_elem_type(fieldTy);
                     if (elemTy) {
@@ -12379,6 +12403,20 @@ static void buchar_reject_sparse_structural_assignment(
         "into a 'sparsearray' and finalise again to add one");
 }
 
+// BUCHAR/1-37: `s[i]` reads a byte and has no write form, so an assignment
+// through it is refused rather than lowered to nothing. Shared by the
+// bare-variable and member spellings of the target (BUCHAR/1-88).
+static void buchar_reject_string_byte_assignment(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* targetNode) {
+    buchar_reject_assignment_target(
+        s, targetNode,
+        "B0051",
+        "a string byte cannot be assigned - 's[i]' only reads; "
+        "build a new string from slices, e.g. "
+        "'string[..i - 1](s) + t + string[i + 1..](s)'");
+}
+
 void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -12405,6 +12443,11 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
             buchar_reject_sparse_structural_assignment(s, targetNode);
             return;
         }
+        if (fieldTy && (fieldTy->kind == ::bucle::sem::TypeKind::String
+                        || fieldTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+            buchar_reject_string_byte_assignment(s, targetNode);
+            return;
+        }
     }
 
     if (tn.find("SubscriptASTNode") != std::string::npos) {
@@ -12427,17 +12470,9 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
                 buchar_reject_sparse_structural_assignment(s, targetNode);
                 return;
             }
-            // BUCHAR/1-37: `s[i]` reads a byte and has no write form, so an
-            // assignment through it is refused here rather than lowered to
-            // nothing.
             if (objTy && (objTy->kind == ::bucle::sem::TypeKind::String
                           || objTy->kind == ::bucle::sem::TypeKind::FixedString)) {
-                buchar_reject_assignment_target(
-                    s, targetNode,
-                    "B0051",
-                    "a string byte cannot be assigned - 's[i]' only reads; "
-                    "build a new string from slices, e.g. "
-                    "'string[..i - 1](s) + t + string[i + 1..](s)'");
+                buchar_reject_string_byte_assignment(s, targetNode);
                 return;
             }
         }
