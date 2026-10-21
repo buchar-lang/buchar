@@ -156,7 +156,7 @@ def load_record(folder: pathlib.Path) -> dict:
     if record.get("benchmark") != name:
         raise ContentError(f"{path.relative_to(ROOT).as_posix()}: records "
                            f"{record.get('benchmark')!r}, not {name!r}")
-    if name not in SOLVER_BENCHMARKS:
+    if name not in SOLVER_BENCHMARKS and not is_ai_eval(name):
         for lane in record["lanes"]:
             family(lane["name"])
     return record
@@ -887,7 +887,8 @@ def multiples_chart(title: str, subtitle: str,
 def dot_chart(title: str, subtitle: str,
               keys: list[tuple[str, str, str, bool]],
               groups: list[tuple[str, list]], axis: str,
-              ticks: tuple[float, float, list[float]], tick_label) -> str:
+              ticks: tuple[float, float, list[float]], tick_label,
+              style: str = SOLVER_STYLE) -> str:
     """One dot per solver on a logarithmic axis, grouped by problem.
 
     A group's rows are (label, classes, shape, value, text): the dot sits at
@@ -939,7 +940,7 @@ def dot_chart(title: str, subtitle: str,
         y += 8
         descriptions.append(f"{heading}: " + "; ".join(
             f"{label} {note}" for label, _c, _s, _v, note in rows))
-    return svg(height, title, ". ".join(descriptions), body, SOLVER_STYLE)
+    return svg(height, title, ". ".join(descriptions), body, style)
 
 
 def backend_keys(record: dict) -> list[tuple[str, str, str, bool]]:
@@ -1091,6 +1092,311 @@ def solver_content(record: dict) -> dict[str, str]:
     return files
 
 
+# --- Agent evaluation (DOCS/AIEVAL-1) ---------------------------------------
+#
+# A set below `ai_eval/` holds a record `tests/ai_eval/evaluate.py record`
+# wrote: one entry per agent tool, task and language, each the checker's
+# verdict on the final program and what the agent tool and the toolchain
+# wrapper measured. Its content is that record's tables and figures, and the
+# summary sentences the site quotes - generated, so none can drift from it.
+
+AI_EVAL_SET = "ai_eval"
+# A language not named here stops the script, as a benchmark lane does.
+AI_LANES = {"buchar": "BUCHAR", "cpp": "C++", "python": "Python",
+            "octave": "Octave", "wolfram": "Wolfram"}
+# Each agent tool's hue and marker. Two of the validated slots; on this page
+# a hue names an agent tool, never a language.
+AI_AGENTS = {"claude-code": ("agent-a", "circle"),
+             "codex": ("agent-b", "square")}
+AI_STYLE = STYLE.replace(
+    ".k-ref { --c: var(--ref); }\n",
+    ".k-ref { --c: var(--ref); }\n"
+    ".k-agent-a { --c: var(--cpp); }\n"
+    ".k-agent-b { --c: var(--python); }\n"
+    ".small { font-size: 11px; }\n")
+
+
+def is_ai_eval(name: str) -> bool:
+    return name.split("/")[0] == AI_EVAL_SET
+
+
+def ai_lane(lane: str) -> str:
+    if lane not in AI_LANES:
+        raise ContentError(f"language {lane!r} has no label; give it one in "
+                           "AI_LANES")
+    return AI_LANES[lane]
+
+
+def ai_agent(record: dict, agent: str) -> tuple[str, str, str]:
+    """(label, classes, marker) of an agent tool the record names."""
+    if agent not in AI_AGENTS:
+        raise ContentError(f"agent {agent!r} has no colour; give it one in "
+                           "AI_AGENTS")
+    cls, shape = AI_AGENTS[agent]
+    return record["provenance"]["agents"][agent]["label"], f"k-{cls}", shape
+
+
+def median(values: list[float]) -> float | None:
+    ordered = sorted(v for v in values if v is not None)
+    if not ordered:
+        return None
+    middle = len(ordered) // 2
+    return (ordered[middle] if len(ordered) % 2
+            else (ordered[middle - 1] + ordered[middle]) / 2)
+
+
+def fmt_tokens(value: float | None) -> str:
+    if value is None:
+        return "-"
+    if value >= 1e6:
+        return f"{value / 1e6:.1f}M"
+    if value >= 1e3:
+        return f"{value / 1e3:.0f}k"
+    return f"{value:.0f}"
+
+
+def fmt_count(value: float | None) -> str:
+    if value is None:
+        return "-"
+    return f"{value:g}" if value != int(value) else str(int(value))
+
+
+def fmt_wall(value: float | None) -> str:
+    if value is None:
+        return "-"
+    return f"{value / 60:.1f} min" if value >= 60 else f"{value:.0f} s"
+
+
+def ai_agents(record: dict) -> list[str]:
+    return list(record["provenance"]["agents"])
+
+
+def ai_runs(record: dict, **where: str) -> list[dict]:
+    return [run for run in record["runs"]
+            if all(run[key] == value for key, value in where.items())]
+
+
+def ai_passed(runs: list[dict]) -> int:
+    return sum(1 for run in runs if run["verdict"] == "pass")
+
+
+def ai_fragment(record: dict, body: str) -> str:
+    return (SPDX_XML + GENERATED.format(record=record["label"] + ".json")
+            + "\n" + body)
+
+
+def ai_named(items: list[str]) -> str:
+    return (", ".join(items[:-1]) + " and " + items[-1]
+            if len(items) > 1 else items[0])
+
+
+def ai_summary(record: dict) -> str:
+    """The sentences the site may quote: each carries its n, the agent tools,
+    the models and the date, and none says more than the record."""
+    p = record["provenance"]
+    agents = ai_agents(record)
+    lanes = record["lane_order"]
+    per_cell = len(record["tasks"]) * len(agents)
+    tools = ai_named([f"{p['agents'][a]['label']} with "
+                      f"`{p['agents'][a]['model']}`" for a in agents])
+    sessions = len(record["runs"])
+    accepted = ai_named([f"{ai_passed(ai_runs(record, lane=lane))} of "
+                         f"{per_cell} in {ai_lane(lane)}" for lane in lanes])
+    buchar = ai_runs(record, lane="buchar")
+    others = [run for run in record["runs"] if run["lane"] != "buchar"]
+    lines = [
+        f"This is a pilot, not a study. On {p['date']}, {tools} each wrote "
+        f"the same {len(record['tasks'])} small programs in "
+        f"{len(lanes)} languages, one fresh session per program and "
+        f"language: {sessions} sessions in all.",
+        f"The checker, which judges only what a program prints, accepted "
+        f"{accepted}.",
+    ]
+    if buchar and others:
+        calls = [median([r["toolchain_calls"] for r in runs])
+                 for runs in (buchar, others)]
+        lines.append(
+            f"A BUCHAR session used a median of "
+            f"{fmt_tokens(median([r['input_tokens'] for r in buchar]))} input "
+            f"tokens and {fmt_count(calls[0])} toolchain "
+            f"call{'' if calls[0] == 1 else 's'}, against "
+            f"{fmt_tokens(median([r['input_tokens'] for r in others]))} and "
+            f"{fmt_count(calls[1])} across the other languages; a BUCHAR "
+            f"session also reads the language's documentation, which the "
+            f"others were not given.")
+        idiomatic = sum(1 for r in buchar if r["program"] and not r["constructs"])
+        lines.append(
+            f"{idiomatic} of {len(buchar)} BUCHAR programs used every BUCHAR "
+            f"construct their task's checker reports on - `@d` and "
+            f"`@integrate` for the derivative and the integral, units carried "
+            f"in the types, a `record` for the counts - where the prompts, in "
+            f"words that name no language, asked only for an exact derivative "
+            f"and integral and a record type.")
+    lines.append(
+        f"With one session for each agent tool, program and language, these "
+        f"are {sessions} observations, not a measurement of what any "
+        f"language or model typically costs.")
+    return ai_fragment(record, "\n".join(lines) + "\n")
+
+
+def ai_results_table(record: dict) -> str:
+    head = ["Language", "Agent tool", "Accepted", "Toolchain calls",
+            "First accepted call", "Input tokens", "Output tokens",
+            "Wall time"]
+    lines = ["| " + " | ".join(head) + " |",
+             "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for lane in record["lane_order"]:
+        for agent in ai_agents(record):
+            runs = ai_runs(record, lane=lane, agent=agent)
+            lines.append("| " + " | ".join([
+                ai_lane(lane), ai_agent(record, agent)[0],
+                f"{ai_passed(runs)} of {len(runs)}",
+                fmt_count(median([r["toolchain_calls"] for r in runs])),
+                fmt_count(median([r["first_accepted_call"] for r in runs])),
+                fmt_tokens(median([r["input_tokens"] for r in runs])),
+                fmt_tokens(median([r["output_tokens"] for r in runs])),
+                fmt_wall(median([r["wall_seconds"] for r in runs])),
+            ]) + " |")
+    note = ("Medians over the tasks. *Toolchain calls* counts every run of the "
+            "compiler or interpreter, and *first accepted call* the first that "
+            "ended without an error. *Input tokens* counts every token sent "
+            "to the model over the session, most of them cached from an "
+            "earlier request; *output tokens* includes reasoning.")
+    return ai_fragment(record, "\n".join(lines) + "\n\n" + note + "\n")
+
+
+def ai_task_table(record: dict, task: str) -> str:
+    head = ["Language", "Agent tool", "Verdict", "Toolchain calls (failed)",
+            "First accepted call", "Input tokens (cached)", "Output tokens",
+            "Peak context", "Wall time"]
+    lines = ["| " + " | ".join(head) + " |",
+             "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    notes = []
+    for lane in record["lane_order"]:
+        for agent in ai_agents(record):
+            for run in ai_runs(record, task=task, lane=lane, agent=agent):
+                verdict = "accepted" if run["verdict"] == "pass" else "refused"
+                if run["network"]:
+                    verdict += " (network use)"
+                lines.append("| " + " | ".join([
+                    ai_lane(lane), ai_agent(record, agent)[0], verdict,
+                    f"{run['toolchain_calls']} ({run['failed_toolchain_calls']})",
+                    fmt_count(run["first_accepted_call"]),
+                    f"{fmt_tokens(run['input_tokens'])} "
+                    f"({fmt_tokens(run['cached_input_tokens'])})",
+                    fmt_tokens(run["output_tokens"]),
+                    fmt_tokens(run["peak_context_tokens"]),
+                    fmt_wall(run["wall_seconds"]),
+                ]) + " |")
+                for problem in run["problems"]:
+                    notes.append(f"- {ai_lane(lane)}, "
+                                 f"{ai_agent(record, agent)[0]}: {problem}")
+                for construct in run["constructs"]:
+                    notes.append(f"- {ai_lane(lane)}, "
+                                 f"{ai_agent(record, agent)[0]}, not judged: "
+                                 f"{construct}")
+    body = "\n".join(lines) + "\n"
+    if notes:
+        body += "\n" + "\n".join(notes) + "\n"
+    return ai_fragment(record, body)
+
+
+def ai_prompt(record: dict, task: str) -> str:
+    return ai_fragment(record, "```text\n"
+                       + record["prompts"]["tasks"][task].rstrip("\n")
+                       + "\n```\n")
+
+
+def ai_preambles(record: dict) -> str:
+    parts = []
+    for lane in record["lane_order"]:
+        parts.append(f"**{ai_lane(lane)}**\n\n```text\n"
+                     + record["prompts"]["preambles"][lane].rstrip("\n")
+                     + "\n```")
+    return ai_fragment(record, "\n\n".join(parts) + "\n")
+
+
+def ai_provenance(record: dict) -> str:
+    p = record["provenance"]
+    commit = f"`{p['commit'][:8]}`"
+    if p["dirty"]:
+        commit += (f", with uncommitted changes to {len(p['dirty_paths'])} "
+                   f"paths, which the record lists")
+    v = p["versions"]
+    rows = [("Recorded", f"{p['date']}, at commit {commit}")]
+    for agent in ai_agents(record):
+        spec = p["agents"][agent]
+        rows.append((spec["label"], f"`{spec['model']}`, effort "
+                                    f"{spec['effort']}"))
+    rows += [
+        ("BUCHAR", v.get("buchar", "-")),
+        ("C++", f"{v.get('clang++', '-')}, standard library only, linked "
+                "`-static`"),
+        ("Python", f"{v.get('python', '-')}, standard library only"),
+        ("Octave", f"{v.get('octave-cli', '-')}, core only, `--norc`"),
+        ("Wolfram", f"{v.get('wolframscript', '-')}, kernel "
+                    f"{v.get('wolfram kernel', '-')}, without the Internet"),
+        ("Isolation", f"{p['isolation']}, {p['location']}"),
+        ("Documentation held", "BUCHAR only: "
+         + ", ".join(f"`{name}` (`{digest[:12]}`)"
+                     for name, digest in p["for_ai"].items())),
+    ]
+    lines = ["| Recorded with | |", "| --- | --- |"]
+    lines += [f"| {key} | {value} |" for key, value in rows]
+    return ai_fragment(record, "\n".join(lines) + "\n")
+
+
+def ai_chart(record: dict, file: str, key: str, title: str, subtitle: str,
+             axis: str, fmt) -> str:
+    keys = [(ai_agent(record, a)[1], ai_agent(record, a)[2],
+             ai_agent(record, a)[0], False) for a in ai_agents(record)]
+    groups = []
+    for lane in record["lane_order"]:
+        rows = []
+        for agent in ai_agents(record):
+            label, cls, shape = ai_agent(record, agent)
+            value = median([r[key] for r in ai_runs(record, lane=lane,
+                                                     agent=agent)])
+            rows.append((label, cls, shape, value or None, fmt(value)))
+        groups.append((ai_lane(lane), rows))
+    values = [r[3] for _h, rows in groups for r in rows if r[3]]
+    if not values:
+        raise ContentError(f"{file}: no measurement to draw")
+    lower, upper, ticks = log_ticks(min(values), max(values))
+    return dot_chart(title, subtitle, keys, groups, axis,
+                     (lower, upper, ticks), fmt, AI_STYLE)
+
+
+def ai_eval_content(record: dict) -> dict[str, str]:
+    for run in record["runs"]:
+        ai_lane(run["lane"])
+        ai_agent(record, run["agent"])
+    files = {
+        "summary.md": ai_summary(record),
+        "results.md": ai_results_table(record),
+        "preambles.md": ai_preambles(record),
+        "provenance.md": ai_provenance(record),
+        "tokens.svg": ai_chart(
+            record, "tokens.svg", "input_tokens",
+            "Input tokens per session, median over the tasks",
+            "Logarithmic. Every token sent to the model, most of them cached; "
+            "BUCHAR's include its documentation.", "input tokens",
+            fmt_tokens),
+        "calls.svg": ai_chart(
+            record, "calls.svg", "toolchain_calls",
+            "Toolchain calls per session, median over the tasks",
+            "Logarithmic. Every run of the compiler or interpreter, the "
+            "failed ones included.", "toolchain calls", fmt_count),
+    }
+    for task in record["tasks"]:
+        files[f"{task}.md"] = ai_task_table(record, task)
+        files[f"{task}_prompt.md"] = ai_prompt(record, task)
+    # The record itself, for the page to link: `benchmarks/` does not ship,
+    # and a reader who doubts a figure should be able to read every session.
+    files["record.json"] = json.dumps(record, indent=2) + "\n"
+    return files
+
+
 # --- One benchmark ----------------------------------------------------------
 
 def expected(folder: pathlib.Path) -> dict[str, str]:
@@ -1099,6 +1405,8 @@ def expected(folder: pathlib.Path) -> dict[str, str]:
     name = folder.relative_to(BENCHMARKS).as_posix()
     if name in SOLVER_BENCHMARKS:
         return solver_content(record)
+    if is_ai_eval(name):
+        return ai_eval_content(record)
     lanes = [lane["name"] for lane in record["lanes"]]
     if BASELINE_LANE not in lanes:
         raise ContentError(f"{name} has no {BASELINE_LANE} lane to draw "

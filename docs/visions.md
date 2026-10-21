@@ -2624,6 +2624,48 @@ stated without naming a model.** Either can be taken later without new
 measurement, because the records already exist; the decision is about
 publication only.
 
+Amended (2026-10-21, `DOCS/AIEVAL-1`, at the maintainer's decision): **A1 for
+a record labelled as a pilot.** `buchar-lang`'s headline beat *Code an AI can
+write* needs a page to link, and the site states nothing the import does not
+carry. The pilot's record is published with the agents, the models, the date
+and the tasks named, under a heading and a summary that say it is a pilot;
+*Using BUCHAR with an AI coding agent* still only instructs. The release
+records under `tests/ai_eval/records/` stay internal. `DOCS/AIEVAL-2`'s study
+takes A1 for its own record when it lands.
+
+### DG-AIEVAL-1-A..F - the agent-evaluation pilot
+
+Resolved (2026-10-21), all as recommended:
+
+- **A - a pilot first.** `DOCS/AIEVAL-1` runs the four existing tasks once
+  per cell and publishes as a pilot; the pre-registered study is
+  `DOCS/AIEVAL-2`. Not taken: the study first, with nothing to link until it
+  lands; one phase holding both, which merges a fast page with a long
+  campaign.
+- **B - publication** is `DG-WEB-9-A`'s amendment above. Not taken: A3,
+  results without a model named; or building the page and keeping it
+  internal.
+- **C - two agent tools**: Claude Code with `claude-opus-5-5`, and Codex CLI
+  with its default model, named exactly in the record. Two vendors make one
+  result harder to dismiss for little more harness. Not taken: Claude Code
+  alone; two Claude models.
+- **D - lanes**: BUCHAR, C++, Python, Octave and Wolfram. C++, Python and
+  Octave get their standard library only - a language against a language -
+  and Wolfram its built-ins, which are the language. The BUCHAR lane holds the
+  required for-ai files only, without `buchar-examples-for-ai.md`. Octave is
+  named as Octave, never as MATLAB. Not taken: a physicist's toolset (NumPy,
+  SymPy, Octave's `symbolic`); the BUCHAR examples file.
+- **E - isolation**: a run folder outside every repository, a fresh headless
+  session per run with the agent tool's user configuration excluded, web
+  tools off, and a network scan of every transcript. Not taken for the pilot:
+  Windows Sandbox, where the Wolfram activation and both agents' logins would
+  have to be rebuilt inside the image; `DOCS/AIEVAL-2` may take it.
+- **F - the page**: a new `ai_eval` set in `DOCS/WEB-3`'s benchmark pipeline,
+  in *Go deeper*, excluded from both for-ai bundles. It reuses the record ->
+  content -> master -> shipped page path and its staleness checks. Not taken:
+  *For AI*, which instructs; a separate pipeline; a hand-written page, whose
+  numbers could drift from the record.
+
 ### DG-WEB-9-B - the language and its examples are two files
 
 Resolved (2026-10-14): **(B1) split.** `buchar-for-ai.md` carries the

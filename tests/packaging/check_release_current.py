@@ -296,7 +296,9 @@ def check_benchmarks(report: release.Report, export: Path | None) -> None:
     # from content/; each must still be that content, byte for byte.
     exported = export / "docs" / shipped_docs.BENCHMARK_PAGES
     differences, compared = [], 0
-    for copied in sorted(exported.rglob("*.svg")) if exported.is_dir() else []:
+    for copied in (sorted(p for p in exported.rglob("*")
+                          if p.suffix in shipped_docs.BENCHMARK_COPIED)
+                   if exported.is_dir() else []):
         set_name, name, file = copied.relative_to(exported).parts
         source = (ROOT / shipped_docs.BENCHMARK_ROOT / set_name / name
                   / "content" / file)
