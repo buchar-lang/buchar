@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="268" viewBox="0 0 720 268" role="img" aria-labelledby="title desc">
 <title id="title">BUCHAR with units, relative to BUCHAR without</title>
-<desc id="desc">n = 100: BUCHAR (units) 0.81x; n = 300: BUCHAR (units) 1.0x; n = 1 000: BUCHAR (units) 0.85x</desc>
+<desc id="desc">n = 100: BUCHAR (units) 1.0x; n = 300: BUCHAR (units) 1.0x; n = 1 000: BUCHAR (units) 1.0x</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -34,24 +34,22 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <text x="0" y="20" class="title">BUCHAR with units, relative to BUCHAR without</text>
 <text x="0" y="40" class="soft">Time relative to BUCHAR, logarithmic: right of the line is slower, left is faster.</text>
 <line class="grid" x1="170" y1="58" x2="170" y2="238"/>
-<text x="170" y="256" class="soft" text-anchor="middle">0.2x</text>
-<line class="grid" x1="363.4" y1="58" x2="363.4" y2="238"/>
-<text x="363.4" y="256" class="soft" text-anchor="middle">0.5x</text>
-<line class="grid" x1="509.7" y1="58" x2="509.7" y2="238"/>
-<text x="509.7" y="256" class="soft" text-anchor="middle">1x</text>
+<text x="170" y="256" class="soft" text-anchor="middle">0.5x</text>
+<line class="grid" x1="413" y1="58" x2="413" y2="238"/>
+<text x="413" y="256" class="soft" text-anchor="middle">1x</text>
 <line class="grid" x1="656" y1="58" x2="656" y2="238"/>
 <text x="656" y="256" class="soft" text-anchor="middle">2x</text>
-<line class="base" x1="509.7" y1="58" x2="509.7" y2="238"/>
+<line class="base" x1="413" y1="58" x2="413" y2="238"/>
 <text x="0" y="75" class="title">n = 100</text>
 <text x="160" y="100" text-anchor="end">BUCHAR (units)</text>
-<rect class="bar k-buchar variant" x="465.9" y="89" width="43.8" height="14" rx="2"/>
-<text x="459.9" y="100" class="value" text-anchor="end">0.81x</text>
+<rect class="bar k-buchar variant" x="413" y="89" width="1.5" height="14" rx="2"/>
+<text x="419" y="100" class="value">1.0x</text>
 <text x="0" y="135" class="title">n = 300</text>
 <text x="160" y="160" text-anchor="end">BUCHAR (units)</text>
-<rect class="bar k-buchar variant" x="509.7" y="149" width="3.9" height="14" rx="2"/>
-<text x="519.6" y="160" class="value">1.0x</text>
+<rect class="bar k-buchar variant" x="413" y="149" width="1.5" height="14" rx="2"/>
+<text x="419.5" y="160" class="value">1.0x</text>
 <text x="0" y="195" class="title">n = 1 000</text>
 <text x="160" y="220" text-anchor="end">BUCHAR (units)</text>
-<rect class="bar k-buchar variant" x="476.4" y="209" width="33.3" height="14" rx="2"/>
-<text x="470.4" y="220" class="value" text-anchor="end">0.85x</text>
+<rect class="bar k-buchar variant" x="413" y="209" width="1.5" height="14" rx="2"/>
+<text x="419.5" y="220" class="value">1.0x</text>
 </svg>

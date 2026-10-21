@@ -49,11 +49,11 @@ rows, so its factors differ from the lanes', and it ships in a second library.
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 62.1 µs (1.1x) | 57.7 µs | 15.9 ms (275x) | 1.59 ms |
-| 300 | 1.74 ms (1.0x) | 1.70 ms | 447 ms (263x) | 20.3 ms |
-| 1 000 | 66.8 ms (0.98x) | 68.4 ms | skipped | 621 ms |
+| 100 | 42.0 µs (1.2x) | 36.1 µs | 10.6 ms (294x) | 875 µs |
+| 300 | 1.10 ms (1.0x) | 1.08 ms | 299 ms (277x) | 13.0 ms |
+| 1 000 | 67.6 ms (1.0x) | 67.0 ms | skipped | 525 ms |
 
-Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
 ![Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. BUCHAR is slowest against C++ at n = 100 and level with it at n = 1000; pure Python is several hundred times slower.](../../../../../benchmarks/cross_language/lu/content/ratio.svg)
 
@@ -72,8 +72,9 @@ of the nest into a main part, which runs without the checks for every index it
 can prove inside the matrix, and checked parts around it, which run only for an
 index past an extent and stop the program at the same element as a checked
 loop would. The price is code: the factorisation compiles to about eight times
-as much as it would unsplit. BUCHAR is a few percent behind C++ at `n = 100`,
-where rows are short, and level with it by `n = 1000`.
+as much as it would unsplit. BUCHAR is behind C++ at `n = 100`,
+where rows are short and a trial takes tens of microseconds, and level with
+it by `n = 1000`.
 
 The copy costs no more than C++'s. BUCHAR's `factors = a;` copies into the
 storage `factors` already has, as `std::vector`'s assignment does, because
@@ -160,13 +161,13 @@ print(int(checksum(factors, n) * 1.0e6));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-15, at commit `e6ed76a9`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.0, NumPy 2.5.4 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0, NumPy 2.5.4 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 100, 300, 1 000 |
 
 ## What this does not measure

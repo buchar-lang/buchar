@@ -87,7 +87,7 @@ methods.
 The direct solvers are where the backends part. On the smallest problems the
 native solver is as fast as either library, or faster, and its Cholesky
 factorisations stay ahead of oneMKL's until the largest size. As the problem
-grows its LU falls behind both libraries, until it is an order of magnitude
+grows its LU falls behind both libraries, until it is about four times
 slower than SuperLU's: its factorisation time grows faster with the number of
 unknowns than either library's.
 

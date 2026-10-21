@@ -55,15 +55,15 @@ must print exactly the reference's checksum. The pure-Python lane stops at
 
 | n | BUCHAR | BUCHAR (operator) | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 104 µs (0.77x) | 99.3 µs (0.73x) | 136 µs | 46.9 ms (344x) | 132 µs |
-| 300 | 3.70 ms (0.94x) | 3.74 ms (0.95x) | 3.96 ms | 1.34 s (340x) | 664 µs |
-| 1 000 | 169 ms (0.96x) | 171 ms (0.97x) | 177 ms | skipped | 9.72 ms |
+| 100 | 93.1 µs (0.83x) | 90.2 µs (0.80x) | 113 µs | 30.7 ms (273x) | 70.2 µs |
+| 300 | 2.23 ms (0.94x) | 2.18 ms (0.91x) | 2.38 ms | 848 ms (357x) | 607 µs |
+| 1 000 | 166 ms (0.98x) | 174 ms (1.0x) | 170 ms | skipped | 8.88 ms |
 
-Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
-![Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower.](../../../../../benchmarks/cross_language/matmul/content/ratio.svg)
+![Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are faster than C++ at n = 100 and 300 and level with it at n = 1000; pure Python is several hundred times slower.](../../../../../benchmarks/cross_language/matmul/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are as fast as C++ or faster at every n; pure Python is several hundred times slower.
+*Figure 1.* Each lane's time relative to C++ at each matrix order n, on a logarithmic axis, with NumPy, the reference row, drawn apart. The two BUCHAR lanes are faster than C++ at n = 100 and 300 and level with it at n = 1000; pure Python is several hundred times slower.
 
 ![Seconds against n, both axes logarithmic. The compiled lanes lie close together and rise as n cubed; NumPy's line lies well below them.](../../../../../benchmarks/cross_language/matmul/content/seconds.svg)
 
@@ -92,7 +92,7 @@ generated different code.
   by placement, not by the code.
 
 The answer to the second question is the operator. It is the same loop,
-compiled by clang, and it was as fast as the BUCHAR loop at every size.
+compiled by clang, and it was within a few percent of the BUCHAR loop at every size.
 
 ## The BUCHAR lane
 
@@ -161,13 +161,13 @@ print(int(checksum(c, n)));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-14, at commit `426fcaa8`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.0, NumPy 2.5.4 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0, NumPy 2.5.4 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 100, 300, 1 000 |
 
 ## What this does not measure

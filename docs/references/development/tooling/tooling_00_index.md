@@ -48,5 +48,5 @@ its block (`Set-Location ...`).
 
 Common placeholders: `<phase>` = `<agent>/<PART>/<CODE>`, `<lang>` =
 `buchar|pascalli|bubas`, `<suite>` = `frontend|compile`, `<machine>` = the
-benchmark record name already in `results/` (today `i5-8350u`), `$v` = the
+benchmark record name already in `results/` (today `ultra5-238v`), `$v` = the
 version `release.py` prints, `<buchar-lang>` = the site worktree.

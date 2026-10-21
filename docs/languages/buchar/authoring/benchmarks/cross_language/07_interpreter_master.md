@@ -50,7 +50,7 @@ stops at `n = 100 000`.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python about 65 times."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against n, both axes logarithmic. Every line rises faster than n, as trial division does."} -->
 

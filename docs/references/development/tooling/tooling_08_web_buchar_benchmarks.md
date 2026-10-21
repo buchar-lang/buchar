@@ -22,7 +22,7 @@ python benchmarks/buchar/linear_solve/run.py --build dev --sizes 40,80 --json lo
 Changed the benchmark or its page: record (dirty, re-made at release), draw, render, validate:
 
 ```powershell
-python benchmarks/buchar/linear_solve/run.py --build dev --onemkl --sizes 20,40,80,160 --max-iterations 2000 --record i5-8350u  # [M]
+python benchmarks/buchar/linear_solve/run.py --build dev --onemkl --sizes 20,40,80,160 --max-iterations 2000 --record ultra5-238v  # [M]
 python benchmarks/generate_content.py  # [M]
 python benchmarks/generate_content.py --check  # [M]
 python tests/docs/render_snippet_docs.py  # [M]
@@ -43,7 +43,7 @@ cmake --build --preset build-llvm-mingw-release-stable
 python tests/providers/check_direct_providers.py --build stable  # [R] providers work
 python tests/providers/check_onemkl_provider.py --onemkl-root "C:\Program Files (x86)\Intel\oneAPI\mkl\latest"  # [R] oneMKL adapter works
 python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
-  --sizes 20,40,80,160 --max-iterations 2000 --record i5-8350u                         # [M] the published record
+  --sizes 20,40,80,160 --max-iterations 2000 --record ultra5-238v                      # [M] the published record
 python benchmarks/generate_content.py  # [M] tables + iterative/direct/accuracy/quality figures
 python benchmarks/generate_content.py --check  # [M]
 python tests/docs/render_snippet_docs.py  # [M] linear_solve page

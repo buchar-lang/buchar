@@ -50,15 +50,15 @@ pure-Python lane stops at 1 000 000 steps.
 
 | steps | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 1 000 | 64.6 µs (0.96x) | 67.3 µs | 8.35 ms (124x) |
-| 1 000 000 | 66.5 ms (1.00x) | 66.8 ms | 9.04 s (135x) |
-| 50 000 000 | 3.66 s (1.0x) | 3.57 s | skipped |
+| 1 000 | 33.1 µs (1.0x) | 32.9 µs | 2.65 ms (81x) |
+| 1 000 000 | 33.8 ms (1.0x) | 33.6 ms | 2.76 s (82x) |
+| 50 000 000 | 1.69 s (1.0x) | 1.67 s | skipped |
 
-Smallest of 3 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
+Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
-![Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is over a hundred times longer.](../../../../../benchmarks/cross_language/nbody/content/ratio.svg)
+![Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is about eighty times longer.](../../../../../benchmarks/cross_language/nbody/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is over a hundred times longer.
+*Figure 1.* Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is about eighty times longer.
 
 ![Seconds against the number of steps, both axes logarithmic. The BUCHAR and C++ lines lie on each other.](../../../../../benchmarks/cross_language/nbody/content/seconds.svg)
 
@@ -219,13 +219,13 @@ print(int(after * 1.0e12));
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-12, at commit `65e42353`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.15 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | steps = 1 000, 1 000 000, 50 000 000 |
 
 ## What this does not measure

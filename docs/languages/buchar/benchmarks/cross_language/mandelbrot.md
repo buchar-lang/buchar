@@ -76,11 +76,11 @@ stops at `n = 1000`.
 
 | n | BUCHAR | C++ | C++ (unguarded) | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200 | 3.55 ms (0.88x) | 4.02 ms | 3.55 ms (0.88x) | 248 ms (62x) | 11.6 ms |
-| 1 000 | 87.1 ms (0.88x) | 99.2 ms | 87.4 ms (0.88x) | 6.17 s (62x) | 212 ms |
-| 4 000 | 1.38 s (0.87x) | 1.58 s | 1.39 s (0.88x) | skipped | 2.82 s |
+| 200 | 1.57 ms (0.77x) | 2.04 ms | 1.61 ms (0.79x) | 90.9 ms (45x) | 4.80 ms |
+| 1 000 | 40.7 ms (0.79x) | 51.3 ms | 41.6 ms (0.81x) | 2.29 s (45x) | 88.3 ms |
+| 4 000 | 636 ms (0.79x) | 806 ms | 649 ms (0.81x) | skipped | 1.30 s |
 
-Smallest of 3 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
 ![Each lane's time relative to C++ at each grid size, on a logarithmic axis, with NumPy, the reference row, drawn apart. BUCHAR and the unguarded C++ lane are both shorter than C++ by the same length.](../../../../../benchmarks/cross_language/mandelbrot/content/ratio.svg)
 
@@ -98,7 +98,7 @@ it - followed by
 `abs2`'s two squares and an addition, with no branch but the escape test. The
 C++ lanes compute the same product; the default lane adds the two NaN tests
 after it and the two infinity tests before the escape test. With both gone, C++
-and BUCHAR run at the same speed, to within a percent.
+and BUCHAR run at the same speed, to within a few percent.
 
 Neither compiler packs the arithmetic into vector instructions. Each point's
 iterations depend on each other, and both compilers keep the real and
@@ -165,14 +165,14 @@ print(inside, escapes);
 
 | Recorded with | |
 | --- | --- |
-| Machine | i5-8350u: Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `8bfcfede`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | C++ (unguarded) | as C++, and `-fcx-limited-range` |
-| Python | Python 3.13.16, NumPy 2.2.5 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0, NumPy 2.5.4 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 200, 1 000, 4 000 |
 
 ## What this does not measure

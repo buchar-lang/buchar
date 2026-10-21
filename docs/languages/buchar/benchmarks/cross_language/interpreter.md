@@ -50,15 +50,15 @@ stops at `n = 100 000`.
 
 | n | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 10 000 | 2.75 ms (1.0x) | 2.71 ms | 427 ms (158x) |
-| 100 000 | 62.1 ms (1.0x) | 59.3 ms | 10.3 s (173x) |
-| 1 000 000 | 1.57 s (1.1x) | 1.45 s | skipped |
+| 10 000 | 2.30 ms (1.0x) | 2.25 ms | 143 ms (64x) |
+| 100 000 | 52.7 ms (1.0x) | 51.7 ms | 3.36 s (65x) |
+| 1 000 000 | 1.27 s (1.0x) | 1.25 s | skipped |
 
-Smallest of 3 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
+Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
-![Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times.](../../../../../benchmarks/cross_language/interpreter/content/ratio.svg)
+![Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python about 65 times.](../../../../../benchmarks/cross_language/interpreter/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python over a hundred times.
+*Figure 1.* Each lane's time relative to C++ at each n, on a logarithmic axis. BUCHAR takes within a tenth of C++'s time, pure Python about 65 times.
 
 ![Seconds against n, both axes logarithmic. Every line rises faster than n, as trial division does.](../../../../../benchmarks/cross_language/interpreter/content/seconds.svg)
 
@@ -195,13 +195,13 @@ print(total);
 
 | Recorded with | |
 | --- | --- |
-| Machine | i7-10700: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz |
-| Operating system | Windows-10-10.0.19045-SP0 |
-| Recorded | 2026-10-13, at commit `7aa0e5a3`, with uncommitted changes |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-dev-win) |
+| Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
+| Operating system | Windows-11-10.0.26300-SP0 |
+| Recorded | 2026-10-21, at commit `fe780b94` |
+| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
-| Python | Python 3.13.0 |
-| Trials | the smallest of 3, each timed inside the program |
+| Python | Python 3.15.0 |
+| Trials | the smallest of 10, each timed inside the program |
 | Sizes | n = 10 000, 100 000, 1 000 000 |
 
 ## What this does not measure

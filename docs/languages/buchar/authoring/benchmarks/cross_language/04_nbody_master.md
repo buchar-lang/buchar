@@ -50,7 +50,7 @@ pure-Python lane stops at 1 000 000 steps.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is over a hundred times longer."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each step count, on a logarithmic axis. BUCHAR's bar is close to the line at 1x; pure Python's is about eighty times longer."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against the number of steps, both axes logarithmic. The BUCHAR and C++ lines lie on each other."} -->
 

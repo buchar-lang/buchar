@@ -535,11 +535,11 @@ decision, and means removing the old records.
 $machine = "<the existing record's name>"
 
 # 1  [M] Record every benchmark that has a results/ folder, at its default
-#        sizes. Record them all before step 2: a record's `dirty` flag ignores
+#        sizes, with 10 trials. Record them all before step 2: a record's `dirty` flag ignores
 #        records and content, but not the pages step 3 rewrites.
 Get-ChildItem benchmarks/cross_language -Directory |
   Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --record $machine }
+  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record $machine }
 
 # 2  [M] Draw every content/ from the records, then confirm.
 python benchmarks/generate_content.py
@@ -575,7 +575,7 @@ python benchmarks/cross_language/<name>/run.py --build stable --sizes <small>   
 # 2  [M for a new page] Record it, so the page has something to draw. A record
 #        made in an uncommitted worktree is dirty, and step W4 refuses it at
 #        release until it is recorded again - by design.
-python benchmarks/cross_language/<name>/run.py --build dev --record <machine>
+python benchmarks/cross_language/<name>/run.py --build dev --trials 10 --record <machine>
 
 # 3  [M] Content and pages.
 python benchmarks/generate_content.py
