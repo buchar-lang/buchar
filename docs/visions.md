@@ -2633,6 +2633,13 @@ and the tasks named, under a heading and a summary that say it is a pilot;
 records under `tests/ai_eval/records/` stay internal. `DOCS/AIEVAL-2`'s study
 takes A1 for its own record when it lands.
 
+Amended (2026-10-22, `DOCS/AIEVAL-TRANSFER`): **A1 holds, on the website
+rather than in the shipped documentation.** The evaluation left this
+repository for `buchar-aieval`, the canonical checkout's sibling
+(`DG-AIEVAL-TRANSFER-A`), and its results reach `buchar-lang` as that
+repository's export. The installation ships no result; *Using BUCHAR with an
+AI coding agent* still only instructs.
+
 ### DG-AIEVAL-1-A..F - the agent-evaluation pilot
 
 Resolved (2026-10-21), all as recommended:
@@ -2666,6 +2673,11 @@ Resolved (2026-10-21), all as recommended:
   *For AI*, which instructs; a separate pipeline; a hand-written page, whose
   numbers could drift from the record.
 
+Amended (2026-10-22, `DOCS/AIEVAL-TRANSFER`): **F is reversed.** The page,
+its record and its content left the shipped set with the study; `buchar-aieval`
+renders the same page, byte for byte, into its export (`DG-AIEVAL-TRANSFER-A`).
+A-E stand as the record of how the pilot was run.
+
 ### DG-AIEVAL-1B-A..C - the for-ai set an agent reads in few requests
 
 Resolved (2026-10-21), all as recommended. The pilot's BUCHAR sessions held
@@ -2687,6 +2699,28 @@ cost is round trips, not reading.
   passing case, with the Python comparison and the limits pages appended.
   Not taken: assembling it from selected guide headings, which writes no new
   prose but lands near 25-30k tokens.
+
+### DG-AIEVAL-TRANSFER-A - the study leaves, its results reach the site as an export
+
+Resolved (2026-10-22), by the maintainer: **the agent evaluation moves to
+`buchar-aieval`, a private repository beside the canonical checkout, and its
+results reach `buchar-lang` as a verified export (X1).** The study is a study
+of BUCHAR, not part of developing it, so it is kept internal and only its
+results are published, on the website. `buchar-aieval` writes
+`export/<record>/` - the page, its tables and figures, the record, the task
+texts - with a `manifest.json` of each file's SHA-256, and `buchar-lang`
+imports it as it imports this repository's export (its SB2). The for-ai files
+stay here: they ship in the installer, and the study evaluates them as a user
+receives them, from an installed image. This reverses `DG-AIEVAL-1-F`'s page
+in *Go deeper*, and `DG-WEB-9-A`'s amendment of 2026-10-21 now binds that
+export rather than the shipped documentation. The logs of `DOCS/AIEVAL-1` and
+`-1B` stay, as records of this repository's commits.
+
+Not taken: **(W1) `buchar-internal/`**, which has no history to carry the
+study's pre-registration commit; **(W3) `buchar-lang`**, whose repository
+would carry the agent drivers and transcripts; **(X2) the site reading the
+record**, which duplicates the table logic and proves no record; **(X3) a
+hand-written page**, whose numbers can drift from the record.
 
 ### DG-WEB-9-B - the language and its examples are two files
 

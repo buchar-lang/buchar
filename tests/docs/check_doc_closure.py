@@ -452,11 +452,6 @@ def check(pages: list[str] | None = None) -> list[Finding]:
             if rel in shipped_examples:
                 continue
 
-            # A benchmark's content file, which the render copies beside the
-            # page that links it - the agent evaluation's record (DOCS/AIEVAL-1).
-            if shipped_docs.benchmark_figure_destination(rel) is not None:
-                continue
-
             findings.append(Finding(
                 key, line, target, "out-of-set",
                 "exists in the tree, but DG-INSTALL-1-H does not ship it"))

@@ -282,7 +282,6 @@ RENDERED_PAGES = (
     "docs/languages/buchar/benchmarks/cross_language/symbolic_jacobian.md",
     "docs/languages/buchar/benchmarks/buchar/method.md",
     "docs/languages/buchar/benchmarks/buchar/linear_solve.md",
-    "docs/languages/buchar/benchmarks/ai_eval/pilot.md",
 )
 
 # DG-WEB-1-M: every example page ships for one reason, stated once.
@@ -321,15 +320,6 @@ _BUCHAR_BENCHMARK_PAGE_REASON = (
     "accurately, measured on one machine and shown with the record that "
     "produced it; generated from a master under "
     "docs/languages/buchar/authoring/benchmarks/"
-)
-
-# DG-AIEVAL-1-B and -F: the agent-evaluation pilot ships as a pilot.
-_AI_EVAL_PAGE_REASON = (
-    "DG-WEB-9-A as amended 2026-10-21 for DOCS/AIEVAL-1: whether an agent "
-    "writes a working program in BUCHAR from the shipped files, and at what "
-    "cost beside C++, Python, Octave and the Wolfram Language, shown with "
-    "the record that produced it and labelled as a pilot; generated from a "
-    "master under docs/languages/buchar/authoring/benchmarks/"
 )
 
 REASON = {
@@ -405,8 +395,6 @@ REASON = {
        if page.startswith("docs/languages/buchar/benchmarks/cross_language/")},
     **{page: _BUCHAR_BENCHMARK_PAGE_REASON for page in RENDERED_PAGES
        if page.startswith("docs/languages/buchar/benchmarks/buchar/")},
-    **{page: _AI_EVAL_PAGE_REASON for page in RENDERED_PAGES
-       if page.startswith("docs/languages/buchar/benchmarks/ai_eval/")},
 }
 
 
@@ -437,9 +425,8 @@ NOT_SHIPPED = (
 # read the one rule below.
 
 BENCHMARK_ROOT = "benchmarks"
-BENCHMARK_SETS = ("cross_language", "buchar", "ai_eval")
+BENCHMARK_SETS = ("cross_language", "buchar")
 BENCHMARK_PAGES = "languages/buchar/benchmarks"
-BENCHMARK_COPIED = (".svg", ".json")
 
 
 def benchmark_figure_destination(key: str) -> str | None:
@@ -447,14 +434,12 @@ def benchmark_figure_destination(key: str) -> str | None:
 
     `benchmarks/<set>/<name>/content/<file>.svg` renders to
     `languages/buchar/benchmarks/<set>/<name>/<file>.svg`, a folder beside
-    the page `<set>/<name>.html`, relative to the documentation root. A
-    content `.json` travels the same way: the agent evaluation's record, which
-    its page links so a reader can check every session (DOCS/AIEVAL-1).
+    the page `<set>/<name>.html`, relative to the documentation root.
     """
     parts = key.split("/")
     if (len(parts) != 5 or parts[0] != BENCHMARK_ROOT
             or parts[1] not in BENCHMARK_SETS or parts[3] != "content"
-            or not parts[4].endswith(BENCHMARK_COPIED)):
+            or not parts[4].endswith(".svg")):
         return None
     return f"{BENCHMARK_PAGES}/{parts[1]}/{parts[2]}/{parts[4]}"
 
