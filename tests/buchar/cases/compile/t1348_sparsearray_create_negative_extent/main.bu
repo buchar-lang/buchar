@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1348_sparsearray_create_negative_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-87: a negative run-time extent is refused where the sparsearray is
+# created, as a dynarray extent is. It used to be stored, accept every
+# coordinate, and stop the program only at conversion, as a coordinate outside
+# the declared matrix shape.
+var m: int = 0 - 1;
+print(m);                           # -1
+var k: sparsearray[float, m, 2];
+k.add(0, 0, 1.);
+print(k.nnz);

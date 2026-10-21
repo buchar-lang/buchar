@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1350_sparsematrix_convert_negative_rows\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-87: a conversion builds its sparsematrix as a declaration does, so a
+# negative run-time row count is refused there too. A row count of -1 asked for
+# rows + 1 = 0 offsets, which passed, and an empty source left nothing to catch.
+var m: int = 0 - 1;
+var k: sparsearray[float, 2, 2];
+print(k.nnz);                       # 0
+var s := sparsematrix[float, m, 2](k);
+print(s.dimensions(0));

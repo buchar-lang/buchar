@@ -5359,7 +5359,7 @@
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Write one declared axis extent."
+      "doc": "Write one declared axis extent, refusing a negative one as a dynarray extent is refused."
     },
     {
       "name": "sparsematrix_adopt",
@@ -5618,7 +5618,7 @@
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Allocate an empty CSR matrix. The row-offset vector is rows + 1 zeros, which is the valid encoding of `every row empty`, so a fresh matrix is already canonical."
+      "doc": "Allocate an empty CSR matrix. The row-offset vector is rows + 1 zeros, which is the valid encoding of `every row empty`, so a fresh matrix is already canonical. A negative extent, or a row count whose offsets cannot be counted, is refused first."
     },
     {
       "name": "sparsematrix_nnz",

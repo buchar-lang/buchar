@@ -1,0 +1,2 @@
+-2
+runtime error: 'sparsematrix' cannot hold -2 elements

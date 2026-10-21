@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1351_sparse_create_zero_extents\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-87: refusing a negative run-time sparse extent leaves zero a valid
+# one, for a declared sparsearray and sparsematrix and for a conversion.
+var z: int = 0;
+var k: sparsearray[float, z, 2];
+print(k.dimensions(0));             # 0
+print(k.dimensions(1));             # 2
+var s: sparsematrix[float, z, 2];
+print(s.dimensions(0));             # 0
+print(s.nnz);                       # 0
+var t := sparsematrix[float, 2, z](k);
+print(t.dimensions(1));             # 0
+print(t.nnz);                       # 0
