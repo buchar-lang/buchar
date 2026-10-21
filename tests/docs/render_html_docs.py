@@ -190,6 +190,10 @@ BENCHMARK_SET_TITLES = {
                "BUCHAR's own routes to one answer timed side by side: "
                "iterative methods, its native direct solver and external "
                "solver libraries."),
+    "ai_eval": ("Agent evaluation",
+                "Agents writing the same small programs in BUCHAR, C++, "
+                "Python, Octave and the Wolfram Language, and what each "
+                "session cost; a pilot."),
 }
 
 # A page whose own H1 is written for a repository reader, or whose file name
@@ -220,7 +224,10 @@ BUNDLE_ORDER = (
 # on giving an agent BUCHAR (DOCS/WEB-9) is written for the person doing the
 # giving, and the agent already holds the AGENTS.md it shows.
 BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",
-                            "docs/languages/buchar/user/using_an_ai_agent.md")
+                            "docs/languages/buchar/user/using_an_ai_agent.md",
+                            # DG-AIEVAL-1-F: no agent reads results about
+                            # itself.
+                            "docs/languages/buchar/benchmarks/ai_eval/")
 
 TITLE_OVERRIDE = {
     "buchar": "buchar",
@@ -940,8 +947,8 @@ def build_benchmarks_index(template: str, titles: dict[str, str],
     outline = []
     parts = ["<h1>BUCHAR benchmarks</h1>",
              "<p>How fast BUCHAR runs a program that another language also "
-             "runs. Every figure is one machine's, recorded for this release, "
-             "and every page shows the record that produced it.</p>"]
+             "runs, and how an agent fares writing one. Every page shows the "
+             "record that produced it.</p>"]
     for name, pages in benchmark_sets(titles):
         title, summary = BENCHMARK_SET_TITLES[name]
         outline.append((2, name, title))

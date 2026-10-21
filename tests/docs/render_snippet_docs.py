@@ -221,7 +221,8 @@ FOR_AI_ROOT = ROOT / "docs" / "authoring" / "for-ai"
 TILDE_FENCE_RE = re.compile(r"^\s*~~~", re.MULTILINE)
 # A benchmark lane's fence, by its source's suffix.
 BENCHMARK_FENCE = {".bu": ("buchar", "#"), ".cpp": ("cpp", "//"),
-                   ".py": ("python", "#")}
+                   ".py": ("python", "#"), ".m": ("octave", "%"),
+                   ".wls": ("wolfram", "(*")}
 FIGURE_LINK_TEXT = {
     ".html": "Open the page",
     ".pdf": "Open the PDF",
