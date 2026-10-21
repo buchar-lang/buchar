@@ -1,0 +1,21 @@
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:21:3: error[B0051]: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+a.word[0] = 'x';
+--^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:22:3: error[B0051]: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+a.tag[0] = 'x';
+--^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:25:14: error[B0067]: subscript index must be an integer
+print(a.word["x"]);
+-------------^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:26:9: error[B0067]: wrong number of indices: expected 1 but got 2
+print(a.tag[0, 1]);
+--------^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:29:3: error[B0051]: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+m.shared_s[0] = 'x';
+--^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:30:18: error[B0067]: subscript index must be an integer
+print(m.shared_s["x"]);
+-----------------^
+<repo>\tests\buchar\cases\compile\t1353_string_member_byte_errors\main.bu:31:9: error[B0067]: wrong number of indices: expected 1 but got 2
+print(m.shared_f[0, 1]);
+--------^

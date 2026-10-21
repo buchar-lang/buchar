@@ -4798,6 +4798,14 @@ static bool buchar_string_byte_view(Context& C,
                                     const ::bucle::sem::Type* srcTy,
                                     ValueId& data, ValueId& length);
 
+// BUCHAR/1-88's byte read of a string value in hand, defined beside the same
+// kernels; the record-field subscript arm is its second caller.
+static ValueId buchar_string_value_byte_read(
+    Context& C,
+    const ::bucle::sem::Type* srcTy,
+    ValueId value,
+    const ::bucle::ast::BaseASTNode* indexNode);
+
 // One `textwriter.append` cell, dispatched on the argument's own type.
 //
 // Two entry points rather than one taking a class code, because the caller
@@ -5121,6 +5129,28 @@ void impl_buchar_lower_member_expr(
       return;
     }
 
+    // BUCHAR/1-88: a `string` or `string[N]` field reads one byte, the bare
+    // `s[i]` read reached through the field. The field's value is what the
+    // plain field path below would publish - a `string` field's loaded handle,
+    // a `string[N]` field's inline storage - and the read is the same checked
+    // kernel. Semantics refused the form until this phase, which is why there
+    // was no arm.
+    if (bk == "[]" && fieldSemTy
+        && (fieldSemTy->kind == ::bucle::sem::TypeKind::String
+            || fieldSemTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+      const auto idxItems = collect_sequence_items(child_field(node, "BRACKET_ARGS"));
+      if (idxItems.size() != 1) return;
+      ValueId value = is_inline_aggregate_elem(fieldSemTy)
+          ? fieldPtr
+          : ::bucle::lower::ops::impl_load_scalar(
+                C, fieldSemTy, sem_to_bir(C, fieldSemTy), fieldPtr);
+      ValueId byte =
+          buchar_string_value_byte_read(C, fieldSemTy, value, idxItems[0]);
+      if (byte == kNoValue) return;
+      C.val[&node] = byte;
+      return;
+    }
+
     if (bk == "[]" && fieldSemTy
         && fieldSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !fieldSemTy->params.empty()) {
@@ -5202,7 +5232,8 @@ void impl_buchar_lower_member_expr(
     // A write never got that far and corrupted the field instead.
     //
     // Semantics decides which field kinds are indexable - `buchar_subscript_elem_type`
-    // plus the `sparsematrix` arm beside it in hook_buchar_resolve_member_type -
+    // plus the `sparsematrix` and string arms beside it in
+    // hook_buchar_resolve_member_type -
     // and this is the other half of that decision. The two lists must agree, and
     // until now nothing made them: semantics admitted a kind and lowering simply
     // had no arm. Refusing here turns the next such gap into a compile error
@@ -14114,6 +14145,30 @@ void impl_buchar_lower_view_construct(
 // BUCHAR/1-37: the (data, length) view both string kinds present to the checked
 // byte kernels. An ARC string's value is its handle; a fixed-capacity string's
 // is the address of its inline storage. Both answers are kNoValue on failure.
+//
+// BUCHAR/1-88: split from its node-lowering caller below, because a string
+// reached through a member is a value in hand - a field's loaded handle or
+// inline storage, an export's global - and has no node of its own to lower.
+static bool buchar_string_value_byte_view(Context& C,
+                                          const ::bucle::sem::Type* srcTy,
+                                          ValueId value,
+                                          ValueId& data, ValueId& length) {
+  data = kNoValue;
+  length = kNoValue;
+  if (!srcTy || value == kNoValue) return false;
+  const bool fixed = srcTy->kind == ::bucle::sem::TypeKind::FixedString;
+  if (!fixed && srcTy->kind != ::bucle::sem::TypeKind::String) return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  data = dynarray_rt_call(
+      C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
+      ptrTy, {ptrTy}, {value});
+  length = dynarray_rt_call(
+      C, fixed ? "bucle_fixed_string_length" : "buchar_string_length",
+      i64Ty, {ptrTy}, {value});
+  return true;
+}
+
 static bool buchar_string_byte_view(Context& C,
                                     const ::bucle::ast::BaseASTNode* srcNode,
                                     const ::bucle::sem::Type* srcTy,
@@ -14121,20 +14176,12 @@ static bool buchar_string_byte_view(Context& C,
   data = kNoValue;
   length = kNoValue;
   if (!srcNode || !srcTy) return false;
-  const bool fixed = srcTy->kind == ::bucle::sem::TypeKind::FixedString;
-  if (!fixed && srcTy->kind != ::bucle::sem::TypeKind::String) return false;
+  if (srcTy->kind != ::bucle::sem::TypeKind::FixedString
+      && srcTy->kind != ::bucle::sem::TypeKind::String) return false;
   lower_operand_once(C, srcNode);
   auto vit = C.val.find(srcNode);
-  if (vit == C.val.end() || vit->second == kNoValue) return false;
-  auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  auto* i64Ty = C.B.typeI64();
-  data = dynarray_rt_call(
-      C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
-      ptrTy, {ptrTy}, {vit->second});
-  length = dynarray_rt_call(
-      C, fixed ? "bucle_fixed_string_length" : "buchar_string_length",
-      i64Ty, {ptrTy}, {vit->second});
-  return true;
+  if (vit == C.val.end()) return false;
+  return buchar_string_value_byte_view(C, srcTy, vit->second, data, length);
 }
 
 // A byte index or slice bound as the kernels' i64. Semantics admits every
@@ -14154,6 +14201,27 @@ static ValueId buchar_string_index_i64(Context& C,
     value = C.B.widen_int(value, isUnsigned);
   }
   return value;
+}
+
+// BUCHAR/1-88: one string byte read, `s[i]`, of a string value in hand - the
+// bare spelling's lowered operand, a field's value, or an export's global.
+// Value only, through the checked kernel; semantics made every reach an RValue,
+// so no caller asks for an address. kNoValue on failure.
+static ValueId buchar_string_value_byte_read(
+    Context& C,
+    const ::bucle::sem::Type* srcTy,
+    ValueId value,
+    const ::bucle::ast::BaseASTNode* indexNode) {
+  ValueId data = kNoValue;
+  ValueId length = kNoValue;
+  if (!buchar_string_value_byte_view(C, srcTy, value, data, length))
+    return kNoValue;
+  ValueId index = buchar_string_index_i64(C, indexNode);
+  if (index == kNoValue) return kNoValue;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  return dynarray_rt_call(C, "buchar_string_index", i64Ty,
+                          {ptrTy, i64Ty, i64Ty}, {data, length, index});
 }
 
 // impl_buchar_lower_string_slice — `string[a..b](s)` (BUCHAR/1-37).
@@ -14314,16 +14382,27 @@ static void buchar_lower_subscript_impl(
                    || objSemTy->kind == ::bucle::sem::TypeKind::FixedString)) {
     const auto idxItems = collect_sequence_items(idxNode);
     if (idxItems.size() != 1) return;
-    ValueId data = kNoValue;
-    ValueId length = kNoValue;
-    if (!buchar_string_byte_view(C, objNode, objSemTy, data, length)) return;
-    ValueId index = buchar_string_index_i64(C, idxItems[0]);
-    if (index == kNoValue) return;
-    auto* ptrTy = C.B.typePtr(C.B.typeI8());
-    auto* i64Ty = C.B.typeI64();
-    C.val[&node] = dynarray_rt_call(C, "buchar_string_index", i64Ty,
-                                    {ptrTy, i64Ty, i64Ty},
-                                    {data, length, index});
+    ValueId value = kNoValue;
+    if (objNode == &node) {
+      // BUCHAR/1-88: a qualified export, `m.s[i]`, is its own object, so
+      // lowering it as the operand would re-enter this subscript - see
+      // impl_buchar_lower_resolved_subscript, which primed the slot. The slot
+      // is the global: an ARC string's holds its handle, and a fixed-capacity
+      // string's IS its inline storage, as an identifier reads them.
+      const auto* sym = resolved_symbol(C, objNode);
+      if (!sym || !C.slots.count(sym)) return;
+      ValueId slot = C.slots.at(sym);
+      value = objSemTy->kind == ::bucle::sem::TypeKind::FixedString
+          ? slot : C.B.load_ty(C.B.typePtr(C.B.typeI8()), slot);
+    } else {
+      lower_operand_once(C, objNode);
+      auto vit = C.val.find(objNode);
+      if (vit == C.val.end()) return;
+      value = vit->second;
+    }
+    ValueId byte = buchar_string_value_byte_read(C, objSemTy, value, idxItems[0]);
+    if (byte == kNoValue) return;
+    C.val[&node] = byte;
     return;
   }
 
