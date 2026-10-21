@@ -92,6 +92,16 @@ the same way. A literal that should widen is retyped to its slots before the
 check, as `buchar_propagate_tuple_literal_expected_type` retypes a tuple
 literal.
 
+**A folded value recorded on a binding must be one the program holds**
+(`1-86`). `helpers::evaluateIntegerConstant` computes in 64 bits whatever the
+operands' width, so `a + a` over an `int8` 100 folds to 200 where the program
+holds -56. `hook_buchar_propagate_let_const_value` records a folded `let`
+initializer only when the value lies in both the binding's type and the
+initializer's own, and leaves the binding a run-time value otherwise. A new
+site that records a fold against a declaration keeps the same check, because
+every extent resolver, the divisor proof and the shift-count proof read that
+`constValue` as fact.
+
 **A diagnostic names a type through `buchar_type_spelling`, never through
 `Type::name`** (`1-85`). The name is the core's key - `dynarray<int>[2,2]`,
 `ref<float>` - which no program can write, and a tuple's or a function's key

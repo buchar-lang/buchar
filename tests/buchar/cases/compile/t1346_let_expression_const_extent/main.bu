@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1346_let_expression_const_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-86: a `let` bound to an expression over compile-time constants is a
+# constant itself, so it sizes a static array exactly as a literal-bound one
+# does - and a later `let` built from it is one too.
+let m: int = 3 - 1;
+var a: array[int, m];
+a[0] = 10;
+a[1] = 20;
+print(a[0] + a[1]);
+
+let k := -(1 - 4);
+let j: int = k * 2 + m;
+var g: array[int, j, k];
+for i in range(j):
+    for t in range(k):
+        g[i, t] = i * k + t;
+    ::
+::
+print(g[j - 1, k - 1]);
+
+var d: dynarray[int, m + 1];
+print(d.dimensions(0));
