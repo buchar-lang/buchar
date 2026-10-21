@@ -3,7 +3,7 @@
 
 # DOCS/AIEVAL-1B - the for-ai set an agent reads in few requests
 
-**Commit:** pending (2026-10-21)
+**Commit:** `a723f86d` (2026-10-21)
 
 The pilot's BUCHAR sessions held 20-37k tokens of documentation but spent
 8-19 requests reaching it: each read `index.md`, grepped every heading of
