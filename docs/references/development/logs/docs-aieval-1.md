@@ -3,7 +3,7 @@
 
 # DOCS/AIEVAL-1 - an agent-evaluation pilot across five languages, published as a pilot
 
-**Commit:** pending (2026-10-21)
+**Commit:** `ed4be0a8` (2026-10-21)
 
 `buchar-lang`'s headline beat *Code an AI can write* had nothing to link, and
 the evaluation of DOCS/WEB-9 was BUCHAR-only, one development run, and
