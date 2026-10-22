@@ -14971,6 +14971,14 @@ static const ::bucle::sem::Type* buchar_symbolic_builtin_type(
     return args[0];   // abs, norm, floor, ceil
 }
 
+// BUCHAR/3-19: defined below, beside buchar_infer_symbolic_call_type, which is
+// its other caller; declared here because a body that calls another `expr`
+// infers that callee's body through it.
+static const ::bucle::sem::Type* buchar_symbolic_body_type_under(
+    const ::bucle::sem::Symbol* sym,
+    const std::vector<const ::bucle::sem::Type*>& actualTypes,
+    ::bucle::sem::Context& sem, std::string* why);
+
 // SEX-3b: Recursive body dimension inference with formal-to-actual substitution.
 // Computes the physical quantity type that the body expression evaluates to when
 // each formal parameter is replaced by the corresponding actual argument type.
@@ -15139,6 +15147,36 @@ inferSymbolicBodyType(
         }
     }
 
+    // BUCHAR/3-19: a call to another `expr`, typed as a call outside a body is:
+    // the callee's body inferred under the argument types. Each argument is
+    // inferred under THIS substitution first, so a formal passed through
+    // carries its actual in. The call's own resolvedType cannot answer: an
+    // argument mentioning a formal left it `expr_var`. The recursion ends,
+    // because an `expr` may call only one declared before it.
+    if (fwd_nmatch(node, "CallASTNode")) {
+        const ::bucle::ast::BaseASTNode* callee = fwd_child(node, "CALLEE");
+        auto calleeIt = callee ? sem.resolvedSymbol.find(callee)
+                               : sem.resolvedSymbol.end();
+        const ::bucle::sem::Symbol* calleeSym =
+            calleeIt != sem.resolvedSymbol.end() ? calleeIt->second : nullptr;
+        if (calleeSym && calleeSym->declaredType
+            && calleeSym->declaredType->kind
+                   == ::bucle::sem::TypeKind::Expression) {
+            std::vector<const ::bucle::sem::Type*> argTypes;
+            for (const auto* value : buchar_call_args(fwd_child(node, "ARGS"))) {
+                const ::bucle::sem::Type* t =
+                    value ? inferSymbolicBodyType(*value, substMap, sem, why)
+                          : nullptr;
+                if (!t || t->kind == ::bucle::sem::TypeKind::SymbolicExpr)
+                    return getOrCreateSymbolicExprType(sem);
+                argTypes.push_back(t);
+            }
+            const ::bucle::sem::Type* t =
+                buchar_symbolic_body_type_under(calleeSym, argTypes, sem, why);
+            return t ? t : getOrCreateSymbolicExprType(sem);
+        }
+    }
+
     // Default: use the pre-computed resolvedType (valid for literals, resolved ids, etc.).
     auto it = sem.resolvedType.find(&node);
     if (it != sem.resolvedType.end() && it->second
@@ -15205,6 +15243,35 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     if (!sym->declaredType
         || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression) return nullptr;
 
+    std::vector<const ::bucle::sem::Type*> actualTypes;
+    {
+        const ::bucle::ast::BaseASTNode* arg = nullptr;
+        callNode.getField("ARGS", arg);
+        while (arg) {
+            const ::bucle::ast::BaseASTNode* argVal = nullptr;
+            arg->getField("VALUE", argVal);
+            const ::bucle::sem::Type* argTy = nullptr;
+            if (argVal) {
+                auto it = sem.resolvedType.find(argVal);
+                if (it != sem.resolvedType.end()) argTy = it->second;
+            }
+            actualTypes.push_back(argTy);
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            arg->getField("NEXT", next);
+            arg = next;
+        }
+    }
+    return buchar_symbolic_body_type_under(sym, actualTypes, sem, why);
+}
+
+// The type of `sym`'s body with its formals bound, in order, to `actualTypes`;
+// null when the body has no compile-time type under them. A call stands in
+// ordinary code (buchar_infer_symbolic_call_type) or in another `expr`'s body
+// (BUCHAR/3-19), and both are answered here, so one declaration has one reading.
+static const ::bucle::sem::Type* buchar_symbolic_body_type_under(
+    const ::bucle::sem::Symbol* sym,
+    const std::vector<const ::bucle::sem::Type*>& actualTypes,
+    ::bucle::sem::Context& sem, std::string* why) {
     // BUCHAR/1-6: there is no result-annotation fast path. A symbolic expression
     // states no dimension of its own, so body inference under the actual argument
     // types is the only way to answer this question — one inference site, which is
@@ -15234,25 +15301,6 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     declNode->getField("FORMALS", formalsHead);
     declNode->getField("BODY", bodyNode);
     if (!bodyNode) return nullptr;
-
-    std::vector<const ::bucle::sem::Type*> actualTypes;
-    {
-        const ::bucle::ast::BaseASTNode* arg = nullptr;
-        callNode.getField("ARGS", arg);
-        while (arg) {
-            const ::bucle::ast::BaseASTNode* argVal = nullptr;
-            arg->getField("VALUE", argVal);
-            const ::bucle::sem::Type* argTy = nullptr;
-            if (argVal) {
-                auto it = sem.resolvedType.find(argVal);
-                if (it != sem.resolvedType.end()) argTy = it->second;
-            }
-            actualTypes.push_back(argTy);
-            const ::bucle::ast::BaseASTNode* next = nullptr;
-            arg->getField("NEXT", next);
-            arg = next;
-        }
-    }
 
     std::unordered_map<const ::bucle::sem::Symbol*,
                        const ::bucle::sem::Type*> substMap;

@@ -16,8 +16,8 @@ the terms each polynomial left out - mostly the first of them.
   explicit divisor so the result reads as a Taylor series.
 - `@text`, which renders the derived polynomial as a string.
 - A symbolic expression called at run time. A truncated series is a polynomial,
-  and a polynomial applies no function to its formal, so `taylor8(t)` is an
-  ordinary run-time call: the polynomial expanded at the call site.
+  so `taylor8(t)` is an ordinary run-time call: the polynomial expanded at the
+  call site.
 
 The executable contains the polynomials and nothing else: no factorials computed
 at run time, no loop accumulating terms, no series object. The order has to be
@@ -51,9 +51,9 @@ first term; a positive one is not.
 # Taylor polynomials built by the compiler, then run against the real `exp`
 # across [-1, 1] to see how far apart they get.
 #
-# Demonstrates: `@series`, `@text`, and a symbolic expression that DOES evaluate
-# at run time - because a truncated series is a polynomial, and a polynomial
-# applies no function to its formal.
+# Demonstrates: `@series`, `@text`, and a symbolic expression evaluated at run
+# time - a truncated series is a polynomial, expanded at each call site into
+# ordinary arithmetic.
 #
 #     exp(x) = 1 + x + x^2/2! + x^3/3! + ... + x^n/n! + remainder
 #

@@ -1,0 +1,46 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1359_expr_body_calls_expr\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-19: an `expr` whose body calls another `expr` evaluates with numbers,
+# as it always did inside `@d`. The inner call is typed by its own body under
+# the arguments the outer body gives it, and expanded on their values: through
+# a chain, with a formal beside a literal, inside a builtin, on an argument
+# that is itself arithmetic, under exact division, from an integer, a complex
+# and a quantity actual.
+basedim SI = meter kilogram second;
+
+expr w(t) = t * 2.;
+expr q(t) = w(t) + 1.;
+expr r(t) = q(t) * q(t);
+expr p(a, b) = a * b;
+expr pm(x) = p(x, 3.) - p(2., x);
+expr sw(x) = sqrt(w(x));
+expr shifted(x) = w(x + 1.);
+expr half(x) = x / 2;
+expr halved(x) = half(x) + 0;
+expr k(x) = w(2.) + x;
+
+print(q(1.));
+print(r(1.));
+print(pm(4.));
+print(sw(8.));
+print(shifted(1.));
+print(halved(1));
+print(q(1));
+print(k(1.));
+let z: complex = q(I);
+print(z);
+print(@d[t](q));
+
+using SI:
+    let L: meter = 3.;
+    expr sq(x) = x * x;
+    expr area(x) = sq(x) + sq(x);
+    var a: meter^2 = area(L);
+    print(a);
+::

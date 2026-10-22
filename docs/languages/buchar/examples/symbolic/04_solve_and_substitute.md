@@ -126,18 +126,16 @@ var factorable: array[float, 2] =
 var golden: array[float, 2] =
     @simplify(@substitute[b = -1., c = -1.](quadratic(b, c)));
 
-# The general solution at run time. Its body applies `sqrt` to a compound
-# argument, not to a bare formal, so it compiles into ordinary arithmetic and
-# takes coefficients the compiler never saw.
+# The general solution at run time. The call expands into ordinary arithmetic
+# and one `sqrt`, and takes coefficients the compiler never saw.
 def roots_of(b: float, c: float) -> array[float, 2]:
     var r: array[float, 2] = quadratic(b, c);
     return r;
 ::
 
-# The check. Putting a root back into the polynomial should give zero, and a
-# polynomial applies no function to its argument, so this much does run at run
-# time. Anything bigger than a few units in the last place would mean the
-# symbolic formula and the arithmetic disagree.
+# The check. Putting a root back into the polynomial should give zero.
+# Anything bigger than a few units in the last place would mean the symbolic
+# formula and the arithmetic disagree.
 def residual(x: float, b: float, c: float) -> float:
     return x * x + b * x + c;
 ::

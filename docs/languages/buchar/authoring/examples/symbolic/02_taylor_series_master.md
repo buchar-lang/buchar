@@ -16,8 +16,8 @@ the terms each polynomial left out - mostly the first of them.
   explicit divisor so the result reads as a Taylor series.
 - `@text`, which renders the derived polynomial as a string.
 - A symbolic expression called at run time. A truncated series is a polynomial,
-  and a polynomial applies no function to its formal, so `taylor8(t)` is an
-  ordinary run-time call: the polynomial expanded at the call site.
+  so `taylor8(t)` is an ordinary run-time call: the polynomial expanded at the
+  call site.
 
 The executable contains the polynomials and nothing else: no factorials computed
 at run time, no loop accumulating terms, no series object. The order has to be

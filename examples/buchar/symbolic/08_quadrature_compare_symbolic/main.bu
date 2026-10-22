@@ -80,16 +80,16 @@ type float_fn = def(float) -> float;
 expr g_arctan(x) = 4. / (1. + x^2.);
 expr g_exp(x)    = exp(x);
 
-# The same two as function values for the quadrature. `arctan_integrand` calls
-# the `expr` directly, because its body is arithmetic and expands into the call
-# site. `exp_integrand` cannot - a symbolic formal may not be passed to `exp` -
-# so it restates the body, and the `expr` above serves only the derivatives.
+# The same two as function values for the quadrature. Each `def` calls its
+# `expr`, which expands into the call site - `exp_integrand` into one call of
+# `exp` - so the function integrated is the one `@d` differentiated, and
+# neither integrand is written twice.
 def arctan_integrand(x: float) -> float:
     return g_arctan(x);
 ::
 
 def exp_integrand(x: float) -> float:
-    return exp(x);
+    return g_exp(x);
 ::
 
 # Composite trapezoid and Simpson, unchanged from `math/02` so the measurements

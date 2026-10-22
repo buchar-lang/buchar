@@ -213,11 +213,11 @@ def quartic_energy(gg: float, spacing: float, count: int,
 ::
 
 # The standing wave of `config.bu` as a number, for g = 0 and for the linear
-# reference drawn beside the centre point. `initial` and `standing_wave` there
-# are what the problem block prints; an `expr` holding `sin` of a formal does
-# not become a float here, so the same formulas are written out once more.
+# reference drawn beside the centre point. The problem block prints
+# `standing_wave` symbolically; called here, it expands into `sin` and `cos` of
+# the arguments, so the reference is the formula the module states, not a copy.
 def standing(xv: float, tv: float, amp: float, cv: float) -> float:
-    return amp * sin(pi*xv) * cos(pi*cv*tv);
+    return standing_wave(xv, tv, amp, cv);
 ::
 
 # grid points, c2, dt, steps, beta, g, A, step tol, Newton cap, solver tol

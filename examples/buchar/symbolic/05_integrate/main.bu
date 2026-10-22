@@ -12,8 +12,9 @@
 # Demonstrates: `@integrate` indefinite and definite, `@canonical` as an
 # equivalence test, a self-checking program - the comparison is made by the
 # executable on strings the compiler produced, so nothing here is asserted by a
-# comment - and `@table` over `@init`, which samples the antiderivatives while
-# compiling so the program can hold them against a numerical integral.
+# comment - `@table` over `@init`, which samples the antiderivatives while
+# compiling, and the same `expr` integrands called at run time, so the program
+# can hold those samples against a numerical integral of its own.
 #
 # WHY `@canonical` AND NOT `@text`. Differentiating an antiderivative gives back
 # the integrand, but not necessarily spelled the same way: `-cos(2x) / 2`
@@ -58,6 +59,15 @@ import io.text.format;
 let figure_copyright: string = "2025-2026 Pavel Mokry";
 let figure_licence: string = "CC-BY-4.0";
 
+# The four integrands, each written once. The compiler integrates and
+# differentiates them below, and the program calls them at run time for the
+# trapezoidal rule: an `expr` body may apply `exp`, `sin` and the other math
+# functions to its formal, and a call expands into ordinary arithmetic.
+expr f_line(x)  = 2. * x + 3.;
+expr f_parts(x) = x * exp(x);
+expr f_sine(x)  = sin(2. * x);
+expr f_recip(x) = 1. / (3. * x + 1.);
+
 # One row of the "derived" block: the integrand, the antiderivative, and the
 # verdict of differentiating it back. The texts are what `@text` rendered while
 # compiling; the comparison is made here, at run time.
@@ -87,19 +97,18 @@ print("What the compiler derived"
 print("  " + fmt_left("integrand", 18) + fmt_left("antiderivative", 24)
       + fmt_left("differentiated", 18) + "same");
 print("  " + fmt_repeat("-", 64));
-let ok_a: bool = derived(@text(@canonical(2. * x + 3.)),
-                         @text(@integrate[x](2. * x + 3.)),
-                         @text(@canonical(@d[x](@integrate[x](2. * x + 3.)))));
-let ok_b: bool = derived(@text(@canonical(x * exp(x))),
-                         @text(@integrate[x](x * exp(x))),
-                         @text(@canonical(@d[x](@integrate[x](x * exp(x))))));
-let ok_c: bool = derived(@text(@canonical(sin(2. * x))),
-                         @text(@integrate[x](sin(2. * x))),
-                         @text(@canonical(@d[x](@integrate[x](sin(2. * x))))));
-let ok_d: bool = derived(@text(@canonical(1. / (3. * x + 1.))),
-                         @text(@integrate[x](1. / (3. * x + 1.))),
-                         @text(@canonical(@d[x](@integrate[x](
-                             1. / (3. * x + 1.))))));
+let ok_a: bool = derived(@text(@canonical(f_line(x))),
+                         @text(@integrate[x](f_line(x))),
+                         @text(@canonical(@d[x](@integrate[x](f_line(x))))));
+let ok_b: bool = derived(@text(@canonical(f_parts(x))),
+                         @text(@integrate[x](f_parts(x))),
+                         @text(@canonical(@d[x](@integrate[x](f_parts(x))))));
+let ok_c: bool = derived(@text(@canonical(f_sine(x))),
+                         @text(@integrate[x](f_sine(x))),
+                         @text(@canonical(@d[x](@integrate[x](f_sine(x))))));
+let ok_d: bool = derived(@text(@canonical(f_recip(x))),
+                         @text(@integrate[x](f_recip(x))),
+                         @text(@canonical(@d[x](@integrate[x](f_recip(x))))));
 # All four at once, so a reader sees one verdict rather than four.
 var recovered_all: bool = ok_a and ok_b and ok_c and ok_d;
 print("  every integrand recovered: " + str(recovered_all));
@@ -110,9 +119,9 @@ print("");
 # both ends. `pi/2` is written out as a literal because a bound must be a
 # compile-time constant and `pi` is a run-time value.
 var areas: vector[float, 4] = [
-    @integrate[x = 0. .. 2.](2. * x + 3.),
-    @integrate[x = 0. .. 1.](x * exp(x)),
-    @integrate[x = 0. .. 1.5707963267948966](sin(2. * x)),
+    @integrate[x = 0. .. 2.](f_line(x)),
+    @integrate[x = 0. .. 1.](f_parts(x)),
+    @integrate[x = 0. .. 1.5707963267948966](f_sine(x)),
     @integrate[y = 0. .. x, x = 0. .. 1.](x + y)];
 var exact_areas: vector[float, 4] = [10., 1., 1., 0.5];
 var area_names: vector[string, 4] = [
@@ -135,29 +144,31 @@ print("  total error " + fmt_sci(total_error, 2)
       + " - a closed form at two points, nothing summed");
 print("");
 
-# THE SAME INTEGRALS BY QUADRATURE, for contrast. The integrands apply `exp`,
-# `sin` and a reciprocal to their formal, so the program cannot call them; the
-# compiler samples each at 201 points of [0, 2] with `@init`, and samples the
-# antiderivative at the same points, so the running trapezoidal sum below and
-# the compiler's F(x) - F(0) are compared point by point.
+# THE SAME INTEGRALS BY QUADRATURE, for contrast. The program calls each
+# integrand at 201 points of [0, 2] and sums them by the trapezoidal rule; the
+# compiler samples each antiderivative at the same points with `@init`, so the
+# running sum below and the compiler's F(x) - F(0) are compared point by point.
 let points: int = 201;
 let h: float = 0.01;
-var fa: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](2. * x + 3.));
-var fb: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](x * exp(x)));
-var fc: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](sin(2. * x)));
-var fd: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](1. / (3. * x + 1.)));
+var fa: array[float, 201];
+var fb: array[float, 201];
+var fc: array[float, 201];
+var fd: array[float, 201];
+for r in range(points):
+    let xr: float = h * float(r);
+    fa[r] = f_line(xr);
+    fb[r] = f_parts(xr);
+    fc[r] = f_sine(xr);
+    fd[r] = f_recip(xr);
+::
 var ga: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](2. * x + 3.)));
+    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](f_line(x))));
 var gb: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](x * exp(x))));
+    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](f_parts(x))));
 var gc: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](sin(2. * x))));
+    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](f_sine(x))));
 var gd: array[float, 201] =
-    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](1. / (3. * x + 1.))));
+    @table[k = 0..200](@init[x = 0.01 * k](@integrate[x](f_recip(x))));
 
 # Row r of `running` is the trapezoidal integral from 0 to x_r; row r of
 # `closed` is F(x_r) - F(0). Column j is integrand j.
