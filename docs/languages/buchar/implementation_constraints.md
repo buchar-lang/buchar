@@ -158,9 +158,13 @@ a `Num`'s digits, into text or into a literal, asks `isWideInteger` first; and a
 site that builds a term from a number literal reads its lexeme, never its
 `value`.
 
-**A symbolic formal can be passed only to a math builtin with a dimension
-rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`, `sqrt`, `norm`,
-`abs2`, `floor` and `ceil`. Handing it to a user `def` is refused with
+**A symbolic formal can be passed only to another `expr` or to a math builtin
+with a dimension rule** - the dimensionless set, `atan2`, `min`, `max`, `abs`,
+`sqrt`, `norm`, `abs2`, `floor` and `ceil`. An `expr` callee is typed by its
+body under the arguments' inferred types and expanded on their expanded
+values, through the same `buchar_symbolic_body_type_under` and
+`expand_symbolic_expression` a call outside a body takes, so one declaration
+has one reading wherever it is called. Handing it to a user `def` is refused with
 *'expr_var' cannot be passed as 'float'*, and to any other builtin (`round`,
 `trunc`) with *'x' has a type that cannot be given program-lifetime storage*:
 at the expansion site the formal is still a symbol, and only those calls are

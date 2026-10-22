@@ -7157,6 +7157,15 @@ static ValueId buchar_symbolic_builtin_call(
   return out;
 }
 
+// BUCHAR/3-19: defined below, beside lower_symbolic_call, which is its other
+// caller; declared here because a body that calls another `expr` expands that
+// callee's body through it.
+static SymbolicValue expand_symbolic_expression(
+    Context& C, const ::bucle::ast::BaseASTNode& callNode,
+    const ::bucle::sem::Symbol* calleeSym,
+    const std::vector<SymbolicValue>& actuals,
+    const SymbolicBuiltinNames& names);
+
 static SymbolicValue lower_symbolic_body_with_subst(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -7336,6 +7345,30 @@ static SymbolicValue lower_symbolic_body_with_subst(
     }
   }
 
+  // BUCHAR/3-19: a call to another `expr`, expanded on its substituted
+  // arguments as body inference typed it. The generic call lowering would
+  // reach a formal as if it were storage. An actual keeps the domain it
+  // carries, as at a call outside a body.
+  if (node_type_is(node, "CallASTNode") && C.S) {
+    const auto* callee = child_field(node, "CALLEE");
+    auto sit = callee ? C.S->resolvedSymbol.find(callee)
+                      : C.S->resolvedSymbol.end();
+    const ::bucle::sem::Symbol* calleeSym =
+        sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
+    if (calleeSym && calleeSym->declaredType
+        && calleeSym->declaredType->kind == ::bucle::sem::TypeKind::Expression) {
+      std::vector<SymbolicValue> actuals;
+      for (const auto* arg : collect_sequence_items(child_field(node, "ARGS"))) {
+        if (!arg) return {};
+        SymbolicValue a = lower_symbolic_body_with_subst(C, *arg, substMap, names);
+        if (a.v == kNoValue) return {};
+        if (!a.cplx) a.v = coerce_to_f64(C, arg, a.v);
+        actuals.push_back(a);
+      }
+      return expand_symbolic_expression(C, node, calleeSym, actuals, names);
+    }
+  }
+
   // 4. Fallback — delegate to the generic lowering path.
   if (C.lowerExprCallback) C.lowerExprCallback(&node);
   auto vit = C.val.find(&node);
@@ -7345,13 +7378,14 @@ static SymbolicValue lower_symbolic_body_with_subst(
   return out;
 }
 
-// Expand a symbolic-expression call (callee declaredType == Expression) inline.
-static void lower_symbolic_call(
-    Context& C,
-    const ::bucle::ast::BaseASTNode& node,
-    const std::string& calleeField,
-    const std::string& argumentsField,
+// The body of `calleeSym` expanded with its formals bound, in order, to
+// `actuals`; an empty value when it cannot be. `callNode` is where an error is
+// reported. A call outside a body (lower_symbolic_call) and one inside another
+// `expr`'s body (BUCHAR/3-19) both expand here.
+static SymbolicValue expand_symbolic_expression(
+    Context& C, const ::bucle::ast::BaseASTNode& callNode,
     const ::bucle::sem::Symbol* calleeSym,
+    const std::vector<SymbolicValue>& actuals,
     const SymbolicBuiltinNames& names) {
 
   // Locate the declaration node carrying FORMALS and BODY.
@@ -7375,64 +7409,78 @@ static void lower_symbolic_call(
       break;
     }
   }
-  if (!declNode) return;
+  if (!declNode) return {};
 
   const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
   const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
   declNode->getField("FORMALS", formalsHead);
   declNode->getField("BODY", bodyNode);
-  if (!bodyNode) return;
+  if (!bodyNode) return {};
 
   // The Symbolic VM (BUCHAR-3-1) eliminates every `@...` node before semantics,
   // so reaching this is an internal defect. Fail loudly: the previous behaviour
   // — lowering the body to const_f64(0.0) — produced a plausible-looking wrong
   // answer with no diagnostic anywhere.
   if (body_has_symbolic_op(bodyNode)) {
-    set_lower_error(C, &node,
+    set_lower_error(C, &callNode,
                     "internal error: a symbolic operator survived the Symbolic "
                     "VM stage and reached lowering");
-    return;
+    return {};
   }
 
-  // Collect actual-argument value nodes (already lowered in postorder).
-  std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+  // Build the formal-symbol → actual-value substitution map.
+  std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue> substMap;
+  {
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* fp = formalsHead;
+    std::size_t i = 0;
+    while (fp && seen.insert(fp).second && i < actuals.size()) {
+      auto fsit = C.S->resolvedSymbol.find(fp);
+      if (fsit != C.S->resolvedSymbol.end() && fsit->second)
+        substMap[fsit->second] = actuals[i];
+      ++i;
+      fp = child_field(*fp, "NEXT");
+    }
+  }
+
+  return lower_symbolic_body_with_subst(C, *bodyNode, substMap, names);
+}
+
+// Expand a symbolic-expression call (callee declaredType == Expression) inline.
+static void lower_symbolic_call(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField,
+    const ::bucle::sem::Symbol* calleeSym,
+    const SymbolicBuiltinNames& names) {
+
+  // The actual-argument values, already lowered in postorder. An actual
+  // argument node is NOT formal-contaminated, so its declared domain is
+  // readable here — which is where a complex actual enters a symbolic body
+  // (BUCHAR/3-11), and why a complex value must not be coerced to f64 on the
+  // way in.
+  std::vector<SymbolicValue> actuals;
   {
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
     const auto* arg = child_field(node, argumentsField);
     while (arg && seen.insert(arg).second) {
       const ::bucle::ast::BaseASTNode* v = nullptr;
       arg->getField("VALUE", v);
-      if (v) argVals.push_back(v);
+      if (v) {
+        auto vit = C.val.find(v);
+        ValueId av = (vit != C.val.end()) ? vit->second : kNoValue;
+        SymbolicValue actual;
+        actual.cplx = symbolic_complex_type(C, *v);
+        actual.v = actual.cplx ? av : coerce_to_f64(C, v, av);
+        actuals.push_back(actual);
+      }
       arg = child_field(*arg, "NEXT");
     }
   }
 
-  // Build the formal-symbol → actual-value substitution map. An actual argument
-  // node is NOT formal-contaminated, so its declared domain is readable here —
-  // which is where a complex actual enters a symbolic body (BUCHAR/3-11), and
-  // why a complex value must not be coerced to f64 on the way in.
-  std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue> substMap;
-  {
-    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
-    const auto* fp = formalsHead;
-    std::size_t i = 0;
-    while (fp && seen.insert(fp).second && i < argVals.size()) {
-      auto fsit = C.S->resolvedSymbol.find(fp);
-      if (fsit != C.S->resolvedSymbol.end() && fsit->second) {
-        auto vit = C.val.find(argVals[i]);
-        ValueId av = (vit != C.val.end()) ? vit->second : kNoValue;
-        SymbolicValue actual;
-        actual.cplx = symbolic_complex_type(C, *argVals[i]);
-        actual.v = actual.cplx ? av : coerce_to_f64(C, argVals[i], av);
-        substMap[fsit->second] = actual;
-      }
-      ++i;
-      fp = child_field(*fp, "NEXT");
-    }
-  }
-
   const SymbolicValue result =
-      lower_symbolic_body_with_subst(C, *bodyNode, substMap, names);
+      expand_symbolic_expression(C, node, calleeSym, actuals, names);
   if (result.v != kNoValue) C.val[&node] = result.v;
 }
 

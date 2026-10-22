@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1361_expr_body_calls_expr_rule_error\main.bu:19:12: error[B0109]: symbolic expression 't' cannot take these arguments: argument to 'sin' must be dimensionless; 'quantity[meter]' is not allowed
+    print(t(L));
+-----------^
