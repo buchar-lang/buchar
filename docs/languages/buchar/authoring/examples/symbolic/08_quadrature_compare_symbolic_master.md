@@ -49,10 +49,9 @@ At n = 64 the predictions are:
 | trapezoid, `exp` | `(h^2/12)(e - 1)` = 3.49585e-5 |
 | Simpson, `exp` | `(h^4/180)(e - 1)` = 5.68987e-10 |
 
-`exp_integrand` restates `exp(x)` as an ordinary function, because a symbolic
-formal cannot be passed to `exp` at run time; the `expr` serves only the
-derivatives. `arctan_integrand` can call its `expr` directly, because the body
-is arithmetic.
+Each integrand is passed to the quadrature through a one-line `def` that calls
+its `expr`, so the function integrated is the one `@d` differentiated, and
+neither is written twice.
 
 ## The program
 

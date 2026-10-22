@@ -24,15 +24,15 @@ measures what a hand-typed derivative with one wrong digit would have cost.
   expanded by hand, and `@expand` to check it.
 - What a wrong derivative costs, measured.
 
-## Why every equation here is a polynomial
+## Not only polynomials
 
-A symbolic formal cannot be handed to a function call at run time, so an `expr`
-whose body applies a function such as `cos` to its formal cannot be called from
-the solver. `cos(x) - x` differentiates correctly to `-sin(x) - 1`, and the
-program prints that, but neither can run. A polynomial has no such call in it,
-which is why the three equations solved here are polynomials.
+The fourth equation is `cos(x) = x`, which
+[Newton's method, one solver for two equations](../math/01_newton_raphson.md)
+solves with a derivative written by hand. Here `@d` writes `-sin(x) - 1`, and
+the solver calls both exactly as it calls the polynomials: an `expr` body may
+apply `cos`, `sin`, `exp`, `sqrt` and the other math functions to its formal.
 [A derivative taken by the compiler](01_differentiate.md) takes the other route,
-folding such a derivative to constants with `@init`.
+folding its derivatives to constants at compile time with `@init`.
 
 ## The numbers to check
 
@@ -40,6 +40,7 @@ folding such a derivative to constants with `@init`.
 x^3 - 2x - 5              2.0945514815423265, Newton's own example
 x^2 - x - 1               1.618033988749895, the golden ratio
 (x^2 + 1)(x - 3)(x + 2)   3 exactly
+cos(x) - x                0.7390851332151607, the Dottie number
 ```
 
 With the exact derivative the error is squared each step, `e_k+1 ~ C e_k^2`
@@ -75,15 +76,13 @@ step.
 # `expr` is expanded into its call site, so `df_cubic(x)` compiles to the
 # polynomial, not to a call into a symbolic library.
 #
-# THE ONE RESTRICTION, AND WHY EVERY EQUATION HERE IS A POLYNOMIAL. A symbolic
-# formal cannot be handed to a call, so an `expr` whose body applies a function
-# to its formal cannot be evaluated at run time. `math/01`'s second equation is
-# cos(x) = x, and `expr(x) = cos(x) - x` differentiates correctly to
-# `-sin(x) - 1` - printed below - but neither it nor its derivative can be
-# called from the solver. A polynomial has no such call in it, which is why the
-# three equations solved here are polynomials and the transcendental one is
-# shown symbolically and left there. `01_differentiate` takes the other route,
-# folding such a derivative to a constant at compile time with `@init`.
+# NOT ONLY POLYNOMIALS. `math/01`'s second equation is cos(x) = x. Its `expr`,
+# `cos(x) - x`, differentiates to `-sin(x) - 1`, and both run in the solver
+# exactly as the polynomials do: an `expr` body may apply `cos`, `sin`, `exp`,
+# `sqrt` and the other math functions to its formal, and the expansion calls
+# them on the argument. So the fourth equation is solved like the other three,
+# with no derivative written by hand. `01_differentiate` takes the other route,
+# folding its derivatives to constants at compile time with `@init`.
 #
 # THE NUMBERS TO CHECK.
 #
@@ -91,6 +90,7 @@ step.
 #     x^2 - x - 1               1.618033988749895, the golden ratio
 #     (x^2 + 1)(x - 3)(x + 2)   3 exactly - the factored form is the input,
 #                               and nobody expanded it to differentiate it
+#     cos(x) - x                0.7390851332151607, the Dottie number
 #
 # and two rates, both predicted before the iteration runs. With the exact
 # derivative the error is squared each step, e_k+1 ~ C e_k^2 with
@@ -117,15 +117,17 @@ let figure_licence: string = "CC-BY-4.0";
 
 type float_fn = def(float) -> float;
 
-# Three functions, each written the way it is most readable. Not one derivative
+# Four functions, each written the way it is most readable. Not one derivative
 # is written anywhere in this file.
 expr f_cubic(x)    = x^3. - 2. * x - 5.;
 expr f_golden(x)   = x^2. - x - 1.;
 expr f_factored(x) = (x^2. + 1.) * (x - 3.) * (x + 2.);
+expr f_cosine(x)   = cos(x) - x;
 
 expr df_cubic(x)    = @d[x](f_cubic);
 expr df_golden(x)   = @d[x](f_golden);
 expr df_factored(x) = @d[x](f_factored);
+expr df_cosine(x)   = @d[x](f_cosine);
 expr d2f_cubic(x)   = @d[x:2](f_cubic);
 
 def cubic(x: float) -> float:
@@ -145,6 +147,12 @@ def factored(x: float) -> float:
 ::
 def factored_derivative(x: float) -> float:
     return df_factored(x);
+::
+def cosine(x: float) -> float:
+    return f_cosine(x);
+::
+def cosine_derivative(x: float) -> float:
+    return df_cosine(x);
 ::
 
 # The derivative of the cubic with one digit changed, which is the mistake
@@ -200,19 +208,18 @@ derived("f' =", @text(df_golden(x)));
 derived("f  =", @text(f_factored(x)));
 derived("f' =", @text(df_factored(x)));
 derived("", "expanded: " + @text(@expand(df_factored(x))));
-# The transcendental case, which differentiates correctly and cannot be run.
-expr f_cosine(x) = cos(x) - x;
 derived("f  =", @text(f_cosine(x)));
-derived("f' =", @text(@d[x](f_cosine))
-        + "     derived, but f and f' cannot run: see below");
+derived("f' =", @text(df_cosine(x)));
 print("");
 
 let cubic_root: float = 2.0945514815423265;
 let golden_root: float = 1.618033988749895;
+let dottie_root: float = 0.7390851332151607;
 
 let (root_a, steps_a) := newton(cubic, cubic_derivative, 2.0, 1.e-14, 50);
 let (root_b, steps_b) := newton(golden, golden_derivative, 1.0, 1.e-14, 50);
 let (root_c, steps_c) := newton(factored, factored_derivative, 4.0, 1.e-14, 50);
+let (root_d, steps_d) := newton(cosine, cosine_derivative, 1.0, 1.e-14, 50);
 
 print("Newton with the derived f', step tolerance 1e-14");
 print("  " + fmt_left("equation", 20) + fmt_right("start", 6)
@@ -231,7 +238,12 @@ print("  " + fmt_left("(x^2+1)(x-3)(x+2)", 20) + fmt_right("4.0", 6)
       + fmt_right(fmt_fixed(root_c, 15), 21) + fmt_right(str(steps_c), 7)
       + fmt_right(fmt_sci(factored(root_c), 2), 11)
       + fmt_right(fmt_sci(root_c - 3.0, 2), 10));
-print("  errors against 2.0945514815423265, 1.618033988749895 and 3");
+print("  " + fmt_left("cos(x) - x", 20) + fmt_right("1.0", 6)
+      + fmt_right(fmt_fixed(root_d, 15), 21) + fmt_right(str(steps_d), 7)
+      + fmt_right(fmt_sci(cosine(root_d), 2), 11)
+      + fmt_right(fmt_sci(root_d - dottie_root, 2), 10));
+print("  errors against 2.0945514815423265, 1.618033988749895, 3 and");
+print("  0.7390851332151607");
 print("");
 
 # What the typo costs. Both columns solve the same equation from the same
@@ -257,7 +269,7 @@ for k in range(history):
 ::
 
 # The two predicted constants. f'' is `@d[x:2]` of the same expr, evaluated at
-# the root at run time because it is a polynomial.
+# the root at run time.
 let quadratic_c: float = d2f_cubic(cubic_root)
                          / (2. * cubic_derivative(cubic_root));
 let linear_c: float = abs(1. - cubic_derivative(cubic_root)
@@ -289,12 +301,6 @@ print("  to the same tolerance: @d took " + str(steps_a)
       + " steps, the typo took " + str(typo_steps));
 print("  both reach the root: " + str(abs(typo_root - cubic_root) < 1.e-13)
       + " - a wrong derivative costs steps, not the answer");
-print("");
-
-print("Why cos(x) = x is not solved here");
-print("  a symbolic formal cannot be passed to `cos` at run time. `math/01`");
-print("  solves it with a hand-written derivative; `01_differentiate` folds");
-print("  such a derivative to constants with @init");
 
 # THE FIGURES, named from the prefix in the first argument.
 if argc() >= 1:
@@ -412,7 +418,7 @@ if argc() >= 1:
 #     f' = (2 * (x - 3) * x + x^2 + 1) * (x + 2) + (x^2 + 1) * (x - 3)
 #          expanded: -10 * x - 3 * x^2 + 4 * x^3 - 1
 #     f  = cos(x) - x
-#     f' = -sin(x) - 1     derived, but f and f' cannot run: see below
+#     f' = -sin(x) - 1
 #
 #   Newton with the derived f', step tolerance 1e-14
 #     equation             start                 root  steps    f(root)     error
@@ -420,7 +426,9 @@ if argc() >= 1:
 #     x^3 - 2x - 5           2.0    2.094551481542327      5  -8.88e-16  0.00e+00
 #     x^2 - x - 1            1.0    1.618033988749895      7   0.00e+00  0.00e+00
 #     (x^2+1)(x-3)(x+2)      4.0    3.000000000000000      7   0.00e+00  0.00e+00
-#     errors against 2.0945514815423265, 1.618033988749895 and 3
+#     cos(x) - x             1.0    0.739085133215161      5   0.00e+00  0.00e+00
+#     errors against 2.0945514815423265, 1.618033988749895, 3 and
+#     0.7390851332151607
 #
 #   The same cubic from x = 2, two derivatives:  error e_k = |x_k - r|
 #        k   derived by @d   e_k / e_k-1^2   one digit mistyped   e_k / e_k-1
@@ -438,11 +446,6 @@ if argc() >= 1:
 #     to the same tolerance: @d took 5 steps, the typo took 15
 #     both reach the root: true - a wrong derivative costs steps, not the answer
 #
-#   Why cos(x) = x is not solved here
-#     a symbolic formal cannot be passed to `cos` at run time. `math/01`
-#     solves it with a hand-written derivative; `01_differentiate` folds
-#     such a derivative to constants with @init
-#
 # The third equation is the one to read twice. `(x^2+1)(x-3)(x+2)` was never
 # expanded by hand, and its derivative came out in product-rule form -
 # `(2(x-3)x + x^2 + 1)(x+2) + (x^2+1)(x-3)` - which is exactly what the chain of
@@ -450,9 +453,11 @@ if argc() >= 1:
 # to `4x^3 - 3x^2 - 10x - 1` when a reader wants to check it. The root comes out
 # as 3 with error 0, because 3 is a root of the factored form by inspection.
 #
-# All three errors are 0 against references carrying sixteen digits, so the
+# All four errors are 0 against references carrying sixteen digits, so the
 # derived derivatives are not merely plausible - they land the iteration on the
-# exact double nearest each root.
+# exact double nearest each root. The fourth is `math/01`'s cos(x) = x, solved
+# there with a derivative written by hand: here `@d` wrote `-sin(x) - 1`, and
+# Newton takes the same five steps from 1.
 #
 # THE STEP TABLE IS THE ARGUMENT FOR THIS FILE. Both runs solve the same cubic
 # from the same start; only the derivative differs, by one digit. The left
@@ -502,7 +507,7 @@ What the compiler derived  (f is written, f' = @d[x](f))
   f' = (2 * (x - 3) * x + x^2 + 1) * (x + 2) + (x^2 + 1) * (x - 3)
        expanded: -10 * x - 3 * x^2 + 4 * x^3 - 1
   f  = cos(x) - x
-  f' = -sin(x) - 1     derived, but f and f' cannot run: see below
+  f' = -sin(x) - 1
 
 Newton with the derived f', step tolerance 1e-14
   equation             start                 root  steps    f(root)     error
@@ -510,7 +515,9 @@ Newton with the derived f', step tolerance 1e-14
   x^3 - 2x - 5           2.0    2.094551481542327      5  -8.88e-16  0.00e+00
   x^2 - x - 1            1.0    1.618033988749895      7   0.00e+00  0.00e+00
   (x^2+1)(x-3)(x+2)      4.0    3.000000000000000      7   0.00e+00  0.00e+00
-  errors against 2.0945514815423265, 1.618033988749895 and 3
+  cos(x) - x             1.0    0.739085133215161      5   0.00e+00  0.00e+00
+  errors against 2.0945514815423265, 1.618033988749895, 3 and
+  0.7390851332151607
 
 The same cubic from x = 2, two derivatives:  error e_k = |x_k - r|
      k   derived by @d   e_k / e_k-1^2   one digit mistyped   e_k / e_k-1
@@ -528,11 +535,6 @@ The same cubic from x = 2, two derivatives:  error e_k = |x_k - r|
   to the same tolerance: @d took 5 steps, the typo took 15
   both reach the root: true - a wrong derivative costs steps, not the answer
 
-Why cos(x) = x is not solved here
-  a symbolic formal cannot be passed to `cos` at run time. `math/01`
-  solves it with a hand-written derivative; `01_differentiate` folds
-  such a derivative to constants with @init
-
 Files
   results/main.convergence.svg                          the error decrease
   results/main.rate.svg                                 the speed of convergence
@@ -540,9 +542,10 @@ Files
 
 The factored equation's derivative came out in product-rule form, exactly what
 the chain of rules produces and exactly what nobody wants to write; `@expand`
-flattens it to `4x^3 - 3x^2 - 10x - 1`. All three errors are 0 against sixteen-
+flattens it to `4x^3 - 3x^2 - 10x - 1`. All four errors are 0 against sixteen-
 digit references: the derived derivatives land the iteration on the double
-nearest each root.
+nearest each root, the cosine's in the same five steps the hand-written
+derivative takes.
 
 The step table is the argument for deriving `f'`. Both runs solve the same cubic
 from the same start; only the derivative differs, by one digit. The left column

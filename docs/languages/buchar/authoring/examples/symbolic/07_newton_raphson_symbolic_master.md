@@ -24,15 +24,15 @@ measures what a hand-typed derivative with one wrong digit would have cost.
   expanded by hand, and `@expand` to check it.
 - What a wrong derivative costs, measured.
 
-## Why every equation here is a polynomial
+## Not only polynomials
 
-A symbolic formal cannot be handed to a function call at run time, so an `expr`
-whose body applies a function such as `cos` to its formal cannot be called from
-the solver. `cos(x) - x` differentiates correctly to `-sin(x) - 1`, and the
-program prints that, but neither can run. A polynomial has no such call in it,
-which is why the three equations solved here are polynomials.
+The fourth equation is `cos(x) = x`, which
+[Newton's method, one solver for two equations](../math/01_newton_raphson.md)
+solves with a derivative written by hand. Here `@d` writes `-sin(x) - 1`, and
+the solver calls both exactly as it calls the polynomials: an `expr` body may
+apply `cos`, `sin`, `exp`, `sqrt` and the other math functions to its formal.
 [A derivative taken by the compiler](01_differentiate.md) takes the other route,
-folding such a derivative to constants with `@init`.
+folding its derivatives to constants at compile time with `@init`.
 
 ## The numbers to check
 
@@ -40,6 +40,7 @@ folding such a derivative to constants with `@init`.
 x^3 - 2x - 5              2.0945514815423265, Newton's own example
 x^2 - x - 1               1.618033988749895, the golden ratio
 (x^2 + 1)(x - 3)(x + 2)   3 exactly
+cos(x) - x                0.7390851332151607, the Dottie number
 ```
 
 With the exact derivative the error is squared each step, `e_k+1 ~ C e_k^2`
@@ -67,9 +68,10 @@ prints its tables and draws nothing. It prints:
 
 The factored equation's derivative came out in product-rule form, exactly what
 the chain of rules produces and exactly what nobody wants to write; `@expand`
-flattens it to `4x^3 - 3x^2 - 10x - 1`. All three errors are 0 against sixteen-
+flattens it to `4x^3 - 3x^2 - 10x - 1`. All four errors are 0 against sixteen-
 digit references: the derived derivatives land the iteration on the double
-nearest each root.
+nearest each root, the cosine's in the same five steps the hand-written
+derivative takes.
 
 The step table is the argument for deriving `f'`. Both runs solve the same cubic
 from the same start; only the derivative differs, by one digit. The left column

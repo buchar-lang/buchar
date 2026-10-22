@@ -38,9 +38,9 @@ and `@d[x:3]` says in advance which: `f'''(0.5) / 6 = 0.601304`. Once `h` is so
 small that rounding in `f(x+h) - f(x-h)` outweighs the truncation, the error
 grows again.
 
-A symbolic expression that applies a function such as `sin` to its formal is not
-called at run time: at that point the formal is still a symbol. This program
-evaluates every such expression through `@init`, the figures' samples included.
+`f` and its derivatives could be called at run time as well; this program
+evaluates them at compile time through `@init` instead, the figures' samples
+included, so every value it prints is a constant the compiler worked out.
 
 ## The program
 
@@ -84,14 +84,11 @@ evaluates every such expression through `@init`, the figures' samples included.
 # outweighs the truncation - the classic V of a finite difference, which the
 # second figure draws.
 #
-# A CONSTRAINT WORTH KNOWING. A symbolic formal cannot be handed to a function
-# call at run time: `expr g(x) = sin(x);` declares fine and differentiates
-# fine, but `print(g(0.5))` is refused, because at the point of expansion `x`
-# is still a symbol rather than a float. So a symbolic expression that applies
-# `sin`, `sqrt` or any other function to its formal is evaluated the way this
-# file evaluates it - at compile time, through `@init` - while one that is a
-# plain polynomial evaluates at run time as well. `02_taylor_series` relies on
-# exactly that: a truncated series has no calls left in it. Here even the
+# COMPILE TIME, BY CHOICE. `f` and its derivatives could be called at run time
+# too: `expr g(x) = sin(x);` makes `print(g(0.5))` print 0.479426, the call
+# expanding into `sin` of the argument. This file evaluates them at compile
+# time instead, through `@init`, because that is what it shows - each value is
+# a constant the compiler worked out and the program only reads. Even the
 # samples for the figures and the finite difference are `@init` values, several
 # hundred of them, laid out by `@table`.
 #

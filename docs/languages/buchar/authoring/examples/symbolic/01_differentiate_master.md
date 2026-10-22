@@ -38,9 +38,9 @@ and `@d[x:3]` says in advance which: `f'''(0.5) / 6 = 0.601304`. Once `h` is so
 small that rounding in `f(x+h) - f(x-h)` outweighs the truncation, the error
 grows again.
 
-A symbolic expression that applies a function such as `sin` to its formal is not
-called at run time: at that point the formal is still a symbol. This program
-evaluates every such expression through `@init`, the figures' samples included.
+`f` and its derivatives could be called at run time as well; this program
+evaluates them at compile time through `@init` instead, the figures' samples
+included, so every value it prints is a constant the compiler worked out.
 
 ## The program
 

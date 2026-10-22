@@ -9,9 +9,9 @@
 # Taylor polynomials built by the compiler, then run against the real `exp`
 # across [-1, 1] to see how far apart they get.
 #
-# Demonstrates: `@series`, `@text`, and a symbolic expression that DOES evaluate
-# at run time - because a truncated series is a polynomial, and a polynomial
-# applies no function to its formal.
+# Demonstrates: `@series`, `@text`, and a symbolic expression evaluated at run
+# time - a truncated series is a polynomial, expanded at each call site into
+# ordinary arithmetic.
 #
 #     exp(x) = 1 + x + x^2/2! + x^3/3! + ... + x^n/n! + remainder
 #
