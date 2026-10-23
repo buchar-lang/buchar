@@ -176,7 +176,7 @@ needed.
 
 ### Documentation or agent policy
 
-- Discover: `rg -n -F -- '<doc-term>' AGENTS.md CLAUDE.md docs tests/docs`.
+- Discover: `rg -n -F -- '<doc-term>' AGENTS.md CLAUDE.md GEMINI.md docs tests/docs`.
 - Inspect: the nearest index, canonical policy/reference, inbound links, and
   documentation validator.
 - Validate with `python tests/docs/validate_agent_docs.py` and

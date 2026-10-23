@@ -1037,13 +1037,18 @@ def markdown_payload(version: str) -> dict[str, str]:
     # Two hand-kept copies of one text drift, and this pair did within the
     # hour: the sentence naming the *other* file was edited in one and not the
     # other, which is the whole failure mode in miniature. One author, one
-    # derivation, and the image check proves they still agree.
-    files["for-ai/CLAUDE.md"] = MIRROR_NOTE + files["for-ai/AGENTS.md"]
+    # derivation, and the image check proves they still agree. GEMINI.md is
+    # the same derivation under the name Gemini CLI looks for.
+    for name, tool in MIRRORS.items():
+        files["for-ai/" + name] = (MIRROR_NOTE.format(tool=tool)
+                                   + files["for-ai/AGENTS.md"])
     return files
 
 
+# The mirrors of AGENTS.md, each under the name one tool looks for.
+MIRRORS = {"CLAUDE.md": "Claude Code", "GEMINI.md": "Gemini CLI"}
 MIRROR_NOTE = ("<!-- Generated from AGENTS.md. Identical but for this note,\n"
-               "     under the name Claude Code looks for. Edit AGENTS.md. -->\n")
+               "     under the name {tool} looks for. Edit AGENTS.md. -->\n")
 
 # DG-AIEVAL-1B-B: the files a project copies, named for what each is.
 REFERENCE_FILE = "buchar_ai_reference.md"

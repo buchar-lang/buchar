@@ -40,7 +40,7 @@ docs/**.md                     canonical text, authored or generated
          └── out/docs/html/
                *.html            the browsable corpus, index and all.html
                markdown/**.md    the canonical text, verbatim
-               for-ai/           the essentials, the reference, the anthology, their index, AGENTS.md, CLAUDE.md, README.md
+               for-ai/           the essentials, the reference, the anthology, their index, AGENTS.md, CLAUDE.md, GEMINI.md, README.md
 ```
 
 ### What decides the set
@@ -77,7 +77,7 @@ out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 | `for-ai/buchar_ai_anthology.md` | The example and benchmark pages as a second file, built the same way under a header of their own (`DG-WEB-9-B`), followed by the error pages in code order (`DG-WEB-15-B`); the language file keeps their index | an AI agent that wants whole programs, optionally copied beside the first |
 | `for-ai/buchar_ai_essentials.md` | What most programs need, read whole first: a page `render_snippet_docs.py` renders from `buchar_ai_essentials_master.md` for this file alone - guide snippets, book programs with their output, the book's refused programs - followed by the Python comparison and the limits pages (`DG-AIEVAL-1B-C`) | an AI agent, before it writes a program |
 | `for-ai/buchar_ai_index.md` | The sections to read first, what an agent searches for mapped onto BUCHAR's names, and every section of the two files above, each as `file:first-last` computed from the files it ships with (`DG-AIEVAL-1B-A`) | an AI agent, which searches it rather than reading it |
-| `for-ai/AGENTS.md`, `CLAUDE.md` | A drop-in that tells an agent to read the index and the bundle | an AI agent |
+| `for-ai/AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | A drop-in that tells an agent to read the index and the bundle | an AI agent |
 
 ### Why both Markdown and HTML
 
@@ -149,7 +149,7 @@ which is what keeps a documentation change checkable by anyone.
 | Add or remove a shipped page | `DG-INSTALL-1-H` first, then `tests/docs/shipped_docs.py` |
 | Change how a page looks | `docs/authoring/docs.css` or `docs/authoring/page.html` |
 | Add something only the offline copy shows | inside the `bucle:shell-header-begin` ... `-end` slot of `page.html`: a site wrapping the page replaces the slot whole (`DG-WEB-5-A`), and `render_html_docs.py --self-test` refuses a page whose brand sits outside it |
-| Change what an agent is told | `docs/authoring/for-ai/AGENTS.md`; `CLAUDE.md` is generated from it |
+| Change what an agent is told | `docs/authoring/for-ai/AGENTS.md`; `CLAUDE.md` and `GEMINI.md` are generated from it |
 | Change the bundle's contents or order | `BUNDLE_ORDER` in `render_html_docs.py`, and the header in `docs/authoring/for-ai/` |
 | Add a Markdown construct the corpus has never used | the allowlist in `scan_doc_constructs.py`, plus a fixture in `tests/docs/fixtures/` |
 

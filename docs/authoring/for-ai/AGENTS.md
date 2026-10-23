@@ -4,9 +4,9 @@
 # Writing BUCHAR in this project
 
 Copy this file into your project and keep it beside your source. An agent
-reads it before writing BUCHAR. The other file beside this one is an identical
-mirror under the name a different tool looks for; keep whichever your tooling
-reads, or both.
+reads it before writing BUCHAR. The two other files beside this one,
+`CLAUDE.md` and `GEMINI.md`, are identical mirrors under the names Claude Code
+and Gemini CLI look for; keep whichever your tooling reads.
 
 BUCHAR {{VERSION}}.
 

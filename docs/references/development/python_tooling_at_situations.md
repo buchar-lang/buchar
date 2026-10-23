@@ -241,8 +241,8 @@ python tests/harness/test.py run all all --strategy parity --jobs auto --build d
 #        submitted sources, so it is the tree a release will use.
 python tests/harness/test.py run <lang> <suite> --strategy hardcoded --jobs auto --build stable
 
-# 3  [M if the merge needed a hand resolution in docs/todo.md, a log, AGENTS.md
-#        or CLAUDE.md; R otherwise] The validator. It also renders every
+# 3  [M if the merge needed a hand resolution in docs/todo.md, a log, AGENTS.md,
+#        CLAUDE.md or GEMINI.md; R otherwise] The validator. It also renders every
 #        generated page in memory, so two phases that left a page stale
 #        between them fail here.
 python tests/docs/validate_agent_docs.py

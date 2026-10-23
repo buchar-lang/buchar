@@ -3,9 +3,9 @@
 
 # Repository AI Agent Policy
 
-`AGENTS.md` is the canonical copy of this policy. `CLAUDE.md` is an identical
-mirror for Claude Code. Run `python tests/docs/validate_agent_docs.py` after
-changing either file.
+`AGENTS.md` is the canonical copy of this policy. `CLAUDE.md` and `GEMINI.md`
+are identical mirrors for Claude Code and Gemini CLI. Run
+`python tests/docs/validate_agent_docs.py` after changing any of the three.
 
 ## Mission and default behavior
 

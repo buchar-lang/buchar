@@ -269,21 +269,23 @@ def check_markdown(docs_root: Path) -> list[str]:
                 f"rewrite it at packaging.")
 
     for name in AGENT_BUNDLES + (AGENT_INDEX, AGENT_ESSENTIALS, "AGENTS.md",
-                                 "CLAUDE.md", "README.md"):
+                                 "CLAUDE.md", "GEMINI.md", "README.md"):
         if not (docs_root / "for-ai" / name).is_file():
             problems.append(f"for-ai/{name}: missing")
 
     agents = docs_root / "for-ai" / "AGENTS.md"
-    claude = docs_root / "for-ai" / "CLAUDE.md"
-    if agents.is_file() and claude.is_file():
-        # The mirror carries one extra comment saying what it is; the body
+    for name in ("CLAUDE.md", "GEMINI.md"):
+        mirror = docs_root / "for-ai" / name
+        if not (agents.is_file() and mirror.is_file()):
+            continue
+        # A mirror carries one extra comment saying what it is; the body
         # below the title must be identical, or the two drift in the way the
-        # repository's own AGENTS.md/CLAUDE.md pair exists to prevent.
+        # repository's own AGENTS.md/CLAUDE.md/GEMINI.md set exists to prevent.
         def body(path: Path) -> str:
             text = path.read_text(encoding="utf-8")
             return text[text.index("# Writing BUCHAR"):]
-        if body(agents) != body(claude):
-            problems.append("for-ai/CLAUDE.md is not a mirror of AGENTS.md")
+        if body(agents) != body(mirror):
+            problems.append(f"for-ai/{name} is not a mirror of AGENTS.md")
 
     return problems
 

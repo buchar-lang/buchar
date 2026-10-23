@@ -19,7 +19,8 @@ They are in the `docs\for-ai` folder of the installation, beside
 | File | What it is |
 | --- | --- |
 | `AGENTS.md` | The instruction file. Most agents read a file of this name on their own when they open a project. |
-| `CLAUDE.md` | The same text under the name Claude Code looks for. Keep one or both. |
+| `CLAUDE.md` | The same text under the name Claude Code looks for. |
+| `GEMINI.md` | The same text under the name Gemini CLI looks for. Keep whichever of the three your tooling reads. |
 | `buchar_ai_essentials.md` | What most programs need, read whole before the agent writes one: the rules, whole programs with the output each printed, the mistakes the compiler refuses, the comparison with Python, MATLAB and Fortran, and what this release does not do. |
 | `buchar_ai_index.md` | Where everything else is: a table from what an agent searches for - `dictionary`, `lambda`, `derivative` - to what BUCHAR calls it, and every section of the two files below, each with its lines. |
 | `buchar_ai_reference.md` | The language: the comparison with Python, MATLAB and Fortran, the syntax guide, what this release does not do, the diagnostics, the references and the command reference. |

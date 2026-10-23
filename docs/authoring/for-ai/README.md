@@ -3,7 +3,7 @@
 
 # Using BUCHAR with an AI coding agent
 
-Six files here, for one workflow.
+Seven files here, for one workflow.
 
 | File | What to do with it |
 | --- | --- |
@@ -12,7 +12,8 @@ Six files here, for one workflow.
 | `buchar_ai_reference.md` | Copy beside the index. The whole language reference in one document, read by the ranges the index names. |
 | `buchar_ai_anthology.md` | Copy beside them if you want the agent to have whole programs to start from. The worked examples, the benchmarks and the error pages, each program with its output. |
 | `AGENTS.md` | Copy into your project root. Most agents read it automatically. |
-| `CLAUDE.md` | An identical mirror of `AGENTS.md`, for Claude Code. Keep one or both. |
+| `CLAUDE.md` | An identical mirror of `AGENTS.md`, for Claude Code. |
+| `GEMINI.md` | An identical mirror of `AGENTS.md`, for Gemini CLI. Keep whichever of the three your tooling reads. |
 
 ## The workflow
 

@@ -25,6 +25,7 @@ docs/cli/licence.html
 docs/editors/installed_editor_support.html
 docs/for-ai/AGENTS.md
 docs/for-ai/CLAUDE.md
+docs/for-ai/GEMINI.md
 docs/for-ai/README.md
 docs/for-ai/buchar_ai_anthology.md
 docs/for-ai/buchar_ai_essentials.md

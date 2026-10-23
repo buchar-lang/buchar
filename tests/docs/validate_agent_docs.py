@@ -305,9 +305,9 @@ def check_work_tracking() -> None:
 
 
 agents = (ROOT / "AGENTS.md").read_bytes()
-claude = (ROOT / "CLAUDE.md").read_bytes()
-if agents != claude:
-    fail("AGENTS.md and CLAUDE.md are not byte-identical")
+for mirror in ("CLAUDE.md", "GEMINI.md"):
+    if (ROOT / mirror).read_bytes() != agents:
+        fail(f"AGENTS.md and {mirror} are not byte-identical")
 
 required_policy = (
     "Fast session bootstrap",
