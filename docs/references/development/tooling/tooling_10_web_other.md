@@ -9,6 +9,7 @@
 | `identity/` web artwork | `graphics/web/` | B |
 | `identity/licenses/` | `licenses/` as the build stages it | C |
 | `release/` record, checksums, editor downloads, winget | `release.py` | D |
+| `tools/buchar_lexer.py` standalone Pygments lexer | `tests/docs/buchar_lexer.py`, written by `web_export.py` itself | Export |
 
 ## A. Pages and the AI guide (agent, phase worktree)
 
@@ -82,7 +83,7 @@ Signed release instead: `--trust release` on a tree with the signing certificate
 
 ```powershell
 python src/scripts/windows/packaging/web_export.py --build stable `
-    --release-record out/package/buchar-$v-win-x64-release.json --replace   # [M] docs, examples, release/, identity/, manifest
+    --release-record out/package/buchar-$v-win-x64-release.json --replace   # [M] docs, examples, release/, identity/, tools/, manifest
 # <buchar-lang>: the buchar-lang site worktree (its path on this machine)
 Set-Location <buchar-lang>
 # <integration>: the integration worktree (git worktree list)

@@ -13,6 +13,8 @@ this one produces only through this folder (DG-WEB-1-J):
                       downloads under editors/, and the winget manifest -
                       only when a release record is named
       identity/       graphics/web/*, and licenses/ as the build stages it
+      tools/          buchar_lexer.py, the renderer's Pygments lexer in a
+                      standalone form (DG-WEB-BUCHAR-LEXER-A)
       manifest.json   version, commit, dirty, trust, publishable, and the
                       SHA-256 and size of every other file
 
@@ -24,6 +26,14 @@ and on the site.
 renders to memory and compares with nothing, so copying `out/docs/html/` could
 export a corpus older than the pages beside it. Rendering into the export is the
 one generator writing a second destination, which is what DG-HELP-1-K asks.
+
+**The lexer is the renderer's, written for loading alone.** The site
+highlights BUCHAR it publishes itself, the study page among it, with
+`tools/buchar_lexer.py`: class `BucharLexer`, alias `buchar`. These three names
+are export contract. The renderer's lexer reads the compiler's keyword table
+from this tree, so the export freezes it into the file, and
+`buchar_lexer.py --standalone` refuses a file that, loaded with only Pygments,
+lexes any shipped BUCHAR differently from the renderer.
 
 **One export describes one tree.** A release record names the commit it was cut
 from; when it is not the commit being exported, the documentation and the
@@ -72,6 +82,7 @@ FORMAT = 1
 DEFAULT_OUT = ROOT / "out" / "web-export"
 DEFAULT_DOCS_PYTHON = ROOT / "out" / "venv-docs" / "Scripts" / "python.exe"
 RENDERER = ROOT / "tests" / "docs" / "render_html_docs.py"
+LEXER = ROOT / "tests" / "docs" / "buchar_lexer.py"
 IDENTITY_SOURCE = ROOT / "graphics" / "web"
 
 
@@ -222,6 +233,13 @@ def main() -> int:
         cwd=ROOT)
     if rendered.returncode != 0:
         return fail("the documentation render failed; nothing was exported")
+    lexer = subprocess.run(
+        [str(args.docs_python), str(LEXER), "--standalone",
+         str(partial / "tools" / "buchar_lexer.py")],
+        cwd=ROOT)
+    if lexer.returncode != 0:
+        return fail("the standalone BUCHAR lexer failed its check; nothing "
+                    "was exported")
 
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
         shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT / bundle,
