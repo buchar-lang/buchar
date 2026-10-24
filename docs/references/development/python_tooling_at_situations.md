@@ -720,6 +720,7 @@ Everything else the export carries, by section:
 | `docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
 | `identity/` - the web artwork and licences | `graphics/web/`; `licenses/` as the build stages it | 10b, 10c |
 | `release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
+| `tools/buchar_lexer.py` - the renderer's BUCHAR lexer, standalone, for the site's own highlighting | `tests/docs/buchar_lexer.py --standalone` | tail W |
 | `manifest.json` | `web_export.py` | tail W |
 
 ### 10a. User, reference, CLI and how-to pages, and the AI guide

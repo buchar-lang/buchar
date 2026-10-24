@@ -22,11 +22,20 @@ operators - is BUCHAR's surface syntax rather than a table, and is written out.
 """
 
 from pathlib import Path
+import argparse
+import inspect
+import json
 import re
+import subprocess
+import sys
+import textwrap
 
+from markdown_it import MarkdownIt
 from pygments.lexer import RegexLexer, bygroups, words
 from pygments.token import (Comment, Keyword, Name, Number, Operator,
                             Punctuation, String, Text)
+
+import shipped_docs
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -122,7 +131,133 @@ class BucharLexer(RegexLexer):
     }
 
 
+# The standalone form the web export carries (DG-WEB-BUCHAR-LEXER-A). The site
+# loads it by file path with only Pygments, so it cannot read the lexer spec as
+# this module does: the derived sets are frozen into it as literals, and the
+# class is this module's own source, so the rules exist once.
+STANDALONE_HEADER = '''\
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""A Pygments lexer for BUCHAR, for fenced blocks marked ```buchar.
+
+Written by the BUCHAR web export from the lexer its documentation renderer
+uses, so a block highlighted with it carries the same token classes as the
+exported pages. It needs only the Python standard library and Pygments, and is
+loaded by file path:
+
+    spec = importlib.util.spec_from_file_location("buchar_lexer", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    lexer = module.BucharLexer()
+
+Generated; never edit it. The keyword sets are the compiler's own, frozen when
+the export was written.
+"""
+
+from pygments.lexer import RegexLexer, bygroups, words
+from pygments.token import (Comment, Keyword, Name, Number, Operator,
+                            Punctuation, String, Text)
+
+'''
+
+# Run in the documentation environment with -I, from the written file's own
+# folder: no repository module is reachable, so loading proves requirement 3.
+_STANDALONE_PROBE = r'''
+import importlib.util, json, sys
+before = set(sys.modules)
+spec = importlib.util.spec_from_file_location("buchar_lexer", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+foreign = sorted(name for name in set(sys.modules) - before
+                 if name.split(".")[0] not in sys.stdlib_module_names
+                 and name.split(".")[0] != "pygments")
+lexer = module.BucharLexer()
+texts = json.load(sys.stdin)
+json.dump({"foreign": foreign, "aliases": module.BucharLexer.aliases,
+           "tokens": [[[str(kind), value] for kind, value in lexer.get_tokens(t)]
+                      for t in texts]}, sys.stdout)
+'''
+
+
+def _literal(name: str, opening: str, values, closing: str) -> str:
+    items = textwrap.fill(", ".join(f'"{value}"' for value in sorted(values)),
+                          width=75, initial_indent="    ",
+                          subsequent_indent="    ")
+    return f"{name} = {opening}\n{items}\n{closing}\n"
+
+
+def standalone_source() -> str:
+    """The standalone module text, with this module's sets frozen into it."""
+    return (STANDALONE_HEADER
+            + _literal("TYPE_KEYWORDS", "frozenset({", TYPE_KEYWORDS, "})")
+            + _literal("CONSTANT_KEYWORDS", "frozenset({", CONSTANT_KEYWORDS,
+                       "})")
+            + _literal("_CONTROL", "[", _CONTROL, "]")
+            + "\n\n" + inspect.getsource(BucharLexer))
+
+
+def shipped_buchar_texts() -> list[tuple[str, str]]:
+    """Every `buchar` fence of the rendered pages and every shipped example
+    source, each with where it came from."""
+    md = MarkdownIt("commonmark")
+    found: list[tuple[str, str]] = []
+    for page in shipped_docs.rendered_pages():
+        for token in md.parse(page.read_text(encoding="utf-8")):
+            info = (token.info or "").strip().split()
+            if token.type == "fence" and info and info[0] == "buchar":
+                found.append((f"{page.relative_to(ROOT).as_posix()}:"
+                              f"{token.map[0] + 1}", token.content))
+    for source in shipped_docs.example_sources():
+        found.append((source.relative_to(ROOT).as_posix(),
+                      source.read_text(encoding="utf-8")))
+    return found
+
+
+def write_standalone(path: Path) -> int:
+    """Write the standalone lexer to `path`, then prove it is this one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(standalone_source(), encoding="utf-8", newline="\n")
+
+    texts = shipped_buchar_texts()
+    probe = subprocess.run(
+        [sys.executable, "-I", "-c", _STANDALONE_PROBE, str(path.resolve())],
+        cwd=path.parent, input=json.dumps([t for _, t in texts]),
+        capture_output=True, text=True, encoding="utf-8")
+    if probe.returncode != 0:
+        print(f"ERROR: {path} does not load on its own:\n{probe.stderr}",
+              file=sys.stderr)
+        return 1
+    result = json.loads(probe.stdout)
+    if result["foreign"]:
+        print(f"ERROR: {path} imports outside the standard library and "
+              f"Pygments: {', '.join(result['foreign'])}", file=sys.stderr)
+        return 1
+    if "buchar" not in result["aliases"]:
+        print(f"ERROR: {path} does not carry the alias 'buchar'",
+              file=sys.stderr)
+        return 1
+    lexer = BucharLexer()
+    for (where, text), theirs in zip(texts, result["tokens"]):
+        ours = [[str(kind), value] for kind, value in lexer.get_tokens(text)]
+        if ours != theirs:
+            print(f"ERROR: {path} lexes {where} differently from the "
+                  f"renderer's lexer", file=sys.stderr)
+            return 1
+    print(f"{path}: {len(texts)} BUCHAR texts lex identically")
+    return 0
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Print the derived keyword set, or write the standalone "
+                    "lexer the web export carries.")
+    parser.add_argument("--standalone", type=Path, metavar="PATH",
+                        help="write the standalone lexer to PATH and check "
+                             "that it lexes the shipped BUCHAR identically")
+    args = parser.parse_args()
+    if args.standalone:
+        sys.exit(write_standalone(args.standalone))
     found = keywords()
     print(f"{len(found)} keywords from "
           f"{LEXSPEC.relative_to(ROOT).as_posix()}")

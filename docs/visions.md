@@ -2209,6 +2209,29 @@ repository's layout and breaks without warning when that changes; the export is
 the one place the layout is stated. Chosen on complexity as well: the export
 copies files that already exist.
 
+### DG-WEB-BUCHAR-LEXER-A - the export carries the BUCHAR lexer
+
+Resolved (2026-10-25), with the maintainer, at `buchar-lang`'s request: the
+site highlights BUCHAR it publishes itself, the study page of
+`DG-AIEVAL-TRANSFER-A` first, and `DG-HELP-1-I`'s lexer stays here, the site
+holding no copy. **The export writes `tools/buchar_lexer.py`, a standalone form
+of the renderer's lexer**: the derived keyword sets frozen into it as literals,
+the class taken from the live `BucharLexer` with `inspect.getsource`, and the
+file refused unless, loaded by path in an isolated interpreter with only
+Pygments, it lexes every shipped `buchar` fence and example source exactly as
+the renderer does. The path, the class `BucharLexer` and the alias `buchar` are
+export contract, stated in `web_export.py` and named by the site's build; a
+rename is a change in both repositories. The manifest stays format 1: the file
+is hashed like every other, and nothing describes it there.
+
+The renderer's own file cannot be exported as it is: it reads
+`buchar_lexspec.cpp` from this tree on import and exits without it. Not taken:
+**the keyword set kept in the tree**, refreshed by a command and checked by a
+gate, so the file could be copied byte for byte - it reverses `DG-HELP-1-I`'s *nothing
+to remember*; **the renderer loading the generated file**, which makes the
+documentation render produce an importable artefact; **`docs/assets/`**, which
+publishes the file as a download and puts it in the installer's render too.
+
 ### DG-WEB-1-A - hosting and domain
 
 Resolved at the level of the class: **a free static host behind a project
