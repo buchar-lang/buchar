@@ -2224,6 +2224,14 @@ export contract, stated in `web_export.py` and named by the site's build; a
 rename is a change in both repositories. The manifest stays format 1: the file
 is hashed like every other, and nothing describes it there.
 
+Amended (2026-10-25, `DOCS/WEB-BUCHAR-LEXER-FIX`): **the file is loaded without
+writing anything.** The check's importlib loader cached bytecode beside it, so
+the export hashed an interpreter-specific `tools/__pycache__/*.pyc`, and a site
+loading it the same way would have written one into its verified import. The
+file's docstring now gives `compile` and `exec` into a fresh module as the way
+to load it, the check runs that recipe verbatim, and the export is refused if
+loading leaves anything beside the file.
+
 The renderer's own file cannot be exported as it is: it reads
 `buchar_lexspec.cpp` from this tree on import and exits without it. Not taken:
 **the keyword set kept in the tree**, refreshed by a command and checked by a

@@ -135,6 +135,17 @@ class BucharLexer(RegexLexer):
 # loads it by file path with only Pygments, so it cannot read the lexer spec as
 # this module does: the derived sets are frozen into it as literals, and the
 # class is this module's own source, so the rules exist once.
+
+# How the file is loaded: stated in its docstring and run, verbatim, by the
+# check. An importlib loader caches bytecode beside the source, which would put
+# an unhashed, interpreter-specific file into the export or into the site's
+# verified import; compiling the text into a fresh module writes nothing.
+_LOAD_RECIPE = """source = Path(path).read_text(encoding="utf-8")
+module = types.ModuleType("buchar_lexer")
+exec(compile(source, str(path), "exec"), module.__dict__)
+lexer = module.BucharLexer()
+"""
+
 STANDALONE_HEADER = '''\
 # SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -144,12 +155,12 @@ STANDALONE_HEADER = '''\
 Written by the BUCHAR web export from the lexer its documentation renderer
 uses, so a block highlighted with it carries the same token classes as the
 exported pages. It needs only the Python standard library and Pygments, and is
-loaded by file path:
+loaded by file path without writing anything beside it, so a verified copy
+stays exactly as it was hashed (`from pathlib import Path`, `import types`):
 
-    spec = importlib.util.spec_from_file_location("buchar_lexer", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    lexer = module.BucharLexer()
+''' + textwrap.indent(_LOAD_RECIPE, "    ") + '''
+Do not load it with importlib's file loaders: they cache bytecode in a
+`__pycache__` folder next to the file.
 
 Generated; never edit it. The keyword sets are the compiler's own, frozen when
 the export was written.
@@ -163,16 +174,16 @@ from pygments.token import (Comment, Keyword, Name, Number, Operator,
 
 # Run in the documentation environment with -I, from the written file's own
 # folder: no repository module is reachable, so loading proves requirement 3.
+# Deliberately not -B: the check must see what the recipe itself writes.
 _STANDALONE_PROBE = r'''
-import importlib.util, json, sys
+from pathlib import Path
+import json, sys, types
 before = set(sys.modules)
-spec = importlib.util.spec_from_file_location("buchar_lexer", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
+path = sys.argv[1]
+''' + _LOAD_RECIPE + r'''
 foreign = sorted(name for name in set(sys.modules) - before
                  if name.split(".")[0] not in sys.stdlib_module_names
                  and name.split(".")[0] != "pygments")
-lexer = module.BucharLexer()
 texts = json.load(sys.stdin)
 json.dump({"foreign": foreign, "aliases": module.BucharLexer.aliases,
            "tokens": [[[str(kind), value] for kind, value in lexer.get_tokens(t)]
@@ -220,12 +231,18 @@ def write_standalone(path: Path) -> int:
     path.write_text(standalone_source(), encoding="utf-8", newline="\n")
 
     texts = shipped_buchar_texts()
+    present = set(path.parent.iterdir())
     probe = subprocess.run(
         [sys.executable, "-I", "-c", _STANDALONE_PROBE, str(path.resolve())],
         cwd=path.parent, input=json.dumps([t for _, t in texts]),
         capture_output=True, text=True, encoding="utf-8")
     if probe.returncode != 0:
         print(f"ERROR: {path} does not load on its own:\n{probe.stderr}",
+              file=sys.stderr)
+        return 1
+    left = sorted(p.name for p in set(path.parent.iterdir()) - present)
+    if left:
+        print(f"ERROR: loading {path} wrote beside it: {', '.join(left)}",
               file=sys.stderr)
         return 1
     result = json.loads(probe.stdout)
