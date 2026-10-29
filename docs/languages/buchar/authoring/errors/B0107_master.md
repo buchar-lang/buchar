@@ -4,8 +4,9 @@
 <!-- snippet-doc {"output":"../../errors/B0107.md"} -->
 # B0107: a symbolic result is non-finite
 
-A symbolic operator whose result folds to `undefined` cannot stand where
-the program needs a value, because `undefined` has no runtime value.
+A symbolic operator whose result folds to `undefined`, or a `derive` output
+that does, cannot stand where the program needs a value, because `undefined`
+has no runtime value.
 
 ## The refused program
 

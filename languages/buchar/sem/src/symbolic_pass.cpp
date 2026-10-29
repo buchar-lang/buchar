@@ -681,6 +681,10 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out);
 TermPtr runDerive(const BaseASTNode& at, const std::string& name,
                   const DeriveDecl& decl, const std::vector<TermPtr>& args,
                   VM& C, Env& env);
+std::vector<TermPtr> runDeriveOutputs(const BaseASTNode& at, const std::string& name,
+                                      const DeriveDecl& decl,
+                                      const std::vector<TermPtr>& args,
+                                      VM& C, Env& env);
 const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope);
 std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
                                             const DeriveDecl& decl, VM& C,
@@ -764,17 +768,33 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
 TermPtr runDerive(const BaseASTNode& at, const std::string& name,
                   const DeriveDecl& decl, const std::vector<TermPtr>& args,
                   VM& C, Env& env) {
+    std::vector<TermPtr> outs = runDeriveOutputs(at, name, decl, args, C, env);
+    if (outs.empty()) return nullptr;
+    return (outs.size() == 1) ? outs.front() : makeListing(std::move(outs));
+}
+
+// The replay itself: one term per name in the `->` list, in that order. Empty
+// means a diagnostic was recorded.
+//
+// BUCHAR/3-21: a binding site reads THIS, never `runDerive`'s listing. An
+// `Undefined` output is absorbing (DG-3-AC), so `makeListing` collapses the whole
+// listing to one `Undefined` term, and a group counting that listing saw one
+// output where the header names several.
+std::vector<TermPtr> runDeriveOutputs(const BaseASTNode& at, const std::string& name,
+                                      const DeriveDecl& decl,
+                                      const std::vector<TermPtr>& args,
+                                      VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
         C.error(at, "B0092", "'" + name + "' is defined in terms of itself; the compiler "
                     "cannot expand it at compile time");
-        return nullptr;
+        return {};
     }
     if (args.size() != decl.formals.size()) {
         C.error(at, "B0056", "'" + name + "' expects " + std::to_string(decl.formals.size()) +
                     " argument(s), got " + std::to_string(args.size()));
-        return nullptr;
+        return {};
     }
-    if (decl.outputs.empty()) return nullptr;   // grammar requires at least one
+    if (decl.outputs.empty()) return {};   // grammar requires at least one
 
     // The frame. Resolved in the scope the `derive` was WRITTEN in, not where this
     // binding site stands — the rule inlineDeclaration states, and what keeps a
@@ -805,7 +825,7 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
             if (scalarOf(*item, "operation_name") == "log") {
                 VMResult result;
                 if (evaluateResult(*item, C, frame, result) != Eval::Ok)
-                    return nullptr;
+                    return {};
             }
             continue;
         }
@@ -816,14 +836,14 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
             // most concerned with.
             C.error(*item, "a group binding inside a 'derive' body is not supported; "
                            "bind the outputs one at a time");
-            return nullptr;
+            return {};
         }
         const std::string local = declaredName(*item);
         const BaseASTNode* value = childOf(*item, "BODY");
         if (local.empty() || !value) continue;
         frame.enclosingDecl = item;
         const TermPtr t = termFromAst(*value, C, frame, Position::Value);
-        if (!t) return nullptr;
+        if (!t) return {};
         frame.subst[local] = t;
         produced[local] = t;
     }
@@ -837,11 +857,11 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
         if (it == produced.end()) {
             C.error(at, "'" + name + "' names '" + out + "' as an output, but its "
                         "body binds no expression by that name");
-            return nullptr;
+            return {};
         }
         outs.push_back(it->second);
     }
-    return (outs.size() == 1) ? outs.front() : makeListing(std::move(outs));
+    return outs;
 }
 
 // The lookup both name forms share. Returns false when the name cannot be used,
@@ -6294,14 +6314,11 @@ std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
         args.push_back(t);
     }
 
-    const TermPtr out = runDerive(call, name, decl, args, C, env);
-    if (!out) return {};
-
-    // One output is a bare term; several are a Listing. Splitting here is what lets
-    // every caller above treat the two uniformly (DG-5-J J2).
-    std::vector<TermPtr> outs;
-    if (decl.outputs.size() > 1 && isListing(out)) outs = out->args;
-    else                                           outs.push_back(out);
+    // One entry per output, never split back out of a Listing: an `Undefined`
+    // output absorbs the listing it stands in (BUCHAR/3-21), so the count is the
+    // header's only when the outputs are kept apart from the start.
+    std::vector<TermPtr> outs = runDeriveOutputs(call, name, decl, args, C, env);
+    if (outs.empty()) return {};
 
     C.groupMemo.emplace(&call, outs);
     return outs;
@@ -6322,6 +6339,17 @@ std::unique_ptr<BaseASTNode> expandDeriveCall(const BaseASTNode& call,
         C.error(call, "'" + name + "' produces " + std::to_string(outs.size()) +
                       " expressions, so it needs a group binding: write 'expr {" +
                       decl.outputs.front() + "(...), ...} = " + name + "(...);'");
+        return nullptr;
+    }
+    // Inside another operator's operand the result is being passed, not compiled:
+    // left standing, `@text` reads it and any other operator reports it itself,
+    // exactly as an operator's own `undefined` result is treated.
+    if (containsUndefined(outs.front())) {
+        if (W.insideSymbolicOperand) return nullptr;
+        C.error(call, "B0107", "'" + name + "' derives 'undefined' for its output '" +
+                      decl.outputs.front() + "', a proved non-finite symbolic result "
+                      "that cannot be compiled; inspect it with '@text(...)' or "
+                      "change the arguments");
         return nullptr;
     }
     if (const TermPtr bad = nonFiniteIn(outs.front())) {
@@ -6403,6 +6431,16 @@ bool expandExpressionGroup(BaseASTNode& parent, const std::string& field,
     for (std::size_t i = 0; i < targets.size(); ++i) {
         const std::string name = declaredName(*targets[i]);
 
+        if (containsUndefined(expanded[i])) {
+            SymbolicCallSite callSite;
+            readSymbolicCallSite(*callNode, W.scope, callSite);
+            C.error(*targets[i], "B0107", "'" + name + "' is bound to output '" +
+                                 decl->outputs[i] + "' of '" + callSite.name +
+                                 "', which derives 'undefined', a proved non-finite "
+                                 "symbolic result that cannot be compiled; inspect "
+                                 "it with '@text(...)' or change the arguments");
+            return false;
+        }
         if (const TermPtr bad = nonFiniteIn(expanded[i])) {
             C.error(*targets[i], "'" + name + "' derived a non-finite value (" +
                                  numText(bad->number) + ")");
