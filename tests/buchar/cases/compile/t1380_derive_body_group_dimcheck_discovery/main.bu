@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1380_derive_body_group_dimcheck_discovery\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-24: the discovery form through a body group. The callee's relation,
+# dim(p) * dim(v) == dim(L), surfaces on the caller, and `Hp + v` then requires
+# p to be dimensionless; neither target is reported as a generator of its own.
+derive Legendre(U, x, y) -> (dual, potential):
+    expr dual      = @d[wrt = x](U);
+    expr potential = y * x - U;
+::
+
+derive Ham(L, v, p) -> (H):
+    @dimcheck(Ham);
+    expr {pm, Hp} = Legendre(L, v, p);
+    expr H        = Hp + v;
+::
+
+print(1);

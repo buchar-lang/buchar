@@ -930,6 +930,40 @@ void bindBodyLocal(Env& frame, std::map<std::string, TermPtr>& produced,
     produced[name] = term;
 }
 
+// BUCHAR/3-24: a body group's targets and the recipe it calls, read once for the
+// replay and for the `@dimcheck` fold, so both refuse a group in the same words
+// at the same place and `VM::error` keeps one copy. Null with no diagnostic is a
+// group with nothing to bind.
+const DeriveDecl* readBodyGroup(const BaseASTNode& group, const DeclScope* scope, VM& C,
+                                std::vector<const BaseASTNode*>& targets,
+                                SymbolicCallSite& callSite) {
+    const BaseASTNode* callNode = childOf(group, "BODY");
+    if (!callNode) return nullptr;
+
+    for (const BaseASTNode* link = childOf(group, "TARGETS"); link;
+         link = childOf(*link, "NEXT"))
+        if (const BaseASTNode* t = childOf(*link, "ITEM")) targets.push_back(t);
+    if (targets.empty()) return nullptr;
+
+    const DeriveDecl* callee = nullptr;
+    if (readSymbolicCallSite(*callNode, scope, callSite))
+        callee = lookupDerive(callSite.lookupScope, callSite.name);
+    if (!callee) {
+        C.error(*callNode, "a group binding 'expr {...} = ...' takes a 'derive' "
+                           "call on the right: only a derive produces several "
+                           "expressions at once");
+        return nullptr;
+    }
+    if (callee->outputs.size() != targets.size()) {
+        C.error(group, "B0078", "this binding names " + std::to_string(targets.size()) +
+                       " target(s) but the 'derive' produces " +
+                       std::to_string(callee->outputs.size()) +
+                       "; the two must match one for one, in order");
+        return nullptr;
+    }
+    return callee;
+}
+
 // BUCHAR/3-22 (DG-3-22-A): `expr {a(..), b(..)} = Other(...);` as a body item, a
 // recipe destructuring another's outputs into its own locals.
 //
@@ -942,32 +976,11 @@ void bindBodyLocal(Env& frame, std::map<std::string, TermPtr>& produced,
 // is reported only where a binding site materialises it (BUCHAR/3-21).
 bool bindBodyGroup(const BaseASTNode& group, VM& C, Env& frame,
                    std::map<std::string, TermPtr>& produced) {
-    const BaseASTNode* callNode = childOf(group, "BODY");
-    if (!callNode) return false;
-
     std::vector<const BaseASTNode*> targets;
-    for (const BaseASTNode* link = childOf(group, "TARGETS"); link;
-         link = childOf(*link, "NEXT"))
-        if (const BaseASTNode* t = childOf(*link, "ITEM")) targets.push_back(t);
-    if (targets.empty()) return false;
-
     SymbolicCallSite callSite;
-    const DeriveDecl* callee = nullptr;
-    if (readSymbolicCallSite(*callNode, frame.scope, callSite))
-        callee = lookupDerive(callSite.lookupScope, callSite.name);
-    if (!callee) {
-        C.error(*callNode, "a group binding 'expr {...} = ...' takes a 'derive' "
-                           "call on the right: only a derive produces several "
-                           "expressions at once");
-        return false;
-    }
-    if (callee->outputs.size() != targets.size()) {
-        C.error(group, "B0078", "this binding names " + std::to_string(targets.size()) +
-                       " target(s) but the 'derive' produces " +
-                       std::to_string(callee->outputs.size()) +
-                       "; the two must match one for one, in order");
-        return false;
-    }
+    const DeriveDecl* callee = readBodyGroup(group, frame.scope, C, targets, callSite);
+    if (!callee) return false;
+    const BaseASTNode* callNode = childOf(group, "BODY");
 
     std::vector<TermPtr> args;
     for (const BaseASTNode* a = callSite.arguments; a; a = childOf(*a, "NEXT")) {
@@ -4971,6 +4984,35 @@ bool dimOfBody(const BaseASTNode& at, const std::string& name,
         // `@dimcheck` standing inside the body it checks: skipped, not folded.
         // It is the request, not part of the recipe.
         if (isNodeType(*item, "SymbolicASTNode")) continue;
+        // BUCHAR/3-24: a body group folds its callee at the argument dimensions,
+        // as a single binding calling the same recipe does, and binds each target
+        // to one output. Left unread, every target was a free generator.
+        if (isNodeType(*item, "ExpressionGroupDeclASTNode")) {
+            std::vector<const BaseASTNode*> targets;
+            SymbolicCallSite callSite;
+            const DeriveDecl* callee = readBodyGroup(*item, frame.scope, C, targets, callSite);
+            if (!callee) {
+                K.failed = true;
+                return false;
+            }
+            std::vector<DimValue> groupArgs;
+            for (const BaseASTNode* a = callSite.arguments; a; a = childOf(*a, "NEXT"))
+                if (const BaseASTNode* v = childOf(*a, "VALUE"))
+                    groupArgs.push_back(dimOfAst(*v, C, frame, K));
+            std::vector<DimValue> outs;
+            if (!dimOfBody(*childOf(*item, "BODY"), callSite.name, callee->body(),
+                           callee->formals, callee->outputs, callee->scope, groupArgs,
+                           C, frame, K, outs))
+                outs.assign(targets.size(), dimNone());
+            for (std::size_t i = 0; i < targets.size() && i < outs.size(); ++i) {
+                const std::string local = declaredName(*targets[i]);
+                if (local.empty()) continue;
+                frame.helpers.erase(local);
+                frame.bound[local] = outs[i];
+                bindings[local] = outs[i];
+            }
+            continue;
+        }
         if (!isNodeType(*item, "ExpressionDeclASTNode")) continue;
         const std::string local = declaredName(*item);
         const BaseASTNode* value = childOf(*item, "BODY");
