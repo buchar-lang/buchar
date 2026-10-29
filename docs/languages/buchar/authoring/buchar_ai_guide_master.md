@@ -1155,8 +1155,10 @@ accepts none.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai154_several_outputs_at_once/main.bu","outcome":"frontend-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai155_several_outputs_at_once/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1365_derive_body_group_binding/main.bu","outcome":"compile-pass","region":"body_group"} -->
 
 - Targets match outputs one for one, in order.
+- Inside a `derive` body, a group binding unpacks another recipe into locals.
 - A result may omit a target formal or capture a symbol outside its formals.
 
 ### `@select` — choosing while compiling

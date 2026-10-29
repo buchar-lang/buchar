@@ -1816,6 +1816,28 @@ treated both as opaque runtime functions, which disagreed with the concrete
 check, and now keeps the dimension too. `round` and `trunc` return `int`,
 which the f64 expansion does not compute, and stay outside the set.
 
+### DG-3-22-A — a group binding inside a `derive` body
+
+**Resolved (BUCHAR/3-22): (A), a body destructures another recipe's outputs.**
+The grammar always admitted `expr {a(..), b(..)} = Other(...);` as a body
+item, and its comment said why: the targets go into the replay's substitution
+environment, so nothing is spliced. Semantics refused it, once per replay that
+reached it. The body item now replays the callee in the recipe's own frame and
+binds each target as a single body binding is bound. A body item does not
+leave the recipe, so the top-level expansion into declarations is not
+involved. A fault in a body, this form's refusals among them, is reported
+once, however many binding sites replay the body. The options were:
+
+- **(A) Implement it, chosen.** The grammar and its comment become true, the
+  change is local to the replay, and the recursion reuses the per-output path,
+  so an `undefined` output stays one output and the existing cycle check
+  applies.
+- **(B) Refuse it in the grammar.** It drops a form the grammar was written to
+  carry, and it costs a parser regeneration to do so. The workaround is one
+  single-output recipe per value.
+- **(C) Keep the semantic refusal and print it once.** The grammar would keep
+  accepting a form that semantics always rejects.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

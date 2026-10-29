@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1367_derive_body_group_not_derive_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-22: inside a 'derive' body, as at top level, a group binding takes a
+# 'derive' call on the right. Reported once although both binding sites below
+# replay the body.
+expr twice(z) = 2. * z;
+
+derive Doubled(U) -> (h):
+    expr {a(x), b(x)} = twice(U);
+    expr h = a;
+::
+
+expr d1(m) = Doubled(m);
+expr d2(m) = Doubled(3. * m);
+print(d1(2.));

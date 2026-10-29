@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1366_derive_body_group_count_error\main.bu:19:26: error[B0078]: this binding names 2 target(s) but the 'derive' produces 3; the two must match one for one, in order
+    expr {pm(v), Hp(v, p)} = Legendre(L, v, p);
+-------------------------^

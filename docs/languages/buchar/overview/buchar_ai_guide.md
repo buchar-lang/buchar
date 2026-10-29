@@ -2642,8 +2642,20 @@ print(ham(2., 3., 6.));         # 9
 ```buchar
 expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
 ```
+```buchar
+derive Hamiltonian(L, v, p) -> (H, momentum):
+    expr {pm(v), vv(v), Hp(v, p)} = Legendre(L, v, p);
+    expr H        = Hp;
+    expr momentum = pm;
+::
+
+expr {ham(m, v, p), mom(m, v)} = Hamiltonian(0.5 * m * v^2., v, p);
+print(ham(2., 3., 6.));         # 9
+print(mom(2., 3.));             # 6
+```
 
 - Targets match outputs one for one, in order.
+- Inside a `derive` body, a group binding unpacks another recipe into locals.
 - A result may omit a target formal or capture a symbol outside its formals.
 
 ### `@select` — choosing while compiling
