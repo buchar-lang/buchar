@@ -65,6 +65,8 @@ output, `df` printed with `@text`, shows what `@d` makes of `cos`.
 ## See also
 
 - [Integrals and roots while compiling](02_integrals_and_roots.md)
+- [Recipes while compiling](03_derive_recipes.md) - a derivation written
+  once with `derive` and replayed for each equation.
 - [Symbolic workflows](../../user/symbolic_workflows.md)
 - [Formatted output](../01_hello_world/02_formatted_output.md) - the
   `fmt_fixed` the loop prints with.

@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_12_derive_recursion_bad\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+derive repeated_step(f, x) -> (step):
+    expr step = repeated_step(x - f / @d[wrt = x](f), x);   # error: defined in terms of itself
+::
+
+expr sqrt2_step(x) = repeated_step(x^2. - 2., x);
+print(sqrt2_step(1.));

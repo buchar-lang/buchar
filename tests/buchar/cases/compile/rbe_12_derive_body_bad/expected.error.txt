@@ -1,0 +1,5 @@
+<repo>\tests\buchar\cases\compile\rbe_12_derive_body_bad\main.bu:10:5: error: Unexpected token. Expected <derive_body>, got 'let'. While matching rule: derive_decl.
+    let slope := @d[wrt = x](f);       # error: a derive body binds expr, not let
+----^~~
+  got token: id=2108, lexeme='let'
+Failed to parse: <repo>\tests\buchar\cases\compile\rbe_12_derive_body_bad\main.bu
