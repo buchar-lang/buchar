@@ -38,6 +38,7 @@ the smaller root to the larger one and print both with `@text`.
 ## See also
 
 - [Derivatives while compiling](01_derivatives.md)
+- [Recipes while compiling](03_derive_recipes.md)
 - [Symbolic workflows](../../user/symbolic_workflows.md)
 - [BUCHAR AI Guide](../../overview/buchar_ai_guide.md) - every `@` operator,
   and the formulas each one declines.

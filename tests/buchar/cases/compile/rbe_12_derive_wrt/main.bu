@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_12_derive_wrt\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+derive slopes(f, x) -> (by_formal, by_name):
+    expr by_formal = @d[wrt = x](f);   # by whatever x was given
+    expr by_name   = @d[x](f);         # by a symbol spelled x
+::
+
+expr {s1(t), s2(t)} = slopes(t^3., t);
+print(@text(s1(t)));                   # 3 * t^2
+print(@text(s2(t)));                   # 0
+
+# A bare name is passed instead of the formula.
+expr {p1(g, t), p2(g, t)} = slopes(g, t);
+print(@text(p1(g, t)));                # 0

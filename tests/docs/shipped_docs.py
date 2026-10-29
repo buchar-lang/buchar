@@ -190,6 +190,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/by_example/11_units_and_dimensions/02_dimensions.md",
     "docs/languages/buchar/by_example/12_symbolic_computation/01_derivatives.md",
     "docs/languages/buchar/by_example/12_symbolic_computation/02_integrals_and_roots.md",
+    "docs/languages/buchar/by_example/12_symbolic_computation/03_derive_recipes.md",
     "docs/languages/buchar/by_example/13_linear_systems/01_dense_solve.md",
     "docs/languages/buchar/by_example/13_linear_systems/02_sparse_matrices.md",
     "docs/languages/buchar/by_example/13_linear_systems/03_iterative_solvers.md",
