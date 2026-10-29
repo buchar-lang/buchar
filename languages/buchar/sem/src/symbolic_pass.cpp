@@ -34,6 +34,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -45,6 +46,7 @@
 #include <set>
 #include <string>
 #include <system_error>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -389,6 +391,11 @@ struct VM {
     // argument list, hence one result.
     std::map<const BaseASTNode*, std::vector<TermPtr>> groupMemo;
 
+    // Every diagnostic `error` has recorded, as file, unit, line, column, code
+    // and message: the key that makes a replayed repeat recognisable.
+    std::set<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                        std::string, std::string>> reported;
+
     DeclScope* newScope(const DeclScope* parent) {
         scopePool.push_back(std::make_unique<DeclScope>());
         scopePool.back()->parent = parent;
@@ -416,12 +423,20 @@ struct VM {
     // both the module-name prefix and the import-site redirection are gone with
     // the defect that motivated them.
     void error(const BaseASTNode& at, std::string message) {
-        sem.errors.push_back({ at.getToken().loc, 1, std::move(message) });
+        error(at, std::string(), std::move(message));
     }
     // As above, with the stable code BUCHAR's diagnostic registry assigns.
+    //
+    // BUCHAR/3-22: a repeat of a diagnostic already recorded, at the same place
+    // with the same code and words, is dropped. A `derive` body is replayed once
+    // per binding site, so one fault in it is reached once per site; it is still
+    // one fault. The first copy is what `clean()` sees, and nothing else counts.
     void error(const BaseASTNode& at, std::string code, std::string message) {
-        sem.errors.push_back({ at.getToken().loc, 1, std::move(message),
-                               std::move(code) });
+        const ::bucle::lex::SourceLocation& loc = at.getToken().loc;
+        if (!reported.emplace(loc.fileId, loc.unitId, loc.line, loc.column,
+                              code, message).second)
+            return;
+        sem.errors.push_back({ loc, 1, std::move(message), std::move(code) });
     }
     bool clean() const { return sem.errors.size() == errorsAtEntry; }
 };
@@ -773,6 +788,71 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
     return (outs.size() == 1) ? outs.front() : makeListing(std::move(outs));
 }
 
+// BUCHAR/3-22 (DG-3-22-A): `expr {a(..), b(..)} = Other(...);` as a body item, a
+// recipe destructuring another's outputs into its own locals.
+//
+// Nothing is spliced, because nothing leaves the recipe: the callee replays in
+// this frame, so its arguments see every earlier binding and the frame's
+// `inlining` stack still catches a cycle, and each target then enters `subst`
+// exactly as a single binding does. Target formals are read as a single body
+// binding's are, which is to say not at all. Outputs come from
+// `runDeriveOutputs`, one term each, so an `Undefined` one stays one output and
+// is reported only where a binding site materialises it (BUCHAR/3-21).
+bool bindBodyGroup(const BaseASTNode& group, VM& C, Env& frame,
+                   std::map<std::string, TermPtr>& produced) {
+    const BaseASTNode* callNode = childOf(group, "BODY");
+    if (!callNode) return false;
+
+    std::vector<const BaseASTNode*> targets;
+    for (const BaseASTNode* link = childOf(group, "TARGETS"); link;
+         link = childOf(*link, "NEXT"))
+        if (const BaseASTNode* t = childOf(*link, "ITEM")) targets.push_back(t);
+    if (targets.empty()) return false;
+
+    SymbolicCallSite callSite;
+    const DeriveDecl* callee = nullptr;
+    if (readSymbolicCallSite(*callNode, frame.scope, callSite))
+        callee = lookupDerive(callSite.lookupScope, callSite.name);
+    if (!callee) {
+        C.error(*callNode, "a group binding 'expr {...} = ...' takes a 'derive' "
+                           "call on the right: only a derive produces several "
+                           "expressions at once");
+        return false;
+    }
+    if (callee->outputs.size() != targets.size()) {
+        C.error(group, "B0078", "this binding names " + std::to_string(targets.size()) +
+                       " target(s) but the 'derive' produces " +
+                       std::to_string(callee->outputs.size()) +
+                       "; the two must match one for one, in order");
+        return false;
+    }
+
+    std::vector<TermPtr> args;
+    for (const BaseASTNode* a = callSite.arguments; a; a = childOf(*a, "NEXT")) {
+        const BaseASTNode* value = childOf(*a, "VALUE");
+        if (!value) continue;
+        if (childOf(*a, "NAME")) {
+            C.error(*callNode, "'" + callSite.name + "' takes positional arguments; "
+                               "a 'derive' binds its formals by position, not by name");
+            return false;
+        }
+        const TermPtr t = termFromAst(*value, C, frame, Position::Value);
+        if (!t) return false;
+        args.push_back(t);
+    }
+
+    const std::vector<TermPtr> outs =
+        runDeriveOutputs(*callNode, callSite.name, *callee, args, C, frame);
+    if (outs.size() != targets.size()) return false;
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        const std::string local = declaredName(*targets[i]);
+        if (local.empty()) continue;
+        frame.subst[local] = outs[i];
+        produced[local] = outs[i];
+    }
+    return true;
+}
+
 // The replay itself: one term per name in the `->` list, in that order. Empty
 // means a diagnostic was recorded.
 //
@@ -829,15 +909,12 @@ std::vector<TermPtr> runDeriveOutputs(const BaseASTNode& at, const std::string& 
             }
             continue;
         }
-        if (!isNodeType(*item, "ExpressionDeclASTNode")) {
-            // The grammar admits a group binding here (one `derive` destructuring
-            // another's outputs). Refused rather than skipped: skipping would leave
-            // its names silently unbound, which is the failure class this phase is
-            // most concerned with.
-            C.error(*item, "a group binding inside a 'derive' body is not supported; "
-                           "bind the outputs one at a time");
-            return {};
+        if (isNodeType(*item, "ExpressionGroupDeclASTNode")) {
+            frame.enclosingDecl = item;
+            if (!bindBodyGroup(*item, C, frame, produced)) return {};
+            continue;
         }
+        if (!isNodeType(*item, "ExpressionDeclASTNode")) continue;   // no other item parses
         const std::string local = declaredName(*item);
         const BaseASTNode* value = childOf(*item, "BODY");
         if (local.empty() || !value) continue;

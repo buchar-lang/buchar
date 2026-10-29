@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1366_derive_body_group_count_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-22: a group binding inside a 'derive' body must name one target per
+# output of the recipe it calls. The body is replayed at both binding sites
+# below, but the mismatch is a property of the source and is reported once.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+derive Hamiltonian(L, v, p) -> (H):
+    expr {pm(v), Hp(v, p)} = Legendre(L, v, p);
+    expr H = Hp;
+::
+
+expr ham(m, v, p) = Hamiltonian(0.5 * m * v^2., v, p);
+expr stiff(k, v, p) = Hamiltonian(k * v^3., v, p);
+print(ham(2., 3., 6.));

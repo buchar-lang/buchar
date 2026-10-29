@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1368_derive_body_error_reported_once\main.bu:16:22: error[B0056]: 'Legendre' expects 3 argument(s), got 2
+    expr H = Legendre(L, v);
+---------------------^

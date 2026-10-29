@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1365_derive_body_group_binding\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-22: a group binding inside a 'derive' body destructures another
+# recipe's outputs into locals. Each binding site replays both recipes with its
+# own arguments, so the two sites below get different terms.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+# snippet-doc:begin body_group
+derive Hamiltonian(L, v, p) -> (H, momentum):
+    expr {pm(v), vv(v), Hp(v, p)} = Legendre(L, v, p);
+    expr H        = Hp;
+    expr momentum = pm;
+::
+
+expr {ham(m, v, p), mom(m, v)} = Hamiltonian(0.5 * m * v^2., v, p);
+print(ham(2., 3., 6.));         # 9
+print(mom(2., 3.));             # 6
+# snippet-doc:end body_group
+
+expr {stiff(k, v, p), force(k, v)} = Hamiltonian(k * v^3., v, p);
+print(stiff(1., 2., 12.));      # 16
+print(force(1., 2.));           # 12
+print(@text(ham));              # p * v - 0.5 * m * v^2
