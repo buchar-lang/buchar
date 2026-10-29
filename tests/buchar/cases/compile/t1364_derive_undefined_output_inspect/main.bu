@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1364_derive_undefined_output_inspect\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-21: an 'undefined' replay passed to another operator is not compiled,
+# so '@text' still shows it; only a binding or a value position refuses it.
+derive newton_step(f, x) -> (newton):
+    expr newton = @simplify(x - f / @d[wrt = x](f));
+::
+
+print(@text(newton_step(g, y)));    # undefined
+print(@text(newton_step(y^2. - 2., y)));

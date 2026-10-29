@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1363_derive_single_undefined_output_error\main.bu:15:28: error[B0107]: 'newton_step' derives 'undefined' for its output 'newton', a proved non-finite symbolic result that cannot be compiled; inspect it with '@text(...)' or change the arguments
+expr pn(g, y) = newton_step(g, y);
+---------------------------^
