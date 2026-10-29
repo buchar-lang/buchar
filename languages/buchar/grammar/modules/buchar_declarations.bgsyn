@@ -546,7 +546,9 @@
 // than a second one.
 //
 // FORMALS became optional because a `derive` body binds `expr` locals that have
-// no formals of their own; they inherit the derive's. <formal_list> requires at
+// no formals of their own; they inherit the derive's. (BUCHAR/3-23: a body
+// local MAY declare formals, and is then a helper private to the recipe that a
+// later body item applies.) <formal_list> requires at
 // least one identifier, so `expr f() = ...` does not parse and an optional
 // bracket is the only spelling available. LL(1): FIRST = { '(' } against
 // FOLLOW = { '=' }. The accepted side effect is that `expr k = 3.;` is now legal
@@ -582,9 +584,17 @@
         }
     ;
 
-// One target of a group binding: a name and its own formal list. The formals are
-// mandatory here — a target with none would be a nullary output, which the
-// coverage rule could never satisfy for an expression mentioning any symbol.
+// One target of a group binding: a name and, optionally, its own formal list.
+//
+// BUCHAR/3-23 (DG-3-23-A): the formals are optional in the GRAMMAR because the
+// two places a group stands disagree about them, and semantics is where each
+// rule is stated with a message at the formal. At top level they are required:
+// they name the symbols a target's expression is written in, and a target with
+// none could never cover an expression mentioning any symbol. Inside a `derive`
+// body they are refused: a body target is an expression in the recipe's own
+// formals, which it inherits, exactly as a single body binding without formals
+// is. LL(1): FIRST = { '(' } against FOLLOW = { ',', '}' }, and
+// <expr_formals_opt> carries the same assembler action this rule had.
 
 <expr_target> =
     <ident> : {
@@ -593,12 +603,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
-    '(' <formal_list> ')' : {
-            POP RA;                    // RA = formals head
-            POP RB;                    // RB = ExpressionDeclASTNode
-            SETNODEB FORMALS RA;
-            PUSH RB
-        }
+    <expr_formals_opt>
     ;
 
 // Order-preserving SequenceItemASTNode chain, as GroupedValueDeclASTNode.NAMES
@@ -749,7 +754,8 @@
 // sets, so the repeat terminates without lookahead beyond one token.
 //
 // <expr_decl> admits the group form too — `expr {a, b} = Other(...)` inside a
-// body is a derive destructuring another derive's outputs into local names. That
+// body is a derive destructuring another derive's outputs into local names
+// (BUCHAR/3-22), its targets written without formals (BUCHAR/3-23). That
 // needs no splicing (the names go into the VM's substitution environment, not
 // into the AST), so admitting it costs nothing and re-spelling a body-only
 // binding form would cost a rule.

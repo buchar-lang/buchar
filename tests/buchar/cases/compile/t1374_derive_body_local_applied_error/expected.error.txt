@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1374_derive_body_local_applied_error\main.bu:20:16: error[B0056]: symbolic expression 'Hp' expects 0 argument(s), got 2
+    expr H = Hp(v, p);
+---------------^

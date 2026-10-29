@@ -8,7 +8,8 @@
 
 # BUCHAR/3-22: a group binding inside a 'derive' body destructures another
 # recipe's outputs into locals. Each binding site replays both recipes with its
-# own arguments, so the two sites below get different terms.
+# own arguments, so the two sites below get different terms. BUCHAR/3-23: a
+# body target has no formals; it inherits the recipe's.
 derive Legendre(U, x, y) -> (dual, primal, potential):
     expr dual      = @d[wrt = x](U);
     expr primal    = x;
@@ -17,7 +18,7 @@ derive Legendre(U, x, y) -> (dual, primal, potential):
 
 # snippet-doc:begin body_group
 derive Hamiltonian(L, v, p) -> (H, momentum):
-    expr {pm(v), vv(v), Hp(v, p)} = Legendre(L, v, p);
+    expr {pm, vv, Hp} = Legendre(L, v, p);
     expr H        = Hp;
     expr momentum = pm;
 ::

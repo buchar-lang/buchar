@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1370_derive_body_helper_bare_error\main.bu:15:22: error[B0093]: 'h' is a symbolic expression declared with 1 formal(s), so it cannot stand here as a plain symbol: write 'h(...)' with 1 argument(s), or reference it as the whole operand of a symbolic operator
+    expr potential = h;     # error: write 'h(...)' with 1 argument(s)
+---------------------^

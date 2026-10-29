@@ -1838,6 +1838,44 @@ once, however many binding sites replay the body. The options were:
 - **(C) Keep the semantic refusal and print it once.** The grammar would keep
   accepting a form that semantics always rejects.
 
+### DG-3-23-A — formals on a `derive` body binding
+
+**Resolved (BUCHAR/3-23): (D), a body binding with formals is a helper private
+to the recipe, and a body group target has none.** Both forms parsed and the
+replay ignored their formals. A formal used in the body leaked out as a free
+symbol, reported as an unknown identifier at the outer binding site, and
+applying the local was an unknown identifier too. A group target's formals were
+never read, so any names were accepted.
+
+`expr ev(s) = y * s - U;` in a body now binds a helper. It closes over the frame
+where it is written, so it reads the recipe's formals and earlier bindings, and
+its own formals shadow them. `ev(x)` re-reads its body with `s` bound, as a call
+to a top-level `expr` does; a bare `ev` is B0093 outside a symbolic operator's
+operand; a wrong arity is B0056 and a self-reference B0092. A helper is not
+visible outside the recipe and cannot be named in its `->` list, because a
+binding site receives expressions in the recipe's formals and has nothing to
+bind a helper's own formals to. A formal-less body binding applied to
+arguments is B0056, as a formal-less top-level `expr` is.
+
+A target of a group binding takes formals at top level and none inside a body.
+The grammar makes them optional and semantics states each rule at the target,
+because the two places mean different things by them: at top level they name the
+free symbols a target's expression is written in; inside a body the recipe's
+formals are already bound to the binding site's arguments when the group runs,
+so a target formal could only capture a symbol the caller happened to spell the
+same way. The options were:
+
+- **(A) Refuse formals on a single body binding, in semantics only.** Group
+  target formals stay mandatory and ignored, so half of the defect stays open.
+- **(B) Refuse formals on every body item, with the grammar change above.** A
+  helper is written as a top-level `expr` that takes everything as arguments,
+  and is visible to the whole module.
+- **(C) Honour every formal.** Group target formals would capture by name, as
+  above.
+- **(D) Honour a single binding's formals and refuse a group target's, chosen.**
+  What a reader writing a helper inside a recipe expects, at the cost of a local
+  binding kind in the replay and in the `@dimcheck` fold.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

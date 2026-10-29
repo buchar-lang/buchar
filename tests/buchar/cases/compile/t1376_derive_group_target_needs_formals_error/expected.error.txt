@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1376_derive_group_target_needs_formals_error\main.bu:18:17: error: 'pp' is a target of a group binding, so it names its formals, the symbols its expression is written in: write 'pp(...)'. Only inside a 'derive' body is a target written without them
+expr {pd(m, v), pp, pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+----------------^
