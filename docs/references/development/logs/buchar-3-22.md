@@ -3,7 +3,7 @@
 
 # BUCHAR/3-22 - a group binding in a `derive` body destructures another recipe
 
-**Commit:** pending (2026-10-29)
+**Commit:** `bf3969de` (2026-10-29)
 
 A `derive` body may now bind another recipe's outputs in one item:
 `expr {pm(v), vv(v), Hp(v, p)} = Legendre(L, v, p);` binds three locals that
