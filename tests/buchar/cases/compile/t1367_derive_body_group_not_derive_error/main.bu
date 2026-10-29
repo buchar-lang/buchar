@@ -12,7 +12,7 @@
 expr twice(z) = 2. * z;
 
 derive Doubled(U) -> (h):
-    expr {a(x), b(x)} = twice(U);
+    expr {a, b} = twice(U);
     expr h = a;
 ::
 

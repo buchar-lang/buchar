@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1370_derive_body_helper_bare_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: a helper read as a plain value leaves its formal with nothing to
+# bind it, so it is refused where it is read, as a top-level `expr` with formals
+# is. Reported once although both binding sites replay the body.
+# snippet-doc:begin rejected_1
+derive Legendre(U, x, y) -> (potential):
+    expr h(zz)     = y * x - U + zz;
+    expr potential = h;     # error: write 'h(...)' with 1 argument(s)
+::
+# snippet-doc:end rejected_1
+
+expr {pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+expr {stiff(k, v, p)} = Legendre(k * v^3., v, p);
+print(pot(2., 3., 6.));

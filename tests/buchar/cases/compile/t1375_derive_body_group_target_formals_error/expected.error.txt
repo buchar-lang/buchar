@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\t1375_derive_body_group_target_formals_error\main.bu:19:14: error: 'pm' is a target of a group binding inside a 'derive' body, so it takes no formals: it is an expression in the recipe's own formals. Write 'pm', not 'pm(...)'
+    expr {pm(v), vv, Hp(q, r)} = Legendre(L, v, p);
+-------------^
+<repo>\tests\buchar\cases\compile\t1375_derive_body_group_target_formals_error\main.bu:19:25: error: 'Hp' is a target of a group binding inside a 'derive' body, so it takes no formals: it is an expression in the recipe's own formals. Write 'Hp', not 'Hp(...)'
+    expr {pm(v), vv, Hp(q, r)} = Legendre(L, v, p);
+------------------------^

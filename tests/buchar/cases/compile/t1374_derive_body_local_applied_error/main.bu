@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1374_derive_body_local_applied_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: a body binding without formals is an expression, not a helper, so
+# applying it to arguments is B0056 at the call, as for a formal-less top-level
+# `expr`. A group target is such a binding.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+derive Hamiltonian(L, v, p) -> (H):
+    expr {pm, vv, Hp} = Legendre(L, v, p);
+    expr H = Hp(v, p);
+::
+
+expr {ham(m, v, p)} = Hamiltonian(0.5 * m * v^2., v, p);
+print(ham(2., 3., 6.));

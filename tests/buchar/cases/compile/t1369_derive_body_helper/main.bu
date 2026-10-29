@@ -1,0 +1,56 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1369_derive_body_helper\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: a body binding with formals is a helper private to the recipe.
+# It reads the recipe's formals and earlier bindings, its own formals shadow
+# them, and each application re-reads its body with those formals bound.
+# snippet-doc:begin body_helper
+derive Legendre(U, x, y) -> (dual, potential):
+    expr ev(s)     = y * s - U;     # a helper; only this recipe applies it
+    expr dual      = @d[wrt = x](U);
+    expr potential = ev(x);         # y * x - U
+::
+
+expr {pd(m, v), pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pot(2., 3., 6.));         # 9
+print(pd(2., 3.));              # 6
+# snippet-doc:end body_helper
+
+# A helper taking everything as arguments.
+derive Shifted(U, x, y) -> (potential):
+    expr shift(a, zz) = a + zz;
+    expr potential    = shift(y * x - U, 1.);
+::
+
+expr {pot3(m, v, p)} = Shifted(0.5 * m * v^2., v, p);
+print(pot3(2., 3., 6.));        # 10
+
+# A helper applied inside another helper's operator: d/dr of y*r^2 - U at x.
+derive Slope(U, x, y) -> (slope):
+    expr ev(q)     = y * q * q - U;
+    expr dq(r)     = @d[wrt = r](ev(r));
+    expr slope     = dq(x);
+::
+
+expr {sl(m, v, p)} = Slope(0.5 * m * v^2., v, p);
+print(@text(sl));               # -m * v + 2 * p * v
+print(sl(2., 3., 6.));          # 30
+
+# Lexical: `sc` reads the `k` bound above it, and its formal `x` shadows the
+# recipe's. The later `k` is seen by `b` only.
+derive Scaled(U, x, y) -> (a, b):
+    expr k     = 2.;
+    expr sc(x) = k * x + y;
+    expr k     = 100.;
+    expr a     = sc(3.);
+    expr b     = sc(x) + k;
+::
+
+expr {ra(y), rb(v, y)} = Scaled(0., v, y);
+print(ra(1.));                  # 7
+print(rb(5., 1.));              # 111

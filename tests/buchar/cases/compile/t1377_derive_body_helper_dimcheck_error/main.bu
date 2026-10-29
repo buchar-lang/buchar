@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1377_derive_body_helper_dimcheck_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: '@dimcheck' folds a helper where it is applied, at the argument
+# dimensions. Applied to x, `ev` is consistent with y = U/x; applied to y, the
+# subtraction inside it is not, and the fault is located in the helper's body.
+derive Legendre(U, x, y) -> (potential):
+    @dimcheck[y = U/x](Legendre);
+    expr ev(s)     = y * s - U;
+    expr potential = ev(x);
+::
+
+derive Swapped(U, x, y) -> (potential):
+    @dimcheck[y = U/x](Swapped);
+    expr ev(s)     = y * s - U;
+    expr potential = ev(y);
+::
+
+print(1);

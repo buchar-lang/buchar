@@ -1143,9 +1143,12 @@ accepts none.
 <!-- snippet {"source":"tests/buchar/cases/compile/ai151_derive_a_replayable_recipe/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai152_derive_a_replayable_recipe/main.bu","outcome":"compile-error","region":"rejected_2"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai153_derive_a_replayable_recipe/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1369_derive_body_helper/main.bu","outcome":"compile-pass","region":"body_helper"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1370_derive_body_helper_bare_error/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
 - `def` runs at run time; `derive` is replayed at compile time.
 - Body binds `expr`; standalone `@log` and `@dimcheck` effects are also legal.
+- A body `expr` with formals is a helper that only later body lines can apply.
 - No `let`, `var`, `return`, or run-time statement is legal in the body.
 - `->` names the exported bindings; `::` closes the declaration.
 - Pass the expression, not a placeholder name: a bare name differentiates to zero.
@@ -1159,6 +1162,7 @@ accepts none.
 
 - Targets match outputs one for one, in order.
 - Inside a `derive` body, a group binding unpacks another recipe into locals.
+- Body targets take no formals; top-level targets must name them.
 - A result may omit a target formal or capture a symbol outside its formals.
 
 ### `@select` — choosing while compiling

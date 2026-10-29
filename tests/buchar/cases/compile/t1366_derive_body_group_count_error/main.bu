@@ -16,7 +16,7 @@ derive Legendre(U, x, y) -> (dual, primal, potential):
 ::
 
 derive Hamiltonian(L, v, p) -> (H):
-    expr {pm(v), Hp(v, p)} = Legendre(L, v, p);
+    expr {pm, Hp} = Legendre(L, v, p);
     expr H = Hp;
 ::
 

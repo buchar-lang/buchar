@@ -2617,9 +2617,27 @@ expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
 ```buchar
     expr a = Loop(U, x);        # error: defined in terms of itself
 ```
+```buchar
+derive Legendre(U, x, y) -> (dual, potential):
+    expr ev(s)     = y * s - U;     # a helper; only this recipe applies it
+    expr dual      = @d[wrt = x](U);
+    expr potential = ev(x);         # y * x - U
+::
+
+expr {pd(m, v), pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pot(2., 3., 6.));         # 9
+print(pd(2., 3.));              # 6
+```
+```buchar
+derive Legendre(U, x, y) -> (potential):
+    expr h(zz)     = y * x - U + zz;
+    expr potential = h;     # error: write 'h(...)' with 1 argument(s)
+::
+```
 
 - `def` runs at run time; `derive` is replayed at compile time.
 - Body binds `expr`; standalone `@log` and `@dimcheck` effects are also legal.
+- A body `expr` with formals is a helper that only later body lines can apply.
 - No `let`, `var`, `return`, or run-time statement is legal in the body.
 - `->` names the exported bindings; `::` closes the declaration.
 - Pass the expression, not a placeholder name: a bare name differentiates to zero.
@@ -2644,7 +2662,7 @@ expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
 ```
 ```buchar
 derive Hamiltonian(L, v, p) -> (H, momentum):
-    expr {pm(v), vv(v), Hp(v, p)} = Legendre(L, v, p);
+    expr {pm, vv, Hp} = Legendre(L, v, p);
     expr H        = Hp;
     expr momentum = pm;
 ::
@@ -2656,6 +2674,7 @@ print(mom(2., 3.));             # 6
 
 - Targets match outputs one for one, in order.
 - Inside a `derive` body, a group binding unpacks another recipe into locals.
+- Body targets take no formals; top-level targets must name them.
 - A result may omit a target formal or capture a symbol outside its formals.
 
 ### `@select` — choosing while compiling

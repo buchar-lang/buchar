@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1376_derive_group_target_needs_formals_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: outside a 'derive' body a group target names its formals, the
+# symbols its expression is written in. The grammar accepts a target without
+# them for the body's sake, so semantics refuses one here, at the target.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+expr {pd(m, v), pp, pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pot(2., 3., 6.));

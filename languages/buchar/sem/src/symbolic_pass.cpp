@@ -596,9 +596,22 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
 
 // ── AST → Term ───────────────────────────────────────────────────────────────
 
+struct LocalHelper;
+
 struct Env {
     // Formal → argument term, for a symbolic call `f(a, b)` being inlined.
     std::map<std::string, TermPtr> subst;
+    // BUCHAR/3-23 (DG-3-23-A): a `derive` body's bindings, which `subst` holds
+    // beside the formals and cannot tell apart from them. `bodyLocals` names the
+    // formal-less ones, so applying one is refused at the call; `helpers` holds
+    // the ones declared with formals, which are applied rather than read. The
+    // three name sets are kept disjoint: a later binding of a name replaces the
+    // earlier one whatever its kind, and a helper's formal shadows all three.
+    std::set<std::string> bodyLocals;
+    std::map<std::string, std::shared_ptr<const LocalHelper>> helpers;
+    // Helpers currently being applied, by declaration node rather than by name:
+    // `inlining` holds top-level declaration names, which a helper may share.
+    std::vector<const BaseASTNode*> helperInlining;
     // Declaration names currently being inlined, so a self-referential symbolic
     // declaration is reported instead of recursing forever.
     std::vector<std::string> inlining;
@@ -635,6 +648,18 @@ struct Env {
 // and with no diagnostic, so the reference form is confined to the one position
 // where it says what it does.
 enum class Position { Reference, Value };
+
+// BUCHAR/3-23 (DG-3-23-A): `expr at(s) = y * s - U;` inside a `derive` body, a
+// helper private to the recipe. It closes over the frame as it stood where it
+// was written, so its body reads the recipe's formals and every earlier binding
+// and nothing later. Applying it re-reads that body with its own formals bound
+// on top, which is `inlineDeclaration`'s rule; substituting into a term already
+// built would let a symbol in the caller's arguments be captured.
+struct LocalHelper {
+    const BaseASTNode* declNode = nullptr;
+    std::vector<std::string> formals;
+    Env frame;
+};
 
 TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos);
 
@@ -764,6 +789,54 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
     return termFromAst(*body, C, inner, Position::Value);
 }
 
+// Forget whatever `name` is bound to in a replay frame, of any of its kinds.
+void unbindName(Env& env, const std::string& name) {
+    env.subst.erase(name);
+    env.bodyLocals.erase(name);
+    env.helpers.erase(name);
+}
+
+// BUCHAR/3-23 (DG-3-23-A): apply a recipe-local helper, or read it whole as a
+// symbolic operator's operand. The same two forms `inlineDeclaration` serves, with
+// the same diagnostics, so a helper behaves as a top-level `expr` does apart from
+// where it is visible and what its body can read.
+TermPtr applyLocalHelper(const BaseASTNode& at, const std::string& name,
+                         const std::shared_ptr<const LocalHelper>& helper,
+                         const std::vector<TermPtr>& args, bool applied,
+                         VM& C, Env& env) {
+    if (std::find(env.helperInlining.begin(), env.helperInlining.end(),
+                  helper->declNode) != env.helperInlining.end()) {
+        C.error(at, "B0092", "symbolic expression '" + name +
+                    "' is defined in terms of itself; the compiler cannot "
+                    "expand it at compile time");
+        return nullptr;
+    }
+    if (applied && args.size() != helper->formals.size()) {
+        C.error(at, "B0056", "symbolic expression '" + name + "' expects " +
+                    std::to_string(helper->formals.size()) + " argument(s), got " +
+                    std::to_string(args.size()));
+        return nullptr;
+    }
+    const BaseASTNode* body = childOf(*helper->declNode, "BODY");
+    if (!body) return nullptr;
+
+    // The frame it was written in, plus itself, so a self-reference reaches the
+    // cycle check above instead of resolving past the recipe. Its formals are
+    // bound last and shadow everything, the helper's own name included.
+    Env inner = helper->frame;
+    inner.inlining = env.inlining;
+    inner.helperInlining = env.helperInlining;
+    inner.helperInlining.push_back(helper->declNode);
+    inner.enclosingDecl = helper->declNode;
+    unbindName(inner, name);
+    inner.helpers[name] = helper;
+    for (std::size_t i = 0; i < helper->formals.size(); ++i) {
+        unbindName(inner, helper->formals[i]);
+        if (applied) inner.subst[helper->formals[i]] = args[i];
+    }
+    return termFromAst(*body, C, inner, Position::Value);
+}
+
 // ── `derive`: replaying a compile-time recipe (BUCHAR/3-3) ───────────────────
 //
 // The fourth vertex of the termFromAst / evaluateToTerm / inlineDeclaration
@@ -788,14 +861,83 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
     return (outs.size() == 1) ? outs.front() : makeListing(std::move(outs));
 }
 
+// BUCHAR/3-23 (DG-3-23-A): what a `derive` body may declare, checked from its
+// text alone so a recipe no binding site replays is checked too. The walk calls it
+// at the declaration and the replay calls it again before refusing an output;
+// `VM::error` keeps one copy of each message, so each fault is reported once.
+//
+// Two rules. A group target in a body has no formals: it is an expression in the
+// recipe's own formals, which it inherits as a single formal-less binding does.
+// And an output is never a helper: a binding site receives expressions in the
+// recipe's formals, and has nothing to bind a helper's own formals to.
+bool checkDeriveBodyShape(const BaseASTNode& deriveNode, VM& C) {
+    bool ok = true;
+    // name -> the helper declaration currently bound to it; a later binding of
+    // the same name, of either kind, replaces it, as the replay's fold does.
+    std::map<std::string, const BaseASTNode*> helpers;
+    for (const BaseASTNode* link = childOf(deriveNode, "BODY"); link;
+         link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item) continue;
+        if (isNodeType(*item, "ExpressionDeclASTNode")) {
+            const std::string local = declaredName(*item);
+            if (childOf(*item, "FORMALS")) helpers[local] = item;
+            else helpers.erase(local);
+            continue;
+        }
+        if (!isNodeType(*item, "ExpressionGroupDeclASTNode")) continue;
+        for (const BaseASTNode* t = childOf(*item, "TARGETS"); t; t = childOf(*t, "NEXT")) {
+            const BaseASTNode* target = childOf(*t, "ITEM");
+            if (!target) continue;
+            const std::string local = declaredName(*target);
+            helpers.erase(local);
+            const BaseASTNode* formals = childOf(*target, "FORMALS");
+            if (!formals) continue;
+            ok = false;
+            C.error(*formals, "'" + local + "' is a target of a group binding inside "
+                              "a 'derive' body, so it takes no formals: it is an "
+                              "expression in the recipe's own formals. Write '" +
+                              local + "', not '" + local + "(...)'");
+        }
+    }
+
+    const std::string recipe = declaredName(deriveNode);
+    for (const BaseASTNode* o = childOf(deriveNode, "OUTPUTS"); o; o = childOf(*o, "NEXT")) {
+        const BaseASTNode* out = childOf(*o, "ITEM");
+        if (!out) continue;
+        const std::string name = scalarOf(*out, "name");
+        const auto hit = helpers.find(name);
+        if (hit == helpers.end()) continue;
+        std::size_t arity = 0;
+        for (const BaseASTNode* f = childOf(*hit->second, "FORMALS"); f; f = childOf(*f, "NEXT"))
+            ++arity;
+        ok = false;
+        C.error(*out, "'" + name + "' is declared with " + std::to_string(arity) +
+                      " formal(s), so it cannot be an output of '" + recipe + "': an "
+                      "output is an expression in the recipe's own formals, and a "
+                      "binding site has nothing to bind '" + name + "''s formals to. "
+                      "Export a binding that applies it");
+    }
+    return ok;
+}
+
+// Bind a body item's name to its term, replacing whatever the name meant before.
+void bindBodyLocal(Env& frame, std::map<std::string, TermPtr>& produced,
+                   const std::string& name, const TermPtr& term) {
+    unbindName(frame, name);
+    frame.subst[name] = term;
+    frame.bodyLocals.insert(name);
+    produced[name] = term;
+}
+
 // BUCHAR/3-22 (DG-3-22-A): `expr {a(..), b(..)} = Other(...);` as a body item, a
 // recipe destructuring another's outputs into its own locals.
 //
 // Nothing is spliced, because nothing leaves the recipe: the callee replays in
 // this frame, so its arguments see every earlier binding and the frame's
 // `inlining` stack still catches a cycle, and each target then enters `subst`
-// exactly as a single binding does. Target formals are read as a single body
-// binding's are, which is to say not at all. Outputs come from
+// exactly as a single binding does. A target has no formals (BUCHAR/3-23):
+// `checkDeriveBodyShape` refuses them where they are written. Outputs come from
 // `runDeriveOutputs`, one term each, so an `Undefined` one stays one output and
 // is reported only where a binding site materialises it (BUCHAR/3-21).
 bool bindBodyGroup(const BaseASTNode& group, VM& C, Env& frame,
@@ -847,8 +989,7 @@ bool bindBodyGroup(const BaseASTNode& group, VM& C, Env& frame,
     for (std::size_t i = 0; i < targets.size(); ++i) {
         const std::string local = declaredName(*targets[i]);
         if (local.empty()) continue;
-        frame.subst[local] = outs[i];
-        produced[local] = outs[i];
+        bindBodyLocal(frame, produced, local, outs[i]);
     }
     return true;
 }
@@ -918,11 +1059,23 @@ std::vector<TermPtr> runDeriveOutputs(const BaseASTNode& at, const std::string& 
         const std::string local = declaredName(*item);
         const BaseASTNode* value = childOf(*item, "BODY");
         if (local.empty() || !value) continue;
+        // BUCHAR/3-23: a binding with formals is a helper. Nothing is evaluated
+        // here; the frame as it stands is what its body will read when applied.
+        if (childOf(*item, "FORMALS")) {
+            auto helper = std::make_shared<LocalHelper>();
+            helper->declNode = item;
+            for (const BaseASTNode* f = childOf(*item, "FORMALS"); f; f = childOf(*f, "NEXT"))
+                helper->formals.push_back(scalarOf(*f, "name"));
+            unbindName(frame, local);
+            produced.erase(local);
+            helper->frame = frame;
+            frame.helpers[local] = std::move(helper);
+            continue;
+        }
         frame.enclosingDecl = item;
         const TermPtr t = termFromAst(*value, C, frame, Position::Value);
         if (!t) return {};
-        frame.subst[local] = t;
-        produced[local] = t;
+        bindBodyLocal(frame, produced, local, t);
     }
 
     // Export the named subset, in `->` order: that order is what a group binding
@@ -930,6 +1083,10 @@ std::vector<TermPtr> runDeriveOutputs(const BaseASTNode& at, const std::string& 
     std::vector<TermPtr> outs;
     outs.reserve(decl.outputs.size());
     for (const std::string& out : decl.outputs) {
+        if (frame.helpers.count(out)) {
+            checkDeriveBodyShape(*decl.declNode, C);
+            return {};
+        }
         const auto it = produced.find(out);
         if (it == produced.end()) {
             C.error(at, "'" + name + "' names '" + out + "' as an output, but its "
@@ -1010,6 +1167,22 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         const std::string name = scalarOf(n, "name");
         const auto sit = env.subst.find(name);
         if (sit != env.subst.end()) return sit->second;
+
+        // BUCHAR/3-23: a recipe-local helper, under the rule below for a
+        // declaration with formals.
+        const auto hit = env.helpers.find(name);
+        if (hit != env.helpers.end()) {
+            if (pos != Position::Reference) {
+                const std::string arity = std::to_string(hit->second->formals.size());
+                C.error(n, "B0093", "'" + name + "' is a symbolic expression declared with " +
+                           arity + " formal(s), so it cannot stand here as a plain "
+                           "symbol: write '" + name + "(...)' with " + arity +
+                           " argument(s), or reference it as the whole operand of a "
+                           "symbolic operator");
+                return nullptr;
+            }
+            return applyLocalHelper(n, name, hit->second, {}, /*applied=*/false, C, env);
+        }
 
         const SymbolicDecl* decl = nullptr;
         if (!resolveDeclaration(n, name, C, env, decl)) return nullptr;
@@ -1292,6 +1465,24 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
             args.push_back(t);
         }
         const std::string& name = call.name;
+        // BUCHAR/3-23: inside a `derive` body a plain name may be one of its
+        // bindings, which hide anything outside the recipe. A helper is applied;
+        // a binding without formals is an expression and takes no arguments,
+        // which is a top-level formal-less `expr`'s rule.
+        if (call.renderedName == name) {
+            const auto hit = env.helpers.find(name);
+            if (hit != env.helpers.end())
+                return applyLocalHelper(n, name, hit->second, args, /*applied=*/true, C, env);
+            if (env.bodyLocals.count(name)) {
+                if (!args.empty()) {
+                    C.error(n, "B0056", "symbolic expression '" + name +
+                               "' expects 0 argument(s), got " +
+                               std::to_string(args.size()));
+                    return nullptr;
+                }
+                return env.subst.at(name);
+            }
+        }
         // BUCHAR/3-3: a call to a `derive` replays its recipe here, with the
         // formals bound to these argument terms. Checked before the symbolic
         // lookup because the two binding kinds are disjoint by construction
@@ -3818,10 +4009,14 @@ struct DimValue {
 DimValue dimScalar(DimVector v) { DimValue d; d.vec = std::move(v); return d; }
 DimValue dimNone() { return DimValue{}; }   // dimensionless
 
+struct DimHelper;
+
 // What the walk carries. `bound` starts as the formals-as-generators map and
 // grows one entry per body binding, exactly as `Env::subst` does for values.
 struct DimEnv {
     std::map<std::string, DimValue> bound;
+    // BUCHAR/3-23: a body's helpers, as `Env::helpers` holds them for values.
+    std::map<std::string, std::shared_ptr<const DimHelper>> helpers;
     // Compile-time numeric bindings introduced by `@table`/`@sum`/`@product`.
     // They are deliberately separate from dimensions: an index is
     // dimensionless, but its exact value is also needed when it selects a
@@ -3831,6 +4026,15 @@ struct DimEnv {
     // Recipes currently being checked, so a recursive `derive` is reported
     // rather than expanded forever. Mirrors `Env::inlining`.
     std::vector<std::string> inlining;
+};
+
+// A recipe-local helper in the dimension domain: its body is folded where it is
+// applied, under the frame it was written in, with its formals bound to the
+// argument dimensions, or left as generators when it is read whole.
+struct DimHelper {
+    const BaseASTNode* body = nullptr;
+    std::vector<std::string> formals;
+    DimEnv frame;
 };
 
 // Everything one `@dimcheck` invocation accumulates.
@@ -4505,6 +4709,29 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
     return false;   // no rule: the caller reports it
 }
 
+// BUCHAR/3-23: fold a helper's body at the argument dimensions, or, with no
+// arguments, with its formals as generators of their own.
+DimValue foldDimHelper(const BaseASTNode& at, const std::string& name,
+                       const DimHelper& helper, const std::vector<DimValue>* args,
+                       VM& C, DimEnv& env, DimCheck& K) {
+    if (args && args->size() != helper.formals.size()) {
+        K.failed = true;
+        C.error(at, "'" + name + "' expects " + std::to_string(helper.formals.size()) +
+                    " argument(s), got " + std::to_string(args->size()));
+        return dimNone();
+    }
+    if (!helper.body) return dimNone();
+    DimEnv frame = helper.frame;
+    frame.inlining = env.inlining;
+    for (std::size_t i = 0; i < helper.formals.size(); ++i) {
+        const std::string& formal = helper.formals[i];
+        frame.helpers.erase(formal);
+        frame.bound[formal] = args ? (*args)[i]
+                                   : dimScalar({{formal, ::bucle::sem::Rational(1)}});
+    }
+    return dimOfAst(*helper.body, C, frame, K);
+}
+
 DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
     const std::string kind = nodeTypeName(n);
 
@@ -4514,6 +4741,9 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         const std::string name = scalarOf(n, "name");
         const auto it = env.bound.find(name);
         if (it != env.bound.end()) return it->second;
+        const auto hit = env.helpers.find(name);
+        if (hit != env.helpers.end())
+            return foldDimHelper(n, name, *hit->second, nullptr, C, env, K);
         // Not bound: a free generator of its own. This is the automatic
         // collection the surface promises — a formal, a body binding, or a name
         // captured from an enclosing scope all become basis elements without
@@ -4616,6 +4846,12 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
             if (!value) continue;
             argNodes.push_back(value);
             args.push_back(dimOfAst(*value, C, env, K));
+        }
+
+        if (call.renderedName == name) {
+            const auto hit = env.helpers.find(name);
+            if (hit != env.helpers.end())
+                return foldDimHelper(n, name, *hit->second, &args, C, env, K);
         }
 
         // A recipe calling a recipe, or an `expr`: inline its relations,
@@ -4739,7 +4975,20 @@ bool dimOfBody(const BaseASTNode& at, const std::string& name,
         const std::string local = declaredName(*item);
         const BaseASTNode* value = childOf(*item, "BODY");
         if (local.empty() || !value) continue;
+        // BUCHAR/3-23: a helper is folded where it is applied, not here.
+        if (childOf(*item, "FORMALS")) {
+            auto helper = std::make_shared<DimHelper>();
+            helper->body = value;
+            for (const BaseASTNode* f = childOf(*item, "FORMALS"); f; f = childOf(*f, "NEXT"))
+                helper->formals.push_back(scalarOf(*f, "name"));
+            frame.bound.erase(local);
+            bindings.erase(local);
+            helper->frame = frame;
+            frame.helpers[local] = std::move(helper);
+            continue;
+        }
         const DimValue d = dimOfAst(*value, C, frame, K);
+        frame.helpers.erase(local);
         frame.bound[local] = d;
         bindings[local] = d;
     }
@@ -6972,6 +7221,9 @@ void rewriteLink(BaseASTNode& node, VM& C, WalkContext W, StatementSite& site,
     // no-value operator standing as a body item, which asks about the recipe
     // rather than participating in it. Item-level only — see the helper.
     if (bindsFormals) runDeriveBodyEffects(node, C, W);
+    // ... and what a body may declare (BUCHAR/3-23), checked here so a recipe
+    // that no binding site replays is checked too.
+    if (bindsFormals) checkDeriveBodyShape(node, C);
 
     // A group binding OWNS its right-hand side: the expansion in the parent frame
     // reads that call itself, because it needs all N outputs at once. Letting the
@@ -7067,6 +7319,24 @@ void rewriteLink(BaseASTNode& node, VM& C, WalkContext W, StatementSite& site,
                                 "declaration per target");
                 continue;
             }
+            // BUCHAR/3-23 (DG-3-23-A): the grammar leaves a target's formals
+            // optional because a `derive` body refuses them. A body is skipped by
+            // this walk, so every group reaching here stands outside one, where
+            // the formals are the symbols the target's expression is written in.
+            bool formalsNamed = true;
+            for (const BaseASTNode* t = childOf(*child, "TARGETS"); t; t = childOf(*t, "NEXT")) {
+                const BaseASTNode* target = childOf(*t, "ITEM");
+                if (!target || childOf(*target, "FORMALS")) continue;
+                formalsNamed = false;
+                const BaseASTNode* nameNode = childOf(*target, "NAME");
+                const std::string local = declaredName(*target);
+                C.error(nameNode ? *nameNode : *target,
+                        "'" + local + "' is a target of a group binding, so it names "
+                        "its formals, the symbols its expression is written in: "
+                        "write '" + local + "(...)'. Only inside a 'derive' body is "
+                        "a target written without them");
+            }
+            if (!formalsNamed) continue;
             expandExpressionGroup(node, f.name, *child, site, C, CW);
             continue;
         }

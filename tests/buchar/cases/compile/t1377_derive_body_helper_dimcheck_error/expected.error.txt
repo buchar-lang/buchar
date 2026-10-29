@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1377_derive_body_helper_dimcheck_error\main.bu:20:28: error[B0103]: the operands of '-' must have the same dimension, and that does not follow from the stated relations: they differ by dim(y) / dim(x). Either a relation is missing from '@dimcheck', or the body is wrong
+    expr ev(s)     = y * s - U;
+---------------------------^

@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1372_derive_body_helper_self_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-23: a helper that applies itself cannot be expanded at compile time.
+# The self-reference reaches B0092 at the call rather than resolving past the
+# recipe to a name of the same spelling outside it.
+expr ev(s) = s;
+
+derive Legendre(U, x, y) -> (potential):
+    expr ev(s)     = ev(s) + 1.;
+    expr potential = ev(x);
+::
+
+expr {pot(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pot(2., 3., 6.));

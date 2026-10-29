@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\t1372_derive_body_helper_self_error\main.bu:15:24: error[B0092]: symbolic expression 'ev' is defined in terms of itself; the compiler cannot expand it at compile time
+    expr ev(s)     = ev(s) + 1.;
+-----------------------^
