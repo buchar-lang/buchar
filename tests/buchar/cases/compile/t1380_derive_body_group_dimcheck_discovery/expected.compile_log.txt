@@ -1,0 +1,2 @@
+@dimcheck Ham: requires dim(p) * dim(v) / dim(L) == dimensionless, dim(p) == dimensionless
+@dimcheck Ham: H has dim(p) * dim(v)

@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1379_derive_body_group_dimcheck_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-24: '@dimcheck' reaches a dimensional fault inside a body group's
+# callee, at the argument dimensions, and locates it in the callee's body.
+# Unread, the group made `Hp` a free generator and the fault went unseen.
+derive Legendre(U, x, y) -> (dual, potential):
+    expr dual      = @d[wrt = x](U);
+    expr potential = y * x - U + x;
+::
+
+derive Hamiltonian(L, v, p) -> (H):
+    @dimcheck[p = L/v](Hamiltonian);
+    expr {pm, Hp} = Legendre(L, v, p);
+    expr H        = Hp;
+::
+
+print(1);
