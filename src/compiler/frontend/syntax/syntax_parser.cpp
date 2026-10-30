@@ -88,6 +88,9 @@ bucle::syntax::SyntaxParser::SyntaxParser()
     listRule  = nullptr;
     endRule   = nullptr;
     startRule = nullptr;
+    // `#lexer` lines belong to whoever builds the program lexer, not to the
+    // rules: the lexer keeps them aside, and they never reach the rule parser.
+    L.captureDirective("lexer");
 }
 
 bucle::syntax::SyntaxParser::~SyntaxParser() = default;
@@ -835,6 +838,8 @@ void SyntaxParser::printSyntax() {
 // Accessors
 // -----------------------------------------------------------------------------
 const PRule& SyntaxParser::getStartRule() const noexcept { return startRule; }
+const std::vector<bucle::lex::LexerEngine::CapturedDirective>&
+SyntaxParser::lexerDirectives() const noexcept { return L.capturedDirectives(); }
 const int SyntaxParser::getError() const noexcept { return error; }
 
 } // namespace bucle::syntax

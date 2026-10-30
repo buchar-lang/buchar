@@ -11,7 +11,7 @@ This document explains the core concepts behind the **LexerEngine**, why it’s 
 
 **Is:** a *spec‑driven* tokenizer for the Buchar language family. It converts a stream of characters (from files or strings) into a stream of **tokens** with stable locations, while handling includes and skipping trivia.
 
-**Is not:** a parser, macro expander, or evaluator. It does not enforce grammar (beyond identifying keywords), does not evaluate directives (other than `#include`), and does not resolve semantics.
+**Is not:** a parser, macro expander, or evaluator. It does not enforce grammar (beyond identifying keywords), does not evaluate directives (other than `#include`; a registered directive is captured for its owner, not evaluated), and does not resolve semantics.
 
 ---
 
@@ -44,6 +44,7 @@ This document explains the core concepts behind the **LexerEngine**, why it’s 
 
    * On success: push the new source and **do not** emit a token (a sentinel forces a rescan from the new file).
    * On failure: emit an `Error` token with a precise reason (not found + tried paths, or cycle detected).
+   * A directive whose name the lexer's owner registered with `captureDirective` is not a token either: its whole line is kept, as written, in `capturedDirectives()` for the owner, and the scan continues. The grammar parser registers `lexer`, so a grammar's `#lexer` lines never reach its rules. Any other `#<name>` is a `Directive` token.
 3. **Delimited tokens:** scan strings (`'…'`, `"…"`) and block‑text (`{…}`, `<…>`, `/*…*/`, etc.).
 4. **Terminals:** match operators/punctuators **longest‑first**.
 5. **Identifiers / Keywords:** scan identifier; reclassify as keyword if present in the keyword table (following the case rule).
@@ -120,7 +121,7 @@ This loop is deterministic and non‑recursive; it prevents duplicate tokens and
 
 ## Extensibility hooks
 
-* **Directives**: current implementation supports `#include`. The same pattern can be extended (e.g., `#needs`) either as a real directive or by emitting `Directive` tokens for the parser.
+* **Directives**: current implementation supports `#include`, and captures any directive the owner registered (`#lexer` in grammars). The same pattern can be extended (e.g., `#needs`) either as a real directive or by emitting `Directive` tokens for the parser.
 * **Policies**: optional knobs (include‑once, max include depth, include stack traces) can be added without breaking the API.
 * **Unicode**: upgrade identifier classes to Unicode (XID\_Start/Continue) and string escapes as future work.
 

@@ -1,0 +1,5 @@
+{
+  "purpose": "Several sources in the text view: each tree under its own header, and a failing source sets exit 4 without hiding the others.",
+  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_json/input.txt", "../source_syntax_error/input.txt", "../calc_tree_text/input.txt"],
+  "exit": 4
+}

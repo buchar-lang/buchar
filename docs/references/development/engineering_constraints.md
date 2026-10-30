@@ -104,6 +104,28 @@ it.** `tests/runtime/runtime_abi_baseline.json` is harvested rather than
 authored, so its merge is a re-run of `harvest_runtime_abi.py --write-baseline`
 on the merged tree, not a hand resolution.
 
+## Grammars and the program lexer
+
+**Every reader of a grammar merges its `#lexer` lines before it maps a lexer
+specification.** `bucle::syntax::apply_lexer_directives` merges a grammar's
+`#lexer` lines over a manifest's `generator.lexer.spec`, and the lines win.
+`bucle gen` and the dynamic `lex`, `parse` and `compile` call it, and so does
+`bulab`. A new reader that maps `generator.lexer.spec` without it makes the
+generated and the interpreting lexers disagree for any grammar that carries a
+`#lexer` line, and nothing fails until a source uses the difference
+(`CLI/BUCLE-LAB-1`).
+
+**A manifest states `handleDirectives`.** The readers map the same JSON shape
+with different defaults for an absent `handleDirectives` - `true` in the
+dynamic readers, `false` in `gen` - so a manifest that omits it lexes
+directives in one mode only. Every shipped manifest states it; the defect is
+queued in `docs/todo.md`.
+
+**The AST factory has no catch-all.** `bulab` registers generic nodes for the
+types its grammar names (`GenericNodeSet`), as an opt-in; a type nobody
+registered is still refused, so `bucle parse` keeps refusing a grammar whose
+`CREATE` names a node its language does not define.
+
 ## Core types and lowering
 
 **Class K is the widest write set there is.** Core lowering

@@ -4209,3 +4209,137 @@ into 180 files. BUCHAR and BUCLE already used ASCII. The manifests are the
 canonical input, so they changed and their products were regenerated; the
 handwritten banners changed with them, so the tree spells each tagline once.
 Typographic apostrophes in ordinary comments are prose and are not a tagline.
+
+## A grammar is enough to see its tree
+
+A teacher who writes a `.bgsyn` grammar for a classroom language has no
+language provider, so `bucle parse` can syntax-check that language's programs
+but never build a tree: the AST factory knows only node types a provider
+registered as compiled C++ classes. The `CLI/BUCLE-LAB` campaign builds a small
+tool that closes this gap, for the *For teachers* section of `buchar-lang.org`.
+It was scheduled on 2026-10-30, and its phases and their open gates are in
+`docs/references/phases/cli-bucle-lab.md`.
+
+### DG-BUCLE-LAB-A - the tool's name
+
+Resolved: **`bulab`**, the BUCLE grammar lab. The name says that the tool is for
+experimenting, which leaves room for what the campaign adds after parsing: views
+of the tree, a schema check, and the grammar's FIRST sets.
+
+Rejected: **`bup`**, the shortest, because it is the name of an established
+backup tool built on Git's packfile format, packaged by Debian and openSUSE;
+**`buparse`**, which says exactly what the first phase does and nothing about
+the rest; **`bugram`**, which puts the grammar first but reads as a word of its
+own; and **`buclemini`** and **`buparser`**, which name the tool's relation to
+`bucle` rather than its use.
+
+### DG-BUCLE-LAB-B - how a grammar without a provider builds a tree
+
+Resolved: **schema-free generic nodes now, an optional schema later.** The
+grammar is the only input: the tool collects every node type and field name the
+grammar's assembler snippets use and registers each type as a generic node, so
+`CREATE RA LetStatementASTNode` works with no file beside the grammar. A later
+phase adds an optional schema that checks node types, fields and the
+scalar-or-child role of each. The generic node is language-independent, so it
+may live in core under LA1; its registration is the tool's opt-in, and `bucle
+parse` keeps refusing an unregistered type.
+
+Rejected: **a schema required from the start**, which catches a misspelt field
+but makes a student write a second file before seeing any tree; **schema-free
+only**, which never teaches that an AST has a contract; and **the three built-in
+languages only**, which links their AST nodes without LLVM but gives a
+teacher's own grammar no tree, the one thing the tool is for.
+
+### DG-BUCLE-LAB-C - what the tree looks like, and how the work is cut
+
+Resolved: **all four views, in four phases, each a step up in what a teacher can
+do.** A box-drawn text tree and a versioned JSON form come first, because every
+later view is a rendering of the same model and the JSON is what tests and the
+editor read. Graphviz DOT, Mermaid and a self-contained HTML/SVG viewer with a
+built-in tidy-tree layout follow, together with distribution and the teaching
+material, because a picture is what the site shows. A live tree beside the
+grammar in VS Code is third. The schema check and a FIRST-set report close the
+campaign. The maintainer asked for few phases with a real step each, rather than
+one phase per view.
+
+Rejected: **one phase per view**, which multiplies branches and logs for steps
+that share one model and one test runner; and **one phase in stages**, which
+leaves the tool unreleasable to teachers until the last stage closes.
+
+### DG-BUCLE-LAB-1-A - where a grammar's lexer settings come from
+
+Without a manifest the interpreting lexer had no string and no comment
+delimiters at all, so a teacher's grammar using `@` could never match.
+
+Resolved (2026-10-30): **`#lexer` directive lines in the grammar, handled by the
+lexer, overriding the manifest everywhere.** The maintainer proposed the
+directive form so that the grammar parser, which "works and is precious", is not
+touched. Each line is `#lexer <key> <JSON value>` in the vocabulary of a
+manifest's `generator.lexer.spec`, plus `delimiter`, which adds one element of
+`delimiters`. The lexer captures a directive its owner registered - its whole
+line, raw - instead of tokenising it, as it already swallows `#include`; the
+grammar parser registers `lexer`, so its rules never see the lines, and a
+program-source lexer, which registers nothing, behaves as before. One function,
+`apply_lexer_directives`, merges the lines over the manifest's specification in
+every reader - `bucle gen` and the dynamic `lex`, `parse` and `compile` - and in
+`bulab` over its C-like defaults, so the generated and the interpreting lexers
+see one specification. A key the lines state wins; delimiter lines replace the
+delimiter list as a whole; an unknown key, a wrong type or a key stated twice is
+refused at its line.
+
+Rejected: **a clause-list header** (`lexer ignore case, string '"' to '"' ...;`),
+which reads well but changes the grammar language and its parser; **built-in
+defaults or flags only**, which leave a Pascal- or BASIC-like toy language
+without its own comments or case rule, or state in a second spelling what the
+manifests already say; **a lexer INI**, whose numbered sections and numeric
+token ids are heavy for a student; and **the header only where no manifest
+exists**, which keeps one authority per run but was not the maintainer's choice:
+an override that every reader applies identically keeps parity as well, and is
+the step towards a grammar that states its own lexer.
+
+### DG-BUCLE-LAB-1-B - where `bulab` sits in the policy
+
+Resolved (2026-10-30): **a *Tool kinds* subsection in `AGENTS.md` and its two
+mirrors**, naming the fused CLI, the language cut CLIs and the grammar workbench
+with what each may link and expose. `bulab` compiles nothing, so P1-P6 do not
+reach it; giving it a provider, a semantic pass or LLVM is a gate.
+
+Rejected: **one sentence beside the cut-CLI rule**, shorter but easy to read past;
+and **no policy change**, which leaves "`bucle` alone exposes both modes"
+literally true while inviting a future agent to read `bulab` as a breach of it.
+
+### DG-BUCLE-LAB-1-C - the command surface and the JSON contract
+
+Resolved (2026-10-30): **subcommands and one view flag.** `bulab check
+<grammar>`, `bulab parse <grammar> <source>... [--tree text|json] [--flatten]
+[-o <file>]`, `bulab version`, with `bucle parse`'s exit codes (2 usage, 3
+grammar, 4 source). It is `bucle`'s own shape and tree-sitter's (`generate`,
+`parse`); a view is a value of `--tree`, so `CLI/BUCLE-LAB-2` adds `dot`,
+`mermaid`, `svg` and `html` without new flags. The JSON document is
+`{"format": "bulab-tree/1", "source", "root"}`; a node is `type`, `fields` in set
+order, and `token`, `line`, `column` when it was created on a token, with
+`lexeme` only when it carries the token's text.
+
+Rejected: **flags only**, as `antlr4-parse G.g4 rule -tree input` does, which
+leaves no room for `check`; and **one flag per format**, as `tree-sitter parse`
+spends `--xml`, `--cst` and `--dot`, which makes formats mutually exclusive
+flags and adds one with every view.
+
+### DG-BUCLE-LAB-1-D - what `bulab` says about itself
+
+The shared `version` and `licence` commands were compiled into the LLVM-linked
+engines library, and their text is a compiler's: `version` states an LLVM
+version and points at `licence`, which says the executable contains LLVM and
+LLD.
+
+Resolved (2026-10-30): **the shared `version` now, `licence` with
+`CLI/BUCLE-LAB-2`.** `version` and the build facts moved into `bucle_cli_version`,
+an LLVM-free library the engines link publicly, and `make_version_command` took a
+`VersionScope`: `Compiler`, the default and byte-identical to before, or `Tool`,
+which states no LLVM line and no `licence` pointer. `licence` waits because its
+text is a legal statement about a redistributed binary, which depends on how
+`bulab` is distributed and is the maintainer's to review.
+
+Rejected: **both now**, which writes legal text before distribution is decided;
+and **a `bulab`-local version block**, the two-copies arrangement
+`DG-BANNER-1-B` rejected because it drifted.

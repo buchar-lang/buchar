@@ -1,0 +1,50 @@
+// =============================================
+// File: tests\bulab\cases\calc_tree_text\grammar.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// Arithmetic with precedence: '*' binds tighter than '+', and both are
+// left-associative. Every snippet leaves one node on the stack.
+
+<start> = <expr> ;
+
+<expr> =
+    <term> [
+        '+' <term> : {
+            POP RC;
+            POP RB;
+            CREATE RA BinaryOp;
+            SETA OP "+";
+            SETNODEA LHS RB;
+            SETNODEA RHS RC;
+            PUSH RA
+        }
+    ]
+    ;
+
+<term> =
+    <factor> [
+        '*' <factor> : {
+            POP RC;
+            POP RB;
+            CREATE RA BinaryOp;
+            SETA OP "*";
+            SETNODEA LHS RB;
+            SETNODEA RHS RC;
+            PUSH RA
+        }
+    ]
+    ;
+
+<factor> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    '(' <expr> ')'
+    ;

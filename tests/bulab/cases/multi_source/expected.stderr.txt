@@ -1,0 +1,4 @@
+../source_syntax_error/input.txt:9:5: error: Unexpected token. Expected <term>, got '*'. While matching rule: expr.
+1 + * 2
+----^
+  got token: id=2001, lexeme='*'

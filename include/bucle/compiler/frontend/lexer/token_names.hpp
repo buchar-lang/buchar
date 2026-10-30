@@ -29,6 +29,12 @@ std::string_view token_name_from_specs(const LexerSpec& spec,
                                        TokenId id,
                                        TokenKind kind) noexcept;
 
+// The builtin token a lexer specification may name by spelling - a manifest's
+// `generator.lexer.spec` delimiter `"id": "TK_STRING"`, or a grammar's
+// `#lexer` line. One table, so the readers of either cannot disagree on which
+// names exist. False for any other spelling.
+bool builtin_token_id_from_name(std::string_view name, TokenId& out) noexcept;
+
 } // namespace bucle::lex
 
 #endif // BUCLE_LEXER_TOKEN_NAMES_HPP

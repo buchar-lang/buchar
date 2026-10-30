@@ -166,6 +166,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | An editor adapter, fixture, icon or the diagnostic format | `python tests/editors/check_buchar_syntax.py --build dev` | [R] |
 | A diagnostic code, a language's diagnostic registry, a call site emitting a code or core key, or an error page master (`docs/languages/<lang>/authoring/errors/`) | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
+| `bulab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bulab/run_bulab.py --build dev` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |
 | What the install image contains | situation 4 or 5, publication half, as far as `check_install_image.py` | [R] |

@@ -1,0 +1,5 @@
+{
+  "purpose": "A grammar the grammar parser refuses: exit 3 before any source is read.",
+  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "exit": 3
+}

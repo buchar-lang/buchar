@@ -181,6 +181,30 @@ Attach your node-construction code at the operator sites (inside the `[ … ]*` 
 * Placeholders `#/$/&` must correspond to actual token classes your **CodeParser**/lexer emits.
 * If you need token payloads in AST nodes, use the **AST Assembler** token seeding/resolvers (`PUSHTOKEN/POPTOKEN*`, or default seed mode on `CREATE`).
 
+### 8.1 State the program lexer in the grammar: `#lexer`
+
+A grammar may state the lexer that reads its programs - case sensitivity,
+strings, comments - with `#lexer` lines, in the vocabulary of a manifest's
+`generator.lexer.spec`:
+
+```text
+#lexer identifiersCaseSensitive false
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
+```
+
+* The lexer keeps these lines aside, as it does `#include`, so the rules never
+  see them; they may stand anywhere, including in an included module.
+* A key they state replaces the manifest's; delimiter lines, if any, replace
+  the manifest's delimiters as a whole. Every reader of the grammar - `bucle
+  gen` and the dynamic `lex`, `parse` and `compile` - applies them the same
+  way, so the generated and the interpreting lexers agree.
+* An unknown key or member, a value of the wrong type, or a key stated twice is
+  refused at its line.
+
+`bulab`, which reads grammars with no manifest at all, documents the keys in
+full: [`../cli/bulab.md`](../cli/bulab.md).
+
 ---
 
 ## 9) Practical checklist

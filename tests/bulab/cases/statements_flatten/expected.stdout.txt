@@ -1,0 +1,10 @@
+Seq  TOK_STORE  10:1
+└─ items: [3]
+   ├─ Assign  TK_IDENTIFIER  9:5
+   │  ├─ name = "x"
+   │  └─ value = "1"
+   ├─ Assign  TK_NUMBER  10:7
+   │  ├─ value = "2"
+   │  └─ name = "y"
+   └─ Print  TK_IDENTIFIER  11:7
+      └─ name = "x"

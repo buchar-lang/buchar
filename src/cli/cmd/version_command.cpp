@@ -20,12 +20,14 @@ namespace {
 
 class VersionCommand final : public Subcommand {
 public:
-  VersionCommand(const char* product, const char* title)
-      : product_(product), title_(title) {}
+  VersionCommand(const char* product, const char* title, VersionScope scope)
+      : product_(product), title_(title), scope_(scope) {}
 
   const char* name() const override { return "version"; }
   const char* help() const override {
-    return "state the version, commit and LLVM this build was made from";
+    return scope_ == VersionScope::Compiler
+               ? "state the version, commit and LLVM this build was made from"
+               : "state the version and commit this build was made from";
   }
 
   int run(const std::vector<std::string>& args) override {
@@ -55,25 +57,30 @@ public:
     // without parsing the block below it.
     std::cout << product_ << " " << buildVersion() << "\n"
               << "    build   " << buildNumber() << "\n"
-              << "    commit  " << buildCommit() << "\n"
-              << "    LLVM    " << buildLlvmVersion() << "\n\n";
+              << "    commit  " << buildCommit() << "\n";
+    if (scope_ == VersionScope::Compiler)
+      std::cout << "    LLVM    " << buildLlvmVersion() << "\n";
+    std::cout << "\n";
     write_banner(std::cout, title_);
-    std::cout << "\nRun `" << product_
-              << " licence` for what this compiler and the programs it builds\n"
-                 "contain.\n";
+    if (scope_ == VersionScope::Compiler)
+      std::cout << "\nRun `" << product_
+                << " licence` for what this compiler and the programs it builds\n"
+                   "contain.\n";
     return 0;
   }
 
 private:
   const char* product_;
   const char* title_;
+  VersionScope scope_;
 };
 
 } // namespace
 
 std::unique_ptr<Subcommand> make_version_command(const char* product,
-                                                 const char* title) {
-  return std::make_unique<VersionCommand>(product, title);
+                                                 const char* title,
+                                                 VersionScope scope) {
+  return std::make_unique<VersionCommand>(product, title, scope);
 }
 
 void write_banner(std::ostream& os, const char* title) {

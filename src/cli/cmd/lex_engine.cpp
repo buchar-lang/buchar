@@ -19,6 +19,7 @@
 #include <bucle/compiler/frontend/syntax/syntax_specs.hpp>     // makeSyntaxSpec()
 #include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
 #include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/lexer_directives.hpp>
 
 // provider registry (hardcoded)
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
@@ -114,7 +115,10 @@ int run_lex(const LexOptions& opt) {
       spec.skipCommentsToWhitespace = true;
       spec.handleDirectives         = true;
 
-      // Manifest-driven presets (if language known)
+      // Manifest-driven presets (if language known). The grammar's own
+      // `#lexer` lines win over the manifest, and stand alone without one
+      // (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-A).
+      Json Jspec;
       if (opt.language) {
         std::string err;
         auto mj = bucle::cli::paths::load_manifest_resolved(*opt.language,
@@ -123,50 +127,54 @@ int run_lex(const LexOptions& opt) {
         if (!mj) {
           std::cerr << "Warning: " << err << " (continuing with default dynamic presets)\n";
         } else {
-          const auto& M     = *mj;
-          const auto& Jgen  = J(M, "generator");
-          const auto& Jlex  = JG(Jgen, "lexer");
-          const auto& Jspec = JG(Jlex, "spec");
+          Jspec = JG(JG(J(*mj, "generator"), "lexer"), "spec");
+        }
+      }
+      {
+        std::string derr;
+        if (!bucle::syntax::apply_lexer_directives(Jspec, syn.lexerDirectives(), &derr)) {
+          std::cerr << derr << "\n";
+          return 3;
+        }
+      }
 
-          if (!Jspec.is_null()) {
-            if (Jspec.contains("identifiersCaseSensitive"))
-              spec.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), spec.identifiersCaseSensitive);
-            if (Jspec.contains("skipCommentsToWhitespace"))
-              spec.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), spec.skipCommentsToWhitespace);
-            if (Jspec.contains("handleDirectives"))
-              spec.handleDirectives = B(JG(Jspec, "handleDirectives"), spec.handleDirectives);
-            if (Jspec.contains("emitNewline"))
-              spec.emitNewline = B(JG(Jspec, "emitNewline"), spec.emitNewline);
+      if (!Jspec.is_null()) {
+        if (Jspec.contains("identifiersCaseSensitive"))
+          spec.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), spec.identifiersCaseSensitive);
+        if (Jspec.contains("skipCommentsToWhitespace"))
+          spec.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), spec.skipCommentsToWhitespace);
+        if (Jspec.contains("handleDirectives"))
+          spec.handleDirectives = B(JG(Jspec, "handleDirectives"), spec.handleDirectives);
+        if (Jspec.contains("emitNewline"))
+          spec.emitNewline = B(JG(Jspec, "emitNewline"), spec.emitNewline);
 
-            if (Jspec.contains("includePaths")) {
-              const auto& arr = JG(Jspec, "includePaths");
-              if (arr.is_array()) for (const auto& e : arr) if (e.is_string())
-                spec.includePaths.push_back(e.get<std::string>());
-            }
+        if (Jspec.contains("includePaths")) {
+          const auto& arr = JG(Jspec, "includePaths");
+          if (arr.is_array()) for (const auto& e : arr) if (e.is_string())
+            spec.includePaths.push_back(e.get<std::string>());
+        }
 
-            if (Jspec.contains("delimiters")) {
-              const auto& arr = JG(Jspec, "delimiters");
-              if (arr.is_array()) {
-                for (const auto& d : arr) if (d.is_object()) {
-                  bucle::lex::DelimiterDef dd;
-                  if (d.contains("id")) {
-                    if (d["id"].is_number_integer())
-                      dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
-                    else if (d["id"].is_string()) {
-                      const std::string sym = d["id"].get<std::string>();
-                      if (!map_builtin_token(sym, dd.id)) continue;
-                    }
-                  }
-                  if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
-                  if (d.contains("open")  && d["open"].is_string())  dd.open  = d["open"].get<std::string>();
-                  if (d.contains("close") && d["close"].is_string()) dd.close = d["close"].get<std::string>();
-                  if (d.contains("isComment"))     dd.isComment     = B(d["isComment"],     dd.isComment);
-                  if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
-                  if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
-                  if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
-                  spec.delimiters.push_back(std::move(dd));
+        if (Jspec.contains("delimiters")) {
+          const auto& arr = JG(Jspec, "delimiters");
+          if (arr.is_array()) {
+            for (const auto& d : arr) if (d.is_object()) {
+              bucle::lex::DelimiterDef dd;
+              if (d.contains("id")) {
+                if (d["id"].is_number_integer())
+                  dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
+                else if (d["id"].is_string()) {
+                  const std::string sym = d["id"].get<std::string>();
+                  if (!map_builtin_token(sym, dd.id)) continue;
                 }
               }
+              if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
+              if (d.contains("open")  && d["open"].is_string())  dd.open  = d["open"].get<std::string>();
+              if (d.contains("close") && d["close"].is_string()) dd.close = d["close"].get<std::string>();
+              if (d.contains("isComment"))     dd.isComment     = B(d["isComment"],     dd.isComment);
+              if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
+              if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
+              if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
+              spec.delimiters.push_back(std::move(dd));
             }
           }
         }

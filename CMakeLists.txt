@@ -373,6 +373,7 @@ add_library(ast_core STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_node_factory.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_node_print.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_computer.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_generic_node.cpp
 )
 target_include_directories(ast_core PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::ast_core ALIAS ast_core)
@@ -409,8 +410,11 @@ add_library(syntax STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/catalog_to_lexerspec.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexerspec_export.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/predict_dispatch.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexer_directives.cpp
 )
-target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR})
+# third_party for <nlohmann/json.hpp>: a grammar's `#lexer` lines merge into a
+# JSON lexer specification (CLI/BUCLE-LAB-1).
+target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
 add_library(bucle::syntax ALIAS syntax)
 
 # ---- gen template embedding ----
@@ -501,8 +505,9 @@ add_dependencies(bucle_cppgen bucle_gen_templates)
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/parser/code_parser.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/parser/lexer_presets.cpp
 )
-target_include_directories(parser PUBLIC ${BUCLE_INCLUDE_DIR})
+target_include_directories(parser PUBLIC ${BUCLE_INCLUDE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
 target_link_libraries(parser PUBLIC bucle::lexer bucle::syntax bucle::ast_engine)
 add_library(bucle::parser ALIAS parser)
 
@@ -538,6 +543,17 @@ add_library(bucle_lexer_ini STATIC
 target_include_directories(bucle_lexer_ini PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)
 
+# ---- the version statement every binary makes ----
+# The second subcommand with no language dimension, on the terms of `licence`
+# below (BUCLE/REPRO-1), plus the configure-time facts it states. Its own
+# library because it links no LLVM, so a tool that carries no compiler -
+# `bulab` (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-D) - registers the same factory.
+add_library(bucle_cli_version STATIC
+  src/cli/cmd/version_command.cpp
+  "${_BUCLE_BUILD_INFO_SRC}"
+)
+target_include_directories(bucle_cli_version PUBLIC ${BUCLE_INCLUDE_DIR})
+
 # ---- shared CLI engines ----
 add_library(bucle_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
@@ -549,17 +565,14 @@ add_library(bucle_cli_cmd_engines
   # the fused CLI and every cut CLI register this same factory so the
   # licensing statement cannot differ between them (OTHER/LICENCE-5).
   src/cli/cmd/licence_command.cpp
-  # The second of those, on the same terms (BUCLE/REPRO-1), plus the
-  # configure-time facts it states.
-  src/cli/cmd/version_command.cpp
-  # A third, for the cut CLIs whose manifest asks for it: the installed page
+  # A second, for the cut CLIs whose manifest asks for it: the installed page
   # a diagnostic code names (DOCS/WEB-13).
   src/cli/cmd/explain_command.cpp
-  "${_BUCLE_BUILD_INFO_SRC}"
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_cli_cmd_engines
   PUBLIC
+    bucle_cli_version
     bucle_lang_registry
     bucle_utils
     bucle::lexer
@@ -2168,6 +2181,40 @@ if(BUCLE_BUILD_TOOLS)
   if(TARGET bubas_fmt)
     target_sources(bucle PRIVATE $<TARGET_OBJECTS:bubas_fmt>)
   endif()
+endif()
+
+# =============================
+# bulab - the BUCLE grammar lab (CLI/BUCLE-LAB-1)
+# =============================
+# The dynamic half of `bucle parse` alone: a .bgsyn grammar and a source give
+# a syntax check or, when the grammar builds nodes, a tree. It is neither the
+# fused CLI nor a language cut CLI: it links no language provider, no semantic
+# layer, no lowering and no LLVM, and its size is part of what it is for
+# (DG-BUCLE-LAB-C).
+if(BUCLE_BUILD_TOOLS)
+  add_executable(bulab
+    ${BUCLE_SRC_DIR}/tools/bulab/cli/main.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/commands/check_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/commands/parse_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/console.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_session.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_model.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_render.cpp
+  )
+  bucle_add_win_manifest(bulab)
+  # A list is a chain of NEXT links, so the tree walks recurse with its length.
+  bucle_add_compiler_stack(bulab)
+  target_include_directories(bulab PRIVATE ${BUCLE_INCLUDE_DIR})
+  target_link_libraries(bulab PRIVATE
+    cxxopts
+    bucle::parser
+    bucle::lexer
+    bucle::syntax
+    bucle::ast_engine
+    bucle::ast_core
+    bucle_cli_version
+  )
+  set_target_properties(bulab PROPERTIES FOLDER "tools/bulab")
 endif()
 
 

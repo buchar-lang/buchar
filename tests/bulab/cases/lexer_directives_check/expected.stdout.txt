@@ -1,0 +1,10 @@
+grammar      ../lexer_directives/grammar.bgsyn
+rules        1
+node types   Writeln
+fields       text
+identifiers  case-insensitive
+newlines     skipped
+directives   off
+string       '...'
+comment      (*...*)  nested
+comment      //... end of line

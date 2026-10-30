@@ -1,0 +1,68 @@
+// =============================================
+// File: src\compiler\frontend\parser\lexer_presets.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/compiler/frontend/parser/lexer_presets.hpp>
+
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
+
+#include <string>
+#include <utility>
+
+namespace bucle::parser {
+namespace {
+
+using Json = bucle::util::json::Json;
+
+const Json& JG(const Json& o, const char* key) {
+  static const Json e;
+  return o.is_object() && o.contains(key) ? o.at(key) : e;
+}
+
+bool B(const Json& v, bool def) { return v.is_boolean() ? v.get<bool>() : def; }
+
+} // namespace
+
+CodeParser::SpecPresets lexer_presets_from_spec(const Json& spec) {
+  CodeParser::SpecPresets presets;
+  if (spec.contains("identifiersCaseSensitive"))
+    presets.identifiersCaseSensitive = B(JG(spec, "identifiersCaseSensitive"), true);
+  presets.skipCommentsToWhitespace = B(JG(spec, "skipCommentsToWhitespace"), true);
+  presets.handleDirectives         = B(JG(spec, "handleDirectives"), true);
+  presets.emitNewline              = B(JG(spec, "emitNewline"), false);
+
+  if (spec.contains("includePaths")) {
+    const auto& arr = JG(spec, "includePaths");
+    if (arr.is_array()) for (const auto& e : arr) if (e.is_string())
+      presets.includePaths.push_back(e.get<std::string>());
+  }
+  if (spec.contains("delimiters")) {
+    const auto& arr = JG(spec, "delimiters");
+    if (arr.is_array()) for (const auto& d : arr) if (d.is_object()) {
+      bucle::lex::DelimiterDef dd;
+      if (d.contains("id")) {
+        if (d["id"].is_number_integer()) {
+          dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
+        } else if (d["id"].is_string()) {
+          const std::string sym = d["id"].get<std::string>();
+          if (!bucle::lex::builtin_token_id_from_name(sym, dd.id)) continue;
+        }
+      }
+      if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
+      if (d.contains("open")  && d["open"].is_string())  dd.open  = d["open"].get<std::string>();
+      if (d.contains("close") && d["close"].is_string()) dd.close = d["close"].get<std::string>();
+      if (d.contains("isComment"))     dd.isComment     = B(d["isComment"],     dd.isComment);
+      if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
+      if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
+      if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
+      presets.delimiters.push_back(std::move(dd));
+    }
+  }
+  return presets;
+}
+
+} // namespace bucle::parser

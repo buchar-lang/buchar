@@ -11,6 +11,8 @@ Syntax highlighting and snippets for BUCLE grammar description files with the
 
 - `//` line comments and nested `/* ... */` block comments.
 - `#include "file"`, `#include <file>`, and generic `#name` directives.
+- `#lexer <key> <JSON value>` lines, which state the program lexer: the key,
+  and the JSON strings, booleans and numbers after it.
 - Rule definitions such as `<statement> = ... ;` and nonterminal references.
 - Single- and double-quoted terminals. BGSYN terminal delimiters do not process
   backslash escapes.

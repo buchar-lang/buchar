@@ -1,0 +1,5 @@
+{
+  "purpose": "--flatten shows an Item/Next chain as one list; fields print in the order each instance set them.",
+  "args": ["parse", "grammar.bgsyn", "input.txt", "--flatten"],
+  "exit": 0
+}
