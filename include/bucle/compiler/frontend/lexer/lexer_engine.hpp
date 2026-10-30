@@ -57,6 +57,22 @@ public:
     const LexerSpec& spec() const;
     bool isKeywordId(TokenId id) const;   // id is a keyword terminal of the spec
 
+    // Captured directives (CLI/BUCLE-LAB-1). A directive whose name the owner
+    // registered is not a token: its whole line is kept, as written, for the
+    // owner to interpret, and the scan continues as after `#include`. A name
+    // nobody registered is still the generic TK_DIRECTIVE token, so a lexer
+    // whose owner registers nothing - every program-source lexer - behaves as
+    // before. Registered names survive resetSpec; captured lines are cleared
+    // with the input, and accumulate across `#include`.
+    struct CapturedDirective {
+        std::string    name;      // lowercase, without '#'
+        std::string    payload;   // rest of the line, raw, without the newline
+        SourceLocation loc{};     // position of the '#'
+        std::string    fileName;  // file holding the line
+    };
+    void captureDirective(std::string name);
+    const std::vector<CapturedDirective>& capturedDirectives() const noexcept;
+
     // File inclusion tracking
     // One include *edge* (instance) on the path root→...→unit.
     // Each unitId is unique per pushFile/pushString (include occurrence).
@@ -131,6 +147,10 @@ private:
 
     // token start location captured after skipTrivia(), before scanning
     SourceLocation tokStart_{};
+
+    // Directive names the owner registered, and the lines captured for them
+    std::unordered_set<std::string> capturedNames_;
+    std::vector<CapturedDirective>  captured_;
 
     // Include tracking
     struct IncludeInstance {

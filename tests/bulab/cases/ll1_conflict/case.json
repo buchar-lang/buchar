@@ -1,0 +1,5 @@
+{
+  "purpose": "A predict! fork whose alternatives share a FIRST token is refused as not LL(1).",
+  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "exit": 4
+}

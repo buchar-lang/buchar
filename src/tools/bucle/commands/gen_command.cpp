@@ -30,6 +30,7 @@
 #include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 #include <bucle/compiler/frontend/syntax/catalog_to_lexerspec.hpp>
 #include <bucle/compiler/frontend/syntax/lexerspec_export.hpp>
+#include <bucle/compiler/frontend/syntax/lexer_directives.hpp>
 
 #include <bucle/gen/emit_lexer_spec.hpp>
 #include <bucle/gen/emit_ast_nodes.hpp>
@@ -866,7 +867,17 @@ public:
       std::string out_ini = substitute_outroot(S(JG(Jout, "ini"), ""), outRoot);
 
       // -------- Read lexer.spec overrides (flags, includePaths, delimiters) -----
-      const auto& Jspec = JG(Jlexer, "spec");
+      // The grammar's own `#lexer` lines win over the manifest, exactly as the
+      // dynamic readers apply them, so both lexers see one specification
+      // (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-A).
+      nlohmann::json Jspec = JG(Jlexer, "spec");
+      {
+        std::string derr;
+        if (!bucle::syntax::apply_lexer_directives(Jspec, parser.lexerDirectives(), &derr)) {
+          std::cerr << derr << "\n";
+          return 1;
+        }
+      }
       if (!Jspec.is_null()) {
         // (Allow overriding identifiersCaseSensitive here too, if present)
         if (Jspec.contains("identifiersCaseSensitive")) {

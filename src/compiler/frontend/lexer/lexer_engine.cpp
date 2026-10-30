@@ -205,6 +205,15 @@ bool LexerEngine::isKeywordId(TokenId id) const {
     return keywordIds_.count(id) != 0;
 }
 
+void LexerEngine::captureDirective(std::string name) {
+    capturedNames_.insert(to_lower_ascii(std::move(name)));
+}
+
+const std::vector<LexerEngine::CapturedDirective>&
+LexerEngine::capturedDirectives() const noexcept {
+    return captured_;
+}
+
 void LexerEngine::resetInput() {
     // Clear the source stack
     src_.clear();
@@ -215,6 +224,7 @@ void LexerEngine::resetInput() {
     lookahead_ = Token{};
     tokStart_  = {};
     serial_    = 0;
+    captured_.clear();
 
     // Make 'current_' benign so comment/whitespace scanning doesn't trip on it.
     // (You used to do this in the ctor; do it here too.)
@@ -568,6 +578,28 @@ bool LexerEngine::tryDirective() {
         }
 
         emitError("Expected \"file\" or <file> after #include");
+        return true;
+    }
+
+    if (capturedNames_.count(key) != 0) {
+        // A registered directive: keep the rest of the line as written, for
+        // the owner. It is read raw, so a comment opener inside it is text.
+        CapturedDirective d;
+        d.name     = key;
+        d.loc      = tokStart_;
+        d.fileName = fileNameById(tokStart_.fileId);
+        while (true) {
+            const char ch = src_.peek();
+            if (ch == '\0' || ch == '\n') break;
+            d.payload.push_back(ch);
+            src_.advance();
+        }
+        captured_.push_back(std::move(d));
+
+        // Like a successful include: no user-visible token, rescan.
+        current_.id   = TK_INVALID;
+        current_.kind = TokenKind::Directive;
+        current_.lexeme.clear();
         return true;
     }
 

@@ -51,7 +51,7 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 
 ### CLI behavior
 
-- Discover: `rg -n -F -- '<command-or-option>' src/tools/bucle src/cli docs/cli`
+- Discover: `rg -n -F -- '<command-or-option>' src/tools/bucle src/tools/bulab src/cli docs/cli`
 - Inspect: the command implementation, CLI documentation, and test.
 
 ### Generation or submit

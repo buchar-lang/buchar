@@ -51,6 +51,11 @@ public:
 
     // Accessors
     const PRule& getStartRule() const noexcept;
+
+    // The grammar's `#lexer` lines, as the lexer captured them - they are not
+    // grammar tokens, so the rules never see them. Interpreted by
+    // apply_lexer_directives (CLI/BUCLE-LAB-1).
+    const std::vector<bucle::lex::LexerEngine::CapturedDirective>& lexerDirectives() const noexcept;
     const int    getError() const noexcept;
 
     // Entrypoints

@@ -1,0 +1,11 @@
+Seq  TOK_STORE  10:1
+├─ item: Assign  TK_IDENTIFIER  9:5
+│  ├─ name = "x"
+│  └─ value = "1"
+└─ next: Seq  TOK_PRINT  11:1
+   ├─ item: Assign  TK_NUMBER  10:7
+   │  ├─ value = "2"
+   │  └─ name = "y"
+   └─ next: Seq  TK_EOF  11:8
+      └─ item: Print  TK_IDENTIFIER  11:7
+         └─ name = "x"

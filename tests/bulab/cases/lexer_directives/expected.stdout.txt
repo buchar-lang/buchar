@@ -1,0 +1,2 @@
+Writeln  TK_STRING  10:9
+└─ text = "hello (* not a comment *)"

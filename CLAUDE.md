@@ -221,6 +221,21 @@ Both compilation modes must have identical meaning and derived outputs. Every
 implementation roadmap must cover parity by design and verification. The fused
 `bucle` CLI alone exposes both modes; language cut CLIs are hardcoded-only.
 
+### Tool kinds
+
+Three kinds of executable exist. Each links and exposes only its own set:
+
+| Kind | Executables | Modes | Links |
+| --- | --- | --- | --- |
+| Fused CLI | `bucle` | hardcoded and dynamic | every language provider, the whole pipeline, LLVM |
+| Language cut CLI | `buchar`, `pascalli`, `bubas` | hardcoded only | its own provider, the whole pipeline, LLVM |
+| Grammar workbench | `bulab` | the interpreting parser only | lexer, grammar, parser and AST engine; no provider, semantics, lowering or LLVM |
+
+`bulab` compiles nothing, so P1-P6 do not reach it. It is language-free: it
+builds trees from generic nodes registered from the grammar itself, never from
+a provider. A change that would give it a provider, a semantic pass or LLVM
+makes it a fourth compiler and is a decision gate.
+
 **P1 — Bridge semantic AST passes.** Every C++ AST pass that populates
 `sem::Context` must run in both modes. In `run_dynamic_pipeline`, register it
 with `PassManager::addASTByName` before `interpretSemanticPackage`; transfer

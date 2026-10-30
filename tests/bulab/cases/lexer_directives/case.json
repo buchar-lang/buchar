@@ -1,0 +1,5 @@
+{
+  "purpose": "#lexer lines state the program lexer: case-insensitive keywords, Pascal strings and comments.",
+  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "exit": 0
+}

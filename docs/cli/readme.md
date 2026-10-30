@@ -87,6 +87,25 @@ See [`pascalli.md`](./pascalli.md) for the full reference.
 
 ---
 
+## `bulab` — the BUCLE grammar lab
+
+```text
+bulab <command> [options]
+```
+
+The interpreting parser on its own, for experimenting with LL(1) grammars: a
+`.bgsyn` grammar and a source give a syntax check or, when the grammar's
+snippets create nodes, the syntax tree. It links no language provider and no
+LLVM.
+
+* `check` — what a grammar builds and how its lexer reads a source
+* `parse` — check sources and show the tree, as text or JSON
+* `version` — the build statement, without an LLVM line
+
+See [`bulab.md`](./bulab.md) for the full reference.
+
+---
+
 ## See also
 
 * [`../readme.md`](../readme.md) — documentation index

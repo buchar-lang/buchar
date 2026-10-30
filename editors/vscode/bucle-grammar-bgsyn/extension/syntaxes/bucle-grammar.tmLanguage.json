@@ -67,6 +67,31 @@
           ]
         },
         {
+          "name": "meta.preprocessor.lexer.bgsyn",
+          "begin": "(?i)(#)(lexer)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?",
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.directive.bgsyn" },
+            "2": { "name": "keyword.control.directive.lexer.bgsyn" },
+            "3": { "name": "variable.parameter.lexer.key.bgsyn" }
+          },
+          "end": "$",
+          "contentName": "meta.embedded.json.bgsyn",
+          "patterns": [
+            {
+              "name": "string.quoted.double.json.bgsyn",
+              "match": "\"(?:[^\"\\\\]|\\\\.)*\""
+            },
+            {
+              "name": "constant.language.json.bgsyn",
+              "match": "\\b(?:true|false|null)\\b"
+            },
+            {
+              "name": "constant.numeric.json.bgsyn",
+              "match": "-?\\b[0-9]+\\b"
+            }
+          ]
+        },
+        {
           "name": "meta.preprocessor.directive.bgsyn",
           "match": "(?i)(#)([A-Za-z_][A-Za-z0-9_]*)\\b",
           "captures": {

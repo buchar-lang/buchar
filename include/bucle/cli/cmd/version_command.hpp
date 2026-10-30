@@ -33,8 +33,16 @@ namespace bucle::cli {
 //
 // Each CLI also maps a leading `--version` to this command, so the flag and
 // the subcommand are one implementation rather than two that can drift.
+//
+// `scope` says what the block may claim. A compiler states the LLVM it was
+// built against and points at its `licence` command. A tool that links no
+// LLVM and has no `licence` command - `bulab` (CLI/BUCLE-LAB-1,
+// DG-BUCLE-LAB-1-D) - states neither, because both would be untrue of it.
+enum class VersionScope { Compiler, Tool };
+
 std::unique_ptr<Subcommand> make_version_command(const char* product,
-                                                 const char* title);
+                                                 const char* title,
+                                                 VersionScope scope = VersionScope::Compiler);
 
 // Writes the two-line banner: `title`, then the project's copyright line.
 // It is printed by `version` and above the usage screen of a bare invocation,
