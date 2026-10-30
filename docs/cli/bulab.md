@@ -16,9 +16,13 @@ so it is a small executable for experimenting with LL(1) grammars.
 
 ```text
 bulab check <grammar>
-bulab parse <grammar> <source>... [--tree text|json] [--flatten] [-o <file>]
+bulab parse <grammar> <source>... [--tree <view>] [--flatten] [-o <file>]
+            [--copyright <text>] [--licence <spdx-id>]
 bulab version
+bulab licence
 ```
+
+`<view>` is `text`, `json`, `dot`, `mermaid`, `svg` or `html`.
 
 A bare `bulab` prints the banner and this usage to standard error.
 
@@ -74,12 +78,19 @@ Several sources are parsed in turn. In the text view each tree is preceded by
 
 ### Options of `parse`
 
-* `--tree text|json` — the view. Default: `text`.
+* `--tree <view>` — the view: `text` (the default), `json`, `dot`,
+  `mermaid`, `svg` or `html`. Every view but `text` takes exactly one source;
+  the four picture views need a grammar that builds a tree.
 * `--flatten` — show every chain of `item`/`next` cells as one list, written
   `name: [N]`. A chain at the root becomes the root's `items` list. It changes
   the view only, never the tree.
 * `-o, --output <file>` — write the view to a file, byte for byte, instead of
   standard output.
+* `--copyright <text>`, `--licence <spdx-id>` — `svg` and `html` only: state
+  `SPDX-FileCopyrightText` and `SPDX-License-Identifier` as two comment lines
+  inside the picture, first in an SVG and after `<!DOCTYPE html>` in a page,
+  so its terms travel with it. Neither may hold `--` or a line break. Without
+  them a picture states nothing.
 
 On a Windows console the text view is written as UTF-16, so the box-drawing
 characters and any non-ASCII lexeme show correctly whatever the console code
@@ -116,6 +127,41 @@ page is. A pipe or a file receives UTF-8.
   was created on a token, and `lexeme` only when it carries the token's text.
 * A field has `name` and exactly one of `value` (a scalar), `node` (a child)
   or `list` (an array of nodes, with `--flatten`).
+
+---
+
+## The picture views
+
+All four draw the same thing: one box per node, holding its type and its
+scalar fields, and one edge per child, labelled with the field that holds it
+- `lhs`, or `items[2]` for an element of a flattened list. A scalar longer
+than 32 characters is cut in a box; the JSON view keeps it whole.
+
+* `--tree dot` — a Graphviz digraph. `ordering=out` keeps children in field
+  order, and a node's token is its tooltip. Draw it with
+  `dot -Tsvg tree.dot -o tree.svg`.
+* `--tree mermaid` — a Mermaid flowchart, for Markdown and web pages. Labels
+  use Mermaid's entity codes (`#quot;`, `#lt;`) for characters Mermaid would
+  read as syntax. Mermaid lays the tree out itself and becomes hard to read
+  beyond a few dozen nodes; by default it refuses a diagram over 50,000
+  characters or 500 edges. Use `svg` or `html` for a larger tree.
+* `--tree svg` — the tree laid out by `bulab` itself, with a tidy-tree layout
+  (Reingold and Tilford's, in the linear-time form of Buchheim, Jünger and
+  Leipert): a parent is centred over its children and a subtree is drawn the
+  same wherever it stands. It needs no script and no font beyond a monospace
+  one; pointing at a node shows its token.
+* `--tree html` — one offline page: the same picture, the source beside it,
+  and a script that folds a subtree, reads out a node's token and source
+  position, and highlights the source a node was built from. The page fetches
+  nothing.
+
+**A highlight is derived.** A node records only the token the parser stood
+on when it created the node, and that token's start. The page lexes the
+source again for the tokens' ends, and gives each node a span: a node without
+children covers its own token; a node created after its children - a binary
+operator, created on the token after its right operand - covers its first
+child up to the token before its own; a node created on its first token, before
+or among its children, covers that token up to its last child.
 
 ---
 
@@ -171,7 +217,7 @@ dynamic one agree.
 | --- | --- |
 | `0` | every source was accepted |
 | `1` | the `-o` file could not be written |
-| `2` | usage: an unknown command or view, a missing argument, or `--tree json` with several sources |
+| `2` | usage: an unknown command or view, a missing argument, a view other than `text` with several sources, a picture view of a grammar that builds no tree, or `--copyright`/`--licence` outside `svg` and `html` |
 | `3` | the grammar, or one of its `#lexer` lines, has an error |
 | `4` | at least one source was refused; its diagnostic is on standard error |
 
@@ -185,8 +231,19 @@ LLVM version.
 
 ---
 
+## `licence`
+
+`bulab licence` states what a redistributed `bulab` contains - this project's
+lexer, grammar, parser and tree code, libc++, libunwind, the compiler-rt
+builtins, the mingw-w64 runtime, nlohmann/json and cxxopts, and no LLVM or LLD
+library - and that nothing it prints or draws places an obligation on its
+user. It then reports which of the notice files that cover it are present
+beside the executable: `licenses/` and the two LLVM-Project and mingw-w64
+texts under `lib/targets/x86_64-windows-ucrt/`, where the BUCHAR installation
+keeps them.
+
+---
+
 ## See also
 
-* [`parse.md`](./parse.md) — `bucle parse`, the same parser with language providers
-* [`../howto/write_a_language_grammar.md`](../howto/write_a_language_grammar.md) — writing a grammar
-* [`../howto/use_ast_assembler_in_syntax_description_files.md`](../howto/use_ast_assembler_in_syntax_description_files.md) — the assembler snippets that build nodes
+* [Learn grammars with `bulab`](../howto/learn_grammars_with_bulab.md) — a first grammar, the instructions that build a tree, reading it, and the starter grammars

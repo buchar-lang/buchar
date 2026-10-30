@@ -1,0 +1,11 @@
+grammar      conflict.bgsyn
+rules        4
+node types   Item, Call, Assign
+fields       item, next, callee, target, value
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

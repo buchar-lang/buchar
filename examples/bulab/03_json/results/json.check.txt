@@ -1,0 +1,11 @@
+grammar      json.bgsyn
+rules        7
+node types   String, Number, Literal, Array, Item, Object, Member
+fields       text, value, elements, item, next, members, key
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

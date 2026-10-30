@@ -12,6 +12,7 @@
 // semantics, no LLVM.
 
 #include "../commands/check_command.hpp"
+#include "../commands/licence_command.hpp"
 #include "../commands/parse_command.hpp"
 
 #include <bucle/cli/cmd/version_command.hpp>
@@ -30,6 +31,7 @@ const char* const kTitle = "Bulab - the BUCLE grammar lab";
 std::unique_ptr<bucle::cli::Subcommand> make(const std::string& name) {
   if (name == "check") return bulab::make_check_command();
   if (name == "parse") return bulab::make_parse_command();
+  if (name == "licence") return bulab::make_licence_command();
   if (name == "version")
     return bucle::cli::make_version_command("bulab", kTitle, bucle::cli::VersionScope::Tool);
   return nullptr;
@@ -41,6 +43,7 @@ void print_usage(std::ostream& os) {
         "  check <grammar>              read a grammar; say what it builds and how it lexes\n"
         "  parse <grammar> <source>...  check sources; show the tree the grammar builds\n"
         "  version                      state the version and commit of this build\n"
+        "  licence                      state what this tool contains and which notices ship\n"
         "Try: bulab <command> --help\n";
 }
 

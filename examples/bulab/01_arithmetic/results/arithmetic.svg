@@ -1,0 +1,38 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="622.6" height="422" viewBox="0 0 622.6 422" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bulab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M262.7 62 C262.7 82 127.9 82 127.9 102"/><text x="127.9" y="97">lhs</text></g>
+<g class="edge" id="e2"><path d="M127.9 148 C127.9 168 68.5 168 68.5 188"/><text x="68.5" y="183">lhs</text></g>
+<g class="edge" id="e3"><path d="M127.9 148 C127.9 168 187.4 168 187.4 188"/><text x="187.4" y="183">rhs</text></g>
+<g class="edge" id="e4"><path d="M262.7 62 C262.7 82 397.5 82 397.5 102"/><text x="397.5" y="97">rhs</text></g>
+<g class="edge" id="e5"><path d="M397.5 148 C397.5 168 294.4 168 294.4 188"/><text x="294.4" y="183">lhs</text></g>
+<g class="edge" id="e6"><path d="M294.4 234 C294.4 254 244.8 254 244.8 274"/><text x="244.8" y="269">lhs</text></g>
+<g class="edge" id="e7"><path d="M294.4 234 C294.4 254 344 254 344 274"/><text x="344" y="269">rhs</text></g>
+<g class="edge" id="e8"><path d="M344 303 C344 331.5 344 331.5 344 360"/><text x="344" y="355">operand</text></g>
+<g class="edge" id="e9"><path d="M397.5 148 C397.5 168 500.6 168 500.6 188"/><text x="500.6" y="183">rhs</text></g>
+<g class="edge" id="e10"><path d="M500.6 234 C500.6 254 443.1 254 443.1 274"/><text x="443.1" y="269">lhs</text></g>
+<g class="edge" id="e11"><path d="M500.6 234 C500.6 254 558.1 254 558.1 274"/><text x="558.1" y="269">rhs</text></g>
+<g class="node" id="n0"><title>TK_EOF  1:24</title><rect x="222.1" y="16" width="81.2" height="46" rx="4"/><text class="type" x="231.1" y="35">Binary</text><text class="field" x="231.1" y="52">op = &quot;-&quot;</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TOK_MINUS  1:7</title><rect x="87.3" y="102" width="81.2" height="46" rx="4"/><text class="type" x="96.3" y="121">Binary</text><text class="field" x="96.3" y="138">op = &quot;-&quot;</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_NUMBER  1:1</title><rect x="16" y="188" width="104.9" height="46" rx="4"/><text class="type" x="25" y="207">Number</text><text class="field" x="25" y="224">value = &quot;8&quot;</text></g>
+<g class="node" id="n3" data-parent="n1"><title>TK_NUMBER  1:5</title><rect x="134.9" y="188" width="104.9" height="46" rx="4"/><text class="type" x="143.9" y="207">Number</text><text class="field" x="143.9" y="224">value = &quot;3&quot;</text></g>
+<g class="node" id="n4" data-parent="n0"><title>TK_EOF  1:24</title><rect x="356.9" y="102" width="81.2" height="46" rx="4"/><text class="type" x="365.9" y="121">Binary</text><text class="field" x="365.9" y="138">op = &quot;/&quot;</text></g>
+<g class="node" id="n5" data-parent="n4"><title>TOK_SLASH  1:16</title><rect x="253.8" y="188" width="81.2" height="46" rx="4"/><text class="type" x="262.8" y="207">Binary</text><text class="field" x="262.8" y="224">op = &quot;*&quot;</text></g>
+<g class="node" id="n6" data-parent="n5"><title>TK_NUMBER  1:9</title><rect x="192.4" y="274" width="104.9" height="46" rx="4"/><text class="type" x="201.4" y="293">Number</text><text class="field" x="201.4" y="310">value = &quot;2&quot;</text></g>
+<g class="node" id="n7" data-parent="n5"><title>TOK_SLASH  1:16</title><rect x="311.3" y="274" width="65.4" height="29" rx="4"/><text class="type" x="320.3" y="293">Negate</text></g>
+<g class="node" id="n8" data-parent="n7"><title>TK_IDENTIFIER  1:14</title><rect x="295.5" y="360" width="97" height="46" rx="4"/><text class="type" x="304.5" y="379">Name</text><text class="field" x="304.5" y="396">name = &quot;x&quot;</text></g>
+<g class="node" id="n9" data-parent="n4"><title>TOK_RPAREN  1:24</title><rect x="460" y="188" width="81.2" height="46" rx="4"/><text class="type" x="469" y="207">Binary</text><text class="field" x="469" y="224">op = &quot;+&quot;</text></g>
+<g class="node" id="n10" data-parent="n9"><title>TK_NUMBER  1:19</title><rect x="390.7" y="274" width="104.9" height="46" rx="4"/><text class="type" x="399.7" y="293">Number</text><text class="field" x="399.7" y="310">value = &quot;1&quot;</text></g>
+<g class="node" id="n11" data-parent="n9"><title>TK_IDENTIFIER  1:23</title><rect x="509.6" y="274" width="97" height="46" rx="4"/><text class="type" x="518.6" y="293">Name</text><text class="field" x="518.6" y="310">name = &quot;y&quot;</text></g>
+</svg>

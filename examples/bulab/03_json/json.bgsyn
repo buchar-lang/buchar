@@ -1,0 +1,143 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// A subset of JSON: objects, arrays, strings, numbers without a sign, true,
+// false and null.
+//
+// An object and an array each hold a chain of Item cells, as a statement list
+// does. Both may be empty, so the chain is optional: [ ... ]? takes it once or
+// not at all.
+
+<start> = <value> ;
+
+<value> =
+    <object>
+    ,
+    <array>
+    ,
+    @ : {
+        CREATE RA String;
+        SETA TEXT @;
+        PUSH RA
+    }
+    ,
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    'true' : {
+        CREATE RA Literal;
+        SETA VALUE "true";
+        PUSH RA
+    }
+    ,
+    'false' : {
+        CREATE RA Literal;
+        SETA VALUE "false";
+        PUSH RA
+    }
+    ,
+    'null' : {
+        CREATE RA Literal;
+        SETA VALUE "null";
+        PUSH RA
+    }
+    ;
+
+<object> =
+    '{' : {
+        CREATE RA Object;
+        PUSH RA
+    }
+    [
+        <members> : {
+            POP RB;
+            POP RA;
+            SETNODEA MEMBERS RB;
+            PUSH RA
+        }
+    ]?
+    '}'
+    ;
+
+<members> =
+    <member> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        ',' <member> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<member> =
+    @ : {
+        CREATE RA Member;
+        SETA KEY @;
+        PUSH RA
+    }
+    ':' <value> : {
+        POP RB;
+        POP RA;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ;
+
+<array> =
+    '[' : {
+        CREATE RA Array;
+        PUSH RA
+    }
+    [
+        <elements> : {
+            POP RB;
+            POP RA;
+            SETNODEA ELEMENTS RB;
+            PUSH RA
+        }
+    ]?
+    ']'
+    ;
+
+<elements> =
+    <value> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        ',' <value> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;

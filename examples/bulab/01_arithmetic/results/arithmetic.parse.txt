@@ -1,0 +1,23 @@
+Binary  TK_EOF  1:24
+├─ op = "-"
+├─ lhs: Binary  TOK_MINUS  1:7
+│  ├─ op = "-"
+│  ├─ lhs: Number  TK_NUMBER  1:1
+│  │  └─ value = "8"
+│  └─ rhs: Number  TK_NUMBER  1:5
+│     └─ value = "3"
+└─ rhs: Binary  TK_EOF  1:24
+   ├─ op = "/"
+   ├─ lhs: Binary  TOK_SLASH  1:16
+   │  ├─ op = "*"
+   │  ├─ lhs: Number  TK_NUMBER  1:9
+   │  │  └─ value = "2"
+   │  └─ rhs: Negate  TOK_SLASH  1:16
+   │     └─ operand: Name  TK_IDENTIFIER  1:14
+   │        └─ name = "x"
+   └─ rhs: Binary  TOK_RPAREN  1:24
+      ├─ op = "+"
+      ├─ lhs: Number  TK_NUMBER  1:19
+      │  └─ value = "1"
+      └─ rhs: Name  TK_IDENTIFIER  1:23
+         └─ name = "y"

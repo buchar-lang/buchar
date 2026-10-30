@@ -216,6 +216,8 @@ RENDERED_PAGES = (
     "docs/languages/buchar/buchar_style_contract.md",
     "docs/cli/buchar.md",
     "docs/cli/licence.md",
+    "docs/cli/bulab.md",
+    "docs/howto/learn_grammars_with_bulab.md",
     "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
@@ -358,6 +360,14 @@ REASON = {
         "which is why the bucle-flavoured deep pages do not ship",
     "docs/cli/licence.md":
         "the command that answers the licence position",
+    "docs/cli/bulab.md":
+        "DG-BUCLE-LAB-2-A puts bulab.exe in the image beside buchar.exe; this "
+        "is its command reference, every view, option and exit code",
+    "docs/howto/learn_grammars_with_bulab.md":
+        "DG-BUCLE-LAB-2-B: the teaching guide - a first grammar, the "
+        "instructions that build a tree, reading it - and the index of the "
+        "starter grammars the image carries. A tool shipped without it is "
+        "the capability nobody can reach that DG-INSTALL-1-E refused",
     "docs/editors/installed_editor_support.md":
         "DG-INSTALL-1-J as amended 2026-09-27. The image carries six editor "
         "integrations and only the VSIX installs itself; the rest are copied "
@@ -413,7 +423,17 @@ EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
 
 NOT_SHIPPED = (
     "examples/buchar/README.md",
+    "examples/bulab/README.md",
 )
+
+# DG-BUCLE-LAB-2-B: bulab's starter grammars, each a directory of grammars, a
+# program and its results, shipped whole as the BUCHAR examples are. Their
+# README names the repository's checker and is not shipped; the guide is
+# their index in the image.
+BULAB_STARTER_ROOT = "examples/bulab"
+
+BULAB_STARTERS = ("01_arithmetic", "02_statements", "03_json",
+                  "04_left_factoring", "05_syntax_only")
 
 
 # --- Benchmark figures --------------------------------------------------------

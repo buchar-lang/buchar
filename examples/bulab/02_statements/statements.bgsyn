@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// A program is a list of statements.
+//
+// A list is a chain of cells: each Item holds one statement in `item` and the
+// rest of the list in `next`. The stack keeps two things while the list grows,
+// the first cell (to hand back at the end) and the last one (to append to).
+// `bulab parse --flatten` draws such a chain as one list.
+
+<start> =
+    <statement> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD;
+        POP RB;
+        CREATE RA Program;
+        SETNODEA BODY RB;
+        PUSH RA
+    }
+    ;
+
+<statement> =
+    'let' $ : {
+        CREATE RA Let;
+        SETA NAME $;
+        PUSH RA
+    }
+    '=' <expr> : {
+        POP RB;
+        POP RA;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ';'
+    ,
+    'print' <expr> : {
+        POP RB;
+        CREATE RA Print;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ';'
+    ;
+
+<expr> = <operand> [ <plus> ] ;
+
+<plus> =
+    '+' <operand> : {
+        POP RC;
+        POP RB;
+        CREATE RA Add;
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<operand> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    $ : {
+        CREATE RA Name;
+        SETA NAME $;
+        PUSH RA
+    }
+    ;

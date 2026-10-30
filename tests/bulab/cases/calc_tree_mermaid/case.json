@@ -1,0 +1,5 @@
+{
+  "purpose": "The Mermaid view of the calc tree: a top-down flowchart whose labels use entity codes for quotes.",
+  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "mermaid"],
+  "exit": 0
+}

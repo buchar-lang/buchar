@@ -1,0 +1,11 @@
+grammar      factored.bgsyn
+rules        3
+node types   Item, Name, Assign, Call
+fields       item, next, name, target, value, callee
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

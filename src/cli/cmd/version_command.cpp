@@ -66,6 +66,8 @@ public:
       std::cout << "\nRun `" << product_
                 << " licence` for what this compiler and the programs it builds\n"
                    "contain.\n";
+    else
+      std::cout << "\nRun `" << product_ << " licence` for what this tool contains.\n";
     return 0;
   }
 

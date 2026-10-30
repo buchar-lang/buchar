@@ -1,0 +1,3 @@
+let width = 3;
+let area = width + width + 1;
+print area;

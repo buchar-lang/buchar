@@ -1,0 +1,15 @@
+flowchart TD
+  %% bulab: ../calc_tree_text/input.txt
+  n0["BinaryOp<br/>op = #quot;+#quot;"]
+  n1["Number<br/>value = #quot;1#quot;"]
+  n2["BinaryOp<br/>op = #quot;*#quot;"]
+  n3["Number<br/>value = #quot;2#quot;"]
+  n4["BinaryOp<br/>op = #quot;+#quot;"]
+  n5["Number<br/>value = #quot;3#quot;"]
+  n6["Number<br/>value = #quot;4#quot;"]
+  n0 -->|"lhs"| n1
+  n0 -->|"rhs"| n2
+  n2 -->|"lhs"| n3
+  n2 -->|"rhs"| n4
+  n4 -->|"lhs"| n5
+  n4 -->|"rhs"| n6
