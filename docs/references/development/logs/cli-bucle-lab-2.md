@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-2 - `bulab` draws trees and reaches teachers
 
-**Commit:** pending (2026-10-30)
+**Commit:** `7177bc9f` (2026-10-30)
 
 The second phase of the `CLI/BUCLE-LAB` campaign. Before it, `bulab` showed a
 grammar's tree as box-drawn text or JSON only, no installation carried it, and
