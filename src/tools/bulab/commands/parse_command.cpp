@@ -11,6 +11,7 @@
 #include "../cli/args.hpp"
 #include "../lab/console.hpp"
 #include "../lab/grammar_session.hpp"
+#include "../lab/source_text.hpp"
 #include "../lab/tree_model.hpp"
 #include "../lab/tree_render.hpp"
 
@@ -40,6 +41,30 @@ constexpr int kUsage = 2;
 constexpr int kGrammar = 3;
 constexpr int kSource = 4;
 
+// The views of `--tree`. Every one but `text` takes one source, because each
+// is a single document: one JSON value, one graph, one picture, one page.
+const char* const kViews[] = {"text", "json", "dot", "mermaid", "svg", "html"};
+
+bool is_view(const std::string& v) {
+  for (const char* name : kViews)
+    if (v == name) return true;
+  return false;
+}
+
+std::string render(const std::string& view, const TreeNode* tree, const std::string& path,
+                   const SourceText& text, const PictureTags& tags) {
+  if (view == "json") return render_json(tree, path);
+  if (view == "dot") return render_dot(tree, path);
+  if (view == "mermaid") return render_mermaid(tree, path);
+  if (view == "svg") return render_svg(tree, path, tags);
+  return render_html(tree, path, text, tags);
+}
+
+// A tag is written inside an XML comment, which `--` or a line break would end.
+bool tag_fits(const std::string& value) {
+  return value.find("--") == std::string::npos && value.find_first_of("\r\n") == std::string::npos;
+}
+
 class ParseCmd final : public bucle::cli::Subcommand {
 public:
   const char* name() const override { return "parse"; }
@@ -52,9 +77,11 @@ public:
                           "Check each source against a .bgsyn grammar. When the grammar's snippets\n"
                           "create nodes, show the syntax tree.");
     opts.add_options()
-      ("tree",    "View of the tree: text | json.", cxxopts::value<std::string>()->default_value("text"))
+      ("tree",    "View of the tree: text | json | dot | mermaid | svg | html.", cxxopts::value<std::string>()->default_value("text"))
       ("flatten", "Show every item/next chain as one list.", cxxopts::value<bool>()->default_value("false"))
       ("o,output", "Write the view to this file instead of standard output.", cxxopts::value<std::string>())
+      ("copyright", "svg and html: state this SPDX-FileCopyrightText in the picture.", cxxopts::value<std::string>())
+      ("licence", "svg and html: state this SPDX-License-Identifier in the picture.", cxxopts::value<std::string>())
       ("grammar", "The grammar (.bgsyn).", cxxopts::value<std::string>())
       ("sources", "Source files to parse.", cxxopts::value<std::vector<std::string>>())
       ("h,help",  "Show help");
@@ -71,8 +98,9 @@ public:
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
     const std::string view = res["tree"].as<std::string>();
-    if (view != "text" && view != "json") {
-      std::cerr << "bulab parse: unknown --tree view '" << view << "'; expected text or json\n";
+    if (!is_view(view)) {
+      std::cerr << "bulab parse: unknown --tree view '" << view
+                << "'; expected text, json, dot, mermaid, svg or html\n";
       return kUsage;
     }
     if (!res.count("grammar") || !res.count("sources")) {
@@ -81,11 +109,23 @@ public:
       return kUsage;
     }
     const auto sources = res["sources"].as<std::vector<std::string>>();
-    if (view == "json" && sources.size() != 1) {
-      std::cerr << "bulab parse: --tree json takes exactly one source\n";
+    if (view != "text" && sources.size() != 1) {
+      std::cerr << "bulab parse: --tree " << view << " takes exactly one source\n";
       return kUsage;
     }
     const bool flatten = res["flatten"].as<bool>();
+    PictureTags tags;
+    if (res.count("copyright")) tags.copyright = res["copyright"].as<std::string>();
+    if (res.count("licence")) tags.licence = res["licence"].as<std::string>();
+    if ((res.count("copyright") || res.count("licence")) && view != "svg" && view != "html") {
+      std::cerr << "bulab parse: --copyright and --licence are stated in a picture; "
+                   "use them with --tree svg or html\n";
+      return kUsage;
+    }
+    if (!tag_fits(tags.copyright) || !tag_fits(tags.licence)) {
+      std::cerr << "bulab parse: --copyright and --licence cannot hold '--' or a line break\n";
+      return kUsage;
+    }
 
     GrammarSession g;
     if (!g.load(res["grammar"].as<std::string>())) return kGrammar;
@@ -97,6 +137,11 @@ public:
     // A grammar whose snippets create nothing is a syntax check.
     const Vocabulary& v = g.vocabulary();
     const bool buildsTree = !v.types.empty();
+    if (view != "text" && view != "json" && !buildsTree) {
+      std::cerr << "bulab parse: --tree " << view << " draws a tree, and this grammar's "
+                   "snippets create no node; it checks syntax only\n";
+      return kUsage;
+    }
     parser.setSyntaxCheck(!buildsTree);
     std::unique_ptr<bucle::ast::GenericNodeSet> nodes;
     if (buildsTree) {
@@ -125,8 +170,20 @@ public:
         }
       }
 
-      if (view == "json") {
-        out += render_json(tree.get(), path);
+      if (view == "html") {
+        // The page shows the source beside the tree; no other view reads it.
+        SourceText text;
+        std::string error;
+        if (!load_source_text(path, parser.spec(), text, &error)) {
+          std::cerr << "bulab parse: " << error << "\n";
+          rc = kSource;
+          continue;
+        }
+        out += render(view, tree.get(), path, text, tags);
+        continue;
+      }
+      if (view != "text") {
+        out += render(view, tree.get(), path, SourceText{}, tags);
         continue;
       }
       if (sources.size() > 1) out += "-- " + path + " --\n";

@@ -1,0 +1,6 @@
+pen down;
+repeat 4 [
+  forward 50;
+  repeat 2 [ turn 45; ]
+]
+pen up;

@@ -1,0 +1,21 @@
+Program  TK_EOF  3:11
+└─ body: Item  TOK_LET  2:1
+   ├─ item: Let  TK_IDENTIFIER  1:5
+   │  ├─ name = "width"
+   │  └─ value: Number  TK_NUMBER  1:13
+   │     └─ value = "3"
+   └─ next: Item  TOK_PRINT  3:1
+      ├─ item: Let  TK_IDENTIFIER  2:5
+      │  ├─ name = "area"
+      │  └─ value: Add  TOK_SEMI  2:29
+      │     ├─ lhs: Add  TOK_PLUS  2:26
+      │     │  ├─ lhs: Name  TK_IDENTIFIER  2:12
+      │     │  │  └─ name = "width"
+      │     │  └─ rhs: Name  TK_IDENTIFIER  2:20
+      │     │     └─ name = "width"
+      │     └─ rhs: Number  TK_NUMBER  2:28
+      │        └─ value = "1"
+      └─ next: Item  TK_EOF  3:11
+         └─ item: Print  TOK_SEMI  3:11
+            └─ value: Name  TK_IDENTIFIER  3:7
+               └─ name = "area"

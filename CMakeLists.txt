@@ -2195,10 +2195,14 @@ if(BUCLE_BUILD_TOOLS)
   add_executable(bulab
     ${BUCLE_SRC_DIR}/tools/bulab/cli/main.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/commands/check_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/commands/licence_command.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/commands/parse_command.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/console.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_session.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/source_text.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_layout.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_model.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_picture.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_render.cpp
   )
   bucle_add_win_manifest(bulab)

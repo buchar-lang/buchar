@@ -1,0 +1,5 @@
+{
+  "purpose": "A picture view of a grammar that builds no tree is a usage error, exit 2, said before any source is read.",
+  "args": ["parse", "../syntax_check_only/grammar.bgsyn", "../syntax_check_only/input.txt", "--tree", "svg"],
+  "exit": 2
+}

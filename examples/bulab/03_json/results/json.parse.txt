@@ -1,0 +1,30 @@
+Object  TOK_LBRACE  1:1
+└─ members: Item  TOK_COMMA  2:18
+   ├─ item: Member  TK_STRING  2:3
+   │  ├─ key = "name"
+   │  └─ value: String  TK_STRING  2:11
+   │     └─ text = "bulab"
+   └─ next: Item  TOK_COMMA  3:27
+      ├─ item: Member  TK_STRING  3:3
+      │  ├─ key = "views"
+      │  └─ value: Array  TOK_LBRACK  3:12
+      │     └─ elements: Item  TOK_COMMA  3:19
+      │        ├─ item: String  TK_STRING  3:13
+      │        │  └─ text = "text"
+      │        └─ next: Item  TOK_RBRACK  3:26
+      │           └─ item: String  TK_STRING  3:21
+      │              └─ text = "svg"
+      └─ next: Item  TOK_COMMA  4:12
+         ├─ item: Member  TK_STRING  4:3
+         │  ├─ key = "size"
+         │  └─ value: Number  TK_NUMBER  4:11
+         │     └─ value = "3"
+         └─ next: Item  TOK_COMMA  5:16
+            ├─ item: Member  TK_STRING  5:3
+            │  ├─ key = "ready"
+            │  └─ value: Literal  TOK_TRUE  5:12
+            │     └─ value = "true"
+            └─ next: Item  TOK_RBRACE  7:1
+               └─ item: Member  TK_STRING  6:3
+                  ├─ key = "notes"
+                  └─ value: Object  TOK_LBRACE  6:12

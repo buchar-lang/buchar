@@ -43,6 +43,14 @@ struct TreeNode {
   std::vector<TreeField> fields;   // in the order they were set
 };
 
+// A scalar as every view spells it: a C-like string literal, so an empty
+// value, a space and a newline are all visible.
+std::string quoted(const std::string& s);
+
+// The token a node was created on, as every view spells it: its name, its text
+// when the node carries it, and its `line:column`. Empty when it has none.
+std::string token_label(const TreeNode& n);
+
 // `flatten` turns every chain of `item`/`next` nodes into one list field, and
 // a chain at the root into the root's `items` list. It changes the view only.
 std::unique_ptr<TreeNode> build_tree(const bucle::ast::BaseASTNode& root,

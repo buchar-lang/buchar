@@ -1,0 +1,7 @@
+{
+  "name": "bulab",
+  "views": ["text", "svg"],
+  "size": 3,
+  "ready": true,
+  "notes": {}
+}

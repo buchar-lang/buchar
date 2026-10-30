@@ -146,25 +146,43 @@ class Report:
         self.failures.append(message)
 
 
-def staged_paths_from_cli_source() -> list[str]:
-    """The paths `bucle licence` reports on, read from its own source.
+COMPILER_LICENCE_SOURCE = "src/cli/cmd/licence_command.cpp"
+# `bulab licence` (DG-BUCLE-LAB-1-D) reports a subset of the same files.
+BULAB_LICENCE_SOURCE = "src/tools/bulab/commands/licence_command.cpp"
+
+
+def staged_paths_from_cli_source(rel: str = COMPILER_LICENCE_SOURCE) -> list[str]:
+    """The paths a `licence` command reports on, read from its own source.
 
     Parsed rather than restated, so the two lists are one list.
     """
-    source = (ROOT / "src" / "cli" / "cmd" / "licence_command.cpp").read_text(
-        encoding="utf-8"
-    )
+    source = (ROOT / rel).read_text(encoding="utf-8")
     match = re.search(
         r"kStagedNotices\[\]\s*=\s*\{(.*?)\};", source, re.DOTALL
     )
     if match is None:
         raise SystemExit(
             "check_license_notices: kStagedNotices is no longer a brace-"
-            "initialised array in src/cli/cmd/licence_command.cpp, so this "
-            "check can no longer read what the compiler reports. Repair the "
-            "parse rather than deleting the check."
+            f"initialised array in {rel}, so this check can no longer read "
+            "what the command reports. Repair the parse rather than deleting "
+            "the check."
         )
     return re.findall(r'"([^"]+)"', match.group(1))
+
+
+def check_bulab_subset(report: Report) -> None:
+    """`bulab licence` names only files the compilers' list carries.
+
+    bulab sits beside the compiler and reads the same licenses/ directory, so
+    a file only it names would be one no build stages.
+    """
+    compiler = set(staged_paths_from_cli_source())
+    for rel in staged_paths_from_cli_source(BULAB_LICENCE_SOURCE):
+        report.check(
+            rel in compiler,
+            f"bulab licence reports on {rel}, which the compilers' list "
+            f"(and so the build) does not stage",
+        )
 
 
 def check_staged_files(report: Report, binroot: pathlib.Path,
@@ -353,6 +371,7 @@ def main() -> int:
     expected = staged_paths_from_cli_source()
     report = Report()
     check_staged_files(report, binroot, expected)
+    check_bulab_subset(report)
     check_verbatim_texts(report, binroot)
     check_sysroot_components(report, binroot)
     check_spdx_texts(report)

@@ -340,6 +340,38 @@ COMPONENTS = (
         installer_optional=True,
     ),
     Component(
+        name="bulab",
+        title="bulab, the grammar lab: draw the syntax tree a grammar builds",
+        destination=".",
+        reason="DG-BUCLE-LAB-2-A: the grammar workbench beside the compiler. "
+               "It links no LLVM and no language, so it adds 2.7 MB, and "
+               "learn_grammars_with_bulab.md is its guide. CLI/BUCLE-LAB-5 "
+               "packages this component on its own as well",
+        authority="target",
+        root="target",
+        kind="target",
+        source="bulab",
+        required=False,
+        installer_optional=True,
+    ),
+    Component(
+        name="bulab_starters",
+        title="bulab starter grammars",
+        # examples/bulab beside examples/buchar, for the reason the examples
+        # component gives: the guide names the folder the repository uses.
+        destination="examples/bulab",
+        reason="DG-BUCLE-LAB-2-B: five grammars a teacher can hand out, each "
+               "with its program and what bulab draws from them. Whole "
+               "directories, results included",
+        authority="shipped_docs",
+        root="repo",
+        kind="directories",
+        source="examples/bulab",
+        subdirs=shipped_docs.BULAB_STARTERS,
+        required=False,
+        installer_optional=True,
+    ),
+    Component(
         name="vscode",
         title="Visual Studio Code extension",
         destination="editors",
@@ -709,15 +741,18 @@ def cmake_rules() -> str:
             lines.append("  " + guard.rstrip("\n").replace("\n", "\n  "))
 
         if entry.kind == "target":
-            # BUCLE_BUILD_CUT_TOOLS=OFF leaves the target undefined, and an
-            # install() naming a target that does not exist is a configure
-            # error rather than a smaller image.
+            # BUCLE_BUILD_CUT_TOOLS=OFF (a cut CLI) or BUCLE_BUILD_TOOLS=OFF
+            # (bulab) leaves the target undefined, and an install() naming a
+            # target that does not exist is a configure error rather than a
+            # smaller image.
+            switch = ("BUCLE_BUILD_TOOLS" if entry.source == "bulab"
+                      else "BUCLE_BUILD_CUT_TOOLS")
             lines.append(f'  if(NOT TARGET {entry.source})')
             lines.append(
                 f'    message(FATAL_ERROR\n'
                 f'      "BUCHAR_INSTALL_{upper} is ON but the '
                 f'{entry.source} target does not exist. "\n'
-                f'      "Set BUCLE_BUILD_CUT_TOOLS=ON, or turn the component '
+                f'      "Set {switch}=ON, or turn the component '
                 f'off deliberately.")')
             lines.append("  endif()")
             lines.append(

@@ -4343,3 +4343,53 @@ text is a legal statement about a redistributed binary, which depends on how
 Rejected: **both now**, which writes legal text before distribution is decided;
 and **a `bulab`-local version block**, the two-copies arrangement
 `DG-BANNER-1-B` rejected because it drifted.
+
+### DG-BUCLE-LAB-2-A - how `bulab` reaches a teacher
+
+`bulab.exe` is 2.6 MB and imports only `KERNEL32` and the Universal C Runtime,
+so it is a product of one file. The BUCHAR image carries LLVM, a sysroot and a
+standard library; a teacher who wants to watch a grammar work has no use for
+them.
+
+Resolved (2026-10-30): **three channels from one set of components** - `bulab`
+in the BUCHAR installer and portable zip, and a `bulab`-only signed zip and
+Inno Setup installer of its own. The maintainer asked for the third channel
+beyond the two the gate offered. `CLI/BUCLE-LAB-2` adds the components to
+`tests/packaging/install_set.py`, so the BUCHAR image carries them; a new phase,
+`CLI/BUCLE-LAB-5`, produces the standalone product from the same components,
+because it roughly doubles the release-path work - four artefacts in
+`release.py`, their signature records, a sandbox install of a second installer.
+
+The standalone product comes from **one CPack configuration with a product
+switch**: `cpack --config CPackConfig.cmake -D CPACK_BUCHAR_PRODUCT=bulab`,
+with `cpack_project_config.cmake` - already CPack's per-generator hook - setting
+the name, AppId, component list and installer extras for that product. The
+installer compiler and the signing step stay stated once, and one run yields
+both the zip and the installer.
+
+Rejected: **the installer only**, which makes a teacher install a compiler to
+get a grammar tool; **the zip only**, which leaves a BUCHAR user without the
+tool the documentation they installed describes; **a second configure-time
+CPack configuration**, which restates the installer compiler and signing
+settings that DG-BANNER-1-B's two-copies argument says will drift; and **a
+hand-written `bulab` Inno Setup script**, which contradicts DG-INSTALL-1-D's
+reason for CPack - that the installer reads the components rather than a
+second list of files.
+
+### DG-BUCLE-LAB-2-B - where the teaching material lives
+
+Resolved (2026-10-30): **the starter grammars in `examples/bulab/`, the guide
+in `docs/howto/`.** Each starter is a directory holding a grammar, a source and
+a `results/` folder with what `bulab` drew from them, exactly the shape of a
+BUCHAR example. Its results are CC-BY-4.0 under DG-LICENCE-I's reasoning: a
+tree picture is copied into a slide or a handout away from its directory. A
+checker compares `results/` with what the current `bulab` draws, so a figure
+never shows a tree the tool no longer builds. The guide is a page of the
+shipped corpus and the starters a component of the image, because DG-BUCLE-LAB-2-A
+puts `bulab` in the BUCHAR installer, and a tool shipped without its guide is
+the capability nobody can reach that DG-INSTALL-1-E refused.
+
+Rejected: **one teaching folder under `docs/`**, which gives a tree picture a
+second licence rule beside the examples' own; and **the harness cases as the
+starters**, which costs nothing new but makes the site cite test fixtures and
+lets a test change move teaching material.

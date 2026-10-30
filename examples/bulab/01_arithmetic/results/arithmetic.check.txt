@@ -1,0 +1,11 @@
+grammar      arithmetic.bgsyn
+rules        7
+node types   Binary, Negate, Number, Name
+fields       op, lhs, rhs, operand, value, name
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

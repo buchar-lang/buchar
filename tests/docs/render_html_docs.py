@@ -97,6 +97,7 @@ NAV_GROUPS = (
       "buchar_style_contract", "performance", "buchar", "licence")),
     ("Go deeper", "go-deeper",
      ("front_end", "semantics_and_bir", "llvm_back_end", "jit",
+      "learn_grammars_with_bulab", "bulab",
       "enable_external_direct_solvers", "compiler-output")),
     ("For AI", "for-ai", ("using_an_ai_agent",)),
 )

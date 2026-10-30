@@ -11,6 +11,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/lexer/token_print.hpp>
 
+#include <cstdio>
 #include <utility>
 
 namespace bulab {
@@ -106,6 +107,37 @@ struct Builder {
 };
 
 } // namespace
+
+std::string quoted(const std::string& s) {
+  std::string out = "\"";
+  for (unsigned char c : s) {
+    switch (c) {
+      case '"':  out += "\\\""; break;
+      case '\\': out += "\\\\"; break;
+      case '\n': out += "\\n";  break;
+      case '\r': out += "\\r";  break;
+      case '\t': out += "\\t";  break;
+      default:
+        if (c < 0x20) {
+          char buf[8];
+          std::snprintf(buf, sizeof buf, "\\x%02X", c);
+          out += buf;
+        } else {
+          out += static_cast<char>(c);
+        }
+    }
+  }
+  out += "\"";
+  return out;
+}
+
+std::string token_label(const TreeNode& n) {
+  if (!n.hasToken) return {};
+  std::string out = n.token;
+  if (!n.lexeme.empty()) out += " " + quoted(n.lexeme);
+  out += "  " + std::to_string(n.line) + ":" + std::to_string(n.column);
+  return out;
+}
 
 std::unique_ptr<TreeNode> build_tree(const BaseASTNode& root,
                                      const bucle::ast::GenericNodeSet& nodes,

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="389.7" height="78" viewBox="0 0 389.7 78" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bulab: ../escapes_mermaid/input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="node" id="n0"><title>TK_STRING  9:5</title><rect x="16" y="16" width="357.7" height="46" rx="4"/><text class="type" x="25" y="35">Say</text><text class="field" x="25" y="52">text = &quot;a \\\&quot;quote\\\&quot;, &lt;b&gt; &amp; #1 in Plzeň&quot;</text></g>
+</svg>

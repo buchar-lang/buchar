@@ -1,0 +1,9 @@
+Item  TK_IDENTIFIER  2:1
+└─ items: [2]
+   ├─ Assign  TK_NUMBER  1:5
+   │  ├─ target: Name  TK_IDENTIFIER  1:1
+   │  │  └─ name = "x"
+   │  └─ value = "1"
+   └─ Call  TOK_RPAREN  2:6
+      └─ callee: Name  TK_IDENTIFIER  2:1
+         └─ name = "draw"

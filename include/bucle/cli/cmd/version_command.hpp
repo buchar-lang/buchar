@@ -35,9 +35,10 @@ namespace bucle::cli {
 // the subcommand are one implementation rather than two that can drift.
 //
 // `scope` says what the block may claim. A compiler states the LLVM it was
-// built against and points at its `licence` command. A tool that links no
-// LLVM and has no `licence` command - `bulab` (CLI/BUCLE-LAB-1,
-// DG-BUCLE-LAB-1-D) - states neither, because both would be untrue of it.
+// built against and points at a `licence` command about a compiler and the
+// programs it builds. A tool that links no LLVM and builds no program -
+// `bulab` (DG-BUCLE-LAB-1-D) - states no LLVM line, and its pointer names a
+// `licence` command about the tool alone.
 enum class VersionScope { Compiler, Tool };
 
 std::unique_ptr<Subcommand> make_version_command(const char* product,

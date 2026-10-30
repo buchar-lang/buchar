@@ -40,8 +40,9 @@ import shipped_docs
 from check_doc_closure import FENCE
 
 
-# DG-INSTALL-1-A: the image carries `buchar.exe` and nothing else executable.
-SHIPPED_BINARIES = frozenset({"buchar"})
+# DG-INSTALL-1-A: the image carries `buchar.exe`; DG-BUCLE-LAB-2-A adds
+# `bulab.exe`, the grammar lab, beside it.
+SHIPPED_BINARIES = frozenset({"buchar", "bulab"})
 
 # Binaries this repository builds that no installation receives. Naming them
 # explicitly rather than flagging every unknown word keeps the check quiet

@@ -1,0 +1,5 @@
+{
+  "purpose": "The same value in DOT: quotes and backslashes escaped once more inside the label string.",
+  "args": ["parse", "../escapes_mermaid/grammar.bgsyn", "../escapes_mermaid/input.txt", "--tree", "dot"],
+  "exit": 0
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "--copyright and --licence state the two SPDX tags inside the picture, first in an SVG, as BUCHAR's plot writers do.",
+  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "svg", "--copyright", "2025-2026 A Teacher", "--licence", "CC-BY-4.0"],
+  "exit": 0
+}

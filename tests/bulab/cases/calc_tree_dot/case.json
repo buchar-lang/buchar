@@ -1,0 +1,5 @@
+{
+  "purpose": "The DOT view of the calc tree: one box per node, children in field order (ordering=out), the token as a tooltip.",
+  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "dot"],
+  "exit": 0
+}

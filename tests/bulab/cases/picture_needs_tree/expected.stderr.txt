@@ -1,0 +1,1 @@
+bulab parse: --tree svg draws a tree, and this grammar's snippets create no node; it checks syntax only

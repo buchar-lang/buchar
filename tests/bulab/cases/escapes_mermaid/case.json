@@ -1,0 +1,5 @@
+{
+  "purpose": "A value holding quotes, angle brackets, an ampersand, a hash and a non-ASCII letter, in Mermaid: each special character as an entity code.",
+  "args": ["parse", "grammar.bgsyn", "input.txt", "--tree", "mermaid"],
+  "exit": 0
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "The same value in SVG: XML-escaped, and a box sized by characters rather than bytes.",
+  "args": ["parse", "../escapes_mermaid/grammar.bgsyn", "../escapes_mermaid/input.txt", "--tree", "svg"],
+  "exit": 0
+}
