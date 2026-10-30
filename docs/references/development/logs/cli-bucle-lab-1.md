@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-1 - `bulab` parses any grammar
 
-**Commit:** pending (2026-10-30)
+**Commit:** `aee836cc` (2026-10-30)
 
 The first phase of the `CLI/BUCLE-LAB` campaign, a grammar workbench for the
 *For teachers* section of `buchar-lang.org`. Before it, a teacher's own `.bgsyn`
