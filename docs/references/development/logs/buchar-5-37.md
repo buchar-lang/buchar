@@ -3,7 +3,7 @@
 
 # BUCHAR/5-37 - an `array` bounds check reports out of line
 
-**Commit:** pending (2026-10-30)
+**Commit:** `a5682785` (2026-10-30)
 
 An `array` subscript's check now reports through a cold function of its own,
 as a `dynarray`'s and a `list`'s do. The message and exit status are
