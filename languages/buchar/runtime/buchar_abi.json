@@ -58,6 +58,26 @@
       "doc": "BUCHAR/5-36: one axis index of a fixed-extent `array` subscript, returned unchanged when it lies in [0, bound), and otherwise reported and the program terminated. Called once per axis with that axis's compile-time extent."
     },
     {
+      "name": "array_oob",
+      "legacyName": "buchar_array_oob",
+      "domain": "scalar",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "index",
+          "type": "i64"
+        },
+        {
+          "name": "bound",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "BUCHAR/5-37: report an `array` index out of range and terminate. Reached only from buchar_array_index, so the fragment link internalizes it and the call stays out of line."
+    },
+    {
       "name": "assoc_arc_destructor",
       "legacyName": "buchar_assoc_arc_destructor",
       "domain": "assoc",

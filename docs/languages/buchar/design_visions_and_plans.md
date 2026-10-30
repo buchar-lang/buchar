@@ -3949,8 +3949,8 @@ The options were:
 at the literal, in every context.** `9223372036854775808` is a positioned error
 even in a `float` slot or under a unary minus, so `int64`'s minimum is written
 `-9223372036854775807 - 1`. The refusal is the core literal-typing op's
-`OutOfRange` arm, and `BUCHAR/5-36` lifts it where a `bigint` is expected
-(DG-5-36-C).
+`OutOfRange` arm, and `BUCHAR/5-38` lifts it where a `bigint` is expected
+(DG-5-38-C).
 
 **DG-1-51-C - which type a literal has. Resolved (BUCHAR/1-51): the spelling,
 unless a declared type decides.** With nothing else to go on, a decimal point
@@ -4009,8 +4009,8 @@ reported as - it leaves `%`, `<` and `float(n)` wrong beside them.
 refused.** DG-1-51-B stands in a `uint64` slot too, so such a value is reached by
 arithmetic (`zero - 1`, `half + half`). Lifting it means moving the range
 diagnostic from the core literal-typing op into the expected-type hook and
-making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-36`'s path
-(DG-5-36-C) rather than a separate one.
+making `ConstValue` folding unsigned-aware, which is `BUCHAR/5-38`'s path
+(DG-5-38-C) rather than a separate one.
 
 **DG-1-66-B - the type of an integer `min` or `max` beside a `uint64`.
 Resolved (BUCHAR/1-66): the type that holds the answer exactly.** `max` is a
