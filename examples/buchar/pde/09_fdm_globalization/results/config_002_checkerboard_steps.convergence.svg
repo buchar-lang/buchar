@@ -63,29 +63,29 @@
 <text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">size</text>
 <defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
 <g clip-path="url(#clip1)">
-<polyline fill="none" stroke="#3b6ea5" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="100.36,85.36 157.09,67.94 213.82,144.59 270.55,144.69 327.27,164.49 384,170.7 440.73,174.7 497.45,201.27 554.18,214.15 610.91,258.23 "/>
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="100.36,85.36 157.09,67.94 213.82,144.59 270.55,144.69 327.27,164.49 384,170.69 440.73,174.69 497.45,201.27 554.18,214.15 610.91,258.23 "/>
 <circle cx="100.36" cy="85.36" r="3" fill="#3b6ea5"/>
 <circle cx="157.09" cy="67.94" r="3" fill="#3b6ea5"/>
 <circle cx="213.82" cy="144.59" r="3" fill="#3b6ea5"/>
 <circle cx="270.55" cy="144.69" r="3" fill="#3b6ea5"/>
 <circle cx="327.27" cy="164.49" r="3" fill="#3b6ea5"/>
-<circle cx="384" cy="170.7" r="3" fill="#3b6ea5"/>
-<circle cx="440.73" cy="174.7" r="3" fill="#3b6ea5"/>
+<circle cx="384" cy="170.69" r="3" fill="#3b6ea5"/>
+<circle cx="440.73" cy="174.69" r="3" fill="#3b6ea5"/>
 <circle cx="497.45" cy="201.27" r="3" fill="#3b6ea5"/>
 <circle cx="554.18" cy="214.15" r="3" fill="#3b6ea5"/>
 <circle cx="610.91" cy="258.23" r="3" fill="#3b6ea5"/>
-<polyline fill="none" stroke="#2e8b57" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="100.36,55.64 157.09,75.39 213.82,162.34 270.55,160.38 327.27,185 384,199.13 440.73,203.87 497.45,202.31 554.18,226.98 610.91,270.37 667.64,352.41 "/>
+<polyline fill="none" stroke="#2e8b57" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="100.36,55.64 157.09,75.39 213.82,162.34 270.55,160.38 327.27,185 384,199.13 440.73,203.86 497.45,202.31 554.18,226.98 610.91,270.37 667.64,352.4 "/>
 <circle cx="100.36" cy="55.64" r="3" fill="#2e8b57"/>
 <circle cx="157.09" cy="75.39" r="3" fill="#2e8b57"/>
 <circle cx="213.82" cy="162.34" r="3" fill="#2e8b57"/>
 <circle cx="270.55" cy="160.38" r="3" fill="#2e8b57"/>
 <circle cx="327.27" cy="185" r="3" fill="#2e8b57"/>
 <circle cx="384" cy="199.13" r="3" fill="#2e8b57"/>
-<circle cx="440.73" cy="203.87" r="3" fill="#2e8b57"/>
+<circle cx="440.73" cy="203.86" r="3" fill="#2e8b57"/>
 <circle cx="497.45" cy="202.31" r="3" fill="#2e8b57"/>
 <circle cx="554.18" cy="226.98" r="3" fill="#2e8b57"/>
 <circle cx="610.91" cy="270.37" r="3" fill="#2e8b57"/>
-<circle cx="667.64" cy="352.41" r="3" fill="#2e8b57"/>
+<circle cx="667.64" cy="352.4" r="3" fill="#2e8b57"/>
 <polyline fill="none" stroke="#7d3c98" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="100.36,92.21 157.09,170.91 213.82,169.27 270.55,181.38 327.27,188.69 384,198.96 440.73,220.51 497.45,236.97 554.18,281.27 "/>
 <circle cx="100.36" cy="92.21" r="3" fill="#7d3c98"/>
 <circle cx="157.09" cy="170.91" r="3" fill="#7d3c98"/>

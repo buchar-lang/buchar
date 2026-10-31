@@ -37,7 +37,7 @@ Newton iteration
      2       1.369e-01      3.336e-01     4.27e-04      1.93
      3       9.382e-04      2.381e-03     1.35e-04
      4       5.513e-08      1.461e-07     1.35e-04
-     5       7.711e-17      3.457e-13     1.35e-04
+     5       3.271e-17      3.648e-13     1.35e-04
   converged in 5 iterations
   residual and errors are over both fields; p_k is measured from
   d_k = max |U_k - U_N|, and p -> 2 is quadratic

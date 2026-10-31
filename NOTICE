@@ -52,7 +52,10 @@ here is in the file.
       Text: LICENSE
 
   The LLVM Project                            Apache-2.0 WITH LLVM-exception
-      LLVM and LLD libraries, libc++, libunwind, the compiler-rt builtins
+      LLVM and LLD libraries, libc++, libunwind, the compiler-rt builtins;
+      and LLVM libc's elementary functions at llvmorg-22.1.8, vendored
+      under third_party/llvm-libc, compiled into the compiler for constant
+      folding and embedded in it as the programs' runtime bitcode
       Copyright the LLVM Project contributors; the legacy University of
       Illinois/NCSA text applies to the parts the file names.
       Text: lib/targets/x86_64-windows-ucrt/LICENSE.TXT

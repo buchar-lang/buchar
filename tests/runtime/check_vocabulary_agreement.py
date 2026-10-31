@@ -395,12 +395,27 @@ def defined_functions(text):
     A definition is a declarator immediately followed by the `{` that opens
     brace depth 0. Prototypes end in `;` and never reach one; an aggregate
     initializer's `{` is preceded by `=` and fails the declarator match.
+
+    BUCLE/RUNTIME-15-LIBM: a C++ fragment defines its entry points inside an
+    `extern "C" { ... }` block, and that block opens no scope - its contents
+    are at file scope to the language, so they are here too. With the string
+    literal blanked the block reads `extern {`, which no C declaration does.
+    A namespace stays opaque: nothing defined in one is a C symbol.
     """
     scanned = blank_directives(without_comments_or_literals(text))
     found = []
     depth = 0
     start = 0
+    linkage_blocks = 0
     for i, c in enumerate(scanned):
+        if c == "{" and depth == 0 and scanned[start:i].strip() == "extern":
+            linkage_blocks += 1
+            start = i + 1
+            continue
+        if c == "}" and depth == 0 and linkage_blocks:
+            linkage_blocks -= 1
+            start = i + 1
+            continue
         if c == "{":
             if depth == 0:
                 raw = scanned[start:i]

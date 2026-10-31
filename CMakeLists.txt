@@ -637,6 +637,9 @@ add_library(bucle_runtime STATIC
 )
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})
+# BUCLE/RUNTIME-15-LIBM: bucle_libm is defined with the fragments below; the
+# runtime carries it so every binary that compiles a program can fold with it.
+target_link_libraries(bucle_runtime PUBLIC bucle_libm)
 
 # ---- HEAPTRC Tier B native runtime ----
 # NOT linked into the compiler: this archive is linked into a *target program*
@@ -666,6 +669,10 @@ add_custom_command(TARGET bucle_heaptrc_rt POST_BUILD
 # separately configured.
 get_filename_component(_BUCLE_CLANG_DIR "${CMAKE_C_COMPILER}" DIRECTORY)
 set(_BUCLE_CLANG "${_BUCLE_CLANG_DIR}/clang${CMAKE_EXECUTABLE_SUFFIX}")
+# BUCLE/RUNTIME-15-LIBM: the C++ fragment's driver, and the linker that joins
+# its units into one bitcode. Both sit beside clang and are derived the same way.
+set(_BUCLE_CLANGXX "${_BUCLE_CLANG_DIR}/clang++${CMAKE_EXECUTABLE_SUFFIX}")
+set(_BUCLE_LLVM_LINK "${_BUCLE_CLANG_DIR}/llvm-link${CMAKE_EXECUTABLE_SUFFIX}")
 
 set(_BUCLE_FRAGMENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen/runtime_fragments")
 set(_BUCLE_FRAGMENT_PLATFORM_DIR
@@ -814,6 +821,39 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         those, and per fragment rather than global keeps
 #                         "never included across languages" a build fact here too.
 #
+#   A C++ SOURCE          BUCLE/RUNTIME-15-LIBM (DG-7-23-B). A SOURCE ending in
+#                         .cpp compiles with clang++ as C++17 with
+#                         -fno-exceptions -fno-rtti -nostdinc++, and every flag
+#                         above unchanged. The fragment contract does not move:
+#                         extern "C" entry points described by an ABI JSON,
+#                         nothing reached outside the stated surface - and
+#                         -nostdinc++ makes "no C++ standard library" a build
+#                         fact, since no libc++ header can be found. It exists
+#                         for one fragment, bucle_libm_rt, because LLVM libc is
+#                         templated C++ and a C translation would drift from the
+#                         upstream it was taken from. A second C++ fragment, or
+#                         one that needs the C++ standard library, is a new gate.
+#
+#   UNITS <src...>        Further translation units linked into the SAME
+#   UNIT_NAMESPACE <m>    bitcode with llvm-link. LLVM libc's src/math/generic/
+#   INCLUDES <dir...>     sources define file-scope tables under shared names,
+#   FORCE_INCLUDE <h>     so three of them cannot be one translation unit. Each
+#                         unit is compiled with -D<m>=<name>_<stem>, a namespace
+#                         of its own, and SOURCE with -D<m>=<name>; that is what
+#                         keeps every symbol the units define distinct, so no
+#                         name in the linked bitcode is one llvm-link had to
+#                         invent. That matters past the build: a table whose
+#                         address the code takes is runtime state to RUNTIME-14,
+#                         owned by program_runtime.obj and bound by name, and
+#                         buildProgramRuntimeModule refuses a `name.N` it cannot
+#                         bind. The units are linked with --internalize, so the
+#                         bitcode exports SOURCE's symbols and nothing a unit
+#                         defined. INCLUDES adds include roots (the vendored
+#                         tree) and FORCE_INCLUDE one header every translation
+#                         unit reads first (its configuration). The unit .bc
+#                         files go to a subdirectory: this directory's *.bc are
+#                         read by tests/runtime as whole fragments.
+#
 # Raising a fragment's target does NOT mean preserving its target-cpu and
 # target-features attributes past the link - the thing the stripper's own
 # comment calls "a decision, not a default". The decision is to keep stripping,
@@ -827,7 +867,9 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 # legalizes it into narrower pairs and stays correct.
 
 function(bucle_add_runtime_fragment NAME)
-  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET;PRIVATE_HEADERS;PROVIDER_HEADERS" "" ${ARGN})
+  cmake_parse_arguments(_FRAG ""
+    "SOURCE;SYMBOL;NAMESPACE;TARGET;PRIVATE_HEADERS;PROVIDER_HEADERS;UNIT_NAMESPACE;FORCE_INCLUDE"
+    "UNITS;INCLUDES" ${ARGN})
   if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
     message(FATAL_ERROR
             "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
@@ -904,26 +946,91 @@ function(bucle_add_runtime_fragment NAME)
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
   set(_hpp "${_BUCLE_FRAGMENT_DIR}/embedded_${NAME}.hpp")
 
+  # BUCLE/RUNTIME-15-LIBM. The language of SOURCE chooses the driver and the
+  # standard; every other flag below is the mechanism's and is shared.
+  if(_FRAG_SOURCE MATCHES "\\.cpp$")
+    set(_driver "${_BUCLE_CLANGXX}")
+    set(_language -std=c++17 -fno-exceptions -fno-rtti -nostdinc++)
+  else()
+    set(_driver "${_BUCLE_CLANG}")
+    set(_language -std=c17)
+  endif()
+
+  set(_extra_include "")
+  set(_extra_depends "")
+  foreach(_dir IN LISTS _FRAG_INCLUDES)
+    list(APPEND _extra_include -I "${_dir}")
+    file(GLOB_RECURSE _dir_headers "${_dir}/*.h")
+    list(APPEND _extra_depends ${_dir_headers})
+  endforeach()
+  set(_force_include "")
+  if(_FRAG_FORCE_INCLUDE)
+    set(_force_include -include "${_FRAG_FORCE_INCLUDE}")
+    list(APPEND _extra_depends "${_FRAG_FORCE_INCLUDE}")
+  endif()
+
+  set(_flags
+      ${_language} -O2 -fno-math-errno
+      -ffp-contract=off -fwrapv
+      -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
+      -fno-builtin-fopen -fno-builtin-fread -fno-builtin-fwrite
+      -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
+      -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
+      -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
+      -fno-builtin-floor -fno-builtin-ceil
+      -fno-builtin-fmin -fno-builtin-fmax
+      -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
+      ${_march}
+      -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
+      -I "${_RUNTIME_ABI_DIR}"
+      ${_private_include}
+      ${_provider_include}
+      ${_extra_include}
+      ${_force_include})
+
+  if(NOT _FRAG_UNITS)
+    set(_compile
+        COMMAND "${_driver}" ${_flags}
+                -emit-llvm -c "${_frag_rel_source}" -o "${_bc}")
+  else()
+    if(NOT _FRAG_UNIT_NAMESPACE)
+      message(FATAL_ERROR
+              "bucle_add_runtime_fragment(${NAME}): UNITS needs UNIT_NAMESPACE, "
+              "or two units' file-scope names collide in the linked bitcode")
+    endif()
+    # Main source first: llvm-link internalizes only what it links INTO the
+    # first module, so SOURCE's entry points stay the bitcode's exports.
+    set(_unit_dir "${_BUCLE_FRAGMENT_DIR}/units/${NAME}")
+    set(_main_bc "${_unit_dir}/${NAME}.bc")
+    set(_unit_bcs "")
+    set(_compile
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${_unit_dir}"
+        COMMAND "${_driver}" ${_flags} "-D${_FRAG_UNIT_NAMESPACE}=${NAME}"
+                -emit-llvm -c "${_frag_rel_source}" -o "${_main_bc}")
+    foreach(_unit IN LISTS _FRAG_UNITS)
+      file(RELATIVE_PATH _unit_rel "${CMAKE_SOURCE_DIR}" "${_unit}")
+      if(_unit_rel MATCHES "^\\.\\." OR IS_ABSOLUTE "${_unit_rel}")
+        message(FATAL_ERROR
+                "bucle_add_runtime_fragment(${NAME}): UNIT must live inside the "
+                "repository, for SOURCE's reason: ${_unit}")
+      endif()
+      get_filename_component(_stem "${_unit}" NAME_WE)
+      set(_unit_bc "${_unit_dir}/${_stem}.bc")
+      list(APPEND _compile
+           COMMAND "${_driver}" ${_flags}
+                   "-D${_FRAG_UNIT_NAMESPACE}=${NAME}_${_stem}"
+                   -emit-llvm -c "${_unit_rel}" -o "${_unit_bc}")
+      list(APPEND _unit_bcs "${_unit_bc}")
+    endforeach()
+    list(APPEND _compile
+         COMMAND "${_BUCLE_LLVM_LINK}" "${_main_bc}" --internalize ${_unit_bcs}
+                 -o "${_bc}")
+  endif()
+
   add_custom_command(
     OUTPUT  "${_bc}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FRAGMENT_DIR}"
-    COMMAND "${_BUCLE_CLANG}"
-            -std=c17 -O2 -fno-math-errno
-            -ffp-contract=off -fwrapv
-            -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
-            -fno-builtin-fopen -fno-builtin-fread -fno-builtin-fwrite
-            -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
-            -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
-            -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
-            -fno-builtin-floor -fno-builtin-ceil
-            -fno-builtin-fmin -fno-builtin-fmax
-            -ffile-prefix-map=${CMAKE_SOURCE_DIR}=.
-            ${_march}
-            -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
-            -I "${_RUNTIME_ABI_DIR}"
-            ${_private_include}
-            ${_provider_include}
-            -emit-llvm -c "${_frag_rel_source}" -o "${_bc}"
+    ${_compile}
     # The repository root, so the relative source above resolves and so the
     # compilation directory -ffile-prefix-map rewrites is one the map covers.
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -936,6 +1043,7 @@ function(bucle_add_runtime_fragment NAME)
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_alloc.h"
             ${_private_depends}
             ${_provider_depends}
+            ${_extra_depends}
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -976,6 +1084,78 @@ bucle_add_runtime_fragment(bucle_math_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_math_rt.c"
   SYMBOL    "kBucleMathRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
+
+# BUCLE/RUNTIME-15-LIBM (DG-7-23-A, -B) - the program's own elementary functions,
+# and the one C++ fragment. Every transcendental bucle_rt_* door used to forward
+# to the C runtime, so a program computed whatever the machine's ucrtbase.dll
+# computed; the doors now call this fragment, which is LLVM libc at
+# llvmorg-22.1.8, vendored under third_party/llvm-libc. Three of its
+# src/math/generic/ sources share file-scope names, hence UNITS.
+#
+# TARGET x86-64-v3 is not here for width, as linalg's is: LLVM libc picks its
+# FMA or non-FMA algorithm at compile time, and the two differ in the last bit
+# of atan and pow. The program baseline fixes which one a program runs, and
+# bucle_libm below compiles the same sources at the same target so the
+# compiler's constant folding takes the same path.
+set(_BUCLE_LIBM_ROOT "${CMAKE_SOURCE_DIR}/third_party/llvm-libc")
+set(_BUCLE_LIBM_CONFIG
+    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/libm/bucle_libm_config.h")
+set(_BUCLE_LIBM_ENTRY
+    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_libm_rt.cpp")
+set(_BUCLE_LIBM_UNITS
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/hypot.cpp"
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/log10.cpp"
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/log1p.cpp"
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/log2.cpp"
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/pow.cpp"
+    "${_BUCLE_LIBM_ROOT}/src/math/generic/tan.cpp")
+bucle_add_runtime_fragment(bucle_libm_rt
+  SOURCE         "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_libm_rt.cpp"
+  SYMBOL         "kBucleLibmRuntimeBitcode"
+  NAMESPACE      "bucle::runtime::fragments"
+  TARGET         "x86-64-v3"
+  UNITS          ${_BUCLE_LIBM_UNITS}
+  UNIT_NAMESPACE "LIBC_NAMESPACE"
+  INCLUDES       "${_BUCLE_LIBM_ROOT}"
+  FORCE_INCLUDE  "${_BUCLE_LIBM_CONFIG}")
+
+# The same code, compiled into the compiler for constant folding
+# (bucle::runtime::libm). Every flag that decides a value is the fragment's:
+# the target, -ffp-contract=off, the configuration header and the per-unit
+# namespaces. -nostdinc++ is here for a different reason than in the fragment:
+# these translation units are x86-64-v3 inside a compiler built for generic
+# x86-64, and an inline function they shared with the rest of the compiler
+# would be one ODR definition the linker could take from the v3 copy. With no
+# C++ library header visible, nothing they define is named outside them.
+#
+# The compiler therefore needs an AVX2+FMA host to fold a transcendental
+# constant - the CPU the programs it builds already require by default.
+add_library(bucle_libm STATIC
+  "${_BUCLE_LIBM_ENTRY}"
+  "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/libm/libm.cpp"
+  ${_BUCLE_LIBM_UNITS})
+target_include_directories(bucle_libm
+  PUBLIC  ${BUCLE_INCLUDE_DIR}
+  PRIVATE "${_RUNTIME_ABI_DIR}")
+target_include_directories(bucle_libm SYSTEM PRIVATE "${_BUCLE_LIBM_ROOT}")
+target_compile_options(bucle_libm PRIVATE
+  -march=x86-64-v3 -ffp-contract=off -fno-math-errno -fwrapv
+  -fno-exceptions -fno-rtti -nostdinc++
+  -include "${_BUCLE_LIBM_CONFIG}")
+set_source_files_properties("${_BUCLE_LIBM_ENTRY}"
+  PROPERTIES COMPILE_DEFINITIONS "LIBC_NAMESPACE=bucle_libm_rt")
+set_source_files_properties(
+  "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/libm/libm.cpp"
+  PROPERTIES COMPILE_DEFINITIONS "LIBC_NAMESPACE=bucle_libm_host")
+foreach(_unit IN LISTS _BUCLE_LIBM_UNITS)
+  get_filename_component(_stem "${_unit}" NAME_WE)
+  # Vendored verbatim, so its warnings are upstream's to fix, not this build's.
+  set_source_files_properties("${_unit}"
+    PROPERTIES COMPILE_DEFINITIONS "LIBC_NAMESPACE=bucle_libm_rt_${_stem}"
+               COMPILE_OPTIONS "-w")
+endforeach()
+add_dependencies(bucle_libm bucle_runtime_abi)
+set_target_properties(bucle_libm PROPERTIES FOLDER "runtime")
 
 # BUCLE/RUNTIME-7 (7-J) - the arithmetic contract's runtime half, and BUCLE's
 # third unowned fragment. One symbol: the terminating report for an integer
@@ -1176,12 +1356,13 @@ bucle_add_runtime_fragment(bucle_proc_rt
   SYMBOL    "kBucleProcRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all twelve, so the fragment mechanism's own
+# runtime_fragment.cpp registers all thirteen, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
 add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_math_rt
+                               bucle_fragment_bucle_libm_rt
                                bucle_fragment_bucle_arith_rt
                                bucle_fragment_bucle_io_rt
                                bucle_fragment_bucle_bud_rt

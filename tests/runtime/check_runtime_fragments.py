@@ -4,8 +4,8 @@
 
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Eleven checks, all about the boundary between a runtime fragment and its host.
-Nine carry a numbered entry below; 7 and 8 are the private-fragment-header
+Twelve checks, all about the boundary between a runtime fragment and its host.
+Ten carry a numbered entry below; 7 and 8 are the private-fragment-header
 and provider-ABI-header audits, whose rules live in AGENTS.md's LA4 rather
 than here.
 
@@ -38,6 +38,11 @@ than here.
    It asserts the attribute AND the width, because the attribute alone is only
    the request. A future clang that stamps x86-64-v3 and still emits
    <2 x double> would satisfy the first and defeat the point.
+
+   BUCLE/RUNTIME-15-LIBM raised one fragment for a different reason. LLVM libc
+   selects its FMA or non-FMA algorithm from the target at compile time, and
+   the two disagree in the last bit of atan and pow - so bucle_libm_rt is held
+   to the FMA path instead of to a width: its evidence is llvm.fma.f64.
 
 3. The program runtime object asks the host for nothing unexpected.
 
@@ -154,10 +159,18 @@ than here.
    type - to stay distinct from `int64_t` and to reach the collections
    fragment.
 
+12. A C++ fragment keeps a C fragment's rules and needs no C++ runtime.
+
+   BUCLE/RUNTIME-15-LIBM (DG-7-23-B). The one C++ fragment wraps vendored LLVM
+   libc. Its bitcode may reach no libc++, libc++abi, exception or RTTI
+   machinery and nothing off the stated surface; its source may include only
+   BUCLE-owned and generated fragment headers and the vendored tree, names no
+   host entry point and redefines no BUCLE-owned type.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all eleven checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all twelve checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -241,7 +254,7 @@ ALLOWED_CRT = {
     # bucle_rt_platform.h, the fragments' only door to the CRT
     "malloc", "calloc", "free", "memset", "memcpy", "memmove", "memcmp",
     "realloc",
-    "strstr", "strcmp", "strlen", "pow", "round", "atof", "rand", "srand",
+    "strstr", "strcmp", "strlen", "round", "atof", "rand", "srand",
     "printf", "snprintf", "scanf", "exit",
     # emitted by the IRBuilder materializers or by the lowering's own libm
     # builtin table. `strtod` left with RUNTIME-5: its only emitter was
@@ -255,30 +268,27 @@ ALLOWED_CRT = {
     "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",
     # BUCLE/RUNTIME-7 (7-I), through bucle_math_rt.c and the doors it reaches
-    # them by. These are not new demands on the C runtime - every one of them
+    # them by. These were not new demands on the C runtime - every one of them
     # was already in the import table of any program that called the matching
-    # builtin - they are the same demands moved from the program's own module
+    # builtin - they were the same demands moved from the program's own module
     # into the runtime module, where this audit can see them at all.
     #
-    # Which of the fifteen actually appear depends on the host: the fragment
-    # compiles for the generic baseline, but RUNTIME-3A strips its target
-    # attributes at the link, so the program runtime module optimizes them
-    # under the HOST's target machine. floor, ceil, fmin, fmax - and sqrt and
-    # fabs before them - become roundsd, minsd/maxsd and sqrtsd there rather
-    # than calls. They are listed because the fragment is entitled to them,
-    # not because a measurement here found them.
+    # Which of them actually appear depends on the host: the fragment compiles
+    # for the generic baseline, but RUNTIME-3A strips its target attributes at
+    # the link, so the program runtime module optimizes them under the HOST's
+    # target machine. floor, ceil, fmin, fmax - and sqrt and fabs before them -
+    # become roundsd, minsd/maxsd and sqrtsd there rather than calls. They are
+    # listed because the fragment is entitled to them, not because a
+    # measurement here found them.
+    #
+    # BUCLE/RUNTIME-15-LIBM took the other seventeen away - pow, sin, cos, tan,
+    # asin, acos, atan, atan2, hypot, sinh, cosh, exp, log, log2, log10, expm1
+    # and log1p - because their doors now call bucle_libm_rt, LLVM libc
+    # compiled into the program, and a program's answer stopped depending on
+    # the ucrtbase.dll of the machine that runs it (DG-7-23-A). They are absent
+    # on purpose rather than merely unused: a fragment that reached the C
+    # runtime's transcendental functions again fails check 3 by name.
     "floor", "ceil", "fmin", "fmax",
-    "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "hypot",
-    "sinh", "cosh",
-    "exp", "log", "log10", "expm1", "log1p",
-    # BUCHAR/9-1, and the distinction the file draws below applies here rather
-    # than above: `atan2` is already in the list, because the complex runtime has
-    # called it since BUCHAR/1-3D, so binding the builtin moved no new demand
-    # onto the host. `log2` is genuinely new - nothing in this tree reached it
-    # before - and is permitted on the same footing the file-door names are:
-    # ucrtbase.dll exports it, so check 6 attributes it to a named library
-    # rather than to whichever C runtime module load order reaches first.
-    "log2",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
     # BUCHAR/1-18A, through bucle_rt_platform.h's file doors. Unlike RUNTIME-7I's
@@ -517,6 +527,19 @@ FRAGMENT_TARGETS = {
 # property the slice bought; the attribute above is only what asked for it.
 WIDE_VECTOR_MARK = "<4 x double>"
 
+# BUCLE/RUNTIME-15-LIBM. The second reason a fragment is raised, and it is not
+# width. LLVM libc chooses its FMA or non-FMA algorithm at compile time, from
+# the target features, and the two differ in the last bit of atan on about 1%
+# of inputs and of pow on about 0.07%. The program baseline is what fixes which
+# one a program runs - and the compiler's own copy, bucle_libm, is built at the
+# same target so a folded constant takes the same path. A fragment raised for
+# this reason must carry the fused operation the raise selected; the mark is
+# what the non-FMA algorithm never emits.
+FMA_PATH_TARGETS = {
+    "bucle_libm_rt": "x86-64-v3",
+}
+FMA_PATH_MARK = "@llvm.fma.f64("
+
 _TARGET_CPU = re.compile(r'"target-cpu"="([^"]*)"')
 
 
@@ -554,6 +577,22 @@ def check_fragment_targets(compiler: pathlib.Path) -> list:
                             f"found {sorted(stamped) or 'none'}")
             continue
         actual = stamped.pop()
+
+        fma_expected = FMA_PATH_TARGETS.get(name)
+        if fma_expected is not None:
+            if actual != fma_expected:
+                failures.append(f"{name}: declared TARGET {fma_expected} did "
+                                f"not reach the bitcode, which is stamped "
+                                f"{actual} - check bucle_add_runtime_fragment "
+                                f"in CMakeLists.txt")
+            elif FMA_PATH_MARK not in text:
+                failures.append(f"{name}: stamped {actual} but its bitcode "
+                                f"calls no llvm.fma.f64, so it compiled the "
+                                f"non-FMA algorithm and the compiler's folding "
+                                f"copy no longer computes what it does")
+            else:
+                print(f"[ok] {name} raised baseline ({actual}, FMA path)")
+            continue
 
         expected = FRAGMENT_TARGETS.get(name)
         if expected is None:
@@ -1170,6 +1209,146 @@ def check_provider_abi_headers() -> list:
     return failures
 
 
+# ---------------------------------------------------------------------------
+# 12. A C++ fragment keeps a C fragment's rules and needs no C++ runtime.
+#
+# BUCLE/RUNTIME-15-LIBM admitted one runtime fragment written in C++,
+# bucle_libm_rt, because LLVM libc is templated C++ and DG-7-23-B rejected
+# translating it. LA4's rules were written for C and are enforced
+# at two levels, so both are restated here for a fragment whose source is C++:
+#
+#   the bitcode - checks 1, 3 and 5 already read every fragment's .bc,
+#   whatever language produced it. What C++ adds is a runtime C does not have:
+#   exceptions, RTTI, operator new and the rest of libc++/libc++abi. None of it
+#   may be reached, so an undefined external carrying a C++ mangling or a
+#   C++ runtime prefix fails, as do a personality function and a typeinfo
+#   object; and the externals that remain must be on the stated CRT or platform
+#   surface, as any fragment's are.
+#
+#   the source - it includes, by quoted name, only BUCLE-owned fragment
+#   headers, a generated <owner>_rt_abi.h, or a file under third_party/ (the
+#   vendored library it wraps), and nothing angled; it names no CRT or platform
+#   entry point at all, declared or called, because a C++ fragment has no
+#   platform door to call it through; and it redefines no type a BUCLE-owned
+#   header defines. The build flags that make "no C++ runtime" a build fact -
+#   -fno-exceptions, -fno-rtti and -nostdinc++ - are read from CMakeLists.txt,
+#   which is what a slice would delete.
+#
+# Which fragments are C++ is read from the bitcode's own source records rather
+# than from a list, so a second C++ fragment is audited the day it appears - and
+# is a new gate by the build comment's own terms.
+
+CPP_FRAGMENT_FLAGS = ("-fno-exceptions", "-fno-rtti", "-nostdinc++")
+_CPP_RUNTIME_PREFIXES = ("_Z", "__cxa_", "__gxx_", "_Unwind_", "__dynamic_cast")
+_DIFILE = re.compile(r'!DIFile\(filename: "([^"]+)"')
+_PERSONALITY = re.compile(r"\bpersonality\b")
+_TYPEINFO = re.compile(r"@_ZTI\w*")
+_UNQUALIFIED_CALL = re.compile(r"(?<![\w:.>])(\w+)\s*\(")
+
+
+def _cpp_fragment_sources(ir: str) -> list:
+    """The repository's own C++ sources a bitcode was compiled from."""
+    sources = []
+    for name in _DIFILE.findall(ir):
+        path = name.replace("\\\\", "/").replace("\\", "/")
+        if path.endswith(".cpp") and not path.startswith("third_party/"):
+            sources.append(path)
+    return sorted(set(sources))
+
+
+def check_cpp_fragments(compiler: pathlib.Path) -> list:
+    failures = []
+    disassembler = find_llvm_dis()
+    owned_dir = ROOT / "src" / "compiler" / "backend" / "runtime" / "fragments"
+    owned_headers = {path.name for path in owned_dir.glob("*.h")}
+    owned_types = set()
+    for path in sorted(owned_dir.glob("*.h")):
+        owned_types |= _declared_type_names(path.read_text(encoding="utf-8"))
+    host_surface = ALLOWED_CRT | ALLOWED_PLATFORM | COMPILER_SUPPLIED
+
+    found = 0
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        name = bitcode.stem
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{name}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+        ir = result.stdout
+        sources = _cpp_fragment_sources(ir)
+        if not sources:
+            continue
+        found += 1
+        before = len(failures)
+
+        # The bitcode: no C++ runtime, and nothing off the stated surface.
+        declared = re.findall(r"^declare [^@\n]*@\"?([\w.$]+)\"?\(", ir, re.M)
+        for symbol in sorted(set(declared)):
+            if symbol.startswith("llvm."):
+                continue
+            if symbol.startswith(_CPP_RUNTIME_PREFIXES):
+                failures.append(f"{name}: reaches the C++ runtime symbol "
+                                f"{symbol} - a C++ fragment links no libc++ "
+                                f"and no libc++abi")
+            elif symbol not in host_surface:
+                failures.append(f"{name}: leaves {symbol} undefined, which is "
+                                f"on neither the CRT nor the platform surface")
+        if _PERSONALITY.search(ir):
+            failures.append(f"{name}: a function carries an exception "
+                            f"personality, so -fno-exceptions did not reach it")
+        if _TYPEINFO.search(ir):
+            failures.append(f"{name}: carries a typeinfo object, so -fno-rtti "
+                            f"did not reach it")
+
+        # The source.
+        for rel in sources:
+            path = ROOT / rel
+            if not path.is_file():
+                failures.append(f"{name}: its bitcode names {rel}, which is not "
+                                f"in the repository")
+                continue
+            text = path.read_text(encoding="utf-8")
+            body = _strip_comments(text)
+            for include in _INCLUDE_QUOTED.findall(text):
+                vendored = (ROOT / "third_party").glob("*/" + include)
+                if (include in owned_headers
+                        or re.fullmatch(r"\w+_rt_abi\.h", include)
+                        or any(True for _ in vendored)):
+                    continue
+                failures.append(f'{rel}: includes "{include}", which is '
+                                f"neither a BUCLE-owned fragment header, nor a "
+                                f"generated ABI header, nor vendored under "
+                                f"third_party/")
+            for include in _INCLUDE_ANGLED.findall(text):
+                failures.append(f"{rel}: includes <{include}> - a C++ "
+                                f"fragment reaches no system header of its own")
+            for called in sorted(set(_UNQUALIFIED_CALL.findall(body))
+                                 & (ALLOWED_CRT | ALLOWED_PLATFORM)):
+                failures.append(f"{rel}: names the host entry point {called} - "
+                                f"a C++ fragment reaches no C runtime and no "
+                                f"operating system")
+            clash = sorted(_declared_type_names(text) & owned_types)
+            if clash:
+                failures.append(f"{rel}: redefines {', '.join(clash)}, which a "
+                                f"BUCLE-owned fragment header already defines")
+
+        if len(failures) == before:
+            print(f"[ok] {name} is C++ ({', '.join(sources)}) and reaches no "
+                  f"C++ runtime and nothing off the stated surface")
+
+    cmakelists = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    start = cmakelists.find("function(bucle_add_runtime_fragment")
+    end = cmakelists.find("endfunction()", start) if start >= 0 else -1
+    body = cmakelists[start:end] if start >= 0 and end >= 0 else ""
+    for flag in CPP_FRAGMENT_FLAGS:
+        if flag not in body:
+            failures.append(f"bucle_add_runtime_fragment no longer passes {flag} "
+                            f"to a C++ fragment")
+    if found == 0:
+        print("[ok] no C++ fragment in the build")
+    return failures
+
+
 def find_compiler() -> pathlib.Path:
     """The executable under test, chosen by bucle_locator.
 
@@ -1553,6 +1732,7 @@ def main() -> int:
     failures += check_typed_access_names(compiler)
     failures += check_private_fragment_headers()
     failures += check_provider_abi_headers()
+    failures += check_cpp_fragments(compiler)
 
     for language, relative in PROGRAMS:
         source = ROOT / relative

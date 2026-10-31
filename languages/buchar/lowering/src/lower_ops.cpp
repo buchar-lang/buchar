@@ -11,6 +11,7 @@
 #include <bucle/langs/buchar/sem/module_path.hpp>
 
 #include <bucle/compiler/lowering/ops/lower_ops.hpp>
+#include <bucle/compiler/backend/runtime/libm.hpp>
 #include <bucle/compiler/bir/builder.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
@@ -14774,7 +14775,7 @@ void impl_buchar_lower_rebase(
         }
         if (!proportional || !k_set || k.is_zero()) continue;
         if (entry.factor != 0.0)
-          totalFactor *= std::pow(1.0 / entry.factor, k.to_double());
+          totalFactor *= ::bucle::runtime::libm::pow(1.0 / entry.factor, k.to_double());
         for (const auto& [dim, e] : entry.srcDimVec) {
           auto& slot = D[dim];
           slot = slot - k * e;
@@ -14796,7 +14797,7 @@ void impl_buchar_lower_rebase(
         if (ruleIt == ruleMap.end()) continue;
         ::bucle::sem::Rational exp = dIt->second;
         if (ruleIt->second.factor != 0.0)
-          totalFactor *= std::pow(1.0 / ruleIt->second.factor, exp.to_double());
+          totalFactor *= ::bucle::runtime::libm::pow(1.0 / ruleIt->second.factor, exp.to_double());
         components.push_back({dstBase, exp});
         D.erase(dIt);
       }
@@ -14938,7 +14939,7 @@ void impl_buchar_lower_show(
         }
         if (!proportional || !k_set || k.is_zero()) continue;
         if (entry.factor != 0.0)
-          totalFactor *= std::pow(1.0 / entry.factor, k.to_double());
+          totalFactor *= ::bucle::runtime::libm::pow(1.0 / entry.factor, k.to_double());
         for (const auto& [dim, e] : entry.srcDimVec) {
           auto& slot = D[dim];
           slot = slot - k * e;
@@ -14960,7 +14961,7 @@ void impl_buchar_lower_show(
         if (ruleIt == ruleMap.end()) continue;
         ::bucle::sem::Rational exp = dIt->second;
         if (ruleIt->second.factor != 0.0)
-          totalFactor *= std::pow(1.0 / ruleIt->second.factor, exp.to_double());
+          totalFactor *= ::bucle::runtime::libm::pow(1.0 / ruleIt->second.factor, exp.to_double());
         components.push_back({dstBase, exp});
         D.erase(dIt);
       }

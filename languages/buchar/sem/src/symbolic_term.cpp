@@ -8,6 +8,8 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
 
+#include <bucle/compiler/backend/runtime/libm.hpp>
+
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -90,6 +92,84 @@ std::complex<double> cpxIntPow(std::complex<double> base, long long n) {
     }
     return negative ? std::complex<double>(1.0, 0.0) / acc : acc;
 }
+
+// ── The complex elementary functions (BUCLE/RUNTIME-15-LIBM) ────────────────
+//
+// A complex fold computes what buchar_complex_rt.c computes at run time,
+// formula for formula, over the runtime's own real functions. It went through
+// std::complex before, which reached the host's libm and, for tan and sqrt,
+// used formulas of its own - so a folded constant and the value the program
+// would have computed could differ by more than the last bit, and the folded
+// one differed again between machines. Each body below is the runtime body of
+// the same name with the bucle_rt_* doors spelled as bucle::runtime::libm.
+//
+// sinh, cosh and tanh of a complex value have no runtime counterpart. They fold
+// through sinh(z) = -i sin(iz), cosh(z) = cos(iz) and tanh(z) = -i tan(iz),
+// which keeps them on the runtime's formulas; a multiplication by i is a swap
+// and a negation, so the identities cost no rounding.
+namespace libm = ::bucle::runtime::libm;
+
+using Cpx = std::complex<double>;
+
+Cpx timesI(const Cpx& z) { return { -z.imag(), z.real() }; }
+Cpx timesMinusI(const Cpx& z) { return { z.imag(), -z.real() }; }
+
+double cpxAbs(const Cpx& z) { return libm::hypot(z.real(), z.imag()); }
+double cpxArg(const Cpx& z) { return libm::atan2(z.imag(), z.real()); }
+
+Cpx cpxExp(const Cpx& z) {
+    const double scale = libm::exp(z.real());
+    return { scale * libm::cos(z.imag()), scale * libm::sin(z.imag()) };
+}
+
+Cpx cpxLog(const Cpx& z) { return { libm::log(cpxAbs(z)), cpxArg(z) }; }
+
+Cpx cpxSin(const Cpx& z) {
+    return { libm::sin(z.real()) * libm::cosh(z.imag()),
+             libm::cos(z.real()) * libm::sinh(z.imag()) };
+}
+
+Cpx cpxCos(const Cpx& z) {
+    return { libm::cos(z.real()) * libm::cosh(z.imag()),
+             -(libm::sin(z.real()) * libm::sinh(z.imag())) };
+}
+
+Cpx cpxTan(const Cpx& z) {
+    const double re = z.real();
+    const double im = z.imag();
+    if (std::fabs(im) > 350.0)
+        return { std::copysign(0.0, libm::sin(2.0 * re)), std::copysign(1.0, im) };
+    const double denominator = libm::cos(2.0 * re) + libm::cosh(2.0 * im);
+    return { libm::sin(2.0 * re) / denominator,
+             libm::sinh(2.0 * im) / denominator };
+}
+
+// Principal square root, with buchar_complex_sqrt's explicit axes and infinity
+// arms.
+Cpx cpxSqrt(const Cpx& z) {
+    const double re = z.real();
+    const double im = z.imag();
+    if (im == 0.0) {
+        if (re < 0.0) return { 0.0, std::copysign(std::sqrt(-re), im) };
+        return { std::sqrt(re), std::copysign(0.0, im) };
+    }
+    if (std::isinf(im)) return { std::numeric_limits<double>::infinity(), im };
+    if (std::isinf(re)) {
+        if (re > 0.0) return { re, std::copysign(0.0, im) };
+        return { 0.0, std::copysign(-re, im) };
+    }
+    const double magnitude = cpxAbs(z);
+    if (re >= 0.0) {
+        const double t = std::sqrt(0.5 * (magnitude + re));
+        return { t, im / (2.0 * t) };
+    }
+    const double t = std::sqrt(0.5 * (magnitude - re));
+    return { std::fabs(im) / (2.0 * t), std::copysign(t, im) };
+}
+
+Cpx cpxSinh(const Cpx& z) { return timesMinusI(cpxSin(timesI(z))); }
+Cpx cpxCosh(const Cpx& z) { return cpxCos(timesI(z)); }
+Cpx cpxTanh(const Cpx& z) { return timesMinusI(cpxTan(timesI(z))); }
 
 // ── Exact rational arithmetic (BUCHAR/3-15) ──────────────────────────────────
 //
@@ -311,7 +391,7 @@ Real powReal(const Real& a, double n) {
     if (candidate) {
         Rational base = a.ratio;
         if (n < 0.0 && !normalizedRatio(base.den, base.num, base))
-            return Real(std::pow(a.value, n));
+            return Real(libm::pow(a.value, n));
         auto e = static_cast<unsigned long long>(std::fabs(n));
         Rational acc{ 1, 1 };
         bool ok = true;
@@ -322,7 +402,7 @@ Real powReal(const Real& a, double n) {
         }
         if (ok) return exactReal(acc);
     }
-    return Real(std::pow(a.value, n));
+    return Real(libm::pow(a.value, n));
 }
 
 Real integerReal(std::int64_t n) {
@@ -1797,7 +1877,7 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
 // evaluation of the model. `@simplify`'s contract is to prepare an expression
 // for numerical evaluation, which obliges it to fold, independently of who
 // asked. It also removes an inconsistency rather than adding a rule:
-// simplifyPow already folds Num^Num through std::pow, so `2.^0.5` folds today
+// simplifyPow already folds Num^Num through pow, so `2.^0.5` folds today
 // while `sqrt(2.)` does not.
 //
 // The inspection path is unaffected: makeCall stays a plain constructor, and
@@ -1861,9 +1941,9 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
         if (fn == "abs2")
             { out = { x.real() * x.real() + x.imag() * x.imag(), 0.0 }; return Fold::Value; }
         if (fn == "norm" || (fn == "abs" && anyComplex))
-            { out = { std::abs(x), 0.0 }; return Fold::Value; }
+            { out = { cpxAbs(x), 0.0 }; return Fold::Value; }
         // `arg` follows atan2 (DG-1-3-B), which is what the runtime does.
-        if (fn == "arg") { out = { std::arg(x), 0.0 }; return Fold::Value; }
+        if (fn == "arg") { out = { cpxArg(x), 0.0 }; return Fold::Value; }
     }
     if (args.size() == 2 && fn == "complex") {
         // The constructor, and the only folding site that can BUILD a complex
@@ -1886,16 +1966,16 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
     if (anyComplex) {
         std::complex<double> v;
         if (args.size() == 1) {
-            if      (fn == "sin")  v = std::sin(x);
-            else if (fn == "cos")  v = std::cos(x);
-            else if (fn == "tan")  v = std::tan(x);
-            else if (fn == "exp")  v = std::exp(x);
+            if      (fn == "sin")  v = cpxSin(x);
+            else if (fn == "cos")  v = cpxCos(x);
+            else if (fn == "tan")  v = cpxTan(x);
+            else if (fn == "exp")  v = cpxExp(x);
             // Principal logarithm and principal square root (DG-1-3-A/B).
-            else if (fn == "ln")   v = std::log(x);
-            else if (fn == "sqrt") v = std::sqrt(x);
-            else if (fn == "sinh") v = std::sinh(x);
-            else if (fn == "cosh") v = std::cosh(x);
-            else if (fn == "tanh") v = std::tanh(x);
+            else if (fn == "ln")   v = cpxLog(x);
+            else if (fn == "sqrt") v = cpxSqrt(x);
+            else if (fn == "sinh") v = cpxSinh(x);
+            else if (fn == "cosh") v = cpxCosh(x);
+            else if (fn == "tanh") v = cpxTanh(x);
             else return Fold::NotBuiltin;
         } else {
             // No complex min/max: the complex numbers are not ordered, and
@@ -1913,24 +1993,27 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
     const double r = x.real();
     double v = 0.0;
 
+    // The transcendental ones are the runtime's own (BUCLE/RUNTIME-15-LIBM), so
+    // a folded constant is the value the program would have computed; the
+    // exact operations below them stay std::.
     if (args.size() == 1) {
-        if      (fn == "sin")   v = std::sin(r);
-        else if (fn == "cos")   v = std::cos(r);
-        else if (fn == "tan")   v = std::tan(r);
+        if      (fn == "sin")   v = libm::sin(r);
+        else if (fn == "cos")   v = libm::cos(r);
+        else if (fn == "tan")   v = libm::tan(r);
         // asin and acos are the only builtins here with a BOUNDED domain, and
-        // they need no guard for it: outside [-1, 1] std::asin returns NaN,
-        // which is not finite, and the Fold::OutsideDomain arm below already
-        // declines to fold anything that is not. The power the argument came
-        // from stands instead, which is 3-2T's discipline unchanged.
-        else if (fn == "asin")  v = std::asin(r);
-        else if (fn == "acos")  v = std::acos(r);
-        else if (fn == "atan")  v = std::atan(r);
-        else if (fn == "exp")   v = std::exp(r);
-        else if (fn == "ln")    v = std::log(r);
-        else if (fn == "log2")  v = std::log2(r);
-        else if (fn == "log10") v = std::log10(r);
-        else if (fn == "expm1") v = std::expm1(r);
-        else if (fn == "log1p") v = std::log1p(r);
+        // they need no guard for it: outside [-1, 1] asin returns NaN, which is
+        // not finite, and the Fold::OutsideDomain arm below already declines to
+        // fold anything that is not. The power the argument came from stands
+        // instead, which is 3-2T's discipline unchanged.
+        else if (fn == "asin")  v = libm::asin(r);
+        else if (fn == "acos")  v = libm::acos(r);
+        else if (fn == "atan")  v = libm::atan(r);
+        else if (fn == "exp")   v = libm::exp(r);
+        else if (fn == "ln")    v = libm::log(r);
+        else if (fn == "log2")  v = libm::log2(r);
+        else if (fn == "log10") v = libm::log10(r);
+        else if (fn == "expm1") v = libm::expm1(r);
+        else if (fn == "log1p") v = libm::log1p(r);
         else if (fn == "sqrt")  v = std::sqrt(r);
         else if (fn == "abs")   v = std::fabs(r);
         else if (fn == "round") v = std::round(r);
@@ -1942,11 +2025,11 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
         const double y = z[1].real();
         v = (fn == "min") ? std::fmin(r, y) : std::fmax(r, y);
     } else if (args.size() == 2 && fn == "atan2") {
-        // BUCHAR/9-1. Folded through std::atan2 rather than through atan of the
+        // BUCHAR/9-1. Folded through atan2 rather than through atan of the
         // quotient, for the reason the builtin exists: the quotient has already
         // lost the two signs that choose the quadrant, so the composed spelling
         // would fold half the plane to the wrong answer rather than to none.
-        v = std::atan2(r, z[1].real());
+        v = libm::atan2(r, z[1].real());
     } else {
         return Fold::NotBuiltin;
     }
@@ -1962,14 +2045,14 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
 // base is raised only to a REAL INTEGER exponent, because anything else is a
 // branch-cut contract rather than an arithmetic one, and the first campaign left
 // `z ^ n` integer-only for exactly that reason. A complex EXPONENT is refused
-// outright. Two purely real operands take std::pow unchanged, so every existing
-// real fold is byte-identical.
+// outright. Two purely real operands take the runtime's pow
+// (BUCLE/RUNTIME-15-LIBM), so a real fold is the value the program computes.
 std::complex<double> numericPow(const std::complex<double>& base,
                                 const std::complex<double>& exponent,
                                 bool& representable) {
     representable = true;
     if (base.imag() == 0.0 && exponent.imag() == 0.0)
-        return { std::pow(base.real(), exponent.real()), 0.0 };
+        return { libm::pow(base.real(), exponent.real()), 0.0 };
     if (exponent.imag() == 0.0 && isInteger(exponent.real())
         && std::fabs(exponent.real()) <= 1024.0)
         return cpxIntPow(base, static_cast<long long>(exponent.real()));

@@ -65,6 +65,7 @@ compiler.
 | --- | --- | --- | --- |
 | the compiled user code | the user | the user's | — |
 | the BUCHAR/BUCLE runtime module | this project | Apache-2.0 WITH LLVM-exception | none — waived by the exception |
+| its elementary functions, inside that module | LLVM Project (LLVM libc, vendored at `third_party/llvm-libc`) | Apache-2.0 WITH LLVM-exception | none — waived by the exception |
 | `libclang_rt.builtins-x86_64.a`, `libunwind.a` | LLVM Project | Apache-2.0 WITH LLVM-exception | none — waived by the exception |
 | `crt2.o`, `crtbegin.o`, `crtend.o`, `libmingw32.a`, `libmingwex.a`, `libmoldname.a` | mingw-w64 | ZPL-2.1, plus public-domain, BSD and MIT parts the notice names | **reproduce the notice with the binary** |
 | `libmsvcrt.a`, `libkernel32.a`, `libadvapi32.a`, `libshell32.a`, `libuser32.a` | mingw-w64 import stubs | same notice | covered by the same file |
@@ -72,6 +73,13 @@ compiler.
 The import stubs bind the program to Microsoft's Universal CRT and the Win32
 API at load time. No Microsoft code is inside the executable and none is
 redistributed.
+
+The elementary functions - `sin`, `exp`, `pow` and the rest - are not among
+what the program takes from the Universal CRT. Since `BUCLE/RUNTIME-15-LIBM`
+they are LLVM libc's, compiled into the runtime module, so the program computes
+the same values on every machine whatever `ucrtbase.dll` it finds. They change
+nothing above: their licence is the runtime's own, and the exception waives the
+same conditions for them.
 
 An external direct-solver provider is a DLL loaded at run time, not a part of
 the program. Its terms are its own; see

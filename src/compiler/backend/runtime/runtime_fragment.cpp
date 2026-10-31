@@ -15,6 +15,7 @@
 // owning language, so the mechanism's own translation unit registers it.
 #include "embedded_bucle_string_rt.hpp"
 #include "embedded_bucle_math_rt.hpp"
+#include "embedded_bucle_libm_rt.hpp"
 #include "embedded_bucle_arith_rt.hpp"
 #include "embedded_bucle_io_rt.hpp"
 #include "embedded_bucle_bud_rt.hpp"
@@ -379,6 +380,44 @@ void registerCoreRuntimeFragments() {
          "bucle_math_log10",
          "bucle_math_expm1",
          "bucle_math_log1p"}});
+
+    // BUCLE/RUNTIME-15-LIBM. The code behind the seventeen transcendental doors
+    // of bucle_rt_platform.h, which forwarded to the C runtime until then -
+    // LLVM libc, compiled as a C++ fragment (DG-7-23-A, -B).
+    //
+    // Nothing in a program declares these symbols. Fragments do: the doors
+    // inline into bucle_math_rt, buchar_complex_rt and bubas_rt, and the
+    // fragment link leaves each of those declaring the bucle_libm_* entry
+    // points it calls. That is why this one is registered straight after
+    // bucle_math_rt rather than anywhere else: the registry is walked in order
+    // within a pass, so placed here it links in the same pass as the math
+    // fragment that declared it. A language fragment registers after every core
+    // one and is answered by the second pass of materializeBuiltinRuntime, which
+    // always runs. The entry points are inter-fragment symbols, so they keep
+    // external linkage until releaseRuntimeFragmentLinkageExemption, and the
+    // ones nothing calls are then internalized and dropped like any other
+    // unused cluster member.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_libm_rt",
+        fragments::kBucleLibmRuntimeBitcode,
+        fragments::kBucleLibmRuntimeBitcode_size,
+        {"bucle_libm_sin",
+         "bucle_libm_cos",
+         "bucle_libm_tan",
+         "bucle_libm_asin",
+         "bucle_libm_acos",
+         "bucle_libm_atan",
+         "bucle_libm_atan2",
+         "bucle_libm_hypot",
+         "bucle_libm_sinh",
+         "bucle_libm_cosh",
+         "bucle_libm_exp",
+         "bucle_libm_expm1",
+         "bucle_libm_log",
+         "bucle_libm_log2",
+         "bucle_libm_log10",
+         "bucle_libm_log1p",
+         "bucle_libm_pow"}});
 
     // BUCLE/RUNTIME-7 (7-J). The arithmetic contract's runtime half: one
     // terminating report for an integer divisor that was zero at run time.

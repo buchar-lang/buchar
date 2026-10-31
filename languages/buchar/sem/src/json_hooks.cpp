@@ -13,6 +13,7 @@
 #include <bucle/langs/buchar/symbolic/symbolic_dim.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
+#include <bucle/compiler/backend/runtime/libm.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/diagnostic_codes.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
@@ -1172,7 +1173,7 @@ static DimResult dimResultDiv(const DimResult& a, const DimResult& b) {
 
 static DimResult dimResultPow(const DimResult& v, ::bucle::sem::Rational r) {
     DimResult result;
-    result.scale = std::pow(v.scale, r.to_double());
+    result.scale = ::bucle::runtime::libm::pow(v.scale, r.to_double());
     for (const auto& [k, e] : v.vec) {
         ::bucle::sem::Rational ne = e * r;
         if (!ne.is_zero()) result.vec[k] = ne;

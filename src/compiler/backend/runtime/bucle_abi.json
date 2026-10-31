@@ -14,6 +14,7 @@
   ],
   "domains": {
     "math": "The elementary functions, 20 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's nineteen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
+    "libm": "The program's own elementary functions, 17 symbols, in src/compiler/backend/runtime/fragments/bucle_libm_rt.cpp - LLVM libc at llvmorg-22.1.8, vendored under third_party/llvm-libc and compiled as the one C++ fragment (BUCLE/RUNTIME-15-LIBM, DG-7-23-A and -B). Every transcendental bucle_rt_* door in bucle_rt_platform.h calls one of these instead of the C runtime, so a program computes the same bits on every machine whatever ucrtbase.dll it finds, and the compiler folds constants with the same code (bucle::runtime::libm). No generated code names them: the doors inline into bucle_math_rt, buchar_complex_rt and bubas_rt, which is what selects this fragment. sin, cos, tan, asin, acos, exp, expm1, log, log2, log10, log1p and hypot are correctly rounded; pow, atan and atan2 are within one ulp; sinh and cosh are written in this repository over exp and expm1.",
     "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
     "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
@@ -818,7 +819,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "base raised to exponent, and the kernel of the power operator core lowering emits for every language it lowers one for. IEEE-754 pow including its edge cases: pow(x, 0.0) is 1.0 for every x, NaN among them."
     },
     {
@@ -945,7 +946,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Sine of x in radians."
     },
     {
@@ -962,7 +963,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Cosine of x in radians."
     },
     {
@@ -979,7 +980,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Tangent of x in radians."
     },
     {
@@ -996,7 +997,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Arc sine in radians; NaN outside [-1, 1]."
     },
     {
@@ -1013,7 +1014,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Arc cosine in radians; NaN outside [-1, 1]."
     },
     {
@@ -1030,7 +1031,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Arc tangent in radians, principal branch."
     },
     {
@@ -1051,7 +1052,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Arc tangent of y / x in radians, using both signs to select the quadrant, over the full (-pi, pi] range. Argument order is C's: the numerator first. The two operands are a ratio rather than an argument each, so a language dimension rule requires them to AGREE rather than requiring either to be dimensionless, and the result is an angle and therefore dimensionless."
     },
     {
@@ -1068,7 +1069,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "e raised to x."
     },
     {
@@ -1085,7 +1086,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Natural logarithm; NaN for a negative argument and -infinity at zero. Carries the CRT's name rather than either language's - BUCHAR writes `ln`, BASIC writes `LN` - so the door, the LLVM intrinsic and this symbol share one vocabulary and nothing translates between them."
     },
     {
@@ -1102,7 +1103,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Base-2 logarithm, with log's edge cases. One CRT step rather than a quotient of two logarithms, which rounds twice and can miss the whole number a power of two ought to give."
     },
     {
@@ -1119,7 +1120,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "Base-10 logarithm, with log's edge cases."
     },
     {
@@ -1136,7 +1137,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "exp(x) - 1, accurate near zero where the obvious spelling loses every significant digit to cancellation."
     },
     {
@@ -1153,8 +1154,309 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "implementation": "crt",
+      "implementation": "bucle",
       "doc": "log(1 + x), accurate near zero for expm1's reason."
+    },
+    {
+      "name": "libm_sin",
+      "legacyName": "bucle_libm_sin",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Sine of x in radians, correctly rounded."
+    },
+    {
+      "name": "libm_cos",
+      "legacyName": "bucle_libm_cos",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Cosine of x in radians, correctly rounded."
+    },
+    {
+      "name": "libm_tan",
+      "legacyName": "bucle_libm_tan",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Tangent of x in radians, correctly rounded."
+    },
+    {
+      "name": "libm_asin",
+      "legacyName": "bucle_libm_asin",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Arcsine of x in radians, correctly rounded. NaN outside [-1, 1]."
+    },
+    {
+      "name": "libm_acos",
+      "legacyName": "bucle_libm_acos",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Arccosine of x in radians, correctly rounded. NaN outside [-1, 1]."
+    },
+    {
+      "name": "libm_atan",
+      "legacyName": "bucle_libm_atan",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Arctangent of x in radians, within one ulp."
+    },
+    {
+      "name": "libm_atan2",
+      "legacyName": "bucle_libm_atan2",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "y",
+          "type": "f64"
+        },
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The quadrant-correct arctangent of y/x in (-pi, pi], within one ulp."
+    },
+    {
+      "name": "libm_hypot",
+      "legacyName": "bucle_libm_hypot",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        },
+        {
+          "name": "y",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "sqrt(x*x + y*y) without intermediate overflow or underflow, correctly rounded. The complex runtime's magnitude."
+    },
+    {
+      "name": "libm_sinh",
+      "legacyName": "bucle_libm_sinh",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Hyperbolic sine. Not LLVM libc's - it has no double sinh - but written in bucle_libm_rt.cpp over its expm1 and exp, cancellation-free at every argument and finite up to the true overflow bound. Not correctly rounded; fixed code, so the same everywhere."
+    },
+    {
+      "name": "libm_cosh",
+      "legacyName": "bucle_libm_cosh",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Hyperbolic cosine, written beside sinh and on its terms."
+    },
+    {
+      "name": "libm_exp",
+      "legacyName": "bucle_libm_exp",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "e raised to x, correctly rounded."
+    },
+    {
+      "name": "libm_expm1",
+      "legacyName": "bucle_libm_expm1",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "exp(x) - 1, correctly rounded and accurate near zero."
+    },
+    {
+      "name": "libm_log",
+      "legacyName": "bucle_libm_log",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Natural logarithm, correctly rounded. -inf at zero, NaN below it."
+    },
+    {
+      "name": "libm_log2",
+      "legacyName": "bucle_libm_log2",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Base-two logarithm, correctly rounded, so a power of two gives its exact exponent."
+    },
+    {
+      "name": "libm_log10",
+      "legacyName": "bucle_libm_log10",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Base-ten logarithm, correctly rounded."
+    },
+    {
+      "name": "libm_log1p",
+      "legacyName": "bucle_libm_log1p",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "log(1 + x), correctly rounded and accurate near zero."
+    },
+    {
+      "name": "libm_pow",
+      "legacyName": "bucle_libm_pow",
+      "domain": "libm",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "base",
+          "type": "f64"
+        },
+        {
+          "name": "exponent",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "base raised to exponent, within one ulp, with the IEEE-754 edge cases: pow(x, 0.0) is 1.0 for every x, NaN among it. The arithmetic behind the power operator, reached through bucle_math_pow and bubas_pow."
     },
     {
       "name": "arith_divide_by_zero",
