@@ -19,11 +19,19 @@
 
 namespace bulab {
 
+// A grammar element that carries an assembler snippet, and the rule whose
+// body holds it.
+struct Snippet {
+  const bucle::syntax::TNode* node = nullptr;
+  const bucle::syntax::TRule* rule = nullptr;
+};
+
 // What a grammar's assembler snippets name, each in the order first met by a
 // walk from <start>. A grammar with no type builds no tree: it checks syntax.
 struct Vocabulary {
   std::vector<std::string> types;    // CREATE operands
   std::vector<std::string> fields;   // SET / SETNODE field names
+  std::vector<Snippet> snippets;     // every element that carries one
   std::size_t rules = 0;             // rules reachable from <start>
 };
 

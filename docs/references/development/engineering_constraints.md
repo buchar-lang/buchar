@@ -126,6 +126,16 @@ types its grammar names (`GenericNodeSet`), as an opt-in; a type nobody
 registered is still refused, so `bucle parse` keeps refusing a grammar whose
 `CREATE` names a node its language does not define.
 
+**Every place a parser runs a snippet announces it first.** The dynamic
+`CodeParser` (`runIR`) and a generated parser (`runSnippet`, from the node
+table's `site` column) call the `SnippetObserver` with the same `SnippetSite`
+before every snippet, including one that only logs; `bulab --ast` names the
+snippet that built a node from it. A new execution site in one parser only, or
+a site named differently - the file is always `grammar_file_leaf` of the
+origin - makes `bucle parse --trace-snippets` differ between the modes, which
+the frontend parity run and `tests/harness/check_snippet_trace_parity.py`
+catch (`CLI/BUCLE-LAB-4`).
+
 ## Core types and lowering
 
 **Class K is the widest write set there is.** Core lowering

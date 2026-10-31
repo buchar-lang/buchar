@@ -1,0 +1,34 @@
+grammar      ../ll1_conflict/grammar.bgsyn
+rules        3
+node types   none - the grammar checks syntax only
+fields       none
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<assignment>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<call>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at ../ll1_conflict/grammar.bgsyn:13:11, 2 branches - not LL(1)
+  1  13:11   <identifier>
+  2  13:35   <identifier>
+  conflict: branches 1 and 2 can both begin with <identifier>
+
+LL(1): not at 1 of 1 forks
+../ll1_conflict/grammar.bgsyn:13:11: warning: rule <start> is not LL(1) here: branches 1 and 2 can both begin with <identifier>

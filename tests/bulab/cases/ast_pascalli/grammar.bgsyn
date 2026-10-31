@@ -1,0 +1,21 @@
+// =============================================
+// File: tests\bulab\cases\ast_pascalli\grammar.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// The shipped PASCALLI grammar, unchanged, with the lexer its manifest states
+// (generator.lexer.spec) written as #lexer lines, because bulab reads no
+// manifest. The lines must stay equal to the manifest.
+
+#lexer identifiersCaseSensitive false
+#lexer skipCommentsToWhitespace true
+#lexer handleDirectives true
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"\"","close":"\"","allowEscapes":true,"includeDelims":false}
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'","allowEscapes":true,"includeDelims":false}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_LINECOMMENT","open":"//","close":"\\n","isComment":true,"includeDelims":false}
+
+#include "../../../../languages/pascalli/grammar/pascalli.bgsyn"

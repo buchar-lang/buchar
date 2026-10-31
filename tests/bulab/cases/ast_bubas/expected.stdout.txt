@@ -1,0 +1,88 @@
+ProgramBlockASTNode  TK_EOF  12:25
+└─ lines: SequenceItemASTNode  TK_NUMBER  9:1
+   ├─ item: ProgramLineASTNode  TK_NEWLINE  8:13
+   │  ├─ line_number: LineNumberASTNode  TK_NUMBER  8:1
+   │  │  ├─ value = "10"
+   │  │  └─ text = "10"
+   │  └─ statements: SequenceItemASTNode  TK_NEWLINE  8:13
+   │     └─ item: AssignmentASTNode  TK_NEWLINE  8:13
+   │        ├─ target: IdentifierASTNode  TK_IDENTIFIER  8:8
+   │        │  ├─ identifier = "X"
+   │        │  ├─ type: NumericTypeASTNode  TOK_ASSIGN  8:10
+   │        │  └─ role = "assignment_target"
+   │        └─ value: NumberASTNode  TK_NUMBER  8:12
+   │           ├─ value = "0"
+   │           └─ text = "0"
+   └─ next: SequenceItemASTNode  TK_NUMBER  10:1
+      ├─ item: ProgramLineASTNode  TK_NEWLINE  9:18
+      │  ├─ line_number: LineNumberASTNode  TK_NUMBER  9:1
+      │  │  ├─ value = "20"
+      │  │  └─ text = "20"
+      │  └─ statements: SequenceItemASTNode  TK_NEWLINE  9:18
+      │     └─ item: ForStatementASTNode  TOK_ASSIGN  9:10
+      │        ├─ variable: IdentifierASTNode  TK_IDENTIFIER  9:8
+      │        │  ├─ identifier = "I"
+      │        │  ├─ type: NumericTypeASTNode  TOK_ASSIGN  9:10
+      │        │  └─ role = "loop_variable"
+      │        ├─ from: NumberASTNode  TK_NUMBER  9:12
+      │        │  ├─ value = "1"
+      │        │  └─ text = "1"
+      │        └─ to: NumberASTNode  TK_NUMBER  9:17
+      │           ├─ value = "3"
+      │           └─ text = "3"
+      └─ next: SequenceItemASTNode  TK_NUMBER  11:1
+         ├─ item: ProgramLineASTNode  TK_NEWLINE  10:21
+         │  ├─ line_number: LineNumberASTNode  TK_NUMBER  10:1
+         │  │  ├─ value = "30"
+         │  │  └─ text = "30"
+         │  └─ statements: SequenceItemASTNode  TK_NEWLINE  10:21
+         │     └─ item: AssignmentASTNode  TK_NEWLINE  10:21
+         │        ├─ target: IdentifierASTNode  TK_IDENTIFIER  10:8
+         │        │  ├─ identifier = "X"
+         │        │  ├─ type: NumericTypeASTNode  TOK_ASSIGN  10:10
+         │        │  └─ role = "assignment_target"
+         │        └─ value: BinaryOperatorASTNode  TOK_PLUS  10:14
+         │           ├─ oper = "+"
+         │           ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  10:12
+         │           │  ├─ identifier = "X"
+         │           │  └─ type: NumericTypeASTNode  TOK_PLUS  10:14
+         │           └─ rhs: BinaryOperatorASTNode  TOK_STAR  10:18
+         │              ├─ oper = "*"
+         │              ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  10:16
+         │              │  ├─ identifier = "I"
+         │              │  └─ type: NumericTypeASTNode  TOK_STAR  10:18
+         │              └─ rhs: NumberASTNode  TK_NUMBER  10:20
+         │                 ├─ value = "2"
+         │                 └─ text = "2"
+         └─ next: SequenceItemASTNode  TK_NUMBER  12:1
+            ├─ item: ProgramLineASTNode  TK_NEWLINE  11:10
+            │  ├─ line_number: LineNumberASTNode  TK_NUMBER  11:1
+            │  │  ├─ value = "40"
+            │  │  └─ text = "40"
+            │  └─ statements: SequenceItemASTNode  TK_NEWLINE  11:10
+            │     └─ item: NextStatementASTNode  TK_NEWLINE  11:10
+            │        └─ variable: IdentifierASTNode  TK_IDENTIFIER  11:9
+            │           ├─ identifier = "I"
+            │           └─ type: NumericTypeASTNode  TK_NEWLINE  11:10
+            └─ next: SequenceItemASTNode  TK_EOF  12:25
+               └─ item: ProgramLineASTNode  TK_NEWLINE  12:25
+                  ├─ line_number: LineNumberASTNode  TK_NUMBER  12:1
+                  │  ├─ value = "50"
+                  │  └─ text = "50"
+                  └─ statements: SequenceItemASTNode  TK_NEWLINE  12:25
+                     └─ item: IfStatementASTNode  TOK_THEN  12:13
+                        ├─ condition: BinaryOperatorASTNode  TOK_GT  12:9
+                        │  ├─ oper = ">"
+                        │  ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  12:7
+                        │  │  ├─ identifier = "X"
+                        │  │  └─ type: NumericTypeASTNode  TOK_GT  12:9
+                        │  └─ rhs: NumberASTNode  TK_NUMBER  12:11
+                        │     ├─ value = "4"
+                        │     └─ text = "4"
+                        └─ then_branch: SequenceItemASTNode  TK_NEWLINE  12:25
+                           └─ item: PrintStatementASTNode  TOK_PRINT "PRINT"  12:18
+                              └─ sequence: SequenceItemASTNode  TK_NEWLINE  12:25
+                                 └─ item: PrintExpressionItemASTNode  TK_NEWLINE  12:25
+                                    └─ expression: IdentifierASTNode  TK_IDENTIFIER  12:24
+                                       ├─ identifier = "X"
+                                       └─ type: NumericTypeASTNode  TK_NEWLINE  12:25

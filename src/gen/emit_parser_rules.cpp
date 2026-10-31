@@ -14,6 +14,7 @@
 
 #include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
 #include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/syntax/snippet_site.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -271,6 +272,19 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             out << "\n};\n";
         }
 
+        // CLI/BUCLE-LAB-4: the grammar site of every node that carries a snippet,
+        // announced before the snippet runs exactly as the dynamic CodeParser
+        // announces it - the same rule, file leaf and position.
+        for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
+            const IRNode& n = rr->nodes[i];
+            if (n.codeIR.empty()) continue;
+            const std::string_view leaf = ::bucle::syntax::grammar_file_leaf(n.origin.fileName);
+            out << "static const ::bucle::syntax::SnippetSite g_site_" << srn << "_" << i
+                << " = { \"" << ::bucle::gen::cxx_escape(rn) << "\", \""
+                << ::bucle::gen::cxx_escape(leaf) << "\", "
+                << n.origin.line << "u, " << n.origin.column << "u };\n";
+        }
+
         // SYNERR-3: per-recover-node sync-set arrays (terminal ids to stop at).
         for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
             const IRNode& n = rr->nodes[i];
@@ -335,6 +349,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "\tint predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/\n"
             "\tint leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/\n"
             "\tconst unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/\n"
+            "\tconst ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
@@ -413,6 +428,12 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 predMsg = "\"" + ::bucle::gen::cxx_escape(n.predictExpectedOneOf) + "\"";
             }
 
+            std::string sitePtr = "nullptr";
+            if (!n.codeIR.empty()) {
+                std::ostringstream nm; nm << "&g_site_" << srn << "_" << i;
+                sitePtr = nm.str();
+            }
+
             out << "  { "
                 << kind << ", "
                 << (int)n.terminalId << ", "
@@ -430,7 +451,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << predMsg << ", "
                 << (n.kind == IRNode::Kind::Predict && n.predictMandatory ? 1 : 0) << ", "
                 << (n.kind == IRNode::Kind::Terminal && n.leadsName ? 1 : 0) << ", "
-                << predLead
+                << predLead << ", "
+                << sitePtr
                 << " },\n";
         }
         out << "};\n\n";
@@ -460,22 +482,22 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "    switch (N.kind) {\n"
             "      case 0: { // Epsilon\n"
             "        this->forgetKeywordWants(); // SYNERR-6\n"
-            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
             "      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.\n"
             "        committed = true;\n"
-            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
             "      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.\n"
             "        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;\n"
             "        recDepth = vm_.stackSize();\n"
-            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
             "      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.\n"
-            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
             "        const int la = (int)this->peek().id;\n"
             "        int tgt = -1; bool matched = false;\n"
             "        for (int k = 0; k < N.predPairCount; ++k) {\n"
@@ -499,7 +521,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "      }\n"
             "      case 1: { // Terminal\n"
             "        if (this->termMatches(N.termId)) {\n"
-            "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
             "          this->consume();\n"
             "          s = N.next; if (s < 0) return 1; continue;\n"
             "        } else {\n"
@@ -534,7 +556,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          mr = -1;\n"
                "        }\n"
                "        if (mr == 1) {\n"
-               "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+               "          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
                "          s = N.next; if (s < 0) return 1; continue;\n"
                "        } else if (mr == 0) {\n"
                "          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"

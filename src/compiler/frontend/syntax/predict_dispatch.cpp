@@ -201,6 +201,61 @@ FirstSet first_of_sequence_head(const FirstTables& tables, const TNode* node) {
 }
 
 // -----------------------------------------------------------------------------
+// FOLLOW sets (CLI/BUCLE-LAB-4)
+// -----------------------------------------------------------------------------
+
+std::unordered_map<const TRule*, std::unordered_set<TokenId>>
+compute_follow_sets(const TRule* startRule, const FirstTables& tables) {
+    std::unordered_map<const TRule*, std::unordered_set<TokenId>> follow;
+    WorkGraph G = collect_from_start(startRule);
+    for (const auto* r : G.rules) follow[r];
+    if (startRule) follow[startRule].insert(bucle::lex::TK_EOF);
+
+    // Every reference B in A's body, with what may follow it there. A body's
+    // nodes never cross into another rule: a nonterminal node links a rule,
+    // not that rule's nodes.
+    struct Ref { const TRule* owner; const TRule* callee; const TNode* after; };
+    std::vector<Ref> refs;
+    for (const auto* r : G.rules) {
+        std::unordered_set<const TNode*> seen;
+        std::vector<const TNode*> stack{r->inputNode.get()};
+        while (!stack.empty()) {
+            const TNode* n = stack.back();
+            stack.pop_back();
+            if (!n || !seen.insert(n).second) continue;
+            if (n->isNonterminal() && n->nonterminalSymbol)
+                refs.push_back({r, n->nonterminalSymbol.get(), n->nextNode.get()});
+            stack.push_back(n->altNode.get());
+            stack.push_back(n->nextNode.get());
+        }
+    }
+
+    bool changed = true;
+    while (changed) {
+        changed = false;
+        for (const Ref& ref : refs) {
+            auto& dst = follow[ref.callee];
+            bool reachesEnd = !ref.after;
+            if (ref.after) {
+                auto it = tables.nodeFirst.find(ref.after);
+                if (it != tables.nodeFirst.end()) {
+                    for (auto id : it->second.tokens)
+                        if (id != TK_EMPTY && dst.insert(id).second) changed = true;
+                    reachesEnd = it->second.hasEpsilon;
+                } else {
+                    reachesEnd = true;
+                }
+            }
+            if (!reachesEnd || ref.owner == ref.callee) continue;
+            const auto src = follow[ref.owner];
+            for (auto id : src)
+                if (dst.insert(id).second) changed = true;
+        }
+    }
+    return follow;
+}
+
+// -----------------------------------------------------------------------------
 // Words a name follows (SYNERR-8)
 // -----------------------------------------------------------------------------
 

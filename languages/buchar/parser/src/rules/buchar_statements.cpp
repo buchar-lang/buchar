@@ -32,10 +32,11 @@ struct _Node_return_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_return_stmt g_nodes_return_stmt[] = {
-  { 1, 2073, 1, -1, nullptr, 0, -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 106, "<return_stmt_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2073, 1, -1, nullptr, 0, -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 106, "<return_stmt_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_return_stmt() {
@@ -52,22 +53,22 @@ int BucharParser::parse_return_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -91,7 +92,7 @@ int BucharParser::parse_return_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -116,7 +117,7 @@ int BucharParser::parse_return_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -216,6 +217,9 @@ static const ::bucle::ast::assembler::Instr g_code_return_stmt_tail_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_0 = { "return_stmt_tail", "buchar_statements.bgsyn", 32u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_2 = { "return_stmt_tail", "buchar_statements.bgsyn", 37u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_3 = { "return_stmt_tail", "buchar_statements.bgsyn", 44u, 5u };
 struct _Node_return_stmt_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -234,12 +238,13 @@ struct _Node_return_stmt_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_return_stmt_tail g_nodes_return_stmt_tail[] = {
-  { 1, 2012, -1, 1, g_code_return_stmt_tail_0, (int)(sizeof(g_code_return_stmt_tail_0)/sizeof(g_code_return_stmt_tail_0[0])), -1, "'void'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_return_stmt_tail_3, (int)(sizeof(g_code_return_stmt_tail_3)/sizeof(g_code_return_stmt_tail_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2012, -1, 1, g_code_return_stmt_tail_0, (int)(sizeof(g_code_return_stmt_tail_0)/sizeof(g_code_return_stmt_tail_0[0])), -1, "'void'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_stmt_tail_0 },
+  { 2, 0, 2, 3, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_stmt_tail_2 },
+  { 0, 0, -1, -1, g_code_return_stmt_tail_3, (int)(sizeof(g_code_return_stmt_tail_3)/sizeof(g_code_return_stmt_tail_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_stmt_tail_3 },
 };
 
 int BucharParser::parse_return_stmt_tail() {
@@ -256,22 +261,22 @@ int BucharParser::parse_return_stmt_tail() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -295,7 +300,7 @@ int BucharParser::parse_return_stmt_tail() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -321,7 +326,7 @@ int BucharParser::parse_return_stmt_tail() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -567,6 +572,10 @@ static const ::bucle::ast::assembler::Instr g_code_return_tail_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_return_tail_0 = { "return_tail", "buchar_statements.bgsyn", 58u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_return_tail_1 = { "return_tail", "buchar_statements.bgsyn", 65u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_return_tail_3 = { "return_tail", "buchar_statements.bgsyn", 74u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_return_tail_4 = { "return_tail", "buchar_statements.bgsyn", 74u, 5u };
 struct _Node_return_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -585,14 +594,15 @@ struct _Node_return_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_return_tail g_nodes_return_tail[] = {
-  { 1, 2010, 1, 5, g_code_return_tail_0, (int)(sizeof(g_code_return_tail_0)/sizeof(g_code_return_tail_0[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_return_tail_4, (int)(sizeof(g_code_return_tail_4)/sizeof(g_code_return_tail_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2010, 1, 5, g_code_return_tail_0, (int)(sizeof(g_code_return_tail_0)/sizeof(g_code_return_tail_0[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_tail_0 },
+  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_tail_1 },
+  { 1, 2010, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_tail_3 },
+  { 0, 0, -1, -1, g_code_return_tail_4, (int)(sizeof(g_code_return_tail_4)/sizeof(g_code_return_tail_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_return_tail_4 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_return_tail() {
@@ -609,22 +619,22 @@ int BucharParser::parse_return_tail() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -648,7 +658,7 @@ int BucharParser::parse_return_tail() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -673,7 +683,7 @@ int BucharParser::parse_return_tail() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -787,6 +797,8 @@ static const ::bucle::ast::assembler::Instr g_code_if_stmt_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_if_stmt_3 = { "if_stmt", "buchar_statements.bgsyn", 108u, 21u };
+static const ::bucle::syntax::SnippetSite g_site_if_stmt_6 = { "if_stmt", "buchar_statements.bgsyn", 116u, 18u };
 struct _Node_if_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -805,17 +817,18 @@ struct _Node_if_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_if_stmt g_nodes_if_stmt[] = {
-  { 1, 2074, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, g_code_if_stmt_3, (int)(sizeof(g_code_if_stmt_3)/sizeof(g_code_if_stmt_3[0])), 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2075, 5, 7, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 6, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, g_code_if_stmt_6, (int)(sizeof(g_code_if_stmt_6)/sizeof(g_code_if_stmt_6[0])), 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2074, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, g_code_if_stmt_3, (int)(sizeof(g_code_if_stmt_3)/sizeof(g_code_if_stmt_3[0])), 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_stmt_3 },
+  { 1, 2075, 5, 7, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 6, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, g_code_if_stmt_6, (int)(sizeof(g_code_if_stmt_6)/sizeof(g_code_if_stmt_6[0])), 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_stmt_6 },
+  { 0, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_if_stmt() {
@@ -832,22 +845,22 @@ int BucharParser::parse_if_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -871,7 +884,7 @@ int BucharParser::parse_if_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -897,7 +910,7 @@ int BucharParser::parse_if_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -945,9 +958,10 @@ struct _Node_stmt_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_stmt_list g_nodes_stmt_list[] = {
-  { 2, 0, -1, -1, nullptr, 0, 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_stmt_list() {
@@ -964,22 +978,22 @@ int BucharParser::parse_stmt_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1003,7 +1017,7 @@ int BucharParser::parse_stmt_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1028,7 +1042,7 @@ int BucharParser::parse_stmt_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1108,6 +1122,7 @@ static const ::bucle::ast::assembler::Instr g_code_while_stmt_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_while_stmt_4 = { "while_stmt", "buchar_statements.bgsyn", 129u, 36u };
 struct _Node_while_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1126,13 +1141,14 @@ struct _Node_while_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_while_stmt g_nodes_while_stmt[] = {
-  { 1, 2077, 1, -1, nullptr, 0, -1, "'while'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, g_code_while_stmt_4, (int)(sizeof(g_code_while_stmt_4)/sizeof(g_code_while_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2077, 1, -1, nullptr, 0, -1, "'while'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, g_code_while_stmt_4, (int)(sizeof(g_code_while_stmt_4)/sizeof(g_code_while_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_while_stmt_4 },
 };
 
 int BucharParser::parse_while_stmt() {
@@ -1149,22 +1165,22 @@ int BucharParser::parse_while_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1188,7 +1204,7 @@ int BucharParser::parse_while_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1214,7 +1230,7 @@ int BucharParser::parse_while_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1380,6 +1396,10 @@ static const ::bucle::ast::assembler::Instr g_code_for_stmt_9[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_stmt_0 = { "for_stmt", "buchar_statements.bgsyn", 147u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_stmt_2 = { "for_stmt", "buchar_statements.bgsyn", 153u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_stmt_5 = { "for_stmt", "buchar_statements.bgsyn", 161u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_for_stmt_9 = { "for_stmt", "buchar_statements.bgsyn", 168u, 21u };
 struct _Node_for_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1398,18 +1418,19 @@ struct _Node_for_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_stmt g_nodes_for_stmt[] = {
-  { 1, 2078, 1, -1, g_code_for_stmt_0, (int)(sizeof(g_code_for_stmt_0)/sizeof(g_code_for_stmt_0[0])), -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 70, "<for_ref_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, g_code_for_stmt_2, (int)(sizeof(g_code_for_stmt_2)/sizeof(g_code_for_stmt_2[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 68, "<for_at_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2079, 5, -1, nullptr, 0, -1, "'in'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 6, -1, g_code_for_stmt_5, (int)(sizeof(g_code_for_stmt_5)/sizeof(g_code_for_stmt_5[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 7, -1, nullptr, 0, 72, "<for_where_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 8, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 9, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, g_code_for_stmt_9, (int)(sizeof(g_code_for_stmt_9)/sizeof(g_code_for_stmt_9[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2078, 1, -1, g_code_for_stmt_0, (int)(sizeof(g_code_for_stmt_0)/sizeof(g_code_for_stmt_0[0])), -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_stmt_0 },
+  { 2, 0, 2, -1, nullptr, 0, 70, "<for_ref_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_for_stmt_2, (int)(sizeof(g_code_for_stmt_2)/sizeof(g_code_for_stmt_2[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_stmt_2 },
+  { 2, 0, 4, -1, nullptr, 0, 68, "<for_at_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2079, 5, -1, nullptr, 0, -1, "'in'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 6, -1, g_code_for_stmt_5, (int)(sizeof(g_code_for_stmt_5)/sizeof(g_code_for_stmt_5[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_stmt_5 },
+  { 2, 0, 7, -1, nullptr, 0, 72, "<for_where_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 8, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 9, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, g_code_for_stmt_9, (int)(sizeof(g_code_for_stmt_9)/sizeof(g_code_for_stmt_9[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_stmt_9 },
 };
 
 int BucharParser::parse_for_stmt() {
@@ -1426,22 +1447,22 @@ int BucharParser::parse_for_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1465,7 +1486,7 @@ int BucharParser::parse_for_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1495,7 +1516,7 @@ int BucharParser::parse_for_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1551,6 +1572,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_ref_opt_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_ref_opt_0 = { "for_ref_opt", "buchar_statements.bgsyn", 178u, 5u };
 struct _Node_for_ref_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1569,10 +1591,11 @@ struct _Node_for_ref_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_ref_opt g_nodes_for_ref_opt[] = {
-  { 1, 2035, -1, 1, g_code_for_ref_opt_0, (int)(sizeof(g_code_for_ref_opt_0)/sizeof(g_code_for_ref_opt_0[0])), -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2035, -1, 1, g_code_for_ref_opt_0, (int)(sizeof(g_code_for_ref_opt_0)/sizeof(g_code_for_ref_opt_0[0])), -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_ref_opt_0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_for_ref_opt() {
@@ -1589,22 +1612,22 @@ int BucharParser::parse_for_ref_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1628,7 +1651,7 @@ int BucharParser::parse_for_ref_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1652,7 +1675,7 @@ int BucharParser::parse_for_ref_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1716,6 +1739,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_at_opt_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_at_opt_1 = { "for_at_opt", "buchar_statements.bgsyn", 189u, 10u };
 struct _Node_for_at_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1734,11 +1758,12 @@ struct _Node_for_at_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_at_opt g_nodes_for_at_opt[] = {
-  { 1, 2080, 1, 2, nullptr, 0, -1, "'at'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, -1, -1, g_code_for_at_opt_1, (int)(sizeof(g_code_for_at_opt_1)/sizeof(g_code_for_at_opt_1[0])), 69, "<for_index_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2080, 1, 2, nullptr, 0, -1, "'at'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_for_at_opt_1, (int)(sizeof(g_code_for_at_opt_1)/sizeof(g_code_for_at_opt_1[0])), 69, "<for_index_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_at_opt_1 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_for_at_opt() {
@@ -1755,22 +1780,22 @@ int BucharParser::parse_for_at_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1794,7 +1819,7 @@ int BucharParser::parse_for_at_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1819,7 +1844,7 @@ int BucharParser::parse_for_at_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1883,6 +1908,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_where_opt_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_where_opt_1 = { "for_where_opt", "buchar_statements.bgsyn", 231u, 13u };
 struct _Node_for_where_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1901,11 +1927,12 @@ struct _Node_for_where_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_where_opt g_nodes_for_where_opt[] = {
-  { 1, 2081, 1, 2, nullptr, 0, -1, "'where'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_for_where_opt_1, (int)(sizeof(g_code_for_where_opt_1)/sizeof(g_code_for_where_opt_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2081, 1, 2, nullptr, 0, -1, "'where'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_for_where_opt_1, (int)(sizeof(g_code_for_where_opt_1)/sizeof(g_code_for_where_opt_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_where_opt_1 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_for_where_opt() {
@@ -1922,22 +1949,22 @@ int BucharParser::parse_for_where_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1961,7 +1988,7 @@ int BucharParser::parse_for_where_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1986,7 +2013,7 @@ int BucharParser::parse_for_where_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2166,6 +2193,9 @@ static const ::bucle::ast::assembler::Instr g_code_for_index_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_index_list_0 = { "for_index_list", "buchar_statements.bgsyn", 203u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_index_list_2 = { "for_index_list", "buchar_statements.bgsyn", 211u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_for_index_list_3 = { "for_index_list", "buchar_statements.bgsyn", 211u, 5u };
 struct _Node_for_index_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2184,12 +2214,13 @@ struct _Node_for_index_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_index_list g_nodes_for_index_list[] = {
-  { 2, 0, 1, -1, g_code_for_index_list_0, (int)(sizeof(g_code_for_index_list_0)/sizeof(g_code_for_index_list_0[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 1, -1, g_code_for_index_list_2, (int)(sizeof(g_code_for_index_list_2)/sizeof(g_code_for_index_list_2[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_for_index_list_3, (int)(sizeof(g_code_for_index_list_3)/sizeof(g_code_for_index_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_for_index_list_0, (int)(sizeof(g_code_for_index_list_0)/sizeof(g_code_for_index_list_0[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_index_list_0 },
+  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_for_index_list_2, (int)(sizeof(g_code_for_index_list_2)/sizeof(g_code_for_index_list_2[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_index_list_2 },
+  { 0, 0, -1, -1, g_code_for_index_list_3, (int)(sizeof(g_code_for_index_list_3)/sizeof(g_code_for_index_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_index_list_3 },
 };
 
 int BucharParser::parse_for_index_list() {
@@ -2206,22 +2237,22 @@ int BucharParser::parse_for_index_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2245,7 +2276,7 @@ int BucharParser::parse_for_index_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2270,7 +2301,7 @@ int BucharParser::parse_for_index_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2940,6 +2971,18 @@ static const ::bucle::ast::assembler::Instr g_code_ident_led_fork_26[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_2 = { "ident_led_fork", "buchar_statements.bgsyn", 247u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_5 = { "ident_led_fork", "buchar_statements.bgsyn", 257u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_8 = { "ident_led_fork", "buchar_statements.bgsyn", 263u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_11 = { "ident_led_fork", "buchar_statements.bgsyn", 269u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_14 = { "ident_led_fork", "buchar_statements.bgsyn", 275u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_17 = { "ident_led_fork", "buchar_statements.bgsyn", 281u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_18 = { "ident_led_fork", "buchar_statements.bgsyn", 288u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_19 = { "ident_led_fork", "buchar_statements.bgsyn", 295u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_21 = { "ident_led_fork", "buchar_statements.bgsyn", 304u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_22 = { "ident_led_fork", "buchar_statements.bgsyn", 304u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_25 = { "ident_led_fork", "buchar_statements.bgsyn", 321u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_26 = { "ident_led_fork", "buchar_statements.bgsyn", 329u, 5u };
 struct _Node_ident_led_fork {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2958,38 +3001,39 @@ struct _Node_ident_led_fork {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_ident_led_fork g_nodes_ident_led_fork[] = {
-  { 1, 2042, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_2, (int)(sizeof(g_code_ident_led_fork_2)/sizeof(g_code_ident_led_fork_2[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2083, 4, 6, nullptr, 0, -1, "'+='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_5, (int)(sizeof(g_code_ident_led_fork_5)/sizeof(g_code_ident_led_fork_5[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2084, 7, 9, nullptr, 0, -1, "'-='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 8, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_8, (int)(sizeof(g_code_ident_led_fork_8)/sizeof(g_code_ident_led_fork_8[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2085, 10, 12, nullptr, 0, -1, "'*='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 11, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_11, (int)(sizeof(g_code_ident_led_fork_11)/sizeof(g_code_ident_led_fork_11[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2086, 13, 15, nullptr, 0, -1, "'/='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 14, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_14, (int)(sizeof(g_code_ident_led_fork_14)/sizeof(g_code_ident_led_fork_14[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2087, 16, 18, nullptr, 0, -1, "'%='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 17, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_17, (int)(sizeof(g_code_ident_led_fork_17)/sizeof(g_code_ident_led_fork_17[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 19, 26, g_code_ident_led_fork_18, (int)(sizeof(g_code_ident_led_fork_18)/sizeof(g_code_ident_led_fork_18[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 21, 22, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 23, -1, g_code_ident_led_fork_22, (int)(sizeof(g_code_ident_led_fork_22)/sizeof(g_code_ident_led_fork_22[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2042, 24, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 25, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, g_code_ident_led_fork_25, (int)(sizeof(g_code_ident_led_fork_25)/sizeof(g_code_ident_led_fork_25[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2000, 27, -1, g_code_ident_led_fork_26, (int)(sizeof(g_code_ident_led_fork_26)/sizeof(g_code_ident_led_fork_26[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 28, -1, nullptr, 0, 7, "<arg_list_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2001, 29, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2042, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_2, (int)(sizeof(g_code_ident_led_fork_2)/sizeof(g_code_ident_led_fork_2[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_2 },
+  { 1, 2083, 4, 6, nullptr, 0, -1, "'+='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_5, (int)(sizeof(g_code_ident_led_fork_5)/sizeof(g_code_ident_led_fork_5[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_5 },
+  { 1, 2084, 7, 9, nullptr, 0, -1, "'-='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 8, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_8, (int)(sizeof(g_code_ident_led_fork_8)/sizeof(g_code_ident_led_fork_8[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_8 },
+  { 1, 2085, 10, 12, nullptr, 0, -1, "'*='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 11, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_11, (int)(sizeof(g_code_ident_led_fork_11)/sizeof(g_code_ident_led_fork_11[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_11 },
+  { 1, 2086, 13, 15, nullptr, 0, -1, "'/='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 14, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_14, (int)(sizeof(g_code_ident_led_fork_14)/sizeof(g_code_ident_led_fork_14[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_14 },
+  { 1, 2087, 16, 18, nullptr, 0, -1, "'%='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 17, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_17, (int)(sizeof(g_code_ident_led_fork_17)/sizeof(g_code_ident_led_fork_17[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_17 },
+  { 1, 2010, 19, 26, g_code_ident_led_fork_18, (int)(sizeof(g_code_ident_led_fork_18)/sizeof(g_code_ident_led_fork_18[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_18 },
+  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_19 },
+  { 1, 2010, 21, 22, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_21 },
+  { 0, 0, 23, -1, g_code_ident_led_fork_22, (int)(sizeof(g_code_ident_led_fork_22)/sizeof(g_code_ident_led_fork_22[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_22 },
+  { 1, 2042, 24, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 25, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, g_code_ident_led_fork_25, (int)(sizeof(g_code_ident_led_fork_25)/sizeof(g_code_ident_led_fork_25[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_25 },
+  { 1, 2000, 27, -1, g_code_ident_led_fork_26, (int)(sizeof(g_code_ident_led_fork_26)/sizeof(g_code_ident_led_fork_26[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_ident_led_fork_26 },
+  { 2, 0, 28, -1, nullptr, 0, 7, "<arg_list_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2001, 29, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_ident_led_fork() {
@@ -3006,22 +3050,22 @@ int BucharParser::parse_ident_led_fork() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3045,7 +3089,7 @@ int BucharParser::parse_ident_led_fork() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3072,7 +3116,7 @@ int BucharParser::parse_ident_led_fork() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3120,10 +3164,11 @@ struct _Node_ident_led_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 78, "<ident_led_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 78, "<ident_led_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_ident_led_stmt() {
@@ -3140,22 +3185,22 @@ int BucharParser::parse_ident_led_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3179,7 +3224,7 @@ int BucharParser::parse_ident_led_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3205,7 +3250,7 @@ int BucharParser::parse_ident_led_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3833,6 +3878,17 @@ static const ::bucle::ast::assembler::Instr g_code_postfix_stmt_tail_19[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_1 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 346u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_3 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 355u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_5 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 361u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_7 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 367u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_9 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 373u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_11 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 379u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_12 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 385u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_13 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 392u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_15 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 401u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_16 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 401u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_19 = { "postfix_stmt_tail", "buchar_statements.bgsyn", 418u, 16u };
 struct _Node_postfix_stmt_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3851,29 +3907,30 @@ struct _Node_postfix_stmt_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_postfix_stmt_tail g_nodes_postfix_stmt_tail[] = {
-  { 1, 2042, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_1, (int)(sizeof(g_code_postfix_stmt_tail_1)/sizeof(g_code_postfix_stmt_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2083, 3, 4, nullptr, 0, -1, "'+='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_3, (int)(sizeof(g_code_postfix_stmt_tail_3)/sizeof(g_code_postfix_stmt_tail_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2084, 5, 6, nullptr, 0, -1, "'-='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_5, (int)(sizeof(g_code_postfix_stmt_tail_5)/sizeof(g_code_postfix_stmt_tail_5[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2085, 7, 8, nullptr, 0, -1, "'*='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_7, (int)(sizeof(g_code_postfix_stmt_tail_7)/sizeof(g_code_postfix_stmt_tail_7[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2086, 9, 10, nullptr, 0, -1, "'/='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_9, (int)(sizeof(g_code_postfix_stmt_tail_9)/sizeof(g_code_postfix_stmt_tail_9[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2087, 11, 12, nullptr, 0, -1, "'%='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 13, 20, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 14, -1, g_code_postfix_stmt_tail_13, (int)(sizeof(g_code_postfix_stmt_tail_13)/sizeof(g_code_postfix_stmt_tail_13[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 15, 16, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 14, -1, g_code_postfix_stmt_tail_15, (int)(sizeof(g_code_postfix_stmt_tail_15)/sizeof(g_code_postfix_stmt_tail_15[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 17, -1, g_code_postfix_stmt_tail_16, (int)(sizeof(g_code_postfix_stmt_tail_16)/sizeof(g_code_postfix_stmt_tail_16[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2042, 18, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 19, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_19, (int)(sizeof(g_code_postfix_stmt_tail_19)/sizeof(g_code_postfix_stmt_tail_19[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2042, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_1, (int)(sizeof(g_code_postfix_stmt_tail_1)/sizeof(g_code_postfix_stmt_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_1 },
+  { 1, 2083, 3, 4, nullptr, 0, -1, "'+='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_3, (int)(sizeof(g_code_postfix_stmt_tail_3)/sizeof(g_code_postfix_stmt_tail_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_3 },
+  { 1, 2084, 5, 6, nullptr, 0, -1, "'-='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_5, (int)(sizeof(g_code_postfix_stmt_tail_5)/sizeof(g_code_postfix_stmt_tail_5[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_5 },
+  { 1, 2085, 7, 8, nullptr, 0, -1, "'*='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_7, (int)(sizeof(g_code_postfix_stmt_tail_7)/sizeof(g_code_postfix_stmt_tail_7[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_7 },
+  { 1, 2086, 9, 10, nullptr, 0, -1, "'/='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_9, (int)(sizeof(g_code_postfix_stmt_tail_9)/sizeof(g_code_postfix_stmt_tail_9[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_9 },
+  { 1, 2087, 11, 12, nullptr, 0, -1, "'%='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_11 },
+  { 1, 2010, 13, 20, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_postfix_stmt_tail_12 },
+  { 2, 0, 14, -1, g_code_postfix_stmt_tail_13, (int)(sizeof(g_code_postfix_stmt_tail_13)/sizeof(g_code_postfix_stmt_tail_13[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_13 },
+  { 1, 2010, 15, 16, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 2, 0, 14, -1, g_code_postfix_stmt_tail_15, (int)(sizeof(g_code_postfix_stmt_tail_15)/sizeof(g_code_postfix_stmt_tail_15[0])), 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_15 },
+  { 0, 0, 17, -1, g_code_postfix_stmt_tail_16, (int)(sizeof(g_code_postfix_stmt_tail_16)/sizeof(g_code_postfix_stmt_tail_16[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_16 },
+  { 1, 2042, 18, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 19, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_19, (int)(sizeof(g_code_postfix_stmt_tail_19)/sizeof(g_code_postfix_stmt_tail_19[0])), 107, "<return_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_stmt_tail_19 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_postfix_stmt_tail() {
@@ -3890,22 +3947,22 @@ int BucharParser::parse_postfix_stmt_tail() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3929,7 +3986,7 @@ int BucharParser::parse_postfix_stmt_tail() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3956,7 +4013,7 @@ int BucharParser::parse_postfix_stmt_tail() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4004,10 +4061,11 @@ struct _Node_postfix_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_postfix_stmt g_nodes_postfix_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 96, "<postfix_stmt_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 96, "<postfix_stmt_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_postfix_stmt() {
@@ -4024,22 +4082,22 @@ int BucharParser::parse_postfix_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4063,7 +4121,7 @@ int BucharParser::parse_postfix_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4089,7 +4147,7 @@ int BucharParser::parse_postfix_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4179,6 +4237,8 @@ static const ::bucle::ast::assembler::Instr g_code_rebase_stmt_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_rebase_stmt_1 = { "rebase_stmt", "buchar_statements.bgsyn", 438u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_rebase_stmt_4 = { "rebase_stmt", "buchar_statements.bgsyn", 443u, 21u };
 struct _Node_rebase_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4197,13 +4257,14 @@ struct _Node_rebase_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_rebase_stmt g_nodes_rebase_stmt[] = {
-  { 1, 2088, 1, -1, nullptr, 0, -1, "'rebase'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 1, 1004, 2, -1, g_code_rebase_stmt_1, (int)(sizeof(g_code_rebase_stmt_1)/sizeof(g_code_rebase_stmt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, g_code_rebase_stmt_4, (int)(sizeof(g_code_rebase_stmt_4)/sizeof(g_code_rebase_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2088, 1, -1, nullptr, 0, -1, "'rebase'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 1, 1004, 2, -1, g_code_rebase_stmt_1, (int)(sizeof(g_code_rebase_stmt_1)/sizeof(g_code_rebase_stmt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rebase_stmt_1 },
+  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, g_code_rebase_stmt_4, (int)(sizeof(g_code_rebase_stmt_4)/sizeof(g_code_rebase_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rebase_stmt_4 },
 };
 
 int BucharParser::parse_rebase_stmt() {
@@ -4220,22 +4281,22 @@ int BucharParser::parse_rebase_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4259,7 +4320,7 @@ int BucharParser::parse_rebase_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4284,7 +4345,7 @@ int BucharParser::parse_rebase_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4374,6 +4435,8 @@ static const ::bucle::ast::assembler::Instr g_code_show_stmt_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_show_stmt_1 = { "show_stmt", "buchar_statements.bgsyn", 457u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_show_stmt_4 = { "show_stmt", "buchar_statements.bgsyn", 462u, 21u };
 struct _Node_show_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4392,13 +4455,14 @@ struct _Node_show_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_show_stmt g_nodes_show_stmt[] = {
-  { 1, 2089, 1, -1, nullptr, 0, -1, "'show'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 1, 1004, 2, -1, g_code_show_stmt_1, (int)(sizeof(g_code_show_stmt_1)/sizeof(g_code_show_stmt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, g_code_show_stmt_4, (int)(sizeof(g_code_show_stmt_4)/sizeof(g_code_show_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2089, 1, -1, nullptr, 0, -1, "'show'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 1, 1004, 2, -1, g_code_show_stmt_1, (int)(sizeof(g_code_show_stmt_1)/sizeof(g_code_show_stmt_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_show_stmt_1 },
+  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, g_code_show_stmt_4, (int)(sizeof(g_code_show_stmt_4)/sizeof(g_code_show_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_show_stmt_4 },
 };
 
 int BucharParser::parse_show_stmt() {
@@ -4415,22 +4479,22 @@ int BucharParser::parse_show_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4454,7 +4518,7 @@ int BucharParser::parse_show_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4479,7 +4543,7 @@ int BucharParser::parse_show_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4643,6 +4707,9 @@ static const ::bucle::ast::assembler::Instr g_code_case_selector_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_case_selector_list_0 = { "case_selector_list", "buchar_statements.bgsyn", 491u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_selector_list_2 = { "case_selector_list", "buchar_statements.bgsyn", 498u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_case_selector_list_3 = { "case_selector_list", "buchar_statements.bgsyn", 498u, 5u };
 struct _Node_case_selector_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4661,12 +4728,13 @@ struct _Node_case_selector_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_case_selector_list g_nodes_case_selector_list[] = {
-  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_case_selector_list_3, (int)(sizeof(g_code_case_selector_list_3)/sizeof(g_code_case_selector_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_selector_list_0 },
+  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_selector_list_2 },
+  { 0, 0, -1, -1, g_code_case_selector_list_3, (int)(sizeof(g_code_case_selector_list_3)/sizeof(g_code_case_selector_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_selector_list_3 },
 };
 
 int BucharParser::parse_case_selector_list() {
@@ -4683,22 +4751,22 @@ int BucharParser::parse_case_selector_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4722,7 +4790,7 @@ int BucharParser::parse_case_selector_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4747,7 +4815,7 @@ int BucharParser::parse_case_selector_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4927,6 +4995,9 @@ static const ::bucle::ast::assembler::Instr g_code_body_opt_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_body_opt_0 = { "body_opt", "buchar_statements.bgsyn", 522u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_body_opt_1 = { "body_opt", "buchar_statements.bgsyn", 528u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_body_opt_2 = { "body_opt", "buchar_statements.bgsyn", 528u, 5u };
 struct _Node_body_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4945,12 +5016,13 @@ struct _Node_body_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_body_opt g_nodes_body_opt[] = {
-  { 2, 0, 1, 3, g_code_body_opt_0, (int)(sizeof(g_code_body_opt_0)/sizeof(g_code_body_opt_0[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, 2, g_code_body_opt_1, (int)(sizeof(g_code_body_opt_1)/sizeof(g_code_body_opt_1[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_body_opt_2, (int)(sizeof(g_code_body_opt_2)/sizeof(g_code_body_opt_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 3, g_code_body_opt_0, (int)(sizeof(g_code_body_opt_0)/sizeof(g_code_body_opt_0[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_body_opt_0 },
+  { 2, 0, 1, 2, g_code_body_opt_1, (int)(sizeof(g_code_body_opt_1)/sizeof(g_code_body_opt_1[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_body_opt_1 },
+  { 0, 0, -1, -1, g_code_body_opt_2, (int)(sizeof(g_code_body_opt_2)/sizeof(g_code_body_opt_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_body_opt_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_body_opt() {
@@ -4967,22 +5039,22 @@ int BucharParser::parse_body_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5006,7 +5078,7 @@ int BucharParser::parse_body_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5031,7 +5103,7 @@ int BucharParser::parse_body_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5079,11 +5151,12 @@ struct _Node_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_stmt g_nodes_stmt[] = {
-  { 2, 0, 1, 2, nullptr, 0, 113, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 13, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 2, nullptr, 0, 113, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2082, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 13, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_stmt() {
@@ -5100,22 +5173,22 @@ int BucharParser::parse_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5139,7 +5212,7 @@ int BucharParser::parse_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5165,7 +5238,7 @@ int BucharParser::parse_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5213,10 +5286,11 @@ struct _Node_case_item {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_case_item g_nodes_case_item[] = {
-  { 1, 2090, 1, -1, nullptr, 0, -1, "'case'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 17, "<case_item_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2090, 1, -1, nullptr, 0, -1, "'case'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 17, "<case_item_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_case_item() {
@@ -5233,22 +5307,22 @@ int BucharParser::parse_case_item() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5272,7 +5346,7 @@ int BucharParser::parse_case_item() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5297,7 +5371,7 @@ int BucharParser::parse_case_item() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5411,6 +5485,8 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_tail_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_case_item_tail_3 = { "case_item_tail", "buchar_statements.bgsyn", 558u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_case_item_tail_6 = { "case_item_tail", "buchar_statements.bgsyn", 568u, 26u };
 struct _Node_case_item_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5429,16 +5505,17 @@ struct _Node_case_item_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_case_item_tail g_nodes_case_item_tail[] = {
-  { 1, 2091, 1, 5, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 4, -1, g_code_case_item_tail_3, (int)(sizeof(g_code_case_item_tail_3)/sizeof(g_code_case_item_tail_3[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 15, "<body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 6, -1, nullptr, 0, 19, "<case_selector_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 7, -1, g_code_case_item_tail_6, (int)(sizeof(g_code_case_item_tail_6)/sizeof(g_code_case_item_tail_6[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 15, "<body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2091, 1, 5, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 4, -1, g_code_case_item_tail_3, (int)(sizeof(g_code_case_item_tail_3)/sizeof(g_code_case_item_tail_3[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_item_tail_3 },
+  { 2, 0, -1, -1, nullptr, 0, 15, "<body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 6, -1, nullptr, 0, 19, "<case_selector_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 7, -1, g_code_case_item_tail_6, (int)(sizeof(g_code_case_item_tail_6)/sizeof(g_code_case_item_tail_6[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_item_tail_6 },
+  { 2, 0, -1, -1, nullptr, 0, 15, "<body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_case_item_tail() {
@@ -5455,22 +5532,22 @@ int BucharParser::parse_case_item_tail() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5494,7 +5571,7 @@ int BucharParser::parse_case_item_tail() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5522,7 +5599,7 @@ int BucharParser::parse_case_item_tail() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5686,6 +5763,9 @@ static const ::bucle::ast::assembler::Instr g_code_case_list_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_case_list_0 = { "case_list", "buchar_statements.bgsyn", 580u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_list_1 = { "case_list", "buchar_statements.bgsyn", 587u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_case_list_2 = { "case_list", "buchar_statements.bgsyn", 587u, 5u };
 struct _Node_case_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5704,11 +5784,12 @@ struct _Node_case_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_case_list g_nodes_case_list[] = {
-  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 16, "<case_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 16, "<case_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_case_list_2, (int)(sizeof(g_code_case_list_2)/sizeof(g_code_case_list_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 16, "<case_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_list_0 },
+  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 16, "<case_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_list_1 },
+  { 0, 0, -1, -1, g_code_case_list_2, (int)(sizeof(g_code_case_list_2)/sizeof(g_code_case_list_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_list_2 },
 };
 
 int BucharParser::parse_case_list() {
@@ -5725,22 +5806,22 @@ int BucharParser::parse_case_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5764,7 +5845,7 @@ int BucharParser::parse_case_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5789,7 +5870,7 @@ int BucharParser::parse_case_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5969,6 +6050,9 @@ static const ::bucle::ast::assembler::Instr g_code_else_body_opt_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_else_body_opt_0 = { "else_body_opt", "buchar_statements.bgsyn", 608u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_else_body_opt_1 = { "else_body_opt", "buchar_statements.bgsyn", 614u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_else_body_opt_2 = { "else_body_opt", "buchar_statements.bgsyn", 614u, 5u };
 struct _Node_else_body_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5987,12 +6071,13 @@ struct _Node_else_body_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_else_body_opt g_nodes_else_body_opt[] = {
-  { 2, 0, 1, 3, g_code_else_body_opt_0, (int)(sizeof(g_code_else_body_opt_0)/sizeof(g_code_else_body_opt_0[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, 2, g_code_else_body_opt_1, (int)(sizeof(g_code_else_body_opt_1)/sizeof(g_code_else_body_opt_1[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_else_body_opt_2, (int)(sizeof(g_code_else_body_opt_2)/sizeof(g_code_else_body_opt_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 3, g_code_else_body_opt_0, (int)(sizeof(g_code_else_body_opt_0)/sizeof(g_code_else_body_opt_0[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_else_body_opt_0 },
+  { 2, 0, 1, 2, g_code_else_body_opt_1, (int)(sizeof(g_code_else_body_opt_1)/sizeof(g_code_else_body_opt_1[0])), 122, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_else_body_opt_1 },
+  { 0, 0, -1, -1, g_code_else_body_opt_2, (int)(sizeof(g_code_else_body_opt_2)/sizeof(g_code_else_body_opt_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_else_body_opt_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_else_body_opt() {
@@ -6009,22 +6094,22 @@ int BucharParser::parse_else_body_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -6048,7 +6133,7 @@ int BucharParser::parse_else_body_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -6073,7 +6158,7 @@ int BucharParser::parse_else_body_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -6129,6 +6214,7 @@ static const ::bucle::ast::assembler::Instr g_code_else_opt_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_else_opt_1 = { "else_opt", "buchar_statements.bgsyn", 639u, 12u };
 struct _Node_else_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6147,12 +6233,13 @@ struct _Node_else_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_else_opt g_nodes_else_opt[] = {
-  { 1, 2075, 1, 3, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 2, -1, g_code_else_opt_1, (int)(sizeof(g_code_else_opt_1)/sizeof(g_code_else_opt_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 46, "<else_body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2075, 1, 3, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 2, -1, g_code_else_opt_1, (int)(sizeof(g_code_else_opt_1)/sizeof(g_code_else_opt_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_else_opt_1 },
+  { 2, 0, -1, -1, nullptr, 0, 46, "<else_body_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_else_opt() {
@@ -6169,22 +6256,22 @@ int BucharParser::parse_else_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -6208,7 +6295,7 @@ int BucharParser::parse_else_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -6233,7 +6320,7 @@ int BucharParser::parse_else_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -6339,6 +6426,8 @@ static const ::bucle::ast::assembler::Instr g_code_match_stmt_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_match_stmt_2 = { "match_stmt", "buchar_statements.bgsyn", 651u, 20u };
+static const ::bucle::syntax::SnippetSite g_site_match_stmt_3 = { "match_stmt", "buchar_statements.bgsyn", 658u, 5u };
 struct _Node_match_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6357,14 +6446,15 @@ struct _Node_match_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_match_stmt g_nodes_match_stmt[] = {
-  { 1, 2092, 1, -1, nullptr, 0, -1, "'match'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, g_code_match_stmt_2, (int)(sizeof(g_code_match_stmt_2)/sizeof(g_code_match_stmt_2[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, g_code_match_stmt_3, (int)(sizeof(g_code_match_stmt_3)/sizeof(g_code_match_stmt_3[0])), 18, "<case_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 47, "<else_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2092, 1, -1, nullptr, 0, -1, "'match'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 3, -1, g_code_match_stmt_2, (int)(sizeof(g_code_match_stmt_2)/sizeof(g_code_match_stmt_2[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_match_stmt_2 },
+  { 2, 0, 4, -1, g_code_match_stmt_3, (int)(sizeof(g_code_match_stmt_3)/sizeof(g_code_match_stmt_3[0])), 18, "<case_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_match_stmt_3 },
+  { 2, 0, 5, -1, nullptr, 0, 47, "<else_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_match_stmt() {
@@ -6381,22 +6471,22 @@ int BucharParser::parse_match_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -6420,7 +6510,7 @@ int BucharParser::parse_match_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -6447,7 +6537,7 @@ int BucharParser::parse_match_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -6529,6 +6619,8 @@ static const ::bucle::ast::assembler::Instr g_code_with_stmt_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_with_stmt_0 = { "with_stmt", "buchar_statements.bgsyn", 680u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_with_stmt_4 = { "with_stmt", "buchar_statements.bgsyn", 685u, 21u };
 struct _Node_with_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6547,13 +6639,14 @@ struct _Node_with_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_with_stmt g_nodes_with_stmt[] = {
-  { 1, 2093, 1, -1, g_code_with_stmt_0, (int)(sizeof(g_code_with_stmt_0)/sizeof(g_code_with_stmt_0[0])), -1, "'with'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 154, "<with_binding_list_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2076, -1, -1, g_code_with_stmt_4, (int)(sizeof(g_code_with_stmt_4)/sizeof(g_code_with_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2093, 1, -1, g_code_with_stmt_0, (int)(sizeof(g_code_with_stmt_0)/sizeof(g_code_with_stmt_0[0])), -1, "'with'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_stmt_0 },
+  { 2, 0, 2, -1, nullptr, 0, 154, "<with_binding_list_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2071, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 123, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2076, -1, -1, g_code_with_stmt_4, (int)(sizeof(g_code_with_stmt_4)/sizeof(g_code_with_stmt_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_stmt_4 },
 };
 
 int BucharParser::parse_with_stmt() {
@@ -6570,22 +6663,22 @@ int BucharParser::parse_with_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -6609,7 +6702,7 @@ int BucharParser::parse_with_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -6635,7 +6728,7 @@ int BucharParser::parse_with_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -6815,6 +6908,9 @@ static const ::bucle::ast::assembler::Instr g_code_with_binding_list_opt_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_0 = { "with_binding_list_opt", "buchar_statements.bgsyn", 719u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_2 = { "with_binding_list_opt", "buchar_statements.bgsyn", 726u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_3 = { "with_binding_list_opt", "buchar_statements.bgsyn", 726u, 5u };
 struct _Node_with_binding_list_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6833,13 +6929,14 @@ struct _Node_with_binding_list_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_with_binding_list_opt g_nodes_with_binding_list_opt[] = {
-  { 2, 0, 1, 4, g_code_with_binding_list_opt_0, (int)(sizeof(g_code_with_binding_list_opt_0)/sizeof(g_code_with_binding_list_opt_0[0])), 153, "<with_binding>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2082, 2, 3, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 1, -1, g_code_with_binding_list_opt_2, (int)(sizeof(g_code_with_binding_list_opt_2)/sizeof(g_code_with_binding_list_opt_2[0])), 153, "<with_binding>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_with_binding_list_opt_3, (int)(sizeof(g_code_with_binding_list_opt_3)/sizeof(g_code_with_binding_list_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 4, g_code_with_binding_list_opt_0, (int)(sizeof(g_code_with_binding_list_opt_0)/sizeof(g_code_with_binding_list_opt_0[0])), 153, "<with_binding>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_binding_list_opt_0 },
+  { 1, 2082, 2, 3, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_with_binding_list_opt_2, (int)(sizeof(g_code_with_binding_list_opt_2)/sizeof(g_code_with_binding_list_opt_2[0])), 153, "<with_binding>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_binding_list_opt_2 },
+  { 0, 0, -1, -1, g_code_with_binding_list_opt_3, (int)(sizeof(g_code_with_binding_list_opt_3)/sizeof(g_code_with_binding_list_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_binding_list_opt_3 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_with_binding_list_opt() {
@@ -6856,22 +6953,22 @@ int BucharParser::parse_with_binding_list_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -6895,7 +6992,7 @@ int BucharParser::parse_with_binding_list_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -6920,7 +7017,7 @@ int BucharParser::parse_with_binding_list_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7018,6 +7115,8 @@ static const ::bucle::ast::assembler::Instr g_code_with_binding_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_with_binding_1 = { "with_binding", "buchar_statements.bgsyn", 697u, 13u };
+static const ::bucle::syntax::SnippetSite g_site_with_binding_3 = { "with_binding", "buchar_statements.bgsyn", 704u, 5u };
 struct _Node_with_binding {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7036,12 +7135,13 @@ struct _Node_with_binding {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_with_binding g_nodes_with_binding[] = {
-  { 2, 0, 1, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2094, 2, -1, g_code_with_binding_1, (int)(sizeof(g_code_with_binding_1)/sizeof(g_code_with_binding_1[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 3, 0, 3, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_with_binding_3, (int)(sizeof(g_code_with_binding_3)/sizeof(g_code_with_binding_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 77, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2094, 2, -1, g_code_with_binding_1, (int)(sizeof(g_code_with_binding_1)/sizeof(g_code_with_binding_1[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_binding_1 },
+  { 3, 0, 3, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_with_binding_3, (int)(sizeof(g_code_with_binding_3)/sizeof(g_code_with_binding_3[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_with_binding_3 },
 };
 
 int BucharParser::parse_with_binding() {
@@ -7058,22 +7158,22 @@ int BucharParser::parse_with_binding() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7097,7 +7197,7 @@ int BucharParser::parse_with_binding() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7123,7 +7223,7 @@ int BucharParser::parse_with_binding() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7173,18 +7273,19 @@ struct _Node_block_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_block_stmt g_nodes_block_stmt[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_block_stmt_0, 9, -1, "'def', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'using'", 0, 0, g_predlead_block_stmt_0 },
-  { 2, 0, -1, -1, nullptr, 0, 80, "<if_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 152, "<while_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 71, "<for_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 144, "<using_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 6, nullptr, 0, 103, "<rebase_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 7, nullptr, 0, 112, "<show_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 8, nullptr, 0, 86, "<match_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 9, nullptr, 0, 155, "<with_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 23, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_block_stmt_0, 9, -1, "'def', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'using'", 0, 0, g_predlead_block_stmt_0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 80, "<if_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 152, "<while_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 71, "<for_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 144, "<using_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 6, nullptr, 0, 103, "<rebase_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 7, nullptr, 0, 112, "<show_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 8, nullptr, 0, 86, "<match_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 9, nullptr, 0, 155, "<with_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 23, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_block_stmt() {
@@ -7201,22 +7302,22 @@ int BucharParser::parse_block_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7240,7 +7341,7 @@ int BucharParser::parse_block_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7273,7 +7374,7 @@ int BucharParser::parse_block_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7355,6 +7456,8 @@ static const ::bucle::ast::assembler::Instr g_code_simple_stmt_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_simple_stmt_5 = { "simple_stmt", "buchar_statements.bgsyn", 784u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_simple_stmt_6 = { "simple_stmt", "buchar_statements.bgsyn", 789u, 7u };
 static const int g_pred_simple_stmt_0[] = {2073, 1, 2109, 2, 2108, 3, 2106, 4, 2095, 5, 2096, 6, 10, 7, 11, 7, 12, 7, 15, 7, 2000, 7, 2008, 7, 2011, 7, 2013, 7, 2014, 7, 2015, 7, 2016, 7, 2017, 7, 2018, 7, 2019, 7, 2020, 7, 2021, 7, 2022, 7, 2023, 7, 2026, 7, 2028, 7, 2029, 7, 2030, 7, 2031, 7, 2032, 7, 2034, 7, 2036, 7, 2037, 7, 2038, 7, 2048, 7, 2049, 7, 2050, 7, 2051, 7, 2072, 7};
 static const unsigned char g_predlead_simple_stmt_0[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
 struct _Node_simple_stmt {
@@ -7375,16 +7478,17 @@ struct _Node_simple_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_simple_stmt g_nodes_simple_stmt[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 39, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'true', 'false', '{', 'str', '@', 'return', 'break', 'continue', 'expr', 'let', 'var'", 0, 0, g_predlead_simple_stmt_0 },
-  { 2, 0, -1, -1, nullptr, 0, 105, "<return_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 145, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 82, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 50, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2095, -1, 6, g_code_simple_stmt_5, (int)(sizeof(g_code_simple_stmt_5)/sizeof(g_code_simple_stmt_5[0])), -1, "'break'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2096, -1, 7, g_code_simple_stmt_6, (int)(sizeof(g_code_simple_stmt_6)/sizeof(g_code_simple_stmt_6[0])), -1, "'continue'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 95, "<postfix_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 39, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'true', 'false', '{', 'str', '@', 'return', 'break', 'continue', 'expr', 'let', 'var'", 0, 0, g_predlead_simple_stmt_0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 105, "<return_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 145, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 82, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 50, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2095, -1, 6, g_code_simple_stmt_5, (int)(sizeof(g_code_simple_stmt_5)/sizeof(g_code_simple_stmt_5[0])), -1, "'break'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_simple_stmt_5 },
+  { 1, 2096, -1, 7, g_code_simple_stmt_6, (int)(sizeof(g_code_simple_stmt_6)/sizeof(g_code_simple_stmt_6[0])), -1, "'continue'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_simple_stmt_6 },
+  { 2, 0, -1, -1, nullptr, 0, 95, "<postfix_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_simple_stmt() {
@@ -7401,22 +7505,22 @@ int BucharParser::parse_simple_stmt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7440,7 +7544,7 @@ int BucharParser::parse_simple_stmt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7469,7 +7573,7 @@ int BucharParser::parse_simple_stmt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7518,10 +7622,11 @@ struct _Node_stmt_seq {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_stmt_seq g_nodes_stmt_seq[] = {
-  { 4, 0, 1, -1, nullptr, 0, -1, nullptr, g_sync_stmt_seq_0, 3, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 125, "<stmt_seq_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 4, 0, 1, -1, nullptr, 0, -1, nullptr, g_sync_stmt_seq_0, 3, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 125, "<stmt_seq_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_stmt_seq() {
@@ -7538,22 +7643,22 @@ int BucharParser::parse_stmt_seq() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7577,7 +7682,7 @@ int BucharParser::parse_stmt_seq() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7602,7 +7707,7 @@ int BucharParser::parse_stmt_seq() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7652,13 +7757,14 @@ struct _Node_stmt_seq_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_stmt_seq_body g_nodes_stmt_seq_body[] = {
-  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 48, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'def', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0, 0, g_predlead_stmt_seq_body_0 },
-  { 2, 0, 2, -1, nullptr, 0, 113, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 3, "<after_simple>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 13, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 14, "<block_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 48, -1, "<identifier>, <number>, <string>, <char>, '(', '[', 'bool', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'string', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'assoc', 'def', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0, 0, g_predlead_stmt_seq_body_0, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 113, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 3, "<after_simple>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 13, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 14, "<block_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_stmt_seq_body() {
@@ -7675,22 +7781,22 @@ int BucharParser::parse_stmt_seq_body() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7714,7 +7820,7 @@ int BucharParser::parse_stmt_seq_body() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7742,7 +7848,7 @@ int BucharParser::parse_stmt_seq_body() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -7806,6 +7912,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_after_simple_2 = { "after_simple", "buchar_statements.bgsyn", 849u, 7u };
 struct _Node_after_simple {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7824,11 +7931,12 @@ struct _Node_after_simple {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_after_simple g_nodes_after_simple[] = {
-  { 1, 2082, 1, 2, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 4, "<after_simple_semi>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_after_simple_2, (int)(sizeof(g_code_after_simple_2)/sizeof(g_code_after_simple_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2082, 1, 2, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 4, "<after_simple_semi>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 0, 0, -1, -1, g_code_after_simple_2, (int)(sizeof(g_code_after_simple_2)/sizeof(g_code_after_simple_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_simple_2 },
 };
 
 int BucharParser::parse_after_simple() {
@@ -7845,22 +7953,22 @@ int BucharParser::parse_after_simple() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -7884,7 +7992,7 @@ int BucharParser::parse_after_simple() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -7909,7 +8017,7 @@ int BucharParser::parse_after_simple() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -8023,6 +8131,8 @@ static const ::bucle::ast::assembler::Instr g_code_block_tail_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_block_tail_0 = { "block_tail", "buchar_statements.bgsyn", 877u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_block_tail_1 = { "block_tail", "buchar_statements.bgsyn", 885u, 7u };
 struct _Node_block_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8041,10 +8151,11 @@ struct _Node_block_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_block_tail g_nodes_block_tail[] = {
-  { 2, 0, -1, 1, g_code_block_tail_0, (int)(sizeof(g_code_block_tail_0)/sizeof(g_code_block_tail_0[0])), 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_block_tail_1, (int)(sizeof(g_code_block_tail_1)/sizeof(g_code_block_tail_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 1, g_code_block_tail_0, (int)(sizeof(g_code_block_tail_0)/sizeof(g_code_block_tail_0[0])), 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_block_tail_0 },
+  { 0, 0, -1, -1, g_code_block_tail_1, (int)(sizeof(g_code_block_tail_1)/sizeof(g_code_block_tail_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_block_tail_1 },
 };
 
 int BucharParser::parse_block_tail() {
@@ -8061,22 +8172,22 @@ int BucharParser::parse_block_tail() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -8100,7 +8211,7 @@ int BucharParser::parse_block_tail() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -8125,7 +8236,7 @@ int BucharParser::parse_block_tail() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -8239,6 +8350,8 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_semi_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_after_simple_semi_0 = { "after_simple_semi", "buchar_statements.bgsyn", 858u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_simple_semi_1 = { "after_simple_semi", "buchar_statements.bgsyn", 866u, 7u };
 struct _Node_after_simple_semi {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8257,10 +8370,11 @@ struct _Node_after_simple_semi {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_after_simple_semi g_nodes_after_simple_semi[] = {
-  { 2, 0, -1, 1, g_code_after_simple_semi_0, (int)(sizeof(g_code_after_simple_semi_0)/sizeof(g_code_after_simple_semi_0[0])), 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_after_simple_semi_1, (int)(sizeof(g_code_after_simple_semi_1)/sizeof(g_code_after_simple_semi_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 1, g_code_after_simple_semi_0, (int)(sizeof(g_code_after_simple_semi_0)/sizeof(g_code_after_simple_semi_0[0])), 124, "<stmt_seq>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_simple_semi_0 },
+  { 0, 0, -1, -1, g_code_after_simple_semi_1, (int)(sizeof(g_code_after_simple_semi_1)/sizeof(g_code_after_simple_semi_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_simple_semi_1 },
 };
 
 int BucharParser::parse_after_simple_semi() {
@@ -8277,22 +8391,22 @@ int BucharParser::parse_after_simple_semi() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -8316,7 +8430,7 @@ int BucharParser::parse_after_simple_semi() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -8341,7 +8455,7 @@ int BucharParser::parse_after_simple_semi() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }

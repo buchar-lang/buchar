@@ -34,6 +34,12 @@ public:
                             std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
                             const ::bucle::lex::LexerSpec& spec) const override;
 
+  // The same parse, announcing each snippet's grammar site (CLI/BUCLE-LAB-4).
+  bool parse_file_observed(const std::string& path,
+                           std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
+                           const ::bucle::lex::LexerSpec& spec,
+                           const ::bucle::syntax::SnippetObserver& onSnippet) const override;
+
   // AST registration; for now we call your existing registry (plain names).
   void register_ast_nodes(::bucle::ast::LangRegistrar& reg) const override;
 

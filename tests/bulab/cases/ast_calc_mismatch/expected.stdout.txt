@@ -1,0 +1,14 @@
+BinaryOp  TK_EOF  9:15
+├─ op = "+"
+├─ lhs: Number  TK_NUMBER  9:1
+│  └─ value = "1"
+└─ rhs: BinaryOp  TK_EOF  9:15
+   ├─ op = "*"
+   ├─ lhs: Number  TK_NUMBER  9:5
+   │  └─ value = "2"
+   └─ rhs: BinaryOp  TOK_RPAREN  9:15
+      ├─ op = "+"
+      ├─ lhs: Number  TK_NUMBER  9:10
+      │  └─ value = "3"
+      └─ rhs: Number  TK_NUMBER  9:14
+         └─ value = "4"

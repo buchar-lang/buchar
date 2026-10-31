@@ -345,6 +345,17 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
     // Small helper that runs the IR attached to a node via the unified executor.
     auto runIR = [&](const bucle::syntax::PNode& node) -> bool {
         if (!node || node->codeIR.empty()) return true;
+        if (snippetObserver_) {
+            // The generated parser names the same site from the generator's
+            // constants (CLI/BUCLE-LAB-4); the file string outlives the call.
+            const std::string_view leaf = bucle::syntax::grammar_file_leaf(node->origin.fileName);
+            bucle::syntax::SnippetSite site;
+            site.rule = targetRule->ruleName.c_str();
+            site.file = node->origin.fileName.c_str() + (node->origin.fileName.size() - leaf.size());
+            site.line = node->origin.line;
+            site.column = node->origin.column;
+            snippetObserver_(site);
+        }
         bucle::ast::assembler::ExecError er;
         if (!bucle::ast::assembler::executeIR(node->codeIR, this->machine, execOpt, &er)) {
             const auto& t = L.current();
@@ -854,6 +865,10 @@ void CodeParser::setAstEngineLogger(std::ostream* os, bucle::ast::ASTComputer::L
 void CodeParser::setSyntaxCheck(bool enable) {
     optSyntaxCheck = enable;
     machine.setSyntaxCheck(enable);
+}
+
+void CodeParser::setSnippetObserver(bucle::syntax::SnippetObserver observer) {
+    snippetObserver_ = std::move(observer);
 }
 
 // --------------------------------- Verbosity / CopySources --------------------

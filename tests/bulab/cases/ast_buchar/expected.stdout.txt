@@ -1,0 +1,84 @@
+ProgramASTNode  TK_EOF  19:1
+└─ decls: SequenceItemASTNode  TOK_VAR  11:1
+   ├─ item: DefFunctionDeclASTNode  TOK_LPAREN  8:11
+   │  ├─ name: IdentifierASTNode  TK_IDENTIFIER  8:5
+   │  │  └─ name = "double"
+   │  ├─ params: DefParamASTNode  TOK_COLON  8:13
+   │  │  ├─ mode = "borrow"
+   │  │  ├─ name: IdentifierASTNode  TK_IDENTIFIER  8:12
+   │  │  │  └─ name = "n"
+   │  │  └─ type: PrimitiveTypeASTNode  TOK_INT  8:15
+   │  │     └─ name = "int"
+   │  ├─ return_type: PrimitiveTypeASTNode  TOK_INT  8:23
+   │  │  └─ name = "int"
+   │  └─ body: StmtItemASTNode  TOK_COLON_COLON  10:1
+   │     └─ stmt: ReturnASTNode  TOK_SEMI  9:17
+   │        └─ value: BinaryOpASTNode  TOK_STAR  9:14
+   │           ├─ op = "*"
+   │           ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  9:12
+   │           │  └─ name = "n"
+   │           └─ rhs: NumberLiteralASTNode  TK_NUMBER  9:16
+   │              ├─ text = "2"
+   │              └─ value = "2"
+   └─ next: SequenceItemASTNode  TOK_FOR  12:1
+      ├─ item: VarValueDeclASTNode  TOK_COLON  11:10
+      │  ├─ name: IdentifierASTNode  TK_IDENTIFIER  11:5
+      │  │  └─ name = "total"
+      │  ├─ type: PrimitiveTypeASTNode  TOK_INT  11:12
+      │  │  └─ name = "int"
+      │  └─ value: NumberLiteralASTNode  TK_NUMBER  11:18
+      │     ├─ text = "0"
+      │     └─ value = "0"
+      └─ next: SequenceItemASTNode  TOK_IF  15:1
+         ├─ item: ForASTNode  TOK_FOR  12:1
+         │  ├─ mutability = "borrow"
+         │  ├─ name: IdentifierASTNode  TK_IDENTIFIER  12:5
+         │  │  ├─ name = "i"
+         │  │  └─ role = "for_name"
+         │  ├─ range: CallASTNode  TOK_LPAREN  12:15
+         │  │  ├─ callee: IdentifierASTNode  TK_IDENTIFIER  12:10
+         │  │  │  ├─ name = "range"
+         │  │  │  └─ role = "func_callee"
+         │  │  └─ args: ArgItemASTNode  TOK_RPAREN  12:17
+         │  │     └─ value: NumberLiteralASTNode  TK_NUMBER  12:16
+         │  │        ├─ text = "3"
+         │  │        └─ value = "3"
+         │  └─ body: StmtItemASTNode  TOK_COLON_COLON  14:1
+         │     └─ stmt: AugAssignASTNode  TOK_SEMI  13:23
+         │        ├─ op = "+="
+         │        ├─ target: IdentifierASTNode  TK_IDENTIFIER  13:5
+         │        │  └─ name = "total"
+         │        └─ value: CallASTNode  TOK_LPAREN  13:20
+         │           ├─ callee: IdentifierASTNode  TK_IDENTIFIER  13:14
+         │           │  ├─ name = "double"
+         │           │  └─ role = "func_callee"
+         │           └─ args: ArgItemASTNode  TOK_RPAREN  13:22
+         │              └─ value: IdentifierASTNode  TK_IDENTIFIER  13:21
+         │                 └─ name = "i"
+         └─ next: SequenceItemASTNode  TK_EOF  19:1
+            └─ item: IfASTNode  TOK_ELSE  17:1
+               ├─ cond: BinaryOpASTNode  TOK_GT  15:10
+               │  ├─ op = ">"
+               │  ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  15:4
+               │  │  └─ name = "total"
+               │  └─ rhs: NumberLiteralASTNode  TK_NUMBER  15:12
+               │     ├─ text = "4"
+               │     └─ value = "4"
+               ├─ then_body: StmtItemASTNode  TOK_ELSE  17:1
+               │  └─ stmt: CallASTNode  TOK_LPAREN  16:10
+               │     ├─ callee: IdentifierASTNode  TK_IDENTIFIER  16:5
+               │     │  ├─ name = "print"
+               │     │  └─ role = "func_callee"
+               │     └─ args: ArgItemASTNode  TOK_RPAREN  16:16
+               │        └─ value: IdentifierASTNode  TK_IDENTIFIER  16:11
+               │           └─ name = "total"
+               └─ else_body: StmtItemASTNode  TOK_COLON_COLON  19:1
+                  └─ stmt: CallASTNode  TOK_LPAREN  18:10
+                     ├─ callee: IdentifierASTNode  TK_IDENTIFIER  18:5
+                     │  ├─ name = "print"
+                     │  └─ role = "func_callee"
+                     └─ args: ArgItemASTNode  TOK_RPAREN  18:17
+                        └─ value: UnaryOpASTNode  TOK_MINUS "-"  18:11
+                           ├─ op = "-"
+                           └─ operand: IdentifierASTNode  TK_IDENTIFIER  18:12
+                              └─ name = "total"

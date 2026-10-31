@@ -1,0 +1,22 @@
+{
+  "batches": [
+    {
+      "nodes": [
+        {
+          "name": "BinaryOp",
+          "fields": [
+            { "name": "op",  "kind": "scalar" },
+            { "name": "LHS", "kind": "child" },
+            { "name": "RHS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "Number",
+          "fields": [
+            { "name": "value", "kind": "scalar" }
+          ]
+        }
+      ]
+    }
+  ]
+}

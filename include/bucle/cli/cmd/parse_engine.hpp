@@ -43,6 +43,11 @@ struct ParseOptions {
   std::optional<std::string> language;
   std::optional<std::filesystem::path> languages_dir;
 
+  // hardcoded + dynamic: one `<rule> <file>:<line>:<col>` line per snippet run,
+  // under a `-- <source> --` line per source. Both modes write the same lines
+  // for the same grammar and source (CLI/BUCLE-LAB-4).
+  std::optional<std::filesystem::path> trace_snippets;
+
   // dynamic only
   std::optional<std::string> syntax_file;
   bool syntax_check = false;

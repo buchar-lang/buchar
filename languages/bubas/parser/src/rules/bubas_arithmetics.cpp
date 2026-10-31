@@ -74,6 +74,8 @@ static const ::bucle::ast::assembler::Instr g_code_identifier_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_identifier_0 = { "identifier", "bubas_arithmetics.bgsyn", 14u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_identifier_1 = { "identifier", "bubas_arithmetics.bgsyn", 19u, 5u };
 struct _Node_identifier {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -92,10 +94,11 @@ struct _Node_identifier {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_identifier g_nodes_identifier[] = {
-  { 1, 1004, 1, -1, g_code_identifier_0, (int)(sizeof(g_code_identifier_0)/sizeof(g_code_identifier_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_identifier_1, (int)(sizeof(g_code_identifier_1)/sizeof(g_code_identifier_1[0])), 52, "<type_switch>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 1004, 1, -1, g_code_identifier_0, (int)(sizeof(g_code_identifier_0)/sizeof(g_code_identifier_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_identifier_0 },
+  { 2, 0, -1, -1, g_code_identifier_1, (int)(sizeof(g_code_identifier_1)/sizeof(g_code_identifier_1[0])), 52, "<type_switch>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_identifier_1 },
 };
 
 int BubasParser::parse_identifier() {
@@ -112,22 +115,22 @@ int BubasParser::parse_identifier() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -151,7 +154,7 @@ int BubasParser::parse_identifier() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -176,7 +179,7 @@ int BubasParser::parse_identifier() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -242,6 +245,8 @@ static const ::bucle::ast::assembler::Instr g_code_type_switch_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_type_switch_0 = { "type_switch", "bubas_arithmetics.bgsyn", 42u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_switch_1 = { "type_switch", "bubas_arithmetics.bgsyn", 47u, 5u };
 struct _Node_type_switch {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -260,10 +265,11 @@ struct _Node_type_switch {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_type_switch g_nodes_type_switch[] = {
-  { 1, 2000, -1, 1, g_code_type_switch_0, (int)(sizeof(g_code_type_switch_0)/sizeof(g_code_type_switch_0[0])), -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_type_switch_1, (int)(sizeof(g_code_type_switch_1)/sizeof(g_code_type_switch_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2000, -1, 1, g_code_type_switch_0, (int)(sizeof(g_code_type_switch_0)/sizeof(g_code_type_switch_0[0])), -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_switch_0 },
+  { 0, 0, -1, -1, g_code_type_switch_1, (int)(sizeof(g_code_type_switch_1)/sizeof(g_code_type_switch_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_switch_1 },
 };
 
 int BubasParser::parse_type_switch() {
@@ -280,22 +286,22 @@ int BubasParser::parse_type_switch() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -319,7 +325,7 @@ int BubasParser::parse_type_switch() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -343,7 +349,7 @@ int BubasParser::parse_type_switch() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -407,6 +413,7 @@ static const ::bucle::ast::assembler::Instr g_code_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_number_0 = { "number", "bubas_arithmetics.bgsyn", 28u, 5u };
 struct _Node_number {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -425,9 +432,10 @@ struct _Node_number {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_number g_nodes_number[] = {
-  { 1, 1003, -1, -1, g_code_number_0, (int)(sizeof(g_code_number_0)/sizeof(g_code_number_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 1003, -1, -1, g_code_number_0, (int)(sizeof(g_code_number_0)/sizeof(g_code_number_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_number_0 },
 };
 
 int BubasParser::parse_number() {
@@ -444,22 +452,22 @@ int BubasParser::parse_number() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -483,7 +491,7 @@ int BubasParser::parse_number() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -507,7 +515,7 @@ int BubasParser::parse_number() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -555,9 +563,10 @@ struct _Node_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, -1, -1, nullptr, 0, 25, "<or_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 25, "<or_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_expression() {
@@ -574,22 +583,22 @@ int BubasParser::parse_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -613,7 +622,7 @@ int BubasParser::parse_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -638,7 +647,7 @@ int BubasParser::parse_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -744,6 +753,8 @@ static const ::bucle::ast::assembler::Instr g_code_or_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_or_expression_1 = { "or_expression", "bubas_arithmetics.bgsyn", 71u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expression_2 = { "or_expression", "bubas_arithmetics.bgsyn", 76u, 7u };
 struct _Node_or_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -762,12 +773,13 @@ struct _Node_or_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_or_expression g_nodes_or_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 2, "<and_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2001, 2, 3, g_code_or_expression_1, (int)(sizeof(g_code_or_expression_1)/sizeof(g_code_or_expression_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_or_expression_2, (int)(sizeof(g_code_or_expression_2)/sizeof(g_code_or_expression_2[0])), 2, "<and_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 2, "<and_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2001, 2, 3, g_code_or_expression_1, (int)(sizeof(g_code_or_expression_1)/sizeof(g_code_or_expression_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expression_1 },
+  { 2, 0, 1, -1, g_code_or_expression_2, (int)(sizeof(g_code_or_expression_2)/sizeof(g_code_or_expression_2[0])), 2, "<and_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_or_expression() {
@@ -784,22 +796,22 @@ int BubasParser::parse_or_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -823,7 +835,7 @@ int BubasParser::parse_or_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -848,7 +860,7 @@ int BubasParser::parse_or_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -896,9 +908,10 @@ struct _Node_numeric_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_numeric_expression g_nodes_numeric_expression[] = {
-  { 2, 0, -1, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_numeric_expression() {
@@ -915,22 +928,22 @@ int BubasParser::parse_numeric_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -954,7 +967,7 @@ int BubasParser::parse_numeric_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -979,7 +992,7 @@ int BubasParser::parse_numeric_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1027,9 +1040,10 @@ struct _Node_string_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_string_expression g_nodes_string_expression[] = {
-  { 2, 0, -1, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_string_expression() {
@@ -1046,22 +1060,22 @@ int BubasParser::parse_string_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1085,7 +1099,7 @@ int BubasParser::parse_string_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1110,7 +1124,7 @@ int BubasParser::parse_string_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1216,6 +1230,8 @@ static const ::bucle::ast::assembler::Instr g_code_and_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_and_expression_1 = { "and_expression", "bubas_arithmetics.bgsyn", 89u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_and_expression_2 = { "and_expression", "bubas_arithmetics.bgsyn", 94u, 7u };
 struct _Node_and_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1234,12 +1250,13 @@ struct _Node_and_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_and_expression g_nodes_and_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 20, "<not_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2002, 2, 3, g_code_and_expression_1, (int)(sizeof(g_code_and_expression_1)/sizeof(g_code_and_expression_1[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_and_expression_2, (int)(sizeof(g_code_and_expression_2)/sizeof(g_code_and_expression_2[0])), 20, "<not_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 20, "<not_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2002, 2, 3, g_code_and_expression_1, (int)(sizeof(g_code_and_expression_1)/sizeof(g_code_and_expression_1[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_expression_1 },
+  { 2, 0, 1, -1, g_code_and_expression_2, (int)(sizeof(g_code_and_expression_2)/sizeof(g_code_and_expression_2[0])), 20, "<not_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_and_expression() {
@@ -1256,22 +1273,22 @@ int BubasParser::parse_and_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1295,7 +1312,7 @@ int BubasParser::parse_and_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1320,7 +1337,7 @@ int BubasParser::parse_and_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1392,6 +1409,7 @@ static const ::bucle::ast::assembler::Instr g_code_not_expression_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_not_expression_1 = { "not_expression", "bubas_arithmetics.bgsyn", 106u, 11u };
 struct _Node_not_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1410,11 +1428,12 @@ struct _Node_not_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_not_expression g_nodes_not_expression[] = {
-  { 1, 2003, 1, 2, nullptr, 0, -1, "'not'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_not_expression_1, (int)(sizeof(g_code_not_expression_1)/sizeof(g_code_not_expression_1[0])), 35, "<relational_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 35, "<relational_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2003, 1, 2, nullptr, 0, -1, "'not'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_not_expression_1, (int)(sizeof(g_code_not_expression_1)/sizeof(g_code_not_expression_1[0])), 35, "<relational_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expression_1 },
+  { 2, 0, -1, -1, nullptr, 0, 35, "<relational_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_not_expression() {
@@ -1431,22 +1450,22 @@ int BubasParser::parse_not_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1470,7 +1489,7 @@ int BubasParser::parse_not_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1495,7 +1514,7 @@ int BubasParser::parse_not_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1575,6 +1594,7 @@ static const ::bucle::ast::assembler::Instr g_code_relational_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_relational_expression_2 = { "relational_expression", "bubas_arithmetics.bgsyn", 123u, 29u };
 struct _Node_relational_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1593,12 +1613,13 @@ struct _Node_relational_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_relational_expression g_nodes_relational_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 0, "<additive_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 36, "<relational_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, g_code_relational_expression_2, (int)(sizeof(g_code_relational_expression_2)/sizeof(g_code_relational_expression_2[0])), 0, "<additive_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 0, "<additive_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 36, "<relational_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_relational_expression_2, (int)(sizeof(g_code_relational_expression_2)/sizeof(g_code_relational_expression_2[0])), 0, "<additive_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_relational_expression() {
@@ -1615,22 +1636,22 @@ int BubasParser::parse_relational_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1654,7 +1675,7 @@ int BubasParser::parse_relational_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1680,7 +1701,7 @@ int BubasParser::parse_relational_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1760,6 +1781,7 @@ static const ::bucle::ast::assembler::Instr g_code_additive_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_additive_expression_2 = { "additive_expression", "bubas_arithmetics.bgsyn", 180u, 27u };
 struct _Node_additive_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1778,12 +1800,13 @@ struct _Node_additive_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_additive_expression g_nodes_additive_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 17, "<multiplicative_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 1, "<additive_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_additive_expression_2, (int)(sizeof(g_code_additive_expression_2)/sizeof(g_code_additive_expression_2[0])), 17, "<multiplicative_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 17, "<multiplicative_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 1, "<additive_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_additive_expression_2, (int)(sizeof(g_code_additive_expression_2)/sizeof(g_code_additive_expression_2[0])), 17, "<multiplicative_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_additive_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_additive_expression() {
@@ -1800,22 +1823,22 @@ int BubasParser::parse_additive_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1839,7 +1862,7 @@ int BubasParser::parse_additive_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1865,7 +1888,7 @@ int BubasParser::parse_additive_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2051,6 +2074,12 @@ static const ::bucle::ast::assembler::Instr g_code_relational_operator_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_0 = { "relational_operator", "bubas_arithmetics.bgsyn", 135u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_1 = { "relational_operator", "bubas_arithmetics.bgsyn", 141u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_2 = { "relational_operator", "bubas_arithmetics.bgsyn", 147u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_3 = { "relational_operator", "bubas_arithmetics.bgsyn", 153u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_4 = { "relational_operator", "bubas_arithmetics.bgsyn", 159u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_5 = { "relational_operator", "bubas_arithmetics.bgsyn", 165u, 5u };
 struct _Node_relational_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2069,14 +2098,15 @@ struct _Node_relational_operator {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_relational_operator g_nodes_relational_operator[] = {
-  { 1, 2004, -1, 1, g_code_relational_operator_0, (int)(sizeof(g_code_relational_operator_0)/sizeof(g_code_relational_operator_0[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2005, -1, 2, g_code_relational_operator_1, (int)(sizeof(g_code_relational_operator_1)/sizeof(g_code_relational_operator_1[0])), -1, "'<>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2006, -1, 3, g_code_relational_operator_2, (int)(sizeof(g_code_relational_operator_2)/sizeof(g_code_relational_operator_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2007, -1, 4, g_code_relational_operator_3, (int)(sizeof(g_code_relational_operator_3)/sizeof(g_code_relational_operator_3[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2008, -1, 5, g_code_relational_operator_4, (int)(sizeof(g_code_relational_operator_4)/sizeof(g_code_relational_operator_4[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2009, -1, -1, g_code_relational_operator_5, (int)(sizeof(g_code_relational_operator_5)/sizeof(g_code_relational_operator_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2004, -1, 1, g_code_relational_operator_0, (int)(sizeof(g_code_relational_operator_0)/sizeof(g_code_relational_operator_0[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_0 },
+  { 1, 2005, -1, 2, g_code_relational_operator_1, (int)(sizeof(g_code_relational_operator_1)/sizeof(g_code_relational_operator_1[0])), -1, "'<>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_1 },
+  { 1, 2006, -1, 3, g_code_relational_operator_2, (int)(sizeof(g_code_relational_operator_2)/sizeof(g_code_relational_operator_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_2 },
+  { 1, 2007, -1, 4, g_code_relational_operator_3, (int)(sizeof(g_code_relational_operator_3)/sizeof(g_code_relational_operator_3[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_3 },
+  { 1, 2008, -1, 5, g_code_relational_operator_4, (int)(sizeof(g_code_relational_operator_4)/sizeof(g_code_relational_operator_4[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_4 },
+  { 1, 2009, -1, -1, g_code_relational_operator_5, (int)(sizeof(g_code_relational_operator_5)/sizeof(g_code_relational_operator_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_relational_operator_5 },
 };
 
 int BubasParser::parse_relational_operator() {
@@ -2093,22 +2123,22 @@ int BubasParser::parse_relational_operator() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2132,7 +2162,7 @@ int BubasParser::parse_relational_operator() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2156,7 +2186,7 @@ int BubasParser::parse_relational_operator() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2236,6 +2266,7 @@ static const ::bucle::ast::assembler::Instr g_code_multiplicative_expression_2[]
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_expression_2 = { "multiplicative_expression", "bubas_arithmetics.bgsyn", 211u, 33u };
 struct _Node_multiplicative_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2254,12 +2285,13 @@ struct _Node_multiplicative_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_multiplicative_expression g_nodes_multiplicative_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 18, "<multiplicative_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_multiplicative_expression_2, (int)(sizeof(g_code_multiplicative_expression_2)/sizeof(g_code_multiplicative_expression_2[0])), 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 18, "<multiplicative_operator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_multiplicative_expression_2, (int)(sizeof(g_code_multiplicative_expression_2)/sizeof(g_code_multiplicative_expression_2[0])), 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_multiplicative_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_multiplicative_expression() {
@@ -2276,22 +2308,22 @@ int BubasParser::parse_multiplicative_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2315,7 +2347,7 @@ int BubasParser::parse_multiplicative_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2341,7 +2373,7 @@ int BubasParser::parse_multiplicative_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2423,6 +2455,8 @@ static const ::bucle::ast::assembler::Instr g_code_additive_operator_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_additive_operator_0 = { "additive_operator", "bubas_arithmetics.bgsyn", 192u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_additive_operator_1 = { "additive_operator", "bubas_arithmetics.bgsyn", 198u, 5u };
 struct _Node_additive_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2441,10 +2475,11 @@ struct _Node_additive_operator {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_additive_operator g_nodes_additive_operator[] = {
-  { 1, 2010, -1, 1, g_code_additive_operator_0, (int)(sizeof(g_code_additive_operator_0)/sizeof(g_code_additive_operator_0[0])), -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2011, -1, -1, g_code_additive_operator_1, (int)(sizeof(g_code_additive_operator_1)/sizeof(g_code_additive_operator_1[0])), -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2010, -1, 1, g_code_additive_operator_0, (int)(sizeof(g_code_additive_operator_0)/sizeof(g_code_additive_operator_0[0])), -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_additive_operator_0 },
+  { 1, 2011, -1, -1, g_code_additive_operator_1, (int)(sizeof(g_code_additive_operator_1)/sizeof(g_code_additive_operator_1[0])), -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_additive_operator_1 },
 };
 
 int BubasParser::parse_additive_operator() {
@@ -2461,22 +2496,22 @@ int BubasParser::parse_additive_operator() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2500,7 +2535,7 @@ int BubasParser::parse_additive_operator() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2524,7 +2559,7 @@ int BubasParser::parse_additive_operator() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2638,6 +2673,8 @@ static const ::bucle::ast::assembler::Instr g_code_unary_expression_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_unary_expression_1 = { "unary_expression", "bubas_arithmetics.bgsyn", 241u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expression_3 = { "unary_expression", "bubas_arithmetics.bgsyn", 249u, 9u };
 struct _Node_unary_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2656,13 +2693,14 @@ struct _Node_unary_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_unary_expression g_nodes_unary_expression[] = {
-  { 1, 2011, 1, 2, nullptr, 0, -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_unary_expression_1, (int)(sizeof(g_code_unary_expression_1)/sizeof(g_code_unary_expression_1[0])), 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2010, 3, 4, nullptr, 0, -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_unary_expression_3, (int)(sizeof(g_code_unary_expression_3)/sizeof(g_code_unary_expression_3[0])), 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2011, 1, 2, nullptr, 0, -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_unary_expression_1, (int)(sizeof(g_code_unary_expression_1)/sizeof(g_code_unary_expression_1[0])), 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expression_1 },
+  { 1, 2010, 3, 4, nullptr, 0, -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_unary_expression_3, (int)(sizeof(g_code_unary_expression_3)/sizeof(g_code_unary_expression_3[0])), 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expression_3 },
+  { 2, 0, -1, -1, nullptr, 0, 27, "<power_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_unary_expression() {
@@ -2679,22 +2717,22 @@ int BubasParser::parse_unary_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2718,7 +2756,7 @@ int BubasParser::parse_unary_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2743,7 +2781,7 @@ int BubasParser::parse_unary_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -2825,6 +2863,8 @@ static const ::bucle::ast::assembler::Instr g_code_multiplicative_operator_1[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_0 = { "multiplicative_operator", "bubas_arithmetics.bgsyn", 223u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_1 = { "multiplicative_operator", "bubas_arithmetics.bgsyn", 229u, 5u };
 struct _Node_multiplicative_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2843,10 +2883,11 @@ struct _Node_multiplicative_operator {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_multiplicative_operator g_nodes_multiplicative_operator[] = {
-  { 1, 2012, -1, 1, g_code_multiplicative_operator_0, (int)(sizeof(g_code_multiplicative_operator_0)/sizeof(g_code_multiplicative_operator_0[0])), -1, "'*'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2013, -1, -1, g_code_multiplicative_operator_1, (int)(sizeof(g_code_multiplicative_operator_1)/sizeof(g_code_multiplicative_operator_1[0])), -1, "'/'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2012, -1, 1, g_code_multiplicative_operator_0, (int)(sizeof(g_code_multiplicative_operator_0)/sizeof(g_code_multiplicative_operator_0[0])), -1, "'*'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_multiplicative_operator_0 },
+  { 1, 2013, -1, -1, g_code_multiplicative_operator_1, (int)(sizeof(g_code_multiplicative_operator_1)/sizeof(g_code_multiplicative_operator_1[0])), -1, "'/'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_multiplicative_operator_1 },
 };
 
 int BubasParser::parse_multiplicative_operator() {
@@ -2863,22 +2904,22 @@ int BubasParser::parse_multiplicative_operator() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -2902,7 +2943,7 @@ int BubasParser::parse_multiplicative_operator() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -2926,7 +2967,7 @@ int BubasParser::parse_multiplicative_operator() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3032,6 +3073,8 @@ static const ::bucle::ast::assembler::Instr g_code_power_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_power_expression_1 = { "power_expression", "bubas_arithmetics.bgsyn", 266u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expression_2 = { "power_expression", "bubas_arithmetics.bgsyn", 271u, 7u };
 struct _Node_power_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3050,12 +3093,13 @@ struct _Node_power_expression {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_power_expression g_nodes_power_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2014, 2, 3, g_code_power_expression_1, (int)(sizeof(g_code_power_expression_1)/sizeof(g_code_power_expression_1[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, g_code_power_expression_2, (int)(sizeof(g_code_power_expression_2)/sizeof(g_code_power_expression_2[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2014, 2, 3, g_code_power_expression_1, (int)(sizeof(g_code_power_expression_1)/sizeof(g_code_power_expression_1[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_power_expression_1 },
+  { 2, 0, 3, -1, g_code_power_expression_2, (int)(sizeof(g_code_power_expression_2)/sizeof(g_code_power_expression_2[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_power_expression_2 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_power_expression() {
@@ -3072,22 +3116,22 @@ int BubasParser::parse_power_expression() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3111,7 +3155,7 @@ int BubasParser::parse_power_expression() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3136,7 +3180,7 @@ int BubasParser::parse_power_expression() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3342,6 +3386,14 @@ static const ::bucle::ast::assembler::Instr g_code_primary_19[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_primary_1 = { "primary", "bubas_arithmetics.bgsyn", 291u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_9 = { "primary", "bubas_arithmetics.bgsyn", 308u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_10 = { "primary", "bubas_arithmetics.bgsyn", 314u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_11 = { "primary", "bubas_arithmetics.bgsyn", 319u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_12 = { "primary", "bubas_arithmetics.bgsyn", 324u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_13 = { "primary", "bubas_arithmetics.bgsyn", 329u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_14 = { "primary", "bubas_arithmetics.bgsyn", 334u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_19 = { "primary", "bubas_arithmetics.bgsyn", 345u, 40u };
 struct _Node_primary {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3360,33 +3412,34 @@ struct _Node_primary {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_primary g_nodes_primary[] = {
-  { 2, 0, -1, 1, nullptr, 0, 21, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 1005, 2, 3, g_code_primary_1, (int)(sizeof(g_code_primary_1)/sizeof(g_code_primary_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 23, "<numeric_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 44, "<string_arg_numeric_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 6, nullptr, 0, 46, "<string_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, 7, nullptr, 0, 8, "<fn_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 8, 9, nullptr, 0, 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2015, -1, 10, g_code_primary_9, (int)(sizeof(g_code_primary_9)/sizeof(g_code_primary_9[0])), -1, "'PI'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2016, -1, 11, g_code_primary_10, (int)(sizeof(g_code_primary_10)/sizeof(g_code_primary_10[0])), -1, "'RND'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2017, -1, 12, g_code_primary_11, (int)(sizeof(g_code_primary_11)/sizeof(g_code_primary_11[0])), -1, "'TIMER'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2018, -1, 13, g_code_primary_12, (int)(sizeof(g_code_primary_12)/sizeof(g_code_primary_12[0])), -1, "'TICKS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2019, -1, 14, g_code_primary_13, (int)(sizeof(g_code_primary_13)/sizeof(g_code_primary_13[0])), -1, "'MSEC'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2020, -1, 15, g_code_primary_14, (int)(sizeof(g_code_primary_14)/sizeof(g_code_primary_14[0])), -1, "'COMMANDCOUNT'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2021, 16, 20, nullptr, 0, -1, "'SHELL'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 3, 0, 17, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2022, 18, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 19, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2023, -1, -1, g_code_primary_19, (int)(sizeof(g_code_primary_19)/sizeof(g_code_primary_19[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2022, 21, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 3, 0, 22, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 23, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2023, 24, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 21, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 1005, 2, 3, g_code_primary_1, (int)(sizeof(g_code_primary_1)/sizeof(g_code_primary_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_1 },
+  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 23, "<numeric_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 44, "<string_arg_numeric_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 6, nullptr, 0, 46, "<string_function_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 7, nullptr, 0, 8, "<fn_call>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 8, 9, nullptr, 0, 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2015, -1, 10, g_code_primary_9, (int)(sizeof(g_code_primary_9)/sizeof(g_code_primary_9[0])), -1, "'PI'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_9 },
+  { 1, 2016, -1, 11, g_code_primary_10, (int)(sizeof(g_code_primary_10)/sizeof(g_code_primary_10[0])), -1, "'RND'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_10 },
+  { 1, 2017, -1, 12, g_code_primary_11, (int)(sizeof(g_code_primary_11)/sizeof(g_code_primary_11[0])), -1, "'TIMER'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_11 },
+  { 1, 2018, -1, 13, g_code_primary_12, (int)(sizeof(g_code_primary_12)/sizeof(g_code_primary_12[0])), -1, "'TICKS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_12 },
+  { 1, 2019, -1, 14, g_code_primary_13, (int)(sizeof(g_code_primary_13)/sizeof(g_code_primary_13[0])), -1, "'MSEC'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_13 },
+  { 1, 2020, -1, 15, g_code_primary_14, (int)(sizeof(g_code_primary_14)/sizeof(g_code_primary_14[0])), -1, "'COMMANDCOUNT'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_14 },
+  { 1, 2021, 16, 20, nullptr, 0, -1, "'SHELL'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 3, 0, 17, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2022, 18, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 19, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2023, -1, -1, g_code_primary_19, (int)(sizeof(g_code_primary_19)/sizeof(g_code_primary_19[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_19 },
+  { 1, 2022, 21, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 3, 0, 22, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 23, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2023, 24, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 51, "<subscript_or_slice_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_primary() {
@@ -3403,22 +3456,22 @@ int BubasParser::parse_primary() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3442,7 +3495,7 @@ int BubasParser::parse_primary() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3475,7 +3528,7 @@ int BubasParser::parse_primary() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3523,15 +3576,16 @@ struct _Node_subscript_or_slice_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_subscript_or_slice_opt g_nodes_subscript_or_slice_opt[] = {
-  { 1, 2022, 1, 3, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 48, "<string_subscript_content>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2023, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2024, 4, 6, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 48, "<string_subscript_content>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2025, -1, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2022, 1, 3, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 48, "<string_subscript_content>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2023, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2024, 4, 6, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 48, "<string_subscript_content>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2025, -1, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BubasParser::parse_subscript_or_slice_opt() {
@@ -3548,22 +3602,22 @@ int BubasParser::parse_subscript_or_slice_opt() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3587,7 +3641,7 @@ int BubasParser::parse_subscript_or_slice_opt() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3612,7 +3666,7 @@ int BubasParser::parse_subscript_or_slice_opt() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3676,6 +3730,7 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_function_call_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_numeric_function_call_1 = { "numeric_function_call", "bubas_arithmetics.bgsyn", 398u, 30u };
 struct _Node_numeric_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3694,10 +3749,11 @@ struct _Node_numeric_function_call {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_numeric_function_call g_nodes_numeric_function_call[] = {
-  { 2, 0, 1, -1, nullptr, 0, 24, "<numeric_unary_function>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_numeric_function_call_1, (int)(sizeof(g_code_numeric_function_call_1)/sizeof(g_code_numeric_function_call_1[0])), 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 24, "<numeric_unary_function>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_numeric_function_call_1, (int)(sizeof(g_code_numeric_function_call_1)/sizeof(g_code_numeric_function_call_1[0])), 53, "<unary_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_function_call_1 },
 };
 
 int BubasParser::parse_numeric_function_call() {
@@ -3714,22 +3770,22 @@ int BubasParser::parse_numeric_function_call() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3753,7 +3809,7 @@ int BubasParser::parse_numeric_function_call() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3779,7 +3835,7 @@ int BubasParser::parse_numeric_function_call() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -3893,6 +3949,8 @@ static const ::bucle::ast::assembler::Instr g_code_string_arg_numeric_function_c
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_1 = { "string_arg_numeric_function_call", "bubas_arithmetics.bgsyn", 413u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_3 = { "string_arg_numeric_function_call", "bubas_arithmetics.bgsyn", 421u, 12u };
 struct _Node_string_arg_numeric_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3911,12 +3969,13 @@ struct _Node_string_arg_numeric_function_call {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_string_arg_numeric_function_call g_nodes_string_arg_numeric_function_call[] = {
-  { 1, 2026, 1, 2, nullptr, 0, -1, "'VAL'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_1, (int)(sizeof(g_code_string_arg_numeric_function_call_1)/sizeof(g_code_string_arg_numeric_function_call_1[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2027, 3, -1, nullptr, 0, -1, "'CODE'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_3, (int)(sizeof(g_code_string_arg_numeric_function_call_3)/sizeof(g_code_string_arg_numeric_function_call_3[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2026, 1, 2, nullptr, 0, -1, "'VAL'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_1, (int)(sizeof(g_code_string_arg_numeric_function_call_1)/sizeof(g_code_string_arg_numeric_function_call_1[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_string_arg_numeric_function_call_1 },
+  { 1, 2027, 3, -1, nullptr, 0, -1, "'CODE'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_3, (int)(sizeof(g_code_string_arg_numeric_function_call_3)/sizeof(g_code_string_arg_numeric_function_call_3[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_string_arg_numeric_function_call_3 },
 };
 
 int BubasParser::parse_string_arg_numeric_function_call() {
@@ -3933,22 +3992,22 @@ int BubasParser::parse_string_arg_numeric_function_call() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -3972,7 +4031,7 @@ int BubasParser::parse_string_arg_numeric_function_call() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -3997,7 +4056,7 @@ int BubasParser::parse_string_arg_numeric_function_call() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4103,6 +4162,8 @@ static const ::bucle::ast::assembler::Instr g_code_fn_call_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_fn_call_2 = { "fn_call", "bubas_arithmetics.bgsyn", 462u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_fn_call_5 = { "fn_call", "bubas_arithmetics.bgsyn", 469u, 28u };
 struct _Node_fn_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4121,14 +4182,15 @@ struct _Node_fn_call {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_fn_call g_nodes_fn_call[] = {
-  { 1, 2040, 1, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, g_code_fn_call_2, (int)(sizeof(g_code_fn_call_2)/sizeof(g_code_fn_call_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2022, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2023, -1, -1, g_code_fn_call_5, (int)(sizeof(g_code_fn_call_5)/sizeof(g_code_fn_call_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2040, 1, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_fn_call_2, (int)(sizeof(g_code_fn_call_2)/sizeof(g_code_fn_call_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_call_2 },
+  { 1, 2022, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 7, "<fn_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2023, -1, -1, g_code_fn_call_5, (int)(sizeof(g_code_fn_call_5)/sizeof(g_code_fn_call_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_call_5 },
 };
 
 int BubasParser::parse_fn_call() {
@@ -4145,22 +4207,22 @@ int BubasParser::parse_fn_call() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4184,7 +4246,7 @@ int BubasParser::parse_fn_call() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4210,7 +4272,7 @@ int BubasParser::parse_fn_call() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4376,6 +4438,10 @@ static const ::bucle::ast::assembler::Instr g_code_fn_argument_list_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_0 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 482u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_2 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 487u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_3 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 487u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_4 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 501u, 5u };
 struct _Node_fn_argument_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4394,13 +4460,14 @@ struct _Node_fn_argument_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_fn_argument_list g_nodes_fn_argument_list[] = {
-  { 2, 0, 1, 4, g_code_fn_argument_list_0, (int)(sizeof(g_code_fn_argument_list_0)/sizeof(g_code_fn_argument_list_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_fn_argument_list_2, (int)(sizeof(g_code_fn_argument_list_2)/sizeof(g_code_fn_argument_list_2[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_fn_argument_list_3, (int)(sizeof(g_code_fn_argument_list_3)/sizeof(g_code_fn_argument_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_fn_argument_list_4, (int)(sizeof(g_code_fn_argument_list_4)/sizeof(g_code_fn_argument_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, 4, g_code_fn_argument_list_0, (int)(sizeof(g_code_fn_argument_list_0)/sizeof(g_code_fn_argument_list_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_argument_list_0 },
+  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_fn_argument_list_2, (int)(sizeof(g_code_fn_argument_list_2)/sizeof(g_code_fn_argument_list_2[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_argument_list_2 },
+  { 0, 0, -1, -1, g_code_fn_argument_list_3, (int)(sizeof(g_code_fn_argument_list_3)/sizeof(g_code_fn_argument_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_argument_list_3 },
+  { 0, 0, -1, -1, g_code_fn_argument_list_4, (int)(sizeof(g_code_fn_argument_list_4)/sizeof(g_code_fn_argument_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_fn_argument_list_4 },
 };
 
 int BubasParser::parse_fn_argument_list() {
@@ -4417,22 +4484,22 @@ int BubasParser::parse_fn_argument_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4456,7 +4523,7 @@ int BubasParser::parse_fn_argument_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4481,7 +4548,7 @@ int BubasParser::parse_fn_argument_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4579,6 +4646,8 @@ static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_2[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "bubas_arithmetics.bgsyn", 379u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "bubas_arithmetics.bgsyn", 385u, 25u };
 struct _Node_subscript_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4597,11 +4666,12 @@ struct _Node_subscript_continuation {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_subscript_continuation g_nodes_subscript_continuation[] = {
-  { 1, 2022, 1, -1, g_code_subscript_continuation_0, (int)(sizeof(g_code_subscript_continuation_0)/sizeof(g_code_subscript_continuation_0[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 4, "<dim_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2023, -1, -1, g_code_subscript_continuation_2, (int)(sizeof(g_code_subscript_continuation_2)/sizeof(g_code_subscript_continuation_2[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2022, 1, -1, g_code_subscript_continuation_0, (int)(sizeof(g_code_subscript_continuation_0)/sizeof(g_code_subscript_continuation_0[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_subscript_continuation_0 },
+  { 2, 0, 2, -1, nullptr, 0, 4, "<dim_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2023, -1, -1, g_code_subscript_continuation_2, (int)(sizeof(g_code_subscript_continuation_2)/sizeof(g_code_subscript_continuation_2[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_subscript_continuation_2 },
 };
 
 int BubasParser::parse_subscript_continuation() {
@@ -4618,22 +4688,22 @@ int BubasParser::parse_subscript_continuation() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4657,7 +4727,7 @@ int BubasParser::parse_subscript_continuation() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4682,7 +4752,7 @@ int BubasParser::parse_subscript_continuation() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -4830,6 +4900,9 @@ static const ::bucle::ast::assembler::Instr g_code_dim_argument_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_0 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 508u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_2 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 513u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_3 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 513u, 5u };
 struct _Node_dim_argument_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4848,12 +4921,13 @@ struct _Node_dim_argument_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_dim_argument_list g_nodes_dim_argument_list[] = {
-  { 2, 0, 1, -1, g_code_dim_argument_list_0, (int)(sizeof(g_code_dim_argument_list_0)/sizeof(g_code_dim_argument_list_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 1, -1, g_code_dim_argument_list_2, (int)(sizeof(g_code_dim_argument_list_2)/sizeof(g_code_dim_argument_list_2[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, -1, -1, g_code_dim_argument_list_3, (int)(sizeof(g_code_dim_argument_list_3)/sizeof(g_code_dim_argument_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 2, 0, 1, -1, g_code_dim_argument_list_0, (int)(sizeof(g_code_dim_argument_list_0)/sizeof(g_code_dim_argument_list_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_dim_argument_list_0 },
+  { 1, 2041, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_dim_argument_list_2, (int)(sizeof(g_code_dim_argument_list_2)/sizeof(g_code_dim_argument_list_2[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_dim_argument_list_2 },
+  { 0, 0, -1, -1, g_code_dim_argument_list_3, (int)(sizeof(g_code_dim_argument_list_3)/sizeof(g_code_dim_argument_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_dim_argument_list_3 },
 };
 
 int BubasParser::parse_dim_argument_list() {
@@ -4870,22 +4944,22 @@ int BubasParser::parse_dim_argument_list() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -4909,7 +4983,7 @@ int BubasParser::parse_dim_argument_list() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -4934,7 +5008,7 @@ int BubasParser::parse_dim_argument_list() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -5276,6 +5350,18 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_unary_function_11[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_0 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 431u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_1 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 433u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_2 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 435u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_3 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 437u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_4 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 439u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_5 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 441u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_6 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 443u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_7 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 445u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_8 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 447u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_9 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 449u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_10 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 451u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_11 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 453u, 5u };
 struct _Node_numeric_unary_function {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5294,20 +5380,21 @@ struct _Node_numeric_unary_function {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_numeric_unary_function g_nodes_numeric_unary_function[] = {
-  { 1, 2028, -1, 1, g_code_numeric_unary_function_0, (int)(sizeof(g_code_numeric_unary_function_0)/sizeof(g_code_numeric_unary_function_0[0])), -1, "'ABS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2029, -1, 2, g_code_numeric_unary_function_1, (int)(sizeof(g_code_numeric_unary_function_1)/sizeof(g_code_numeric_unary_function_1[0])), -1, "'ACS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2030, -1, 3, g_code_numeric_unary_function_2, (int)(sizeof(g_code_numeric_unary_function_2)/sizeof(g_code_numeric_unary_function_2[0])), -1, "'ASN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2031, -1, 4, g_code_numeric_unary_function_3, (int)(sizeof(g_code_numeric_unary_function_3)/sizeof(g_code_numeric_unary_function_3[0])), -1, "'ATN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2032, -1, 5, g_code_numeric_unary_function_4, (int)(sizeof(g_code_numeric_unary_function_4)/sizeof(g_code_numeric_unary_function_4[0])), -1, "'COS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2033, -1, 6, g_code_numeric_unary_function_5, (int)(sizeof(g_code_numeric_unary_function_5)/sizeof(g_code_numeric_unary_function_5[0])), -1, "'EXP'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2034, -1, 7, g_code_numeric_unary_function_6, (int)(sizeof(g_code_numeric_unary_function_6)/sizeof(g_code_numeric_unary_function_6[0])), -1, "'INT'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, -1, 8, g_code_numeric_unary_function_7, (int)(sizeof(g_code_numeric_unary_function_7)/sizeof(g_code_numeric_unary_function_7[0])), -1, "'LN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2036, -1, 9, g_code_numeric_unary_function_8, (int)(sizeof(g_code_numeric_unary_function_8)/sizeof(g_code_numeric_unary_function_8[0])), -1, "'SGN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2037, -1, 10, g_code_numeric_unary_function_9, (int)(sizeof(g_code_numeric_unary_function_9)/sizeof(g_code_numeric_unary_function_9[0])), -1, "'SIN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2038, -1, 11, g_code_numeric_unary_function_10, (int)(sizeof(g_code_numeric_unary_function_10)/sizeof(g_code_numeric_unary_function_10[0])), -1, "'SQR'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2039, -1, -1, g_code_numeric_unary_function_11, (int)(sizeof(g_code_numeric_unary_function_11)/sizeof(g_code_numeric_unary_function_11[0])), -1, "'TAN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2028, -1, 1, g_code_numeric_unary_function_0, (int)(sizeof(g_code_numeric_unary_function_0)/sizeof(g_code_numeric_unary_function_0[0])), -1, "'ABS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_0 },
+  { 1, 2029, -1, 2, g_code_numeric_unary_function_1, (int)(sizeof(g_code_numeric_unary_function_1)/sizeof(g_code_numeric_unary_function_1[0])), -1, "'ACS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_1 },
+  { 1, 2030, -1, 3, g_code_numeric_unary_function_2, (int)(sizeof(g_code_numeric_unary_function_2)/sizeof(g_code_numeric_unary_function_2[0])), -1, "'ASN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_2 },
+  { 1, 2031, -1, 4, g_code_numeric_unary_function_3, (int)(sizeof(g_code_numeric_unary_function_3)/sizeof(g_code_numeric_unary_function_3[0])), -1, "'ATN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_3 },
+  { 1, 2032, -1, 5, g_code_numeric_unary_function_4, (int)(sizeof(g_code_numeric_unary_function_4)/sizeof(g_code_numeric_unary_function_4[0])), -1, "'COS'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_4 },
+  { 1, 2033, -1, 6, g_code_numeric_unary_function_5, (int)(sizeof(g_code_numeric_unary_function_5)/sizeof(g_code_numeric_unary_function_5[0])), -1, "'EXP'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_5 },
+  { 1, 2034, -1, 7, g_code_numeric_unary_function_6, (int)(sizeof(g_code_numeric_unary_function_6)/sizeof(g_code_numeric_unary_function_6[0])), -1, "'INT'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_6 },
+  { 1, 2035, -1, 8, g_code_numeric_unary_function_7, (int)(sizeof(g_code_numeric_unary_function_7)/sizeof(g_code_numeric_unary_function_7[0])), -1, "'LN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_7 },
+  { 1, 2036, -1, 9, g_code_numeric_unary_function_8, (int)(sizeof(g_code_numeric_unary_function_8)/sizeof(g_code_numeric_unary_function_8[0])), -1, "'SGN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_8 },
+  { 1, 2037, -1, 10, g_code_numeric_unary_function_9, (int)(sizeof(g_code_numeric_unary_function_9)/sizeof(g_code_numeric_unary_function_9[0])), -1, "'SIN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_9 },
+  { 1, 2038, -1, 11, g_code_numeric_unary_function_10, (int)(sizeof(g_code_numeric_unary_function_10)/sizeof(g_code_numeric_unary_function_10[0])), -1, "'SQR'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_10 },
+  { 1, 2039, -1, -1, g_code_numeric_unary_function_11, (int)(sizeof(g_code_numeric_unary_function_11)/sizeof(g_code_numeric_unary_function_11[0])), -1, "'TAN'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_numeric_unary_function_11 },
 };
 
 int BubasParser::parse_numeric_unary_function() {
@@ -5324,22 +5411,22 @@ int BubasParser::parse_numeric_unary_function() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -5363,7 +5450,7 @@ int BubasParser::parse_numeric_unary_function() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -5387,7 +5474,7 @@ int BubasParser::parse_numeric_unary_function() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }

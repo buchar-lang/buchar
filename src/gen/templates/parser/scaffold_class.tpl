@@ -12,12 +12,16 @@ public:
   const ::bucle::ast::BaseASTNode* root() const noexcept { return root_.get(); }
   std::unique_ptr<::bucle::ast::BaseASTNode>& rootHandle() noexcept { return root_; }
   void setAstLanguageKey(const std::string& langKey){ vm_.setLanguageKey(langKey); }
+  // Called with each snippet's grammar site before the snippet runs, as the
+  // dynamic CodeParser does (CLI/BUCLE-LAB-4). Empty by default.
+  void setSnippetObserver(::bucle::syntax::SnippetObserver observer){ snippetObserver_ = std::move(observer); }
 
 private:
   // --- Core state ---
   ::bucle::lex::LexerEngine L_;
   ::bucle::ast::ASTComputer  vm_;
   std::unique_ptr<::bucle::ast::BaseASTNode> root_;
+  ::bucle::syntax::SnippetObserver snippetObserver_;
 
   // --- Token helpers ---
   ::bucle::lex::Token peek() const { return L_.current(); }
@@ -31,6 +35,9 @@ private:
 
   // --- IR execution helper (wraps assembler::executeIR)
   bool executeProgram(const ::bucle::ast::assembler::Instr* code, int count);
+  // Announce a snippet's site, then run its code (null when logging only).
+  bool runSnippet(const ::bucle::syntax::SnippetSite& site,
+                  const ::bucle::ast::assembler::Instr* code, int count);
 
   // --- Error plumbing (mirrors dynamic CodeParser)
   struct PendingError {

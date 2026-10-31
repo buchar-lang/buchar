@@ -1,0 +1,11 @@
+{
+  "purpose": "The acceptance case: the shipped PASCALLI grammar builds generic nodes that keep the shipped pascalli_ast.json, read as a schema exactly as it stands.",
+  "args": [
+    "parse",
+    "grammar.bgsyn",
+    "input.pas",
+    "--ast",
+    "../../../../languages/pascalli/ast/pascalli_ast.json"
+  ],
+  "exit": 0
+}

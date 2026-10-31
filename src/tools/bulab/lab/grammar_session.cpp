@@ -68,6 +68,7 @@ Vocabulary collect(const bucle::syntax::PRule& start) {
       const bucle::syntax::TNode* node = nodes.back();
       nodes.pop_back();
       if (!node || !seenNodes.insert(node).second) continue;
+      if (!node->codeIR.empty()) v.snippets.push_back({node, rule});
       for (const auto& instr : node->codeIR) {
         if (instr.op == Op::Create) add_once(v.types, types, instr.nodeType);
         else if (instr.op == Op::Set || instr.op == Op::SetNode)

@@ -411,6 +411,7 @@ add_library(syntax STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexerspec_export.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/predict_dispatch.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexer_directives.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/snippet_site.cpp
 )
 # third_party for <nlohmann/json.hpp>: a grammar's `#lexer` lines merge into a
 # JSON lexer specification (CLI/BUCLE-LAB-1).
@@ -2197,8 +2198,11 @@ if(BUCLE_BUILD_TOOLS)
     ${BUCLE_SRC_DIR}/tools/bulab/commands/check_command.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/commands/licence_command.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/commands/parse_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/ast_schema.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/console.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_session.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_sets.cpp
+    ${BUCLE_SRC_DIR}/tools/bulab/lab/schema_check.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/source_text.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_layout.cpp
     ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_model.cpp

@@ -16,6 +16,7 @@
 
 #include <bucle/util/json_wrapper.hpp>  // <- wrapper around nlohmann::json
 #include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/syntax/snippet_site.hpp>
 #include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>
 #include <bucle/compiler/frontend/parser/code_parser.hpp>
 #include <bucle/compiler/frontend/ast/lang_scoped.hpp>
@@ -47,6 +48,14 @@ struct Provider {
   virtual bool parse_file_with_spec(const std::string& path,
                                     std::unique_ptr<bucle::ast::BaseASTNode>& outRoot,
                                     const bucle::lex::LexerSpec& spec) const;
+
+  // The same parse, announcing each snippet's grammar site to `onSnippet`
+  // before it runs, as the dynamic CodeParser does (CLI/BUCLE-LAB-4). Every
+  // compiled-in provider implements it; the default reports it unsupported.
+  virtual bool parse_file_observed(const std::string& path,
+                                   std::unique_ptr<bucle::ast::BaseASTNode>& outRoot,
+                                   const bucle::lex::LexerSpec& spec,
+                                   const bucle::syntax::SnippetObserver& onSnippet) const;
 
   // Register language-specific AST nodes (prefer names "<lang>::LocalName").
   virtual void register_ast_nodes(bucle::ast::LangRegistrar& reg) const = 0;

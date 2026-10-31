@@ -1,0 +1,5 @@
+{
+  "purpose": "check --sets: a fork whose branches share a FIRST token is reported, with the token, at the fork and in the closing warning list. A conflict is not a failure: the exit code stays 0.",
+  "args": ["check", "../ll1_conflict/grammar.bgsyn", "--sets"],
+  "exit": 0
+}
