@@ -3,7 +3,7 @@
 
 # BUCHAR/7-22 - a decoupled row lands exactly on its value
 
-**Commit:** pending (2026-10-30)
+**Commit:** `e01a3151` (2026-10-31)
 
 `pde/07`'s `config_003` printed its boundary value at `x = 1` as
 `2.32826390431e-16` on one machine and `2.32826390437e-16` on another, and every
