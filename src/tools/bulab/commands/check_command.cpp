@@ -9,8 +9,11 @@
 #include "check_command.hpp"
 
 #include "../cli/args.hpp"
+#include "../lab/ast_schema.hpp"
 #include "../lab/console.hpp"
 #include "../lab/grammar_session.hpp"
+#include "../lab/grammar_sets.hpp"
+#include "../lab/schema_check.hpp"
 
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
@@ -75,6 +78,8 @@ public:
     cxxopts::Options opts("bulab check",
                           "Read a .bgsyn grammar and report its rules, the tree it builds and its lexer.");
     opts.add_options()
+      ("ast",     "Check the node types and fields the grammar uses against this AST schema.", cxxopts::value<std::string>())
+      ("sets",    "Report FIRST and FOLLOW sets, empty rules and every LL(1) conflict.", cxxopts::value<bool>()->default_value("false"))
       ("grammar", "The grammar (.bgsyn).", cxxopts::value<std::string>())
       ("h,help",  "Show help");
     opts.parse_positional({"grammar"});
@@ -97,6 +102,22 @@ public:
     GrammarSession g;
     if (!g.load(path)) return 3;
 
+    AstSchema schema;
+    std::string schemaRow, mismatches;
+    std::size_t mismatchCount = 0;
+    if (res.count("ast")) {
+      const std::string schemaPath = res["ast"].as<std::string>();
+      std::string error;
+      if (!schema.load(schemaPath, &error)) {
+        std::cerr << error << "\n";
+        return 3;
+      }
+      mismatches = check_grammar(g.vocabulary(), schema, &mismatchCount);
+      schemaRow = schemaPath + (mismatchCount == 0
+          ? " - every node type and field the grammar uses is declared"
+          : " - " + std::to_string(mismatchCount) + " not declared");
+    }
+
     const Vocabulary& v = g.vocabulary();
     const Json& spec = g.lexerSpec();
     std::string out;
@@ -111,14 +132,19 @@ public:
       if (std::find(fields.begin(), fields.end(), key) == fields.end()) fields.push_back(key);
     }
     out += row("fields", fields.empty() ? "none" : joined(fields));
+    if (!schemaRow.empty()) out += row("schema", schemaRow);
     out += row("identifiers", flag(spec, "identifiersCaseSensitive", true)
                                   ? "case-sensitive" : "case-insensitive");
     out += row("newlines", flag(spec, "emitNewline", false) ? "tokens" : "skipped");
     out += row("directives", flag(spec, "handleDirectives", true) ? "on" : "off");
     if (spec.contains("delimiters") && spec.at("delimiters").is_array())
       for (const auto& d : spec.at("delimiters")) out += delimiter_row(d);
+    // A conflict is a lesson, not a failure: the parsers backtrack past it.
+    if (res["sets"].as<bool>()) out += render_sets(g, nullptr);
     write_stdout(out);
-    return 0;
+    if (mismatchCount == 0) return 0;
+    std::cerr << mismatches;
+    return 3;
   }
 };
 

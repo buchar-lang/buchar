@@ -87,6 +87,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "#include <optional>\n"
         "#include <vector>\n"
         "#include <limits>\n"
+        "#include <utility>\n"
+        "#include <bucle/compiler/frontend/syntax/snippet_site.hpp>\n"
         "#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>\n"
         "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n"
         "#include <bucle/compiler/frontend/ast/ast_computer.hpp>\n"

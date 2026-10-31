@@ -21,6 +21,7 @@
 #include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>
 #include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 #include <bucle/compiler/frontend/syntax/predict_dispatch.hpp> // SYNERR-4 FIRST/predict (shared)
+#include <bucle/compiler/frontend/syntax/snippet_site.hpp>
 
 // Lexer
 #include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
@@ -76,6 +77,9 @@ public:
     void setVerbosity(int verbosity);
     void setLogLexer(bool enable);
     void addIncludePath(std::string dir);
+    // Called with each snippet's grammar site before the snippet runs, as a
+    // generated parser does (CLI/BUCLE-LAB-4). Empty by default.
+    void setSnippetObserver(bucle::syntax::SnippetObserver observer);
     // Apply manifest presets and rebuild the internal LexerSpec/engine
     void applyLexerPresets(const SpecPresets& p);
 
@@ -100,6 +104,7 @@ private:
     // Parsing engines
     bucle::ast::ASTComputer        machine;
     std::unique_ptr<bucle::ast::BaseASTNode> rootNode;   // owns the AST
+    bucle::syntax::SnippetObserver snippetObserver_;
 
     // Lexer + Spec + Catalog
     bucle::lex::LexerEngine               L;       // constructed with a base spec; reset per-parse

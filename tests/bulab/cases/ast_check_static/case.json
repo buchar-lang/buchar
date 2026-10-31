@@ -1,0 +1,5 @@
+{
+  "purpose": "check --ast: what the grammar alone shows against a schema - a CREATE of an undeclared type and a SET of a field no node declares - at each snippet.",
+  "args": ["check", "../calc_tree_text/grammar.bgsyn", "--ast", "../ast_calc_mismatch/schema.json"],
+  "exit": 3
+}

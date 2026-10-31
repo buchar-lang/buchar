@@ -100,6 +100,9 @@ static const ::bucle::ast::assembler::Instr g_code_while_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_0 = { "while_statement", "pascalli_loops.bgsyn", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_1 = { "while_statement", "pascalli_loops.bgsyn", 15u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_3 = { "while_statement", "pascalli_loops.bgsyn", 22u, 10u };
 struct _Node_while_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -118,12 +121,13 @@ struct _Node_while_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_while_statement g_nodes_while_statement[] = {
-  { 1, 2051, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2052, 3, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2051, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_while_statement_0 },
+  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_while_statement_1 },
+  { 1, 2052, 3, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_while_statement_3 },
 };
 
 int PascalliParser::parse_while_statement() {
@@ -140,22 +144,22 @@ int PascalliParser::parse_while_statement() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -179,7 +183,7 @@ int PascalliParser::parse_while_statement() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -205,7 +209,7 @@ int PascalliParser::parse_while_statement() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -421,6 +425,11 @@ static const ::bucle::ast::assembler::Instr g_code_repeat_statement_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_0 = { "repeat_statement", "pascalli_loops.bgsyn", 34u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_1 = { "repeat_statement", "pascalli_loops.bgsyn", 39u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_3 = { "repeat_statement", "pascalli_loops.bgsyn", 47u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_4 = { "repeat_statement", "pascalli_loops.bgsyn", 47u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_6 = { "repeat_statement", "pascalli_loops.bgsyn", 63u, 13u };
 struct _Node_repeat_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -439,15 +448,16 @@ struct _Node_repeat_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_repeat_statement g_nodes_repeat_statement[] = {
-  { 1, 2053, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2054, 6, -1, nullptr, 0, -1, "'until'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2053, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_repeat_statement_0 },
+  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_repeat_statement_1 },
+  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_repeat_statement_3 },
+  { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_repeat_statement_4 },
+  { 1, 2054, 6, -1, nullptr, 0, -1, "'until'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_repeat_statement_6 },
 };
 
 int PascalliParser::parse_repeat_statement() {
@@ -464,22 +474,22 @@ int PascalliParser::parse_repeat_statement() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -503,7 +513,7 @@ int PascalliParser::parse_repeat_statement() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -529,7 +539,7 @@ int PascalliParser::parse_repeat_statement() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -611,6 +621,8 @@ static const ::bucle::ast::assembler::Instr g_code_loop_control_statement_1[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_0 = { "loop_control_statement", "pascalli_loops.bgsyn", 78u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_1 = { "loop_control_statement", "pascalli_loops.bgsyn", 84u, 5u };
 struct _Node_loop_control_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -629,10 +641,11 @@ struct _Node_loop_control_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_loop_control_statement g_nodes_loop_control_statement[] = {
-  { 1, 2055, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2056, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2055, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_loop_control_statement_0 },
+  { 1, 2056, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_loop_control_statement_1 },
 };
 
 int PascalliParser::parse_loop_control_statement() {
@@ -649,22 +662,22 @@ int PascalliParser::parse_loop_control_statement() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -688,7 +701,7 @@ int PascalliParser::parse_loop_control_statement() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -712,7 +725,7 @@ int PascalliParser::parse_loop_control_statement() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -920,6 +933,11 @@ static const ::bucle::ast::assembler::Instr g_code_for_statement_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_0 = { "for_statement", "pascalli_loops.bgsyn", 92u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_1 = { "for_statement", "pascalli_loops.bgsyn", 97u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_3 = { "for_statement", "pascalli_loops.bgsyn", 105u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_5 = { "for_statement", "pascalli_loops.bgsyn", 112u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_7 = { "for_statement", "pascalli_loops.bgsyn", 121u, 10u };
 struct _Node_for_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -938,16 +956,17 @@ struct _Node_for_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2057, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2058, 3, -1, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 62, "<step_value_controler>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2052, 7, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2057, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_for_statement_0 },
+  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_statement_1 },
+  { 1, 2058, 3, -1, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_statement_3 },
+  { 2, 0, 5, -1, nullptr, 0, 62, "<step_value_controler>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_statement_5 },
+  { 1, 2052, 7, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_for_statement_7 },
 };
 
 int PascalliParser::parse_for_statement() {
@@ -964,22 +983,22 @@ int PascalliParser::parse_for_statement() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1003,7 +1022,7 @@ int PascalliParser::parse_for_statement() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1031,7 +1050,7 @@ int PascalliParser::parse_for_statement() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -1113,6 +1132,8 @@ static const ::bucle::ast::assembler::Instr g_code_step_value_controler_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_step_value_controler_0 = { "step_value_controler", "pascalli_loops.bgsyn", 133u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_step_value_controler_2 = { "step_value_controler", "pascalli_loops.bgsyn", 139u, 12u };
 struct _Node_step_value_controler {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1131,11 +1152,12 @@ struct _Node_step_value_controler {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_step_value_controler g_nodes_step_value_controler[] = {
-  { 1, 2059, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2060, 2, -1, nullptr, 0, -1, "'down'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2059, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2059, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_step_value_controler_0 },
+  { 1, 2060, 2, -1, nullptr, 0, -1, "'down'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2059, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_step_value_controler_2 },
 };
 
 int PascalliParser::parse_step_value_controler() {
@@ -1152,22 +1174,22 @@ int PascalliParser::parse_step_value_controler() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -1191,7 +1213,7 @@ int PascalliParser::parse_step_value_controler() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -1215,7 +1237,7 @@ int PascalliParser::parse_step_value_controler() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }

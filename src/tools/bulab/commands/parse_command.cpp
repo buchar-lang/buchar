@@ -9,8 +9,10 @@
 #include "parse_command.hpp"
 
 #include "../cli/args.hpp"
+#include "../lab/ast_schema.hpp"
 #include "../lab/console.hpp"
 #include "../lab/grammar_session.hpp"
+#include "../lab/schema_check.hpp"
 #include "../lab/source_text.hpp"
 #include "../lab/tree_model.hpp"
 #include "../lab/tree_render.hpp"
@@ -82,6 +84,7 @@ public:
       ("o,output", "Write the view to this file instead of standard output.", cxxopts::value<std::string>())
       ("copyright", "svg and html: state this SPDX-FileCopyrightText in the picture.", cxxopts::value<std::string>())
       ("licence", "svg and html: state this SPDX-License-Identifier in the picture.", cxxopts::value<std::string>())
+      ("ast",     "Check the tree against this AST schema; report each mismatch at the source and the snippet.", cxxopts::value<std::string>())
       ("grammar", "The grammar (.bgsyn).", cxxopts::value<std::string>())
       ("sources", "Source files to parse.", cxxopts::value<std::vector<std::string>>())
       ("h,help",  "Show help");
@@ -143,10 +146,31 @@ public:
       return kUsage;
     }
     parser.setSyntaxCheck(!buildsTree);
+
+    // The tree contract (CLI/BUCLE-LAB-4): the parser names each snippet as it
+    // runs it, and the nodes say what it did, so a mismatch can name both.
+    AstSchema schema;
+    std::unique_ptr<Provenance> provenance;
+    if (res.count("ast")) {
+      if (!buildsTree) {
+        std::cerr << "bulab parse: --ast checks the tree a grammar builds, and this grammar's "
+                     "snippets create no node; it checks syntax only\n";
+        return kUsage;
+      }
+      std::string error;
+      if (!schema.load(res["ast"].as<std::string>(), &error)) {
+        std::cerr << error << "\n";
+        return kGrammar;
+      }
+      provenance = std::make_unique<Provenance>(v);
+      parser.setSnippetObserver(provenance->observer());
+    }
+
     std::unique_ptr<bucle::ast::GenericNodeSet> nodes;
     if (buildsTree) {
       nodes = std::make_unique<bucle::ast::GenericNodeSet>(
-          bucle::ast::LangRegistrar(kNodeKey), v.types, v.fields);
+          bucle::ast::LangRegistrar(kNodeKey), v.types, v.fields,
+          provenance ? provenance->events() : bucle::ast::GenericNodeEvents{});
     }
 
     std::string out;
@@ -163,6 +187,11 @@ public:
       std::unique_ptr<TreeNode> tree;
       if (buildsTree) {
         if (const bucle::ast::BaseASTNode* root = parser.root()) {
+          if (provenance) {
+            std::size_t mismatches = 0;
+            std::cerr << check_tree(*root, *nodes, schema, *provenance, path, &mismatches);
+            if (mismatches != 0) rc = kSource;
+          }
           const bucle::lex::TokenNameIndex names(parser.spec());
           tree = build_tree(*root, *nodes, names, flatten);
         } else {

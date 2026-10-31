@@ -83,6 +83,14 @@ bucle parse --language pascalli --mode dynamic \
 * `--reference-output`
   Print output in the form expected by the regression test harness.
 
+* `--trace-snippets <file>`
+  Write every grammar snippet the parser runs to `<file>`, one line each and in
+  the order they run, before the snippet runs: `<rule> <grammar-file>:<line>:<column>`,
+  where the file is the grammar file's name without its directories and the
+  position is the grammar element the snippet follows. Each source starts with
+  a `-- <source> --` line. Both modes write the same lines for the same grammar
+  and source; the frontend parity harness compares them.
+
 * `--verbosity <0..2>`
   Diagnostic verbosity. Default: `0`.
 
@@ -144,7 +152,7 @@ bucle parse --language pascalli --mode dynamic \
 ## Exit codes
 
 * `0` — success
-* `1` — usage error (e.g., missing `--language` or no input files)
+* `1` — usage error (e.g., missing `--language` or no input files), or the `--trace-snippets` file cannot be written
 * `2` — CLI parsing error or unknown `--mode`/language
 * `3` — grammar failed to compile (dynamic mode)
 * `4` — at least one program failed to parse (continues with others)

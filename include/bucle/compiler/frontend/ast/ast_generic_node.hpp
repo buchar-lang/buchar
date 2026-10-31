@@ -9,6 +9,7 @@
 #ifndef BUCLE_AST_GENERIC_NODE_HPP
 #define BUCLE_AST_GENERIC_NODE_HPP
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_set>
@@ -58,6 +59,16 @@ private:
     std::vector<Field> fields_;
 };
 
+// What happens to the nodes of one set, for a caller that wants to know
+// where each came from (CLI/BUCLE-LAB-4): `created` right after the factory
+// built a node, `set` right after a field took a value or a child. Either may
+// be empty. A node an abandoned alternative built may be freed and its address
+// reused, so a caller keyed by address starts afresh on `created`.
+struct GenericNodeEvents {
+    std::function<void(const GenericASTNode&)> created;
+    std::function<void(const GenericASTNode&, const std::string& field)> set;
+};
+
 // Registers one grammar's node vocabulary as generic nodes: every type name
 // under `registrar`'s language key, each accepting every name in
 // `fieldNames`. Registration is the caller's opt-in - the factory still
@@ -66,7 +77,8 @@ class GenericNodeSet {
 public:
     GenericNodeSet(const LangRegistrar& registrar,
                    const std::vector<std::string>& typeNames,
-                   const std::vector<std::string>& fieldNames);
+                   const std::vector<std::string>& fieldNames,
+                   GenericNodeEvents events = {});
 
     // True for a node created from this set.
     bool contains(const BaseASTNode& node) const noexcept;

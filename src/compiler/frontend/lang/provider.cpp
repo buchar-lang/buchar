@@ -40,5 +40,13 @@ bool Provider::parse_file_with_spec(const std::string& path,
     return parse_file(path, outRoot); 
 }
 
+bool Provider::parse_file_observed(const std::string& /*path*/,
+                                   std::unique_ptr<bucle::ast::BaseASTNode>& /*outRoot*/,
+                                   const bucle::lex::LexerSpec& /*spec*/,
+                                   const bucle::syntax::SnippetObserver& /*onSnippet*/) const
+{
+    return false;
+}
+
 
 } // namespace bucle::lang

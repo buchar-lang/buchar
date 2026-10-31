@@ -57,6 +57,17 @@ FirstTables compute_first_tables(const TRule* startRule);
 /// in every later branch and is wrong for choosing one branch.
 FirstSet first_of_sequence_head(const FirstTables& tables, const TNode* node);
 
+/// FOLLOW of every rule reachable from `startRule`: the terminals that can come
+/// right after the rule, with `bucle::lex::TK_EOF` for the end of the input
+/// (always in FOLLOW of the start rule). Ids are as the FIRST tables hold them,
+/// placeholders included. Neither parser reads it: it states the LL(1)
+/// condition at a fork with an empty branch, for `bulab check --sets`
+/// (CLI/BUCLE-LAB-4, DG-BUCLE-LAB-4-B).
+///   FOLLOW(B) ⊇ FIRST(β)\{ε}            for every  A → α B β
+///   FOLLOW(B) ⊇ FOLLOW(A)               when β is empty or ε ∈ FIRST(β)
+std::unordered_map<const TRule*, std::unordered_set<bucle::lex::TokenId>>
+compute_follow_sets(const TRule* startRule, const FirstTables& tables);
+
 /// Map grammar placeholders to the lexer builtins they match at parse time so a
 /// predicted token compares equal to `peek().id`:
 ///   TK_IDENT_PLACEHOLDER -> TK_IDENTIFIER, TK_NUM_PLACEHOLDER -> TK_NUMBER,

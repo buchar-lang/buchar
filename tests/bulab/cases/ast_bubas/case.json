@@ -1,0 +1,11 @@
+{
+  "purpose": "The acceptance case: the shipped BUBAS grammar builds generic nodes that keep the shipped bubas_ast.json, read as a schema exactly as it stands.",
+  "args": [
+    "parse",
+    "grammar.bgsyn",
+    "input.bas",
+    "--ast",
+    "../../../../languages/bubas/ast/bubas_ast.json"
+  ],
+  "exit": 0
+}

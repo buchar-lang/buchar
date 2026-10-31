@@ -39,6 +39,7 @@ public:
       ("log-lexer-engine",  "Log lexer engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",  "Log AST engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("reference-output",  "Print output referenced for testing.", cxxopts::value<bool>()->default_value("false"))
+      ("trace-snippets", "Write each grammar snippet's rule and site to this file, before it runs.", cxxopts::value<std::string>())
       ("verbosity",  "Verbosity (0..2).", cxxopts::value<int>()->default_value("0"))
       ("files",      "Program files to parse (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help",     "Show help");
@@ -62,6 +63,7 @@ public:
     if (res.count("languages-dir"))o.languages_dir = res["languages-dir"].as<std::string>();
     if (res.count("syntax"))       o.syntax_file = res["syntax"].as<std::string>();
     if (res.count("files"))        o.files = res["files"].as<std::vector<std::string>>();
+    if (res.count("trace-snippets")) o.trace_snippets = res["trace-snippets"].as<std::string>();
     o.syntax_check      = res["syntax-check"].as<bool>();
     o.print_ast         = res["print-ast"].as<bool>();
     o.log_lexer_engine  = res["log-lexer-engine"].as<bool>();

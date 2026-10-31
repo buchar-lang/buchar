@@ -56,7 +56,10 @@ tests/<language>/cases/
 ```
 
 Frontend cases can assert tokens, AST, full diagnostics, offending lexeme, and
-source location. Compile cases can assert compile success or diagnostics,
+source location. A frontend parity run also compares, between the two modes
+only, the grammar snippets each parser ran (`bucle parse --trace-snippets`);
+`check_snippet_trace_parity.py` does the same over every compile source.
+Compile cases can assert compile success or diagnostics,
 runtime success or diagnostics, stdout, stdin-driven behavior, and
 compile-only behavior. BUCHAR additionally supports compile-log and saved-file
 goldens.

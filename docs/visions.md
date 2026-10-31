@@ -4511,3 +4511,78 @@ and **a webview renderer over `--tree json`**, more interactive across saves,
 which writes the tidy-tree layout and the span rule a second time in
 JavaScript, and still could not reveal a span, because `bulab-tree/1` records
 where a node's token starts and never where any token ends.
+
+### DG-BUCLE-LAB-4-A - the schema `--ast` reads
+
+Resolved (2026-10-31): **a language's AST JSON, read through a documented
+subset.** `bulab` reads `batches[].nodes[].name` and each node's
+`fields[].name` and `.kind` (`scalar` or `child`), and ignores every other key,
+so a shipped `languages/<lang>/ast/<lang>_ast.json` is a schema unchanged and
+the smallest schema a student writes is `{"batches":[{"nodes":[...]}]}`. A
+field's `type` is not checked, because a generic node holds text, and a
+declared field a tree never sets is no mismatch, because the format cannot say
+a field is required.
+
+Rejected: **the AST JSON with every key required**, which makes a student
+write the C++ namespace, visitor and registration names the generator needs;
+and **a `bulab`-native schema format**, the shortest to write, which still
+needs the AST JSON reader for its acceptance case and so states one contract
+in two formats that can drift.
+
+### DG-BUCLE-LAB-4-B - the reach of the grammar report
+
+Resolved (2026-10-31): **FIRST and FOLLOW at every fork.** A fork is every node
+of the grammar graph with an alternative - a choice between a rule's
+alternatives, and the way into, around or out of a bracket. A branch that can
+be empty begins with FOLLOW of its rule, which is the full LL(1) condition and
+shows the dangling `else` that FIRST sets alone call LL(1). FOLLOW is computed
+in core, beside the FIRST solver both parsers share
+(`compute_follow_sets` in `predict_dispatch`), and only `bulab check --sets`
+calls it: neither parser reads it and the `predict` check is unchanged, so
+`bucle` behaves as before and the generator has nothing to emit. The maintainer
+made that the condition: a report that changed what `bucle.exe` does would
+have had to reach both parsers through the generator.
+
+Rejected: **FIRST at `predict` forks only**, exactly what the parser enforces,
+which reports nothing for the shipped grammars and four of the five starters,
+since none of them has a `predict` fork; **FIRST at every fork**, which reuses
+the solver unchanged but calls a fork with an empty branch LL(1) when a token
+after the rule also begins another branch; and **no report**.
+
+### DG-BUCLE-LAB-4-C - how a mismatch names the snippet that made it
+
+Resolved (2026-10-31): **the parser names each snippet as it runs it, and the
+generic nodes say what it did.** A `SnippetSite` - rule, grammar file leaf,
+line and column of the element the snippet follows - is announced to an
+optional `SnippetObserver` before every snippet runs, and `GenericNodeSet`
+takes optional `created` and `set` events. `bulab` keeps the site that was
+current at each event, so every note names the one snippet that created the
+node or set the field. Both hooks are opt-in, and `bucle parse` sets the
+observer only for `--trace-snippets`.
+
+Rejected: **matching by name in `bulab`**, with no core change, which finds the
+`CREATE` of an unknown type exactly but can only list every snippet that sets a
+field of a given name - in PASCALLI, `item` and `next` are set in many rules;
+and **marker `LOG` instructions injected into each snippet and read back from
+the engine's log**, which needs no core change but rewrites the grammar's
+compiled snippets behind the parser's back.
+
+### DG-BUCLE-LAB-4-D - how the snippet hook keeps parity
+
+Resolved (2026-10-31): **both parsers announce the same sites, and a lane
+compares them.** The maintainer required parity for DG-BUCLE-LAB-4-C. The
+dynamic `CodeParser` takes the site from the grammar it read; the generator
+writes one `SnippetSite` constant per snippet into each rule's node table, and
+the generated parser announces it from `runSnippet`, which now runs every
+snippet. One function, `grammar_file_leaf`, names the file in both. A provider
+passes an observer to its generated parser through
+`Provider::parse_file_observed`. `bucle parse --trace-snippets <file>` writes
+one line per announced snippet in either mode; the frontend parity harness
+compares the two modes' traces on every parity run, and
+`tests/harness/check_snippet_trace_parity.py` sweeps every compile and frontend
+source of the three languages.
+
+Rejected: **the hook in both parsers without a lane**, parity by design that
+nothing ever checks, which P6 forbids; **the hook in the dynamic parser only**,
+the cheapest, which keeps parity only in the sense that no `bucle` output
+depends on it; and **no exact provenance**, back to matching by name.

@@ -114,6 +114,9 @@ static const ::bucle::ast::assembler::Instr g_code_procedure_declaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_0 = { "procedure_declaration", "pascalli_procedures.bgsyn", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_2 = { "procedure_declaration", "pascalli_procedures.bgsyn", 12u, 20u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_3 = { "procedure_declaration", "pascalli_procedures.bgsyn", 28u, 5u };
 struct _Node_procedure_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -132,12 +135,13 @@ struct _Node_procedure_declaration {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
-  { 1, 2044, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 47, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2044, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_procedure_declaration_0 },
+  { 2, 0, 2, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 47, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_2 },
+  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_3 },
 };
 
 int PascalliParser::parse_procedure_declaration() {
@@ -154,22 +158,22 @@ int PascalliParser::parse_procedure_declaration() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -193,7 +197,7 @@ int PascalliParser::parse_procedure_declaration() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -220,7 +224,7 @@ int PascalliParser::parse_procedure_declaration() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -366,6 +370,9 @@ static const ::bucle::ast::assembler::Instr g_code_function_declaration_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_0 = { "function_declaration", "pascalli_procedures.bgsyn", 35u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_4 = { "function_declaration", "pascalli_procedures.bgsyn", 37u, 63u };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_5 = { "function_declaration", "pascalli_procedures.bgsyn", 55u, 5u };
 struct _Node_function_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -384,14 +391,15 @@ struct _Node_function_declaration {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_function_declaration g_nodes_function_declaration[] = {
-  { 1, 2045, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 25, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2045, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_function_declaration_0 },
+  { 2, 0, 2, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 25, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_function_declaration_4 },
+  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_function_declaration_5 },
 };
 
 int PascalliParser::parse_function_declaration() {
@@ -408,22 +416,22 @@ int PascalliParser::parse_function_declaration() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -447,7 +455,7 @@ int PascalliParser::parse_function_declaration() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -475,7 +483,7 @@ int PascalliParser::parse_function_declaration() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
@@ -761,6 +769,11 @@ static const ::bucle::ast::assembler::Instr g_code_routine_implementation_7[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_1 = { "routine_implementation", "pascalli_procedures.bgsyn", 62u, 15u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_3 = { "routine_implementation", "pascalli_procedures.bgsyn", 77u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_4 = { "routine_implementation", "pascalli_procedures.bgsyn", 91u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_5 = { "routine_implementation", "pascalli_procedures.bgsyn", 94u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_7 = { "routine_implementation", "pascalli_procedures.bgsyn", 104u, 5u };
 struct _Node_routine_implementation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -779,17 +792,18 @@ struct _Node_routine_implementation {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_routine_implementation g_nodes_routine_implementation[] = {
-  { 1, 2063, 1, 2, nullptr, 0, -1, "'forward'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2064, 3, 4, nullptr, 0, -1, "'external'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 14, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 8, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2063, 1, 2, nullptr, 0, -1, "'forward'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2035, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_1 },
+  { 1, 2064, 3, 4, nullptr, 0, -1, "'external'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_3 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_4 },
+  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 14, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_5 },
+  { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 8, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_7 },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_routine_implementation() {
@@ -806,22 +820,22 @@ int PascalliParser::parse_routine_implementation() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -845,7 +859,7 @@ int PascalliParser::parse_routine_implementation() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -871,7 +885,7 @@ int PascalliParser::parse_routine_implementation() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }

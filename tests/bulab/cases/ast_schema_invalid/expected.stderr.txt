@@ -1,0 +1,1 @@
+schema.json: error: field kind 'text' in 'Number' is neither 'scalar' nor 'child'

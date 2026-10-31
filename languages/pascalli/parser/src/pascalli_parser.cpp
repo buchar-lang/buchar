@@ -218,6 +218,12 @@ bool PascalliParser::termMatches(int grammarTermId) const {
   return false;
 }
 
+bool PascalliParser::runSnippet(const ::bucle::syntax::SnippetSite& site,
+                           const ::bucle::ast::assembler::Instr* code, int count) {
+  if (snippetObserver_) snippetObserver_(site);
+  return !code || this->executeProgram(code, count);
+}
+
 bool PascalliParser::executeProgram(const ::bucle::ast::assembler::Instr* code, int count) {
   if (!code || count <= 0) return true;
   ::bucle::ast::assembler::Program P;

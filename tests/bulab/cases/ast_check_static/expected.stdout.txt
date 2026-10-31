@@ -1,0 +1,12 @@
+grammar      ../calc_tree_text/grammar.bgsyn
+rules        4
+node types   BinaryOp, Number
+fields       op, lhs, rhs, value
+schema       ../ast_calc_mismatch/schema.json - 4 not declared
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

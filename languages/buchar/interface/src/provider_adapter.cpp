@@ -47,6 +47,15 @@ bool BucharHardcodedProvider::parse_file_with_spec(
   std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
   const ::bucle::lex::LexerSpec& spec) const
 {
+  return parse_file_observed(path, outRoot, spec, {});
+}
+
+bool BucharHardcodedProvider::parse_file_observed(
+  const std::string& path,
+  std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
+  const ::bucle::lex::LexerSpec& spec,
+  const ::bucle::syntax::SnippetObserver& onSnippet) const
+{
   // 1) Ensure this language’s AST nodes are registered (prefixed only)
   ::bucle::ast::LangRegistrar reg(language_key()); // "buchar"
   this->register_ast_nodes(reg);
@@ -54,6 +63,7 @@ bool BucharHardcodedProvider::parse_file_with_spec(
   // 2) Create parser and inject the language key so CREATE uses "buchar::<name>"
   ::bucle::langs::buchar::parser::BucharParser P;
   P.setAstLanguageKey(language_key());
+  P.setSnippetObserver(onSnippet);
   P.resetSpec(spec);
 
   if (!P.parseFile(path)) { outRoot.reset(); return false; }

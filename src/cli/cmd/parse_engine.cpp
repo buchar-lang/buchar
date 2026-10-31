@@ -28,6 +28,7 @@
 #include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
+#include <fstream>
 #include <iostream>
 
 namespace fs = std::filesystem;
@@ -36,6 +37,14 @@ namespace {
 using Json = nlohmann::json;
 static const Json& J (const Json& M, const char* key){ static Json e; return M.contains(key) ? M.at(key) : e; }
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
+
+// The snippet trace (CLI/BUCLE-LAB-4): both modes write the same lines, so the
+// frontend parity harness compares them.
+bucle::syntax::SnippetObserver trace_observer(std::ofstream& out) {
+  return [&out](const bucle::syntax::SnippetSite& s) {
+    out << s.rule << ' ' << s.file << ':' << s.line << ':' << s.column << '\n';
+  };
+}
 } // namespace
 
 namespace bucle::cli::cmd {
@@ -62,6 +71,15 @@ int run_parse(const ParseOptions& opt) {
   if (opt.files.empty()) {
     std::cerr << "No input files.\n";
     return 1;
+  }
+
+  std::ofstream trace;
+  if (opt.trace_snippets) {
+    trace.open(*opt.trace_snippets, std::ios::binary | std::ios::trunc);
+    if (!trace) {
+      std::cerr << "Cannot write the snippet trace: " << opt.trace_snippets->string() << "\n";
+      return 1;
+    }
   }
 
   // For both modes, if we know the language and have a provider, register its nodes.
@@ -118,7 +136,13 @@ int run_parse(const ParseOptions& opt) {
     std::unique_ptr<bucle::ast::BaseASTNode> root;
 
     // First try with the provided spec
-    bool ok = provider->parse_file_with_spec(path, root, spec);
+    bool ok = false;
+    if (trace.is_open()) {
+      trace << "-- " << path << " --\n";
+      ok = provider->parse_file_observed(path, root, spec, trace_observer(trace));
+    } else {
+      ok = provider->parse_file_with_spec(path, root, spec);
+    }
 
     // Only fall back to provider->parse_file(...) if the spec we passed is NOT the provider’s own spec.
     // In your current flow it *is* the same object, so this fallback will be skipped.
@@ -225,6 +249,7 @@ int run_parse(const ParseOptions& opt) {
   if (opt.log_ast_engine) {
     codeParser.setAstEngineLogger(&std::cout, to_ast_log_level(opt.verbosity));
   }
+  if (trace.is_open()) codeParser.setSnippetObserver(trace_observer(trace));
 
   int rc = 0;
   for (const auto& path : opt.files) {
@@ -233,6 +258,7 @@ int run_parse(const ParseOptions& opt) {
     } else {
       std::printf("\n-- parsing (dynamic): %s --\n", path.c_str());
     }
+    if (trace.is_open()) trace << "-- " << path << " --\n";
     bool ok = false;
     try {
       ok = codeParser.parseCode(path);

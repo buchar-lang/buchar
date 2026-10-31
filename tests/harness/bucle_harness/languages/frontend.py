@@ -10,7 +10,7 @@ import time
 from typing import Callable
 
 from ..model import CaseResult, CaseRun, CaseSpec
-from ..process import LANGUAGES_DIR, find_bucle, norm_text, run_process
+from ..process import LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process
 
 
 Normalizer = Callable[[str | None], str]
@@ -37,6 +37,9 @@ class ModeResult:
     tokens: str
     ast: str
     diagnostics: str
+    # Every grammar snippet the parse ran, in order (CLI/BUCLE-LAB-4). It has no
+    # golden: the two modes are compared with each other only.
+    trace: str
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
 
@@ -73,7 +76,12 @@ class FrontendAdapter:
                                        case_dir.name, case_dir))
         return sorted(discovered, key=lambda case: case.path.as_posix())
 
-    def _commands(self, mode: str, source: pathlib.Path
+    def _trace_path(self, case: CaseSpec, mode: str) -> pathlib.Path:
+        relative = case.path.relative_to(self.cases_root)
+        return (ROOT / "local" / "tmp" / "unified_harness" / self.config.language
+                / self.suite / relative / f"{mode}.snippets.txt")
+
+    def _commands(self, mode: str, source: pathlib.Path, trace: pathlib.Path
                   ) -> tuple[list[str], list[str]]:
         common = ["--mode", mode, "--language", self.config.language,
                   "--languages-dir", str(LANGUAGES_DIR)]
@@ -83,12 +91,16 @@ class FrontendAdapter:
         source_text = str(source)
         lex = [find_bucle(), "lex", *common, "--reference-output", source_text]
         parse = [find_bucle(), "parse", *common, "--print-ast",
-                 "--reference-output", source_text]
+                 "--reference-output", "--trace-snippets", str(trace),
+                 source_text]
         return lex, parse
 
     def _run_mode(self, case: CaseSpec, mode: str) -> ModeResult:
         source = case.path / f"main.{self.config.extension}"
-        lex_command, parse_command = self._commands(mode, source)
+        trace = self._trace_path(case, mode)
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        trace.unlink(missing_ok=True)
+        lex_command, parse_command = self._commands(mode, source, trace)
         lex_started = time.perf_counter()
         lex = run_process(lex_command, cwd=case.path)
         lex_seconds = time.perf_counter() - lex_started
@@ -105,6 +117,8 @@ class FrontendAdapter:
                 lex.stderr + ("\n" if lex.stderr and parse.stderr else "")
                 + parse.stderr
             ),
+            trace=(trace.read_text(encoding="utf-8") if trace.exists()
+                   else "<no snippet trace written>"),
             timings={f"{mode} lexing": lex_seconds,
                      f"{mode} parsing": parse_seconds},
             operations={f"{mode} lexing": 1, f"{mode} parsing": 1},
@@ -175,6 +189,9 @@ class FrontendAdapter:
         dynamic = results["dynamic"]
         if (hardcoded.lex_rc, hardcoded.parse_rc) != (dynamic.lex_rc, dynamic.parse_rc):
             details.append("hardcoded and dynamic frontend exit codes differ")
+            return False
+        if hardcoded.trace != dynamic.trace:
+            details.append("hardcoded and dynamic grammar snippet traces differ")
             return False
         if self._expect_error(case):
             if hardcoded.diagnostics != dynamic.diagnostics:

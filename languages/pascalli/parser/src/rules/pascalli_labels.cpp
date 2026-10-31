@@ -198,6 +198,10 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_0 = { "label_declaration", "pascalli_labels.bgsyn", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_1 = { "label_declaration", "pascalli_labels.bgsyn", 16u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_3 = { "label_declaration", "pascalli_labels.bgsyn", 25u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_5 = { "label_declaration", "pascalli_labels.bgsyn", 37u, 5u };
 struct _Node_label_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -216,14 +220,15 @@ struct _Node_label_declaration {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
 	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
-  { 1, 2050, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr },
-  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
-  { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr },
+  { 1, 2050, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_label_declaration_0 },
+  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_1 },
+  { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_3 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_5 },
 };
 
 int PascalliParser::parse_label_declaration() {
@@ -240,22 +245,22 @@ int PascalliParser::parse_label_declaration() {
     switch (N.kind) {
       case 0: { // Epsilon
         this->forgetKeywordWants(); // SYNERR-6
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
         hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
         recDepth = vm_.stackSize();
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
       case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
         const int la = (int)this->peek().id;
         int tgt = -1; bool matched = false;
         for (int k = 0; k < N.predPairCount; ++k) {
@@ -279,7 +284,7 @@ int PascalliParser::parse_label_declaration() {
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
@@ -304,7 +309,7 @@ int PascalliParser::parse_label_declaration() {
           mr = -1;
         }
         if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
           if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }

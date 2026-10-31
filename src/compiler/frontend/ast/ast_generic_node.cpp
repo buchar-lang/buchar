@@ -20,12 +20,16 @@ GenericASTNode& as_generic(void* self) {
     return *static_cast<GenericASTNode*>(static_cast<BaseASTNode*>(self));
 }
 
-FieldDescriptor make_descriptor(const std::string& name) {
+using SharedEvents = std::shared_ptr<const GenericNodeEvents>;
+
+FieldDescriptor make_descriptor(const std::string& name, const SharedEvents& events) {
     FieldDescriptor d;
     d.name = ast_lower_copy(name);
     const std::string key = d.name;
-    d.setterStr = [key](void* self, const std::string& value) {
-        as_generic(self).setScalar(key, value);
+    d.setterStr = [key, events](void* self, const std::string& value) {
+        GenericASTNode& node = as_generic(self);
+        node.setScalar(key, value);
+        if (events->set) events->set(node, key);
     };
     d.getterStr = [key](void* self, std::string& out) {
         const GenericASTNode::Field* f = as_generic(self).find(key);
@@ -33,9 +37,11 @@ FieldDescriptor make_descriptor(const std::string& name) {
         out = f->scalar;
         return true;
     };
-    d.setterAny = [key](void* self, void* value) {
+    d.setterAny = [key, events](void* self, void* value) {
         auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(value);
-        as_generic(self).setChild(key, std::move(incoming));
+        GenericASTNode& node = as_generic(self);
+        node.setChild(key, std::move(incoming));
+        if (events->set) events->set(node, key);
     };
     d.getterAny = [key](void* self, void*& out) {
         const GenericASTNode::Field* f = as_generic(self).find(key);
@@ -95,20 +101,24 @@ GenericASTNode::Field& GenericASTNode::slot(const std::string& name) {
 
 GenericNodeSet::GenericNodeSet(const LangRegistrar& registrar,
                                const std::vector<std::string>& typeNames,
-                               const std::vector<std::string>& fieldNames) {
+                               const std::vector<std::string>& fieldNames,
+                               GenericNodeEvents events) {
+    const SharedEvents shared_events = std::make_shared<const GenericNodeEvents>(std::move(events));
     auto descriptors = std::make_shared<std::vector<FieldDescriptor>>();
     std::unordered_set<std::string> seen;
     for (const std::string& n : fieldNames) {
         if (seen.insert(ast_lower_copy(n)).second)
-            descriptors->push_back(make_descriptor(n));
+            descriptors->push_back(make_descriptor(n, shared_events));
     }
     std::shared_ptr<const std::vector<FieldDescriptor>> shared = std::move(descriptors);
 
     for (const std::string& type : typeNames) {
         const unsigned id = _ast_impl_nextTypeId();
         typeIds_.insert(id);
-        registrar.addFactory(type, [type, id, shared]() -> std::unique_ptr<BaseASTNode> {
-            return std::make_unique<GenericASTNode>(type, id, shared);
+        registrar.addFactory(type, [type, id, shared, shared_events]() -> std::unique_ptr<BaseASTNode> {
+            auto node = std::make_unique<GenericASTNode>(type, id, shared);
+            if (shared_events->created) shared_events->created(*node);
+            return node;
         });
     }
 }

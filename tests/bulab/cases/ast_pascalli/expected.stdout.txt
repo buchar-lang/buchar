@@ -1,0 +1,85 @@
+ProgramDeclarationASTNode  TOK_PROGRAM "program"  8:1
+├─ name: IdentifierASTNode  TK_IDENTIFIER  8:9
+│  ├─ identifier = "Contract"
+│  └─ role = "program_name"
+├─ declarations: SequenceItemASTNode  TOK_BEGIN  11:1
+│  └─ item: VarDeclarationBlockASTNode  TOK_VAR  9:1
+│     └─ variables: SequenceItemASTNode  TOK_BEGIN  11:1
+│        └─ item: VarDeclarationItemASTNode  TOK_SEMI  10:20
+│           ├─ identifiers: SequenceItemASTNode  TOK_COMMA  10:4
+│           │  ├─ item: IdentifierASTNode  TK_IDENTIFIER  10:3
+│           │  │  ├─ identifier = "i"
+│           │  │  └─ role = "variable_declaration"
+│           │  └─ next: SequenceItemASTNode  TOK_COLON  10:11
+│           │     └─ item: IdentifierASTNode  TK_IDENTIFIER  10:6
+│           │        ├─ identifier = "total"
+│           │        └─ role = "variable_declaration"
+│           └─ type: TypeSpecificationItemASTNode  TOK_INTEGER  10:13
+│              └─ tname = "integer"
+└─ main: CompoundStatementASTNode  TOK_BEGIN  11:1
+   └─ statements: SequenceItemASTNode  TOK_SEMI  12:13
+      ├─ item: AssignmentStatementASTNode  TOK_COLON_EQ ":="  12:9
+      │  ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  12:3
+      │  │  ├─ identifier = "total"
+      │  │  └─ role = "variable_assignment_lhs"
+      │  └─ rhs: NumberASTNode  TK_NUMBER  12:12
+      │     ├─ value = "0"
+      │     └─ text = "0"
+      └─ next: SequenceItemASTNode  TOK_SEMI  14:27
+         ├─ item: ForStatementASTNode  TOK_FOR "for"  13:3
+         │  ├─ variable: IdentifierASTNode  TK_IDENTIFIER  13:7
+         │  │  ├─ identifier = "i"
+         │  │  └─ role = "loop_variable"
+         │  ├─ initialization: NumberASTNode  TK_NUMBER  13:12
+         │  │  ├─ value = "1"
+         │  │  └─ text = "1"
+         │  ├─ condition: NumberASTNode  TK_NUMBER  13:17
+         │  │  ├─ value = "3"
+         │  │  └─ text = "3"
+         │  ├─ step_value: NumberASTNode  TOK_TO  13:14
+         │  │  └─ value = "1"
+         │  └─ body: AssignmentStatementASTNode  TOK_COLON_EQ ":="  14:11
+         │     ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  14:5
+         │     │  ├─ identifier = "total"
+         │     │  └─ role = "variable_assignment_lhs"
+         │     └─ rhs: BinaryOperatorASTNode  TOK_PLUS  14:20
+         │        ├─ oper = "+"
+         │        ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  14:14
+         │        │  ├─ identifier = "total"
+         │        │  └─ role = "variable_operand_rhs"
+         │        └─ rhs: BinaryOperatorASTNode  TOK_STAR  14:24
+         │           ├─ oper = "*"
+         │           ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  14:22
+         │           │  ├─ identifier = "i"
+         │           │  └─ role = "variable_operand_rhs"
+         │           └─ rhs: NumberASTNode  TK_NUMBER  14:26
+         │              ├─ value = "2"
+         │              └─ text = "2"
+         └─ next: SequenceItemASTNode  TOK_END  19:1
+            └─ item: IfStatementASTNode  TOK_IF "if"  15:3
+               ├─ condition: BinaryOperatorASTNode  TOK_GT  15:12
+               │  ├─ oper = ">"
+               │  ├─ lhs: IdentifierASTNode  TK_IDENTIFIER  15:6
+               │  │  ├─ identifier = "total"
+               │  │  └─ role = "variable_operand_rhs"
+               │  └─ rhs: NumberASTNode  TK_NUMBER  15:14
+               │     ├─ value = "4"
+               │     └─ text = "4"
+               ├─ then_branch: ProcedureCallStatementASTNode  TOK_LPAREN  16:12
+               │  ├─ callee: IdentifierASTNode  TK_IDENTIFIER  16:5
+               │  │  ├─ identifier = "writeln"
+               │  │  └─ role = "procedure_callee"
+               │  └─ arguments: SequenceItemASTNode  TOK_RPAREN  16:18
+               │     └─ item: IdentifierASTNode  TK_IDENTIFIER  16:13
+               │        ├─ identifier = "total"
+               │        └─ role = "variable_operand_rhs"
+               └─ else_branch: ProcedureCallStatementASTNode  TOK_LPAREN  18:12
+                  ├─ callee: IdentifierASTNode  TK_IDENTIFIER  18:5
+                  │  ├─ identifier = "writeln"
+                  │  └─ role = "procedure_callee"
+                  └─ arguments: SequenceItemASTNode  TOK_RPAREN  18:19
+                     └─ item: UnaryOperatorASTNode  TOK_MINUS "-"  18:13
+                        ├─ oper = "-"
+                        └─ operand: IdentifierASTNode  TK_IDENTIFIER  18:14
+                           ├─ identifier = "total"
+                           └─ role = "variable_operand_rhs"

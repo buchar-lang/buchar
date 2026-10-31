@@ -266,6 +266,25 @@ from what follows it.
 `04_left_factoring` holds both grammars, with the instructions that build the
 tree in each.
 
+**Every choice at once.** `bulab check --sets` lists, for every rule, the
+tokens it can begin with (FIRST) and the tokens that can come after it
+(FOLLOW), then every place the parser chooses - a fork - with what each branch
+begins with, and says whether one token decides it:
+
+```text
+$ bulab check conflict.bgsyn --sets
+...
+<statement> at conflict.bgsyn:39:15, 2 branches - not LL(1)
+  1  39:15   <identifier>
+  2  39:39   <identifier>
+  conflict: branches 1 and 2 can both begin with <identifier>
+```
+
+A branch that can match nothing - the way out of a `[ ]` - begins with
+whatever follows its rule, so the report also catches the conflicts FIRST sets
+alone miss, such as the dangling `else`. Without `predict!` the parser simply
+tries the branches in order, so a conflict is a lesson, not an error.
+
 ---
 
 ## 7. Pictures
@@ -340,7 +359,39 @@ reference lists every `#lexer` setting.
 
 ---
 
-## The starters
+## 9. A contract for the tree
+
+A compiler reads the tree a grammar builds, so the two must agree on what a
+tree may hold: which node types, which fields each has, and whether a field
+holds a value or another node. Written down, that agreement is a **schema**,
+and `--ast` checks a tree against one. This schema describes the starter
+`01_arithmetic`, but forgets its `Name` node:
+
+```json
+{
+  "batches": [
+    {
+      "nodes": [
+        { "name": "Binary", "fields": [ { "name": "op", "kind": "scalar" },
+                                        { "name": "lhs", "kind": "child" },
+                                        { "name": "rhs", "kind": "child" } ] },
+        { "name": "Negate", "fields": [ { "name": "operand", "kind": "child" } ] },
+        { "name": "Number", "fields": [ { "name": "value", "kind": "scalar" } ] }
+      ]
+    }
+  ]
+}
+```
+
+```text
+$ bulab parse arithmetic.bgsyn input.txt --ast ast.json
+input.txt:1:14: error: the schema has no node type 'Name'
+  arithmetic.bgsyn:86:5: note: created by the snippet in rule <primary>
+```
+
+The error names both ends: where in the program the node was built, and which
+snippet of the grammar built it. `bulab check arithmetic.bgsyn --ast ast.json`
+finds the same from the grammar alone, before any program is written.
 
 Each starter is a folder holding its grammars, a program `input.txt`, and a
 `results` folder with what `bulab` makes of them: `<grammar>.check.txt` and

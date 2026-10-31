@@ -14,6 +14,10 @@ public:
   bool parse_file_with_spec(const std::string& path,
                             std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
                             const ::bucle::lex::LexerSpec& spec) const override;
+  bool parse_file_observed(const std::string& path,
+                           std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
+                           const ::bucle::lex::LexerSpec& spec,
+                           const ::bucle::syntax::SnippetObserver& onSnippet) const override;
   void register_ast_nodes(::bucle::ast::LangRegistrar& reg) const override;
 
 private:

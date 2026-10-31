@@ -1,0 +1,5 @@
+{
+  "batches": [
+    { "nodes": [ { "name": "Number", "fields": [ { "name": "value", "kind": "text" } ] } ] }
+  ]
+}

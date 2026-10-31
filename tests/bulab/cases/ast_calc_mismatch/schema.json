@@ -1,0 +1,16 @@
+{
+  "batches": [
+    {
+      "name": "calculator",
+      "nodes": [
+        {
+          "name": "BinaryOp",
+          "fields": [
+            { "name": "op",  "kind": "child" },
+            { "name": "lhs", "kind": "scalar", "type": "string" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -39,10 +39,20 @@ bool PascalliHardcodedProvider::parse_file_with_spec(
   std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
   const ::bucle::lex::LexerSpec& spec) const
 {
+  return parse_file_observed(path, outRoot, spec, {});
+}
+
+bool PascalliHardcodedProvider::parse_file_observed(
+  const std::string& path,
+  std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
+  const ::bucle::lex::LexerSpec& spec,
+  const ::bucle::syntax::SnippetObserver& onSnippet) const
+{
   ::bucle::ast::LangRegistrar reg(language_key());
   this->register_ast_nodes(reg);
   bucle::langs::pascalli::parser::PascalliParser P;
   P.setAstLanguageKey(language_key());
+  P.setSnippetObserver(onSnippet);
   P.resetSpec(spec);
   if (!P.parseFile(path)) { outRoot.reset(); return false; }
   outRoot = std::move(P.rootHandle());
