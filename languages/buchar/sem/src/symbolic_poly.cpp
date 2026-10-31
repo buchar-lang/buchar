@@ -8,6 +8,8 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 
+#include <bucle/compiler/backend/runtime/libm.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -1146,7 +1148,8 @@ bool factorUnivariate(const Atom& variable, const std::vector<long long>& coeffi
 bool nthRootOfMonomial(const Monomial& m, double coefficient, int k,
                        Monomial& root, double& rootCoefficient) {
     const double magnitude = std::abs(coefficient);
-    double r = (k == 2) ? std::sqrt(magnitude) : std::cbrt(magnitude);
+    double r = (k == 2) ? std::sqrt(magnitude)
+                         : ::bucle::runtime::libm::cbrt(magnitude);
     double back = r;
     for (int i = 1; i < k; ++i) back *= r;
     if (back != magnitude) return false;

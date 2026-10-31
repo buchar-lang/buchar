@@ -48,12 +48,13 @@ therefore the part worth most.
 
 ## 3. Third-party code, in full
 
-Two vendored libraries, and the list is complete:
+Three vendored libraries, and the list is complete:
 
 | Item | Where | Licence |
 | --- | --- | --- |
 | nlohmann/json | `third_party/nlohmann/json.hpp` | MIT, with its notice beside it |
 | cxxopts | `third_party/cxxopts/cxxopts.hpp` | MIT, with its notice beside it |
+| LLVM libc, the elementary functions, at `llvmorg-22.1.8` | `third_party/llvm-libc/` | Apache-2.0 WITH LLVM-exception, with its licence beside it |
 
 Everything else a user receives arrives at build or link time rather than in
 this tree. [`NOTICE`](NOTICE) states what a redistributed compiler binary
@@ -66,7 +67,16 @@ the two lists differ. `tests/runtime/check_license_notices.py` verifies both
 against the files a build actually stages, rather than against the intention
 behind them.
 
-**No LLVM source is vendored.** LLVM and LLD arrive through
+**One part of LLVM is vendored, and it is named.** LLVM libc's double-precision
+elementary functions - 158 files of its `src/` and `hdr/` trees, exactly the
+closure the functions need - are copied unmodified into `third_party/llvm-libc/`,
+whose `README.md` records the tag, the archive and its SHA-256, and how the file
+set was chosen. They are compiled into every program as its runtime's
+elementary functions and into the compiler for constant folding
+(`BUCLE/RUNTIME-15-LIBM`, DG-7-23-A and -B in [`docs/visions.md`](docs/visions.md)).
+Their licence is this project's own, so the promise
+[`NOTICE-COMPILED-PROGRAM.txt`](NOTICE-COMPILED-PROGRAM.txt) makes is
+unchanged. Otherwise, LLVM and LLD arrive through
 `find_package(LLVM REQUIRED CONFIG)` and are used as libraries. Three places
 where the code necessarily resembles LLVM's own documentation - the new
 pass-manager construction, the three-line LLD driver invocation, and a

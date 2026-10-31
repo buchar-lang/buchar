@@ -2233,6 +2233,91 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_libm_acos",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_asin",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_atan",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_atan2",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_cos",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_cosh",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_exp",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_expm1",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_hypot",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_log",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_log10",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_log1p",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_log2",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_pow",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_sin",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_sinh",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_libm_tan",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_math_abs_f64",
    "sig": "double(double)"
   },

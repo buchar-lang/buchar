@@ -60,7 +60,9 @@ Which licence governs which directory
 
   other authors                         the licence file beside each item
 
-    third_party/    nlohmann/json (MIT) and cxxopts (MIT), vendored verbatim
+    third_party/    nlohmann/json (MIT) and cxxopts (MIT), vendored verbatim;
+                    LLVM libc's elementary functions (Apache-2.0 WITH
+                    LLVM-exception, the LLVM Project's), vendored verbatim
     providers/superlu/licenses/
                     the terms of the external solver a provider pack builds
                     against, which is not in this repository
@@ -164,9 +166,9 @@ What a distribution additionally contains
 This document covers the source in this repository. Two other things travel
 with a release, and each has a notice of its own.
 
-A built compiler is statically linked and contains LLVM, LLD, libc++,
-libunwind, the compiler-rt builtins, the mingw-w64 runtime, nlohmann/json and
-cxxopts. NOTICE states that list and the files a redistributor ships with it.
+A built compiler is statically linked and contains LLVM, LLD, LLVM libc's
+elementary functions, libc++, libunwind, the compiler-rt builtins, the mingw-w64
+runtime, nlohmann/json and cxxopts. NOTICE states that list and the files a redistributor ships with it.
 Linking is not compiling, so the LLVM Exception does not reach this case and
 Apache-2.0 section 4 applies to a redistributed compiler in full.
 

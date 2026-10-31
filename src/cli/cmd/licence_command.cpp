@@ -84,11 +84,12 @@ A program you compile with it            no obligation from this project
     written to be copied alongside it.
 
 This executable, if you redistribute it  Apache-2.0 section 4 applies in full
-    It is statically linked and contains LLVM and LLD, libc++, libunwind,
-    the compiler-rt builtins, the mingw-w64 runtime, nlohmann/json and
-    cxxopts. Linking a library is not compiling, so the exception above
-    does not reach this case: ship the licence texts and NOTICE with the
-    binary. NOTICE lists them and says why.
+    It is statically linked and contains LLVM and LLD, LLVM libc's
+    elementary functions, libc++, libunwind, the compiler-rt builtins, the
+    mingw-w64 runtime, nlohmann/json and cxxopts. Linking a library is not
+    compiling, so the exception above does not reach this case: ship the
+    licence texts and NOTICE with the binary. NOTICE lists them and says
+    why.
 )";
 
 class LicenceCommand final : public Subcommand {

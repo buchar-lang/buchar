@@ -10,6 +10,8 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 
+#include <bucle/compiler/backend/runtime/libm.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -763,8 +765,9 @@ TermPtr polarForm(const TermPtr& t, std::string& error) {
         // the operand's is.
         const TermPtr rotation =
             makeCall("exp", { makeMul({ makeImaginaryUnit(),
-                                        makeNum(std::arg(z)) }) });
-        const double r = std::abs(z);
+                                        makeNum(::bucle::runtime::libm::atan2(
+                                            z.imag(), z.real())) }) });
+        const double r = ::bucle::runtime::libm::hypot(z.real(), z.imag());
         return (r == 1.0) ? rotation : makeMul({ makeNum(r), rotation });
     }
 

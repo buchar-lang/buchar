@@ -333,6 +333,20 @@ reads or writes one. It restates neither a CRT declaration, nor a platform
 declaration, nor an ARC layout, nor a string layout, nor an allocation
 convention of its own.
 
+A runtime authored in C++ is a fragment on the same terms, and there is one:
+`bucle_libm_rt`, the program's own elementary functions, which wraps LLVM libc
+vendored under `third_party/llvm-libc` (DG-7-23-B). Its entry points are
+`extern "C"` and described in `bucle_abi.json`. It compiles with
+`-fno-exceptions -fno-rtti -nostdinc++` on top of every C fragment flag, reaches
+no C runtime, no platform and no C++ runtime, and includes only its generated
+ABI header and the vendored tree, so it includes no platform door. The vendored
+sources compile as `UNITS`, each under a namespace of its own, linked into its
+one bitcode. The compiler folds with the same code at the same target
+(`bucle::runtime::libm`), so a fold site never calls `std::` for a
+transcendental function. `tests/runtime/check_runtime_fragments.py` enforces
+this as its check 12. A second C++ fragment, or one that needs the C++ standard
+library, is a decision gate.
+
 A **language-private fragment header** lives at
 `languages/<lang>/runtime/<lang>_rt_shared.h` and is included only by fragments
 of that language (DG-LA4-A). It carries what two of one language's own fragments

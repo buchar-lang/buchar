@@ -40,6 +40,10 @@ What is actually inside your program
   The BUCHAR/BUCLE runtime                Apache-2.0 WITH LLVM-exception
       one runtime module per program, carrying only the parts your program
       calls                                        waived by the exception
+      Its elementary functions - sin, exp, pow and the rest - are the LLVM
+      Project's LLVM libc, compiled into your program rather than taken
+      from the C runtime of the machine that runs it. Their licence is
+      the runtime's own, so the same exception waives the same conditions.
 
   compiler-rt builtins, libunwind         Apache-2.0 WITH LLVM-exception
       libclang_rt.builtins-x86_64.a, libunwind.a, from the LLVM Project

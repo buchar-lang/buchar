@@ -22,6 +22,7 @@
 #include <bucle/langs/buchar/sem/module_path.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
 
+#include <bucle/compiler/backend/runtime/libm.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
@@ -4105,7 +4106,7 @@ bool readDimConstant(const BaseASTNode& n, const DimEnv& env, double& out) {
     else if (op == "-") out = l - r;
     else if (op == "*") out = l * r;
     else if (op == "/" && r != 0.0) out = l / r;
-    else if (op == "^") out = std::pow(l, r);
+    else if (op == "^") out = ::bucle::runtime::libm::pow(l, r);
     else return false;
     return std::isfinite(out);
 }

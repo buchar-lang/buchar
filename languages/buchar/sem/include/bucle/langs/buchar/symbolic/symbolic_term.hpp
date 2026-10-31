@@ -206,7 +206,7 @@ Real negReal(const Real& a);
 // `a / b`. The caller guarantees `b` is not zero.
 Real divReal(const Real& a, const Real& b);
 // `a ^ n` for an integer n. Exact when `a` is and the result stays in bounds;
-// otherwise `std::pow(a.value, n)`, exactly what the fold computed before.
+// otherwise the runtime's pow of `a.value` and `n` (BUCLE/RUNTIME-15-LIBM).
 Real powReal(const Real& a, double n);
 // An integer read exactly, as an integer lexeme gives it (BUCHAR/3-17). Exact
 // for every int64 but INT64_MIN, which no lexeme denotes.

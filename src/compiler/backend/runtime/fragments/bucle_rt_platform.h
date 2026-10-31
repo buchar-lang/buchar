@@ -53,28 +53,11 @@ extern int   memcmp(const void* a, const void* b, size_t size);
 extern char* strstr(const char* haystack, const char* needle);
 extern int    strcmp(const char* a, const char* b);
 extern size_t strlen(const char* text);
-extern double pow(double base, double exponent);
 extern double round(double x);
 extern double floor(double x);
 extern double ceil(double x);
 extern double fmin(double a, double b);
 extern double fmax(double a, double b);
-extern double sin(double x);
-extern double cos(double x);
-extern double tan(double x);
-extern double asin(double x);
-extern double acos(double x);
-extern double atan(double x);
-extern double atan2(double y, double x);
-extern double hypot(double x, double y);
-extern double sinh(double x);
-extern double cosh(double x);
-extern double exp(double x);
-extern double log(double x);
-extern double log2(double x);
-extern double log10(double x);
-extern double expm1(double x);
-extern double log1p(double x);
 extern double atof(const char* text);
 extern double strtod(const char* text, char** end);
 extern long long strtoll(const char* text, char** end, int base);
@@ -144,10 +127,6 @@ BUCLE_RT_INLINE int bucle_rt_equal(const void* a, const void* b, size_t size) {
  * read errno, and -fno-math-errno on the fragment compile makes that legal. */
 BUCLE_RT_INLINE double bucle_rt_sqrt(double x) { return __builtin_sqrt(x); }
 
-BUCLE_RT_INLINE double bucle_rt_pow(double base, double exponent) {
-  return pow(base, exponent);
-}
-
 /* Magnitude of a real. Lowers to an `and` of the sign bit rather than a libm
  * call - fabs sets no errno and has no edge case a call would handle
  * differently - and it is what the optimizer already turns an emitted `fabs`
@@ -171,20 +150,20 @@ BUCLE_RT_INLINE double bucle_rt_round(double x) { return round(x); }
  * here, and the reason the CRT swap BUCLE/TOOLCHAIN performs still changes one
  * file.
  *
- * Each one forwards. The value a program computes does not move with this
- * slice: it is the same CRT function the lowering table named before, reached
- * under a symbol that has an owner. 7-J owns every question about what these
- * ought to compute - contraction, the NaN reading of fmin/fmax - and this
- * header states no answer to any of them.
+ * 7-I made each one forward to the CRT, and moved no value: the same CRT
+ * function the lowering table had named, reached under a symbol with an owner.
+ * 7-J owns every question about what these ought to compute - contraction, the
+ * NaN reading of fmin/fmax.
  *
- * There is no correctly-rounded BUCLE implementation behind any of them, and
- * that was the decision rather than an omission: writing one is a numerical
- * library project this campaign should not absorb. The migration path is per
- * symbol - bucle_abi.json carries an `implementation` field, so one door at a
- * time can stop forwarding once accuracy or a vector form justifies it, and
- * every language gets the change at once because they all name the same symbol.
+ * BUCLE/RUNTIME-15-LIBM ends the forwarding for the seventeen transcendental
+ * doors, which no longer reach the CRT at all - see "the program's own
+ * elementary functions" below. Writing correctly rounded transcendentals was
+ * rejected in 7-I as a numerical-library project; DG-7-23-B took one instead,
+ * LLVM libc, under the runtime's own licence. The `implementation` field in
+ * bucle_abi.json is what made that a per-symbol change, and every language got
+ * it at once because they all name the same symbols.
  *
- * Two of them do NOT forward, and follow bucle_rt_sqrt's precedent instead:
+ * Two of them never forwarded, and follow bucle_rt_sqrt's precedent instead:
  * bucle_rt_abs_f64 above is an `and` of the sign bit, and bucle_rt_sqrt is the
  * sqrtsd instruction. Both are exact, neither sets an errno any caller reads,
  * and each narrows the CRT surface by a name. floor and ceil do not join them
@@ -206,21 +185,6 @@ BUCLE_RT_INLINE double bucle_rt_ceil(double x) { return ceil(x); }
 BUCLE_RT_INLINE double bucle_rt_fmin(double a, double b) { return fmin(a, b); }
 BUCLE_RT_INLINE double bucle_rt_fmax(double a, double b) { return fmax(a, b); }
 
-BUCLE_RT_INLINE double bucle_rt_sin(double x) { return sin(x); }
-BUCLE_RT_INLINE double bucle_rt_cos(double x) { return cos(x); }
-BUCLE_RT_INLINE double bucle_rt_tan(double x) { return tan(x); }
-BUCLE_RT_INLINE double bucle_rt_asin(double x) { return asin(x); }
-BUCLE_RT_INLINE double bucle_rt_acos(double x) { return acos(x); }
-BUCLE_RT_INLINE double bucle_rt_atan(double x) { return atan(x); }
-BUCLE_RT_INLINE double bucle_rt_atan2(double y, double x) {
-  return atan2(y, x);
-}
-BUCLE_RT_INLINE double bucle_rt_hypot(double x, double y) {
-  return hypot(x, y);
-}
-BUCLE_RT_INLINE double bucle_rt_sinh(double x) { return sinh(x); }
-BUCLE_RT_INLINE double bucle_rt_cosh(double x) { return cosh(x); }
-
 BUCLE_RT_INLINE double bucle_rt_copysign(double magnitude, double sign) {
   return __builtin_copysign(magnitude, sign);
 }
@@ -228,21 +192,73 @@ BUCLE_RT_INLINE double bucle_rt_copysign(double magnitude, double sign) {
 BUCLE_RT_INLINE int bucle_rt_isinf(double x) { return __builtin_isinf(x); }
 BUCLE_RT_INLINE double bucle_rt_infinity(void) { return __builtin_inf(); }
 
-BUCLE_RT_INLINE double bucle_rt_exp(double x) { return exp(x); }
+/* ── the program's own elementary functions ─────────────────────────────────
+ *
+ * BUCLE/RUNTIME-15-LIBM (DG-7-23-A). These seventeen doors forwarded to the C
+ * runtime, so a program computed whatever the ucrtbase.dll of the machine
+ * running it computed - and BUCHAR/7-23 measured two Windows builds rounding
+ * pow(x, 3) differently under one unchanged executable. Each now calls the
+ * bucle_libm_rt fragment, which is LLVM libc compiled into the program
+ * (bucle_libm_rt.cpp), so the code that computes the value travels with the
+ * program and the value is the same on every machine. The compiler folds
+ * constants with the same code (bucle::runtime::libm).
+ *
+ * The entry points are declared here, beside the doors that call them, for the
+ * reason every CRT name above is: this header is the one place a fragment's
+ * reach is stated. They are runtime symbols, not CRT ones, so the fragment link
+ * answers them and no program's import table names them. The doors keep their
+ * names, so not one caller changed.
+ *
+ * Spelled as the CRT and LLVM spell them rather than as the languages do -
+ * BUCHAR writes `ln`, BASIC writes `LN` - so the door, the entry point and the
+ * shared symbol carry one vocabulary and nothing translates between them.
+ */
+extern double bucle_libm_sin(double x);
+extern double bucle_libm_cos(double x);
+extern double bucle_libm_tan(double x);
+extern double bucle_libm_asin(double x);
+extern double bucle_libm_acos(double x);
+extern double bucle_libm_atan(double x);
+extern double bucle_libm_atan2(double y, double x);
+extern double bucle_libm_hypot(double x, double y);
+extern double bucle_libm_sinh(double x);
+extern double bucle_libm_cosh(double x);
+extern double bucle_libm_exp(double x);
+extern double bucle_libm_expm1(double x);
+extern double bucle_libm_log(double x);
+extern double bucle_libm_log2(double x);
+extern double bucle_libm_log10(double x);
+extern double bucle_libm_log1p(double x);
+extern double bucle_libm_pow(double base, double exponent);
 
-/* The natural logarithm. Spelled as the CRT and LLVM spell it rather than as
- * the languages do - BUCHAR writes `ln`, BASIC writes `LN` - so the door, the
- * intrinsic and the shared symbol carry one vocabulary and nothing translates
- * between them. bucle_rt_log10 and bucle_rt_log1p sit beside it for the same
- * reason. */
-BUCLE_RT_INLINE double bucle_rt_log(double x) { return log(x); }
-BUCLE_RT_INLINE double bucle_rt_log2(double x) { return log2(x); }
-BUCLE_RT_INLINE double bucle_rt_log10(double x) { return log10(x); }
+BUCLE_RT_INLINE double bucle_rt_pow(double base, double exponent) {
+  return bucle_libm_pow(base, exponent);
+}
+
+BUCLE_RT_INLINE double bucle_rt_sin(double x) { return bucle_libm_sin(x); }
+BUCLE_RT_INLINE double bucle_rt_cos(double x) { return bucle_libm_cos(x); }
+BUCLE_RT_INLINE double bucle_rt_tan(double x) { return bucle_libm_tan(x); }
+BUCLE_RT_INLINE double bucle_rt_asin(double x) { return bucle_libm_asin(x); }
+BUCLE_RT_INLINE double bucle_rt_acos(double x) { return bucle_libm_acos(x); }
+BUCLE_RT_INLINE double bucle_rt_atan(double x) { return bucle_libm_atan(x); }
+BUCLE_RT_INLINE double bucle_rt_atan2(double y, double x) {
+  return bucle_libm_atan2(y, x);
+}
+BUCLE_RT_INLINE double bucle_rt_hypot(double x, double y) {
+  return bucle_libm_hypot(x, y);
+}
+BUCLE_RT_INLINE double bucle_rt_sinh(double x) { return bucle_libm_sinh(x); }
+BUCLE_RT_INLINE double bucle_rt_cosh(double x) { return bucle_libm_cosh(x); }
+
+BUCLE_RT_INLINE double bucle_rt_exp(double x) { return bucle_libm_exp(x); }
+BUCLE_RT_INLINE double bucle_rt_log(double x) { return bucle_libm_log(x); }
+BUCLE_RT_INLINE double bucle_rt_log2(double x) { return bucle_libm_log2(x); }
+BUCLE_RT_INLINE double bucle_rt_log10(double x) { return bucle_libm_log10(x); }
 
 /* exp(x)-1 and log(1+x), accurate near zero where the obvious spellings are
- * not. Neither has an LLVM intrinsic, so neither needs an exclusion flag. */
-BUCLE_RT_INLINE double bucle_rt_expm1(double x) { return expm1(x); }
-BUCLE_RT_INLINE double bucle_rt_log1p(double x) { return log1p(x); }
+ * not. */
+BUCLE_RT_INLINE double bucle_rt_expm1(double x) { return bucle_libm_expm1(x); }
+BUCLE_RT_INLINE double bucle_rt_log1p(double x) { return bucle_libm_log1p(x); }
 
 /* ── standard output ────────────────────────────────────────────────────── */
 

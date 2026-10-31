@@ -15,7 +15,8 @@ A measurement behind a rule is in the phase log the rule names.
 
 ## Runtime fragments and the runtime ABI
 
-**Write new runtime in C.** `bucle_add_runtime_fragment` declares a fragment,
+**Write new runtime in C.** The one exception is below.
+`bucle_add_runtime_fragment` declares a fragment,
 `registerRuntimeFragment` registers it beside the language materializer, and a
 fragment reaches the CRT only through `bucle_rt_platform.h`. Since DG-LA4-A a
 fragment may also include one header private to its own language,
@@ -26,6 +27,32 @@ shared string runtime implements six adapters -
 `bucle_string_arc_{data,length,length_address,capacity,from_bytes,reserve}` -
 and inherits sixteen algorithms; adding a name parameter back to a string op in
 `lower.json` is a regression of that boundary.
+
+**The one C++ fragment wraps vendored code; it is not a second language for
+new runtime.** `bucle_libm_rt` is C++ because LLVM libc is (`BUCLE/RUNTIME-15-LIBM`,
+DG-7-23-B). It compiles with `-fno-exceptions -fno-rtti -nostdinc++`, its
+bitcode leaves nothing undefined, and check 12 of `check_runtime_fragments.py`
+holds it there. Its vendored sources are `UNITS`, each under its own
+`LIBC_NAMESPACE`: `log2`, `log10` and `log1p` define file-scope tables under one
+name, and a name `llvm-link` had to invent (`BIG_COEFFS.9`) is one
+`buildProgramRuntimeModule` refuses to bind, because an address-taken constant
+table is runtime state owned by `program_runtime.obj`. The pinned tag is
+recorded in `third_party/llvm-libc/README.md`; moving it is a phase, not a side
+effect of a toolchain upgrade.
+
+**A transcendental value the compiler folds comes from `bucle::runtime::libm`,
+never from `std::`.** The program computes with `bucle_libm_rt`, so a fold with
+the host's `std::sin` or `std::pow` can differ from the run-time value and from
+another machine's fold. `bucle_libm` is the fragment's own sources compiled into
+the compiler at `x86-64-v3`, because LLVM libc picks its FMA or non-FMA
+algorithm at compile time and the two differ in the last bit of `atan` on about
+1% of inputs and of `pow` on about 0.07%. Complex folds use
+`buchar_complex_rt.c`'s formulas over those functions, not `std::complex`.
+Exact operations - `sqrt`, `fabs`, `floor`, `ceil`, `round`, `trunc`, `fmin`,
+`fmax` - stay `std::`. The compiler therefore needs an AVX2+FMA host to fold a
+transcendental constant. A `bucle_libm` translation unit includes no C++
+library header: an inline function it shared with the generic-x86-64 rest of the
+compiler would be one ODR definition the linker could take from the v3 copy.
 
 **A slice that adds a runtime symbol must touch three hand-maintained places.**
 The fragment's `provides` vector in the owning `*_runtime.cpp` - an omission

@@ -22,6 +22,14 @@
 # `bucle run` and 1.56844 ahead of time, at every optimization level. The value
 # below is the second, and it is the one an executable has always produced.
 #
+# BUCLE/RUNTIME-15-LIBM moved it to -1.48288, and the move is the point of that
+# phase rather than a drift: sin and cos stopped being the C runtime's and
+# became the program's own (LLVM libc, compiled in), so 1.56844 was one
+# ucrtbase.dll's answer and -1.48288 is every machine's. Run and executable
+# print it at -O 0 through -O 3. The probe now guards the same agreement with
+# the C runtime out of the picture: a JIT that bound sin to a host library again
+# would move this number.
+#
 # Nothing else in the corpus can see this. The two cases that call libm directly
 # print through %g at six significant digits, and both agree to six digits under
 # either runtime; only amplification makes the difference reach the output.
