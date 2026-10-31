@@ -230,14 +230,15 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   forever; a `1/h^2` discretisation raises that floor as the grid refines. And
   unpreconditioned BiCGStab breaks down outright on a system mixing symmetric
   rows with one-sided ones - name `fm_gmres` with a full restart, or `fm_lsqr`.
-- **A tracked result may print only what the computation resolves.** The C
-  runtime's `sin` and `cos` are not a fixed function of their input: their last
-  bit moves with the runtime's own CPU-feature dispatch on about one input in a
-  hundred, and they are a program's only numeric inputs from outside. A digit
-  below the solver tolerance, or a value that is rounding noise, therefore
-  changes with the machine. `fdm_step_system` solves a decoupled row - a
-  Dirichlet row, an absent field - exactly, so an endpoint prints its value
-  rather than noise (BUCHAR/7-22, DG-7-22-A).
+- **A tracked result may print only what the computation resolves.** Until
+  `BUCLE/RUNTIME-15-LIBM` lands, a program's elementary functions are the C
+  runtime's and are not a fixed function of their input: `pow` differs between
+  `ucrtbase` builds, and `sin` and `cos` move with that runtime's own
+  CPU-feature dispatch on about one input in a hundred (BUCHAR/7-23,
+  DG-7-23-A). A digit below the solver tolerance, or a value that is rounding
+  noise, therefore changes with the machine. `fdm_step_system` solves a
+  decoupled row - a Dirichlet row, an absent field - exactly, so an endpoint
+  prints its value rather than noise (BUCHAR/7-22, DG-7-22-A).
 - A `math.sparse` solver can return `ns_success` with an answer that is not a
   number, and nothing in that module checks. `fdm_step_system` refuses a
   non-finite step since BUCHAR/7-12; every other caller still believes one.
