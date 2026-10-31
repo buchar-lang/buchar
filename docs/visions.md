@@ -1000,6 +1000,82 @@ the thunk list and the library list it reads out of `jit.cpp`.
 The policy is Windows-specific by construction and is conditioned as such. A
 Linux or macOS host has one libc and no ambiguity for it to resolve.
 
+## A program computes the same numbers on every machine
+
+### DG-7-23-A - how the elementary functions are made machine-independent
+
+Resolved on 2026-10-31: **a program carries its own elementary functions.**
+`BUCLE/RUNTIME-15-LIBM` replaces the C runtime behind every `bucle_rt_*` math
+door with code compiled into the program, and the compiler folds constants with
+the same code.
+
+The defect that opened it was two examples, `pde/02` and `pde/09`, whose
+tracked results changed with the machine that recorded them. The cause was
+measured rather than inferred. Their solves are pure arithmetic and `sqrt`; the
+only function they take from outside is `pow`, which the residual calls with
+the exponents 3 and 4. The executables built on an Intel Core Ultra 5 238V
+(Windows 11, `ucrtbase` 10.0.26100) and run unchanged on an Intel i7-10700
+(Windows 10, `ucrtbase` 10.0.19041) rewrote 18 result files, and `pde/02`'s
+output there was byte for byte the state the alternating re-recordings had
+carried. A digest of each function over two million inputs agreed between the
+two runtimes for `sin`, `cos`, `exp`, `log` and `log10`, and disagreed for every
+`pow`. The executable is identical, so the answer depends on which
+`ucrtbase.dll` the machine happens to have - a system component that Windows
+updates on its own.
+
+Two explanations did not survive the measurement. UCRT's own FMA3 dispatch,
+which moves `sin` and `cos` on about one input in a hundred, changes nothing in
+either example: neither reaches `sin` or `cos`, and the newer runtime's `pow`
+has no FMA3 path at all. And the solver tolerance is not where the difference
+starts: it starts in the residual, so a tighter solve moves the same digits.
+
+Four mechanisms were weighed:
+
+- **Unroll a real power whose exponent is a known integer** into
+  multiplications, as DG-1-67-A does for integers. It removes `pow` from both
+  examples and is a local change, but it leaves every other function to the
+  machine, and `pde/07` already shows `sin` doing the same thing.
+- **Own the elementary functions**, chosen. It removes the dependence for every
+  function and every program at once, and makes `bucle run` and `--emit exe`
+  compute with the same code rather than with whatever each one binds to.
+- **Print only the digits the computation resolves.** Rounding to fewer digits
+  makes a flip rarer and never impossible, because two values a bit apart can
+  always straddle the cut, and these examples print quantities that are
+  rounding error by construction.
+- **Compare result files with a tolerance** in `check_examples.py`. It stops
+  the re-recordings without making the output the same, which was the
+  requirement.
+
+### DG-7-23-B - where the elementary functions come from
+
+Resolved on 2026-10-31: **LLVM libc, at the tag the toolchain is built from,
+compiled as a C++ runtime fragment.** The pinned copy lives under
+`third_party/`; the same sources serve the program's runtime module and the
+compiler's constant folding.
+
+The licence decided it. `DG-LICENCE-F` tells the author of a compiled program
+that this project asks nothing of them, because the runtime is Apache-2.0 WITH
+LLVM-exception and the exception waives attribution for code embedded by
+compiling. Code that enters every program has to keep that true. LLVM libc is
+under the same licence; CORE-MATH, the other correctly rounded C library, is
+MIT, and would have given every compiled program a notice to carry.
+
+At `llvmorg-22.1.8` LLVM libc's double `sin`, `cos`, `tan`, `asin`, `acos`,
+`exp`, `expm1`, `log`, `log2`, `log10`, `log1p` and `hypot` are correctly
+rounded; `pow`, `atan` and `atan2` are within one ulp. Either is enough here:
+what makes the result the same everywhere is that the code is fixed and inside
+the program, and correct rounding adds that it is also the same as any other
+correctly rounded library. It has no double `sinh`, `cosh` or `tanh`, so those
+are written over its `exp` and `expm1`.
+
+Rejected: **translating LLVM libc into C** to fit the existing C17-only
+fragment build. It is a large hand translation of templated code that stays
+correctly rounded only if every detail survives, and it drifts from upstream the
+day it lands. Rejected: **CORE-MATH**, for the licence above, although it is C,
+correctly rounded throughout and would have fitted the existing build
+unchanged. Admitting one C++ fragment is the cost of the choice: the fragment
+build, its audit and LA4's wording each learn that a fragment may be C++.
+
 ## A subprogram is visible throughout the file that declares it
 
 ### DG-CALLBIND-A - is a forward reference legal?
