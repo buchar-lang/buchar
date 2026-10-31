@@ -307,6 +307,20 @@ node without children shows its own token; a node created after its children
 shows them and what was read up to its token; a node created on its first
 token shows that token up to its last child.
 
+**Beside the grammar in VS Code.** The *BUCLE Grammar (BGSYN)* extension shows
+the `html` view next to the grammar you are editing. Run *Show Parse Tree*
+from the button above a `.bgsyn` file. Saving the grammar or the program draws
+the tree again, errors appear in the Problems panel at their line, and a click
+on a node selects its text in the program. A comment in the grammar names the
+program to parse:
+
+```text
+// bulab-sample: input.txt
+```
+
+The path is relative to the grammar. A grammar without the comment asks for a
+program once; *Choose Sample Source* picks another.
+
 ---
 
 ## 8. The program's lexer

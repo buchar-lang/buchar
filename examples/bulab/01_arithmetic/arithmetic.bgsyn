@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+// bulab-sample: input.txt
+
 // Arithmetic with precedence and associativity.
 //
 // Precedence comes from the rule order: an <expr> is <term>s joined by '+'

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+// bulab-sample: input.txt
+
 // A program is a list of statements.
 //
 // A list is a chain of cells: each Item holds one statement in `item` and the

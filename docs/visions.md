@@ -4393,3 +4393,45 @@ Rejected: **one teaching folder under `docs/`**, which gives a tree picture a
 second licence rule beside the examples' own; and **the harness cases as the
 starters**, which costs nothing new but makes the site cite test fixtures and
 lets a test change move teaching material.
+
+### DG-BUCLE-LAB-3-A - how the editor finds `bulab`, and which source goes with a grammar
+
+Resolved (2026-10-31): **the `bulab.path` setting, then `PATH`, then the BUCHAR
+installation; a `// bulab-sample: <file>` comment in the grammar, else a
+remembered pick.** The search order is the BUCHAR extension's for
+`buchar.exe`, ending at `%LOCALAPPDATA%\Programs\Buchar\bulab.exe`, where
+DG-BUCLE-LAB-2-A's installer puts the tool; `CLI/BUCLE-LAB-5` adds its own
+installation directory to the list. The comment is an ordinary grammar
+comment, so neither the grammar language nor its parser changes, and the
+pairing travels with a starter or a handout to every student who opens it. A
+grammar without one asks once with a file picker, the answer is remembered for
+the workspace, and *Choose Sample Source* changes it.
+
+Rejected: **the setting and `PATH` only**, which leaves a student with a fresh
+installation and no `PATH` entry to find the setting first; **the setting
+only**, the same, always; **a pick only**, which keeps the grammar text
+untouched but lets no pairing travel with it; **a settings map of grammar
+globs to sources**, shareable through `.vscode/` but heavy for a student; and
+**an `input.txt` beside the grammar as a fallback**, the starters' own
+convention, which picks a source silently for a grammar whose author never
+named one.
+
+### DG-BUCLE-LAB-3-B - who draws the tree in the editor
+
+Resolved (2026-10-31): **the webview hosts `bulab --tree html`, and the page
+states each source token's position.** Every `#t<k>` span of the page's source
+pane carries `data-line`, `data-col`, `data-end-line` and `data-end-col`, in
+`bulab`'s own 1-based byte columns, the end one past the token's last byte. The
+extension adds a content-security policy and a bridge script to the page; on a
+node click the bridge reads the node's `data-first` and `data-last` tokens and
+sends their positions, and the extension selects that range in the source
+editor. The layout and the span rule therefore stay in one implementation, and
+the reveal never counts characters through markup.
+
+Rejected: **the page as it was, with offsets counted by the bridge** from the
+text of the spans before `#t<first>`, which needs no change to `bulab` but
+makes the reveal depend on the page's markup and on how a browser decodes it;
+and **a webview renderer over `--tree json`**, more interactive across saves,
+which writes the tidy-tree layout and the span rule a second time in
+JavaScript, and still could not reveal a span, because `bulab-tree/1` records
+where a node's token starts and never where any token ends.
