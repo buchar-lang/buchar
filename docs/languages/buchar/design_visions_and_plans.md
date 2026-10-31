@@ -3376,6 +3376,44 @@ can still return `ns_success` with an answer that is not a number. Whether every
 Krylov solver must validate what it hands back is a `math.sparse` question over
 thirteen functions and is left open rather than answered in passing here.
 
+### Decoupled rows - DG-7-22-A
+
+Resolved on 2026-10-30. **A row whose Jacobian is its own nonzero diagonal
+alone is solved exactly in `fdm_step_system`, not by the Krylov method.** Every
+Dirichlet row and every absent field is such a row, and its Newton update is
+exactly `-R/(dR/du)`.
+
+The defect that opened it was a result file changing with the machine. Initial
+data `A sin(pi x)` misses `u(1) = 0` by `A * 1.2e-16`, because the sine of the
+double nearest pi is not zero. The unpreconditioned solve stops at a tolerance
+relative to the whole right-hand side, which a residual that small sits far
+below, so the endpoint was never corrected, and the remainder rode through
+every later step as rounding noise. A result file printed it to twelve digits,
+and the C runtime's `sin` and `cos` - the only numeric inputs a program takes
+from outside, whose last bit moves with the runtime's own CPU-feature dispatch
+on about one input in a hundred - reshaped it between machines.
+
+Three mechanisms were weighed. A caller-side helper that imposes a boundary
+value on the initial field was the smallest change, but it leaves the defect in
+every caller that forgets it. Overwriting the decoupled rows' step after the
+solve is simpler than eliminating them, but the coupled rows would then have
+been solved against the method's approximation of the boundary update, an
+inconsistency at the tolerance that only the next iteration absorbs.
+
+Elimination was chosen because it is what a hand-written solver does with a
+Dirichlet row, and it keeps every row consistent with the others in the same
+solve. The exact update is lifted into the right-hand side of every row that
+reaches the decoupled column, the row enters the solve with a zero right-hand
+side and a column holding nothing but its diagonal, and every vector any method
+builds - the transpose methods and `fm_steepest` included - is then exactly
+zero there. The assembly is unchanged: every row is still built by the same
+chain rule, and the elimination reads only the shape that came out of it.
+
+Damping still scales a decoupled row's update like any other row's, so the
+documented geometric approach of an endpoint under damping below 1 stands. A
+wholly decoupled system hands the method a zero right-hand side, which
+`fm_steepest` now answers with the zero step instead of a 0/0 breakdown.
+
 ## Cross-language benchmarks - DG-BENCHMARK-1-A
 
 **What a cross-language benchmark compares. Resolved (BUCHAR/BENCHMARK-1): the

@@ -81,7 +81,7 @@ Read the flux table. 2 goes in from the left, 1.30909 leaves to the right, and
 the difference 0.690909 is exactly `c1 u(xm) + c2 wm`. The computed column is
 measured from the solved field through the two one-sided windows, so the
 matching condition holds in the discrete solution itself. The error, about
-1e-12, is the linear solve's: a piecewise-linear solution is reproduced exactly
+1e-13, is the linear solve's: a piecewise-linear solution is reproduced exactly
 by the stencil, and the solve stops at a relative residual of 1e-10 on a matrix
 with entries of order `1/h^2`.
 
@@ -104,7 +104,7 @@ and it is still reproduced to the linear solve's level. With the conductivity
 step removed and the state quantity turned up instead, the whole jump in flux
 comes from `c2 w(xm)` - the term that makes the condition more than a flux
 match, the one a ferroelectric or flexoelectric interface needs. Twice the grid
-does not lower the error; it drifts up to 2.7e-12, because it was never the
+does not lower the error; it drifts up to 5.0e-13, because it was never the
 stencil's error.
 
 To see why the window choice matters, delete the two lines in the fill loop that

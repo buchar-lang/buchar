@@ -653,7 +653,7 @@ if argc() >= 3:
 #       0.2500    0.57920506    0.57893007    2.75e-04
 #       0.5000    0.81911965    0.81873075    3.89e-04
 #       0.7500    0.57920506    0.57893007    2.75e-04
-#       1.0000    0.00000000    0.00000000   -4.93e-18
+#       1.0000    0.00000000    0.00000000   -1.00e-16
 #     largest |error| over the grid at t = 0.2000: 3.889e-04
 #
 # THE DEFAULT RUN IS SPACE-LIMITED, deliberately, because that is the state a

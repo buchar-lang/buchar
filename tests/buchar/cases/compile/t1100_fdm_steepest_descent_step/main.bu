@@ -33,14 +33,12 @@ let descent: fdm_control = fdm_control(max_iterations=1, min_step=1.e-30,
                                        solver_iterations=5000,
                                        method=fm_steepest);
 
-# THE IDENTITY SYSTEM, where steepest descent is exact. A = I makes the residual
-# and the error the same vector, so the descent direction points straight at the
-# answer: av = A'f = f, bv = A av = f, mu = (f.f)/(f.f) is exactly 1, and the
-# step is exactly -f, which is b. The answer is therefore KNOWN HERE in closed
-# form and is compared with `==` against that, not against the Krylov result -
-# measured, because GMRES reaches the same answer only to rounding, its Givens
-# rotations having done arithmetic that the four lines of a descent step do not.
-# Checking one solver against another would have pinned the wrong thing.
+# THE IDENTITY SYSTEM NEVER REACHES THE METHOD. Every row of A = I is its own
+# diagonal alone, which `fdm_step_system` solves exactly before any method runs
+# (BUCHAR/7-22): the method is handed a zero right-hand side, and each row takes
+# -R/(dR/du) = grid[i]. So both methods give the answer bit for bit, and a zero
+# right-hand side is a success for the descent step rather than the 0/0
+# breakdown its formula would otherwise report.
 var identity_terms: matrix[float, count, 4];
 for i in range(count):
     identity_terms[i, 0] = -grid[i];
@@ -56,7 +54,6 @@ print("both steps succeeded:", a1.status == ns_success,
       a2.status == ns_success);
 var exact_match: bool = true;
 var krylov_match: bool = true;
-var krylov_close: bool = true;
 for i in range(count):
     if by_descent[i] != grid[i]:
         exact_match = false;
@@ -64,12 +61,63 @@ for i in range(count):
     if by_krylov[i] != grid[i]:
         krylov_match = false;
     ::
-    if abs(by_krylov[i] - grid[i]) > 1.e-12:
-        krylov_close = false;
+::
+print("on A = I both steps are the answer, bit for bit:", exact_match,
+      krylov_match);
+
+# THE SWAP SYSTEM, where steepest descent is exact. Two fields, and at every
+# point each one's equation is the other's value: A = [[0, 1], [1, 0]] per
+# point, so no row is its diagonal alone and the method does run. A is
+# orthogonal, so A'A = I and the descent direction points straight at the
+# answer: av = A'f, bv = A av = f, mu = (f.f)/(f.f) is exactly 1, and the step
+# is exactly -A'f = A'b, the solution. Every product is a value times one plus
+# a value times zero, so nothing rounds. The answer is therefore KNOWN HERE in
+# closed form and is compared with `==` against that, not against the Krylov
+# result - measured, because GMRES reaches the same answer only to rounding,
+# its Givens rotations having done arithmetic that the four lines of a descent
+# step do not. Checking one solver against another would have pinned the wrong
+# thing.
+#
+# R_0 = u_1 - x and R_1 = u_0, so from zero the answer is u_0 = 0, u_1 = x.
+var swap_res: matrix[float, count, 2];
+var swap_ju: dynarray[float, count, 2, 2];
+var swap_jdu: dynarray[float, count, fdm_channels, 2, 2];
+var swap_jd2u: dynarray[float, count, fdm_channels, 2, 2];
+var swap_sides: matrix[fdm_side, count, fdm_channels];
+let cleared: bool = fdm_clear_system(ref swap_res, ref swap_ju, ref swap_jdu,
+                                     ref swap_jd2u, ref swap_sides);
+for i in range(count):
+    swap_res[i, 0] = -grid[i];
+    swap_ju[i, 0, 1] = 1.;
+    swap_ju[i, 1, 0] = 1.;
+::
+var swap_krylov: matrix[float, count, 2];
+var swap_descent: matrix[float, count, 2];
+let s1: fdm_report = fdm_step_system(order, grid, swap_res, swap_ju, swap_jdu,
+                                     swap_jd2u, swap_sides, ref swap_krylov,
+                                     krylov);
+let s2: fdm_report = fdm_step_system(order, grid, swap_res, swap_ju, swap_jdu,
+                                     swap_jd2u, swap_sides, ref swap_descent,
+                                     descent);
+print("both swap steps succeeded:", cleared, s1.status == ns_success,
+      s2.status == ns_success);
+var swap_exact: bool = true;
+var swap_match: bool = true;
+var swap_close: bool = true;
+for i in range(count):
+    if (swap_descent[i, 0] != 0.) or (swap_descent[i, 1] != grid[i]):
+        swap_exact = false;
+    ::
+    if (swap_krylov[i, 0] != 0.) or (swap_krylov[i, 1] != grid[i]):
+        swap_match = false;
+    ::
+    if (abs(swap_krylov[i, 0]) > 1.e-12)
+       or (abs(swap_krylov[i, 1] - grid[i]) > 1.e-12):
+        swap_close = false;
     ::
 ::
-print("on A = I the descent step is the answer, bit for bit:", exact_match);
-print("  where GMRES is right only to rounding:", krylov_match, krylov_close);
+print("on the swap the descent step is the answer, bit for bit:", swap_exact);
+print("  where GMRES is right only to rounding:", swap_match, swap_close);
 
 # A REAL LAPLACIAN, where it is not. Identity rows at the ends, dR/du'' = 1 in
 # the bulk, so the matrix carries the 1/h^2 condition number a discretisation
@@ -92,12 +140,15 @@ print("the descent step succeeded too:", b2.status == ns_success);
 print("and it is strictly shorter than the solve:",
       abs(stepped[3]) < abs(solved[3]));
 
-# ITS SHAPE IS THE GRADIENT'S, NOT THE ANSWER'S. A'f for this symmetric system
-# is non-zero only where the boundary rows meet the bulk, so the interior of the
-# descent step is EXACTLY zero while the solution is not - which is the clearest
-# statement that one descent step is not a solve.
+# ITS SHAPE IS THE GRADIENT'S, NOT THE ANSWER'S. The identity rows at the ends
+# are eliminated before the descent runs, so it sees the bulk alone, and A'f
+# for that symmetric block is non-zero only at the two nodes beside the ends.
+# The interior of the descent step is EXACTLY zero while the solution is not -
+# which is the clearest statement that one descent step is not a solve.
 print("the answer is non-zero in the middle:", solved[3] != 0.);
 print("the descent step is exactly zero there:",
       stepped[2] == 0., stepped[3] == 0., stepped[4] == 0.);
-print("and antisymmetric at the ends:", stepped[0] == -stepped[1],
-      stepped[6] == -stepped[5]);
+print("non-zero and symmetric beside the ends:", stepped[1] != 0.,
+      stepped[1] == stepped[5]);
+print("and the ends take their own exact update, zero:", stepped[0] == 0.,
+      stepped[6] == 0.);
