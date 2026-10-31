@@ -168,6 +168,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
 | `bulab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bulab/run_bulab.py --build dev` | [R] |
 | `bulab`'s views, or a starter grammar under `examples/bulab/` | `python tests/bulab/check_starters.py --build dev` | [R] |
+| The `.bgsyn` extension's parse tree view, or `bulab`'s diagnostics or `html` page | `python tests/editors/check_bgsyn_extension.py --build dev` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |
 | What the install image contains | situation 4 or 5, publication half, as far as `check_install_image.py` | [R] |

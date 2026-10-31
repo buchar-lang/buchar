@@ -301,7 +301,15 @@ const char* const kPageScript = R"(<script>
 // The source as segments the script can mark: token k is `t<k>`, and the
 // text between tokens k and k+1 is `g<k>`, so a span's highlight is
 // continuous. Text before the first token and after the last stays plain.
+// A token states where it starts and where it ends, one past its last byte,
+// in the 1-based byte columns of bulab's diagnostics, so an editor hosting the
+// page can select a node's span without counting through the markup.
 std::string source_pane(const SourceText& text) {
+  const auto position = [&text](const char* name, std::size_t offset) {
+    const std::pair<unsigned, unsigned> at = text.positionOf(offset);
+    return std::string(" data-") + name + "line=\"" + std::to_string(at.first) + "\" data-" +
+           name + "col=\"" + std::to_string(at.second) + "\"";
+  };
   std::string out;
   std::size_t pos = 0;
   for (std::size_t k = 0; k < text.tokens.size(); ++k) {
@@ -312,7 +320,8 @@ std::string source_pane(const SourceText& text) {
       const std::string gap = xml_escape(text.text.substr(pos, begin - pos));
       out += k == 0 ? gap : "<span id=\"g" + std::to_string(k - 1) + "\">" + gap + "</span>";
     }
-    out += "<span id=\"t" + std::to_string(k) + "\">" +
+    out += "<span id=\"t" + std::to_string(k) + "\"" + position("", begin) +
+           position("end-", end) + ">" +
            xml_escape(text.text.substr(begin, end - begin)) + "</span>";
     pos = end;
   }

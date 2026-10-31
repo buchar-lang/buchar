@@ -5,13 +5,13 @@
 
 Two compatible VS Code/VSCodium extensions live in this repository. The BUCHAR
 package adds a small dependency-free JavaScript adapter around `buchar`; the
-BUCLE grammar package remains declarative. Neither carries compiled code or an
-npm runtime dependency.
+BUCLE grammar package adds one around `bulab`, the grammar lab, for its parse
+tree view. Neither carries compiled code or an npm runtime dependency.
 
 | Extension | Source | Highlights | Who needs it |
 | --- | --- | --- | --- |
 | `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` / `.buex` editing, compiler tasks, diagnostics, run and formatting | anyone writing BUCHAR |
-| `bucle-grammar-bgsyn` | `editors/vscode/bucle-grammar-bgsyn/extension/` | `.bgsyn` grammar description files | anyone editing a language grammar |
+| `bucle-grammar-bgsyn` | `editors/vscode/bucle-grammar-bgsyn/extension/` | `.bgsyn` grammar description files, and a live parse tree from `bulab` | anyone editing a language grammar |
 
 Two scripts operate on them, both under
 `src/scripts/windows/editors/vscode/`:
@@ -71,7 +71,7 @@ in the manifest is the only thing that renames a package:
 
 ```text
 out/editors/vscode/buchar-language-bu-0.9.0.vsix
-out/editors/vscode/bucle-grammar-bgsyn-0.3.0.vsix
+out/editors/vscode/bucle-grammar-bgsyn-0.4.0.vsix
 ```
 
 **The extension icons are generated.** Each extension's `icon.png` is produced
@@ -96,7 +96,7 @@ The script reports what it built:
 Extension           Version File                           Bytes
 ---------           ------- ----                           -----
 buchar-language-bu  0.9.0   buchar-language-bu-0.9.0.vsix  <reported size>
-bucle-grammar-bgsyn 0.3.0   bucle-grammar-bgsyn-0.3.0.vsix 14544
+bucle-grammar-bgsyn 0.4.0   bucle-grammar-bgsyn-0.4.0.vsix <reported size>
 ```
 
 ## Installing into VS Code
@@ -157,7 +157,14 @@ To try a change without packaging it:
 2. Press **F5** to launch the Extension Development Host.
 3. Open `examples/example.bu` there. Use **Developer: Inspect Editor Tokens
    and Scopes** for highlighting, and configure `buchar.path` to exercise the
-   tasks, run command and formatter.
+   tasks, run command and formatter. For the grammar package, open a starter
+   grammar from `examples/bulab/` and run **BUCLE Grammar: Show Parse Tree**;
+   configure `bulab.path` to point at a development build of `bulab`.
+
+The grammar package's parse tree view keeps what it does with `bulab`'s output
+in `bulab.js`, free of the VS Code API, so
+`python tests/editors/check_bgsyn_extension.py --build <dev|stable>` runs it
+under Node against a built `bulab`.
 
 Package the result with `build_vsix.ps1`, as above, not with a bare
 `vsce package`: the script pins the packager and passes the flags the
@@ -191,7 +198,14 @@ every search source in its error.
 
 **No Problems entry appears while typing** - diagnostics are compiler output,
 collected by the `$buchar` problem matcher when a compile, build or run task is
-executed. This extension does not contain a language server.
+executed. This extension does not contain a language server. The grammar
+package likewise reports `bulab`'s errors when a grammar or its sample is
+saved, not while typing.
+
+**The parse tree view says `bulab` was not found** - set `bulab.path`, or put
+`bulab` on `PATH`. The view also checks the BUCHAR installation at
+`%LOCALAPPDATA%\Programs\Buchar\bulab.exe`, where the installer's optional
+`bulab` component puts it, and names every place it looked.
 
 ## Where this is going
 

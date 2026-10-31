@@ -153,7 +153,10 @@ than 32 characters is cut in a box; the JSON view keeps it whole.
 * `--tree html` — one offline page: the same picture, the source beside it,
   and a script that folds a subtree, reads out a node's token and source
   position, and highlights the source a node was built from. The page fetches
-  nothing.
+  nothing. Each source token states where it starts and where it ends, one past
+  its last byte, as `data-line`, `data-col`, `data-end-line` and `data-end-col`,
+  in the 1-based byte columns of the diagnostics; the `.bgsyn` extension for VS
+  Code reads them to select a node's source in the editor.
 
 **A highlight is derived.** A node records only the token the parser stood
 on when it created the node, and that token's start. The page lexes the

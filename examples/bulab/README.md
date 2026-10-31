@@ -18,6 +18,9 @@ that directory:
 - `results/<g>.svg` and `results/<g>.html` - `--tree svg` and `--tree html`
   with `--flatten`, when the grammar builds a tree and the program parses.
 
+Each grammar names its program in a `// bulab-sample: input.txt` comment, so
+the `.bgsyn` extension's *Show Parse Tree* in VS Code parses it without asking.
+
 Everything under `results/` is licensed CC-BY-4.0, so a tree picture may be
 reused with attribution; each SVG and HTML file carries the two SPDX tags
 itself. The grammars and programs are Apache-2.0 WITH LLVM-exception, as

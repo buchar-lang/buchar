@@ -97,8 +97,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUCLE&#39;s Unified Chassis for Language Engineering
 
-<span id="t0">1</span><span id="g0"> </span><span id="t1">+</span><span id="g1"> </span><span id="t2">2</span><span id="g2"> </span><span id="t3">*</span><span id="g3"> </span><span id="t4">(</span><span id="t5">3</span><span id="g5"> </span><span id="t6">+</span><span id="g6"> </span><span id="t7">4</span><span id="t8">)</span><span id="g8">
-</span><span id="t9"></span></pre></section>
+<span id="t0" data-line="9" data-col="1" data-end-line="9" data-end-col="2">1</span><span id="g0"> </span><span id="t1" data-line="9" data-col="3" data-end-line="9" data-end-col="4">+</span><span id="g1"> </span><span id="t2" data-line="9" data-col="5" data-end-line="9" data-end-col="6">2</span><span id="g2"> </span><span id="t3" data-line="9" data-col="7" data-end-line="9" data-end-col="8">*</span><span id="g3"> </span><span id="t4" data-line="9" data-col="9" data-end-line="9" data-end-col="10">(</span><span id="t5" data-line="9" data-col="10" data-end-line="9" data-end-col="11">3</span><span id="g5"> </span><span id="t6" data-line="9" data-col="12" data-end-line="9" data-end-col="13">+</span><span id="g6"> </span><span id="t7" data-line="9" data-col="14" data-end-line="9" data-end-col="15">4</span><span id="t8" data-line="9" data-col="15" data-end-line="9" data-end-col="16">)</span><span id="g8">
+</span><span id="t9" data-line="10" data-col="1" data-end-line="10" data-end-col="1"></span></pre></section>
 </main>
 <script>
 (function () {
