@@ -3,7 +3,7 @@
 
 # BUCHAR/7-23 - a machine-dependent result traced to UCRT `pow`
 
-**Commit:** pending (2026-10-31)
+**Commit:** `19cfa5ad` (2026-10-31)
 
 The re-recordings `362e8e41`, `39c23595` and `62dacc43` alternated result
 files of `pde/02` and `pde/09` between two machines. The cause is the C
