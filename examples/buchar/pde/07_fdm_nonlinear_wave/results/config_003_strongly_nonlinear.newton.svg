@@ -41,10 +41,10 @@
 <circle cx="228" cy="124.1" r="3.5" fill="#3b6ea5"/>
 <circle cx="384" cy="246.87" r="3.5" fill="#3b6ea5"/>
 <circle cx="540" cy="349.26" r="3.5" fill="#3b6ea5"/>
-<polyline fill="none" stroke="#2e8b57" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="228,93.65 384,192.09 540,346.66 "/>
+<polyline fill="none" stroke="#2e8b57" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="228,93.65 384,192.09 540,345.41 "/>
 <circle cx="228" cy="93.65" r="3.5" fill="#2e8b57"/>
 <circle cx="384" cy="192.09" r="3.5" fill="#2e8b57"/>
-<circle cx="540" cy="346.66" r="3.5" fill="#2e8b57"/>
+<circle cx="540" cy="345.41" r="3.5" fill="#2e8b57"/>
 <polyline fill="none" stroke="#7d3c98" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="228,92.11 384,208.59 "/>
 <circle cx="228" cy="92.11" r="3.5" fill="#7d3c98"/>
 <circle cx="384" cy="208.59" r="3.5" fill="#7d3c98"/>

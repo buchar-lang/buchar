@@ -38,11 +38,11 @@ huge = huge * huge;
 print("the residual really is non-finite:", (huge < 1.e308) == false,
       huge > 1.e300);
 
-# Identity rows and an infinite residual. `fm_steepest` is a fixed four-line
-# formula rather than an iteration, so it reaches the end and reports success
-# where a Krylov method would have given up first - which is exactly the
-# situation the guard exists for: a solve that says `ns_success` and hands back
-# something that is not a number.
+# Identity rows and an infinite residual. Each row is its own diagonal alone,
+# so `fdm_step_system` solves it exactly (BUCHAR/7-22) and its update is minus
+# infinity, while the method is handed a zero right-hand side and reports
+# success - which is exactly the situation the guard exists for: a solve that
+# says `ns_success` and a step that is not a number.
 var terms: matrix[float, count, 4];
 for i in range(count):
     terms[i, 0] = huge;

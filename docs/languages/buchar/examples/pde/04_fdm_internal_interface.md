@@ -824,12 +824,12 @@ if argc() >= 3:
 #   Solution  (one linear solve)
 #            x          u    u exact     error        w  w exact     error
 #     --------------------------------------------------------------------
-#       0.0000  -0.218182  -0.218182  -1.7e-12   0.0000   0.0000   0.0e+00
-#       0.2500   0.281818   0.281818  -1.6e-12   0.6000   0.6000  -1.6e-13
-#       0.5000   0.781818   0.781818  -1.5e-12   1.2000   1.2000  -3.3e-13
-#       0.7500   0.890909   0.890909  -9.2e-13   0.0000   0.0000   0.0e+00
-#       1.0000   1.000000   1.000000  -3.0e-13   0.0000   0.0000   0.0e+00
-#     largest |error| over the grid:  u 1.719e-12,  w 3.255e-13
+#       0.0000  -0.218182  -0.218182  -1.5e-13   0.0000   0.0000   0.0e+00
+#       0.2500   0.281818   0.281818  -2.9e-14   0.6000   0.6000   4.0e-15
+#       0.5000   0.781818   0.781818   1.3e-13   1.2000   1.2000   0.0e+00
+#       0.7500   0.890909   0.890909   5.9e-14   0.0000   0.0000   0.0e+00
+#       1.0000   1.000000   1.000000   0.0e+00   0.0000   0.0000   0.0e+00
+#     largest |error| over the grid:  u 1.473e-13,  w 3.997e-15
 #
 #     at the interface xm = 0.5                       computed         exact
 #     kl u'(xm-)   flux in from the left            2.00000000    2.00000000
@@ -842,12 +842,13 @@ if argc() >= 3:
 # is measured from the solved field through the two one-sided windows, so the
 # matching condition is seen to hold in the discrete solution itself, to the
 # accuracy of the linear solve - which is what the error line reports: about
-# 1e-12 against an exact solution that is piecewise linear, and so is
+# 1e-13 against an exact solution that is piecewise linear, and so is
 # reproduced exactly by the stencil. Nothing here is approximated except the
-# linear solve.
+# linear solve. The endpoints are not even that: a Dirichlet row is solved
+# exactly rather than by GMRES, so the error at x = 1 is 0.
 #
 # WHY THE ERROR IS NOT 1e-16. The solve stops at a relative residual of 1.e-10
-# and the assembled matrix carries entries of order 1/h^2, so 1e-12 is the level
+# and the assembled matrix carries entries of order 1/h^2, so 1e-13 is the level
 # that buys. Tighten `tolerance` and it falls; tighten it past the attainable
 # level and GMRES reports ns_iteration_limit instead, because the residual can
 # never get there.
@@ -918,12 +919,12 @@ Run settings
 Solution  (one linear solve)
          x          u    u exact     error        w  w exact     error
   --------------------------------------------------------------------
-    0.0000  -0.218182  -0.218182  -1.7e-12   0.0000   0.0000   0.0e+00
-    0.2500   0.281818   0.281818  -1.6e-12   0.6000   0.6000  -1.6e-13
-    0.5000   0.781818   0.781818  -1.5e-12   1.2000   1.2000  -3.3e-13
-    0.7500   0.890909   0.890909  -9.2e-13   0.0000   0.0000   0.0e+00
-    1.0000   1.000000   1.000000  -3.0e-13   0.0000   0.0000   0.0e+00
-  largest |error| over the grid:  u 1.719e-12,  w 3.255e-13
+    0.0000  -0.218182  -0.218182  -1.5e-13   0.0000   0.0000   0.0e+00
+    0.2500   0.281818   0.281818  -2.9e-14   0.6000   0.6000   4.0e-15
+    0.5000   0.781818   0.781818   1.3e-13   1.2000   1.2000   0.0e+00
+    0.7500   0.890909   0.890909   5.9e-14   0.0000   0.0000   0.0e+00
+    1.0000   1.000000   1.000000   0.0e+00   0.0000   0.0000   0.0e+00
+  largest |error| over the grid:  u 1.473e-13,  w 3.997e-15
 
   at the interface xm = 0.5                       computed         exact
   kl u'(xm-)   flux in from the left            2.00000000    2.00000000
@@ -941,7 +942,7 @@ Read the flux table. 2 goes in from the left, 1.30909 leaves to the right, and
 the difference 0.690909 is exactly `c1 u(xm) + c2 wm`. The computed column is
 measured from the solved field through the two one-sided windows, so the
 matching condition holds in the discrete solution itself. The error, about
-1e-12, is the linear solve's: a piecewise-linear solution is reproduced exactly
+1e-13, is the linear solve's: a piecewise-linear solution is reproduced exactly
 by the stencil, and the solve stops at a relative residual of 1e-10 on a matrix
 with entries of order `1/h^2`.
 
@@ -970,7 +971,7 @@ and it is still reproduced to the linear solve's level. With the conductivity
 step removed and the state quantity turned up instead, the whole jump in flux
 comes from `c2 w(xm)` - the term that makes the condition more than a flux
 match, the one a ferroelectric or flexoelectric interface needs. Twice the grid
-does not lower the error; it drifts up to 2.7e-12, because it was never the
+does not lower the error; it drifts up to 5.0e-13, because it was never the
 stencil's error.
 
 To see why the window choice matters, delete the two lines in the fill loop that

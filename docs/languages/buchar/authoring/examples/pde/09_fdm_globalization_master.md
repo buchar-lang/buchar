@@ -109,7 +109,7 @@ iteration limit forever.
 | --- | --- | --- | --- |
 | plain Newton from zero | 11 | 0.929 | 1.0e-10 |
 | from a sawtooth of amplitude 2 | 11 | 1.000 | 1.0e-10 |
-| fifty leading descent steps | 60 | 0.952 | 1.9e-9 |
+| fifty leading descent steps | 59 | 0.916 | 4.7e-11 |
 | stabilized, from zero | 200, the cap | 0.704 | 1.0e-3 |
 | stabilized, from the sawtooth | 13 | 1.000 | 2.0e-13 |
 

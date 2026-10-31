@@ -1143,6 +1143,14 @@ def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     spmv_into(a, av, ref bv);
     let denominator: float = dot(bv, bv);
     if denominator == 0.:
+        # A zero right-hand side is not a breakdown: from zero, the step that
+        # minimises ||A x||^2 is zero. Every row of a wholly decoupled system
+        # enters the solve with nothing on the right, so this is reached
+        # whenever `fdm_step_system` has eliminated them all (BUCHAR/7-22).
+        if dot(f, f) == 0.:
+            scale_into(0., f, ref solution);
+            return ns_success;
+        ::
         return ns_breakdown;
     ::
     let mu: float = dot(f, bv) / denominator;
@@ -1205,7 +1213,9 @@ def _fdm_solve(method: fdm_method, a: sparsematrix[float, 1, 1],
 #
 # The Dirichlet row then comes out as the identity row a hand-written solver
 # would special-case, and the Neumann row as the one-sided derivative stencil -
-# both from the same chain rule, neither written here.
+# both from the same chain rule, neither written here. What IS written here is
+# the one consequence of that shape: a row that came out as its own diagonal
+# alone is solved exactly rather than iteratively, below.
 #
 # The unknown enters the system at row i*k + a, node-major, so a field's
 # neighbours stay contiguous in a window. The report carries the mean relative
@@ -1268,10 +1278,55 @@ def fdm_step_system(order: int, grid: vector[float, 1],
     var rhs: vector[float, m];
 
     # The residual norm rides along with the assembly, over EVERY field rather
-    # than the first: the right-hand side is already -res, so the quantity the
-    # second convergence test needs costs one multiply-add per row and no
-    # second pass over anything.
+    # than the first: the quantity the second convergence test needs costs one
+    # multiply-add per row and no second pass over anything.
     var residual: float = 0.;
+
+    # A DECOUPLED ROW IS SOLVED HERE, NOT BY THE KRYLOV METHOD. A row whose
+    # Jacobian is its own nonzero diagonal alone - every Dirichlet row, every
+    # absent field - has the exact Newton update -R/(dR/du) and needs no solve.
+    # Handed to the iterative method, it is solved only to the tolerance, which
+    # is relative to the WHOLE right-hand side: an endpoint whose residual sits
+    # below it stays where it was. Initial data `A sin(pi x)` misses u(1) = 0 by
+    # A * 1.2e-16, because sin of the double nearest pi is not zero, and that
+    # remainder rode through every later step as rounding noise - noise a result
+    # file prints in full and the C runtime's `sin` reshapes from one machine to
+    # the next (BUCHAR/7-22).
+    #
+    # So the row is eliminated, the way a hand-written solver eliminates a
+    # Dirichlet row. Its exact update is lifted into the right-hand side of
+    # every row that reaches its column, and the row enters the solve with a
+    # zero right-hand side and a column holding nothing but its diagonal. Every
+    # vector any method builds - `fm_steepest` and the A^T methods included -
+    # is then exactly zero there, so the solve neither moves the row nor sees
+    # it, and the exact update is written into the step afterwards. An endpoint
+    # lands on its value in one undamped step, exactly when that value is zero,
+    # and stays there. Damping still scales the update like any other row's.
+    var exact: dynarray[bool, m];
+    var exact_step: vector[float, m];
+    for i in range(n):
+        for a in range(k):
+            var alone: bool = ju[i, a, a] != 0.;
+            for b in range(k):
+                if (b != a) and (ju[i, a, b] != 0.):
+                    alone = false;
+                ::
+                for c in range(fdm_channels):
+                    if (sides[i, c] != fs_none)
+                       and ((jdu[i, c, a, b] != 0.)
+                            or (jd2u[i, c, a, b] != 0.)):
+                        alone = false;
+                    ::
+                ::
+            ::
+            exact[i * k + a] = alone;
+            if alone:
+                exact_step[i * k + a] = -res[i, a] / ju[i, a, a];
+            else:
+                rhs[i * k + a] = -res[i, a];
+            ::
+        ::
+    ::
 
     for i in range(n):
         # The value block rides on the first active channel's own column, where
@@ -1295,7 +1350,14 @@ def fdm_step_system(order: int, grid: vector[float, 1],
                             if (col == i) and (not value_done):
                                 entry = entry + ju[i, a, b];
                             ::
-                            build.add(i * k + a, col * k + b, entry);
+                            let row: int = i * k + a;
+                            let column: int = col * k + b;
+                            if exact[column] and (column != row):
+                                rhs[row] = rhs[row]
+                                         - entry * exact_step[column];
+                            else:
+                                build.add(row, column, entry);
+                            ::
                         ::
                     ::
                 ::
@@ -1305,12 +1367,17 @@ def fdm_step_system(order: int, grid: vector[float, 1],
         if not value_done:
             for a in range(k):
                 for b in range(k):
-                    build.add(i * k + a, i * k + b, ju[i, a, b]);
+                    let row: int = i * k + a;
+                    let column: int = i * k + b;
+                    if exact[column] and (column != row):
+                        rhs[row] = rhs[row] - ju[i, a, b] * exact_step[column];
+                    else:
+                        build.add(row, column, ju[i, a, b]);
+                    ::
                 ::
             ::
         ::
         for a in range(k):
-            rhs[i * k + a] = -res[i, a];
             residual = residual + res[i, a] * res[i, a];
         ::
     ::
@@ -1330,6 +1397,11 @@ def fdm_step_system(order: int, grid: vector[float, 1],
     if solved != ns_success:
         report.status = solved;
         return report;
+    ::
+    for r in range(m):
+        if exact[r]:
+            step[r] = exact_step[r];
+        ::
     ::
 
     # Both convergence measures, from the same pass. `moved` is the historical

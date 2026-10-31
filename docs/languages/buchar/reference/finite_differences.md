@@ -142,6 +142,15 @@ Put a Dirichlet row through the chain rule and the identity row a hand-written
 solver special-cases falls out. Put a Neumann row through it and you get the
 one-sided derivative stencil. Neither is written anywhere in the module.
 
+What the module does with that shape is solve it exactly. A row whose Jacobian
+is its own nonzero diagonal alone - every Dirichlet row, every absent field -
+has the Newton update `-R/(dR/du)`, and `fdm_step_system` takes that update
+directly and eliminates the row from the linear solve, lifting it into the rows
+that reach its column. An endpoint therefore lands on its value in one undamped
+step and stays there, even when the initial data misses it by rounding:
+`sin(pi * x)` at `x = 1` is `1.2e-16`, not `0`, and the first step makes it
+exactly `0`.
+
 This is why `fdm_derivatives` computes `u'` and `u''` at **every** point,
 endpoints included: `fdm_window_start` slides the window inside the grid, so the
 first point gets the fully forward window `{0, 1, 2, ...}` and the last the
@@ -510,7 +519,10 @@ a solver**. It replaces the Newton step with a single steepest-descent step on
 Its direction is downhill unconditionally and its length is the exact minimiser
 along that direction, so it cannot overshoot and it cannot break down the way an
 unpreconditioned Krylov method handed an indefinite Jacobian can. A zero
-`bv.bv` is reported as `ns_breakdown` rather than divided by.
+`bv.bv` is reported as `ns_breakdown` rather than divided by, unless the
+right-hand side is itself zero, when the step is zero. Rows solved exactly
+before the method runs are not part of the descent; they take their exact
+update whichever method is named.
 
 **It also barely moves.** One descent step on a system with the condition number
 of a `1/h^2` discretisation shifts the iterate by about a part in ten thousand.
@@ -519,12 +531,12 @@ a real solver once it is close. Its steps are short by construction, so a step
 test alone will declare convergence long before the equation is satisfied -
 **arm `max_residual` whenever it is named.**
 
-A test pins both halves: on `A = I`, where one
-descent step is the answer, it produces the answer bit for bit - where GMRES,
-having done arithmetic in its Givens rotations, is right only to rounding; and
-on a Laplacian it produces something strictly shorter than the solve, whose
-interior is exactly zero because `A'f` is non-zero only where the boundary rows
-meet the bulk.
+A test pins both halves: on an orthogonal system, where one descent step is the
+answer, it produces the answer bit for bit - where GMRES, having done arithmetic
+in its Givens rotations, is right only to rounding; and on a Laplacian it
+produces something strictly shorter than the solve, whose interior is exactly
+zero because `A'f` is non-zero only at the two nodes beside the eliminated
+boundary rows.
 
 ### A non-finite step is not a converged one
 

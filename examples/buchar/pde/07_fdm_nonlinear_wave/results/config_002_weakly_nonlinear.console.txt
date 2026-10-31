@@ -47,7 +47,7 @@ Newton iteration within a step  (rms of the update du)
      k        step 1      step 400      step 800
   ----------------------------------------------
      1     2.782e-06     1.685e-05     3.644e-05
-     2     1.027e-16     4.210e-15     1.951e-14
+     2     1.027e-16     4.211e-15     1.951e-14
   iterations per step: fewest 2, most 3, mean 2.62,  2096 in all
 
 Solution at t = 2.000
