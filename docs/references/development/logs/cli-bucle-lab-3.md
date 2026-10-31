@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-3 - `bulab` beside the grammar in VS Code
 
-**Commit:** pending (2026-10-31)
+**Commit:** `7ae9f4d8` (2026-10-31)
 
 The third phase of the `CLI/BUCLE-LAB` campaign. Before it, the `.bgsyn`
 extension for VS Code was declarative - highlighting and snippets - and a
