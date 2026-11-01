@@ -3,7 +3,7 @@
 
 # BUCLE/LEXER-1 - one reading of a lexer specification
 
-**Commit:** pending (2026-11-01)
+**Commit:** `4ecc105d` (2026-11-01)
 
 Specification: [bucle-lexer-1.spec.md](bucle-lexer-1.spec.md). The phase merged
 two queued defects - the lexer-spec readers defaulting `handleDirectives`

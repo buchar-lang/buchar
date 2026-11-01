@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-5 - `bulab` as a product of its own
 
-**Commit:** pending (2026-11-01)
+**Commit:** `c5ab42f0` (2026-11-01)
 
 The fifth and last phase of the `CLI/BUCLE-LAB` campaign. Before it, `bulab`
 was an optional component of the BUCHAR installer, and a teacher who wanted a
