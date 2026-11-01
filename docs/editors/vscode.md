@@ -203,9 +203,9 @@ package likewise reports `bulab`'s errors when a grammar or its sample is
 saved, not while typing.
 
 **The parse tree view says `bulab` was not found** - set `bulab.path`, or put
-`bulab` on `PATH`. The view also checks the BUCHAR installation at
-`%LOCALAPPDATA%\Programs\Buchar\bulab.exe`, where the installer's optional
-`bulab` component puts it, and names every place it looked.
+`bulab` on `PATH`. The view also checks the bulab installation at
+`%LOCALAPPDATA%\Programs\BUCLE\bulab\bulab.exe`, where bulab's own installer
+puts it, and names every place it looked.
 
 ## Where this is going
 

@@ -15,6 +15,12 @@ this one produces only through this folder (DG-WEB-1-J):
       identity/       graphics/web/*, and licenses/ as the build stages it
       tools/          buchar_lexer.py, the renderer's Pygments lexer in a
                       standalone form (DG-WEB-BUCHAR-LEXER-A)
+      bulab/          the grammar lab, for the site's bucle/bulab section
+                      (DG-BUCLE-LAB-5-B):
+        docs/           the bulab documentation set, rendered here
+        examples/bulab/ the starter grammars, beside docs/ as in the image
+        release/        bulab's release record and checksums - only when
+                        --bulab-release-record names one
       manifest.json   version, commit, dirty, trust, publishable, and the
                       SHA-256 and size of every other file
 
@@ -46,6 +52,14 @@ record's own verdict. With no record there is nothing to download, so the
 export says `publishable: false` and `trust: none`, and `release/` is absent.
 An unpublishable winget manifest is never exported.
 
+**bulab is a product of its own (DG-BUCLE-LAB-2-A as amended, DG-BUCLE-LAB-5-B)
+and travels in `bulab/`.** Its pages are no longer in BUCHAR's set, so the
+export renders them separately, with the starters beside them; the Download
+page offers its installer from `bulab/release/`. Its record must be the
+release of the same version and commit as everything else here. `trust` and
+`publishable` in the manifest stay BUCHAR's record's; bulab's record carries
+its own. The subtree's path is export contract, like `tools/buchar_lexer.py`.
+
 **The editor downloads come from the record, not from `editors/` (DG-WEB-7-A
 E1).** `release.py` makes them from the image it staged and lists them in the
 record and its checksums, so the site's Development page links files whose
@@ -59,7 +73,8 @@ environment (docs/references/development/documentation_toolchain_setup.md):
 
     python src/scripts/windows/packaging/web_export.py --build stable
     python src/scripts/windows/packaging/web_export.py --build stable \\
-        --release-record <package-dir>/<name>-release.json
+        --release-record <package-dir>/<name>-release.json \\
+        --bulab-release-record <package-dir>/bulab-<version>-win-x64-release.json
 """
 
 from __future__ import annotations
@@ -124,6 +139,28 @@ def release_files(record_path: Path, record: dict) -> list[tuple[Path, str]]:
     return files
 
 
+def bulab_release_files(record_path: Path) -> list[tuple[Path, str]]:
+    """bulab's release record and its checksums; bulab has no editor download
+    and no winget manifest."""
+    stem = record_path.name.removesuffix("-release.json")
+    sums = record_path.with_name(f"{stem}-SHA256SUMS.txt")
+    if not sums.is_file():
+        raise FileNotFoundError(f"{release.shown(sums)} is missing beside the "
+                                f"bulab record")
+    return [(record_path, record_path.name), (sums, sums.name)]
+
+
+def check_record_matches(record: dict, label: str, version: str,
+                         commit: str) -> str | None:
+    """Why a record cannot be exported with this tree, or None."""
+    if record["version"] != version:
+        return f"the {label} is version {record['version']}, the tree is {version}"
+    if record["commit"] != commit:
+        return (f"the {label} was cut from {record['commit']}, not {commit}; "
+                f"an export describes one tree")
+    return None
+
+
 def file_entries(root: Path) -> dict[str, dict[str, object]]:
     return {
         path.relative_to(root).as_posix(): {
@@ -162,6 +199,9 @@ def main() -> int:
                              "are exported")
     parser.add_argument("--release-record", type=Path,
                         help="a <name>-release.json written by release.py")
+    parser.add_argument("--bulab-release-record", type=Path,
+                        help="bulab's <name>-release.json from the same "
+                             "release.py run (DG-BUCLE-LAB-5-B)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="where <version>/ is written "
                              "(default out/web-export)")
@@ -209,6 +249,21 @@ def main() -> int:
             files_from_release = release_files(record_path, record)
         except (FileNotFoundError, ValueError) as error:
             return fail(str(error))
+    files_from_bulab: list[tuple[Path, str]] = []
+    if args.bulab_release_record:
+        bulab_path = args.bulab_release_record.resolve()
+        bulab_record = json.loads(bulab_path.read_text(encoding="utf-8"))
+        if bulab_record.get("product") != "bulab":
+            return fail(f"{release.shown(bulab_path)} is the "
+                        f"{bulab_record.get('product')!r} record, not bulab's")
+        problem = check_record_matches(bulab_record, "bulab record", version,
+                                       commit)
+        if problem:
+            return fail(problem)
+        try:
+            files_from_bulab = bulab_release_files(bulab_path)
+        except FileNotFoundError as error:
+            return fail(str(error))
 
     folder = version
     if args.label:
@@ -235,6 +290,13 @@ def main() -> int:
         cwd=ROOT)
     if rendered.returncode != 0:
         return fail("the documentation render failed; nothing was exported")
+    rendered = subprocess.run(
+        [str(args.docs_python), str(RENDERER), "--product", "bulab",
+         "--out", str(partial / "bulab" / "docs")],
+        cwd=ROOT)
+    if rendered.returncode != 0:
+        return fail("the bulab documentation render failed; nothing was "
+                    "exported")
     lexer = subprocess.run(
         [str(args.docs_python), str(LEXER), "--standalone",
          str(partial / "tools" / "buchar_lexer.py")],
@@ -246,8 +308,16 @@ def main() -> int:
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
         shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT / bundle,
                         partial / shipped_docs.EXAMPLE_ROOT / bundle)
+    for bundle in shipped_docs.BULAB_STARTERS:
+        shutil.copytree(ROOT / shipped_docs.BULAB_STARTER_ROOT / bundle,
+                        partial / "bulab" / shipped_docs.BULAB_STARTER_ROOT
+                        / bundle)
     for source, name in files_from_release:
         destination = partial / "release" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    for source, name in files_from_bulab:
+        destination = partial / "bulab" / "release" / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
     for source in sorted(IDENTITY_SOURCE.iterdir()):

@@ -12,6 +12,19 @@ reads the tree. Five starter grammars come with `bulab`, in the
 
 A grammar file ends in `.bgsyn`. The program can be any text file.
 
+**Getting it.** `bulab` is a download of its own, apart from the BUCHAR
+compiler: an installer, `bulab-<version>-win-x64-setup.exe`, and a portable
+`bulab-<version>-win-x64.zip` holding the same folder. The installer needs no
+administrator rights. It puts `bulab` in
+`%LOCALAPPDATA%\Programs\BUCLE\bulab` and, if you tick the box, on your
+`PATH`; the zip runs from wherever you unpack it. Either way the folder holds
+`bulab.exe`, this guide under `docs`, the starter grammars under
+`examples\bulab` and the licences under `licenses`. Check that it runs:
+
+```text
+bulab version
+```
+
 ---
 
 ## 1. A first grammar
@@ -338,7 +351,9 @@ program to parse:
 ```
 
 The path is relative to the grammar. A grammar without the comment asks for a
-program once; *Choose Sample Source* picks another.
+program once; *Choose Sample Source* picks another. The extension finds
+`bulab` on your `PATH` or in the installer's folder; the `bulab.path` setting
+names any other copy.
 
 ---
 

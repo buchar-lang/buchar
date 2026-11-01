@@ -91,8 +91,11 @@ same components: this project's lexer, grammar, parser and tree code,
 libc++, libunwind and the compiler-rt builtins from the LLVM Project, the
 mingw-w64 runtime, nlohmann/json and cxxopts. It contains no LLVM or LLD
 library and builds no program, so NOTICE-COMPILED-PROGRAM.txt does not
-concern it. Every other file listed below ships with it, and `bulab licence`
-reports which are present.
+concern it. It is distributed on its own, without a target sysroot, so every
+other file listed below ships with it in one licenses/ directory: the two
+texts listed under lib/targets/x86_64-windows-ucrt/ are there as
+LLVM-LICENSE.TXT and COPYING.MinGW-w64-runtime.txt. `bulab licence` reports
+which are present.
 
 
 What a redistributor ships beside the executable

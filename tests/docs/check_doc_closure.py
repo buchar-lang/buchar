@@ -399,13 +399,20 @@ class Finding:
                 f"'{self.target}' - {self.note}")
 
 
-def check(pages: list[str] | None = None) -> list[Finding]:
-    """Every closure failure in the shipped set, in page then line order."""
-    keys = pages if pages is not None else shipped_docs.rendered_page_keys()
-    in_set = set(shipped_docs.rendered_page_keys())
+def check(pages: list[str] | None = None,
+          product: str = "buchar") -> list[Finding]:
+    """Every closure failure in one product's set, in page then line order.
+
+    Each product's pages must close over that product's set and examples
+    (DG-BUCLE-LAB-5-A): a bulab page linking a BUCHAR page links a file the
+    bulab image does not carry, and the reverse.
+    """
+    keys = (pages if pages is not None
+            else shipped_docs.rendered_page_keys(product))
+    in_set = set(shipped_docs.rendered_page_keys(product))
     anchors = {key: headings(ROOT / key) for key in keys}
     shipped_examples = {p.relative_to(ROOT).as_posix()
-                        for p in shipped_docs.example_files()}
+                        for p in shipped_docs.example_files(product)}
     findings: list[Finding] = []
 
     for key in keys:
@@ -570,7 +577,8 @@ def main() -> int:
             print(f"ERROR: shipped set names '{path}', not in the tree")
         return 1
 
-    findings = check()
+    findings = [finding for product in shipped_docs.PRODUCTS
+                for finding in check(product=product)]
     if args.summary:
         kinds: dict[str, int] = {}
         for finding in findings:
@@ -586,8 +594,8 @@ def main() -> int:
         print(f"\nFAIL: {len(findings)} reference(s) do not resolve "
               f"inside the shipped set")
         return 1
-    print(f"OK: every reference in {len(shipped_docs.RENDERED_PAGES)} "
-          f"shipped pages resolves inside the set")
+    print(f"OK: every reference in {len(shipped_docs.all_page_keys())} "
+          f"shipped pages resolves inside its product's set")
     return 0
 
 

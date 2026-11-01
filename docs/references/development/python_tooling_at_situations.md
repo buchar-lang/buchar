@@ -315,7 +315,8 @@ python tests/packaging/install_set.py --list --component <docs|examples>   # [O]
 # I3 [M for an image] Stage, audit (check_install_image.py, which itself runs
 #        check_rendered_image.py --root, check_license_notices.py --image and
 #        check_reproducible_paths.py --image, and runs `buchar explain` on
-#        every error page from the non-ASCII copy), package, record.
+#        every error page from the non-ASCII copy), package, record - for
+#        BUCHAR and then bulab (out/install/bulab-<version>).
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
 
 # I4 [M if the audit reports image_baseline.txt and every difference is a path
@@ -324,9 +325,12 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 #        an image built without oneMKL.
 python tests/packaging/check_install_image.py --image out/install/<version> --write-baseline
 git diff tests/packaging/image_baseline.txt
+#        The same for bulab's image and image_baseline_bulab.txt:
+python tests/packaging/check_install_image.py --product bulab --image out/install/bulab-<version> --write-baseline
 
-# I5 [R] Install, use and uninstall in Windows Sandbox.
+# I5 [R] Install, use and uninstall in Windows Sandbox, each installer.
 python tests/packaging/check_sandbox_install.py
+python tests/packaging/check_sandbox_install.py --product bulab
 ```
 
 Without `release.py`, `cmake --install` into a directory under `out/` followed
@@ -351,7 +355,8 @@ tree current, not only its own part.
 # W2 [M] Write the export, bound to the record. Renders the documentation again
 #        with out\venv-docs and copies examples/ directly.
 python src/scripts/windows/packaging/web_export.py --build stable `
-    --release-record out/package/buchar-<version>-win-x64-release.json --replace
+    --release-record out/package/buchar-<version>-win-x64-release.json `
+    --bulab-release-record out/package/bulab-<version>-win-x64-release.json --replace
 
 # W3 (in the buchar-lang worktree, under its own README) import and verify.
 
@@ -724,6 +729,7 @@ Everything else the export carries, by section:
 | `docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
 | `identity/` - the web artwork and licences | `graphics/web/`; `licenses/` as the build stages it | 10b, 10c |
 | `release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
+| `bulab/` - bulab's pages, its starters, and its release record and checksums, for the site's `bucle/bulab` section (DG-BUCLE-LAB-5-B) | `docs/howto/learn_grammars_with_bulab.md`, `docs/cli/bulab.md`, `examples/bulab/`; `release.py` | 10a, tail W |
 | `tools/buchar_lexer.py` - the renderer's BUCHAR lexer, standalone, for the site's own highlighting | `tests/docs/buchar_lexer.py --standalone` | tail W |
 | `manifest.json` | `web_export.py` | tail W |
 

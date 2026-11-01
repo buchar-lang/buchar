@@ -9,7 +9,10 @@
 //
 //   * per-user PATH registration and its exact removal (DG-INSTALL-1-C: the
 //     install needs no elevation, so every write here is under HKCU or
-//     %LOCALAPPDATA% and nothing touches HKLM or %ProgramFiles%);
+//     %LOCALAPPDATA% and nothing touches HKLM or %ProgramFiles%). The PATH
+//     helpers themselves are in setup_path.pas, which the bulab installer
+//     includes too (CLI/BUCLE-LAB-5); this file only decides when to call
+//     them;
 //   * the optional VS Code extension step, which hands the .vsix to VS Code's
 //     own registry rather than copying it into an extensions directory
 //     (DG-INSTALL-1-J1);
@@ -26,115 +29,12 @@
 // factorization rather than diagnosing.
 
 const
-  PathValue = 'Path';
-  EnvironmentKey = 'Environment';
   ProviderVariable = 'BUCHAR_DIRECT_PROVIDER';
   OneMklAdapter = 'buchar_direct_onemkl_v1.dll';
 
 var
   OneMklRootCache: String;
   OneMklProbed: Boolean;
-
-// --- PATH -------------------------------------------------------------------
-//
-// HKCU\Environment, never HKLM: this is a per-user product and a PATH entry
-// that needed elevation would defeat the point of DG-INSTALL-1-C. Inno
-// broadcasts WM_SETTINGCHANGE for us because the script sets
-// ChangesEnvironment=yes, so a shell opened after the install sees it.
-
-function PathContains(const Haystack, Needle: String): Boolean;
-var
-  Padded: String;
-begin
-  // Compared with separators on both sides so that an entry ending in the
-  // installation directory's name - C:\Tools\Buchar-old, say - is not read as
-  // the directory itself. Case-insensitively, because Windows paths are.
-  Padded := ';' + Lowercase(Haystack) + ';';
-  Result := Pos(';' + Lowercase(Needle) + ';', Padded) > 0;
-end;
-
-function PathWithout(const Haystack, Needle: String): String;
-var
-  Rest, Entry, Kept: String;
-  Cut: Integer;
-begin
-  // Rebuilt entry by entry rather than cut by substring: a substring removal
-  // over a value the user has since edited can join two unrelated entries
-  // into one, and a PATH this installer corrupted is not recoverable from
-  // anything it wrote down.
-  //
-  // Split by hand because `StringSplit` arrived in Inno Setup 6.3 and this
-  // script must compile on the 6.x the packaging machine has. Measured, not
-  // assumed: a probe using it fails to compile with "Unknown identifier".
-  Kept := '';
-  Rest := Haystack;
-  while Rest <> '' do
-  begin
-    Cut := Pos(';', Rest);
-    if Cut = 0 then
-    begin
-      Entry := Rest;
-      Rest := '';
-    end
-    else
-    begin
-      Entry := Copy(Rest, 1, Cut - 1);
-      Rest := Copy(Rest, Cut + 1, Length(Rest) - Cut);
-    end;
-    // An empty entry is dropped rather than carried: a trailing or doubled
-    // separator is what a hand-edited PATH most often has, and preserving it
-    // would make the removal look like it changed more than it did.
-    if (Trim(Entry) <> '') and (CompareText(Trim(Entry), Needle) <> 0) then
-    begin
-      if Kept <> '' then
-        Kept := Kept + ';';
-      Kept := Kept + Entry;
-    end;
-  end;
-  Result := Kept;
-end;
-
-procedure AddToUserPath(const Directory: String);
-var
-  Existing: String;
-begin
-  if not RegQueryStringValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue,
-                             Existing) then
-    Existing := '';
-  if PathContains(Existing, Directory) then
-    Exit;
-  if Existing = '' then
-    Existing := Directory
-  else
-    Existing := Existing + ';' + Directory;
-  // REG_EXPAND_SZ is the type Windows itself gives this value; writing it
-  // keeps a %USERPROFILE% somebody else put there working.
-  RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue,
-                            Existing);
-end;
-
-procedure RemoveFromUserPath(const Directory: String);
-var
-  Existing, Rebuilt: String;
-begin
-  if not RegQueryStringValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue,
-                             Existing) then
-    Exit;
-  // Asked before rebuilding rather than after. PathWithout also drops the
-  // empty entries a hand-edited PATH collects, so comparing its output with
-  // the input would rewrite the value on an uninstall that removed nothing
-  // of ours - a change the user did not ask this uninstaller to make.
-  if not PathContains(Existing, Directory) then
-    Exit;
-  Rebuilt := PathWithout(Existing, Directory);
-  if Rebuilt = '' then
-    // An empty Path is deleted rather than written back as an empty string:
-    // the value did not exist before this product and should not after it.
-    RegDeleteValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue)
-  else
-    RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue,
-                              Rebuilt);
-end;
 
 // --- Visual Studio Code -----------------------------------------------------
 
@@ -446,24 +346,9 @@ end;
 // a `full` type ahead of the generator's `custom` made the default install
 // land NOTHING: a component with no `Types` belongs to no type rather than to
 // all of them, and `fixed` does not override that.
-
-function CommandLineSelectsComponents(): Boolean;
-var
-  Index: Integer;
-  Argument: String;
-begin
-  // /COMPONENTS= on the command line is an explicit choice and outranks this.
-  Result := False;
-  for Index := 1 to ParamCount do
-  begin
-    Argument := Uppercase(ParamStr(Index));
-    if Copy(Argument, 1, 12) = '/COMPONENTS=' then
-    begin
-      Result := True;
-      Exit;
-    end;
-  end;
-end;
+//
+// CommandLineSelectsComponents, which lets /COMPONENTS= outrank this, is in
+// setup_path.pas with the other helper both installers share.
 
 function IsUpgrade(): Boolean;
 begin

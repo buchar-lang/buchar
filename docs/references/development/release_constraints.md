@@ -19,8 +19,12 @@ Path and prefix-map rules shared with ordinary development are in
 `python src/scripts/windows/packaging/release.py --build <dev|stable> --trust
 <release|development|none>` stages, audits, packages, verifies what shipped,
 and writes `<name>-SHA256SUMS.txt`, `<name>-release.json` and, given
-`--installer-url`, the winget manifest. Whatever publishes a release reads the
-record's `publishable` field and refuses `false`; the record names the preset,
+`--installer-url`, the winget manifest. It cuts two products from one build,
+BUCHAR and then bulab, each with its own image, packages, checksums and record
+(`CLI/BUCLE-LAB-5`, DG-BUCLE-LAB-5-A); `--product` cuts one, and the editor
+downloads and the winget manifest are BUCHAR's alone. Whatever publishes a
+release reads each record's `publishable` field and refuses `false`; the record
+names the preset,
 because both presets install to one default prefix and the image cannot. Two
 things it does not answer: the generated uninstaller's signature is observed
 only over an installed copy, and the read-only image check reports a visible
@@ -52,7 +56,18 @@ before packaging.
 a machine with no redistributable, no LLVM, no Python and no BUCHAR.
 `python tests/packaging/check_sandbox_install.py` is the command; re-run it
 after any change to the image or the installer. It answers for one Windows
-image, the host's own, so a different host is a different measurement.
+image, the host's own, so a different host is a different measurement. The
+bulab installer has its own gate, `bulab_sandbox_gate.ps1`, run by
+`check_sandbox_install.py --product bulab`: twelve checks in each lane, among
+them that no part of the BUCHAR image is installed and that the uninstall
+leaves no `BUCLE` folder behind.
+
+**Neither image carries the other product.** The bulab components install
+`EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages BUCHAR alone; a change
+that drops the flag puts bulab back in the BUCHAR image, and the BUCHAR
+baseline audit is what reports it. A bulab archive installs its components by
+name (`CPACK_ARCHIVE_COMPONENT_INSTALL`), because the archive generator
+otherwise ignores the component list and zips the plain install.
 
 **`tests/runtime/check_clean_machine.py` proves less outside a sandbox.** Its
 host-tool check runs with `PATH` cut to the system directories, which proves

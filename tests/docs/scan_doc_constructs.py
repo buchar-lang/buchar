@@ -142,7 +142,7 @@ class Tally:
 
 
 def scan(pages: list[str] | None = None) -> Tally:
-    keys = pages if pages is not None else shipped_docs.rendered_page_keys()
+    keys = pages if pages is not None else shipped_docs.all_page_keys()
     tally = Tally()
 
     for key in keys:

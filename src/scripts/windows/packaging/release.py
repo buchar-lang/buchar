@@ -3,12 +3,22 @@
 
 """Cut one BUCHAR release from a finished build (BUCHAR/INSTALL-4 S7).
 
+**Two products (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-2-A as amended 2026-11-01).**
+One build yields BUCHAR and bulab, each with its own image, archive, installer,
+checksums and release record. Each runs the steps below in turn - BUCHAR's
+image at `out/install/<version>/`, bulab's at `out/install/bulab-<version>/` -
+and `--product` cuts one alone. The editor downloads and the winget manifest
+are BUCHAR's; bulab's record says it has none.
+
 The release sequence is six steps with an ordering that has already been got
 wrong once, so it is one command rather than a comment describing one:
 
-    stage    cmake --install <build> --prefix <image>
+    stage    cmake --install <build> --prefix <image>, or one
+             --component per bulab component (install_set.py)
     audit    tests/packaging/check_install_image.py --image <image>
-    package  cpack, which signs each payload in its own staging directory
+             --product <product>
+    package  cpack -D CPACK_BUCHAR_PRODUCT=<product>, which signs each
+             payload in its own staging directory
              (cpack_sign_payload.cmake, DG-INSTALL-4-D) and Inno Setup signs
              the installer and its uninstaller
     verify   tests/packaging/check_signatures.py over the files that ship -
@@ -51,6 +61,8 @@ Run:
     python src/scripts/windows/packaging/release.py --build stable \\
         --trust development --subject "BUCHAR Development"
     python src/scripts/windows/packaging/release.py --build stable --trust none
+    python src/scripts/windows/packaging/release.py --build stable \\
+        --trust none --product bulab
 """
 
 from __future__ import annotations
@@ -72,6 +84,9 @@ import winget_manifest  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[4]
+# The inventory names each product's components (DG-BUCLE-LAB-5-A).
+sys.path.insert(0, str(ROOT / "tests" / "packaging"))
+import install_set  # noqa: E402
 PRESETS = {
     "dev": "llvm-mingw-release-dev",
     "stable": "llvm-mingw-release-stable",
@@ -170,109 +185,93 @@ def verify(report: Report, label: str, trust: str, subject: str | None,
     run(report, label, command)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--build", choices=sorted(PRESETS), required=True,
-                        help="which release tree to cut from; recorded")
-    parser.add_argument("--trust", choices=("release", "development", "none"),
-                        required=True,
-                        help="the signature trust level to verify at; "
-                             "'none' for a build configured without "
-                             "BUCHAR_SIGN_THUMBPRINT")
-    parser.add_argument("--subject",
-                        help="text every signer's subject must contain")
-    parser.add_argument("--prefix", type=Path,
-                        help="where to stage the image "
-                             "(default out/install/<version>)")
-    parser.add_argument("--label",
-                        help="stage a kept snapshot at out/install/"
-                             "<version>-<yyyy>-<mm>-<dd>-<label> instead")
-    parser.add_argument("--replace-image", action="store_true",
-                        help="remove an existing image at --prefix first; "
-                             "refused outside out/ and local/")
-    parser.add_argument("--installer-url",
-                        help="the https:// URL the installer will be published "
-                             "at; writes the winget manifest")
-    parser.add_argument("--allow-unpublishable", action="store_true",
-                        help="write the winget manifest even when the record "
-                             "is not publishable, under winget-unpublishable/")
-    args = parser.parse_args()
+PRODUCT_NAMES = ("buchar", "bulab")
 
-    preset = PRESETS[args.build]
-    build = ROOT / "out" / "build" / f"{preset}-win"
-    if not (build / "CPackConfig.cmake").is_file():
-        print(f"error: {shown(build)} has no CPackConfig.cmake; configure "
-              f"and build the {preset} preset first", file=sys.stderr)
-        return 2
-    config = cpack_config(build)
+
+def image_folder(product: str, folder: str) -> str:
+    """`<folder>` for BUCHAR, `bulab-<folder>` for bulab (DG-BUCLE-LAB-5-A).
+
+    BUCHAR keeps the unprefixed name every checker and the site import read;
+    the bulab image sits beside it under its product's name.
+    """
+    return folder if product == "buchar" else f"{product}-{folder}"
+
+
+def package_name(product: str, config: dict[str, str]) -> str:
+    """The archive's base name, as cpack_project_config.cmake derives it."""
+    if product == "buchar":
+        return config["CPACK_PACKAGE_FILE_NAME"]
+    return f"{product}-{config['CPACK_PACKAGE_VERSION']}-win-x64"
+
+
+def app_id(product: str, config: dict[str, str]) -> str:
+    key = ("CPACK_INNOSETUP_DEFINE_BucharAppId" if product == "buchar"
+           else "CPACK_BULAB_APP_GUID")
+    return config.get(key, "")
+
+
+def prepare_image(image: Path, replace: bool) -> str | None:
+    """Clear the way for `cmake --install`; an error message, or None."""
+    if not (image.exists() and any(image.iterdir())):
+        return None
+    inside = any(root in image.parents
+                 for root in (ROOT / "out", ROOT / "local"))
+    if not replace:
+        return (f"{shown(image)} already holds an image, and `cmake --install` "
+                f"would leave its stale files in place; pass --replace-image "
+                f"or choose another --prefix")
+    if not inside:
+        return (f"--replace-image removes directories under out/ or local/ "
+                f"only, not {image}")
+    shutil.rmtree(image)
+    return None
+
+
+def stage(report: Report, product: str, cmake: str, build: Path,
+          image: Path) -> bool:
+    """`cmake --install`: the whole default set, or bulab's components.
+
+    The bulab components install EXCLUDE_FROM_ALL (install_set.py), so a plain
+    install stages BUCHAR's image only and bulab's is named component by
+    component. `cmake --install` takes one --component per run.
+    """
+    if product == "buchar":
+        return run(report, "stage", [cmake, "--install", str(build),
+                                     "--prefix", str(image)])
+    names = install_set.components(product)
+    for entry in names:
+        if not run(report, f"stage {entry.name}",
+                   [cmake, "--install", str(build), "--prefix", str(image),
+                    "--component", entry.name]):
+            return False
+    return True
+
+
+def cut(product: str, args: argparse.Namespace, config: dict[str, str],
+        build: Path, image: Path, cmake: str, cpack: str, commit: str,
+        dirty: bool, preset: str) -> int:
+    """Stage, audit, package, verify and record one product."""
     version = config["CPACK_PACKAGE_VERSION"]
-    name = config["CPACK_PACKAGE_FILE_NAME"]
+    name = package_name(product, config)
     package_dir = Path(config["CPACK_PACKAGE_DIRECTORY"])
     signed = bool(config.get("CPACK_BUCHAR_SIGN_THUMBPRINT"))
-
-    if signed and args.trust == "none":
-        print(f"error: {preset} is configured to sign "
-              f"(BUCHAR_SIGN_THUMBPRINT={config['CPACK_BUCHAR_SIGN_THUMBPRINT']});"
-              f" name the trust level to verify at", file=sys.stderr)
-        return 2
-    if not signed and args.trust != "none":
-        print(f"error: {preset} is configured without BUCHAR_SIGN_THUMBPRINT, "
-              f"so nothing it packages is signed; reconfigure with one, or "
-              f"pass --trust none for an unsigned release", file=sys.stderr)
-        return 2
-
-    if args.label and args.prefix:
-        print("error: --label names the folder under out/install/; it cannot "
-              "be combined with --prefix", file=sys.stderr)
-        return 2
-    folder = version
-    if args.label:
-        try:
-            folder = snapshot_name(version, args.label)
-        except ValueError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 2
-    image = (args.prefix or ROOT / "out" / "install" / folder).resolve()
-    if image.exists() and any(image.iterdir()):
-        inside = any(root in image.parents
-                     for root in (ROOT / "out", ROOT / "local"))
-        if not args.replace_image:
-            print(f"error: {shown(image)} already holds an image, and "
-                  f"`cmake --install` would leave its stale files in place; "
-                  f"pass --replace-image or choose another --prefix",
-                  file=sys.stderr)
-            return 2
-        if not inside:
-            print(f"error: --replace-image removes directories under out/ or "
-                  f"local/ only, not {image}", file=sys.stderr)
-            return 2
-        shutil.rmtree(image)
-
-    commit = git("rev-parse", "HEAD")
-    dirty = bool(git("status", "--porcelain"))
     started = time.time()
 
-    print(f"build:    {preset} ({shown(build)})")
-    print(f"version:  {version}")
-    print(f"commit:   {commit}{' (worktree dirty)' if dirty else ''}")
-    print(f"trust:    {args.trust}")
+    print(f"\n=== {product}: {name}")
     print(f"image:    {shown(image)}")
-    print(f"packages: {shown(package_dir)}")
-
     report = Report()
-    cmake = shutil.which("cmake") or "cmake"
-    cpack = str(Path(cmake).with_name("cpack.exe")) \
-        if Path(cmake).with_name("cpack.exe").is_file() else "cpack"
 
-    if not run(report, "stage", [cmake, "--install", str(build),
-                                 "--prefix", str(image)]):
+    if not stage(report, product, cmake, build, image):
         return 1
     if not run(report, "audit", [
             sys.executable, str(ROOT / "tests/packaging/check_install_image.py"),
-            "--image", str(image)]):
+            "--image", str(image), "--product", product]):
         return 1
+    # DG-BUCLE-LAB-2-A as amended: one CPackConfig.cmake, the product chosen
+    # here; cpack_project_config.cmake applies it to both generators.
     if not run(report, "package", [cpack, "--config",
-                                   str(build / "CPackConfig.cmake")],
+                                   str(build / "CPackConfig.cmake"),
+                                   "-D", f"CPACK_BUCHAR_PRODUCT={product}"],
                cwd=build):
         return 1
 
@@ -308,36 +307,39 @@ def main() -> int:
                     "(--trust none), so there is no signature to check - "
                     "and nothing produced here is publishable")
 
-    # DG-WEB-7-A: the editor downloads sit with the record, so the one place
-    # the website may take download data from lists them. They are made from
-    # the image, which is what the installer ships, and compared with
-    # editors/, because the .vsix and the Pulsar package are release inputs
-    # that nothing rebuilds on its own.
-    editor_dir = package_dir / editor_packages.FOLDER
-    print(f"\n--- editors: {shown(image / 'editors')} -> {shown(editor_dir)}",
-          flush=True)
-    if editor_dir.exists():
-        if not any(root in editor_dir.parents
-                   for root in (ROOT / "out", ROOT / "local")):
-            report.fail(f"editors: {shown(editor_dir)} exists outside out/ "
-                        f"and local/, and is not removed here")
+    editors: list[tuple[str, Path]] = []
+    if product == "buchar":
+        # DG-WEB-7-A: the editor downloads sit with the record, so the one
+        # place the website may take download data from lists them. They are
+        # made from the image, which is what the installer ships, and compared
+        # with editors/, because the .vsix and the Pulsar package are release
+        # inputs that nothing rebuilds on its own.
+        editor_dir = package_dir / editor_packages.FOLDER
+        print(f"\n--- editors: {shown(image / 'editors')} -> "
+              f"{shown(editor_dir)}", flush=True)
+        if editor_dir.exists():
+            if not any(root in editor_dir.parents
+                       for root in (ROOT / "out", ROOT / "local")):
+                report.fail(f"editors: {shown(editor_dir)} exists outside "
+                            f"out/ and local/, and is not removed here")
+                return 1
+            shutil.rmtree(editor_dir)
+        try:
+            editors = editor_packages.build(image / "editors", editor_dir,
+                                            version)
+        except editor_packages.PackageError as error:
+            report.fail(f"editors: {error}")
             return 1
-        shutil.rmtree(editor_dir)
-    try:
-        editors = editor_packages.build(image / "editors", editor_dir, version)
-    except editor_packages.PackageError as error:
-        report.fail(f"editors: {error}")
-        return 1
-    stale = [difference for editor, path in editors
-             for difference in editor_packages.differences(path, version,
-                                                           editor)]
-    if stale:
-        report.fail(f"editors: {len(stale)} difference(s) from editors/, so a "
-                    f"release input is stale; rebuild it "
-                    f"(installer_from_scratch.md step 5): "
-                    f"{'; '.join(stale[:5])}")
-    else:
-        report.ok(f"editors: {len(editors)} downloads, equal to editors/")
+        stale = [difference for editor, path in editors
+                 for difference in editor_packages.differences(path, version,
+                                                               editor)]
+        if stale:
+            report.fail(f"editors: {len(stale)} difference(s) from editors/, "
+                        f"so a release input is stale; rebuild it "
+                        f"(installer_from_scratch.md step 5): "
+                        f"{'; '.join(stale[:5])}")
+        else:
+            report.ok(f"editors: {len(editors)} downloads, equal to editors/")
 
     artefacts = [
         {"kind": kind, "file": path.name, "bytes": path.stat().st_size,
@@ -366,7 +368,7 @@ def main() -> int:
                     encoding="utf-8", newline="\n")
     record_path = package_dir / f"{name}-release.json"
     record = {
-        "product": config.get("CPACK_PACKAGE_NAME", "buchar"),
+        "product": product,
         "version": version,
         "commit": commit,
         "worktree_dirty": dirty,
@@ -376,7 +378,7 @@ def main() -> int:
         "expected_subject": args.subject,
         "publishable": not unpublishable,
         "unpublishable_because": unpublishable,
-        "innosetup_app_id": config.get("CPACK_INNOSETUP_DEFINE_BucharAppId", ""),
+        "innosetup_app_id": app_id(product, config),
         "artefacts": artefacts,
         "signature_records": signature_records,
         "not_checked_here": [
@@ -389,7 +391,11 @@ def main() -> int:
                            encoding="utf-8", newline="\n")
     report.ok(f"record: {shown(sums)}, {shown(record_path)}")
 
-    if args.installer_url and not record["publishable"]             and not args.allow_unpublishable:
+    if product != "buchar":
+        report.skip(f"winget manifest: BUCHAR's only; {product} has no "
+                    f"winget package")
+    elif args.installer_url and not record["publishable"] \
+            and not args.allow_unpublishable:
         report.skip("winget manifest: refused, because the record is not "
                     "publishable and a manifest carries no trust level; "
                     "--allow-unpublishable writes one under "
@@ -419,9 +425,117 @@ def main() -> int:
     print()
     verdict = "publishable" if record["publishable"] else \
         "NOT publishable: " + "; ".join(unpublishable)
-    print(f"{report.checks} checks, {len(report.failures)} failed, "
+    print(f"{product}: {report.checks} checks, {len(report.failures)} failed, "
           f"{len(report.skips)} skipped - {verdict}")
     return 1 if report.failures else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--build", choices=sorted(PRESETS), required=True,
+                        help="which release tree to cut from; recorded")
+    parser.add_argument("--trust", choices=("release", "development", "none"),
+                        required=True,
+                        help="the signature trust level to verify at; "
+                             "'none' for a build configured without "
+                             "BUCHAR_SIGN_THUMBPRINT")
+    parser.add_argument("--subject",
+                        help="text every signer's subject must contain")
+    parser.add_argument("--product", choices=PRODUCT_NAMES + ("all",),
+                        default="all",
+                        help="which product to cut (default all: BUCHAR, "
+                             "then bulab)")
+    parser.add_argument("--prefix", type=Path,
+                        help="where to stage the image, with one --product "
+                             "(default out/install/<version>, or "
+                             "out/install/bulab-<version> for bulab)")
+    parser.add_argument("--label",
+                        help="stage a kept snapshot at out/install/"
+                             "[bulab-]<version>-<yyyy>-<mm>-<dd>-<label> "
+                             "instead")
+    parser.add_argument("--replace-image", action="store_true",
+                        help="remove an existing image at --prefix first; "
+                             "refused outside out/ and local/")
+    parser.add_argument("--installer-url",
+                        help="the https:// URL the BUCHAR installer will be "
+                             "published at; writes the winget manifest")
+    parser.add_argument("--allow-unpublishable", action="store_true",
+                        help="write the winget manifest even when the record "
+                             "is not publishable, under winget-unpublishable/")
+    args = parser.parse_args()
+
+    preset = PRESETS[args.build]
+    build = ROOT / "out" / "build" / f"{preset}-win"
+    if not (build / "CPackConfig.cmake").is_file():
+        print(f"error: {shown(build)} has no CPackConfig.cmake; configure "
+              f"and build the {preset} preset first", file=sys.stderr)
+        return 2
+    config = cpack_config(build)
+    version = config["CPACK_PACKAGE_VERSION"]
+    package_dir = Path(config["CPACK_PACKAGE_DIRECTORY"])
+    signed = bool(config.get("CPACK_BUCHAR_SIGN_THUMBPRINT"))
+    products = (PRODUCT_NAMES if args.product == "all"
+                else (args.product,))
+
+    if signed and args.trust == "none":
+        print(f"error: {preset} is configured to sign "
+              f"(BUCHAR_SIGN_THUMBPRINT={config['CPACK_BUCHAR_SIGN_THUMBPRINT']});"
+              f" name the trust level to verify at", file=sys.stderr)
+        return 2
+    if not signed and args.trust != "none":
+        print(f"error: {preset} is configured without BUCHAR_SIGN_THUMBPRINT, "
+              f"so nothing it packages is signed; reconfigure with one, or "
+              f"pass --trust none for an unsigned release", file=sys.stderr)
+        return 2
+
+    if args.label and args.prefix:
+        print("error: --label names the folder under out/install/; it cannot "
+              "be combined with --prefix", file=sys.stderr)
+        return 2
+    if args.prefix and len(products) > 1:
+        print("error: --prefix names one image; pass --product buchar or "
+              "--product bulab with it", file=sys.stderr)
+        return 2
+    folder = version
+    if args.label:
+        try:
+            folder = snapshot_name(version, args.label)
+        except ValueError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+    images = {product: (args.prefix
+                        or ROOT / "out" / "install"
+                        / image_folder(product, folder)).resolve()
+              for product in products}
+    for image in images.values():
+        error = prepare_image(image, args.replace_image)
+        if error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
+    commit = git("rev-parse", "HEAD")
+    dirty = bool(git("status", "--porcelain"))
+
+    print(f"build:    {preset} ({shown(build)})")
+    print(f"version:  {version}")
+    print(f"commit:   {commit}{' (worktree dirty)' if dirty else ''}")
+    print(f"trust:    {args.trust}")
+    print(f"products: {', '.join(products)}")
+    print(f"packages: {shown(package_dir)}")
+
+    cmake = shutil.which("cmake") or "cmake"
+    cpack = str(Path(cmake).with_name("cpack.exe")) \
+        if Path(cmake).with_name("cpack.exe").is_file() else "cpack"
+
+    failed = [product for product in products
+              if cut(product, args, config, build, images[product], cmake,
+                     cpack, commit, dirty, preset) != 0]
+    print()
+    if failed:
+        print(f"FAIL: {', '.join(failed)}")
+        return 1
+    print(f"OK: {', '.join(products)}")
+    return 0
 
 
 if __name__ == "__main__":
