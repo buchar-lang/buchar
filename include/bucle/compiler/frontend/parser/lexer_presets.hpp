@@ -12,14 +12,21 @@
 #include <bucle/compiler/frontend/parser/code_parser.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
+#include <string>
+
 namespace bucle::parser {
 
-// The dynamic parser's lexer presets from a lexer specification in the shape
-// of a manifest's `generator.lexer.spec` - after a grammar's `#lexer` lines
-// have been merged into it (bucle::syntax::apply_lexer_directives). A key the
-// object does not hold keeps the preset default. Shared by `bucle parse` and
-// `bulab` (CLI/BUCLE-LAB-1), which both feed a CodeParser from such an object.
-CodeParser::SpecPresets lexer_presets_from_spec(const bucle::util::json::Json& spec);
+// The lexer presets from a lexer specification in the shape of a manifest's
+// `generator.lexer.spec` - after a grammar's `#lexer` lines have been merged
+// into it (bucle::syntax::apply_lexer_directives). The one reading of that
+// shape: the dynamic `parse` and `compile`, `bulab`, `lex` and `bucle gen` all
+// map through it, so the generated and the interpreting lexers cannot disagree
+// on what a key means (BUCLE/LEXER-1). A key the object does not hold keeps the
+// engine's default - `LexerSpec`'s, and `DelimiterDef`'s for a delimiter. False,
+// with `*error` set, when a delimiter names a token that is not a builtin one.
+bool lexer_presets_from_spec(const bucle::util::json::Json& spec,
+                             CodeParser::SpecPresets& out,
+                             std::string* error);
 
 } // namespace bucle::parser
 

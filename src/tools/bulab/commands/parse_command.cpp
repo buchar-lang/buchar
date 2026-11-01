@@ -134,7 +134,15 @@ public:
     if (!g.load(res["grammar"].as<std::string>())) return kGrammar;
 
     bucle::parser::CodeParser parser(g.startRule(), g.catalog());
-    parser.applyLexerPresets(bucle::parser::lexer_presets_from_spec(g.lexerSpec()));
+    bucle::parser::CodeParser::SpecPresets presets;
+    {
+      std::string error;
+      if (!bucle::parser::lexer_presets_from_spec(g.lexerSpec(), presets, &error)) {
+        std::cerr << error << "\n";
+        return kGrammar;
+      }
+    }
+    parser.applyLexerPresets(presets);
     parser.setAstLanguageKey(kNodeKey);
 
     // A grammar whose snippets create nothing is a syntax check.

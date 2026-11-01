@@ -20,6 +20,7 @@
 #include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
 #include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 #include <bucle/compiler/frontend/syntax/lexer_directives.hpp>
+#include <bucle/compiler/frontend/parser/lexer_presets.hpp>
 
 // provider registry (hardcoded)
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
@@ -40,23 +41,6 @@ namespace {
 using Json = nlohmann::json;
 static const Json& J (const Json& M, const char* key){ static Json e; return M.contains(key) ? M.at(key) : e; }
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
-static bool B(const Json& v, bool def=false){ return v.is_boolean() ? v.get<bool>() : def; }
-
-static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) {
-  using namespace bucle::lex;
-  if (s == "TK_STRING")    { out = TK_STRING;    return true; }
-  if (s == "TK_BLOCKTEXT") { out = TK_BLOCKTEXT; return true; }
-  // BUCHAR/1-38. A delimiter whose id is not named here is SKIPPED rather
-  // than refused, so a language that spells a character literal simply had
-  // none in dynamic mode - and parity failed at the first source line that
-  // used one, in the lexer, where nothing points at this table.
-  if (s == "TK_CHARLIT")   { out = TK_CHARLIT;   return true; }
-  if (s == "TK_IDENTIFIER"){ out = TK_IDENTIFIER;return true; }
-  if (s == "TK_NUMBER")    { out = TK_NUMBER;    return true; }
-  if (s == "TK_EOF")       { out = TK_EOF;       return true; }
-  if (s == "TK_INVALID")   { out = TK_INVALID;   return true; }
-  return false;
-}
 
 } // namespace
 
@@ -111,9 +95,6 @@ int run_lex(const LexOptions& opt) {
       }
 
       catalog.exportTo(spec, /*clearExisting=*/true);
-      spec.identifiersCaseSensitive = true;
-      spec.skipCommentsToWhitespace = true;
-      spec.handleDirectives         = true;
 
       // Manifest-driven presets (if language known). The grammar's own
       // `#lexer` lines win over the manifest, and stand alone without one
@@ -138,47 +119,22 @@ int run_lex(const LexOptions& opt) {
         }
       }
 
-      if (!Jspec.is_null()) {
-        if (Jspec.contains("identifiersCaseSensitive"))
-          spec.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), spec.identifiersCaseSensitive);
-        if (Jspec.contains("skipCommentsToWhitespace"))
-          spec.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), spec.skipCommentsToWhitespace);
-        if (Jspec.contains("handleDirectives"))
-          spec.handleDirectives = B(JG(Jspec, "handleDirectives"), spec.handleDirectives);
-        if (Jspec.contains("emitNewline"))
-          spec.emitNewline = B(JG(Jspec, "emitNewline"), spec.emitNewline);
-
-        if (Jspec.contains("includePaths")) {
-          const auto& arr = JG(Jspec, "includePaths");
-          if (arr.is_array()) for (const auto& e : arr) if (e.is_string())
-            spec.includePaths.push_back(e.get<std::string>());
-        }
-
-        if (Jspec.contains("delimiters")) {
-          const auto& arr = JG(Jspec, "delimiters");
-          if (arr.is_array()) {
-            for (const auto& d : arr) if (d.is_object()) {
-              bucle::lex::DelimiterDef dd;
-              if (d.contains("id")) {
-                if (d["id"].is_number_integer())
-                  dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
-                else if (d["id"].is_string()) {
-                  const std::string sym = d["id"].get<std::string>();
-                  if (!map_builtin_token(sym, dd.id)) continue;
-                }
-              }
-              if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
-              if (d.contains("open")  && d["open"].is_string())  dd.open  = d["open"].get<std::string>();
-              if (d.contains("close") && d["close"].is_string()) dd.close = d["close"].get<std::string>();
-              if (d.contains("isComment"))     dd.isComment     = B(d["isComment"],     dd.isComment);
-              if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
-              if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
-              if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
-              spec.delimiters.push_back(std::move(dd));
-            }
-          }
+      // The one reading of the specification (BUCLE/LEXER-1): an absent key
+      // keeps the engine's default, an unknown delimiter token is refused.
+      bucle::parser::CodeParser::SpecPresets presets;
+      {
+        std::string perr;
+        if (!bucle::parser::lexer_presets_from_spec(Jspec, presets, &perr)) {
+          std::cerr << perr << "\n";
+          return 3;
         }
       }
+      spec.identifiersCaseSensitive = presets.identifiersCaseSensitive;
+      spec.skipCommentsToWhitespace = presets.skipCommentsToWhitespace;
+      spec.handleDirectives         = presets.handleDirectives;
+      spec.emitNewline              = presets.emitNewline;
+      for (const auto& path : presets.includePaths) spec.includePaths.push_back(path);
+      for (const auto& d : presets.delimiters) spec.delimiters.push_back(d);
 
       // after manifest, add CLI include dirs too
       for (const auto& d : opt.include_dirs) spec.includePaths.push_back(d);

@@ -1,0 +1,11 @@
+{
+  "purpose": "A source that starts with a UTF-8 byte-order mark: the lexer counts line 1's columns after the mark, so the source pane drops it and line 1's token spans start at the first character.",
+  "args": [
+    "parse",
+    "../calc_tree_text/grammar.bgsyn",
+    "input.txt",
+    "--tree",
+    "html"
+  ],
+  "exit": 0
+}

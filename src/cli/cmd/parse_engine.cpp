@@ -215,7 +215,13 @@ int run_parse(const ParseOptions& opt) {
     }
   }
   if (!lexSpec.is_null()) {
-    codeParser.applyLexerPresets(bucle::parser::lexer_presets_from_spec(lexSpec));
+    bucle::parser::CodeParser::SpecPresets presets;
+    std::string perr;
+    if (!bucle::parser::lexer_presets_from_spec(lexSpec, presets, &perr)) {
+      std::cerr << perr << "\n";
+      return 3;
+    }
+    codeParser.applyLexerPresets(presets);
   }
 
   if (opt.print_specs) {

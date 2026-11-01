@@ -142,11 +142,14 @@ generated and the interpreting lexers disagree for any grammar that carries a
 `#lexer` line, and nothing fails until a source uses the difference
 (`CLI/BUCLE-LAB-1`).
 
-**A manifest states `handleDirectives`.** The readers map the same JSON shape
-with different defaults for an absent `handleDirectives` - `true` in the
-dynamic readers, `false` in `gen` - so a manifest that omits it lexes
-directives in one mode only. Every shipped manifest states it; the defect is
-queued in `docs/todo.md`.
+**A lexer specification has one reader.** `bucle::parser::lexer_presets_from_spec`
+maps the `generator.lexer.spec` shape for `bucle gen`, the dynamic `lex`,
+`parse` and `compile`, and `bulab`; an absent key keeps the engine's default
+(`LexerSpec`, `DelimiterDef`), and a delimiter token that is not a builtin is
+refused. Three readers once mapped it with their own defaults, and
+`handleDirectives` and `includeDelims` meant different things to the generated
+and the interpreting lexer. A new reader calls the function rather than
+mapping the JSON, and a new key is added there once (`BUCLE/LEXER-1`).
 
 **The AST factory has no catch-all.** `bulab` registers generic nodes for the
 types its grammar names (`GenericNodeSet`), as an opt-in; a type nobody

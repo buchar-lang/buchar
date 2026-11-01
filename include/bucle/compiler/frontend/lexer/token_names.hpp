@@ -35,6 +35,9 @@ std::string_view token_name_from_specs(const LexerSpec& spec,
 // names exist. False for any other spelling.
 bool builtin_token_id_from_name(std::string_view name, TokenId& out) noexcept;
 
+// The spelling of a builtin token, from the same table; empty for any other id.
+std::string_view builtin_token_name(TokenId id) noexcept;
+
 } // namespace bucle::lex
 
 #endif // BUCLE_LEXER_TOKEN_NAMES_HPP

@@ -39,19 +39,43 @@ std::string_view token_name_from_specs(const LexerSpec& spec,
   return std::string_view{}; // unknown
 }
 
+namespace {
+
+struct BuiltinToken {
+  std::string_view name;
+  TokenId id;
+};
+
+// BUCHAR/1-38. A delimiter whose id was not named here was SKIPPED rather
+// than refused, so a language that spelled a character literal simply had
+// none in dynamic mode - and parity failed at the first source line that
+// used one, in the lexer, where nothing pointed at this table. The readers of
+// a lexer specification now refuse such an id (BUCLE/LEXER-1), and `bucle gen`
+// spells a delimiter's token back through this same table.
+constexpr BuiltinToken kBuiltinTokens[] = {
+  {"TK_STRING",     TK_STRING},
+  {"TK_BLOCKTEXT",  TK_BLOCKTEXT},
+  {"TK_CHARLIT",    TK_CHARLIT},
+  {"TK_IDENTIFIER", TK_IDENTIFIER},
+  {"TK_NUMBER",     TK_NUMBER},
+  {"TK_EOF",        TK_EOF},
+  {"TK_INVALID",    TK_INVALID},
+};
+
+} // namespace
+
 bool builtin_token_id_from_name(std::string_view s, TokenId& out) noexcept {
-  if (s == "TK_STRING")    { out = TK_STRING;    return true; }
-  if (s == "TK_BLOCKTEXT") { out = TK_BLOCKTEXT; return true; }
-  // BUCHAR/1-38. A delimiter whose id is not named here is SKIPPED rather
-  // than refused, so a language that spells a character literal simply had
-  // none in dynamic mode - and parity failed at the first source line that
-  // used one, in the lexer, where nothing points at this table.
-  if (s == "TK_CHARLIT")   { out = TK_CHARLIT;   return true; }
-  if (s == "TK_IDENTIFIER"){ out = TK_IDENTIFIER;return true; }
-  if (s == "TK_NUMBER")    { out = TK_NUMBER;    return true; }
-  if (s == "TK_EOF")       { out = TK_EOF;       return true; }
-  if (s == "TK_INVALID")   { out = TK_INVALID;   return true; }
+  for (const BuiltinToken& t : kBuiltinTokens) {
+    if (t.name == s) { out = t.id; return true; }
+  }
   return false;
+}
+
+std::string_view builtin_token_name(TokenId id) noexcept {
+  for (const BuiltinToken& t : kBuiltinTokens) {
+    if (t.id == id) return t.name;
+  }
+  return std::string_view{};
 }
 
 } // namespace bucle::lex
