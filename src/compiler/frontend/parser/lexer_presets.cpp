@@ -27,13 +27,18 @@ bool B(const Json& v, bool def) { return v.is_boolean() ? v.get<bool>() : def; }
 
 } // namespace
 
-CodeParser::SpecPresets lexer_presets_from_spec(const Json& spec) {
+bool lexer_presets_from_spec(const Json& spec, CodeParser::SpecPresets& out,
+                             std::string* error) {
+  // An absent key means what the engine means by it, so there is no second
+  // table of defaults here for a reader to drift from.
+  const bucle::lex::LexerSpec engine;
   CodeParser::SpecPresets presets;
-  if (spec.contains("identifiersCaseSensitive"))
-    presets.identifiersCaseSensitive = B(JG(spec, "identifiersCaseSensitive"), true);
-  presets.skipCommentsToWhitespace = B(JG(spec, "skipCommentsToWhitespace"), true);
-  presets.handleDirectives         = B(JG(spec, "handleDirectives"), true);
-  presets.emitNewline              = B(JG(spec, "emitNewline"), false);
+  presets.identifiersCaseSensitive =
+      B(JG(spec, "identifiersCaseSensitive"), engine.identifiersCaseSensitive);
+  presets.skipCommentsToWhitespace =
+      B(JG(spec, "skipCommentsToWhitespace"), engine.skipCommentsToWhitespace);
+  presets.handleDirectives = B(JG(spec, "handleDirectives"), engine.handleDirectives);
+  presets.emitNewline      = B(JG(spec, "emitNewline"), engine.emitNewline);
 
   if (spec.contains("includePaths")) {
     const auto& arr = JG(spec, "includePaths");
@@ -49,7 +54,13 @@ CodeParser::SpecPresets lexer_presets_from_spec(const Json& spec) {
           dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
         } else if (d["id"].is_string()) {
           const std::string sym = d["id"].get<std::string>();
-          if (!bucle::lex::builtin_token_id_from_name(sym, dd.id)) continue;
+          if (!bucle::lex::builtin_token_id_from_name(sym, dd.id)) {
+            if (error)
+              *error = "lexer specification: no lexer token is named '" + sym +
+                       "'; a delimiter's id is a token such as TK_STRING, "
+                       "TK_CHARLIT or TK_BLOCKTEXT";
+            return false;
+          }
         }
       }
       if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
@@ -62,7 +73,8 @@ CodeParser::SpecPresets lexer_presets_from_spec(const Json& spec) {
       presets.delimiters.push_back(std::move(dd));
     }
   }
-  return presets;
+  out = std::move(presets);
+  return true;
 }
 
 } // namespace bucle::parser

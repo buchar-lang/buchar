@@ -484,7 +484,7 @@ namespace bucle::langs::buchar::lexer {
 	}
 	{
 		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_BLOCKTEXT; d.name="TK_BLOCKCOMMENT"; d.open="/*"; d.close="*/";
-		d.isComment=true; d.allowNesting=true; d.includeDelims=true; d.allowEscapes=false; spec.delimiters.push_back(d);
+		d.isComment=true; d.allowNesting=true; d.includeDelims=false; d.allowEscapes=false; spec.delimiters.push_back(d);
 	}
 	{
 		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_BLOCKTEXT; d.name="TK_LINECOMMENT"; d.open="#"; d.close="\\n";

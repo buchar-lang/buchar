@@ -1529,7 +1529,13 @@ static int run_compile_impl(const CompileOptions& opt,
     }
   }
   if (!lexSpec.is_null()) {
-    codeParser.applyLexerPresets(bucle::parser::lexer_presets_from_spec(lexSpec));
+    bucle::parser::CodeParser::SpecPresets presets;
+    std::string perr;
+    if (!bucle::parser::lexer_presets_from_spec(lexSpec, presets, &perr)) {
+      std::cerr << perr << "\n";
+      return 3;
+    }
+    codeParser.applyLexerPresets(presets);
   }
 
   // ---- Register AST node classes for the selected language (dynamic path) ----

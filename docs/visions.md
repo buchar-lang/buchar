@@ -4586,3 +4586,52 @@ Rejected: **the hook in both parsers without a lane**, parity by design that
 nothing ever checks, which P6 forbids; **the hook in the dynamic parser only**,
 the cheapest, which keeps parity only in the sense that no `bucle` output
 depends on it; and **no exact provenance**, back to matching by name.
+
+## A lexer specification means one thing
+
+A manifest's `generator.lexer.spec` reaches two lexers: the one `bucle gen`
+writes as C++, and the one the dynamic driver builds at run time. Each reader
+once mapped the JSON itself, with its own defaults, so a key could mean one
+thing to each, and parity broke at the first source line that used the
+difference. `BUCLE/LEXER-1` measured three readers, four such differences and
+a second copy of the builtin token names; its specification is
+`docs/references/development/logs/bucle-lexer-1.spec.md`.
+
+### DG-BUCLE-LEXER-1-A - where the specification is read
+
+Resolved (2026-11-01): **one mapping, `bucle::parser::lexer_presets_from_spec`,
+for every reader.** The dynamic `parse` and `compile` and `bulab` already called
+it; `lex` and `gen` now do too. `gen` turns a delimiter's token back into its
+name through the same table that resolves it, so a generated `lexspec.cpp`
+still reads `TK_STRING`. Rejected: **aligning the three readers' defaults by
+hand**, smaller, but it leaves the next key free to diverge in the same way.
+
+### DG-BUCLE-LEXER-1-B - what an absent key means
+
+Resolved (2026-11-01): **the engine's default** - `LexerSpec`'s, and
+`DelimiterDef`'s for a delimiter: `handleDirectives` `true`, `includeDelims`
+`false`. The mapping holds no table of defaults of its own to drift from.
+Rejected: **directives off unless stated**, which `gen`, `bulab` and the
+language how-to favour, but which gives the manifest a default the engine does
+not have; and **no defaults at all**, a refusal for every omitted key, which
+would have edited every shipped manifest. No shipped language relied on the
+old `gen` defaults: each states `handleDirectives`, and the one generated
+difference, `includeDelims` of a block comment, is never observed while
+comments are skipped.
+
+### DG-BUCLE-LEXER-1-C - a delimiter token that is not a builtin
+
+Resolved (2026-11-01): **refused in every reader**, as a `#lexer` line already
+was. The dynamic readers had dropped the delimiter silently and `gen` had
+written the name verbatim into C++; the first is how a language once had no
+character literals in dynamic mode (`BUCHAR/1-38`). Rejected: **skipped in
+both**, consistent but silent.
+
+### DG-BUCLE-LEXER-1-D - the second case rule
+
+Resolved (2026-11-01): **the specification's `identifiersCaseSensitive` is the
+authority; `gen` refuses a top-level `generator.lexer.identifiersCaseSensitive`
+that differs from it.** `gen` alone had read the top-level key, as the fallback
+when `spec` omitted its own. Every shipped manifest states both, equal.
+Rejected: **ignoring the top-level key**, which would let a stale value sit in
+a manifest unremarked, and **leaving the fallback**, which keeps the divergence.

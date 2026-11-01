@@ -56,6 +56,9 @@ bool load_source_text(const std::string& path, const bucle::lex::LexerSpec& spec
     return false;
   }
   out.text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  // The lexer drops a UTF-8 byte-order mark before it counts line 1's
+  // columns, so the text it read starts after the mark (BUCLE/LEXER-1).
+  if (out.text.compare(0, 3, "\xEF\xBB\xBF") == 0) out.text.erase(0, 3);
   out.lineStarts.assign(1, 0);
   for (std::size_t i = 0; i < out.text.size(); ++i)
     if (out.text[i] == '\n') out.lineStarts.push_back(i + 1);

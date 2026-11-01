@@ -30,9 +30,11 @@ struct GenOptions {
     bool        fail_on_warnings = false;                  // if true, warnings break emission
 
     // -------- Spec overrides from manifest (cannot be derived from grammar) -----
+    // `bucle gen` fills these from bucle::parser::lexer_presets_from_spec, and
+    // the defaults are the engine's (LexerSpec, DelimiterDef), as there.
     // Top-level flags
     bool spec_skipCommentsToWhitespace = true;
-    bool spec_handleDirectives         = false;
+    bool spec_handleDirectives         = true;
     bool spec_emitNewline              = false;
     // Optional include paths for the lexer engine (#include support etc.)
     std::vector<std::string> spec_includePaths;
@@ -45,7 +47,7 @@ struct GenOptions {
         std::string close;        // e.g., "\"", "*/", "\\n"
         bool isComment     = false;
         bool allowNesting  = false;
-        bool includeDelims = true;
+        bool includeDelims = false;
         bool allowEscapes  = false;
     };
     std::vector<DelimiterEmit> spec_delimiters;

@@ -31,6 +31,8 @@
 #include <bucle/compiler/frontend/syntax/catalog_to_lexerspec.hpp>
 #include <bucle/compiler/frontend/syntax/lexerspec_export.hpp>
 #include <bucle/compiler/frontend/syntax/lexer_directives.hpp>
+#include <bucle/compiler/frontend/parser/lexer_presets.hpp>
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
 
 #include <bucle/gen/emit_lexer_spec.hpp>
 #include <bucle/gen/emit_ast_nodes.hpp>
@@ -854,7 +856,6 @@ public:
       opt.enum_prefix              = S(JG(Jlexer, "enum_prefix"), "TK_");
       opt.ids_base                 = I(JG(Jlexer, "ids_base"), 1000);
       opt.emit_banner              = B(JG(Jlexer, "emit_banner"), true);
-      opt.identifiersCaseSensitive = B(JG(Jlexer, "identifiersCaseSensitive"), true);
       opt.fail_on_warnings         = false; // keep simple here; validation prints below
 
       // Re-validate catalog for lexer (use the lexer enum prefix)
@@ -866,7 +867,7 @@ public:
       std::string out_hpp = substitute_outroot(S(JG(Jout, "hpp"), ("${outRoot}/lexer/include/buchar/langs/"+lang+"/lexer/tokens.hpp").c_str()), outRoot);
       std::string out_ini = substitute_outroot(S(JG(Jout, "ini"), ""), outRoot);
 
-      // -------- Read lexer.spec overrides (flags, includePaths, delimiters) -----
+      // -------- Read lexer.spec (flags, includePaths, delimiters) -----
       // The grammar's own `#lexer` lines win over the manifest, exactly as the
       // dynamic readers apply them, so both lexers see one specification
       // (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-A).
@@ -878,45 +879,46 @@ public:
           return 1;
         }
       }
-      if (!Jspec.is_null()) {
-        // (Allow overriding identifiersCaseSensitive here too, if present)
-        if (Jspec.contains("identifiersCaseSensitive")) {
-          opt.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), opt.identifiersCaseSensitive);
+      // The one reading of the specification, the dynamic readers' own: an
+      // absent key keeps the engine's default, an unknown delimiter token is
+      // refused (BUCLE/LEXER-1).
+      bucle::parser::CodeParser::SpecPresets presets;
+      {
+        std::string perr;
+        if (!bucle::parser::lexer_presets_from_spec(Jspec, presets, &perr)) {
+          std::cerr << perr << "\n";
+          return 1;
         }
-        opt.spec_skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), /*def*/ true);
-        opt.spec_handleDirectives         = B(JG(Jspec, "handleDirectives"),         /*def*/ false);
-        opt.spec_emitNewline              = B(JG(Jspec, "emitNewline"),              /*def*/ false);
-
-        // includePaths: array of strings
-        if (Jspec.contains("includePaths")) {
-          for (const auto& e : JG(Jspec, "includePaths")) {
-            if (e.is_string()) opt.spec_includePaths.push_back(e.get<std::string>());
-          }
-        }
-
-        // delimiters: array of objects
-        if (Jspec.contains("delimiters")) {
-          for (const auto& d : JG(Jspec, "delimiters")) {
-            if (!d.is_object()) continue;
-            bucle::cppgen::lexspec::GenOptions::DelimiterEmit de;
-            // id can be string (symbol) or number; store an expression string
-            if (d.contains("id")) {
-              if (d["id"].is_string()) {
-                de.id_expr = d["id"].get<std::string>();    // e.g., "TK_STRING"
-              } else if (d["id"].is_number_integer()) {
-                de.id_expr = std::to_string(d["id"].get<int>());
-              }
-            }
-            if (d.contains("name")  && d["name"].is_string())  de.name  = d["name"].get<std::string>();
-            if (d.contains("open")  && d["open"].is_string())  de.open  = d["open"].get<std::string>();
-            if (d.contains("close") && d["close"].is_string()) de.close = d["close"].get<std::string>();
-            if (d.contains("isComment"))     de.isComment     = B(d["isComment"],     de.isComment);
-            if (d.contains("allowNesting"))  de.allowNesting  = B(d["allowNesting"],  de.allowNesting);
-            if (d.contains("includeDelims")) de.includeDelims = B(d["includeDelims"], de.includeDelims);
-            if (d.contains("allowEscapes"))  de.allowEscapes  = B(d["allowEscapes"],  de.allowEscapes);
-            opt.spec_delimiters.push_back(std::move(de));
-          }
-        }
+      }
+      // The specification's case rule is the one every mode lexes with; the
+      // top-level key the generator once fell back to may only restate it.
+      if (const auto& top = JG(Jlexer, "identifiersCaseSensitive");
+          top.is_boolean() && top.get<bool>() != presets.identifiersCaseSensitive) {
+        std::cerr << "generator.lexer.identifiersCaseSensitive is "
+                  << (top.get<bool>() ? "true" : "false")
+                  << ", but the lexer specification makes identifiers case-"
+                  << (presets.identifiersCaseSensitive ? "sensitive" : "insensitive")
+                  << "; state it once, in generator.lexer.spec\n";
+        return 1;
+      }
+      opt.identifiersCaseSensitive      = presets.identifiersCaseSensitive;
+      opt.spec_skipCommentsToWhitespace = presets.skipCommentsToWhitespace;
+      opt.spec_handleDirectives         = presets.handleDirectives;
+      opt.spec_emitNewline              = presets.emitNewline;
+      opt.spec_includePaths             = presets.includePaths;
+      for (const auto& d : presets.delimiters) {
+        bucle::cppgen::lexspec::GenOptions::DelimiterEmit de;
+        // A builtin token keeps its name in the generated source.
+        const std::string_view token = bucle::lex::builtin_token_name(d.id);
+        de.id_expr       = token.empty() ? std::to_string(d.id) : std::string(token);
+        de.name          = d.name;
+        de.open          = d.open;
+        de.close         = d.close;
+        de.isComment     = d.isComment;
+        de.allowNesting  = d.allowNesting;
+        de.includeDelims = d.includeDelims;
+        de.allowEscapes  = d.allowEscapes;
+        opt.spec_delimiters.push_back(std::move(de));
       }
 
       std::string e1, e2, e3;

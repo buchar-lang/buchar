@@ -87,14 +87,17 @@ When present, the **code lexer** presets come from the language’s `manifest.js
 
 ### Field reference
 
-* **`identifiersCaseSensitive`** *(bool)*
+A key the object leaves out keeps the lexer engine's default, which the
+entries below state.
+
+* **`identifiersCaseSensitive`** *(bool, default `true`)*
   Affects **identifiers only** (not terminals/keywords).
   `true`: `Foo` ≠ `foo`.  `false`: `Foo` == `foo`.
 
-* **`skipCommentsToWhitespace`** *(bool)*
+* **`skipCommentsToWhitespace`** *(bool, default `true`)*
   If `true`, tokens produced by delimiters marked `isComment` are **skipped** as whitespace seams (line/column still advance). If `false`, comment bodies are emitted as `TK_BLOCKTEXT`.
 
-* **`handleDirectives`** *(bool)*
+* **`handleDirectives`** *(bool, default `true`)*
   Enables lexer-level directives (e.g., `#include`). Search order:
 
   1. `spec.includePaths` (from manifest and dynamic driver), then
@@ -107,13 +110,14 @@ When present, the **code lexer** presets come from the language’s `manifest.js
   Adds `DelimiterDef` entries. Each object supports:
 
   * `id` *(number or string)* — token id to emit. Prefer built-ins for portability:
-    `TK_STRING`, `TK_BLOCKTEXT`, `TK_IDENTIFIER`, `TK_NUMBER`, `TK_EOF`, `TK_INVALID`.
+    `TK_STRING`, `TK_CHARLIT`, `TK_BLOCKTEXT`, `TK_IDENTIFIER`, `TK_NUMBER`, `TK_EOF`, `TK_INVALID`.
+    Any other name is refused, in every mode.
     Multiple delimiters may share the same `id` (e.g., `'...'` and `"..."` → `TK_STRING`).
   * `name` *(string)* — display/debug name for tables/prints.
   * `open`, `close` *(string)* — literal opener/closer. Use `"\\n"` to mean newline for line comments.
   * `isComment` *(bool, default `false`)* — marks this delimiter as a **comment**; dropped when `skipCommentsToWhitespace=true`.
   * `allowNesting` *(bool, default `false`)* — allow nested block delimiters (ignored for line comments).
-  * `includeDelims` *(bool, default `true`)* — if `false`, token lexeme excludes the delimiters (handy for strings).
+  * `includeDelims` *(bool, default `false`)* — if `false`, token lexeme excludes the delimiters (handy for strings).
   * `allowEscapes` *(bool, default `false`)* — enable backslash escapes inside the delimited body (e.g., `\"`, `\\n`).
 
 **Ordering tip:** For ambiguous starters (e.g., `/` vs `/*`), list the **longer** opener first.
@@ -122,6 +126,11 @@ When present, the **code lexer** presets come from the language’s `manifest.js
 
 * **Dynamic:** Grammar → `TerminalCatalog` → `LexerSpec.terminals`, then manifest **overlays** the flags, `includePaths`, and `delimiters`. CLI `-I` paths are appended last.
 * **Hardcoded:** The generator reads the same manifest and emits a factory with the same flags/paths/delimiters so tokenization matches dynamic mode.
+
+Both modes read the block through one function, `lexer_presets_from_spec`, so a
+key cannot mean one thing to the generator and another to the dynamic driver.
+The generator also refuses a `generator.lexer.identifiersCaseSensitive` that
+disagrees with the one in `spec`.
 
 ## Exit codes
 
