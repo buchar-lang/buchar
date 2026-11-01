@@ -35,6 +35,13 @@ Run:
     out\\venv-docs\\Scripts\\python.exe tests/docs/render_html_docs.py
     ... --check        render to memory, write nothing, fail on any problem
     ... --out <dir>    render somewhere else
+    ... --product bulab   the bulab set, to out/docs/bulab-html/
+
+**Two products, two sets (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A).** BUCHAR's set
+is the default. `--product bulab` renders the grammar lab's own pages with
+their own index, sidebar, mark and heading, and the canonical Markdown beside
+them; it has no agent bundle, which is about writing BUCHAR. A page belongs to
+one set, because a rendered page carries its set's sidebar.
 """
 
 from pathlib import Path
@@ -78,6 +85,45 @@ STATIC_ASSETS = {
         ROOT / "graphics" / "web" / "buchar_mark_on_dark_400.png",
 }
 
+# The bulab set's groups (DG-BUCLE-LAB-5-A), under the same rules. Its ids are
+# export contract too: the site's bucle/bulab section links them
+# (DG-BUCLE-LAB-5-B).
+BULAB_NAV_GROUPS = (
+    ("Learn", "learn", ("learn_grammars_with_bulab",)),
+    ("Use", "use", ("bulab",)),
+)
+
+# What differs between the two products' renders. `select_product` makes one
+# of them current before anything is built; BUCHAR's is current by default.
+PRODUCTS = {
+    "buchar": {
+        "brand": "BUCHAR",
+        "nav": None,  # NAV_GROUPS, below
+        "mark": "buchar",
+        "out": DEFAULT_OUT,
+        "index_title": "BUCHAR documentation",
+        "index_lead": "Everything in this release, rendered from the same "
+                      "pages the repository authors.",
+        "index_description": "Documentation for the BUCHAR scientific "
+                             "computing language.",
+        "agent_bundle": True,
+    },
+    "bulab": {
+        "brand": "bulab",
+        "nav": None,  # BULAB_NAV_GROUPS, above
+        # bulab is BUCLE's tool, so its pages carry the BUCLE mark.
+        "mark": "bucle",
+        "out": ROOT / "out" / "docs" / "bulab-html",
+        "index_title": "bulab documentation",
+        "index_lead": "bulab, the BUCLE grammar lab: write an LL(1) grammar, "
+                      "give it a source, and watch the syntax tree it builds. "
+                      "Rendered from the same pages the repository authors.",
+        "index_description": "Documentation for bulab, the BUCLE grammar lab.",
+        "agent_bundle": False,
+    },
+}
+PRODUCT = "buchar"
+
 # How the sidebar and the index group the set (DG-WEB-10-A, A1): the shape of
 # rust-lang.org/learn, plus BUCHAR's own For AI. Each group is (label, id,
 # page stems). The id is the index heading's anchor, which the site's Learn
@@ -97,10 +143,27 @@ NAV_GROUPS = (
       "buchar_style_contract", "performance", "buchar", "licence")),
     ("Go deeper", "go-deeper",
      ("front_end", "semantics_and_bir", "llvm_back_end", "jit",
-      "learn_grammars_with_bulab", "bulab",
       "enable_external_direct_solvers", "compiler-output")),
     ("For AI", "for-ai", ("using_an_ai_agent",)),
 )
+PRODUCTS["buchar"]["nav"] = NAV_GROUPS
+PRODUCTS["bulab"]["nav"] = BULAB_NAV_GROUPS
+BUCHAR_NAV_GROUPS = NAV_GROUPS
+
+
+def select_product(name: str) -> None:
+    """Make one product's set current: its groups, its mark, its texts."""
+    global PRODUCT, NAV_GROUPS
+    profile = PRODUCTS[name]
+    PRODUCT = name
+    NAV_GROUPS = profile["nav"]
+    mark = profile["mark"]
+    STATIC_ASSETS["assets/mark_on_light.png"] = (
+        ROOT / "graphics" / "web" / f"{mark}_mark_on_light_400.png")
+    STATIC_ASSETS["assets/mark_on_dark.png"] = (
+        ROOT / "graphics" / "web" / f"{mark}_mark_on_dark_400.png")
+
+
 # The generated book, example and benchmark entries join these groups, after
 # the pages the group names.
 BOOK_GROUP = "learn"
@@ -673,10 +736,12 @@ def first_paragraph(source: str) -> str:
         text = line.strip()
         if text and not text.startswith(("#", "<", "|", "-", "*", ">")):
             return strip_inline(text)[:180]
-    return "BUCHAR documentation."
+    return PRODUCTS[PRODUCT]["index_title"] + "."
 
 
 def fill(template: str, **values: str) -> str:
+    # The product's name, in the offline header and the footer of every page.
+    values.setdefault("PRODUCT", html.escape(PRODUCTS[PRODUCT]["brand"]))
     out = template
     for name, value in values.items():
         out = out.replace("{{" + name + "}}", value)
@@ -709,7 +774,7 @@ def fixture_keys() -> list[str]:
 def build(version: str, keys: list[str] | None = None) -> dict[str, str]:
     """Render every page. Returns output path -> file contents."""
     if keys is None:
-        keys = shipped_docs.rendered_page_keys()
+        keys = shipped_docs.rendered_page_keys(PRODUCT)
         problems = nav_problems(keys)
         if problems:
             raise RenderError("the groups and the shipped set disagree:\n  "
@@ -807,13 +872,13 @@ def build_index(template: str, titles: dict[str, str],
         if group:
             cards += ['<ul class="card-grid">', *group, "</ul>"]
         cards += extra
-    content = ("<h1>BUCHAR documentation</h1>\n"
-               "<p>Everything in this release, rendered from the same pages "
-               "the repository authors.</p>\n" + "\n".join(cards))
+    profile = PRODUCTS[PRODUCT]
+    content = (f"<h1>{html.escape(profile['index_title'])}</h1>\n"
+               f"<p>{html.escape(profile['index_lead'])}</p>\n"
+               + "\n".join(cards))
     return fill(template, SOURCE="tests/docs/render_html_docs.py",
-                PAGE_ID="index", TITLE="BUCHAR documentation",
-                DESCRIPTION="Documentation for the BUCHAR scientific "
-                            "computing language.",
+                PAGE_ID="index", TITLE=html.escape(profile["index_title"]),
+                DESCRIPTION=html.escape(profile["index_description"]),
                 ROOT="", NAV=render_nav(titles, ""), TOC="",
                 CONTENT=content, VERSION=html.escape(version))
 
@@ -969,7 +1034,8 @@ def build_benchmarks_index(template: str, titles: dict[str, str],
 def build_all(template: str, titles: dict[str, str],
               bodies: dict[str, tuple[str, list]], version: str) -> str:
     """One page carrying the whole corpus, for the browser's own find (D1)."""
-    parts = ["<h1>BUCHAR documentation, complete</h1>",
+    title = PRODUCTS[PRODUCT]["index_title"]
+    parts = [f"<h1>{html.escape(title)}, complete</h1>",
              "<p>Every page in one document, so your browser's find command "
              "searches all of it. Each section links to its own page.</p>"]
     for key in titles:
@@ -996,8 +1062,8 @@ def build_all(template: str, titles: dict[str, str],
                      f'{html.escape(titles[key])}</a></h2>')
         parts.append(body)
     return fill(template, SOURCE="tests/docs/render_html_docs.py",
-                PAGE_ID="all", TITLE="BUCHAR documentation, complete",
-                DESCRIPTION="The whole BUCHAR documentation corpus on one "
+                PAGE_ID="all", TITLE=f"{html.escape(title)}, complete",
+                DESCRIPTION=f"The whole {html.escape(title)} on one "
                             "page.",
                 ROOT="", NAV=render_nav(titles, ""), TOC="",
                 CONTENT="\n".join(parts), VERSION=html.escape(version))
@@ -1017,9 +1083,11 @@ def markdown_payload(version: str) -> dict[str, str]:
     agent at them.
     """
     files: dict[str, str] = {}
-    for key in shipped_docs.rendered_page_keys():
+    for key in shipped_docs.rendered_page_keys(PRODUCT):
         files["markdown/" + key[len(BASE):]] =             (ROOT / key).read_text(encoding="utf-8")
 
+    if not PRODUCTS[PRODUCT]["agent_bundle"]:
+        return files
     language, examples = bundle_pages(shipped_docs.rendered_page_keys())
     files["for-ai/" + REFERENCE_FILE] = build_bundle(
         version, "bundle_header.md", language, REFERENCE_FILE)
@@ -1550,8 +1618,13 @@ def self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
-                        help="output directory (default: out/docs/html)")
+    parser.add_argument("--out", type=Path,
+                        help="output directory (default: out/docs/html, or "
+                             "out/docs/bulab-html for --product bulab)")
+    parser.add_argument("--product", choices=sorted(PRODUCTS),
+                        default="buchar",
+                        help="which documentation set to render "
+                             "(default buchar)")
     parser.add_argument("--check", action="store_true",
                         help="render to memory and write nothing")
     parser.add_argument("--self-test", action="store_true",
@@ -1563,6 +1636,10 @@ def main() -> int:
 
     if args.self_test:
         return self_test()
+
+    select_product(args.product)
+    if args.out is None:
+        args.out = PRODUCTS[args.product]["out"]
 
     if args.fixtures:
         global BASE
@@ -1591,7 +1668,7 @@ def main() -> int:
     # the closure check is the one implementation of that question. Every kind
     # blocks: an out-of-set link has no target in the image, so there is
     # nothing for the renderer to rewrite it to.
-    findings = check_doc_closure.check()
+    findings = check_doc_closure.check(product=args.product)
     if findings:
         kinds: dict[str, int] = {}
         for finding in findings:

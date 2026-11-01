@@ -41,7 +41,8 @@ async function isFile(candidate) {
   }
 }
 
-// bulab.path, then PATH, then the BUCHAR installation (DG-BUCLE-LAB-3-A).
+// bulab.path, then PATH, then the bulab installation (DG-BUCLE-LAB-3-A as
+// amended by DG-BUCLE-LAB-5-A: bulab installs on its own, not with BUCHAR).
 async function resolveBulab() {
   const configured = vscode.workspace.getConfiguration('bulab')
     .get('path', '').trim();
@@ -65,8 +66,8 @@ async function resolveBulab() {
   }
 
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-    const installed = path.join(process.env.LOCALAPPDATA, 'Programs', 'Buchar',
-      'bulab.exe');
+    const installed = path.join(process.env.LOCALAPPDATA, 'Programs', 'BUCLE',
+      'bulab', 'bulab.exe');
     searched.push(`default install: ${installed}`);
     if (await isExecutable(installed)) {
       return {executable: installed};
@@ -257,7 +258,7 @@ class ParseTreeView {
     if (!found.executable) {
       webview.html = lab.messagePage('bulab was not found', [
         `Looked in ${found.searched.join('; ')}.`,
-        'Install BUCHAR with its bulab component, or set bulab.path to bulab.exe.'
+        'Install bulab with its own installer, or set bulab.path to bulab.exe.'
       ]);
       return;
     }

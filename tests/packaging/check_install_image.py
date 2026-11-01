@@ -39,6 +39,11 @@ What it asserts, and why each is separate:
    the directory the executable sits in, wherever that is; and it refuses a
    code that has no page.
 
+**The bulab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** is audited the same
+way with `--product bulab`: its own components and baseline, its probe the
+image's own first starter grammar parsed to the tree its `results/` records,
+its documentation set, and its notices. Point 7 is BUCHAR's alone.
+
 This is not a second `check_clean_machine.py`. That gate answers for the fused
 `bucle` CLI and drives it with `--language buchar --mode hardcoded`, a
 spelling the shipped cut CLI does not have and must never have. Its scrubbing
@@ -47,6 +52,8 @@ rules are imported here rather than restated.
 Run:
 
     python tests/packaging/check_install_image.py --image out/install/0.1.0
+    python tests/packaging/check_install_image.py --product bulab \
+        --image out/install/bulab-0.1.0
     ... --write-baseline    record the current path set as the baseline
     ... --keep              leave the relocated copies for inspection
 """
@@ -69,8 +76,15 @@ sys.path.insert(0, str(ROOT / "tests" / "docs"))
 import install_set  # noqa: E402
 import check_clean_machine as clean  # noqa: E402
 
-BASELINE = ROOT / "tests" / "packaging" / "image_baseline.txt"
 OUT_ROOT = ROOT / "local" / "tmp" / "install_image"
+
+# The product being audited, set once by main(): a key of install_set.PRODUCTS.
+PRODUCT = "buchar"
+PRODUCT_EXE = {"buchar": "buchar.exe", "bulab": "bulab.exe"}
+
+
+def baseline() -> Path:
+    return ROOT / "tests" / "packaging" / install_set.baseline_name(PRODUCT)
 
 # The relocation targets. The first carries a space, the second the diacritics
 # DG-INSTALL-1-F's replacement obligation names; they are separate directories
@@ -95,6 +109,21 @@ using SI:
 ::
 """
 PROBE_EXPECT = "v = 2 [meter*second^-1]"
+
+# The bulab probe: a starter the image itself carries, parsed from its own
+# directory, against the tree tests/bulab/check_starters.py keeps current in
+# its results/. Taken from the copy, so it proves the image's starters and
+# executable agree wherever the image lands.
+BULAB_STARTER = "examples/bulab/01_arithmetic"
+BULAB_GRAMMAR = "arithmetic.bgsyn"
+BULAB_SOURCE = "input.txt"
+BULAB_EXPECT = "results/arithmetic.parse.txt"
+
+# What a passing probe proved, for the report.
+PROBE_PROVES = {
+    "buchar": "compiles and runs a stdlib-importing program",
+    "bulab": "parses its first starter grammar to the recorded tree",
+}
 
 
 class Report:
@@ -123,6 +152,10 @@ def image_files(image: Path) -> list[str]:
                   for p in image.rglob("*") if p.is_file())
 
 
+def product_components() -> list:
+    return install_set.components(PRODUCT)
+
+
 # --- 1. The image equals its declared set -----------------------------------
 
 
@@ -135,7 +168,7 @@ def absent_conditionals(image: Path) -> list[install_set.Component]:
     failure.
     """
     present = set(image_files(image))
-    return [entry for entry in install_set.COMPONENTS
+    return [entry for entry in product_components()
             if entry.conditional
             and not any(p in present for p in install_set.image_paths(entry))]
 
@@ -145,7 +178,7 @@ def check_declared_set(report: Report, image: Path,
     present = set(image_files(image))
     skipped_names = {entry.name for entry in skipped}
 
-    for entry in install_set.COMPONENTS:
+    for entry in product_components():
         declared = install_set.image_paths(entry)
         if not declared:
             continue
@@ -177,12 +210,15 @@ def check_baseline(report: Report, image: Path, write: bool,
     for entry in skipped:
         excused.update(install_set.image_paths(entry))
 
+    path = baseline()
     if write:
-        BASELINE.write_bytes(("\n".join(
+        path.write_bytes(("\n".join(
             ["# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry",
              "# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception",
              "#",
-             "# The BUCHAR install image's path set (BUCHAR/INSTALL-2 S3).",
+             f"# The {'BUCHAR' if PRODUCT == 'buchar' else PRODUCT} install "
+             f"image's path set "
+             f"(BUCHAR/INSTALL-2 S3).",
              "#",
              "# Paths only, never hashes: this file moves when the release",
              "# gains or loses a file and stays still when a page's prose",
@@ -193,18 +229,19 @@ def check_baseline(report: Report, image: Path, write: bool,
              "#",
              "# Rewrite with:",
              "#   python tests/packaging/check_install_image.py \\",
-             "#       --image <image> --write-baseline",
+             f"#       --image <image> --write-baseline"
+             f"{'' if PRODUCT == 'buchar' else ' --product ' + PRODUCT}",
              ""] + present) + "\n").encode("utf-8"))
         report.ok(f"baseline rewritten: {len(present)} paths")
         return
 
-    if not BASELINE.is_file():
-        report.fail(f"no baseline at {BASELINE.relative_to(ROOT)}; record one "
+    if not path.is_file():
+        report.fail(f"no baseline at {path.relative_to(ROOT)}; record one "
                     f"with --write-baseline after reviewing the image")
         return
 
     recorded = [line for line in
-                BASELINE.read_text(encoding="utf-8").splitlines()
+                path.read_text(encoding="utf-8").splitlines()
                 if line and not line.startswith("#")]
     added = sorted(set(present) - set(recorded) - excused)
     removed = sorted(set(recorded) - set(present) - excused)
@@ -283,31 +320,59 @@ def compile_and_run(exe: Path, work: Path, label: str) -> list[str]:
     return []
 
 
+def parse_starter(copy: Path, label: str) -> list[str]:
+    """Parse the image's first starter with the image's bulab."""
+    exe = copy / "bulab.exe"
+    starter = copy / BULAB_STARTER
+    expected = starter / BULAB_EXPECT
+    if not expected.is_file():
+        return [f"{label}: the image carries no {BULAB_STARTER}/"
+                f"{BULAB_EXPECT} to compare with"]
+    env = clean.scrubbed_environment()
+    try:
+        code, out, err = clean.run([exe, "parse", BULAB_GRAMMAR, BULAB_SOURCE],
+                                   env, cwd=starter)
+    except OSError as exc:
+        return [f"{label}: bulab could not be started: {exc}"]
+    if code != 0:
+        return [f"{label}: 'bulab parse' exited {code}: "
+                f"{(err or out).strip()[:400]}"]
+    want = expected.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if out.replace("\r\n", "\n").rstrip() != want.rstrip():
+        return [f"{label}: 'bulab parse {BULAB_GRAMMAR} {BULAB_SOURCE}' "
+                f"printed a tree other than {BULAB_EXPECT}"]
+    return []
+
+
+def probe(copy: Path, work: Path, label: str) -> list[str]:
+    """The product's own use of a copied image."""
+    if PRODUCT == "bulab":
+        return parse_starter(copy, label)
+    return compile_and_run(copy / "buchar.exe", work, label)
+
+
 def check_relocated(report: Report, image: Path) -> Path:
     copy = stage_copy(image, RELOCATED)
-    exe = copy / "buchar.exe"
-    failures = compile_and_run(exe, OUT_ROOT / (RELOCATED + " work"),
-                               "relocated image")
+    failures = probe(copy, OUT_ROOT / (RELOCATED + " work"),
+                     "relocated image")
     for failure in failures:
         report.fail(failure)
     if not failures:
-        report.ok(f"relocated: the image compiles and runs a "
-                  f"stdlib-importing program from {RELOCATED!r} with PATH "
-                  f"cut to the system directories")
+        report.ok(f"relocated: the image {PROBE_PROVES[PRODUCT]} from "
+                  f"{RELOCATED!r} with PATH cut to the system directories")
     return copy
 
 
 def check_non_ascii_install_dir(report: Report, image: Path) -> Path:
     """DG-INSTALL-1-F's replacement obligation."""
     copy = stage_copy(image, NON_ASCII)
-    exe = copy / "buchar.exe"
-    failures = compile_and_run(exe, OUT_ROOT / (NON_ASCII + " work"),
-                               "non-ASCII install directory")
+    failures = probe(copy, OUT_ROOT / (NON_ASCII + " work"),
+                     "non-ASCII install directory")
     for failure in failures:
         report.fail(failure)
     if not failures:
-        report.ok(f"non-ASCII install directory: the image compiles and runs "
-                  f"from {NON_ASCII!r}")
+        report.ok(f"non-ASCII install directory: the image "
+                  f"{PROBE_PROVES[PRODUCT]} from {NON_ASCII!r}")
     return copy
 
 
@@ -353,7 +418,6 @@ def check_explain(report: Report, copy: Path) -> None:
 def check_read_only(report: Report, image: Path) -> None:
     """S0 proved 'writes nothing beside itself'; this proves 'cannot write'."""
     copy = stage_copy(image, READ_ONLY)
-    exe = copy / "buchar.exe"
 
     # icacls denies write to the current user for the whole tree. An ACL is
     # the only form of this test that means anything on Windows: the read-only
@@ -390,13 +454,13 @@ def check_read_only(report: Report, image: Path) -> None:
         except OSError:
             pass
 
-        failures = compile_and_run(exe, OUT_ROOT / (READ_ONLY + " work"),
-                                   "read-only image")
+        failures = probe(copy, OUT_ROOT / (READ_ONLY + " work"),
+                         "read-only image")
         for failure in failures:
             report.fail(failure)
         if not failures:
-            report.ok("read-only image: the compiler runs and emits with its "
-                      "own directory denied for writing")
+            report.ok(f"read-only image: the image {PROBE_PROVES[PRODUCT]} "
+                      f"with its own directory denied for writing")
     finally:
         _release_deny(copy, account)
 
@@ -429,14 +493,14 @@ def check_documentation(report: Report, image: Path) -> None:
         return
     run_gate(report, "documentation link closure",
              [sys.executable, ROOT / "tests" / "docs" / "check_rendered_image.py",
-              "--root", docs])
+              "--root", docs, "--product", PRODUCT])
 
 
 def check_notices(report: Report, image: Path) -> None:
     run_gate(report, "licence notices",
              [sys.executable,
               ROOT / "tests" / "runtime" / "check_license_notices.py",
-              "--image", image])
+              "--image", image, "--product", PRODUCT])
 
 
 def check_build_paths(report: Report, image: Path) -> None:
@@ -473,11 +537,17 @@ def main() -> int:
                         help="record the current path set as the baseline")
     parser.add_argument("--keep", action="store_true",
                         help="leave the relocated copies under local/tmp/")
+    parser.add_argument("--product", choices=sorted(install_set.PRODUCTS),
+                        default="buchar",
+                        help="which product's image this is (default buchar)")
     args = parser.parse_args()
 
+    global PRODUCT
+    PRODUCT = args.product
     image = args.image.resolve()
-    if not (image / "buchar.exe").is_file():
-        print(f"error: {image} holds no buchar.exe; it is not an install "
+    exe = PRODUCT_EXE[PRODUCT]
+    if not (image / exe).is_file():
+        print(f"error: {image} holds no {exe}; it is not a {PRODUCT} install "
               f"image", file=sys.stderr)
         return 2
 
@@ -492,6 +562,7 @@ def main() -> int:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
 
     print(f"image:    {image}")
+    print(f"product:  {PRODUCT}")
     print(f"files:    {len(image_files(image))}")
     print()
 
@@ -500,7 +571,9 @@ def main() -> int:
     check_declared_set(report, image, skipped)
     check_baseline(report, image, args.write_baseline, skipped)
     check_relocated(report, image)
-    check_explain(report, check_non_ascii_install_dir(report, image))
+    non_ascii = check_non_ascii_install_dir(report, image)
+    if PRODUCT == "buchar":
+        check_explain(report, non_ascii)
     check_read_only(report, image)
     check_documentation(report, image)
     check_notices(report, image)

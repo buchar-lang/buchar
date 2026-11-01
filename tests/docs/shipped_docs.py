@@ -216,8 +216,6 @@ RENDERED_PAGES = (
     "docs/languages/buchar/buchar_style_contract.md",
     "docs/cli/buchar.md",
     "docs/cli/licence.md",
-    "docs/cli/bulab.md",
-    "docs/howto/learn_grammars_with_bulab.md",
     "docs/editors/installed_editor_support.md",
     "docs/legal/compiler-output.md",
     "docs/howto/enable_external_direct_solvers.md",
@@ -360,14 +358,6 @@ REASON = {
         "which is why the bucle-flavoured deep pages do not ship",
     "docs/cli/licence.md":
         "the command that answers the licence position",
-    "docs/cli/bulab.md":
-        "DG-BUCLE-LAB-2-A puts bulab.exe in the image beside buchar.exe; this "
-        "is its command reference, every view, option and exit code",
-    "docs/howto/learn_grammars_with_bulab.md":
-        "DG-BUCLE-LAB-2-B: the teaching guide - a first grammar, the "
-        "instructions that build a tree, reading it - and the index of the "
-        "starter grammars the image carries. A tool shipped without it is "
-        "the capability nobody can reach that DG-INSTALL-1-E refused",
     "docs/editors/installed_editor_support.md":
         "DG-INSTALL-1-J as amended 2026-09-27. The image carries six editor "
         "integrations and only the VSIX installs itself; the rest are copied "
@@ -420,6 +410,35 @@ REASON = {
 EXAMPLE_ROOT = "examples/buchar"
 
 EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
+
+# --- The bulab documentation set (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A) --------
+#
+# DG-BUCLE-LAB-2-A as amended 2026-11-01 makes bulab a product of its own, so
+# its pages left the set above: the BUCHAR image no longer carries the tool
+# they describe. They form a second set, rendered with its own index and
+# navigation into the bulab image and into the web export's bulab/ subtree.
+# Order is the order a reader meets them.
+
+BULAB_PAGES = (
+    "docs/howto/learn_grammars_with_bulab.md",
+    "docs/cli/bulab.md",
+)
+
+BULAB_REASON = {
+    "docs/howto/learn_grammars_with_bulab.md":
+        "DG-BUCLE-LAB-2-B: the teaching guide - a first grammar, the "
+        "instructions that build a tree, reading it - and the index of the "
+        "starter grammars the image carries. A tool shipped without it is "
+        "the capability nobody can reach that DG-INSTALL-1-E refused",
+    "docs/cli/bulab.md":
+        "the command reference of the tool the bulab image carries: every "
+        "view, option and exit code",
+}
+
+# Each product's documentation set, by the product names
+# tests/packaging/install_set.py uses.
+PRODUCTS = ("buchar", "bulab")
+
 
 NOT_SHIPPED = (
     "examples/buchar/README.md",
@@ -485,18 +504,33 @@ def rendered_pages() -> list[Path]:
     return [ROOT / p for p in RENDERED_PAGES]
 
 
-def rendered_page_keys() -> list[str]:
-    """Repository-relative POSIX paths of the rendered pages."""
+def rendered_page_keys(product: str = "buchar") -> list[str]:
+    """Repository-relative POSIX paths of one product's rendered pages."""
+    if product == "bulab":
+        return list(BULAB_PAGES)
+    if product != "buchar":
+        raise KeyError(product)
     return list(RENDERED_PAGES)
 
 
+def all_page_keys() -> list[str]:
+    """Every page either product ships, for checks that hold of any page."""
+    return [key for product in PRODUCTS
+            for key in rendered_page_keys(product)]
+
+
+def reason(key: str) -> str:
+    """Why a page is in its set, whichever set that is."""
+    return REASON[key] if key in REASON else BULAB_REASON[key]
+
+
 def is_shipped_page(path: Path) -> bool:
-    """True when `path` is one of the rendered pages."""
+    """True when `path` is one of the rendered pages of either product."""
     try:
         key = path.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         return False
-    return key in set(RENDERED_PAGES)
+    return key in set(all_page_keys())
 
 
 def example_sources() -> list[Path]:
@@ -508,16 +542,27 @@ def example_sources() -> list[Path]:
     return found
 
 
-def example_files() -> list[Path]:
+def example_root(product: str = "buchar") -> str:
+    """The repository folder a product's examples ship from."""
+    return BULAB_STARTER_ROOT if product == "bulab" else EXAMPLE_ROOT
+
+
+def example_bundles(product: str = "buchar") -> tuple[str, ...]:
+    """The example directories a product ships whole."""
+    return BULAB_STARTERS if product == "bulab" else EXAMPLE_BUNDLES
+
+
+def example_files(product: str = "buchar") -> list[Path]:
     """Every file the examples component ships: whole bundle directories.
 
     A page may link an example's results as well as its source - an example
     page embeds its figures - and the image carries both, because
-    `install_set.py` installs each bundle as a directory.
+    `install_set.py` installs each bundle as a directory. For bulab the
+    bundles are the starter grammars.
     """
-    root = ROOT / EXAMPLE_ROOT
+    root = ROOT / example_root(product)
     found: list[Path] = []
-    for bundle in EXAMPLE_BUNDLES:
+    for bundle in example_bundles(product):
         found.extend(sorted(p for p in (root / bundle).rglob("*") if p.is_file()))
     return found
 
@@ -529,10 +574,11 @@ def missing() -> list[str]:
     two, and every consumer wants to know before it starts work rather than
     part-way through it.
     """
-    absent = [p for p in RENDERED_PAGES if not (ROOT / p).is_file()]
-    for bundle in EXAMPLE_BUNDLES:
-        if not (ROOT / EXAMPLE_ROOT / bundle).is_dir():
-            absent.append(f"{EXAMPLE_ROOT}/{bundle}")
+    absent = [p for p in all_page_keys() if not (ROOT / p).is_file()]
+    for product in PRODUCTS:
+        for bundle in example_bundles(product):
+            if not (ROOT / example_root(product) / bundle).is_dir():
+                absent.append(f"{example_root(product)}/{bundle}")
     return absent
 
 
@@ -545,6 +591,9 @@ def main() -> int:
                         help="which part of the set to print (default: pages)")
     parser.add_argument("--reasons", action="store_true",
                         help="print each page with why it is in the set")
+    parser.add_argument("--product", choices=PRODUCTS, default="buchar",
+                        help="which product's set --list and --reasons "
+                             "describe (default buchar)")
     args = parser.parse_args()
 
     absent = missing()
@@ -554,25 +603,32 @@ def main() -> int:
         return 1
 
     if args.reasons:
-        for key in RENDERED_PAGES:
-            print(f"{key}\n    {REASON[key]}")
+        for key in rendered_page_keys(args.product):
+            print(f"{key}\n    {reason(key)}")
         return 0
 
     if args.list:
         if args.what in ("pages", "all"):
-            for key in RENDERED_PAGES:
+            for key in rendered_page_keys(args.product):
                 print(key)
         if args.what in ("examples", "all"):
-            for path in example_sources():
-                print(path.relative_to(ROOT).as_posix())
+            if args.product == "bulab":
+                for path in example_files("bulab"):
+                    print(path.relative_to(ROOT).as_posix())
+            else:
+                for path in example_sources():
+                    print(path.relative_to(ROOT).as_posix())
         return 0
 
-    pages = len(RENDERED_PAGES)
-    lines = sum(len((ROOT / p).read_text(encoding="utf-8").splitlines())
-                for p in RENDERED_PAGES)
-    print(f"{pages} rendered pages, {lines} lines")
+    for product in PRODUCTS:
+        keys = rendered_page_keys(product)
+        lines = sum(len((ROOT / p).read_text(encoding="utf-8").splitlines())
+                    for p in keys)
+        print(f"{product}: {len(keys)} rendered pages, {lines} lines")
     print(f"{len(example_sources())} example sources "
           f"in {len(EXAMPLE_BUNDLES)} bundles")
+    print(f"{len(example_files('bulab'))} starter files "
+          f"in {len(BULAB_STARTERS)} starters")
     return 0
 
 

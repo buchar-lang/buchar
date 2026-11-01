@@ -40,9 +40,11 @@ import shipped_docs
 from check_doc_closure import FENCE
 
 
-# DG-INSTALL-1-A: the image carries `buchar.exe`; DG-BUCLE-LAB-2-A adds
-# `bulab.exe`, the grammar lab, beside it.
-SHIPPED_BINARIES = frozenset({"buchar", "bulab"})
+# DG-INSTALL-1-A: the BUCHAR image carries `buchar.exe`. DG-BUCLE-LAB-2-A as
+# amended 2026-11-01 gives `bulab.exe`, the grammar lab, an image of its own,
+# so each product's pages may run only that product's binary.
+SHIPPED_BINARIES = {"buchar": frozenset({"buchar"}),
+                    "bulab": frozenset({"bulab"})}
 
 # Binaries this repository builds that no installation receives. Naming them
 # explicitly rather than flagging every unknown word keeps the check quiet
@@ -89,8 +91,24 @@ def fenced_lines(text: str):
         yield number, line
 
 
-def check(pages: list[str] | None = None) -> list[str]:
-    keys = pages if pages is not None else shipped_docs.rendered_page_keys()
+def check(pages: list[str] | None = None,
+          product: str | None = None) -> list[str]:
+    """Problems in one product's pages, or in every product's.
+
+    `pages` without `product` is read as BUCHAR's, which is what the
+    self-test's probes are written against.
+    """
+    if pages is None and product is None:
+        return [problem for name in shipped_docs.PRODUCTS
+                for problem in check(product=name)]
+    product = product or "buchar"
+    keys = (pages if pages is not None
+            else shipped_docs.rendered_page_keys(product))
+    shipped = SHIPPED_BINARIES[product]
+    # Another product's binary is as absent from this image as `bucle` is.
+    unshipped = UNSHIPPED_BINARIES | frozenset(
+        binary for name, binaries in SHIPPED_BINARIES.items()
+        if name != product for binary in binaries)
     problems: list[str] = []
     for key in keys:
         text = (shipped_docs.repo_root() / key).read_text(encoding="utf-8")
@@ -99,11 +117,11 @@ def check(pages: list[str] | None = None) -> list[str]:
             if not match:
                 continue
             binary = match.group("binary")
-            if binary in UNSHIPPED_BINARIES:
+            if binary in unshipped:
                 problems.append(
                     f"{key}:{number}: '{line.strip()}' runs `{binary}`, which "
-                    f"the image does not carry. The shipped binary is "
-                    f"{', '.join(sorted(SHIPPED_BINARIES))}.")
+                    f"the {product} image does not carry. The shipped binary "
+                    f"is {', '.join(sorted(shipped))}.")
             found = REPO_ONLY_PATH.search(line)
             if found:
                 problems.append(
@@ -127,6 +145,9 @@ def self_test() -> int:
         # Prose naming another CLI is legitimate and must not be flagged.
         (False, "The shared `bucle compile` command exposes `-I`.\n"),
         (False, "```powershell\nbuchar compile main.bu\n```\n"),
+        # The grammar lab is a product of its own (DG-BUCLE-LAB-5-A), so a
+        # BUCHAR page may no longer tell a reader to run it.
+        (True, "```powershell\nbulab parse calc.bgsyn input.txt\n```\n"),
         # Written when this rule only checked binary names, and `python` is
         # allowed. Under the path rule it is a defect, correctly: a shipped
         # page pointing a reader at `tests/` is the whole bug.
@@ -173,8 +194,8 @@ def main() -> int:
         print(f"\nFAIL: {len(problems)} shipped example(s) name something an "
               f"installation does not have")
         return 1
-    print(f"OK: every command in {len(shipped_docs.RENDERED_PAGES)} shipped "
-          f"pages names only what an installation carries")
+    print(f"OK: every command in {len(shipped_docs.all_page_keys())} shipped "
+          f"pages names only what its product's installation carries")
     return 0
 
 

@@ -33,6 +33,14 @@ authority holds each component in `Component.authority`:
 * `target` / `script` - a single artefact named by the build or by
   `build_vsix.ps1`.
 
+**Two products, one inventory (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A).** Each
+component names the product whose image carries it: `buchar`, the compiler, or
+`bulab`, the grammar lab. One build installs both, and the generated rules mark
+every `bulab` component `EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages
+exactly the BUCHAR image, as it did before the second product existed. The
+`bulab` image is staged with one `--component` per member of
+`BULAB_IMAGE_COMPONENTS`, which is what `release.py` does.
+
 Delegating membership does not cost the overview anything, because the audit
 walks the staged image and compares it to `tests/packaging/image_baseline.txt`
 - a sorted path list, no hashes, so it churns when the image gains a file and
@@ -53,6 +61,7 @@ Run:
     python tests/packaging/install_set.py                    # the overview
     python tests/packaging/install_set.py --inventory        # per-file detail
     python tests/packaging/install_set.py --list             # image paths
+    python tests/packaging/install_set.py --product bulab    # the bulab image
     python tests/packaging/install_set.py --cmake <file>     # the install rules
 """
 
@@ -136,6 +145,8 @@ class Component:
     # baseline comparison, rather than reading an SDK nobody installed as a
     # defect in the release.
     conditional: bool = False
+    # The product whose image carries it, a key of PRODUCTS.
+    product: str = "buchar"
 
 
 # --- The standard library ---------------------------------------------------
@@ -340,38 +351,6 @@ COMPONENTS = (
         installer_optional=True,
     ),
     Component(
-        name="bulab",
-        title="bulab, the grammar lab: draw the syntax tree a grammar builds",
-        destination=".",
-        reason="DG-BUCLE-LAB-2-A: the grammar workbench beside the compiler. "
-               "It links no LLVM and no language, so it adds 2.7 MB, and "
-               "learn_grammars_with_bulab.md is its guide. CLI/BUCLE-LAB-5 "
-               "packages this component on its own as well",
-        authority="target",
-        root="target",
-        kind="target",
-        source="bulab",
-        required=False,
-        installer_optional=True,
-    ),
-    Component(
-        name="bulab_starters",
-        title="bulab starter grammars",
-        # examples/bulab beside examples/buchar, for the reason the examples
-        # component gives: the guide names the folder the repository uses.
-        destination="examples/bulab",
-        reason="DG-BUCLE-LAB-2-B: five grammars a teacher can hand out, each "
-               "with its program and what bulab draws from them. Whole "
-               "directories, results included",
-        authority="shipped_docs",
-        root="repo",
-        kind="directories",
-        source="examples/bulab",
-        subdirs=shipped_docs.BULAB_STARTERS,
-        required=False,
-        installer_optional=True,
-    ),
-    Component(
         name="vscode",
         title="Visual Studio Code extension",
         destination="editors",
@@ -509,7 +488,88 @@ COMPONENTS = (
         produced_by="cmake --build --preset build-llvm-mingw-release-dev "
                     "(target bucle_licence_set)",
     ),
+
+    # --- The bulab product -------------------------------------------------
+    #
+    # DG-BUCLE-LAB-2-A as amended 2026-11-01: the grammar workbench is a
+    # product of its own and no longer rides in the BUCHAR image. A teacher
+    # downloads the tool, its guide, its starters and its notices.
+    Component(
+        name="bulab",
+        title="bulab, the grammar lab: draw the syntax tree a grammar builds",
+        destination=".",
+        reason="DG-BUCLE-LAB-2-A as amended: the grammar workbench, a product "
+               "of its own. It links no LLVM and no language and imports only "
+               "KERNEL32 and the Universal C Runtime, so it is the whole tool",
+        authority="target",
+        root="target",
+        kind="target",
+        source="bulab",
+        required=True,
+        product="bulab",
+    ),
+    Component(
+        name="bulab_docs",
+        title="Documentation",
+        destination="docs",
+        reason="DG-BUCLE-LAB-5-A: the bulab documentation set - the guide and "
+               "the command reference - rendered with its own index and "
+               "navigation, and the canonical Markdown beside it",
+        authority="shipped_docs",
+        root="out",
+        kind="directory",
+        source="docs/bulab-html",
+        required=True,
+        produced_by="out/venv-docs/Scripts/python.exe "
+                    "tests/docs/render_html_docs.py --product bulab",
+        product="bulab",
+    ),
+    Component(
+        name="bulab_starters",
+        title="bulab starter grammars",
+        # examples/bulab beside docs/, as in the repository: the guide names
+        # the folder the repository uses, and DG-INSTALL-1-I forbids a
+        # packaging step that rewrites prose.
+        destination="examples/bulab",
+        reason="DG-BUCLE-LAB-2-B: five grammars a teacher can hand out, each "
+               "with its program and what bulab draws from them. Whole "
+               "directories, results included",
+        authority="shipped_docs",
+        root="repo",
+        kind="directories",
+        source="examples/bulab",
+        subdirs=shipped_docs.BULAB_STARTERS,
+        required=False,
+        installer_optional=True,
+        product="bulab",
+    ),
+    Component(
+        name="bulab_licenses",
+        title="Licences and notices",
+        destination="licenses",
+        reason="DG-BUCLE-LAB-5-A: every file 'bulab licence' names, in one "
+               "directory. The image has no target sysroot, so the LLVM "
+               "Project and mingw-w64 runtime texts NOTICE places with it sit "
+               "here, as LLVM-LICENSE.TXT and COPYING.MinGW-w64-runtime.txt",
+        authority="cmake",
+        root="build",
+        kind="directory",
+        source="gen/bulab_licenses",
+        required=True,
+        produced_by="cmake --preset llvm-mingw-release-dev "
+                    "(configure stages gen/bulab_licenses)",
+        product="bulab",
+    ),
 )
+
+# The products, each with the CMake variable prefix its generated lists use.
+PRODUCTS = {"buchar": "BUCHAR", "bulab": "BULAB"}
+
+
+def baseline_name(product: str) -> str:
+    """The image baseline's file name under tests/packaging/."""
+    return ("image_baseline.txt" if product == "buchar"
+            else f"image_baseline_{product}.txt")
 
 
 # --- Derived views ----------------------------------------------------------
@@ -537,6 +597,13 @@ def component(name: str) -> Component:
         if entry.name == name:
             return entry
     raise KeyError(name)
+
+
+def components(product: str) -> list[Component]:
+    """The components one product's image carries, in inventory order."""
+    if product not in PRODUCTS:
+        raise KeyError(product)
+    return [entry for entry in COMPONENTS if entry.product == product]
 
 
 def source_root(entry: Component) -> Path | None:
@@ -608,14 +675,14 @@ def image_paths(entry: Component) -> list[str]:
     return []
 
 
-def missing_inputs() -> list[tuple[Component, Path]]:
+def missing_inputs(product: str = "buchar") -> list[tuple[Component, Path]]:
     """Components whose source is absent, with the path that is absent.
 
     `stage` and `target` components are not reported: their inputs are build
     outputs and CMake already refuses an install of a target it did not build.
     """
     absent: list[tuple[Component, Path]] = []
-    for entry in COMPONENTS:
+    for entry in components(product):
         if entry.root in ("stage", "target", "build"):
             continue
         if entry.name == "vscode":
@@ -647,7 +714,10 @@ _HEADER = """\
 # Re-run configure after editing it; CMAKE_CONFIGURE_DEPENDS already forces
 # that.
 
+# One list per product (DG-BUCLE-LAB-5-A). CPack packages one of them, chosen
+# by CPACK_BUCHAR_PRODUCT in cpack_project_config.cmake.
 set(BUCHAR_IMAGE_COMPONENTS {components})
+set(BULAB_IMAGE_COMPONENTS {bulab_components})
 
 # The .vsix file name, read from the extension's own package.json. The
 # installer's optional VS Code step names the file it hands to
@@ -667,6 +737,7 @@ set(BUCHAR_VSIX_NAME "{vsix}")
 # standard library, the documentation and the notices, and no examples, no
 # editor support, no VS Code extension and no SuperLU pack.
 set(BUCHAR_INSTALLER_DEFAULT_COMPONENTS "{optional}")
+set(BULAB_INSTALLER_DEFAULT_COMPONENTS "{bulab_optional}")
 """
 
 
@@ -674,7 +745,7 @@ def _cmake_quote(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _guard(entry: Component, literal_source: str) -> str:
+def _guard(entry: Component, literal_source: str, exclude: str = "") -> str:
     """An install-time check that the component's input exists.
 
     A component whose source is produced by a release step rather than by the
@@ -688,15 +759,23 @@ def _guard(entry: Component, literal_source: str) -> str:
                f"\\n\\n    {entry.produced_by}\\n")
     return (f'install(CODE "if(NOT EXISTS \\"{literal_source}\\")\\n'
             f'  message(FATAL_ERROR \\"install: {_cmake_quote(message)}\\")\\n'
-            f'endif()" COMPONENT {entry.name})\n')
+            f'endif()" COMPONENT {entry.name}{exclude})\n')
 
 
 def cmake_rules() -> str:
     """The generated `install()` rules, as CMake source."""
-    names = ";".join(e.name for e in COMPONENTS)
-    optional = ",".join(e.name for e in COMPONENTS if e.installer_optional)
-    lines = [_HEADER.format(components=names, vsix=vsix_name(),
-                            optional=optional)]
+    def names(product: str) -> str:
+        return ";".join(e.name for e in components(product))
+
+    def optional(product: str) -> str:
+        return ",".join(e.name for e in components(product)
+                        if e.installer_optional)
+
+    lines = [_HEADER.format(components=names("buchar"),
+                            bulab_components=names("bulab"),
+                            vsix=vsix_name(),
+                            optional=optional("buchar"),
+                            bulab_optional=optional("bulab"))]
 
     for entry in COMPONENTS:
         upper = entry.name.upper()
@@ -712,9 +791,17 @@ def cmake_rules() -> str:
 
         if entry.required:
             lines.append(
-                f'# Required: the image is not a BUCHAR installation without '
-                f'it. The option exists so a diagnostic build can leave it '
-                f'out deliberately, never by accident.')
+                f'# Required: the image is not a '
+                f'{"BUCHAR" if entry.product == "buchar" else entry.product} '
+                f'installation without it. The option exists so a diagnostic '
+                f'build can leave it out deliberately, never by accident.')
+        # Another product's component stays out of a plain `cmake --install`,
+        # which stages the BUCHAR image; it installs when named.
+        exclude = ("" if entry.product == "buchar" else " EXCLUDE_FROM_ALL")
+        if exclude:
+            lines.append(
+                f"# The {entry.product} image's: installed only when named "
+                f"with --component.")
         lines.append(
             f'option(BUCHAR_INSTALL_{upper} '
             f'"Install the {entry.name} component" {default})')
@@ -736,7 +823,7 @@ def cmake_rules() -> str:
             guard_target = f"{src}/{vsix_name()}"
         else:
             guard_target = src
-        guard = _guard(entry, guard_target)
+        guard = _guard(entry, guard_target, exclude)
         if guard:
             lines.append("  " + guard.rstrip("\n").replace("\n", "\n  "))
 
@@ -758,20 +845,20 @@ def cmake_rules() -> str:
             lines.append(
                 f'  install(TARGETS {entry.source}\n'
                 f'          RUNTIME DESTINATION "{dest}" '
-                f'COMPONENT {entry.name})')
+                f'COMPONENT {entry.name}{exclude})')
         elif entry.kind == "directory":
             lines.append(
                 f'  install(DIRECTORY "{src}/"\n'
-                f'          DESTINATION "{dest}" COMPONENT {entry.name})')
+                f'          DESTINATION "{dest}" COMPONENT {entry.name}{exclude})')
         elif entry.kind == "directories":
             for sub in entry.subdirs:
                 lines.append(
                     f'  install(DIRECTORY "{src}/{sub}"\n'
-                    f'          DESTINATION "{dest}" COMPONENT {entry.name})')
+                    f'          DESTINATION "{dest}" COMPONENT {entry.name}{exclude})')
         elif entry.name == "vscode":
             lines.append(
                 f'  install(FILES "{src}/{vsix_name()}"\n'
-                f'          DESTINATION "{dest}" COMPONENT {entry.name})')
+                f'          DESTINATION "{dest}" COMPONENT {entry.name}{exclude})')
         elif entry.kind == "files":
             groups: dict[str, list[str]] = {}
             for member in entry.members:
@@ -784,7 +871,7 @@ def cmake_rules() -> str:
                                   for p in sorted(groups[parent]))
                 lines.append(
                     f'  install(FILES\n{files}\n'
-                    f'      DESTINATION "{target}" COMPONENT {entry.name})')
+                    f'      DESTINATION "{target}" COMPONENT {entry.name}{exclude})')
 
         lines.append("endif()")
 
@@ -824,13 +911,14 @@ def _cpack_macro() -> str:
 # --- Reports ----------------------------------------------------------------
 
 
-def overview() -> str:
-    lines = ["BUCHAR install image - the components a release carries", ""]
+def overview(product: str = "buchar") -> str:
+    lines = [f"{PRODUCTS[product]} install image - the components a release "
+             f"carries", ""]
     header = f"  {'component':<16} {'files':>6} {'size':>9}  destination"
     lines += [header, "  " + "-" * (len(header) - 2)]
     total_files = 0
     total_bytes = 0
-    for entry in COMPONENTS:
+    for entry in components(product):
         paths = image_paths(entry)
         size = 0
         directory = source_dir(entry)
@@ -867,9 +955,10 @@ def overview() -> str:
               "",
               "  'build' means the file set comes from a build tree and is "
               "recorded in",
-              "  tests/packaging/image_baseline.txt rather than known here.",
+              f"  tests/packaging/{baseline_name(product)} rather than known "
+              f"here.",
               ""]
-    for entry in COMPONENTS:
+    for entry in components(product):
         flags = []
         if not entry.required:
             flags.append("may be staged out")
@@ -881,9 +970,9 @@ def overview() -> str:
     return "\n".join(lines)
 
 
-def inventory() -> str:
+def inventory(product: str = "buchar") -> str:
     lines = []
-    for entry in COMPONENTS:
+    for entry in components(product):
         lines.append(f"# {entry.name} -> {entry.destination}")
         lines.append(f"#   {entry.reason}")
         lines.append(f"#   membership: {entry.authority}")
@@ -907,6 +996,10 @@ def main() -> int:
     parser.add_argument("--cmake", type=Path,
                         help="write the generated install() rules here")
     parser.add_argument("--component", help="restrict --list to one component")
+    parser.add_argument("--product", choices=sorted(PRODUCTS),
+                        default="buchar",
+                        help="which image the report describes "
+                             "(default buchar)")
     args = parser.parse_args()
 
     if args.cmake:
@@ -920,18 +1013,18 @@ def main() -> int:
 
     if args.list:
         chosen = ([component(args.component)] if args.component
-                  else list(COMPONENTS))
+                  else components(args.product))
         for entry in chosen:
             for rel in image_paths(entry):
                 print(rel)
         return 0
 
     if args.inventory:
-        print(inventory())
+        print(inventory(args.product))
         return 0
 
-    print(overview())
-    absent = missing_inputs()
+    print(overview(args.product))
+    absent = missing_inputs(args.product)
     if absent:
         print()
         for entry, path in absent:

@@ -4452,6 +4452,19 @@ hand-written `bulab` Inno Setup script**, which contradicts DG-INSTALL-1-D's
 reason for CPack - that the installer reads the components rather than a
 second list of files.
 
+Amended (2026-11-01, `CLI/BUCLE-LAB-5`): **two products, two images, no
+`bulab` in the BUCHAR installer.** The maintainer withdrew the first channel:
+a compiler for physicists and a grammar workbench for teachers serve different
+readers, and neither installer should carry the other's tool. The BUCHAR image
+loses the `bulab` and `bulab_starters` components; the `bulab` image carries
+them with its own guide and notices. The rest stands - one build, one CPack
+configuration switched by `CPACK_BUCHAR_PRODUCT`, the installer compiler and
+signing stated once, and a zip and an Inno Setup installer per product. How the
+products separate is DG-BUCLE-LAB-5-A; how the site receives the second one is
+DG-BUCLE-LAB-5-B. The rejected **zip only** option's objection, a BUCHAR user
+without a tool their documentation describes, no longer applies: the BUCHAR
+documentation no longer describes `bulab`.
+
 ### DG-BUCLE-LAB-2-B - where the teaching material lives
 
 Resolved (2026-10-30): **the starter grammars in `examples/bulab/`, the guide
@@ -4586,3 +4599,55 @@ Rejected: **the hook in both parsers without a lane**, parity by design that
 nothing ever checks, which P6 forbids; **the hook in the dynamic parser only**,
 the cheapest, which keeps parity only in the sense that no `bucle` output
 depends on it; and **no exact provenance**, back to matching by name.
+
+### DG-BUCLE-LAB-5-A - how the two products separate
+
+Resolved (2026-11-01), with the maintainer, after DG-BUCLE-LAB-2-A's amendment:
+
+- **Each component names its product** in `tests/packaging/install_set.py`.
+  The `bulab` components install `EXCLUDE_FROM_ALL`, so a plain `cmake
+  --install` still stages exactly the BUCHAR image and every reader of
+  `out/install/<version>/` is unchanged; the `bulab` image is staged component
+  by component into `out/install/bulab-<version>/`.
+- **The documentation moves with the tool.** `docs/cli/bulab.md` and
+  `docs/howto/learn_grammars_with_bulab.md` leave the BUCHAR shipped set and
+  form the `bulab` set in `tests/docs/shipped_docs.py`, rendered with its own
+  index and navigation, with the canonical Markdown beside it and no agent
+  bundle. A rendered page carries its product's sidebar, so a page cannot be
+  copied from one set into the other.
+- **The `bulab` notices sit in one `licenses/` directory.** Its image has no
+  target sysroot, so the LLVM Project and mingw-w64 runtime texts, which
+  NOTICE places with the sysroot, ship there as `LLVM-LICENSE.TXT` and
+  `COPYING.MinGW-w64-runtime.txt`; NOTICE says so, `bulab licence` reports
+  those paths, and `check_license_notices.py` checks the `bulab` image's
+  `licenses/` against that list in both directions.
+- **It installs to `%LOCALAPPDATA%\Programs\BUCLE\bulab`**, per user, with a
+  fixed AppId of its own and one task, the PATH entry. A BUCLE folder leaves
+  room for a later BUCLE tool beside it. The `.bgsyn` extension's last search
+  step becomes that directory's `bulab.exe`, replacing the BUCHAR one, since
+  no BUCHAR installation carries the tool any more.
+
+Rejected: **the documentation in both images**, which leaves BUCHAR describing
+a tool it does not install; **the Markdown alone in the `bulab` image**, which
+gives a teacher a weaker page than a BUCHAR reader gets; **the notices at the
+sysroot path in the `bulab` image**, which keeps NOTICE's text but ships a
+`lib/targets/` folder holding two text files and no sysroot; and
+**`Programs\Bulab`**, the flat name, which the maintainer declined for the BUCLE
+folder.
+
+### DG-BUCLE-LAB-5-B - how the site receives `bulab`
+
+Resolved (2026-11-01): **a `bulab/` subtree in the one export.** The maintainer
+plans a `bucle/bulab` section of `buchar-lang.org`, reached from the Technology
+page, and a Download page offering both installers. `out/web-export/<version>/`
+gains `bulab/docs/` (the `bulab` set rendered), `bulab/examples/bulab/` (the
+starters, beside the docs as in the image) and `bulab/release/` (the `bulab`
+release record and checksums). `web_export.py --bulab-release-record` names the
+record and refuses one cut from another commit than BUCHAR's. The manifest stays
+format 1 and hashes the new files like every other, as DG-WEB-BUCHAR-LEXER-A's
+addition did; the subtree's path is export contract.
+
+Rejected: **a second export folder** per version, which makes the site track two
+imports and `check_release_current.py` two manifests for one release; and
+**deferring the export**, which would have dropped the `bulab` pages from the
+site's import the moment they left the BUCHAR set.

@@ -51,7 +51,7 @@
           "type": "string",
           "default": "",
           "scope": "machine-overridable",
-          "description": "Absolute path to bulab.exe, the grammar workbench. When empty, the extension searches PATH and the default per-user BUCHAR installation directory."
+          "description": "Absolute path to bulab.exe, the grammar workbench. When empty, the extension searches PATH and the default per-user bulab installation directory."
         }
       }
     },

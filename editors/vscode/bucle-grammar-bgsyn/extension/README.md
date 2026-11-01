@@ -33,7 +33,8 @@ Without the comment the extension asks for a sample once and remembers it for
 the workspace; **BUCLE Grammar: Choose Sample Source** picks another.
 
 The extension finds `bulab` through the `bulab.path` setting, then `PATH`, then
-the per-user BUCHAR installation at `%LOCALAPPDATA%\Programs\Buchar\bulab.exe`.
+the per-user bulab installation at
+`%LOCALAPPDATA%\Programs\BUCLE\bulab\bulab.exe`.
 The view runs `bulab parse <grammar> <sample> --tree html` and loads nothing
 from the network.
 

@@ -39,10 +39,12 @@ fs::path current_executable_dir() {
   return {};
 }
 
-// Every file NOTICE names that covers bulab, at the path the BUCHAR image puts
-// it. A subset of the compilers' list: no NOTICE-COMPILED-PROGRAM.txt, because
-// bulab builds no program. tests/runtime/check_license_notices.py checks that
-// NOTICE names each one and that the compilers' list carries it too.
+// Every file NOTICE names that covers bulab, at the path the bulab image puts
+// it (DG-BUCLE-LAB-5-A): one licenses/ directory, since that image carries no
+// target sysroot to keep the LLVM Project and mingw-w64 runtime texts beside.
+// The compilers' list less NOTICE-COMPILED-PROGRAM.txt, because bulab builds
+// no program. tests/runtime/check_license_notices.py checks that NOTICE names
+// each one and that the bulab image carries exactly these.
 const char* const kStagedNotices[] = {
   "licenses/NOTICE",
   "licenses/LICENSE",
@@ -55,8 +57,8 @@ const char* const kStagedNotices[] = {
   "licenses/CC-BY-4.0.txt",
   "licenses/nlohmann-json.licence.mit",
   "licenses/cxxopts.licence.mit",
-  "lib/targets/x86_64-windows-ucrt/LICENSE.TXT",
-  "lib/targets/x86_64-windows-ucrt/COPYING.MinGW-w64-runtime.txt",
+  "licenses/LLVM-LICENSE.TXT",
+  "licenses/COPYING.MinGW-w64-runtime.txt",
 };
 
 const char* const kSummary = R"(BULAB - licensing summary

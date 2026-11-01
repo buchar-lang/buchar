@@ -40,6 +40,14 @@ Run:
     python tests/packaging/check_sandbox_install.py --host-lane
     ... --installer out/package/buchar-0.1.0-win-x64-setup.exe
     ... --keep     leave the sandbox open, or the host install in place
+    ... --product bulab   the bulab installer, through bulab_sandbox_gate.ps1
+
+**The bulab installer (CLI/BUCLE-LAB-5)** goes through the same two lanes with
+a gate of its own, `bulab_sandbox_gate.ps1`: install, the layout and nothing of
+BUCHAR's, the PATH entry, a copied starter parsed to its recorded tree, every
+notice `bulab licence` names, the documentation, the Start-menu group, and an
+uninstall that leaves nothing - the BUCLE folder above the installation
+included.
 """
 
 from pathlib import Path
@@ -54,6 +62,12 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = ROOT / "src" / "scripts" / "windows" / "packaging"
 GATE = PACKAGING / "sandbox_gate.ps1"
+# Each product's gate; the bootstrap picks one by the installer's name.
+GATES = {"buchar": GATE, "bulab": PACKAGING / "bulab_sandbox_gate.ps1"}
+# The host lane's prefix under PROBE, shaped as each installer's default, and
+# the tasks it selects.
+HOST_PREFIX = {"buchar": ("Buchar",), "bulab": ("BUCLE", "bulab")}
+HOST_TASKS = {"buchar": "addtopath,fileassoc", "bulab": "addtopath"}
 BOOTSTRAP = PACKAGING / "sandbox_bootstrap.ps1"
 
 # Everything this checker creates lives under one root, so a failed run is one
@@ -158,9 +172,9 @@ class Report:
         print(f"[skip] {message}")
 
 
-def default_installer() -> Path | None:
+def default_installer(product: str) -> Path | None:
     """The installer CPack last wrote, whatever version it carries."""
-    found = sorted((ROOT / "out" / "package").glob("buchar-*-setup.exe"))
+    found = sorted((ROOT / "out" / "package").glob(f"{product}-*-setup.exe"))
     return found[-1] if found else None
 
 
@@ -182,17 +196,17 @@ def sandbox_executable() -> Path | None:
 # --- The host lane ----------------------------------------------------------
 
 
-def run_gate(gate_arguments: list[str]) -> int:
+def run_gate(gate: Path, gate_arguments: list[str]) -> int:
     command = [
         "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-        "-File", str(GATE),
+        "-File", str(gate),
     ] + gate_arguments
     done = subprocess.run(command, cwd=str(ROOT))
     return done.returncode
 
 
 def host_lane(report: Report, installer: Path, keep: bool,
-              onemkl: bool) -> None:
+              onemkl: bool, product: str) -> None:
     # Cleared first, and deliberately: a previous --keep run's prefix would
     # make the gate refuse before it started, and this root is scratch that
     # only this checker writes. The gate's own refusal protects the REAL
@@ -201,11 +215,15 @@ def host_lane(report: Report, installer: Path, keep: bool,
         shutil.rmtree(PROBE, ignore_errors=True)
     PROBE.mkdir(parents=True, exist_ok=True)
 
-    prefix = PROBE / "Buchar"
+    prefix = PROBE.joinpath(*HOST_PREFIX[product])
     print(f"host lane: installing to {prefix}")
-    print("           this writes HKCU\\Environment, the .bu/.buex/.bud file")
-    print("           types and a Start-menu group, and asserts that the")
-    print("           uninstall removes all three.")
+    if product == "buchar":
+        print("           this writes HKCU\\Environment, the .bu/.buex/.bud file")
+        print("           types and a Start-menu group, and asserts that the")
+        print("           uninstall removes all three.")
+    else:
+        print("           this writes HKCU\\Environment and a Start-menu group,")
+        print("           and asserts that the uninstall removes both.")
     print()
 
     arguments = [
@@ -213,21 +231,21 @@ def host_lane(report: Report, installer: Path, keep: bool,
         "-Prefix", str(prefix),
         "-WorkDir", str(PROBE / "work"),
         "-LogDir", str(PROBE / "logs"),
-        "-Tasks", "addtopath,fileassoc",
+        "-Tasks", HOST_TASKS[product],
     ]
     if keep:
         arguments.append("-KeepInstall")
-    if onemkl:
+    if onemkl and product == "buchar":
         # Several hundred megabytes of the developer's own Intel runtime are
         # copied into the probe prefix and removed again with it. Opt-in for
         # that reason, and because on a machine with no oneMKL the step is
         # hidden and the lane would assert nothing.
         arguments.append("-StageOneMkl")
 
-    code = run_gate(arguments)
+    code = run_gate(GATES[product], arguments)
     if code == 0:
-        report.ok("host lane: the installer installs, compiles, runs, "
-                  "uninstalls and leaves no residue")
+        report.ok(f"host lane: the {product} installer installs, works, "
+                  f"uninstalls and leaves no residue")
     elif code == 2:
         report.fail("host lane: the gate could not start; see its output above")
     else:
@@ -247,7 +265,8 @@ def stage_sandbox(installer: Path) -> tuple[Path, Path, Path]:
     inbox.mkdir(parents=True, exist_ok=True)
     outbox.mkdir(parents=True, exist_ok=True)
 
-    shutil.copy2(GATE, inbox / GATE.name)
+    for gate in GATES.values():
+        shutil.copy2(gate, inbox / gate.name)
     shutil.copy2(BOOTSTRAP, inbox / BOOTSTRAP.name)
     shutil.copy2(installer, inbox / installer.name)
 
@@ -328,8 +347,8 @@ def sandbox_lane(report: Report, installer: Path, keep: bool) -> None:
                 "pass. The log is above and at " + str(gate_log))
         elif text == "exit 0":
             report.ok("clean-machine lane: " + verdict.strip() +
-                      " - the installer installs, compiles, runs, "
-                      "uninstalls and leaves no residue in Windows Sandbox")
+                      " - the installer installs, works, uninstalls and "
+                      "leaves no residue in Windows Sandbox")
         else:
             report.fail(f"clean-machine lane: the gate reported '{text}'; the "
                         f"transcript is above and at {transcript}")
@@ -351,7 +370,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--installer", type=Path,
                         help="the setup executable to test; defaults to the "
-                             "newest out/package/buchar-*-setup.exe")
+                             "newest out/package/<product>-*-setup.exe")
+    parser.add_argument("--product", choices=sorted(GATES), default="buchar",
+                        help="which product's installer and gate "
+                             "(default buchar)")
     parser.add_argument("--host-lane", action="store_true",
                         help="also run the assertions on this host, against a "
                              "throwaway prefix under local/tmp/")
@@ -366,7 +388,8 @@ def main() -> int:
                              "lane's installation in place")
     args = parser.parse_args()
 
-    installer = args.installer.resolve() if args.installer else default_installer()
+    installer = (args.installer.resolve() if args.installer
+                 else default_installer(args.product))
     if installer is None or not installer.is_file():
         print("error: no installer. Build one with:\n"
               "    cmake --build --preset build-llvm-mingw-release-dev\n"
@@ -374,7 +397,8 @@ def main() -> int:
               file=sys.stderr)
         return 2
 
-    if not GATE.is_file() or not BOOTSTRAP.is_file():
+    if not all(gate.is_file() for gate in GATES.values()) \
+            or not BOOTSTRAP.is_file():
         print(f"error: the gate scripts are missing under {PACKAGING}",
               file=sys.stderr)
         return 2
@@ -390,7 +414,7 @@ def main() -> int:
         sandbox_lane(report, installer, args.keep)
     if args.host_lane:
         print()
-        host_lane(report, installer, args.keep, args.onemkl)
+        host_lane(report, installer, args.keep, args.onemkl, args.product)
 
     print()
     for message in report.skips:

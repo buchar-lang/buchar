@@ -35,6 +35,8 @@ Run:
     python tests/docs/check_rendered_image.py --stage
     python tests/docs/check_rendered_image.py --preview
     python tests/docs/check_rendered_image.py --root <installed image>/docs
+    ... --product bulab   the bulab set (CLI/BUCLE-LAB-5): its render, its
+                          starters beside it, and no agent bundle
 """
 
 from pathlib import Path
@@ -51,6 +53,11 @@ import shipped_docs
 ROOT = shipped_docs.repo_root()
 DEFAULT_RENDER = ROOT / "out" / "docs" / "html"
 DEFAULT_PREVIEW = ROOT / "out" / "docs" / "preview"
+# DG-BUCLE-LAB-5-A: the bulab set renders and previews beside BUCHAR's.
+PRODUCT_RENDER = {"buchar": DEFAULT_RENDER,
+                  "bulab": ROOT / "out" / "docs" / "bulab-html"}
+PRODUCT_PREVIEW = {"buchar": DEFAULT_PREVIEW,
+                   "bulab": ROOT / "out" / "docs" / "bulab-preview"}
 
 REFERENCE = re.compile(r'\b(?:href|src|srcset)="([^"]+)"')
 ELEMENT_ID = re.compile(r'\sid="([^"]+)"')
@@ -62,7 +69,7 @@ def anchors(path: Path) -> set[str]:
     return set(ELEMENT_ID.findall(path.read_text(encoding="utf-8")))
 
 
-def check(docs_root: Path) -> list[str]:
+def check(docs_root: Path, product: str = "buchar") -> list[str]:
     """Every defect in a rendered tree, as reader-facing messages."""
     problems: list[str] = []
     pages = sorted(docs_root.rglob("*.html"))
@@ -106,11 +113,15 @@ def check(docs_root: Path) -> list[str]:
                 if raw[1:] not in anchor_cache[page]:
                     problems.append(f"{name}: '{raw}' has no such id")
 
-    problems += check_markdown(docs_root)
+    problems += check_markdown(docs_root, product)
     print(f"{len(pages)} pages, {references} local references checked")
 
-    problems += check_agent_index(docs_root)
-    problems += check_agent_bundle(docs_root)
+    # The agent bundle is about writing BUCHAR; the bulab set has none.
+    if product == "buchar":
+        problems += check_agent_index(docs_root)
+        problems += check_agent_bundle(docs_root)
+    elif (docs_root / "for-ai").exists():
+        problems.append("for-ai/: the bulab set carries no agent bundle")
     return problems
 
 
@@ -241,7 +252,7 @@ def check_agent_bundle(docs_root: Path) -> list[str]:
 
 
 
-def check_markdown(docs_root: Path) -> list[str]:
+def check_markdown(docs_root: Path, product: str = "buchar") -> list[str]:
     """The shipped Markdown must be the canonical text, byte for byte.
 
     DG-HELP-1-G3 ships the Markdown so an agent can read it and a user can copy
@@ -256,7 +267,7 @@ def check_markdown(docs_root: Path) -> list[str]:
     if not tree.is_dir():
         return [f"{docs_root}: no markdown/ tree; DG-HELP-1-G3 ships one"]
 
-    for key in shipped_docs.rendered_page_keys():
+    for key in shipped_docs.rendered_page_keys(product):
         shipped = tree / key[len("docs/"):]
         if not shipped.is_file():
             problems.append(f"markdown/{key[len('docs/'):]}: not shipped, "
@@ -267,6 +278,8 @@ def check_markdown(docs_root: Path) -> list[str]:
                 f"markdown/{key[len('docs/'):]}: differs from {key}. The "
                 f"shipped Markdown is the canonical text and nothing may "
                 f"rewrite it at packaging.")
+    if product != "buchar":
+        return problems
 
     for name in AGENT_BUNDLES + (AGENT_INDEX, AGENT_ESSENTIALS, "AGENTS.md",
                                  "CLAUDE.md", "GEMINI.md", "README.md"):
@@ -290,7 +303,8 @@ def check_markdown(docs_root: Path) -> list[str]:
     return problems
 
 
-def stage(render: Path, into: Path | None = None) -> Path:
+def stage(render: Path, into: Path | None = None,
+          product: str = "buchar") -> Path:
     """Build the image's sibling layout, in a temporary directory or `into`.
 
     Only what a rendered page can reach is staged: the documentation tree and
@@ -311,8 +325,9 @@ def stage(render: Path, into: Path | None = None) -> Path:
         area.mkdir(parents=True)
     shutil.copytree(render, area / "docs")
     (area / "examples").mkdir()
-    shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT,
-                    area / "examples" / Path(shipped_docs.EXAMPLE_ROOT).name)
+    examples = shipped_docs.example_root(product)
+    shutil.copytree(ROOT / examples,
+                    area / "examples" / Path(examples).name)
     return area
 
 
@@ -326,9 +341,17 @@ def main() -> int:
     parser.add_argument("--preview", action="store_true",
                         help="stage the image layout into out/docs/preview, "
                              "check it, and keep it for reading in a browser")
-    parser.add_argument("--render", type=Path, default=DEFAULT_RENDER,
-                        help="render output to stage (default: out/docs/html)")
+    parser.add_argument("--render", type=Path,
+                        help="render output to stage (default: out/docs/html, "
+                             "or out/docs/bulab-html for --product bulab)")
+    parser.add_argument("--product", choices=shipped_docs.PRODUCTS,
+                        default="buchar",
+                        help="which documentation set the tree is "
+                             "(default buchar)")
     args = parser.parse_args()
+    if args.render is None:
+        args.render = PRODUCT_RENDER[args.product]
+    preview = PRODUCT_PREVIEW[args.product]
 
     modes = [name for name, on in (("--root", args.root is not None),
                                    ("--stage", args.stage),
@@ -346,20 +369,20 @@ def main() -> int:
                 return 1
             if args.preview:
                 try:
-                    stage(args.render, DEFAULT_PREVIEW)
+                    stage(args.render, preview, args.product)
                 except OSError as error:
-                    print(f"ERROR: could not rebuild {DEFAULT_PREVIEW} "
+                    print(f"ERROR: could not rebuild {preview} "
                           f"({error.strerror}). Close whatever holds a file "
                           f"in it and run again.")
                     return 1
-                docs_root = DEFAULT_PREVIEW / "docs"
+                docs_root = preview / "docs"
             else:
-                area = stage(args.render)
+                area = stage(args.render, product=args.product)
                 docs_root = area / "docs"
         else:
             docs_root = args.root
 
-        problems = check(docs_root)
+        problems = check(docs_root, args.product)
     finally:
         if area is not None:
             shutil.rmtree(area, ignore_errors=True)
@@ -371,7 +394,7 @@ def main() -> int:
         return 1
     print("OK: every reference and anchor in the rendered tree resolves")
     if args.preview:
-        print(f"Preview: open {DEFAULT_PREVIEW / 'docs' / 'index.html'}")
+        print(f"Preview: open {preview / 'docs' / 'index.html'}")
     return 0
 
 

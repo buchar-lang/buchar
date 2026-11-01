@@ -10,7 +10,10 @@ provider, no manifest, no AST description - though it checks the tree against
 one when given, and reports the FIRST and FOLLOW sets that make a grammar LL(1)
 or not. It is the interpreting parser of
 `bucle parse --mode dynamic` on its own, without semantics, lowering or LLVM,
-so it is a small executable for experimenting with LL(1) grammars.
+so it is a small executable for experimenting with LL(1) grammars. It is
+distributed on its own, apart from the BUCHAR compiler;
+[Learn grammars with `bulab`](../howto/learn_grammars_with_bulab.md) says how
+to install it.
 
 ---
 
@@ -362,9 +365,10 @@ lexer, grammar, parser and tree code, libc++, libunwind, the compiler-rt
 builtins, the mingw-w64 runtime, nlohmann/json and cxxopts, and no LLVM or LLD
 library - and that nothing it prints or draws places an obligation on its
 user. It then reports which of the notice files that cover it are present
-beside the executable: `licenses/` and the two LLVM-Project and mingw-w64
-texts under `lib/targets/x86_64-windows-ucrt/`, where the BUCHAR installation
-keeps them.
+beside the executable, all in `licenses/`: this project's texts, the
+nlohmann/json and cxxopts licences, the LLVM Project's licence as
+`LLVM-LICENSE.TXT` and the mingw-w64 runtime notice as
+`COPYING.MinGW-w64-runtime.txt`.
 
 ---
 
