@@ -46,6 +46,12 @@ public:
     // current indentation level.
     void emit_comments_before(unsigned target_line);
     void emit_comments_before(unsigned target_line, unsigned target_col);
+
+    // Splice the pending comments that stand before a closing keyword, each on
+    // its own line at the current indentation. The line state is kept: called
+    // mid-line it leaves the line open for the closer's own newline; called at
+    // a line start it ends at one. With nothing pending it emits nothing.
+    void emit_comments_before_end(unsigned target_line, unsigned target_col);
     void emit_remaining_comments();
 
     // --- Operator precedence ---

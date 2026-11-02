@@ -216,6 +216,9 @@
 <compound_statement_end_forking> =
     'end' : {
             LOG Empty compound statement;
+            POP RA;                                   // RA = block
+            ENDTOKENA;                                // block closes at 'end'
+            PUSH RA;
             LOGINDENT DOWN;
             LOG <compoundstatement> END;
 
@@ -236,6 +239,7 @@
             POP RA;                                   // RA = head
             POP RB;                                   // RB = block
             SETNODEB STATEMENTS RA;
+            ENDTOKENB;                                // block closes at 'end'
             PUSH RB;
             LOGINDENT DOWN;
             LOG <compoundstatement> END;

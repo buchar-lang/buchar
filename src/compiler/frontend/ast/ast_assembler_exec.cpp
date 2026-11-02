@@ -114,6 +114,10 @@ bool executeIR(const Instr* ops, std::size_t count,
                 machine.popToken(mapReg(ins.dst), ins.value.adopt);
                 break;
 
+            case Op::EndToken:
+                machine.endToken(mapReg(ins.dst));
+                break;
+
             case Op::Dup:
                 machine.dup();
                 break;        

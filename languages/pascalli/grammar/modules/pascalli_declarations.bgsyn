@@ -223,6 +223,7 @@
         POP RA;                                // RA = tail (discard)
         POP RB;                                // RB = head
         CREATE RC InterfaceSectionASTNode;
+        POPTOKENC;                             // 'interface' token
         SETNODEC DECLARATIONS RB;
         PUSH RC;
     }
@@ -230,12 +231,16 @@
     empty : {
         // no declarations: push empty InterfaceSectionASTNode
         CREATE RA InterfaceSectionASTNode;
+        POPTOKENA;                             // 'interface' token
         PUSH RA;
     }
     ;
 
 <interface_section> =
-    'interface' <interface_declarations_block>
+    'interface' : {
+        PUSHTOKEN;                             // the section stands at 'interface'
+    }
+    <interface_declarations_block>
     ;
 
 // Builds and pushes ImplementationSectionASTNode (with or without declarations).
@@ -263,6 +268,7 @@
         POP RA;                                // RA = tail (discard)
         POP RB;                                // RB = head
         CREATE RC ImplementationSectionASTNode;
+        POPTOKENC;                             // 'implementation' token
         SETNODEC DECLARATIONS RB;
         PUSH RC;
     }
@@ -270,22 +276,41 @@
     empty : {
         // no declarations: push empty ImplementationSectionASTNode
         CREATE RA ImplementationSectionASTNode;
+        POPTOKENA;                             // 'implementation' token
         PUSH RA;
     }
     ;
 
 <implementation_section> =
-    'implementation' <implementation_declarations_block>
+    'implementation' : {
+        PUSHTOKEN;                             // the section stands at 'implementation'
+    }
+    <implementation_declarations_block>
     ;
 
 // initialization/finalization sections push a CompoundStatementASTNode;
-// <unit_sequence> attaches it to the unit node.
+// <unit_sequence> attaches it to the unit node. The block stands at its
+// section keyword, so a comment before the keyword stays before it.
 <initialization_section> =
-    'initialization' <compound_statement>
+    'initialization' : {
+        PUSHTOKEN;
+    }
+    <compound_statement> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POPTOKENA;                             // 'initialization' token
+        PUSH RA;
+    }
     ;
 
 <finalization_section> =
-    'finalization' <compound_statement>
+    'finalization' : {
+        PUSHTOKEN;
+    }
+    <compound_statement> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POPTOKENA;                             // 'finalization' token
+        PUSH RA;
+    }
     ;
 
 <unit_sequence> =
@@ -324,6 +349,9 @@
         PUSH RB;                               // [unit]
     } ]
     'end' : {
+        POP RA;                                // RA = unit
+        ENDTOKENA;                             // unit closes at 'end'
+        PUSH RA;
         LOGINDENT DOWN;
         LOG <unitsequence> END;
     }

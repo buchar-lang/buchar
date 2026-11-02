@@ -13,7 +13,7 @@
 
 namespace bucle::fmt {
 
-// Twenty-seven opcodes that form the vocabulary of fmt.json print instruction sequences.
+// Thirty-one opcodes that form the vocabulary of fmt.json print instruction sequences.
 enum class FmtOpcode {
     EmitKeyword,           // emit_keyword             arg0=value          normalize by keyword_case option
     EmitToken,             // emit_token               arg0=value          emit punctuation verbatim
@@ -30,6 +30,8 @@ enum class FmtOpcode {
     VisitInlineSequenceAs, // visit_inline_sequence_as arg0=field_name arg1=separator_token arg2=variant
     VisitNodeSequenceIndented, // visit_node_sequence_indented arg0=field_name conditional indented block
     EmitCommentsBefore,    // emit_comments_before                         splice comments before current node
+    EmitCommentsBeforeChild, // emit_comments_before_child arg0=field_name  splice comments before a child's token
+    EmitCommentsBeforeEnd, // emit_comments_before_end arg0=[field_name]  splice comments before a closing keyword
     EmitIdentifier,        // emit_identifier          arg0=field_name     emit identifier per package case policy
     EmitScalar,            // emit_scalar              arg0=field_name     emit numeric/bool scalar verbatim
     EmitString,            // emit_string              arg0=field_name     emit string literal with delimiters

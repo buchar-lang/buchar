@@ -113,6 +113,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_child",        "field": "THEN_BRANCH" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "visit_child_guarded","field": "ELSE_BRANCH", "separator": "else" }
       ]
@@ -120,6 +121,7 @@
 
     "CaseStatementItemASTNode": {
       "print": [
+        { "op": "emit_comments_before_child", "field": "SELECTORS" },
         { "op": "visit_sequence", "field": "SELECTORS", "separator": ", ", "role": "separator" },
         { "op": "emit_token",     "value": ":" },
         { "op": "emit_space" },
@@ -139,8 +141,12 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_sequence",     "field": "CASE_ITEMS", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end", "field": "CASE_ITEMS" },
         { "op": "pop_indent" },
         { "op": "visit_child_guarded","field": "OTHERWISE", "separator": "otherwise" },
+        { "op": "push_indent" },
+        { "op": "emit_comments_before_end" },
+        { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_keyword",       "value": "end" }
       ]
@@ -214,15 +220,20 @@
         { "op": "emit_newline" },
         { "op": "emit_newline" },
         { "op": "visit_child",        "field": "USES" },
+        { "op": "emit_comments_before_child", "field": "INTERFACE" },
         { "op": "emit_keyword",       "value": "interface" },
         { "op": "emit_newline" },
         { "op": "visit_child",        "field": "INTERFACE" },
         { "op": "emit_newline" },
+        { "op": "emit_comments_before_child", "field": "IMPLEMENTATION" },
         { "op": "emit_keyword",       "value": "implementation" },
         { "op": "emit_newline" },
         { "op": "visit_child",        "field": "IMPLEMENTATION" },
+        { "op": "emit_comments_before_child", "field": "INITIALIZATION" },
         { "op": "visit_child_guarded","field": "INITIALIZATION", "separator": "initialization" },
+        { "op": "emit_comments_before_child", "field": "FINALIZATION" },
         { "op": "visit_child_guarded","field": "FINALIZATION",   "separator": "finalization" },
+        { "op": "emit_comments_before_end" },
         { "op": "emit_newline" },
         { "op": "emit_keyword",       "value": "end" },
         { "op": "emit_token",         "value": "." }
@@ -285,6 +296,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_sequence",   "field": "BODY", "separator": ";", "role": "separator" },
+        { "op": "emit_comments_before_end", "field": "BODY" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_keyword",     "value": "until" },
@@ -409,6 +421,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_sequence", "field": "STATEMENTS", "separator": ";", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_keyword",   "value": "end" }
@@ -505,6 +518,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_sequence", "field": "FIELDS", "separator": ";", "role": "terminator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_keyword",   "value": "end" }
       ]

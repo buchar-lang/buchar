@@ -1340,8 +1340,8 @@ static const ::bucle::ast::assembler::Instr g_code_goto_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bgsyn", 263u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bgsyn", 266u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bgsyn", 267u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bgsyn", 270u, 5u };
 struct _Node_goto_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1509,7 +1509,7 @@ static const ::bucle::ast::assembler::Instr g_code_new_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bgsyn", 277u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bgsyn", 281u, 28u };
 struct _Node_new_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1679,7 +1679,7 @@ static const ::bucle::ast::assembler::Instr g_code_dispose_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bgsyn", 286u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bgsyn", 290u, 32u };
 struct _Node_dispose_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1815,6 +1815,32 @@ int PascalliParser::parse_dispose_statement() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forking_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forking_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -1891,6 +1917,14 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forkin
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
@@ -1900,8 +1934,8 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forkin
 }
 };
 static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_0 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 217u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 224u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 233u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 227u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 236u, 5u };
 struct _Node_compound_statement_end_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1923,7 +1957,7 @@ struct _Node_compound_statement_end_forking {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
-  { 1, 2039, -1, 1, nullptr, 0, -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_0 },
+  { 1, 2039, -1, 1, g_code_compound_statement_end_forking_0, (int)(sizeof(g_code_compound_statement_end_forking_0)/sizeof(g_code_compound_statement_end_forking_0[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_0 },
   { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_1 },
   { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 2, -1, nullptr, 0, 10, "<compound_stmt_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -2090,7 +2124,7 @@ static const ::bucle::ast::assembler::Instr g_code_compound_stmt_continuation_0[
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bgsyn", 249u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bgsyn", 253u, 5u };
 struct _Node_compound_stmt_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

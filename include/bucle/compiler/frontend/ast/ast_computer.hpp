@@ -92,6 +92,10 @@ public:
     // If no seed or register empty, it's a no-op.
     void popToken(Register r, bool adopt = true);
 
+    // Record the current lexer token's location as the closing location of
+    // the node in the given register. If no supplier or register empty, no-op.
+    void endToken(Register r);
+
     // DUP: duplicate the top of stack. Error if the stack is empty.
     void dup();
 

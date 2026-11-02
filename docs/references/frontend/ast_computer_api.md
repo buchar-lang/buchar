@@ -63,6 +63,8 @@ public:
     void pushToken(bool adopt = true);
     // Attach top pending seed to node in a register (adopt/copy).
     void popToken(Register r, bool adopt = true);
+    // Record the current token's location as the node's closing location.
+    void endToken(Register r);
 
     // --- Core stack machine -----------------------------------------
     void push(Register reg); // move handle from reg -> stack (reg cleared)
@@ -134,6 +136,7 @@ private:
   * the default mode (`setDefaultCreateTokenMode`), or
   * the one-shot override (`seedNextCreateWithToken`).
 * `pushToken(adopt|copy)` snapshots the **current lexer token** (from `bindTokenSupplier`) to a pending stack; `popToken(R?, adopt|copy)` attaches the pending token to the node in that register.
+* `endToken(R?)` records the current lexer token's location as the node's **closing location** (`BaseASTNode::getEndLoc`). It is not a field, so AST dumps never show it; the formatter reads it to keep a comment before the closer.
 
 ### Field setting
 

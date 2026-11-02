@@ -221,6 +221,7 @@
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = InitializationBlockASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -234,6 +235,7 @@
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = FinalizationBlockASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -271,6 +273,7 @@
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = UsingDeclASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -328,7 +331,11 @@
             SETNODEB RULES RA;
             PUSH RB
         }
-    '::'
+    '::' : {
+            POP RA;                    // RA = RulesDeclASTNode
+            ENDTOKENA;                 // closes at '::'
+            PUSH RA
+        }
     ;
 
 // ── basedim / dim declarations ───────────────────────────────────────────────
@@ -816,6 +823,7 @@
             POP RA;                    // RA = body binding chain head
             POP RB;                    // RB = DeriveDeclASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -1064,7 +1072,13 @@
 // ── Statement block (for def function bodies) ─────────────────────────────────
 
 <block_body> =
-    <stmt_list> '::'
+    <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB;
+            PUSH RA
+        }
     ;
 
 // ── def return type annotation (optional) ────────────────────────────────────
@@ -1204,6 +1218,7 @@
             POP RA;                    // RA = head of FieldDeclASTNode chain
             POP RB;                    // RB = TypeDeclASTNode
             CREATE RC RecordTypeBodyASTNode;
+            ENDTOKENC;                 // closes at '::'
             SETNODEC FIELDS RA;
             SETNODEB BODY RC;
             PUSH RB

@@ -101,6 +101,29 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    node.hasToken() ? node.getToken().loc.column : 0u);\n";
             break;
 
+        case Op::EmitCommentsBeforeChild:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c && c->hasToken())\n";
+            os << indent << "        ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitCommentsBeforeEnd:
+            // No field: the node's own closer; a field: that child's closer.
+            os << indent << "{\n";
+            if (instr.arg0.empty()) {
+                os << indent << "    const ::bucle::ast::BaseASTNode* c = &node;\n";
+            } else {
+                os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+                   << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            }
+            os << indent << "    if (c && c->hasEndLoc())\n";
+            os << indent << "        ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitKeyword:
             os << indent << "ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg0) << ");\n";
             break;

@@ -208,6 +208,7 @@
             POP RA;                              // RA = head seq node
             POP RB;                              // RB = RecordTypeSpecificationASTNode
             SETNODEB FIELDS RA;
+            ENDTOKENB;                           // record closes at 'end'
             PUSH RB;
         }
     ;

@@ -91,6 +91,8 @@ static bool load_instruction(const nlohmann::json& j,
             S("value", instr.arg1);
             break;
         case FmtOpcode::EmitChildTerminator:
+        case FmtOpcode::EmitCommentsBeforeChild:
+        case FmtOpcode::EmitCommentsBeforeEnd:
             S("field", instr.arg0);
             break;
         case FmtOpcode::EmitTokenIfNoChildAndScalar:

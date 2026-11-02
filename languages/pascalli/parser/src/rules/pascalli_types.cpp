@@ -182,10 +182,10 @@ static const ::bucle::ast::assembler::Instr g_code_type_alias_declaration_3[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_0 = { "type_alias_declaration", "pascalli_types.bgsyn", 288u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_1 = { "type_alias_declaration", "pascalli_types.bgsyn", 292u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_2 = { "type_alias_declaration", "pascalli_types.bgsyn", 299u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_3 = { "type_alias_declaration", "pascalli_types.bgsyn", 299u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_0 = { "type_alias_declaration", "pascalli_types.bgsyn", 289u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_1 = { "type_alias_declaration", "pascalli_types.bgsyn", 293u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_2 = { "type_alias_declaration", "pascalli_types.bgsyn", 300u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_3 = { "type_alias_declaration", "pascalli_types.bgsyn", 300u, 5u };
 struct _Node_type_alias_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1485,6 +1485,14 @@ static const ::bucle::ast::assembler::Instr g_code_record_type_spec_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
@@ -1879,9 +1887,9 @@ static const ::bucle::ast::assembler::Instr g_code_enum_type_spec_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_1 = { "enum_type_spec", "pascalli_types.bgsyn", 218u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_3 = { "enum_type_spec", "pascalli_types.bgsyn", 232u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_5 = { "enum_type_spec", "pascalli_types.bgsyn", 247u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_1 = { "enum_type_spec", "pascalli_types.bgsyn", 219u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_3 = { "enum_type_spec", "pascalli_types.bgsyn", 233u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_5 = { "enum_type_spec", "pascalli_types.bgsyn", 248u, 5u };
 struct _Node_enum_type_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2069,7 +2077,7 @@ static const ::bucle::ast::assembler::Instr g_code_subrange_type_spec_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_subrange_type_spec_2 = { "subrange_type_spec", "pascalli_types.bgsyn", 259u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_subrange_type_spec_2 = { "subrange_type_spec", "pascalli_types.bgsyn", 260u, 19u };
 struct _Node_subrange_type_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2494,8 +2502,8 @@ static const ::bucle::ast::assembler::Instr g_code_type_alias_item_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_item_1 = { "type_alias_item", "pascalli_types.bgsyn", 272u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_item_3 = { "type_alias_item", "pascalli_types.bgsyn", 275u, 26u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_item_1 = { "type_alias_item", "pascalli_types.bgsyn", 273u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_item_3 = { "type_alias_item", "pascalli_types.bgsyn", 276u, 26u };
 struct _Node_type_alias_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

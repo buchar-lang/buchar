@@ -622,6 +622,39 @@ presence already is the fact, and duplicating it would permit the canonical AST
 and formatter condition to disagree. BUCHAR/3-10's optional `as <alias>` is the
 first consumer.
 
+### DG-FMT-7-A — where a closing keyword's position lives
+
+**Resolved (BUCLE/FMT-7): on the AST kernel, beside the node's token.** The
+formatter places a comment by the position of the node it precedes, and a node
+knows one position: its token. A comment written before a closing keyword
+(`end`, `until`, `else`, `::`) precedes no node, so it moved past the closer, in
+BUCHAR `if` and `while` even above the statement, whose token follows its body.
+AST dumps print every node's token kind, so any answer that changes a token or
+adds a child moves goldens.
+
+- **(a) A closing location on `BaseASTNode`, chosen.** An optional
+  `SourceLocation`, set by the assembler instruction `ENDTOKEN<Reg>` from the
+  current token and read by the formatter's `emit_comments_before_end`. It is
+  no field, so the AST contract, AST dumps and every pass are untouched, and
+  the generated parser executes the same instruction list, so the two parsers
+  cannot disagree. A node whose own token trails its body places its comments
+  from a child's token instead (`emit_comments_before_child`), so no token
+  moved for it; only PASCALLI's unit sections and `initialization` and
+  `finalization` blocks took their keyword as their token.
+- **(b) A closing marker as an AST child field.** No kernel change, but a
+  formatting-only child in each closing construct's `<lang>_ast.json`, a new
+  line in every AST golden holding one, and a child kind every semantic and
+  lowering walker meets.
+- **(c) Comments anchored to the token stream.** The formatter would align
+  each keyword it emits with the source tokens. No grammar or AST change, but
+  the formatter inserts tokens the source lacks and drops ones it has (`()`
+  after a parameterless procedure, a `;` before `end`, re-derived parentheses),
+  and a misalignment misplaces a comment silently.
+
+The rule a grammar follows is that a closer is recorded only on the node the
+keyword belongs to: a PASCALLI `if` without `else` records none, because the
+token after its branch closes an enclosing construct.
+
 ---
 
 ## Dimensional polymorphism

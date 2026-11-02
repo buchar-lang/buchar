@@ -25,7 +25,12 @@
             SETNODEB THEN_BRANCH RA;
             PUSH RB                               // [if_stmt]
         }
-    [ 'else' <statement> : {
+    [ 'else' : {
+            POP RA;                              // RA = if_stmt
+            ENDTOKENA;                           // then-branch closes at 'else'
+            PUSH RA
+        }
+      <statement> : {
             POP RA;                              // RA = else-branch
             POP RB;                              // RB = if_stmt
             SETNODEB ELSE_BRANCH RA;
@@ -113,6 +118,7 @@
         // finalize: drop tail, attach head to case_stmt.CASE_ITEMS
         POP RB;                                  // drop tail, [case_stmt, head]
         POP RA;                                  // RA = head
+        ENDTOKENA;                               // items close at 'otherwise' or 'end'
         POP RB;                                  // RB = case_stmt
         SETNODEB CASE_ITEMS RA;
         PUSH RB;
@@ -126,6 +132,9 @@
         PUSH RB                               // [case_stmt]
     } ]?
     'end' : {
+        POP RA;                                  // RA = case_stmt
+        ENDTOKENA;                               // case closes at 'end'
+        PUSH RA;
         LOGINDENT DOWN;
         LOG <case_statement> END;
     }
