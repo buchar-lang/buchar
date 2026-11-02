@@ -1,3 +1,10 @@
+REM =============================================
+REM File: tests\bubas\fmt\functions.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 DEF FN SQ(X) = X * X
 20 DEF FN AVG(A, B) = (A + B) / 2
 30 DEF FN CUBE() = 27

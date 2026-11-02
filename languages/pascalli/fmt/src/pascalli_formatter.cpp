@@ -125,6 +125,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "AssignmentStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "lhs");
             if (c) format_node(*c, ctx);
@@ -168,6 +171,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "CaseStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("case");
         ctx.emit_space();
         {
@@ -233,6 +239,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "CompoundStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("begin");
         ctx.push_indent();
         ctx.emit_newline();
@@ -256,6 +265,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ConstDeclarationBlockASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("const");
         ctx.push_indent();
         ctx.emit_newline();
@@ -278,6 +290,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ConstDeclarationItemASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "ident");
             if (c) format_node(*c, ctx);
@@ -302,6 +317,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "DisposeStmtASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("dispose");
         ctx.emit_token("(");
         {
@@ -353,6 +371,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "FieldDeclarationItemASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "ident");
             if (c) format_node(*c, ctx);
@@ -368,6 +389,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ForStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("for");
         ctx.emit_space();
         {
@@ -428,6 +452,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "FunctionDeclarationASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("function");
         ctx.emit_space();
         {
@@ -484,6 +511,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "GotoStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("goto");
         ctx.emit_space();
         {
@@ -503,6 +533,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "IfStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("if");
         ctx.emit_space();
         {
@@ -567,6 +600,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "LabelDeclarationBlockASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("label");
         ctx.push_indent();
         ctx.emit_newline();
@@ -589,6 +625,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "LabelEntryPointASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "label");
             if (c) format_node(*c, ctx);
@@ -603,6 +642,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "LoopControlStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             std::string _s;
             get_scalar(node, "type", _s);
@@ -612,6 +654,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "NewStmtASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("new");
         ctx.emit_token("(");
         {
@@ -695,6 +740,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ProcedureCallStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "callee");
             if (c) format_node(*c, ctx);
@@ -722,6 +770,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ProcedureDeclarationASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("procedure");
         ctx.emit_space();
         {
@@ -764,6 +815,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ProgramDeclarationASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("program");
         ctx.emit_space();
         {
@@ -822,6 +876,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "RepeatStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("repeat");
         ctx.push_indent();
         ctx.emit_newline();
@@ -927,6 +984,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "TypeAliasDeclarationBlockASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("type");
         ctx.push_indent();
         ctx.emit_newline();
@@ -949,6 +1009,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "TypeAliasDeclarationItemASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "ident");
             if (c) format_node(*c, ctx);
@@ -987,6 +1050,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "UnitDeclarationASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("unit");
         ctx.emit_space();
         {
@@ -1042,6 +1108,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "UsesClauseASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("uses");
         ctx.push_indent();
         ctx.emit_newline();
@@ -1066,6 +1135,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "VarDeclarationBlockASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("var");
         ctx.push_indent();
         ctx.emit_newline();
@@ -1088,6 +1160,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "VarDeclarationItemASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "identifiers");
             bool first = true;
@@ -1112,6 +1187,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "WhileStatementASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("while");
         ctx.emit_space();
         {
