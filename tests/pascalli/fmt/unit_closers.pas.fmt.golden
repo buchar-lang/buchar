@@ -9,32 +9,26 @@ unit unitclosers;
 
 // Before interface.
 interface
-procedure show( a : integer);
+procedure show(a : integer);
 
 // Before implementation.
 implementation
-procedure show( a : integer);
+procedure show(a : integer);
 begin
-  writeln(
-    a
-  )
+  writeln(a)
   // Before the procedure's end.
 end;
 // Before initialization.
 
 initialization
   begin
-    show(
-      1
-    )
+    show(1)
   end
 // Before finalization.
 
 finalization
   begin
-    show(
-      2
-    )
+    show(2)
   end
 // Before the unit's end.
 end.

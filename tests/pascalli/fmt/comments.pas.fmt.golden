@@ -19,10 +19,7 @@ begin
   while i > 0 do
     begin
       // Print, then step.
-      writeln(
-        'i: ',
-        i
-      );
+      writeln('i: ', i);
       i := i - 1
     end
 end.

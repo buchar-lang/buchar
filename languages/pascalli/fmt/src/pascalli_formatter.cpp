@@ -298,7 +298,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(", "); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -420,7 +420,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -526,23 +526,19 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_node(*c, ctx);
         }
         ctx.emit_token("(");
-        ctx.push_indent();
-        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "arguments");
             bool first = true;
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
         }
-        ctx.pop_indent();
-        ctx.emit_newline();
         ctx.emit_token(")");
         return true;
     }
@@ -713,7 +709,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -793,7 +789,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token("; ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -813,14 +809,19 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             get_scalar(node, "mode", _s);
             ctx.emit_token(_s);
         }
-        ctx.emit_space();
+        {
+            std::string _s;
+            get_scalar(node, "mode", _s);
+            if (!_s.empty())
+                ctx.emit_token(" ");
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "identifiers");
             bool first = true;
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -855,23 +856,19 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_node(*c, ctx);
         }
         ctx.emit_token("(");
-        ctx.push_indent();
-        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "arguments");
             bool first = true;
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
         }
-        ctx.pop_indent();
-        ctx.emit_newline();
         ctx.emit_token(")");
         return true;
     }
@@ -1052,7 +1049,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -1262,7 +1259,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
@@ -1311,7 +1308,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token(","); ctx.emit_newline(); }
+                    if (!first) ctx.emit_token(", ");
                     format_node(*item, ctx);
                     first = false;
                 }
