@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# AST Assembler — Instruction Set (v0.4)
+# AST Assembler — Instruction Set (v0.5)
 
 A tiny, assembler-like scripting language for constructing and wiring AST nodes inside a 4-register, stack-based **AST Computer**.
 
@@ -186,6 +186,21 @@ If no token supplier is set, `PUSHTOKEN` is a no-op. If there’s no pending tok
 
 ---
 
+### ENDTOKEN
+
+```asm
+ENDTOKENA;
+ENDTOKENB;
+ENDTOKENC;
+ENDTOKEND;
+```
+
+Record the current **lexer token's location** as the closing location of the node in the selected register, beside the token it already carries. Put it in the action of the construct's closing keyword (`end`, `until`, `::`), or of a nonterminal whose lookahead is that keyword. The closing location is not a field: AST dumps and the AST contract never see it, and `bucle fmt` reads it to keep a comment written before the closer in front of it.
+
+If no token supplier is set, or the register is empty, it's a no-op.
+
+---
+
 ### LOGREG / LOGREGALL
 
 ```asm
@@ -297,7 +312,7 @@ Implementations should report the failing instruction op/position in diagnostics
 ```asm
 Script        := { Stmt ';' } ;
 Stmt          := Create | Push | Pop | Dup | Swap | Over
-               | SetStr | SetNode | PushTok | PopTok | Log
+               | SetStr | SetNode | PushTok | PopTok | EndTok | Log
                | LogIndent | LogStack | LogReg | LogRegAll ;
 
 Create        := 'CREATE' Reg TypeName ;
@@ -312,6 +327,7 @@ SetNode       := ('SETNODEA' | 'SETNODEB' | 'SETNODEC' | 'SETNODED') Field Reg ;
 
 PushTok       := 'PUSHTOKEN' [ 'ADOPT' | 'COPY' ] ;
 PopTok        := ('POPTOKENA' | 'POPTOKENB' | 'POPTOKENC' | 'POPTOKEND') [ 'ADOPT' | 'COPY' ] ;
+EndTok        := 'ENDTOKENA' | 'ENDTOKENB' | 'ENDTOKENC' | 'ENDTOKEND' ;
 
 Log           := 'LOG' StrValue ;
 LogIndent     := 'LOGINDENT' ('UP' | 'DOWN' | 'RESET' | Integer) ;
@@ -358,6 +374,7 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 | `POPTOKENB [..]`           | Attach pending token to node in `RB` |                                           |
 | `POPTOKENC [..]`           | Attach pending token to node in `RC` |                                           |
 | `POPTOKEND [..]`           | Attach pending token to node in `RD` |                                           |
+| `ENDTOKENA`..`ENDTOKEND`   | Record current token's location as the node's closing location |                                           |
 | `LOG StrValue`             | Log a message (placeholders allowed) |                                           |
 | `LOGINDENT [UP\|DOWN\|RESET\|<num>]`             | Increases/decreases/resets the level of logindentation  |                                           |
 | `LOGSTACK`                 | Dumps a list of AST nodes stored in the stack |                                           |
@@ -369,6 +386,11 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 ---
 
 ## 9) Changelog
+
+* **v0.5**
+
+  * Added `ENDTOKENA`..`ENDTOKEND`, which record a node's closing location
+    (BUCLE/FMT-7).
 
 * **v0.4**
 

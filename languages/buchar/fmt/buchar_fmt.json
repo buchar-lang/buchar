@@ -97,6 +97,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -110,6 +111,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -504,6 +506,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -519,6 +522,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -534,6 +538,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -552,6 +557,7 @@
         { "op": "emit_newline" },
         { "op": "visit_sequence", "field": "RULES", "separator": ";", "role": "separator" },
         { "op": "emit_token", "value": ";" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -656,6 +662,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -687,6 +694,7 @@
         { "op": "emit_newline" },
         { "op": "visit_sequence", "field": "BODY", "separator": ";", "role": "separator" },
         { "op": "emit_token", "value": ";" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -773,6 +781,7 @@
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "FIELDS", "separator": ";", "role": "separator" },
         { "op": "emit_token", "value": ";" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -838,7 +847,7 @@
     },
     "IfASTNode": {
       "print": [
-        { "op": "emit_comments_before" },
+        { "op": "emit_comments_before_child", "field": "COND" },
         { "op": "emit_keyword", "value": "if" },
         { "op": "emit_space" },
         { "op": "visit_child_expr", "field": "COND" },
@@ -846,15 +855,19 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "THEN_BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "visit_node_sequence_guarded", "field": "ELSE_BODY", "separator": "else:" },
+        { "op": "push_indent" },
+        { "op": "emit_comments_before_end", "field": "ELSE_BODY" },
+        { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
       ]
     },
     "WhileASTNode": {
       "print": [
-        { "op": "emit_comments_before" },
+        { "op": "emit_comments_before_child", "field": "COND" },
         { "op": "emit_keyword", "value": "while" },
         { "op": "emit_space" },
         { "op": "visit_child_expr", "field": "COND" },
@@ -862,6 +875,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -885,6 +899,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -900,6 +915,7 @@
         { "op": "push_indent" },
         { "op": "emit_newline" },
         { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -916,6 +932,10 @@
         { "op": "emit_newline" },
         { "op": "visit_sequence", "field": "ITEMS", "separator": "", "role": "separator" },
         { "op": "visit_node_sequence_guarded", "field": "OTHERWISE", "separator": "else:" },
+        { "op": "push_indent" },
+        { "op": "emit_comments_before_end", "field": "OTHERWISE" },
+        { "op": "pop_indent" },
+        { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
         { "op": "emit_newline" },
         { "op": "emit_token", "value": "::" }
@@ -923,11 +943,15 @@
     },
     "CaseItemASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "case" },
         { "op": "emit_space" },
         { "op": "visit_inline_sequence", "field": "SELECTORS", "separator": ", " },
         { "op": "emit_token", "value": ":" },
-        { "op": "visit_node_sequence_indented", "field": "BODY" }
+        { "op": "visit_node_sequence_indented", "field": "BODY" },
+        { "op": "push_indent" },
+        { "op": "emit_comments_before_end" },
+        { "op": "pop_indent" }
       ]
     }
   }

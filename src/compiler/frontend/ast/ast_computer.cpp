@@ -374,6 +374,17 @@ void ASTComputer::popToken(Register r, bool adopt) {
     else       slot->setToken(s.tok);
 }
 
+void ASTComputer::endToken(Register r) {
+    // Skip ENDTOKEN in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
+    if (!tokenSupplier_) return;
+    log(LogLevel::Verbose, std::string("endToken -> ") + regName(r));
+    BaseASTNode* slot = regRef(r);
+    if (!slot) return;
+    slot->setEndLoc(tokenSupplier_().loc);
+}
+
 //----------------------------------------------------------------------
 // DUP: duplicate top of stack
 void ASTComputer::dup() {

@@ -86,6 +86,7 @@ static inline const char* op_name(::bucle::ast::assembler::Op op) {
         case Op::SetNode:   return "SetNode";
         case Op::PushToken: return "PushToken";
         case Op::PopToken:  return "PopToken";
+        case Op::EndToken:  return "EndToken";
         case Op::Dup:       return "Dup";
         case Op::Swap:      return "Swap";
         case Op::Over:      return "Over";

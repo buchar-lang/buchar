@@ -100,6 +100,32 @@ static const ::bucle::ast::assembler::Instr g_code_if_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_if_statement_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 static const ::bucle::ast::assembler::Instr g_code_if_statement_5[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -137,7 +163,8 @@ static const ::bucle::ast::assembler::Instr g_code_if_statement_5[] = {
 static const ::bucle::syntax::SnippetSite g_site_if_statement_0 = { "if_statement", "pascalli_conditionals.bgsyn", 10u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_if_statement_1 = { "if_statement", "pascalli_conditionals.bgsyn", 15u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_if_statement_3 = { "if_statement", "pascalli_conditionals.bgsyn", 22u, 12u };
-static const ::bucle::syntax::SnippetSite g_site_if_statement_5 = { "if_statement", "pascalli_conditionals.bgsyn", 28u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_if_statement_4 = { "if_statement", "pascalli_conditionals.bgsyn", 28u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_if_statement_5 = { "if_statement", "pascalli_conditionals.bgsyn", 33u, 7u };
 static const ::bucle::syntax::SnippetSite g_site_if_statement_6 = { "if_statement", "pascalli_conditionals.bgsyn", 28u, 5u };
 struct _Node_if_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
@@ -164,7 +191,7 @@ static const _Node_if_statement g_nodes_if_statement[] = {
   { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_statement_1 },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_statement_3 },
-  { 1, 2033, 5, 6, nullptr, 0, -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2033, 5, 6, g_code_if_statement_4, (int)(sizeof(g_code_if_statement_4)/sizeof(g_code_if_statement_4[0])), -1, "'else'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_statement_4 },
   { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_statement_5 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_if_statement_6 },
 };
@@ -396,9 +423,9 @@ static const ::bucle::ast::assembler::Instr g_code_selectors_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_selectors_list_0 = { "selectors_list", "pascalli_conditionals.bgsyn", 41u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_selectors_list_2 = { "selectors_list", "pascalli_conditionals.bgsyn", 51u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_selectors_list_3 = { "selectors_list", "pascalli_conditionals.bgsyn", 51u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_selectors_list_0 = { "selectors_list", "pascalli_conditionals.bgsyn", 46u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_selectors_list_2 = { "selectors_list", "pascalli_conditionals.bgsyn", 56u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_selectors_list_3 = { "selectors_list", "pascalli_conditionals.bgsyn", 56u, 5u };
 struct _Node_selectors_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -584,7 +611,7 @@ static const ::bucle::ast::assembler::Instr g_code_case_statement_item_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_item_3 = { "case_statement_item", "pascalli_conditionals.bgsyn", 70u, 38u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_item_3 = { "case_statement_item", "pascalli_conditionals.bgsyn", 75u, 38u };
 struct _Node_case_statement_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -899,6 +926,14 @@ static const ::bucle::ast::assembler::Instr g_code_case_statement_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
@@ -957,13 +992,39 @@ static const ::bucle::ast::assembler::Instr g_code_case_statement_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_0 = { "case_statement", "pascalli_conditionals.bgsyn", 81u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_1 = { "case_statement", "pascalli_conditionals.bgsyn", 86u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_3 = { "case_statement", "pascalli_conditionals.bgsyn", 94u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_4 = { "case_statement", "pascalli_conditionals.bgsyn", 102u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_5 = { "case_statement", "pascalli_conditionals.bgsyn", 102u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_7 = { "case_statement", "pascalli_conditionals.bgsyn", 122u, 19u };
-static const ::bucle::syntax::SnippetSite g_site_case_statement_9 = { "case_statement", "pascalli_conditionals.bgsyn", 128u, 5u };
+static const ::bucle::ast::assembler::Instr g_code_case_statement_9[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::EndToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::syntax::SnippetSite g_site_case_statement_0 = { "case_statement", "pascalli_conditionals.bgsyn", 86u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_1 = { "case_statement", "pascalli_conditionals.bgsyn", 91u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_3 = { "case_statement", "pascalli_conditionals.bgsyn", 99u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_4 = { "case_statement", "pascalli_conditionals.bgsyn", 107u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_5 = { "case_statement", "pascalli_conditionals.bgsyn", 107u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_7 = { "case_statement", "pascalli_conditionals.bgsyn", 128u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_case_statement_9 = { "case_statement", "pascalli_conditionals.bgsyn", 134u, 5u };
 struct _Node_case_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -994,7 +1055,7 @@ static const _Node_case_statement g_nodes_case_statement[] = {
   { 1, 2038, 7, 8, nullptr, 0, -1, "'otherwise'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 61, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_statement_7 },
   { 0, 0, 9, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2039, -1, -1, nullptr, 0, -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_statement_9 },
+  { 1, 2039, -1, -1, g_code_case_statement_9, (int)(sizeof(g_code_case_statement_9)/sizeof(g_code_case_statement_9[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_case_statement_9 },
 };
 
 int PascalliParser::parse_case_statement() {

@@ -57,6 +57,8 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `emit_scalar` | field name | — | Emit the raw scalar value of the named field |
 | `emit_string` | field name | — | Emit the scalar value of the named field as a quoted string |
 | `emit_comments_before` | — | — | Emit any comments attached before this node |
+| `emit_comments_before_child` | field name | — | Emit the comments before the named child's token |
+| `emit_comments_before_end` | field name (optional) | — | Emit the comments before the node's closing keyword, or the named child's |
 | `emit_token_if_child` | field name | token text | If the field is present: emit the token text |
 | `emit_token_if_no_child` | field name | token text | If the field is absent: emit the token text |
 | `emit_token_if_scalar` | field name | expected value, token text | If the scalar equals the expected value: emit the token text |
@@ -141,6 +143,23 @@ number). A node whose token trails its body - a PASCALLI case item carries its
 closing `;`, a unit section the next section's keyword - would lift every
 comment inside it above it, so it places none, and a comment then moves to the
 next hook that does. An expression hook places none either.
+
+Such a node places its comments from a child whose token does stand on the
+first line, with `emit_comments_before_child`: a PASCALLI case item from its
+`SELECTORS`, BUCHAR `if` and `while` from their `COND`.
+
+A closing keyword (`end`, `until`, `else`, `::`) is no node, so the grammar
+records where it stands with `ENDTOKEN<Reg>` on the node it closes, and
+`emit_comments_before_end` places what was written before it. It goes after
+the body and before the `pop_indent`, so the comment keeps the body's
+indentation; given a `field`, it reads that child's closer, for a construct
+with more than one body (a BUCHAR `if` and its `else` arm, a PASCALLI `case`
+and its `otherwise`). The opcode keeps the line state it found - mid-line, each
+comment opens a line and the hook's own `emit_newline` still ends it; at a line
+start, each ends with a newline - so a hook emits the same text with no comment
+pending as before. A grammar records a closer only where the keyword belongs to
+the node: a PASCALLI `if` without `else` records none, because the token after
+it closes something else.
 
 ---
 

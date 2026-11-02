@@ -82,6 +82,23 @@ void FmtContext::emit_comments_before(unsigned target_line, unsigned target_col)
     }
 }
 
+void FmtContext::emit_comments_before_end(unsigned target_line, unsigned target_col) {
+    while (comment_cursor_ < comments_.size()) {
+        const auto& c = comments_[comment_cursor_];
+        if (c.line > target_line ||
+            (c.line == target_line && (target_col == 0u || c.col >= target_col)))
+            break;
+        if (at_line_start_) {
+            out_ << c.raw << '\n';
+            out_ << make_indent_str();
+        } else {
+            out_ << '\n';
+            out_ << make_indent_str() << c.raw;
+        }
+        ++comment_cursor_;
+    }
+}
+
 void FmtContext::emit_remaining_comments() {
     while (comment_cursor_ < comments_.size()) {
         const auto& c = comments_[comment_cursor_++];

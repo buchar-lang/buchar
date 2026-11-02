@@ -50,6 +50,11 @@ void BaseASTNode::adoptToken(bucle::lex::Token&& t) noexcept {
     tokenSet_ = true;
 }
 
+void BaseASTNode::setEndLoc(const bucle::lex::SourceLocation& loc) noexcept {
+    endLoc_ = loc;
+    endLocSet_ = true;
+}
+
 bool BaseASTNode::setFieldStr(const std::string& key, const std::string& text) {
     for (auto& f : getFieldDescriptors()) {
         if (f.name == key) {

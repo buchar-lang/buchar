@@ -370,6 +370,23 @@ bool compileScript(const std::string& script,
             continue;
         }
 
+        // ---------------- ENDTOKENA/B/C/D -------------------------------------
+        if (starts_with(opU, "ENDTOKEN") && opU.size() == 9) {
+            char rc = opU[8];
+            if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
+                set_err(err, pre, pos, "Bad ENDTOKEN op; expected ENDTOKENA/ENDTOKENB/ENDTOKENC/ENDTOKEND");
+                return false;
+            }
+            if (!args.empty()) {
+                set_err(err, pre, pos, "ENDTOKEN takes no argument.");
+                return false;
+            }
+            I.op = Op::EndToken;
+            I.dst = parse_reg_letter(rc, err);
+            out.push_back(std::move(I));
+            continue;
+        }
+
         // ---------------- DUP --------------------------
         if (opU == "DUP") {
             I.op = Op::Dup;

@@ -109,12 +109,14 @@
             POP RA;                    // RA = then body (StmtItemASTNode head)
             POP RB;                    // RB = condition expression
             CREATE RC IfASTNode;
+            ENDTOKENC;                 // then-body closes at 'else' or '::'
             SETNODEC COND RB;
             SETNODEC THEN_BODY RA;
             PUSH RC
         }
     [ 'else' ':' <stmt_list> : {
             POP RA;                    // RA = else body
+            ENDTOKENA;                 // else body closes at '::'
             POP RB;                    // RB = IfASTNode
             SETNODEB ELSE_BODY RA;
             PUSH RB
@@ -130,6 +132,7 @@
             POP RA;                    // RA = body
             POP RB;                    // RB = condition
             CREATE RC WhileASTNode;
+            ENDTOKENC;                 // closes at '::'
             SETNODEC COND RB;
             SETNODEC BODY RA;
             PUSH RC
@@ -169,6 +172,7 @@
             POP RA;                    // RA = body
             POP RB;                    // RB = ForASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -444,6 +448,7 @@
             POP RA;                    // RA = body
             POP RB;                    // RB = RebaseDeclASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -463,6 +468,7 @@
             POP RA;                    // RA = body
             POP RB;                    // RB = ShowDeclASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;
@@ -540,10 +546,14 @@
             POP RA;                    // RA = head of StmtItemASTNode chain
             POP RB;                    // RB = parent node
             SETNODEB BODY RA;
+            ENDTOKENB;                 // the arm closes at the next 'case', 'else' or '::'
             PUSH RB                    // [parentNode with BODY set]
         }
     ,
     empty : {
+            POP RA;                    // RA = parent node
+            ENDTOKENA;                 // an empty arm closes there too
+            PUSH RA
         }
     ;
 
@@ -624,6 +634,7 @@
     ]* : {
             POP RB;                    // drop tail
             POP RA;                    // RA = head of StmtItemASTNode chain
+            ENDTOKENA;                 // the else arm closes at '::'
             POP RB;                    // RB = MatchASTNode
             SETNODEB OTHERWISE RA;
             PUSH RB                    // [MatchASTNode with OTHERWISE set]
@@ -662,7 +673,11 @@
             PUSH RB
         }
     <else_opt>
-    '::'
+    '::' : {
+            POP RA;                    // RA = MatchASTNode
+            ENDTOKENA;                 // closes at '::'
+            PUSH RA
+        }
     ;
 
 // ── with statement (5-7) ─────────────────────────────────────────────────────
@@ -686,6 +701,7 @@
             POP RA;                    // RA = body (StmtItemASTNode head)
             POP RB;                    // RB = WithASTNode
             SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
             PUSH RB
         }
     ;

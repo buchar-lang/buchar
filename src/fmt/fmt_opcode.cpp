@@ -27,6 +27,8 @@ const char* fmt_opcode_name(FmtOpcode op) {
         case FmtOpcode::VisitInlineSequenceAs: return "visit_inline_sequence_as";
         case FmtOpcode::VisitNodeSequenceIndented: return "visit_node_sequence_indented";
         case FmtOpcode::EmitCommentsBefore:   return "emit_comments_before";
+        case FmtOpcode::EmitCommentsBeforeChild: return "emit_comments_before_child";
+        case FmtOpcode::EmitCommentsBeforeEnd: return "emit_comments_before_end";
         case FmtOpcode::EmitIdentifier:     return "emit_identifier";
         case FmtOpcode::EmitScalar:         return "emit_scalar";
         case FmtOpcode::EmitString:          return "emit_string";
@@ -61,6 +63,8 @@ bool parse_fmt_opcode(const std::string& name, FmtOpcode& out) {
     if (name == "visit_inline_sequence_as") { out = FmtOpcode::VisitInlineSequenceAs; return true; }
     if (name == "visit_node_sequence_indented") { out = FmtOpcode::VisitNodeSequenceIndented; return true; }
     if (name == "emit_comments_before")  { out = FmtOpcode::EmitCommentsBefore;   return true; }
+    if (name == "emit_comments_before_child") { out = FmtOpcode::EmitCommentsBeforeChild; return true; }
+    if (name == "emit_comments_before_end") { out = FmtOpcode::EmitCommentsBeforeEnd; return true; }
     if (name == "emit_identifier")      { out = FmtOpcode::EmitIdentifier;     return true; }
     if (name == "emit_scalar")          { out = FmtOpcode::EmitScalar;         return true; }
     if (name == "emit_string")          { out = FmtOpcode::EmitString;          return true; }

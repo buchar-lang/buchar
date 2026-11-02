@@ -90,6 +90,14 @@ public:
     // Move/adopt full token (moves lexeme and fields; source token is consumed).
     void adoptToken(bucle::lex::Token&& t) noexcept;
 
+    // Where the construct's closing keyword stands (`end`, `until`, `::`).
+    // The grammar records it with ENDTOKEN<Reg>; it is no field, so AST dumps
+    // and the AST contract never see it. The formatter places a comment
+    // written before the closer from it (BUCLE/FMT-7).
+    bucle::lex::SourceLocation getEndLoc() const noexcept { return endLoc_; }
+    bool hasEndLoc() const noexcept { return endLocSet_; }
+    void setEndLoc(const bucle::lex::SourceLocation& loc) noexcept;
+
     // Each derived node provides its descriptors via CRTP (see ReflectableASTNode).
     // NOTE: In this implementation, descriptor names are normalized to LOWERCASE
     // when the list is first constructed. All lookups compare on lowercase keys.
@@ -215,6 +223,8 @@ public:
 private:
     bucle::lex::Token token_{};
     bool tokenSet_ = false;
+    bucle::lex::SourceLocation endLoc_{};
+    bool endLocSet_ = false;
 };
 
 // -----------------------------------------------------------------------------

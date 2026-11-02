@@ -130,6 +130,7 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                     break;
 
                 case FmtOpcode::EmitChildTerminator:
+                case FmtOpcode::EmitCommentsBeforeChild:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
                     break;
@@ -160,6 +161,8 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                 case FmtOpcode::PushIndent:
                 case FmtOpcode::PopIndent:
                 case FmtOpcode::EmitCommentsBefore:
+                // arg0 (field) is optional: absent means the node's own closer
+                case FmtOpcode::EmitCommentsBeforeEnd:
                     break;
             }
         }

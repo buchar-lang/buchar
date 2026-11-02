@@ -42,6 +42,7 @@ enum class Op {
     SetNode,            // SETNODE<Reg> <Field>, <Reg>
     PushToken,          // PUSHTOKEN [ADOPT|COPY]
     PopToken,           // POPTOKEN<Reg> [ADOPT|COPY]
+    EndToken,           // ENDTOKEN<Reg>
     Dup,                // DUP
     Swap,               // SWAP
     Over,               // OVER
@@ -59,7 +60,7 @@ struct Instr {
     Op          op{};
 
     // Common slots
-    Reg         dst{Reg::RA};       // target reg for CREATE/PUSH/POP/POPTOKEN; also destination for SET/SETNODE
+    Reg         dst{Reg::RA};       // target reg for CREATE/PUSH/POP/POPTOKEN/ENDTOKEN; also destination for SET/SETNODE
     Reg         src{Reg::RA};       // source reg for SETNODE
 
     std::string nodeType;           // CREATE

@@ -197,6 +197,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 seq = get_child_ptr(*seq, "next");
             }
         }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "case_items");
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
+        }
         ctx.pop_indent();
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "otherwise");
@@ -209,12 +214,24 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 ctx.pop_indent();
             }
         }
+        ctx.push_indent();
+        {
+            const ::bucle::ast::BaseASTNode* c = &node;
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
+        }
+        ctx.pop_indent();
         ctx.emit_newline();
         ctx.emit_keyword("end");
         return true;
     }
 
     if (_local == "CaseStatementItemASTNode") {
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "selectors");
+            if (c && c->hasToken())
+                ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "selectors");
             bool first = true;
@@ -257,6 +274,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = &node;
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
         ctx.pop_indent();
         ctx.emit_newline();
@@ -549,6 +571,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "then_branch");
             if (c) format_node(*c, ctx);
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = &node;
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
         ctx.pop_indent();
         {
@@ -870,6 +897,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 seq = get_child_ptr(*seq, "next");
             }
         }
+        {
+            const ::bucle::ast::BaseASTNode* c = &node;
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
+        }
         ctx.pop_indent();
         ctx.emit_keyword("end");
         return true;
@@ -894,6 +926,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "body");
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
         ctx.pop_indent();
         ctx.emit_newline();
@@ -1066,6 +1103,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "uses");
             if (c) format_node(*c, ctx);
         }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "interface");
+            if (c && c->hasToken())
+                ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
+        }
         ctx.emit_keyword("interface");
         ctx.emit_newline();
         {
@@ -1073,11 +1115,21 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_node(*c, ctx);
         }
         ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "implementation");
+            if (c && c->hasToken())
+                ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
+        }
         ctx.emit_keyword("implementation");
         ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "implementation");
             if (c) format_node(*c, ctx);
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "initialization");
+            if (c && c->hasToken())
+                ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
         }
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "initialization");
@@ -1092,6 +1144,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         }
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "finalization");
+            if (c && c->hasToken())
+                ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "finalization");
             if (c) {
                 ctx.emit_newline();
                 ctx.emit_keyword("finalization");
@@ -1100,6 +1157,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 format_node(*c, ctx);
                 ctx.pop_indent();
             }
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = &node;
+            if (c && c->hasEndLoc())
+                ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
         ctx.emit_newline();
         ctx.emit_keyword("end");
