@@ -1,0 +1,4 @@
+grammar.bgsyn:12:11: error: Undefined symbol 'operand'
+<sum>   = <operand> [ '+' <operand> ] ;
+----------^~~~~~~~~
+bulab: the grammar 'grammar.bgsyn' has errors

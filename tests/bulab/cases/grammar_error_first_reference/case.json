@@ -1,0 +1,5 @@
+{
+  "purpose": "An undefined rule used on several lines, none of them the last: the diagnostic names its first reference, not the grammar's last token.",
+  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "exit": 3
+}
