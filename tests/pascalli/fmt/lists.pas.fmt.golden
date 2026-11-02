@@ -1,0 +1,49 @@
+// =============================================
+// File: tests\pascalli\fmt\lists.pas
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+program lists;
+uses
+  sysutils, math;
+
+label
+  again, done;
+
+type
+  color = (red, green, blue);
+  report = procedure(a, b : integer; var c : integer);
+  
+
+var
+  i, j, k : integer;
+  s : set of 0..9;
+  
+
+procedure show(a, b : integer; var c : integer; const d, e : real);
+begin
+  c := a + b
+end;
+
+function twice(const x : integer) : integer;
+begin
+  twice := x * 2
+end;
+
+procedure later;
+begin
+  
+end;
+begin
+  s := [1, 2, 3];
+  case i of
+    1, 2: writeln('low', i);
+    3: writeln('three');
+  end;
+  show(1, 2, k, 1.0, 2.0);
+  again: writeln(i, j, twice(k));
+  done: writeln();
+  later()
+end.

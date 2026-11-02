@@ -139,7 +139,7 @@
     "CaseStatementItemASTNode": {
       "print": [
         { "op": "emit_comments_before_child", "field": "SELECTORS" },
-        { "op": "visit_sequence", "field": "SELECTORS", "separator": ", ", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "SELECTORS", "separator": ", " },
         { "op": "emit_token",     "value": ":" },
         { "op": "emit_space" },
         { "op": "visit_child",    "field": "STATEMENT" },
@@ -219,7 +219,7 @@
         { "op": "emit_keyword",   "value": "uses" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "UNITS", "separator": ",", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "UNITS", "separator": ", " },
         { "op": "pop_indent" },
         { "op": "emit_token",     "value": ";" },
         { "op": "emit_newline" },
@@ -275,7 +275,7 @@
         { "op": "emit_keyword",   "value": "label" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "LABELS", "separator": ",", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "LABELS", "separator": ", " },
         { "op": "pop_indent" },
         { "op": "emit_token",     "value": ";" }
       ]
@@ -354,21 +354,21 @@
 
     "ParamDeclarationItemASTNode": {
       "print": [
-        { "op": "emit_scalar",    "field": "mode" },
+        { "op": "emit_scalar",                   "field": "mode" },
+        { "op": "emit_token_if_nonempty_scalar", "field": "mode", "value": " " },
+        { "op": "visit_inline_sequence",         "field": "IDENTIFIERS", "separator": ", " },
         { "op": "emit_space" },
-        { "op": "visit_sequence", "field": "IDENTIFIERS", "separator": ",", "role": "separator" },
+        { "op": "emit_token",                    "value": ":" },
         { "op": "emit_space" },
-        { "op": "emit_token",     "value": ":" },
-        { "op": "emit_space" },
-        { "op": "visit_child",    "field": "TYPE" }
+        { "op": "visit_child",                   "field": "TYPE" }
       ]
     },
 
     "ParamDeclarationBlockASTNode": {
       "print": [
-        { "op": "emit_token_if_child", "field": "PARAMETERS", "separator": "(" },
-        { "op": "visit_sequence",      "field": "PARAMETERS", "separator": ";", "role": "separator" },
-        { "op": "emit_token_if_child", "field": "PARAMETERS", "separator": ")" }
+        { "op": "emit_token_if_child",   "field": "PARAMETERS", "separator": "(" },
+        { "op": "visit_inline_sequence", "field": "PARAMETERS", "separator": "; " },
+        { "op": "emit_token_if_child",   "field": "PARAMETERS", "separator": ")" }
       ]
     },
 
@@ -407,27 +407,19 @@
     "ProcedureCallStatementASTNode": {
       "print": [
         { "op": "emit_comments_before" },
-        { "op": "visit_child",    "field": "CALLEE" },
-        { "op": "emit_token",     "value": "(" },
-        { "op": "push_indent" },
-        { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "ARGUMENTS", "separator": ",", "role": "separator" },
-        { "op": "pop_indent" },
-        { "op": "emit_newline" },
-        { "op": "emit_token",     "value": ")" }
+        { "op": "visit_child",           "field": "CALLEE" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "ARGUMENTS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
       ]
     },
 
     "FunctionCallASTNode": {
       "print": [
-        { "op": "visit_child",    "field": "CALLEE" },
-        { "op": "emit_token",     "value": "(" },
-        { "op": "push_indent" },
-        { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "ARGUMENTS", "separator": ",", "role": "separator" },
-        { "op": "pop_indent" },
-        { "op": "emit_newline" },
-        { "op": "emit_token",     "value": ")" }
+        { "op": "visit_child",           "field": "CALLEE" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "ARGUMENTS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
       ]
     },
 
@@ -571,7 +563,7 @@
     "EnumTypeASTNode": {
       "print": [
         { "op": "emit_token",     "value": "(" },
-        { "op": "visit_sequence", "field": "VALUES", "separator": ",", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "VALUES", "separator": ", " },
         { "op": "emit_token",     "value": ")" }
       ]
     },
@@ -621,7 +613,7 @@
     "SetLiteralASTNode": {
       "print": [
         { "op": "emit_token",     "value": "[" },
-        { "op": "visit_sequence", "field": "ELEMENTS", "separator": ",", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "ELEMENTS", "separator": ", " },
         { "op": "emit_token",     "value": "]" }
       ]
     },
@@ -637,7 +629,7 @@
     "VarDeclarationItemASTNode": {
       "print": [
         { "op": "emit_comments_before" },
-        { "op": "visit_sequence", "field": "IDENTIFIERS", "separator": ",", "role": "separator" },
+        { "op": "visit_inline_sequence", "field": "IDENTIFIERS", "separator": ", " },
         { "op": "emit_space" },
         { "op": "emit_token",     "value": ":" },
         { "op": "emit_space" },

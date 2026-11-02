@@ -8,8 +8,7 @@
 program vartest;
 var
   x : integer;
-  y,
-  z : real;
+  y, z : real;
   s : string;
   
 begin
@@ -17,10 +16,5 @@ begin
   y := 3.14;
   z := y * 2.0;
   s := 'test';
-  writeln(
-    x,
-    y,
-    z,
-    s
-  )
+  writeln(x, y, z, s)
 end.

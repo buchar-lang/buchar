@@ -8,25 +8,19 @@
 program parameters;
 type
   action = procedure;
-  report = procedure( a : integer;
-   b : integer);
+  report = procedure(a : integer; b : integer);
   source = function : integer;
-  scale = function( value : real) : real;
+  scale = function(value : real) : real;
   
 
 procedure hello;
 begin
-  writeln(
-    'Hello'
-  )
+  writeln('Hello')
 end;
 
-procedure show( a : integer;
- b : integer);
+procedure show(a : integer; b : integer);
 begin
-  writeln(
-    a + b
-  )
+  writeln(a + b)
 end;
 
 function answer : integer;
@@ -34,7 +28,7 @@ begin
   answer := 42
 end;
 
-function half( value : real) : real;
+function half(value : real) : real;
 begin
   half := value / 2.0
 end;
@@ -50,16 +44,7 @@ begin
   rep := show;
   src := answer;
   sc := half;
-  act(
-    
-  );
-  rep(
-    1,
-    2
-  );
-  writeln(
-    sc(
-      1.0
-    )
-  )
+  act();
+  rep(1, 2);
+  writeln(sc(1.0))
 end.
