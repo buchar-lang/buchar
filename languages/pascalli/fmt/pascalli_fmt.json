@@ -104,6 +104,7 @@
 
     "IfStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",       "value": "if" },
         { "op": "emit_space" },
         { "op": "visit_child_expr",   "field": "CONDITION" },
@@ -129,6 +130,7 @@
 
     "CaseStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",       "value": "case" },
         { "op": "emit_space" },
         { "op": "visit_child_expr",   "field": "VALUE" },
@@ -146,6 +148,7 @@
 
     "ConstDeclarationItemASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child",      "field": "IDENT" },
         { "op": "emit_space" },
         { "op": "emit_token",       "value": "=" },
@@ -156,6 +159,7 @@
 
     "ConstDeclarationBlockASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "const" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -166,6 +170,7 @@
 
     "ProgramDeclarationASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "program" },
         { "op": "emit_space" },
         { "op": "visit_child",    "field": "NAME" },
@@ -187,6 +192,7 @@
 
     "UsesClauseASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "uses" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -200,6 +206,7 @@
 
     "UnitDeclarationASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",       "value": "unit" },
         { "op": "emit_space" },
         { "op": "visit_child",        "field": "NAME" },
@@ -236,6 +243,7 @@
 
     "LabelDeclarationBlockASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "label" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -247,6 +255,7 @@
 
     "LabelEntryPointASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child", "field": "LABEL" },
         { "op": "emit_token",  "value": ":" },
         { "op": "emit_space" },
@@ -256,6 +265,7 @@
 
     "WhileStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",     "value": "while" },
         { "op": "emit_space" },
         { "op": "visit_child_expr", "field": "CONDITION" },
@@ -270,6 +280,7 @@
 
     "RepeatStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",     "value": "repeat" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -284,12 +295,14 @@
 
     "LoopControlStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_scalar", "field": "type" }
       ]
     },
 
     "ForStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",     "value": "for" },
         { "op": "emit_space" },
         { "op": "visit_child",      "field": "VARIABLE" },
@@ -332,6 +345,7 @@
 
     "ProcedureDeclarationASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",        "value": "procedure" },
         { "op": "emit_space" },
         { "op": "visit_child",         "field": "IDENT" },
@@ -345,6 +359,7 @@
 
     "FunctionDeclarationASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",        "value": "function" },
         { "op": "emit_space" },
         { "op": "visit_child",         "field": "IDENT" },
@@ -362,6 +377,7 @@
 
     "ProcedureCallStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child",    "field": "CALLEE" },
         { "op": "emit_token",     "value": "(" },
         { "op": "push_indent" },
@@ -388,6 +404,7 @@
 
     "CompoundStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "begin" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -400,6 +417,7 @@
 
     "AssignmentStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child",      "field": "LHS" },
         { "op": "emit_space" },
         { "op": "emit_token",       "value": ":=" },
@@ -410,6 +428,7 @@
 
     "GotoStatementASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "goto" },
         { "op": "emit_space" },
         { "op": "visit_child",  "field": "LABEL" }
@@ -418,6 +437,7 @@
 
     "NewStmtASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "new" },
         { "op": "emit_token",   "value": "(" },
         { "op": "visit_child",  "field": "POINTER_VAR" },
@@ -427,6 +447,7 @@
 
     "DisposeStmtASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "dispose" },
         { "op": "emit_token",   "value": "(" },
         { "op": "visit_child",  "field": "POINTER_VAR" },
@@ -458,6 +479,7 @@
 
     "TypeAliasDeclarationItemASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child", "field": "IDENT" },
         { "op": "emit_space" },
         { "op": "emit_token",  "value": "=" },
@@ -468,6 +490,7 @@
 
     "TypeAliasDeclarationBlockASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "type" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
@@ -489,6 +512,7 @@
 
     "FieldDeclarationItemASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_child", "field": "IDENT" },
         { "op": "emit_space" },
         { "op": "emit_token",  "value": ":" },
@@ -572,6 +596,7 @@
 
     "VarDeclarationItemASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "visit_sequence", "field": "IDENTIFIERS", "separator": ",", "role": "separator" },
         { "op": "emit_space" },
         { "op": "emit_token",     "value": ":" },
@@ -582,6 +607,7 @@
 
     "VarDeclarationBlockASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "var" },
         { "op": "push_indent" },
         { "op": "emit_newline" },

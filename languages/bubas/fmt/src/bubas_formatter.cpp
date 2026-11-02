@@ -327,6 +327,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "LineNumberASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             std::string _s;
             get_scalar(node, "text", _s);

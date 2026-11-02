@@ -131,6 +131,17 @@ case-insensitive languages. Case-sensitive languages set
 `preserveIdentifierCase` to `true` so generated hooks emit identifier scalars
 verbatim.
 
+**R8 — Place comments from statement and declaration hooks.** A comment is
+emitted only by `emit_comments_before`; the formatter appends whatever none
+of them placed after the root, at the end of the file. The opcode emits, on
+lines of their own, every pending comment that stands before the node's own
+token, so it goes first in a hook whose token lies on the construct's first
+line: a leading keyword (`begin`, `var`), or a token beside it (`:=`, a line
+number). A node whose token trails its body - a PASCALLI case item carries its
+closing `;`, a unit section the next section's keyword - would lift every
+comment inside it above it, so it places none, and a comment then moves to the
+next hook that does. An expression hook places none either.
+
 ---
 
 ## Style defaults mechanism

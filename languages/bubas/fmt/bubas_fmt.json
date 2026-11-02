@@ -39,6 +39,7 @@
 
     "LineNumberASTNode": {
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_scalar", "field": "text" }
       ]
     },
