@@ -349,9 +349,9 @@
 
     "ParamDeclarationBlockASTNode": {
       "print": [
-        { "op": "emit_token",     "value": "(" },
-        { "op": "visit_sequence", "field": "PARAMETERS", "separator": ";", "role": "separator" },
-        { "op": "emit_token",     "value": ")" }
+        { "op": "emit_token_if_child", "field": "PARAMETERS", "separator": "(" },
+        { "op": "visit_sequence",      "field": "PARAMETERS", "separator": ";", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "PARAMETERS", "separator": ")" }
       ]
     },
 

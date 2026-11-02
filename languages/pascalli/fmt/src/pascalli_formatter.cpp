@@ -709,7 +709,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "ParamDeclarationBlockASTNode") {
-        ctx.emit_token("(");
+        {
+            if (get_child_ptr(node, "parameters"))
+                ctx.emit_token("(");
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "parameters");
             bool first = true;
@@ -723,7 +726,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 seq = get_child_ptr(*seq, "next");
             }
         }
-        ctx.emit_token(")");
+        {
+            if (get_child_ptr(node, "parameters"))
+                ctx.emit_token(")");
+        }
         return true;
     }
 
