@@ -4,13 +4,14 @@
   "outRoot": "out/generated/languages/pascalli/fmt",
 
   "operatorPrecedence": {
-    "or":  10, "xor": 10,
-    "and": 20,
-    "not": 30,
     "=":   40, "<>": 40, "<": 40, ">": 40, "<=": 40, ">=": 40, "in": 40,
-    "+":   50, "-":  50,
-    "*":   60, "/":  60, "div": 60, "mod": 60,
-    "shl": 70, "shr": 70
+    "+":   50, "-":  50, "or":  50, "xor": 50,
+    "*":   60, "/":  60, "div": 60, "mod": 60, "and": 60,
+    "shl": 60, "shr": 60, "<<":  60, ">>":  60
+  },
+
+  "nodePrecedenceOverrides": {
+    "UnaryOperatorASTNode": 80
   },
 
   "defaults": {
@@ -19,6 +20,22 @@
     "keywordCase":    "lower",
     "maxLineWidth":   100,
     "trailingNewline": false
+  },
+
+  "variants": {
+    "for_direction": {
+      "print": [
+        { "op": "emit_keyword_if_scalar", "field": "value", "equals": "1",  "value": "to" },
+        { "op": "emit_keyword_if_scalar", "field": "value", "equals": "-1", "value": "down to" }
+      ]
+    },
+    "routine_directive": {
+      "appliesTo": "StringASTNode",
+      "print": [
+        { "op": "emit_keyword_if_scalar", "field": "text", "equals": "forward",  "value": "forward" },
+        { "op": "emit_keyword_if_scalar", "field": "text", "equals": "external", "value": "external" }
+      ]
+    }
   },
 
   "nodes": {
@@ -94,11 +111,11 @@
 
     "BinaryOperatorASTNode": {
       "print": [
-        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "visit_child_expr", "field": "LHS", "side": "left" },
         { "op": "emit_space" },
         { "op": "emit_scalar",      "field": "oper" },
         { "op": "emit_space" },
-        { "op": "visit_child_expr", "field": "RHS" }
+        { "op": "visit_child_expr", "field": "RHS", "side": "right" }
       ]
     },
 
@@ -323,7 +340,7 @@
         { "op": "emit_space" },
         { "op": "visit_child_expr", "field": "INITIALIZATION" },
         { "op": "emit_space" },
-        { "op": "emit_keyword",     "value": "to" },
+        { "op": "visit_child_as",   "field": "STEP_VALUE", "variant": "for_direction" },
         { "op": "emit_space" },
         { "op": "visit_child_expr", "field": "CONDITION" },
         { "op": "emit_space" },
@@ -364,7 +381,7 @@
         { "op": "visit_child",         "field": "PARAMETERS" },
         { "op": "emit_token",          "value": ";" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator" },
+        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator", "variant": "routine_directive" },
         { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
       ]
     },
@@ -382,7 +399,7 @@
         { "op": "visit_child",         "field": "RETURNTYPE" },
         { "op": "emit_token",          "value": ";" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator" },
+        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator", "variant": "routine_directive" },
         { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
       ]
     },
@@ -471,6 +488,15 @@
     "TypeSpecificationItemASTNode": {
       "print": [
         { "op": "emit_scalar", "field": "tname" }
+      ]
+    },
+
+    "FixedStringTypeASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "string" },
+        { "op": "emit_token",       "value": "[" },
+        { "op": "visit_child_expr", "field": "CAPACITY" },
+        { "op": "emit_token",       "value": "]" }
       ]
     },
 

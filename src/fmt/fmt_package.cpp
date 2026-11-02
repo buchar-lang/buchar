@@ -48,8 +48,11 @@ static bool load_instruction(const nlohmann::json& j,
         case FmtOpcode::EmitToken:
             S("value", instr.arg0);
             break;
-        case FmtOpcode::VisitChild:
         case FmtOpcode::VisitChildExpr:
+            S("field", instr.arg0);
+            S("side", instr.arg1);
+            break;
+        case FmtOpcode::VisitChild:
         case FmtOpcode::VisitNodeSequenceIndented:
         case FmtOpcode::EmitIdentifier:
         case FmtOpcode::EmitScalar:
@@ -62,6 +65,8 @@ static bool load_instruction(const nlohmann::json& j,
             S("field", instr.arg0);
             S("separator", instr.arg1);
             S("role", instr.arg2);
+            if (instr.opcode == FmtOpcode::VisitSequence)
+                S("variant", instr.arg3);
             break;
         case FmtOpcode::VisitInlineSequence:
         case FmtOpcode::VisitInlineNodeSequence:
@@ -73,8 +78,16 @@ static bool load_instruction(const nlohmann::json& j,
             S("separator", instr.arg1);
             S("variant", instr.arg2);
             break;
-        case FmtOpcode::VisitChildGuarded:
+        case FmtOpcode::VisitChildAs:
+            S("field", instr.arg0);
+            S("variant", instr.arg2);
+            break;
         case FmtOpcode::VisitNodeSequenceGuarded:
+            S("field", instr.arg0);
+            S("separator", instr.arg1);
+            S("scalar", instr.arg2);
+            break;
+        case FmtOpcode::VisitChildGuarded:
         case FmtOpcode::EmitTokenIfChild:
         case FmtOpcode::EmitTokenIfNoChild:
             S("field", instr.arg0);
@@ -87,6 +100,7 @@ static bool load_instruction(const nlohmann::json& j,
             S("value", instr.arg2);
             break;
         case FmtOpcode::EmitTokenIfNonemptyScalar:
+        case FmtOpcode::EmitKeywordIfEmptyScalar:
             S("field", instr.arg0);
             S("value", instr.arg1);
             break;
@@ -152,10 +166,6 @@ bool loadFmtPackageFromFile(const std::string& path,
         j.contains("preserveIdentifierCase") &&
         j.at("preserveIdentifierCase").is_boolean() &&
         j.at("preserveIdentifierCase").get<bool>();
-    out.parenthesizeEqualPrecedence =
-        j.contains("parenthesizeEqualPrecedence") &&
-        j.at("parenthesizeEqualPrecedence").is_boolean() &&
-        j.at("parenthesizeEqualPrecedence").get<bool>();
     out.contractVersion    = (j.contains("contractVersion") && j.at("contractVersion").is_number_integer())
                              ? j.at("contractVersion").get<int>() : 1;
 
@@ -172,6 +182,14 @@ bool loadFmtPackageFromFile(const std::string& path,
         for (auto& [nodeType, rank] : j.at("nodePrecedenceOverrides").items()) {
             if (rank.is_number_integer())
                 out.nodePrecedenceOverrides[nodeType] = rank.get<int>();
+        }
+    }
+
+    if (j.contains("operatorAssociativity") &&
+        j.at("operatorAssociativity").is_object()) {
+        for (auto& [op, assoc] : j.at("operatorAssociativity").items()) {
+            if (assoc.is_string())
+                out.operatorAssociativity[op] = assoc.get<std::string>();
         }
     }
 
@@ -226,6 +244,8 @@ bool loadFmtPackageFromFile(const std::string& path,
             if (!hookJ.is_object()) continue;
             FmtNodeHook hook;
             hook.node_type = variantName;
+            if (hookJ.contains("appliesTo") && hookJ.at("appliesTo").is_string())
+                hook.applies_to = hookJ.at("appliesTo").get<std::string>();
             if (hookJ.contains("print") && hookJ.at("print").is_array()) {
                 for (const auto& instrJ : hookJ.at("print")) {
                     FmtInstruction instr;

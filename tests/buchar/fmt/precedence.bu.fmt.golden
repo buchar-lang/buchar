@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\fmt\precedence.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+var v: variant = 2;
+let a: int = 3;
+let b: int = 4;
+var xs: vector[int, 3];
+print(-(a ^ 2));
+print(-a ^ 2);
+print(a - (b - a));
+print(a - b - a);
+print((a < b) == true);
+print(-(v as int));
+print(v as int ^ 2);
+print(v is int == true);
+print(not v is int);
+print((xs + xs)[0]);
+print((a + b).typename);

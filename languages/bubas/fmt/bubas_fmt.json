@@ -13,6 +13,16 @@
     "^":   70
   },
 
+  "nodePrecedenceOverrides": {
+    "UnaryOperatorASTNode": 65,
+    "UnaryOperatorASTNode:not": 30
+  },
+
+  "operatorAssociativity": {
+    "=": "none", "<>": "none", "<": "none", ">": "none", "<=": "none", ">=": "none",
+    "^": "none"
+  },
+
   "defaults": {
     "indentWidth":     2,
     "useTabs":         false,
@@ -69,7 +79,8 @@
 
     "NumberASTNode": {
       "print": [
-        { "op": "emit_scalar", "field": "text" }
+        { "op": "emit_scalar",                  "field": "text" },
+        { "op": "emit_keyword_if_empty_scalar", "field": "text", "value": "PI" }
       ]
     },
 
@@ -121,11 +132,11 @@
 
     "BinaryOperatorASTNode": {
       "print": [
-        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "visit_child_expr", "field": "LHS", "side": "left" },
         { "op": "emit_space" },
         { "op": "emit_scalar",      "field": "oper" },
         { "op": "emit_space" },
-        { "op": "visit_child_expr", "field": "RHS" }
+        { "op": "visit_child_expr", "field": "RHS", "side": "right" }
       ]
     },
 

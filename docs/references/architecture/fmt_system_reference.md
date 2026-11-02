@@ -44,10 +44,11 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `push_indent` | — | — | Increase indent depth by one level |
 | `pop_indent` | — | — | Decrease indent depth by one level |
 | `visit_child` | field name | — | Recurse into the named child node |
-| `visit_child_expr` | field name | — | Recurse into the named child, using operator-precedence context |
+| `visit_child_expr` | field name | side (optional) | Recurse into the named child, parenthesized by rank and side (R5) |
+| `visit_child_as` | field name | variant | Recurse into the named child using a named context-specific hook |
 | `visit_child_guarded` | field name | keyword prefix | If the field is present: emit keyword prefix + recurse |
-| `visit_node_sequence_guarded` | field name | keyword prefix | If the field is present: emit keyword prefix + walk its direct `NEXT` chain as a block |
-| `visit_sequence` | field name | separator | Walk a `SequenceItemASTNode` chain; emit newline + separator between items |
+| `visit_node_sequence_guarded` | field name | keyword prefix, scalar (optional) | If the field is present, or the scalar is `true`: emit keyword prefix + walk its direct `NEXT` chain as a block |
+| `visit_sequence` | field name | separator, role, variant (optional) | Walk a `SequenceItemASTNode` chain; emit newline + separator between items; a variant formats each item |
 | `visit_inline_sequence` | field name | separator token | Walk a `SequenceItemASTNode` chain; emit separator between items, **no newlines** |
 | `visit_node_sequence` | field name | separator, role | Walk a direct node chain through `NEXT`; otherwise matches `visit_sequence` |
 | `visit_inline_node_sequence` | field name | separator token | Walk a direct node chain through `NEXT`; emit separators without newlines |
@@ -63,6 +64,7 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `emit_token_if_no_child` | field name | token text | If the field is absent: emit the token text |
 | `emit_token_if_scalar` | field name | expected value, token text | If the scalar equals the expected value: emit the token text |
 | `emit_token_if_nonempty_scalar` | field name | token text | If the scalar is non-empty: emit the token text |
+| `emit_keyword_if_empty_scalar` | field name | keyword text | If the scalar is empty: emit the case-normalized keyword text |
 | `emit_keyword_if_scalar` | field name | expected value, keyword text | If the scalar equals the expected value: emit the case-normalized keyword text |
 | `emit_child_terminator` | field name | — | Emit the named child's declarative hook terminator, if any |
 | `emit_token_if_no_child_and_scalar` | child field | scalar field, expected value, token | Emit a token when the child is absent and the scalar matches |
@@ -98,6 +100,9 @@ language-specific branches to the generator.
 Use `emit_token_if_nonempty_scalar` when the scalar's presence, rather than one
 particular value, controls punctuation. Its JSON form is
 `{ "op": "emit_token_if_nonempty_scalar", "field": "...", "value": "..." }`.
+`emit_keyword_if_empty_scalar` takes the same form and prints a keyword when the
+scalar is absent: BUCHAR's `dynarray` carries no `spelling` while `vector` and
+`matrix` do, and BUBAS's `PI` is the one number without source text.
 
 Node hooks may declare a `"terminator"` string. Sequence instructions with
 `"role": "hook_terminator"` emit each item's declared terminator before the
@@ -106,21 +111,42 @@ This models mixed block/simple statement lists without teaching core which
 language node types self-terminate.
 
 When one AST class has more than one source role, declare named hooks under the
-top-level `variants` object and select one with `visit_inline_sequence_as`.
-Variants are formatting context, not AST types, and keep reused-node spelling
-out of the generator.
+top-level `variants` object and select one with `visit_inline_sequence_as`,
+`visit_child_as`, or the `variant` of `visit_sequence`. Variants are formatting
+context, not AST types, and keep reused-node spelling out of the generator. A
+variant that declares `"appliesTo": "<NodeType>"` formats only that node type
+and hands every other node to its own hook, so one item kind of a mixed list
+can be spelled by context: PASCALLI records `forward;` as a string node among a
+routine's implementation items, and its `routine_directive` variant prints it
+as the directive rather than as a quoted string.
 
-**R5 — Declare the expression operator field.** `operatorField` defaults to
-`"oper"` for existing packages. A language whose binary/unary nodes use a
-different scalar name declares it at package top level so `visit_child_expr`
-can preserve precedence. Set `parenthesizeEqualPrecedence` to `true` when a
-source-shaped AST does not retain explicit grouping; this conservatively wraps
-equal-precedence children so formatting cannot change associativity.
-`nodePrecedenceOverrides` supplies node-type ranks when one spelling has more
-than one fixity, such as unary and binary minus. A key `Node:op` ranks one
-operator of that node kind and is tested before the plain `Node` key, so a node
-kind whose operators bind at different levels - BUCHAR's prefix `not` below the
-comparisons, its unary minus above `*` - states each one.
+**R5 — Ranks and sides must restate the grammar.** No AST retains source
+parentheses, so `visit_child_expr` re-creates exactly the ones the parse needs,
+and every rank in a package is a claim about its grammar: a rank that disagrees
+with it loses a parenthesis and changes the program. `operatorField` defaults
+to `"oper"`; a language whose binary/unary nodes use a different scalar name
+declares it at package top level. `operatorPrecedence` ranks each operator
+spelling, higher binding tighter. In a package whose `preserveIdentifierCase` is
+false (R7), an operator word is looked up case-insensitively, because PASCALLI
+keeps `AND` as written.
+
+`nodePrecedenceOverrides` ranks a node kind. It serves two cases: one spelling
+with more than one fixity, such as unary and binary minus, and a node kind with
+no operator scalar at all - BUCHAR's `is`, `as`, `.`, `[]`, and calls. A key
+`Node:op` ranks one operator of that node kind and is tested before the plain
+`Node` key, so a node kind whose operators bind at different levels - BUCHAR's
+prefix `not` below the comparisons, its unary minus above `^` - states each one.
+A node with neither rank is never parenthesized.
+
+A child of lower rank than its parent is parenthesized. A child of equal rank is
+parenthesized unless it stands on the side its parent's operator groups toward,
+so `visit_child_expr` takes `"side": "left"` or `"right"` for each operand of a
+binary operator, and a postfix construct visits its object with `"left"`. An
+operator groups left unless `operatorAssociativity` names it `"right"`, or
+`"none"` for one that does not chain - BUCHAR's comparisons, BUBAS's comparisons
+and `^` - which keeps the parentheses on both sides. A `visit_child_expr` that
+names no side keeps them too, so a prefix operand such as `-(-x)` is safe
+without one.
 
 **R6 — Keep string quoting declarative.** `stringDelimiter` selects the primary
 quote, `alternateStringDelimiter` permits a quote that avoids escaping, and
@@ -161,6 +187,26 @@ pending as before. A grammar records a closer only where the keyword belongs to
 the node: a PASCALLI `if` without `else` records none, because the token after
 it closes something else.
 
+A block comment written across CRLF lines is kept with `
+` line breaks only;
+the `` would otherwise come back doubled through a text-mode stream, one more
+on every pass.
+
+**R9 — Formatting a valid source yields the same program.** A node with no
+hook prints nothing, so `bucle gen` refuses a package that leaves any node of
+the language's AST spec without one. The whole corpus is checked by parsing
+every repository source, formatting it, reparsing, and comparing the AST
+dumps, then formatting the output again and requiring identical bytes:
+
+```powershell
+python tests/harness/check_fmt_roundtrip.py --build dev
+```
+
+Token kinds are not compared, because `m^2` and `m^(2)` anchor the same node on
+different tokens, and no pass reads a node's token kind; neither is identifier
+case in PASCALLI and BUBAS. A source the parser refuses is a SKIP. Formatted
+files go to `local/tmp/fmt_roundtrip/`, removed after a clean run.
+
 ---
 
 ## Style defaults mechanism
@@ -179,7 +225,8 @@ user to pass explicit flags.
 ## Adding a formatter for a new language
 
 1. Create `languages/<lang>/fmt/<lang>_fmt.json` with a `nodes` object (one key per AST node
-   type), an `operatorPrecedence` object, and a `defaults` object.
+   type - `bucle gen` refuses a missing one), an `operatorPrecedence` object that restates
+   the grammar's levels (R5), and a `defaults` object.
 2. Run `bucle gen --language <lang> --fmt on` to generate the formatter C++ files.
 3. Run `bucle submit --language <lang> --what fmt` to copy generated files into the stable tree.
 4. Add the `fmt` OBJECT library to `CMakeLists.txt` (copy the `pascalli_fmt` block, substitute
@@ -189,6 +236,8 @@ user to pass explicit flags.
 6. Add `fmt_command.hpp/cpp` under `languages/<lang>/tools/<lang>/commands/` and register
    `"fmt"` in the cut CLI `main.cpp`.
 7. Create `tests/<lang>/fmt/` with a `run_fmt.py` harness and at least one golden pair.
+8. Add the language and its source extension to `tests/harness/check_fmt_roundtrip.py`
+   and run it (R9).
 
 See `languages/bubas/fmt/bubas_fmt.json` and
 `languages/pascalli/fmt/pascalli_fmt.json` for worked examples. Verify coverage

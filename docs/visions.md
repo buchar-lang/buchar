@@ -655,6 +655,57 @@ The rule a grammar follows is that a closer is recorded only on the node the
 keyword belongs to: a PASCALLI `if` without `else` records none, because the
 token after its branch closes an enclosing construct.
 
+### DG-FMT-8-A — how the formatter proves it preserves a program
+
+**Resolved (BUCLE/FMT-8): an AST round-trip over every repository source.** The
+fmt goldens checked 21 hand-picked sources, and `fmt` deleted every BUCHAR
+`case type` arm, `is` and `as`, and changed the value of `-(a ^ 2)` and of
+PASCALLI's `1.0 / (-1.0 * pz)`, with no golden noticing. Formatting a valid
+source must yield the same program, and the corpus that exercises every
+construct already exists.
+
+- **(a) Parse, format, reparse, compare ASTs, then format again for identical
+  bytes, chosen.** Everything after the parser reads only the AST, so an equal
+  AST is the same program, including for expected-error cases. It runs in
+  minutes over about 2,800 sources in three languages and needs no harness
+  change. The token a node is anchored to and the case of a PASCALLI or BUBAS
+  identifier are not compared: no pass reads a token kind, and the formatters
+  normalize case.
+- **(b) Format a copy of the corpus and run the harness against it.** End to
+  end, but 609 of 1,815 BUCHAR compile goldens carry source locations that
+  formatting moves, the harness has no alternate cases root, and a golden
+  observes less than the AST: a value never printed can change unseen.
+- **(c) Both, with (b) as an opt-in deep run.** It would catch only what the
+  AST does not show, which no pass reads.
+
+### DG-FMT-8-B — when an operand of equal rank keeps its parentheses
+
+**Resolved (BUCLE/FMT-8): by the side it stands on and how its operator
+groups.** No AST keeps source parentheses, so the formatter re-derives them,
+and one package flag decided equal rank for every position: BUCHAR wrapped both
+sides (`(a - b) - c`), PASCALLI and BUBAS neither, which lost the parentheses of
+`a / (b * c)`. `.`, `[]` and calls took no part at all, so `(a + b)[0]` became
+`a + b[0]`.
+
+- **(a) Side-aware, chosen.** `visit_child_expr` names the operand's side; an
+  operator groups left unless `operatorAssociativity` says `right` or `none`;
+  equal rank keeps its parentheses except on the side its operator groups
+  toward, and an unnamed side keeps them. Ranking `.`, `[]` and calls with
+  their object on the left then leaves `a.b.c` bare. The gate offered a list
+  of right-grouping operators; no grammar has one, and BUCHAR's comparisons and
+  BUBAS's comparisons and `^` do not chain, so the list became a map whose
+  `none` keeps both sides wrapped.
+- **(b) The same rule as two opcodes**, `visit_child_expr_left` and `_right`:
+  identical behaviour, a larger vocabulary.
+- **(c) Wrap equal rank everywhere.** JSON only, but `(a + b) + c` everywhere,
+  and a ranked `.` would print `(a.b).c`, so postfix needed a second mechanism.
+
+Each rank restates the grammar, and three did not. BUCHAR ranked unary minus
+below `^`, but its grammar binds unary minus more tightly. PASCALLI ranked `and`
+and `or` below the comparisons, but its grammar puts them at the levels of `*`
+and `+`. BUBAS ranked unary minus with binary minus, but its grammar binds it
+more tightly than `*`.
+
 ---
 
 ## Dimensional polymorphism
