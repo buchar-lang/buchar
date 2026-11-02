@@ -3,7 +3,7 @@
 
 # BUCLE/FMT-7 - a comment before a closing keyword stays before it
 
-**Commit:** pending (2026-11-02)
+**Commit:** `cdb7aadd` (2026-11-02)
 
 Found by `BUCLE/FMT-6`: `fmt` places a comment before the next node whose own
 token follows it, and a closing keyword is no node. The queued entry named

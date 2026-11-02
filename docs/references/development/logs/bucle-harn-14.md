@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-14 - Align the BUCHAR adapter self-test with its compiler directory
 
-**Commit:** `pending` (2026-11-02)
+**Commit:** `62eedbab` (2026-11-02)
 
 HARN-13 made the BUCHAR adapter compile unmarked cases explicitly from `ROOT`.
 The executable fixture self-test still expected the compile call to omit
