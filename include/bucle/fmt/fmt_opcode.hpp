@@ -22,12 +22,13 @@ enum class FmtOpcode {
     PushIndent,            // push_indent                                  increment indent depth
     PopIndent,             // pop_indent                                   decrement indent depth
     VisitChild,            // visit_child              arg0=field_name     recursively format a child field
-    VisitChildExpr,        // visit_child_expr         arg0=field_name     recurse; adds parens when child prec < parent
-    VisitSequence,         // visit_sequence           arg0=field_name  arg1=separator_token  arg2="separator"|"terminator"
+    VisitChildExpr,        // visit_child_expr         arg0=field_name  arg1=""|"left"|"right"  recurse; parens by rank and side
+    VisitSequence,         // visit_sequence           arg0=field_name  arg1=separator_token  arg2="separator"|"terminator"  arg3=variant (optional)
     VisitInlineSequence,   // visit_inline_sequence    arg0=field_name  arg1=separator_token  items separated inline; no newlines
     VisitNodeSequence,     // visit_node_sequence      arg0=field_name  arg1=separator_token  arg2="separator"|"terminator"
     VisitInlineNodeSequence, // visit_inline_node_sequence arg0=field_name arg1=separator_token
     VisitInlineSequenceAs, // visit_inline_sequence_as arg0=field_name arg1=separator_token arg2=variant
+    VisitChildAs,          // visit_child_as           arg0=field_name  arg2=variant  format one child with a named variant hook
     VisitNodeSequenceIndented, // visit_node_sequence_indented arg0=field_name conditional indented block
     EmitCommentsBefore,    // emit_comments_before                         splice comments before current node
     EmitCommentsBeforeChild, // emit_comments_before_child arg0=field_name  splice comments before a child's token
@@ -38,11 +39,12 @@ enum class FmtOpcode {
     EmitChar,              // emit_char                arg0=field_name     emit character literal with charDelimiter
     // Conditional opcodes (emit only when named child is non-null):
     VisitChildGuarded,     // visit_child_guarded      arg0=field  arg1=keyword  emit newline+keyword+newline+indent+child+unindent
-    VisitNodeSequenceGuarded, // visit_node_sequence_guarded arg0=field arg1=keyword direct-node chain under guarded block
+    VisitNodeSequenceGuarded, // visit_node_sequence_guarded arg0=field arg1=keyword arg2=presence scalar (optional) direct-node chain under guarded block
     EmitTokenIfChild,      // emit_token_if_child      arg0=field  arg1=token    emit token only when child non-null
     EmitTokenIfNoChild,    // emit_token_if_no_child   arg0=field  arg1=token    emit token only when child null
     EmitTokenIfScalar,     // emit_token_if_scalar     arg0=field  arg1=expected arg2=token
     EmitTokenIfNonemptyScalar, // emit_token_if_nonempty_scalar arg0=field arg1=token
+    EmitKeywordIfEmptyScalar, // emit_keyword_if_empty_scalar arg0=field arg1=keyword
     EmitKeywordIfScalar,   // emit_keyword_if_scalar   arg0=field  arg1=expected arg2=keyword
     EmitChildTerminator,   // emit_child_terminator    arg0=field  emit child hook's declarative terminator
     EmitTokenIfNoChildAndScalar, // arg0=child field arg1=scalar field arg2=expected arg3=token

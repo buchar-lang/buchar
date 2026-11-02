@@ -166,6 +166,15 @@ origin - makes `bucle parse --trace-snippets` differ between the modes, which
 the frontend parity run and `tests/harness/check_snippet_trace_parity.py`
 catch (`CLI/BUCLE-LAB-4`).
 
+**A grammar's expression levels are stated twice, and the formatter's copy must
+agree.** No AST keeps source parentheses, so `fmt` re-creates them from the
+ranks, `operatorAssociativity` and operand sides in `<lang>_fmt.json`. A level a
+grammar moves, an operator it adds, or a chain it allows or forbids changes
+those too, or formatting changes the meaning of a program without failing
+anything else; a new node needs a print hook, which `bucle gen` enforces.
+`tests/harness/check_fmt_roundtrip.py` compares the reparsed AST of every
+repository source after formatting (`BUCLE/FMT-8`).
+
 ## Core types and lowering
 
 **Class K is the widest write set there is.** Core lowering

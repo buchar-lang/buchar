@@ -22,6 +22,9 @@ namespace bucle::fmt {
 struct FmtNodeHook {
     std::string                  node_type;
     std::string                  terminator;
+    // A variant only: the one AST node type it formats. Any other node handed
+    // to the variant prints through its own hook. Empty: every node type.
+    std::string                  applies_to;
     std::vector<FmtInstruction>  instructions;
 };
 
@@ -39,7 +42,6 @@ struct FmtPackage {
     std::string charDelimiter;
     std::string stringEscape = "none";
     bool        preserveIdentifierCase = false;
-    bool        parenthesizeEqualPrecedence = false;
     int         contractVersion = 1;
 
     // AST node type name → hook.
@@ -55,6 +57,10 @@ struct FmtPackage {
     // AST node type → precedence rank for operators whose spelling is shared
     // across different fixities (for example unary and binary minus).
     std::unordered_map<std::string, int> nodePrecedenceOverrides;
+
+    // Operator string → "left", "right", or "none"; an operator not listed
+    // groups left. Decides whether an operand of equal rank needs parens.
+    std::unordered_map<std::string, std::string> operatorAssociativity;
 
     // Compiled-in style defaults; read from manifest fmt.defaults at gen time.
     FmtOptions defaults;

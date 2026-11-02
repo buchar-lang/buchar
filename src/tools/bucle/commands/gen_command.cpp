@@ -820,6 +820,34 @@ public:
         return 3;
       }
 
+      // BUCLE/FMT-8: an AST node without a print hook prints nothing, so every
+      // node the language's AST spec declares must have one.
+      const std::string fmtAstMain = S(JG(Jast, "main"));
+      if (fmtAstMain.empty()) {
+        std::cerr << "manifest.json: ast.main is required to check formatter coverage.\n";
+        return 2;
+      }
+      std::ifstream fmtAstIn(fmtAstMain, std::ios::binary);
+      if (!fmtAstIn) {
+        std::cerr << "Cannot open AST spec: " << fmtAstMain << "\n";
+        return 2;
+      }
+      std::vector<std::string> fmtAstNodes;
+      try {
+        nlohmann::json fmtAstSpec;
+        fmtAstIn >> fmtAstSpec;
+        for (const auto& batch : fmtAstSpec.at("batches"))
+          for (const auto& node : batch.at("nodes"))
+            fmtAstNodes.push_back(node.at("name").get<std::string>());
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid AST spec '" << fmtAstMain << "': " << e.what() << "\n";
+        return 2;
+      }
+      if (!::bucle::fmt::validateFmtCoverage(fmtPackage, fmtAstNodes, &fmtErr)) {
+        std::cerr << "fmt package validation error: " << fmtErr << "\n";
+        return 3;
+      }
+
       ::bucle::cppgen::fmtgen::FmtEmitOptions fmtOpt;
       fmtOpt.outRoot = fmtPackage.generatedOutRoot;
       fmtOpt.acronym = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");

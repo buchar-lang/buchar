@@ -160,7 +160,8 @@ static void emit_instruction(std::ostream& os,
             os << indent << "{\n";
             os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
-            os << indent << "    if (c) format_child_expr(node, *c, ctx);\n";
+            os << indent << "    if (c) format_child_expr(node, *c, ctx, "
+               << (instr.arg1 == "left" ? "'l'" : instr.arg1 == "right" ? "'r'" : "0") << ");\n";
             os << indent << "}\n";
             break;
 
@@ -173,15 +174,19 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    while (seq) {\n";
             os << indent << "        const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, \"item\");\n";
             os << indent << "        if (item) {\n";
+            // BUCLE/FMT-8: an optional variant formats each item instead.
+            const std::string format_item = instr.arg3.empty()
+                ? std::string("format_node(*item, ctx);")
+                : "format_variant(" + ::bucle::gen::cxx_string_literal(instr.arg3) + ", *item, ctx);";
             if (is_separator) {
                 // separator: put the separator BETWEEN items
                 os << indent << "            if (!first) { ctx.emit_token("
                    << ::bucle::gen::cxx_string_literal(instr.arg1) << "); ctx.emit_newline(); }\n";
-                os << indent << "            format_node(*item, ctx);\n";
+                os << indent << "            " << format_item << "\n";
                 os << indent << "            first = false;\n";
             } else {
                 // Fixed or per-hook terminator: put it AFTER each item, then newline.
-                os << indent << "            format_node(*item, ctx);\n";
+                os << indent << "            " << format_item << "\n";
                 if (instr.arg2 == "hook_terminator") {
                     os << indent << "            const char* term = node_terminator(*item);\n";
                     os << indent << "            if (*term) ctx.emit_token(term);\n";
@@ -319,7 +324,16 @@ static void emit_instruction(std::ostream& os,
             os << indent << "{\n";
             os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
-            os << indent << "    if (seq) {\n";
+            // BUCLE/FMT-8: an optional scalar keeps the block when its body is
+            // empty - BUCHAR's `match` records an empty `else:` as has_else.
+            if (instr.arg2.empty()) {
+                os << indent << "    if (seq) {\n";
+            } else {
+                os << indent << "    std::string _present;\n";
+                os << indent << "    get_scalar(node, "
+                   << ::bucle::gen::cxx_string_literal(field_lower(instr.arg2)) << ", _present);\n";
+                os << indent << "    if (seq || _present == \"true\") {\n";
+            }
             os << indent << "        ctx.emit_newline();\n";
             os << indent << "        ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
             os << indent << "        ctx.push_indent();\n";
@@ -371,6 +385,17 @@ static void emit_instruction(std::ostream& os,
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
             os << indent << "    if (!_s.empty())\n";
             os << indent << "        ctx.emit_token("
+               << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitKeywordIfEmptyScalar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    if (_s.empty())\n";
+            os << indent << "        ctx.emit_keyword("
                << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
             os << indent << "}\n";
             break;
@@ -479,6 +504,15 @@ static void emit_instruction(std::ostream& os,
             os << indent << "        }\n";
             os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
             os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitChildAs:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c) format_variant("
+               << ::bucle::gen::cxx_string_literal(instr.arg2) << ", *c, ctx);\n";
             os << indent << "}\n";
             break;
 
@@ -609,6 +643,22 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "    return ctx.operator_precedence(oper);\n";
     os << "}\n\n";
 
+    // BUCLE/FMT-8 (DG-FMT-8-B): an operator groups left unless the package
+    // says otherwise; 'r' groups right, 'n' does not chain at all.
+    os << "static char\n";
+    os << "operator_associativity(const std::string& oper) {\n";
+    bool anyAssociativity = false;
+    for (const auto& [oper, assoc] : ::bucle::gen::sorted_by_key(pkg.operatorAssociativity)) {
+        if (assoc == "left") continue;
+        anyAssociativity = true;
+        os << "    if (oper == " << ::bucle::gen::cxx_string_literal(oper) << ") return '"
+           << (assoc == "right" ? 'r' : 'n') << "';\n";
+    }
+    if (!anyAssociativity)
+        os << "    (void)oper;\n";
+    os << "    return 'l';\n";
+    os << "}\n\n";
+
     os << "} // namespace\n\n";
 
     // Forward-declare dispatchers so expression and variant helpers can recurse.
@@ -617,21 +667,37 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
         os << "static bool format_variant(const std::string& name, const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx);\n\n";
 
     // format_child_expr: visit a child expression, wrapping in parens when needed.
+    // `side` is the operand's side of its parent's operator: 'l', 'r', or 0
+    // when the hook does not say.
     os << "static void\n";
     os << "format_child_expr(const ::bucle::ast::BaseASTNode& parent,\n";
     os << "                   const ::bucle::ast::BaseASTNode& child,\n";
-    os << "                   ::bucle::fmt::FmtContext& ctx) {\n";
+    os << "                   ::bucle::fmt::FmtContext& ctx,\n";
+    os << "                   char side) {\n";
     os << "    std::string parent_oper, child_oper;\n";
     os << "    get_scalar(parent, " << ::bucle::gen::cxx_string_literal(field_lower(pkg.operatorField))
        << ", parent_oper);\n";
     os << "    get_scalar(child,  " << ::bucle::gen::cxx_string_literal(field_lower(pkg.operatorField))
        << ", child_oper);\n";
+    // BUCLE/FMT-8: a case-insensitive language (R7) may keep an operator word
+    // as written - PASCALLI's `AND` - and the rank table spells it lower case.
+    if (!pkg.preserveIdentifierCase) {
+        os << "    for (std::string* oper : {&parent_oper, &child_oper})\n";
+        os << "        for (char& ch : *oper)\n";
+        os << "            if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');\n";
+    }
+    // BUCLE/FMT-8: a node kind ranked in nodePrecedenceOverrides takes part
+    // without an operator scalar - BUCHAR `is` and `as` carry none - and a
+    // node with neither ranks 0, which never parenthesizes. An operand of
+    // equal rank keeps its parentheses unless it stands on the side its
+    // parent's operator groups toward; an unsaid side always keeps them.
+    os << "    const int pp = node_precedence(parent, parent_oper, ctx);\n";
+    os << "    const int cp = node_precedence(child, child_oper, ctx);\n";
     os << "    bool needs_parens = false;\n";
-    os << "    if (!child_oper.empty() && !parent_oper.empty()) {\n";
-    os << "        int pp = node_precedence(parent, parent_oper, ctx);\n";
-    os << "        int cp = node_precedence(child, child_oper, ctx);\n";
-    os << "        needs_parens = (cp > 0 && cp "
-       << (pkg.parenthesizeEqualPrecedence ? "<=" : "<") << " pp);\n";
+    os << "    if (pp > 0 && cp > 0) {\n";
+    os << "        const char assoc = operator_associativity(parent_oper);\n";
+    os << "        needs_parens = cp < pp\n";
+    os << "            || (cp == pp && (side == 0 || assoc == 'n' || (side == 'l') == (assoc == 'r')));\n";
     os << "    }\n";
     os << "    if (needs_parens) ctx.emit_token(\"(\");\n";
     os << "    format_node(child, ctx);\n";
@@ -643,6 +709,14 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
         os << "format_variant(const std::string& name, const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx) {\n";
         for (const auto& [variantName, hook] : ::bucle::gen::sorted_by_key(pkg.variants)) {
             os << "    if (name == " << ::bucle::gen::cxx_string_literal(variantName) << ") {\n";
+            if (!hook.applies_to.empty()) {
+                os << "        std::string type_name;\n";
+                os << "        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), type_name);\n";
+                os << "        const auto sep = type_name.rfind(\"::\");\n";
+                os << "        if (((sep != std::string::npos) ? type_name.substr(sep + 2) : type_name) != "
+                   << ::bucle::gen::cxx_string_literal(hook.applies_to) << ")\n";
+                os << "            return format_node(node, ctx);\n";
+            }
             for (const auto& instr : hook.instructions)
                 emit_instruction(os, pkg, instr, "        ");
             os << "        return true;\n";

@@ -105,6 +105,18 @@ CommentMap build_comment_map(const std::string& file_path,
             entry.raw = source.substr(start, offset - start);
             if (lineComment && !entry.raw.empty() && entry.raw.back() == '\r')
                 entry.raw.pop_back();
+            // BUCLE/FMT-8: a block comment spanning CRLF lines keeps only the
+            // '\n', or every pass through a text-mode stream adds a '\r'.
+            if (!lineComment) {
+                std::string text;
+                text.reserve(entry.raw.size());
+                for (std::size_t i = 0; i < entry.raw.size(); ++i) {
+                    if (entry.raw[i] == '\r' && i + 1 < entry.raw.size() && entry.raw[i + 1] == '\n')
+                        continue;
+                    text.push_back(entry.raw[i]);
+                }
+                entry.raw = std::move(text);
+            }
             entry.style = lineComment ? CommentStyle::Line : CommentStyle::Block;
             map.push_back(std::move(entry));
         }

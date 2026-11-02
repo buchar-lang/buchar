@@ -166,6 +166,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | An editor adapter, fixture, icon or the diagnostic format | `python tests/editors/check_buchar_syntax.py --build dev` | [R] |
 | A diagnostic code, a language's diagnostic registry, a call site emitting a code or core key, or an error page master (`docs/languages/<lang>/authoring/errors/`) | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
+| A formatter, its generator or engine, or a grammar's expression levels | `python tests/harness/check_fmt_roundtrip.py --build dev` | [R] |
 | `bulab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bulab/run_bulab.py --build dev` | [R] |
 | `bulab`'s views, or a starter grammar under `examples/bulab/` | `python tests/bulab/check_starters.py --build dev` | [R] |
 | The `.bgsyn` extension's parse tree view, or `bulab`'s diagnostics or `html` page | `python tests/editors/check_bgsyn_extension.py --build dev` | [R] |
