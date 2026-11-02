@@ -368,6 +368,9 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
             FindRule(t.lexeme, currentRule);
+            // A rule first met as a reference takes that reference's site until
+            // its definition records its own: an undefined rule is reported there.
+            if (currentRule->origin.line == 0) currentRule->origin = makeOriginFrom(t);
             consume(); // eat NONTERM
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
             startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this rule
@@ -705,7 +708,20 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     isValid = true;
     while (it != endRule) {
         if (it->inputNode == nullptr) {
-            Error("Undefined symbol '" + it->ruleName + "'", 9);
+            const std::string message = "Undefined symbol '" + it->ruleName + "'";
+            if (it->origin.line == 0) {
+                Error(message, 9); // never referenced (<start>): no site to name
+            } else {
+                // The first reference, underlined with its '<' and '>'.
+                bucle::lex::SourceLocation loc;
+                loc.fileId = it->origin.fileId;
+                loc.unitId = it->origin.unitId;
+                loc.line   = it->origin.line;
+                loc.column = it->origin.column;
+                L.reportErrorAt(loc, static_cast<int>(it->ruleName.size()) + 2, message,
+                                /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+                error = 9;
+            }
             isValid = false;
             break; // strict: stop at first undefined
         }

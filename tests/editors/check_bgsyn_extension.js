@@ -99,7 +99,7 @@ check('a grammar error is exit 3', grammarError.code === 3, String(grammarError.
 check('a grammar error is located at its file, line and column',
   parsed.located.length === 1 &&
   parsed.located[0].file === path.join(cases, 'grammar_error', 'grammar.bgsyn') &&
-  parsed.located[0].line === 11 && parsed.located[0].column === 31 &&
+  parsed.located[0].line === 11 && parsed.located[0].column === 23 &&
   parsed.located[0].message === "Undefined symbol 'value'",
   JSON.stringify(parsed.located));
 
