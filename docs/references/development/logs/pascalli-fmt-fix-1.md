@@ -3,7 +3,7 @@
 
 # PASCALLI/FMT-FIX-1 - a routine without parameters formats without `()`
 
-**Commit:** pending (2026-11-02)
+**Commit:** `c1353af4` (2026-11-02)
 
 Found by `BUCLE/FMT-6`: `procedure Hello;` formatted as `procedure hello();`,
 which PASCALLI refuses, so formatting a valid source produced an invalid one.
