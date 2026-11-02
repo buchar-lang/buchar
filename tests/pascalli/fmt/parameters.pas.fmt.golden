@@ -1,0 +1,65 @@
+// =============================================
+// File: tests\pascalli\fmt\parameters.pas
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+program parameters;
+type
+  action = procedure;
+  report = procedure( a : integer;
+   b : integer);
+  source = function : integer;
+  scale = function( value : real) : real;
+  
+
+procedure hello;
+begin
+  writeln(
+    'Hello'
+  )
+end;
+
+procedure show( a : integer;
+ b : integer);
+begin
+  writeln(
+    a + b
+  )
+end;
+
+function answer : integer;
+begin
+  answer := 42
+end;
+
+function half( value : real) : real;
+begin
+  half := value / 2.0
+end;
+
+var
+  act : Action;
+  rep : Report;
+  src : Source;
+  sc : Scale;
+  
+begin
+  act := hello;
+  rep := show;
+  src := answer;
+  sc := half;
+  act(
+    
+  );
+  rep(
+    1,
+    2
+  );
+  writeln(
+    sc(
+      1.0
+    )
+  )
+end.
