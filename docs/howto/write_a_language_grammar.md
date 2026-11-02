@@ -15,31 +15,42 @@ This guide shows how to author grammar files, attach semantic actions (AST Assem
 
 <stmt_list> = <stmt> [';' <stmt>]* ;
 
-<stmt> =
-    <assign>
-  , <call>
-  ;
+<stmt> = $ <stmt_tail> ;
+<stmt_tail> = '=' <expr> : { }  // make AssignNode
+            , "(" [ <expr> ["," <expr>]* ]? ")" : { }  // make CallNode
+            ;
 
-<assign> = $ '=' <expr> : { CREATE RA AssignNode; /* fill from resolvers */ } ;
-
-<call>   = $ "(" [ <expr> ["," <expr>]* ]? ")" : { CREATE RA CallNode; } ;
-
-<expr>   = <term> [ ('+' <term> : { /* make Add */ })
-                  , ('-' <term> : { /* make Sub */ })
-                  ]* ;
-<term>   = <factor> [ ('*' <factor> : { /* make Mul */ })
-                    , ('/' <factor> : { /* make Div */ })
-                    ]* ;
-<factor> = $                          : { CREATE RA VarNode; SETA name $; }
-         , #                          : { CREATE RA NumberNode; SETA value #; }
-         , "(" <expr> ")"             ;
+<expr>   = <term> [ <add_tail> ]* ;
+<add_tail> = '+' <term> : { }  // make Add
+           , '-' <term> : { }  // make Sub
+           ;
+<term>   = <factor> [ <mul_tail> ]* ;
+<mul_tail> = '*' <factor> : { }  // make Mul
+           , '/' <factor> : { }  // make Div
+           ;
+<factor> = $ : { }  // make VarNode
+         , # : { }  // make NumberNode
+         , "(" <expr> ")" ;
 ```
 
 ### Notes
 
-* Nonterminals in `<angle>`; terminals in single quotes.
-* Placeholders: `$` (identifier), `#` (number), `&` (string).
+* Nonterminals in `<angle>`; terminals in single or double quotes.
+* Placeholders: `$` (identifier), `#` (number), `@` (string), `&` (character).
+* A comma separates whole rule bodies. A bracketed group contains a sequence,
+  so put a choice in a separate rule, such as `<add_tail>`, and repeat that
+  rule. Unquoted parentheses do not group terms; `'('` and `')'` match source
+  parentheses.
+* Left-factor shared prefixes: `<stmt>` consumes the identifier once, then
+  `<stmt_tail>` chooses between `=` and `(`. The parser does not rewind a
+  consumed identifier to try another alternative.
 * Attach assembler with `: { … }` after the factor or group whose success should trigger it.
+* The empty actions mark insertion points; this skeleton checks syntax and
+  builds no AST. Fill in node creation, fields, and operand stack operations
+  for your AST. The [arithmetic starter](../../examples/bulab/01_arithmetic/arithmetic.bgsyn)
+  shows complete actions that build a tree.
+* With the default number lexer, separate a statement's final number from the
+  terminating dot: `x = 1 .` keeps `.` from becoming part of the number.
 
 ---
 
@@ -138,18 +149,26 @@ Factor your rules so the preferred association is structurally forced, or use a 
 
 ```bnf
 <expr>   = <sum> ;
-<sum>    = <prod> [ ('+' <prod> : { /* make add */ })
-                  , ('-' <prod> : { /* make sub */ }) ]* ;
-<prod>   = <un>   [ ('*' <un>   : { /* make mul */ })
-                  , ('/' <un>   : { /* make div */ }) ]* ;
-<un>     = ('-' <un> : { /* make neg */ })
+<sum>    = <prod> [ <sum_tail> ]* ;
+<sum_tail> = '+' <prod> : { }  // make add
+           , '-' <prod> : { }  // make sub
+           ;
+<prod>   = <un> [ <prod_tail> ]* ;
+<prod_tail> = '*' <un> : { }  // make mul
+            , '/' <un> : { }  // make div
+            ;
+<un>     = '-' <un> : { }  // make neg
          , <primary> ;
-<primary>= # : { CREATE RA Number; SETA value #; }
-         , $ : { CREATE RA Var;    SETA name  $; }
+<primary>= # : { }  // make Number
+         , $ : { }  // make Var
          , "(" <expr> ")" ;
 ```
 
-Attach your node-construction code at the operator sites (inside the `[ … ]*` groups) or on the factors (`#`, `$`, …) as needed.
+Each tail rule chooses one operator and its right operand; the enclosing loop
+repeats that choice. Put node-construction code after the right operand in each
+tail alternative to combine it with the left-hand tree built so far. This gives
+left associativity: `8 - 3 - 2` builds `(8 - 3) - 2`. Fill the empty action blocks
+with your AST construction code, and attach leaf actions to `#` and `$` as needed.
 
 ---
 
@@ -178,7 +197,8 @@ Attach your node-construction code at the operator sites (inside the `[ … ]*` 
 ## 8) Interfacing with your target lexer
 
 * Every `'terminal'` is interned in the **TerminalCatalog** with a stable `TokenId` before code generation/parse.
-* Placeholders `#/$/&` must correspond to actual token classes your **CodeParser**/lexer emits.
+* Placeholders `#/$/@/&` match number, identifier, string, and character token
+  classes respectively; configure the lexer to emit the classes your grammar uses.
 * If you need token payloads in AST nodes, use the **AST Assembler** token seeding/resolvers (`PUSHTOKEN/POPTOKEN*`, or default seed mode on `CREATE`).
 
 ### 8.1 State the program lexer in the grammar: `#lexer`
