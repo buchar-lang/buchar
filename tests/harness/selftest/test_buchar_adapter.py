@@ -65,7 +65,7 @@ class BucharAdapterTests(unittest.TestCase):
 
             output_dir = output_root / "hardcoded" / "sample"
             self.assertEqual(0, result.runtime_rc)
-            self.assertNotIn("cwd", calls[0][1])
+            self.assertEqual(buchar.ROOT, calls[0][1]["cwd"])
             self.assertEqual(output_dir, calls[1][1]["cwd"])
             self.assertEqual(
                 b"fixture",
