@@ -295,19 +295,8 @@ void LexerEngine::emitError(const std::string& message) {
 }
 
 void LexerEngine::skipTrivia() {
-    // Remove UTF-8 BOM if present at start-of-line
-    if (src_.currentColumn() == 1) {
-        auto line = src_.currentLineStr();
-        if (line.size() >= 3 &&
-            static_cast<unsigned char>(line[0]) == 0xEF &&
-            static_cast<unsigned char>(line[1]) == 0xBB &&
-            static_cast<unsigned char>(line[2]) == 0xBF) {
-            src_.advance(); // EF
-            src_.advance(); // BB
-            src_.advance(); // BF
-        }
-    }
-
+    // A file's leading UTF-8 BOM is stripped by SourceStack; anywhere else
+    // U+FEFF is an ordinary unexpected character.
     src_.skipHorizontalSpace();
     while (true) {
         bool consumedComment = consumeOneComment();
@@ -839,18 +828,6 @@ void LexerEngine::nextSymbol() {
             src_.advance();
             emit(TK_NEWLINE, TokenKind::NewLine, {});
             return;
-        }
-
-        // (BOM eater at start-of-line)
-        if (src_.currentColumn() == 1) {
-            auto line = src_.currentLineStr();
-            if (line.size() >= 3 &&
-                static_cast<unsigned char>(line[0]) == 0xEF &&
-                static_cast<unsigned char>(line[1]) == 0xBB &&
-                static_cast<unsigned char>(line[2]) == 0xBF) {
-                src_.advance(); src_.advance(); src_.advance();
-                continue; // reloop: there might be whitespace/comments after BOM
-            }
         }
 
         // Step 1: comments → skip completely (repeat to coalesce runs)
