@@ -3,7 +3,7 @@
 
 # BUCLE/GRAPHICS-3 - the bulab mark: bulab.exe's icon, its installer and its pages
 
-**Commit:** pending (2026-11-02)
+**Commit:** `09c7acf8` (2026-11-03)
 
 The maintainer drew a third member of the family: the same bold **B** with a
 test tube inlaid, holding a maroon liquid, for `bulab`, BUCLE's grammar lab.
