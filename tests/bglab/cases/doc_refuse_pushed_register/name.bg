@@ -1,0 +1,7 @@
+<start> =
+    $ : {
+        CREATE RA Name;
+        PUSH RA;
+        SETA NAME $
+    }
+    ;

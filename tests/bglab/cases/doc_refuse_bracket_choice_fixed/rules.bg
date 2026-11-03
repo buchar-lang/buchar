@@ -1,0 +1,5 @@
+<start> = <move> [ <move> ] ;
+
+<move> = 'move' [ <side> ]? ';' ;
+
+<side> = 'left' , 'right' ;

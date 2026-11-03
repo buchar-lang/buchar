@@ -1,0 +1,5 @@
+{
+  "purpose": "Instructions: SWAP exchanges the two nodes on top of the stack.",
+  "args": ["parse", "pair.bg", "pair.txt"],
+  "exit": 0
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: a node with children built from the stack.",
+  "args": ["parse", "sum.bg", "sum.txt"],
+  "exit": 0
+}

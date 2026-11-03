@@ -1,0 +1,6 @@
+name = "demo";
+size = 12 px;
+size = 3;
+mark = 'x';
+flag on;
+end;

@@ -1,0 +1,10 @@
+<start> = <greeting> ;
+
+<greeting> =
+    'hello' $ : {
+        CREATE RA Greeting;
+        SETA NAME $;
+        PUSH RA
+    }
+    ';'
+    ;

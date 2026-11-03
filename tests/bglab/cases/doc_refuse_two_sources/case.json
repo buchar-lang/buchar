@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a view other than text takes one source.",
+  "args": ["parse", "calc.bg", "one.txt", "two.txt", "--tree", "json"],
+  "exit": 2
+}

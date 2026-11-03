@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: a first grammar accepts a program.",
+  "args": ["parse", "hello.bg", "hello.txt"],
+  "exit": 0
+}

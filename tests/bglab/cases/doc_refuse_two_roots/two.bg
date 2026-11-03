@@ -1,0 +1,4 @@
+<start> =
+    # : { CREATE RA Number; SETA VALUE #; PUSH RA }
+    $ : { CREATE RA Name; SETA NAME $; PUSH RA }
+    ;

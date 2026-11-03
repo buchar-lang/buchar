@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: without recover, the first error ends the run.",
+  "args": ["parse", "plain.bg", "program.txt"],
+  "exit": 4
+}

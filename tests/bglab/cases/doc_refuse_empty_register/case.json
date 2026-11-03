@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: attaching a register that holds no node.",
+  "args": ["parse", "pair.bg", "pair.txt"],
+  "exit": 4
+}

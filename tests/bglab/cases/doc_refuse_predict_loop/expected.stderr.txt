@@ -1,0 +1,4 @@
+settings.txt:2:10: error: Unexpected token. Expected one of { 'name', 'size' }, got <end of file>. While matching rule: entry.
+size = 12;
+---------^
+  got token: id=1

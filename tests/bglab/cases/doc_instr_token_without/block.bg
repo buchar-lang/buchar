@@ -1,0 +1,8 @@
+<start> =
+    'begin'
+    $ : {
+        CREATE RA Block;
+        SETA NAME $
+    }
+    'end' : { PUSH RA }
+    ;

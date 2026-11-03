@@ -82,6 +82,23 @@ other two are how the chassis is kept general.
 * [`cli/submit.md`](./cli/submit.md)
 * [`cli/licence.md`](./cli/licence.md)
 
+### bglab, the grammar lab
+
+The documentation of `bglab`, a product of its own with its own installer.
+Every page is generated from a master under
+[`bglab/authoring/`](./bglab/authoring/); edit the master and run
+`python tests/docs/render_snippet_docs.py`.
+
+* [`bglab/user/getting_started.md`](./bglab/user/getting_started.md)
+* [`howto/learn_grammars_with_bglab.md`](./howto/learn_grammars_with_bglab.md)
+* [`bglab/user/grammar_patterns.md`](./bglab/user/grammar_patterns.md)
+* [`bglab/starters/01_arithmetic.md`](./bglab/starters/01_arithmetic.md), one page per starter
+* [`bglab/reference/grammar_language.md`](./bglab/reference/grammar_language.md)
+* [`bglab/reference/tree_instructions.md`](./bglab/reference/tree_instructions.md)
+* [`bglab/user/when_bglab_refuses.md`](./bglab/user/when_bglab_refuses.md)
+* [`cli/bglab.md`](./cli/bglab.md)
+* [`bglab/technology/from_grammar_to_compiler.md`](./bglab/technology/from_grammar_to_compiler.md)
+
 ### Concepts
 
 * [`concepts/ast_engine.md`](./concepts/ast_engine.md)

@@ -1,0 +1,45 @@
+<start> = <expr> ;
+
+<expr> = <term> [ <add> ] ;
+
+<add> =
+    '+' <term> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "+";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<term> = <factor> [ <multiply> ] ;
+
+<multiply> =
+    '*' <factor> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "*";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<factor> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    $ : {
+        CREATE RA Name;
+        SETA NAME $;
+        PUSH RA
+    }
+    ,
+    '(' <expr> ')'
+    ;

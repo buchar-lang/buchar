@@ -1,0 +1,3 @@
+return.txt:1:8: error: 'return' is a keyword and cannot be used as a name.
+return return;
+-------^~~~~~

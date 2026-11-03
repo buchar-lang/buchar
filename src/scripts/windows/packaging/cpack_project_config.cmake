@@ -54,6 +54,8 @@ if(CPACK_BUCHAR_PRODUCT STREQUAL "bglab")
   set(CPACK_INNOSETUP_MENU_LINKS
       "docs/index.html"
       "bglab documentation"
+      "docs/bglab/user/getting_started.html"
+      "Getting started with bglab"
       "docs/howto/learn_grammars_with_bglab.html"
       "Learn grammars with bglab")
   set(CPACK_INNOSETUP_SETUP_AppId         "{${CPACK_BGLAB_APP_GUID}")
@@ -72,6 +74,8 @@ if(CPACK_BUCHAR_PRODUCT STREQUAL "bglab")
   unset(CPACK_INNOSETUP_DEFINE_BucharAppId)
   unset(CPACK_INNOSETUP_DEFINE_BucharDefaultComponents)
   set(CPACK_INNOSETUP_DEFINE_BglabAppId   "${CPACK_BGLAB_APP_GUID}")
+  # DG-BGLAB-1-C: the .vsix the installer's VS Code step hands to `code`.
+  set(CPACK_INNOSETUP_DEFINE_BglabVsix    "${CPACK_BGLAB_VSIX_NAME}")
   set(CPACK_INNOSETUP_DEFINE_BglabDefaultComponents
       "${CPACK_BGLAB_DEFAULT_COMPONENTS}")
 elseif(NOT CPACK_BUCHAR_PRODUCT STREQUAL "buchar")

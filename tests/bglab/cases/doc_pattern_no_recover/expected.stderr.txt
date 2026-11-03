@@ -1,0 +1,4 @@
+program.txt:2:5: error: Unexpected token. Expected <identifier>, got '='. While matching rule: statement.
+let = 2;
+----^
+  got token: id=2001, lexeme='='

@@ -1,0 +1,16 @@
+{
+  "batches": [
+    {
+      "nodes": [
+        { "name": "Item",   "fields": [ { "name": "item",  "kind": "child" },
+                                        { "name": "next",  "kind": "child" } ] },
+        { "name": "Assign", "fields": [ { "name": "name",  "kind": "scalar" },
+                                        { "name": "value", "kind": "child" } ] },
+        { "name": "Binary", "fields": [ { "name": "op",    "kind": "child" },
+                                        { "name": "lhs",   "kind": "child" },
+                                        { "name": "rhs",   "kind": "child" } ] },
+        { "name": "Number", "fields": [ { "name": "value", "kind": "scalar" } ] }
+      ]
+    }
+  ]
+}

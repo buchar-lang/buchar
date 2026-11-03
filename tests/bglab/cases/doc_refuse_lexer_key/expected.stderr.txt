@@ -1,0 +1,1 @@
+rules.bg:1:1: error: #lexer: unknown key 'caseSensitive'; a line takes one of: identifiersCaseSensitive, skipCommentsToWhitespace, handleDirectives, emitNewline, includePaths, delimiters, delimiter

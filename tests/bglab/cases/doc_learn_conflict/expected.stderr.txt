@@ -1,0 +1,6 @@
+input.txt:1:1: error: SYNERR-4: predict fork in rule 'statement' is not LL(1) (FIRST sets overlap or >1 epsilon branch).
+x = 1;
+^
+  while matching rule: statement
+  rule stack: start -> statement
+  got token: id=10, lexeme='x'

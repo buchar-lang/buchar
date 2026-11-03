@@ -1,0 +1,32 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="412.2" height="405" viewBox="0 0 412.2 405" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M149.6 45 C149.6 65 80.3 65 80.3 85"/><text x="80.3" y="80">items[0]</text></g>
+<g class="edge" id="e2"><path d="M80.3 131 C80.3 151 80.3 151 80.3 171"/><text x="80.3" y="166">value</text></g>
+<g class="edge" id="e3"><path d="M149.6 45 C149.6 65 219 65 219 85"/><text x="219" y="80">items[1]</text></g>
+<g class="edge" id="e4"><path d="M219 131 C219 151 219 151 219 171"/><text x="219" y="166">value</text></g>
+<g class="edge" id="e5"><path d="M219 217 C219 237 159.5 237 159.5 257"/><text x="159.5" y="252">lhs</text></g>
+<g class="edge" id="e6"><path d="M219 217 C219 237 278.4 237 278.4 257"/><text x="278.4" y="252">rhs</text></g>
+<g class="edge" id="e7"><path d="M278.4 303 C278.4 323 213 323 213 343"/><text x="213" y="338">lhs</text></g>
+<g class="edge" id="e8"><path d="M278.4 303 C278.4 323 343.8 323 343.8 343"/><text x="343.8" y="338">rhs</text></g>
+<g class="node" id="n0"><title>TK_IDENTIFIER  2:1</title><rect x="124.8" y="16" width="49.6" height="29" rx="4"/><text class="type" x="133.8" y="35">Item</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TK_IDENTIFIER  1:1</title><rect x="16" y="85" width="128.6" height="46" rx="4"/><text class="type" x="25" y="104">Assign</text><text class="field" x="25" y="121">name = &quot;width&quot;</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_NUMBER  1:9</title><rect x="27.9" y="171" width="104.9" height="46" rx="4"/><text class="type" x="36.9" y="190">Number</text><text class="field" x="36.9" y="207">value = &quot;3&quot;</text></g>
+<g class="node" id="n3" data-parent="n0"><title>TK_IDENTIFIER  2:1</title><rect x="158.6" y="85" width="120.7" height="46" rx="4"/><text class="type" x="167.6" y="104">Assign</text><text class="field" x="167.6" y="121">name = &quot;area&quot;</text></g>
+<g class="node" id="n4" data-parent="n3"><title>TOK_SEMI  2:27</title><rect x="178.4" y="171" width="81.2" height="46" rx="4"/><text class="type" x="187.4" y="190">Binary</text><text class="field" x="187.4" y="207">op = &quot;*&quot;</text></g>
+<g class="node" id="n5" data-parent="n4"><title>TK_IDENTIFIER  2:8</title><rect x="95.2" y="257" width="128.6" height="46" rx="4"/><text class="type" x="104.2" y="276">Name</text><text class="field" x="104.2" y="293">name = &quot;width&quot;</text></g>
+<g class="node" id="n6" data-parent="n4"><title>TOK_RPAREN  2:26</title><rect x="237.8" y="257" width="81.2" height="46" rx="4"/><text class="type" x="246.8" y="276">Binary</text><text class="field" x="246.8" y="293">op = &quot;+&quot;</text></g>
+<g class="node" id="n7" data-parent="n6"><title>TK_IDENTIFIER  2:17</title><rect x="148.7" y="343" width="128.6" height="46" rx="4"/><text class="type" x="157.7" y="362">Name</text><text class="field" x="157.7" y="379">name = &quot;width&quot;</text></g>
+<g class="node" id="n8" data-parent="n6"><title>TK_NUMBER  2:25</title><rect x="291.3" y="343" width="104.9" height="46" rx="4"/><text class="type" x="300.3" y="362">Number</text><text class="field" x="300.3" y="379">value = &quot;1&quot;</text></g>
+</svg>

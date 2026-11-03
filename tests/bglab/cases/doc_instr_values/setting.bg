@@ -1,0 +1,13 @@
+<start> =
+    $ : {
+        CREATE RA Setting;
+        SETA KEY $
+    }
+    '=' @ : {
+        SETA VALUE @;
+        SETA UNIT "none";
+        SETA ORIGIN file;
+        PUSH RA
+    }
+    ';'
+    ;

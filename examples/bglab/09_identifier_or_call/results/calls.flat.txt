@@ -1,0 +1,36 @@
+Item  TK_IDENTIFIER  2:1
+└─ items: [3]
+   ├─ Assign  TOK_SEMI  1:38
+   │  ├─ target: Name  TK_IDENTIFIER  1:1
+   │  │  └─ name = "total"
+   │  └─ value: Binary  TOK_SEMI  1:38
+   │     ├─ op = "+"
+   │     ├─ lhs: Call  TOK_RPAREN  1:20
+   │     │  ├─ callee: Name  TK_IDENTIFIER  1:9
+   │     │  │  └─ name = "price"
+   │     │  └─ args: [1]
+   │     │     └─ Name  TK_IDENTIFIER  1:15
+   │     │        └─ name = "apple"
+   │     └─ rhs: Call  TOK_RPAREN  1:37
+   │        ├─ callee: Name  TK_IDENTIFIER  1:24
+   │        │  └─ name = "price"
+   │        └─ args: [2]
+   │           ├─ Name  TK_IDENTIFIER  1:30
+   │           │  └─ name = "pear"
+   │           └─ Number  TK_NUMBER  1:36
+   │              └─ value = "2"
+   ├─ Call  TOK_RPAREN  2:12
+   │  ├─ callee: Name  TK_IDENTIFIER  2:1
+   │  │  └─ name = "print"
+   │  └─ args: [1]
+   │     └─ Name  TK_IDENTIFIER  2:7
+   │        └─ name = "total"
+   └─ Assign  TOK_SEMI  3:18
+      ├─ target: Name  TK_IDENTIFIER  3:1
+      │  └─ name = "count"
+      └─ value: Binary  TOK_SEMI  3:18
+         ├─ op = "+"
+         ├─ lhs: Name  TK_IDENTIFIER  3:9
+         │  └─ name = "total"
+         └─ rhs: Number  TK_NUMBER  3:17
+            └─ value = "1"

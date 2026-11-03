@@ -1,0 +1,65 @@
+grammar      json.bg
+rules        7
+node types   String, Number, Literal, Array, Item, Object, Member
+fields       text, value, elements, item, next, members, key
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     '[', 'false', 'null', 'true', '{', <number>, <string>
+  FOLLOW    <end of input>
+  empty     never
+<value>
+  FIRST     '[', 'false', 'null', 'true', '{', <number>, <string>
+  FOLLOW    ',', ']', '}', <end of input>
+  empty     never
+<object>
+  FIRST     '{'
+  FOLLOW    ',', ']', '}', <end of input>
+  empty     never
+<array>
+  FIRST     '['
+  FOLLOW    ',', ']', '}', <end of input>
+  empty     never
+<members>
+  FIRST     <string>
+  FOLLOW    '}'
+  empty     never
+<elements>
+  FIRST     '[', 'false', 'null', 'true', '{', <number>, <string>
+  FOLLOW    ']'
+  empty     never
+<member>
+  FIRST     <string>
+  FOLLOW    ',', '}'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<value> at json.bg:16:5, 7 branches - LL(1)
+  1  16:5    '{'
+  2  18:5    '['
+  3  20:5    <string>
+  4  26:5    <number>
+  5  32:5    'true'
+  6  38:5    'false'
+  7  44:5    'null'
+<object> at json.bg:57:9, 2 branches - LL(1)
+  1  57:9    <string>
+  2  56:5    '}'
+<array> at json.bg:112:9, 2 branches - LL(1)
+  1  112:9   '[', 'false', 'null', 'true', '{', <number>, <string>
+  2  111:5   ']'
+<members> at json.bg:76:9, 2 branches - LL(1)
+  1  76:9    ','
+  2  75:5    empty, then FOLLOW(<members>): '}'
+<elements> at json.bg:131:9, 2 branches - LL(1)
+  1  131:9   ','
+  2  130:5   empty, then FOLLOW(<elements>): ']'
+
+LL(1): every fork

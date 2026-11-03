@@ -5,7 +5,8 @@
 //
 // The BUCHAR and bglab installers are cut from one CPack configuration
 // (DG-BUCLE-LAB-2-A as amended 2026-11-01), and both offer a per-user PATH
-// entry and honour /COMPONENTS= on the command line. The code for both was
+// entry, offer to hand a .vsix to VS Code, and honour /COMPONENTS= on the
+// command line. The code for both was
 // written for BUCHAR/INSTALL-3 and moved here unchanged, so the two installers
 // cannot come to edit PATH differently. Each installer's own code file decides
 // when to call it and is included after this one: Pascal Script resolves a
@@ -114,6 +115,27 @@ begin
   else
     RegWriteExpandStringValue(HKEY_CURRENT_USER, EnvironmentKey, PathValue,
                               Rebuilt);
+end;
+
+// --- Visual Studio Code -----------------------------------------------------
+//
+// Moved here unchanged from buchar_setup_code.pas when the bglab installer
+// gained its own VS Code step (DOCS/BGLAB-1, DG-BGLAB-1-C), so the two
+// installers find `code` the one way.
+
+function VsCodeOnPath(): Boolean;
+var
+  Found: String;
+begin
+  // `code` is a .cmd shim, so it is looked for by that name rather than by
+  // .exe. When it is absent the task is hidden and the getting-started page
+  // carries the one command instead - DG-INSTALL-1-J's own fallback.
+  Result := FileSearch('code.cmd', GetEnv('PATH')) <> '';
+  if not Result then
+  begin
+    Found := FileSearch('code.exe', GetEnv('PATH'));
+    Result := Found <> '';
+  end;
 end;
 
 // --- The command line -------------------------------------------------------

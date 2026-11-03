@@ -1,0 +1,4 @@
+rules.bg:3:22: error: Expected ';' (TK_SEMI) after rule, got <end of file>.
+<greeting> = 'hello' $
+---------------------^
+bglab: the grammar 'rules.bg' has errors

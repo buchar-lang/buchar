@@ -420,19 +420,66 @@ EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
 # Order is the order a reader meets them.
 
 BGLAB_PAGES = (
+    "docs/bglab/user/getting_started.md",
     "docs/howto/learn_grammars_with_bglab.md",
+    "docs/bglab/user/grammar_patterns.md",
+    "docs/bglab/starters/01_arithmetic.md",
+    "docs/bglab/starters/02_statements.md",
+    "docs/bglab/starters/03_json.md",
+    "docs/bglab/starters/04_left_factoring.md",
+    "docs/bglab/starters/05_syntax_only.md",
+    "docs/bglab/starters/06_dangling_else.md",
+    "docs/bglab/starters/07_own_lexer.md",
+    "docs/bglab/starters/08_tree_contract.md",
+    "docs/bglab/starters/09_identifier_or_call.md",
+    "docs/bglab/starters/10_tiny_imperative.md",
+    "docs/bglab/reference/grammar_language.md",
+    "docs/bglab/reference/tree_instructions.md",
+    "docs/bglab/user/when_bglab_refuses.md",
     "docs/cli/bglab.md",
+    "docs/bglab/technology/from_grammar_to_compiler.md",
+)
+
+# DG-BGLAB-1-B: every starter's page ships for one reason, stated once.
+_STARTER_PAGE_REASON = (
+    "DG-BGLAB-1-B: one starter's purpose, grammar, program and what bglab "
+    "draws from them, beside the folder the image carries; generated from a "
+    "master under docs/bglab/authoring/starters/"
 )
 
 BGLAB_REASON = {
+    "docs/bglab/user/getting_started.md":
+        "DG-BGLAB-1-A: the first page a teacher opens - what bglab is, what "
+        "the installation holds, a first tree, and the editor - and a "
+        "Start-menu target",
     "docs/howto/learn_grammars_with_bglab.md":
         "DG-BUCLE-LAB-2-B: the teaching guide - a first grammar, the "
         "instructions that build a tree, reading it - and the index of the "
         "starter grammars the image carries. A tool shipped without it is "
         "the capability nobody can reach that DG-INSTALL-1-E refused",
+    "docs/bglab/user/grammar_patterns.md":
+        "DG-BGLAB-1-A: the shapes a grammar takes again and again - optional "
+        "parts, lists, explicit empty branches, several errors in one run, "
+        "included files, lines - each a grammar and what bglab makes of it",
+    "docs/bglab/reference/grammar_language.md":
+        "DG-BGLAB-1-A: every element a grammar may hold, and the token names "
+        "a tree shows; the internal grammar reference describes the parser, "
+        "not what a grammar's author writes",
+    "docs/bglab/reference/tree_instructions.md":
+        "DG-BGLAB-1-A: every instruction a snippet may hold, with the "
+        "registers and the stack they work on",
+    "docs/bglab/user/when_bglab_refuses.md":
+        "DG-BGLAB-1-A: every refusal by exit code, the message as bglab "
+        "prints it, and the repair - the page a student opens first",
     "docs/cli/bglab.md":
         "the command reference of the tool the bglab image carries: every "
         "view, option and exit code",
+    "docs/bglab/technology/from_grammar_to_compiler.md":
+        "DG-BGLAB-1-A: where bglab sits in a compiler that is built from the "
+        "same grammar language, for the reader who asks what comes after the "
+        "tree",
+    **{page: _STARTER_PAGE_REASON for page in BGLAB_PAGES
+       if page.startswith("docs/bglab/starters/")},
 }
 
 # Each product's documentation set, by the product names
@@ -452,7 +499,9 @@ NOT_SHIPPED = (
 BGLAB_STARTER_ROOT = "examples/bglab"
 
 BGLAB_STARTERS = ("01_arithmetic", "02_statements", "03_json",
-                  "04_left_factoring", "05_syntax_only")
+                  "04_left_factoring", "05_syntax_only", "06_dangling_else",
+                  "07_own_lexer", "08_tree_contract", "09_identifier_or_call",
+                  "10_tiny_imperative")
 
 
 # --- Benchmark figures --------------------------------------------------------

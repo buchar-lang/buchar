@@ -1,0 +1,4 @@
+wrong.txt:1:11: error: Unexpected token. Expected <newline>, got 'height'. While matching rule: line.
+width = 3 height = 4
+----------^~~~~~
+  got token: id=10, lexeme='height'

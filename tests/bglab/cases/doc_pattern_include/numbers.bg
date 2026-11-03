@@ -1,0 +1,7 @@
+<number> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ;

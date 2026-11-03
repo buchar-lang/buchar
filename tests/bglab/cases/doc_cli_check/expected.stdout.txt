@@ -1,0 +1,11 @@
+grammar      calc.bg
+rules        4
+node types   BinaryOp, Number
+fields       op, lhs, rhs, value
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

@@ -1,0 +1,4 @@
+hello.txt:3:1: error: Unexpected token. Expected ';', got 'hello'. While matching rule: greeting.
+hello again;
+^~~~~
+  got token: id=2000, lexeme='hello'

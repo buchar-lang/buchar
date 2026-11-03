@@ -1,0 +1,11 @@
+grammar      if_else.bg
+rules        2
+node types   If, Go
+fields       condition, then, else, target
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

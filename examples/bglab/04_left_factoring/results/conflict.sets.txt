@@ -1,0 +1,41 @@
+grammar      conflict.bg
+rules        4
+node types   Item, Call, Assign
+fields       item, next, callee, target, value
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<statement>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+<assignment>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+<call>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at conflict.bg:23:9, 2 branches - LL(1)
+  1  23:9    <identifier>
+  2  22:5    empty, then FOLLOW(<start>): <end of input>
+<statement> at conflict.bg:39:15, 2 branches - not LL(1)
+  1  39:15   <identifier>
+  2  39:39   <identifier>
+  conflict: branches 1 and 2 can both begin with <identifier>
+
+LL(1): not at 1 of 2 forks
+conflict.bg:39:15: warning: rule <statement> is not LL(1) here: branches 1 and 2 can both begin with <identifier>

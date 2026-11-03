@@ -1,0 +1,42 @@
+// snippet-doc:begin list
+<start> =
+    <statement> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+// snippet-doc:end list
+
+<statement> =
+    'let' $ : {
+        CREATE RA Let;
+        SETA NAME $;
+        PUSH RA
+    }
+    '=' # : {
+        POP RA;
+        CREATE RB Number;
+        SETB VALUE #;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ';'
+    ;

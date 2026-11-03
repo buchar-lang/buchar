@@ -1,0 +1,5 @@
+{
+  "purpose": "Reference: comments, both quotes, every placeholder, groups, empty, predict and the '.' terminator.",
+  "args": ["parse", "settings.bg", "settings.txt"],
+  "exit": 0
+}

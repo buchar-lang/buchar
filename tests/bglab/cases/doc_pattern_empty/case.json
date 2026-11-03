@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: an explicit empty alternative carries a snippet of its own.",
+  "args": ["parse", "decls.bg", "decls.txt", "--flatten"],
+  "exit": 0
+}

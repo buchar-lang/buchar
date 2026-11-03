@@ -1,0 +1,13 @@
+<start> =
+    <number> <number> : {
+        SWAP;
+        POP RB;
+        POP RC;
+        CREATE RA Pair;
+        SETNODEA FIRST RB;
+        SETNODEA SECOND RC;
+        PUSH RA
+    }
+    ;
+
+<number> = # : { CREATE RA Number; SETA VALUE #; PUSH RA } ;

@@ -1,0 +1,7 @@
+<start> = <statement> [ <statement> ] ;
+
+<statement> = predict! <assignment> , <call> ;
+
+<assignment> = $ '=' # ';' ;
+
+<call> = $ '(' ')' ';' ;

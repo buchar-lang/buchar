@@ -1,0 +1,11 @@
+grammar      commands.bg
+rules        2
+node types   none - the grammar checks syntax only
+fields       none
+identifiers  case-insensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

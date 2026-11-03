@@ -1,0 +1,14 @@
+Binary  TK_EOF  1:13
+├─ op = "-"
+├─ lhs: Binary  TOK_MINUS  1:7
+│  ├─ op = "-"
+│  ├─ lhs: Number  TK_NUMBER  1:1
+│  │  └─ value = "8"
+│  └─ rhs: Number  TK_NUMBER  1:5
+│     └─ value = "3"
+└─ rhs: Binary  TK_EOF  1:13
+   ├─ op = "*"
+   ├─ lhs: Number  TK_NUMBER  1:9
+   │  └─ value = "2"
+   └─ rhs: Name  TK_IDENTIFIER  1:13
+      └─ name = "x"

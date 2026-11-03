@@ -1,0 +1,4 @@
+commands.txt:2:1: error: Unexpected token. Expected one of { 'go', 'stop' }, got 'wait'. While matching rule: command.
+wait;
+^~~~
+  got token: id=10, lexeme='wait'

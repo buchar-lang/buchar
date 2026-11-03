@@ -12,8 +12,11 @@ current bglab makes of them. For every grammar `<g>`, run in the starter's
 directory:
 
   results/<g>.check.txt   bglab check <g>.bg
+  results/<g>.sets.txt    bglab check <g>.bg --sets (DOCS/BGLAB-1)
   results/<g>.parse.txt   bglab parse <g>.bg input.txt
   results/<g>.flat.txt    the same with --flatten, only where that changes it
+  results/<g>.<s>.ast.txt bglab parse <g>.bg input.txt --ast <s>.json, for
+                          every schema <s>.json the starter holds
   results/<g>.svg         --tree svg --flatten, when the grammar builds a tree
   results/<g>.html        --tree html --flatten, likewise           and the
                                                                     source parses
@@ -65,8 +68,16 @@ def expected_results(bglab: pathlib.Path, starter: pathlib.Path) -> dict[str, st
     for grammar in sorted(starter.glob("*.bg")):
         g = grammar.stem
         _, results[f"{g}.check.txt"] = run(bglab, starter, "check", grammar.name)
+        _, results[f"{g}.sets.txt"] = run(bglab, starter, "check", grammar.name,
+                                          "--sets")
         code, parsed = run(bglab, starter, "parse", grammar.name, SOURCE)
         results[f"{g}.parse.txt"] = parsed
+        # A schema beside the grammar is a tree contract the starter teaches:
+        # the tree checked against it, mismatches and all.
+        for schema in sorted(starter.glob("*.json")):
+            _, results[f"{g}.{schema.stem}.ast.txt"] = run(
+                bglab, starter, "parse", grammar.name, SOURCE, "--ast",
+                schema.name)
         _, flat = run(bglab, starter, "parse", grammar.name, SOURCE, "--flatten")
         if flat != parsed:
             results[f"{g}.flat.txt"] = flat

@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: the empty tuple is refused, because the first element is required.",
+  "args": ["parse", "tuples.bg", "empty.txt"],
+  "exit": 4
+}

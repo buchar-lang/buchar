@@ -1,0 +1,6 @@
+program.txt:2:5: error: Unexpected token. Expected <identifier>, got '='. While matching rule: body.
+let = 2;
+----^
+program.txt:4:7: error: Unexpected token. Expected <identifier>, got '3'. While matching rule: body.
+print 3;
+------^

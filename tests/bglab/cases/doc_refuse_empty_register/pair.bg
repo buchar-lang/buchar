@@ -1,0 +1,7 @@
+<start> =
+    # : {
+        CREATE RA Pair;
+        SETNODEA FIRST RB;
+        PUSH RA
+    }
+    ;

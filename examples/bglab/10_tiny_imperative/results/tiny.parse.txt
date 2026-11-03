@@ -1,0 +1,61 @@
+Item  TOK_VAR  2:1
+├─ item: Var  TK_IDENTIFIER  1:5
+│  ├─ name = "n"
+│  └─ value: Number  TK_NUMBER  1:9
+│     └─ value = "10"
+└─ next: Item  TOK_VAR  3:1
+   ├─ item: Var  TK_IDENTIFIER  2:5
+   │  ├─ name = "sum"
+   │  └─ value: Number  TK_NUMBER  2:11
+   │     └─ value = "0"
+   └─ next: Item  TOK_WHILE  4:1
+      ├─ item: Var  TK_IDENTIFIER  3:5
+      │  ├─ name = "i"
+      │  └─ value: Number  TK_NUMBER  3:9
+      │     └─ value = "1"
+      └─ next: Item  TOK_IF  8:1
+         ├─ item: While  TOK_IF  8:1
+         │  ├─ condition: Binary  TOK_DO  4:17
+         │  │  ├─ op = "<"
+         │  │  ├─ lhs: Name  TK_IDENTIFIER  4:7
+         │  │  │  └─ name = "i"
+         │  │  └─ rhs: Binary  TOK_DO  4:17
+         │  │     ├─ op = "+"
+         │  │     ├─ lhs: Name  TK_IDENTIFIER  4:11
+         │  │     │  └─ name = "n"
+         │  │     └─ rhs: Number  TK_NUMBER  4:15
+         │  │        └─ value = "1"
+         │  └─ body: Item  TK_IDENTIFIER  6:5
+         │     ├─ item: Assign  TK_IDENTIFIER  5:5
+         │     │  ├─ name = "sum"
+         │     │  └─ value: Binary  TOK_SEMI  5:18
+         │     │     ├─ op = "+"
+         │     │     ├─ lhs: Name  TK_IDENTIFIER  5:11
+         │     │     │  └─ name = "sum"
+         │     │     └─ rhs: Name  TK_IDENTIFIER  5:17
+         │     │        └─ name = "i"
+         │     └─ next: Item  TOK_RBRACE  7:1
+         │        └─ item: Assign  TK_IDENTIFIER  6:5
+         │           ├─ name = "i"
+         │           └─ value: Binary  TOK_SEMI  6:14
+         │              ├─ op = "+"
+         │              ├─ lhs: Name  TK_IDENTIFIER  6:9
+         │              │  └─ name = "i"
+         │              └─ rhs: Number  TK_NUMBER  6:13
+         │                 └─ value = "1"
+         └─ next: Item  TK_EOF  12:1
+            └─ item: If  TOK_ELSE  10:3
+               ├─ condition: Binary  TOK_THEN  8:13
+               │  ├─ op = ">"
+               │  ├─ lhs: Name  TK_IDENTIFIER  8:4
+               │  │  └─ name = "sum"
+               │  └─ rhs: Number  TK_NUMBER  8:10
+               │     └─ value = "50"
+               ├─ then: Item  TOK_RBRACE  10:1
+               │  └─ item: Print  TOK_SEMI  9:14
+               │     └─ value: Name  TK_IDENTIFIER  9:11
+               │        └─ name = "sum"
+               └─ else: Item  TOK_RBRACE  12:1
+                  └─ item: Print  TOK_SEMI  11:12
+                     └─ value: Number  TK_NUMBER  11:11
+                        └─ value = "0"

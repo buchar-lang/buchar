@@ -1,0 +1,15 @@
+<start> =
+    <number> <number> : {
+        OVER;
+        POP RC;
+        SETC MARK "seen";
+        POP RB;
+        POP RA;
+        CREATE RD Pair;
+        SETNODED FIRST RA;
+        SETNODED SECOND RB;
+        PUSH RD
+    }
+    ;
+
+<number> = # : { CREATE RA Number; SETA VALUE #; PUSH RA } ;

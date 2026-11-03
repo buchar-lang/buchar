@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: a tree that meets its schema.",
+  "args": ["parse", "calc.bg", "input.txt", "--ast", "schema.json"],
+  "exit": 0
+}

@@ -15,7 +15,8 @@ A compact, declarative grammar notation used by **SyntaxParser** to build an NFA
 
   * `#`  → number token (e.g., `TK_NUMBER`)
   * `$`  → identifier token (e.g., `TK_IDENTIFIER`)
-  * `&`  → string/quoted token (e.g., `TK_STRING`)
+  * `@`  → string token (`TK_STRING`)
+  * `&`  → character token (`TK_CHARLIT`)
 * **Alternation**: `,`  (read “or”)
 * **Sequencing**: whitespace (write items next to each other)
 * **Rule assignment**: `=`
@@ -96,7 +97,7 @@ A **factor** is one of:
 2. **Nonterminal**: `<name>`
    Creates a nonterminal node pointing to the named **TRule** (forward references allowed).
 
-3. **Placeholder**: `#` `$` `&`
+3. **Placeholder**: `#` `$` `@` `&`
    Creates a node that matches the respective token class.
 
 4. **Grouped expression**: `[ Term ]` with optional postfix `?/*/+`
@@ -195,7 +196,7 @@ The **ASTComputer** is a tiny, register+stack machine with an owning arena. Snip
 Typical lifecycle during parsing:
 
 1. Match a node in the grammar graph.
-2. If the node carries `codeIR`, execute it on the ASTComputer (using the currently bound resolvers for `#/$/&`, token seeding modes, etc.).
+2. If the node carries `codeIR`, execute it on the ASTComputer (using the currently bound resolvers for `#/$/@`, token seeding modes, etc.).
 3. Follow `nextNode` (success) or `altNode` (chosen alternative/skip) as dictated by the parse.
 
 ### 4.4 Default meaning of bare `[…]`
@@ -283,7 +284,7 @@ Equivalent to `[…] ?` but explicit. `empty : { … }` actions fire only on the
 ## 8) Runtime interaction with the target lexer
 
 * Terminals `'spelling'` are interned/registered via **TerminalCatalog** (stable `TokenId`).
-* Placeholders `#/$/&` rely on the target **CodeParser** / **LexerEngine** to accept the corresponding token classes.
+* Placeholders `#/$/@/&` rely on the target **CodeParser** / **LexerEngine** to accept the corresponding token classes.
 * Snippets may use token seeding / resolvers to copy/adopt token data into AST nodes.
 
 ---
@@ -291,7 +292,7 @@ Equivalent to `[…] ?` but explicit. `empty : { … }` actions fire only on the
 ## 9) Reserved words and tokens (grammar language)
 
 `< > ' ' = ; , [ ] ( ) ? * + ! empty nl cut recover predict : { }` and the
-placeholder atoms `# $ &` are reserved by the grammar language. (`(` and `)` are
+placeholder atoms `# $ @ &` are reserved by the grammar language. (`(` and `)` are
 used only by the `recover( … )` sync-set list; `!` only as the `predict!` suffix.)
 
 ---

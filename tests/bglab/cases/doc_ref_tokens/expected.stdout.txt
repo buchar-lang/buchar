@@ -1,0 +1,9 @@
+Program  TK_EOF  1:29
+└─ body: [7]
+   ├─ Name  TK_IDENTIFIER  1:1
+   ├─ Number  TK_NUMBER  1:7
+   ├─ String  TK_STRING  1:10
+   ├─ Character  TK_CHARLIT  1:17
+   ├─ Keyword  TOK_WHILE  1:21
+   ├─ Open  TOK_LPAREN  1:27
+   └─ Becomes  TOK_COLON_EQ  1:29

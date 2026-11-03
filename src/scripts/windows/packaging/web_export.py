@@ -151,14 +151,30 @@ def release_files(record_path: Path, record: dict) -> list[tuple[Path, str]]:
 
 
 def bglab_release_files(record_path: Path) -> list[tuple[Path, str]]:
-    """bglab's release record and its checksums; bglab has no editor download
-    and no winget manifest."""
+    """bglab's release record, its checksums and its editor download - the
+    `.bg` extension (DG-BGLAB-1-C); bglab has no winget manifest."""
     stem = record_path.name.removesuffix("-release.json")
     sums = record_path.with_name(f"{stem}-SHA256SUMS.txt")
     if not sums.is_file():
         raise FileNotFoundError(f"{release.shown(sums)} is missing beside the "
                                 f"bglab record")
-    return [(record_path, record_path.name), (sums, sums.name)]
+    files = [(record_path, record_path.name), (sums, sums.name)]
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    editors = [artefact for artefact in record["artefacts"]
+               if artefact["kind"] == editor_packages.KIND]
+    if not editors:
+        raise ValueError("the bglab record lists no editor download; cut the "
+                         "release again with release.py")
+    for artefact in editors:
+        path = record_path.parent / artefact["file"]
+        if not path.is_file():
+            raise FileNotFoundError(f"{release.shown(path)} is missing beside "
+                                    f"the bglab record")
+        if release.sha256(path) != artefact["sha256"]:
+            raise ValueError(f"{release.shown(path)} no longer has the hash "
+                             f"the bglab record lists")
+        files.append((path, artefact["file"]))
+    return files
 
 
 def check_record_matches(record: dict, label: str, version: str,

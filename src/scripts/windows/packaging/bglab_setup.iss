@@ -10,9 +10,15 @@
 ; entries and the documentation links come from
 ; tests/packaging/install_set.py through CMake and are not restated here.
 ;
-; bglab is a single executable with its guide, its starters and its notices:
-; no file types, no editor step, no direct solver. What remains is the PATH
-; entry a command-line tool needs, and the two folder links Explorer hides.
+; bglab is a single executable with its guide, its starters, its notices and
+; the VS Code extension for .bg grammars: no file types and no direct solver.
+; What remains is the PATH entry a command-line tool needs, the extension
+; step, and the two folder links Explorer hides.
+;
+; One macro reaches this file through CPACK_INNOSETUP_DEFINE_<macro>:
+;
+;   BglabVsix   the .vsix file name, which install_set.py reads from the
+;               extension's own package.json (DG-BGLAB-1-C).
 
 [Tasks]
 ; Per-user, no elevation (DG-INSTALL-1-C, which bglab inherits): the one write
@@ -21,7 +27,23 @@ Name: "addtopath"; \
   Description: "Add bglab to my PATH, so I can run 'bglab' from any shell"; \
   GroupDescription: "Command line:"
 
+; Hidden entirely when `code` is not on PATH, as BUCHAR's is: the extension is
+; handed to VS Code's own registry so that update and removal behave, and the
+; getting-started page carries the one command for a machine without `code`.
+Name: "vscode"; \
+  Description: "Install the .bg grammar extension into Visual Studio Code"; \
+  GroupDescription: "Editor:"; \
+  Components: bglab_vscode; Check: VsCodeOnPath
+
 [Run]
+; Through cmd because `code` is a .cmd shim, and --force so that running Setup
+; again replaces the extension rather than failing on it.
+Filename: "{cmd}"; \
+  Parameters: "/C code --install-extension ""{app}\editors\{#BglabVsix}"" --force"; \
+  StatusMsg: "Installing the .bg grammar extension into Visual Studio Code..."; \
+  Flags: runhidden waituntilterminated; \
+  Tasks: vscode
+
 ; The installation lives under the hidden AppData tree, so the finish page
 ; offers the folder a teacher opens first. Skipped in a silent install.
 Filename: "{app}\examples\bglab"; \
@@ -42,4 +64,5 @@ Name: "{group}\bglab installation folder"; Filename: "{app}"
 ; kept one of them alive. dirifempty removes each only when nothing the user
 ; put there remains.
 Type: dirifempty; Name: "{app}\examples"
+Type: dirifempty; Name: "{app}\editors"
 Type: dirifempty; Name: "{app}"

@@ -1,0 +1,46 @@
+<start> =
+    $ : {
+        CREATE RA Call;
+        SETA NAME $;
+        PUSH RA
+    }
+    '(' <arguments> ')' : {
+        POP RB;
+        POP RA;
+        SETNODEA ARGS RB;
+        PUSH RA
+    }
+    ;
+
+<arguments> =
+    <argument> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        ',' <argument> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<argument> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ;

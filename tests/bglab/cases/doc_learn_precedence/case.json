@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: precedence from nesting, left associativity from the loop.",
+  "args": ["parse", "expr.bg", "expr.txt"],
+  "exit": 0
+}

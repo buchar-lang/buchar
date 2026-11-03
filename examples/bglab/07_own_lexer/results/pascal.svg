@@ -1,0 +1,24 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="493.2" height="250" viewBox="0 0 493.2 250" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M262.4 62 C262.4 82 108 82 108 102"/><text x="108" y="97">body[0]</text></g>
+<g class="edge" id="e2"><path d="M262.4 62 C262.4 82 278.2 82 278.2 102"/><text x="278.2" y="97">body[1]</text></g>
+<g class="edge" id="e3"><path d="M278.2 148 C278.2 168 278.2 168 278.2 188"/><text x="278.2" y="183">value</text></g>
+<g class="edge" id="e4"><path d="M262.4 62 C262.4 82 416.8 82 416.8 102"/><text x="416.8" y="97">body[2]</text></g>
+<g class="node" id="n0"><title>TK_IDENTIFIER  2:9</title><rect x="198.1" y="16" width="128.6" height="46" rx="4"/><text class="type" x="207.1" y="35">Program</text><text class="field" x="207.1" y="52">name = &quot;Hello&quot;</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TK_STRING  4:11</title><rect x="16" y="102" width="183.9" height="46" rx="4"/><text class="type" x="25" y="121">WriteLn</text><text class="field" x="25" y="138">text = &quot;Hello, world&quot;</text></g>
+<g class="node" id="n2" data-parent="n0"><title>TK_IDENTIFIER  5:3</title><rect x="213.9" y="102" width="128.6" height="46" rx="4"/><text class="type" x="222.9" y="121">Assign</text><text class="field" x="222.9" y="138">name = &quot;count&quot;</text></g>
+<g class="node" id="n3" data-parent="n2"><title>TK_NUMBER  5:12</title><rect x="225.8" y="188" width="104.9" height="46" rx="4"/><text class="type" x="234.8" y="207">Number</text><text class="field" x="234.8" y="224">value = &quot;3&quot;</text></g>
+<g class="node" id="n4" data-parent="n0"><title>TK_STRING  6:11</title><rect x="356.5" y="102" width="120.7" height="46" rx="4"/><text class="type" x="365.5" y="121">WriteLn</text><text class="field" x="365.5" y="138">text = &quot;Done&quot;</text></g>
+</svg>

@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: check --ast from the grammar alone.",
+  "args": ["check", "calc.bg", "--ast", "schema.json"],
+  "exit": 3
+}

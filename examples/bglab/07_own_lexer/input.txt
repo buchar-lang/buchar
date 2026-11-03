@@ -1,0 +1,7 @@
+{ A greeting, in the language the grammar describes. }
+PROGRAM Hello;
+BEGIN
+  WriteLn('Hello, world');   (* keywords in any case *)
+  count := 3;
+  writeln('Done')
+End.

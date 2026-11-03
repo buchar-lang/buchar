@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: several sources in turn, one refused.",
+  "args": ["parse", "calc.bg", "one.txt", "two.txt", "three.txt"],
+  "exit": 4
+}

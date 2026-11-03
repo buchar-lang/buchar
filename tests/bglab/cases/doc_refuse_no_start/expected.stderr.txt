@@ -1,0 +1,4 @@
+rules.bg:1:27: error: Undefined symbol 'start'
+<program> = 'hello' $ ';' ;
+--------------------------^
+bglab: the grammar 'rules.bg' has errors

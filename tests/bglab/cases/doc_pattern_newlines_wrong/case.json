@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: two settings on one line are refused at the second.",
+  "args": ["parse", "lines.bg", "wrong.txt"],
+  "exit": 4
+}

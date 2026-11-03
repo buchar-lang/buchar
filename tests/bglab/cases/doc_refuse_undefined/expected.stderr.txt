@@ -1,0 +1,4 @@
+rules.bg:1:11: error: Undefined symbol 'greeting'
+<start> = <greeting> [ <greeting> ] ;
+----------^~~~~~~~~~
+bglab: the grammar 'rules.bg' has errors

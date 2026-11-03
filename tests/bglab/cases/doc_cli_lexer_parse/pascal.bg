@@ -1,0 +1,8 @@
+#lexer identifiersCaseSensitive false
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_LINECOMMENT","open":"//","close":"\n","isComment":true}
+
+<start> = <call> [ <call> ] ;
+
+<call> = 'writeln' '(' @ ')' ';' ;

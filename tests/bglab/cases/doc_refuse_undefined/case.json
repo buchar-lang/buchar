@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a rule that is used and never written.",
+  "args": ["check", "rules.bg"],
+  "exit": 3
+}

@@ -1,0 +1,8 @@
+Item  TOK_COMMA  1:2
+└─ items: [3]
+   ├─ Number  TK_NUMBER  1:1
+   │  └─ value = "1"
+   ├─ Number  TK_NUMBER  1:4
+   │  └─ value = "2"
+   └─ Number  TK_NUMBER  1:7
+      └─ value = "3"

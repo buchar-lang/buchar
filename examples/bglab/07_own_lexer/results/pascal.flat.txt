@@ -1,0 +1,11 @@
+Program  TK_IDENTIFIER  2:9
+├─ name = "Hello"
+└─ body: [3]
+   ├─ WriteLn  TK_STRING  4:11
+   │  └─ text = "Hello, world"
+   ├─ Assign  TK_IDENTIFIER  5:3
+   │  ├─ name = "count"
+   │  └─ value: Number  TK_NUMBER  5:12
+   │     └─ value = "3"
+   └─ WriteLn  TK_STRING  6:11
+      └─ text = "Done"

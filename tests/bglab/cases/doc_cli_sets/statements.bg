@@ -1,0 +1,3 @@
+<start> = <statement> ;
+
+<statement> = 'if' $ 'then' <statement> [ 'else' <statement> ]? , 'go' $ ;

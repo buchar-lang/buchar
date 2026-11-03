@@ -1,0 +1,2 @@
+expr.bg:38:5: error: no node type in the schema has a field 'name' (in rule <factor>)
+expr.bg:38:5: error: the schema has no node type 'Name' (in rule <factor>)

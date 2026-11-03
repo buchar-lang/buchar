@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bglab-sample: input.txt
+
+// A Pascal-like program, read by a lexer the grammar states itself.
+// Keywords ignore case, strings are in single quotes, and comments are
+// { ... } or (* ... *). `bglab check pascal.bg` shows the lexer that
+// results.
+
+#lexer identifiersCaseSensitive false
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BRACECOMMENT","open":"{","close":"}","isComment":true}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
+
+<start> =
+    'program' $ : {
+        CREATE RA Program;
+        SETA NAME $;
+        PUSH RA
+    }
+    ';' <block> : {
+        POP RB;
+        POP RA;
+        SETNODEA BODY RB;
+        PUSH RA
+    }
+    '.'
+    ;
+
+// Statements are separated by ';', so the last one needs none.
+<block> = 'begin' <statements> 'end' ;
+
+<statements> =
+    <statement> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        ';' <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<statement> =
+    'writeln' '(' @ : {
+        CREATE RA WriteLn;
+        SETA TEXT @;
+        PUSH RA
+    }
+    ')'
+    ,
+    $ : {
+        CREATE RA Assign;
+        SETA NAME $;
+        PUSH RA
+    }
+    ':=' # : {
+        POP RA;
+        CREATE RB Number;
+        SETB VALUE #;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ;

@@ -1,19 +1,19 @@
+<!-- Generated file. Do not edit directly. -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
 # `bglab` — the BUCLE grammar lab
 
 `bglab` reads a `.bg` grammar and a source file, and checks the source
-against the grammar. When the grammar's assembler snippets create nodes, it
-also shows the syntax tree they build. It needs nothing else: no language
-provider, no manifest, no AST description - though it checks the tree against
-one when given, and reports the FIRST and FOLLOW sets that make a grammar LL(1)
-or not. It is the interpreting parser of
-`bucle parse --mode dynamic` on its own, without semantics, lowering or LLVM,
-so it is a small executable for experimenting with LL(1) grammars. It is
-distributed on its own, apart from the BUCHAR compiler;
-[Learn grammars with `bglab`](../howto/learn_grammars_with_bglab.md) says how
-to install it.
+against the grammar. When the grammar's snippets create nodes, it also shows
+the syntax tree they build. It needs nothing else: no language provider, no
+manifest, no AST description - though it checks the tree against one when
+given, and reports the FIRST and FOLLOW sets that make a grammar LL(1) or not.
+It is the interpreting parser of the BUCLE compilers on its own, without
+semantics, code generation or LLVM, so it is a small executable for
+experimenting with LL(1) grammars. It is distributed on its own, apart from
+the BUCHAR compiler; [Getting started](../bglab/user/getting_started.md) says
+how to install it.
 
 ---
 
@@ -30,6 +30,53 @@ bglab licence
 `<view>` is `text`, `json`, `dot`, `mermaid`, `svg` or `html`.
 
 A bare `bglab` prints the banner and this usage to standard error.
+
+Every example below runs on the grammar `calc.bg`, sums and products of
+numbers:
+
+`calc.bg`:
+
+```text
+<start> = <expr> ;
+
+<expr> =
+    <term> [
+        '+' <term> : {
+            POP RC;
+            POP RB;
+            CREATE RA BinaryOp;
+            SETA OP "+";
+            SETNODEA LHS RB;
+            SETNODEA RHS RC;
+            PUSH RA
+        }
+    ]
+    ;
+
+<term> =
+    <factor> [
+        '*' <factor> : {
+            POP RC;
+            POP RB;
+            CREATE RA BinaryOp;
+            SETA OP "*";
+            SETNODEA LHS RB;
+            SETNODEA RHS RC;
+            PUSH RA
+        }
+    ]
+    ;
+
+<factor> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    '(' <expr> ')'
+    ;
+```
 
 ### `check` — what a grammar builds and how it reads a source
 
@@ -67,29 +114,58 @@ comment      //... end of line
 
 ### `parse` — check sources, show the tree
 
+`input.txt`:
+
+```text
+1 + 2 * 3
+```
+
 ```text
 $ bglab parse calc.bg input.txt
-BinaryOp  TK_EOF  1:15
+BinaryOp  TK_EOF  1:9
 ├─ op = "+"
 ├─ lhs: Number  TK_NUMBER  1:1
 │  └─ value = "1"
-└─ rhs: BinaryOp  TK_EOF  1:15
+└─ rhs: BinaryOp  TK_EOF  1:9
    ├─ op = "*"
-   ...
+   ├─ lhs: Number  TK_NUMBER  1:5
+   │  └─ value = "2"
+   └─ rhs: Number  TK_NUMBER  1:9
+      └─ value = "3"
 ```
 
 Each node line is the node's type, then the token the parser stood on when
 the node was created — its name, and its text when the node carries it — and
 that token's `line:column`. A scalar field prints as `name = "value"`, a child
 as `name: <node>`. Fields print in the order the grammar's snippets set them
-on that node. Field names are lowercase, because the AST kernel keys fields
-case-insensitively.
+on that node. Field names are lowercase, because `bglab` matches a field name
+in any case.
 
 A grammar whose snippets create no node is a syntax check, and a source it
 accepts prints `<source>: syntax OK`.
 
 Several sources are parsed in turn. In the text view each tree is preceded by
-`-- <source> --`; a source that fails does not stop the others.
+`-- <source> --`; a source that fails does not stop the others. Here `two.txt`
+ends after its `*`; its diagnostic is on standard error, shown after the
+trees:
+
+```text
+$ bglab parse calc.bg one.txt two.txt three.txt
+-- one.txt --
+BinaryOp  TK_EOF  1:5
+├─ op = "+"
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ rhs: Number  TK_NUMBER  1:5
+   └─ value = "2"
+-- three.txt --
+Number  TK_NUMBER  1:2
+└─ value = "4"
+two.txt:1:3: error: Unexpected token. Expected <factor>, got <end of file>. While matching rule: term.
+3 *
+--^
+  got token: id=1
+```
 
 ### Options of `parse`
 
@@ -117,9 +193,10 @@ page is. A pipe or a file receives UTF-8.
 
 ## The JSON view
 
-`--tree json` takes exactly one source and writes one document:
+`--tree json` takes exactly one source and writes one document. For `1 + 2`:
 
-```json
+```text
+$ bglab parse calc.bg input.txt --tree json
 {
   "format": "bglab-tree/1",
   "source": "input.txt",
@@ -127,13 +204,28 @@ page is. A pipe or a file receives UTF-8.
     "type": "BinaryOp",
     "token": "TK_EOF",
     "line": 1,
-    "column": 9,
+    "column": 5,
     "fields": [
-      { "name": "op",  "value": "+" },
-      { "name": "lhs", "node": { "type": "Number", "token": "TK_NUMBER", "line": 1, "column": 1, "fields": [ ... ] } }
-    ]
-  }
-}
+      {
+        "name": "op",
+        "value": "+"
+      },
+      {
+        "name": "lhs",
+        "node": {
+          "type": "Number",
+          "token": "TK_NUMBER",
+          "line": 1,
+          "column": 1,
+          "fields": [
+            {
+              "name": "value",
+              "value": "1"
+            }
+          ]
+        }
+      },
+...
 ```
 
 * `format` names the contract. A reader checks it first; a change in what an
@@ -191,6 +283,8 @@ A schema says which node types a tree may hold, which fields each has, and
 whether a field holds a value (`scalar`) or a node (`child`). It is a
 language's AST JSON, of which `bglab` reads only this much:
 
+`schema.json`:
+
 ```json
 {
   "batches": [
@@ -206,38 +300,95 @@ language's AST JSON, of which `bglab` reads only this much:
 }
 ```
 
+```text
+$ bglab parse calc.bg input.txt --ast schema.json
+BinaryOp  TK_EOF  1:9
+├─ op = "+"
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ rhs: BinaryOp  TK_EOF  1:9
+   ├─ op = "*"
+   ├─ lhs: Number  TK_NUMBER  1:5
+   │  └─ value = "2"
+   └─ rhs: Number  TK_NUMBER  1:9
+      └─ value = "3"
+```
+
 Every other key - a batch's `name`, a field's `type`, the C++ settings at the
 top of a language's file - is ignored, so the AST JSON a BUCLE language is
-generated from is a schema as it stands. A node
-type matches exactly; a field name matches in any case, as the AST kernel keys
-it. A field the schema declares and a tree never sets is not a mismatch.
+generated from is a schema as it stands. A node type matches exactly; a field
+name matches in any case. A field the schema declares and a tree never sets is
+not a mismatch.
 
 `bglab parse --ast` reports four mismatches, each at the source position of the
 node - or of its nearest ancestor that has one - and, on an indented `note:`
-line, at the snippet that created the node or set the field:
+line, at the snippet that created the node or set the field. This schema
+declares `op` as a child, `lhs` as a scalar, no `rhs` and no `Number`:
+
+`schema.json`:
+
+```json
+{
+  "batches": [
+    {
+      "nodes": [
+        { "name": "BinaryOp", "fields": [ { "name": "op",  "kind": "child" },
+                                          { "name": "lhs", "kind": "scalar" } ] }
+      ]
+    }
+  ]
+}
+```
 
 ```text
-input.txt:9:15: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
-  grammar.bg:16:13: note: set by the snippet in rule <expr>
-input.txt:9:15: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
-  grammar.bg:16:13: note: set by the snippet in rule <expr>
-input.txt:9:1: error: the schema has no node type 'Number'
-  grammar.bg:43:5: note: created by the snippet in rule <factor>
-input.txt:9:15: error: node type 'BinaryOp' has no field 'rhs' in the schema
-  grammar.bg:16:13: note: set by the snippet in rule <expr>
+$ bglab parse calc.bg input.txt --ast schema.json
+...
+input.txt:1:9: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:9: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:1: error: the schema has no node type 'Number'
+  calc.bg:32:5: note: created by the snippet in rule <factor>
+input.txt:1:9: error: node type 'BinaryOp' has no field 'rhs' in the schema
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:9: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
+  calc.bg:19:13: note: set by the snippet in rule <term>
+input.txt:1:9: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
+  calc.bg:19:13: note: set by the snippet in rule <term>
+input.txt:1:9: error: node type 'BinaryOp' has no field 'rhs' in the schema
+  calc.bg:19:13: note: set by the snippet in rule <term>
 ```
 
 Mismatches come in the order of the tree, a node before its children.
 
 The same mismatch from the same snippet is reported once, at its first place
-in the tree. A snippet's position is that of the grammar element it follows.
-`bglab` learns it from the parser, which names each snippet as it runs it, so
-the note points at the snippet that did it, not at every snippet that could
-have.
+in the tree. Here two snippets set the fields of a `BinaryOp` - the one in
+`<expr>` at line 5 and the one in `<term>` at line 19 - so each mismatch of
+`op`, `lhs` and `rhs` is reported once for each. A snippet's position is that
+of the grammar element it follows. `bglab` learns it from the parser, which
+names each snippet as it runs it, so the note points at the snippet that did
+it, not at every snippet that could have.
 
 `bglab check --ast` reports what the grammar alone shows: a `CREATE` of a type
 the schema lacks, and a `SET` or `SETNODE` of a field no node in the schema
 declares.
+
+```text
+$ bglab check calc.bg --ast schema.json
+...
+schema       schema.json - 4 not declared
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+calc.bg:5:13: error: no node type in the schema has a field 'rhs' (in rule <expr>)
+calc.bg:19:13: error: no node type in the schema has a field 'rhs' (in rule <term>)
+calc.bg:32:5: error: no node type in the schema has a field 'value' (in rule <factor>)
+calc.bg:32:5: error: the schema has no node type 'Number' (in rule <factor>)
+```
 
 A schema that is not JSON, or not of the shape above - a node without a
 `name`, a `kind` other than `scalar` or `child`, a type or a field declared
@@ -247,26 +398,42 @@ twice - is refused at once with exit code 3.
 
 ## The grammar report: `--sets`
 
-`bglab check --sets` adds the table a parser builds from the grammar:
+`bglab check --sets` adds the table a parser builds from the grammar. This
+grammar has the dangling `else`: in `if a then if b then go x else go y` the
+`else` could belong to either `if`.
+
+`statements.bg`:
 
 ```text
+<start> = <statement> ;
+
+<statement> = 'if' $ 'then' <statement> [ 'else' <statement> ]? , 'go' $ ;
+```
+
+```text
+$ bglab check statements.bg --sets
+...
 Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     'go', 'if'
+  FOLLOW    <end of input>
+  empty     never
 <statement>
   FIRST     'go', 'if'
   FOLLOW    'else', <end of input>
   empty     never
-...
+
 Forks: where the parser chooses, and what each branch begins with
-<statement> at grammar.bg:16:15, 2 branches - LL(1)
-  1  16:15   'if'
-  2  16:77   'go'
-<statement> at grammar.bg:16:53, 2 branches - not LL(1)
-  1  16:53   'else'
-  2  16:51   empty, then FOLLOW(<statement>): 'else', <end of input>
+<statement> at statements.bg:3:15, 2 branches - LL(1)
+  1  3:15    'if'
+  2  3:67    'go'
+<statement> at statements.bg:3:43, 2 branches - not LL(1)
+  1  3:43    'else'
+  2  3:41    empty, then FOLLOW(<statement>): 'else', <end of input>
   conflict: branches 1 and 2 can both begin with 'else'
 
 LL(1): not at 1 of 2 forks
-grammar.bg:16:53: warning: rule <statement> is not LL(1) here: branches 1 and 2 can both begin with 'else'
+statements.bg:3:43: warning: rule <statement> is not LL(1) here: branches 1 and 2 can both begin with 'else'
 ```
 
 * Rules come in the order a walk from `<start>` first meets them. A token
@@ -284,11 +451,13 @@ grammar.bg:16:53: warning: rule <statement> is not LL(1) here: branches 1 and 2 
 * A fork is **LL(1)** when no token begins two of its branches. Every fork
   that is not ends the report as a `warning:` line.
 
-A conflict is not an error: the parser tries a fork's branches in order and
-takes the first that matches, so a grammar with conflicts still parses, and
-the exit code stays 0. Only a `predict` fork, which commits to a branch on one
-token, refuses a conflict. The sets come from the same FIRST computation the
-parsers use for `predict`.
+A conflict is not an error, and the exit code stays 0. The parser takes the
+first branch the next token can begin and does not return to try another once
+that branch has read a token, so the later branch of a conflict is never taken
+for a token both can begin with. Here the `else` is always read by the
+nearest `if`. Only a `predict` fork, which commits to a branch on one token,
+refuses a conflict. The sets come from the same FIRST computation the parsers
+use for `predict`.
 
 ---
 
@@ -303,13 +472,44 @@ A grammar states its own lexer with `#lexer` lines. Each is
 `generator.lexer.spec` keys, or `delimiter`, which adds one element of
 `delimiters`:
 
+`pascal.bg`:
+
 ```text
 #lexer identifiersCaseSensitive false
 #lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
 #lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
 #lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_LINECOMMENT","open":"//","close":"\n","isComment":true}
 
-<start> = 'writeln' '(' @ ')' ';' ;
+<start> = <call> [ <call> ] ;
+
+<call> = 'writeln' '(' @ ')' ';' ;
+```
+
+```text
+$ bglab check pascal.bg
+grammar      pascal.bg
+rules        2
+node types   none - the grammar checks syntax only
+fields       none
+identifiers  case-insensitive
+newlines     skipped
+directives   off
+string       '...'
+comment      (*...*)  nested
+comment      //... end of line
+```
+
+`hello.txt`:
+
+```text
+(* a greeting *)
+WriteLn('Hello, world');
+writeln('Bye') ; // done
+```
+
+```text
+$ bglab parse pascal.bg hello.txt
+hello.txt: syntax OK
 ```
 
 | Key | Value |
@@ -331,10 +531,9 @@ at the end of the line.
 * An unknown key, a value of the wrong type, or an unknown delimiter member is
   refused at its `file:line:column`.
 
-The same lines are honoured by every reader of a grammar: `bucle gen`, and
-`bucle lex`, `parse` and `compile` in dynamic mode. Where a language manifest
-also states the lexer, the `#lexer` lines win, so the generated lexer and the
-dynamic one agree.
+The BUCLE compilers read the same lines when they build a language from its
+grammar, and a `#lexer` line wins over the language's manifest, so the lexer
+`bglab` shows is the one a compiler built from the grammar uses.
 
 ---
 
@@ -347,6 +546,9 @@ dynamic one agree.
 | `2` | usage: an unknown command or view, a missing argument, a view other than `text` with several sources, a picture view or `--ast` with a grammar that builds no tree, or `--copyright`/`--licence` outside `svg` and `html` |
 | `3` | the grammar, or one of its `#lexer` lines, has an error; the `--ast` schema cannot be read; or `check --ast` found a type or field the schema does not declare |
 | `4` | at least one source was refused, or with `--ast` built a tree that breaks the schema; its diagnostic is on standard error |
+
+[When bglab refuses](../bglab/user/when_bglab_refuses.md) shows each message
+with its repair.
 
 ---
 
@@ -375,3 +577,5 @@ nlohmann/json and cxxopts licences, the LLVM Project's licence as
 ## See also
 
 * [Learn grammars with `bglab`](../howto/learn_grammars_with_bglab.md) — a first grammar, the instructions that build a tree, reading it, and the starter grammars
+* [Grammar language](../bglab/reference/grammar_language.md) — every element a grammar may hold
+* [Tree-building instructions](../bglab/reference/tree_instructions.md) — every instruction a snippet may hold

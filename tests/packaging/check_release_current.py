@@ -32,7 +32,9 @@ This compares them instead. It reads files only, and fails when:
 * bglab's release record (CLI/BUCLE-LAB-5) names another commit, a dirty tree
   or another preset, a package it lists is missing or changed, the export's
   `bglab/release/` carries another record, or the export's starters differ
-  from `examples/bglab/` (DG-BUCLE-LAB-5-B).
+  from `examples/bglab/` (DG-BUCLE-LAB-5-B), or its `.bg` extension download
+  is missing or differs from `editors/` as the worktree holds it now
+  (DG-BGLAB-1-C).
 
 Without `--site` the import is not checked, and the report says `[skip]` for
 it rather than passing it.
@@ -236,7 +238,7 @@ def check_bglab_export(report: release.Report, export: Path,
 
 
 def check_editors(report: release.Report, record: dict, record_path: Path,
-                  export: Path | None) -> None:
+                  export: Path | None, product: str = "buchar") -> None:
     """DG-WEB-7-A: one download per editor, each what `editors/` holds now.
 
     The record's hashes prove a download is the one the release built; they
@@ -248,7 +250,7 @@ def check_editors(report: release.Report, record: dict, record_path: Path,
     listed = [artefact for artefact in record["artefacts"]
               if artefact["kind"] == editor_packages.KIND]
     names = sorted(artefact["editor"] for artefact in listed)
-    expected = sorted(editor_packages.expected_editors())
+    expected = sorted(editor_packages.expected_editors(product))
     if names != expected:
         report.fail(f"release record lists editor downloads for "
                     f"{', '.join(names) or 'no editor'}, not "
@@ -259,27 +261,28 @@ def check_editors(report: release.Report, record: dict, record_path: Path,
         path = record_path.parent / artefact["file"]
         if path.is_file():
             differences += editor_packages.differences(
-                path, record["version"], artefact["editor"])
+                path, record["version"], artefact["editor"], product)
     if differences:
-        report.fail(f"editor downloads differ from editors/: "
+        report.fail(f"{product} editor downloads differ from editors/: "
                     f"{summary(differences)}")
     else:
-        report.ok(f"{len(listed)} editor downloads equal editors/")
+        report.ok(f"{len(listed)} {product} editor downloads equal editors/")
 
     if export is None:
         return
     exported = []
     for artefact in listed:
-        copy = export / "buchar" / "release" / artefact["file"]
+        copy = export / product / "release" / artefact["file"]
         if not copy.is_file():
-            exported.append(f"missing buchar/release/{artefact['file']}")
+            exported.append(f"missing {product}/release/{artefact['file']}")
         elif release.sha256(copy) != artefact["sha256"]:
-            exported.append(f"changed buchar/release/{artefact['file']}")
+            exported.append(f"changed {product}/release/{artefact['file']}")
     if exported:
-        report.fail(f"web export's editor downloads are not the record's: "
-                    f"{summary(exported)}")
+        report.fail(f"web export's {product} editor downloads are not the "
+                    f"record's: {summary(exported)}")
     else:
-        report.ok("web export carries the record's editor downloads")
+        report.ok(f"web export carries the {product} record's editor "
+                  f"downloads")
 
 
 def benchmark_sources_changed(folder: Path, commit: str) -> list[str]:
@@ -431,8 +434,13 @@ def main() -> int:
     if record is not None:
         check_editors(report, record, record_path,
                       export if export_manifest is not None else None)
-    check_record(report, bglab_record_path, preset, head,
-                 "bglab release record")
+    bglab_record = check_record(report, bglab_record_path, preset, head,
+                                "bglab release record")
+    if bglab_record is not None:
+        # DG-BGLAB-1-C: bglab's .vsix, checked as BUCHAR's downloads are.
+        check_editors(report, bglab_record, bglab_record_path,
+                      export if export_manifest is not None else None,
+                      "bglab")
     if export_manifest is not None:
         check_bglab_export(report, export, bglab_record_path)
     check_benchmarks(report, export if export_manifest is not None else None)

@@ -1,0 +1,38 @@
+grammar      pascal.bg
+rules        4
+node types   Program, Item, WriteLn, Assign, Number
+fields       name, body, item, next, text, value
+identifiers  case-insensitive
+newlines     skipped
+directives   off
+string       '...'
+comment      {...}
+comment      (*...*)  nested
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     'program'
+  FOLLOW    <end of input>
+  empty     never
+<block>
+  FIRST     'begin'
+  FOLLOW    '.'
+  empty     never
+<statements>
+  FIRST     'writeln', <identifier>
+  FOLLOW    'end'
+  empty     never
+<statement>
+  FIRST     'writeln', <identifier>
+  FOLLOW    ';', 'end'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<statements> at pascal.bg:43:9, 2 branches - LL(1)
+  1  43:9    ';'
+  2  42:5    empty, then FOLLOW(<statements>): 'end'
+<statement> at pascal.bg:60:5, 2 branches - LL(1)
+  1  60:5    'writeln'
+  2  67:5    <identifier>
+
+LL(1): every fork

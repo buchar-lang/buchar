@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: predict! refuses a fork whose branches share a FIRST token.",
+  "args": ["parse", "conflict.bg", "input.txt"],
+  "exit": 4
+}

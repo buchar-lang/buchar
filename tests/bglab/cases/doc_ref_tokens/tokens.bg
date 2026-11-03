@@ -1,0 +1,38 @@
+<start> =
+    <token> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <token> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD;
+        POP RA;
+        CREATE RB Program;
+        SETNODEB BODY RA;
+        PUSH RB
+    }
+    ;
+
+<token> =
+    $   : { CREATE RA Name; PUSH RA }
+    , # : { CREATE RA Number; PUSH RA }
+    , @ : { CREATE RA String; PUSH RA }
+    , & : { CREATE RA Character; PUSH RA }
+    , 'while' : { CREATE RA Keyword; PUSH RA }
+    , '(' : { CREATE RA Open; PUSH RA }
+    , ':=' : { CREATE RA Becomes; PUSH RA }
+    ;

@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: [ a ]? is a part that may be missing.",
+  "args": ["parse", "returns.bg", "returns.txt"],
+  "exit": 0
+}

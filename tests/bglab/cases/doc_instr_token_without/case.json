@@ -1,0 +1,5 @@
+{
+  "purpose": "Instructions: without PUSHTOKEN the node has the token it was created on.",
+  "args": ["parse", "block.bg", "block.txt"],
+  "exit": 0
+}

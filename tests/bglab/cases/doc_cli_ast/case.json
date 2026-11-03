@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: --ast reports the four kinds of mismatch.",
+  "args": ["parse", "calc.bg", "input.txt", "--ast", "schema.json"],
+  "exit": 4
+}

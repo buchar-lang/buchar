@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: --ast names a node type the schema lacks, at the source and at the snippet.",
+  "args": ["parse", "expr.bg", "expr.txt", "--ast", "ast.json"],
+  "exit": 4
+}

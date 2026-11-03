@@ -730,7 +730,7 @@ Everything else the export carries, by section:
 | `buchar/docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
 | `identity/` - the web artwork and licences | `graphics/web/`; `licenses/` as the build stages it | 10b, 10c |
 | `buchar/release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
-| `bglab/` - bglab's pages, its starters, and its release record and checksums, for the site's `bucle/bglab` section (DG-BUCLE-LAB-5-B); the same shape as `buchar/` | `docs/howto/learn_grammars_with_bglab.md`, `docs/cli/bglab.md`, `examples/bglab/`; `release.py` | 10a, tail W |
+| `bglab/` - bglab's pages, its starters, and its release record, checksums and `.bg` extension download, for the site's `bucle/bglab` section (DG-BUCLE-LAB-5-B, DG-BGLAB-1-C); the same shape as `buchar/` | the masters under `docs/bglab/authoring/`, `examples/bglab/`; `release.py` | 10a, tail W |
 | `tools/buchar_lexer.py` - the renderer's BUCHAR lexer, standalone, for the site's own highlighting | `tests/docs/buchar_lexer.py --standalone` | tail W |
 | `manifest.json` - format 2, each product's trust and publishable | `web_export.py` | tail W |
 

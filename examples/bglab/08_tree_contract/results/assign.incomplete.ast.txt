@@ -1,0 +1,24 @@
+Item  TK_IDENTIFIER  2:1
+├─ item: Assign  TK_IDENTIFIER  1:1
+│  ├─ name = "width"
+│  └─ value: Number  TK_NUMBER  1:9
+│     └─ value = "3"
+└─ next: Item  TK_EOF  2:27
+   └─ item: Assign  TK_IDENTIFIER  2:1
+      ├─ name = "area"
+      └─ value: Binary  TOK_SEMI  2:27
+         ├─ op = "*"
+         ├─ lhs: Name  TK_IDENTIFIER  2:8
+         │  └─ name = "width"
+         └─ rhs: Binary  TOK_RPAREN  2:26
+            ├─ op = "+"
+            ├─ lhs: Name  TK_IDENTIFIER  2:17
+            │  └─ name = "width"
+            └─ rhs: Number  TK_NUMBER  2:25
+               └─ value = "1"
+input.txt:2:27: error: field 'op' of 'Binary' holds a value where the schema declares a child node
+  assign.bg:69:9: note: set by the snippet in rule <multiply>
+input.txt:2:8: error: the schema has no node type 'Name'
+  assign.bg:87:5: note: created by the snippet in rule <factor>
+input.txt:2:26: error: field 'op' of 'Binary' holds a value where the schema declares a child node
+  assign.bg:55:9: note: set by the snippet in rule <add>

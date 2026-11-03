@@ -37,6 +37,11 @@ one installs and highlights - just not the language HEAD accepts.
 `release.py` fails its `editors` step on a difference, so the record says it is
 not publishable, and `tests/packaging/check_release_current.py` repeats the
 comparison over the packages the record names.
+
+**bglab has one download, its `.vsix` (DOCS/BGLAB-1, DG-BGLAB-1-C)**, copied
+from its image's `editors/` into `editors-bglab/` beside its record. A folder
+of its own, because BUCHAR's step replaces `editors/` whole, so a release cut
+one product at a time would otherwise lose the other's download.
 """
 
 from __future__ import annotations
@@ -83,6 +88,13 @@ SECTIONS = {
 VSIX_SOURCE = EDITORS / "vscode" / "buchar-language-bu" / "extension"
 VSIX_RENAMED = {"LICENSE.txt": "LICENSE", "readme.md": "README.md"}
 
+# Each product's download folder beside its record, and the extension source
+# its `.vsix` is compared with.
+FOLDERS = {"buchar": FOLDER, "bglab": "editors-bglab"}
+VSIX_SOURCES = {"buchar": VSIX_SOURCE,
+                "bglab": EDITORS / "vscode" / "bucle-grammar-bg" / "extension"}
+VSIX_COMPONENTS = {"buchar": "vscode", "bglab": "bglab_vscode"}
+
 
 class PackageError(Exception):
     """An input is missing, or the inventory names an adapter with no note."""
@@ -103,9 +115,16 @@ def adapters() -> dict[str, list[str]]:
     return {name: sorted(paths) for name, paths in sorted(groups.items())}
 
 
-def expected_editors() -> list[str]:
-    """What a release carries one download each for."""
+def expected_editors(product: str = "buchar") -> list[str]:
+    """What a product's release carries one download each for."""
+    if product == "bglab":
+        return [VSCODE]
     return [*adapters(), VSCODE]
+
+
+def folder(product: str = "buchar") -> str:
+    """A product's editor download folder, relative to its record."""
+    return FOLDERS[product]
 
 
 def package_name(version: str, adapter: str) -> str:
@@ -184,6 +203,18 @@ def build(editors_dir: Path, out_dir: Path, version: str) -> list[tuple[str, Pat
     return written
 
 
+def build_bglab(editors_dir: Path, out_dir: Path) -> list[tuple[str, Path]]:
+    """bglab's one download, its `.vsix`, copied from a staged image."""
+    vsix = editors_dir / install_set.vsix_name(VSIX_COMPONENTS["bglab"])
+    if not vsix.is_file():
+        raise PackageError(f"{vsix} is missing; the image was staged without "
+                           f"the bglab_vscode component")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / vsix.name
+    shutil.copyfile(vsix, target)
+    return [(VSCODE, target)]
+
+
 # --- The comparison with editors/ -------------------------------------------
 
 
@@ -242,8 +273,8 @@ def archive_differences(package: Path, version: str, adapter: str) -> list[str]:
     return differences
 
 
-def vsix_differences(package: Path) -> list[str]:
-    """Where the `.vsix` departs from its extension source under `editors/`.
+def vsix_differences(package: Path, source_root: Path = VSIX_SOURCE) -> list[str]:
+    """Where a `.vsix` departs from its extension source under `editors/`.
 
     vsce adds its own manifest and content-types file outside `extension/`;
     those have no source and are not compared.
@@ -254,7 +285,7 @@ def vsix_differences(package: Path) -> list[str]:
             if info.is_dir() or not info.filename.startswith("extension/"):
                 continue
             path = info.filename[len("extension/"):]
-            source = VSIX_SOURCE / VSIX_RENAMED.get(path, path)
+            source = source_root / VSIX_RENAMED.get(path, path)
             if not source.is_file():
                 differences.append(f"{package.name}: {info.filename} has no "
                                    f"source in editors/")
@@ -264,7 +295,8 @@ def vsix_differences(package: Path) -> list[str]:
     return differences
 
 
-def differences(package: Path, version: str, editor: str) -> list[str]:
+def differences(package: Path, version: str, editor: str,
+                product: str = "buchar") -> list[str]:
     if editor == VSCODE:
-        return vsix_differences(package)
+        return vsix_differences(package, VSIX_SOURCES[product])
     return archive_differences(package, version, editor)

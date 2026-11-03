@@ -1,0 +1,69 @@
+<start> = <expr> ;
+
+// A sum is terms joined by + or -. Each pass round the loop pops the
+// tree built so far as its left operand.
+<expr> = <term> [ <add> ] ;
+
+<add> =
+    '+' <term> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "+";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ,
+    '-' <term> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "-";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+// A term is factors joined by * or /, so a product is complete
+// before a sum takes it as an operand.
+<term> = <factor> [ <multiply> ] ;
+
+<multiply> =
+    '*' <factor> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "*";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ,
+    '/' <factor> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "/";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<factor> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    $ : {
+        CREATE RA Name;
+        SETA NAME $;
+        PUSH RA
+    }
+    ,
+    '(' <expr> ')'
+    ;

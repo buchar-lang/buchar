@@ -1,0 +1,63 @@
+grammar      calls.bg
+rules        7
+node types   Item, Name, Assign, Call, Binary, Number
+fields       item, next, name, target, value, callee, args, op, lhs, rhs
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<statement>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+<after_name>
+  FIRST     '(', '='
+  FOLLOW    ';'
+  empty     never
+<expr>
+  FIRST     <identifier>, <number>
+  FOLLOW    ')', ',', ';'
+  empty     never
+<arguments>
+  FIRST     <identifier>, <number>
+  FOLLOW    ')'
+  empty     never
+<primary>
+  FIRST     <identifier>, <number>
+  FOLLOW    ')', '+', ',', ';'
+  empty     never
+<add>
+  FIRST     '+'
+  FOLLOW    ')', '+', ',', ';'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at calls.bg:20:9, 2 branches - LL(1)
+  1  20:9    <identifier>
+  2  19:5    empty, then FOLLOW(<start>): <end of input>
+<after_name> at calls.bg:46:5, 2 branches - LL(1)
+  1  46:5    '='
+  2  56:5    '('
+<expr> at calls.bg:91:22, 2 branches - LL(1)
+  1  91:22   '+'
+  2  91:20   empty, then FOLLOW(<expr>): ')', ',', ';'
+<arguments> at calls.bg:75:9, 2 branches - LL(1)
+  1  75:9    ','
+  2  74:5    empty, then FOLLOW(<arguments>): ')'
+<primary> at calls.bg:108:5, 2 branches - LL(1)
+  1  108:5   <number>
+  2  114:5   <identifier>
+<primary> at calls.bg:120:9, 2 branches - LL(1)
+  1  120:9   '('
+  2  119:5   empty, then FOLLOW(<primary>): ')', '+', ',', ';'
+
+LL(1): every fork

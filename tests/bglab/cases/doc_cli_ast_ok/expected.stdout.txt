@@ -1,0 +1,10 @@
+BinaryOp  TK_EOF  1:9
+├─ op = "+"
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ rhs: BinaryOp  TK_EOF  1:9
+   ├─ op = "*"
+   ├─ lhs: Number  TK_NUMBER  1:5
+   │  └─ value = "2"
+   └─ rhs: Number  TK_NUMBER  1:9
+      └─ value = "3"

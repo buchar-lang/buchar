@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: one node attached to two fields.",
+  "args": ["parse", "pair.bg", "pair.txt"],
+  "exit": 4
+}

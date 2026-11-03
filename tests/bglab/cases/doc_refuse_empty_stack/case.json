@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a grammar that creates nodes and leaves none on the stack.",
+  "args": ["parse", "name.bg", "name.txt"],
+  "exit": 4
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: a program the grammar does not describe is refused where it goes wrong.",
+  "args": ["parse", "hello.bg", "wrong.txt"],
+  "exit": 4
+}

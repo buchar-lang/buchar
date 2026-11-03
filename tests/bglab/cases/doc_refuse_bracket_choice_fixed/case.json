@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: the choice as a rule of its own.",
+  "args": ["parse", "rules.bg", "moves.txt"],
+  "exit": 0
+}

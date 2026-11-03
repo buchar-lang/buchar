@@ -1,0 +1,11 @@
+grammar      assign.bg
+rules        7
+node types   Item, Assign, Binary, Number, Name
+fields       item, next, name, value, op, lhs, rhs
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

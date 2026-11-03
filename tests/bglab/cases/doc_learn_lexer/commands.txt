@@ -1,0 +1,3 @@
+print 1;
+PRINT 2;
+Print 3;
