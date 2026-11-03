@@ -4,7 +4,7 @@
 # CLI/BUCLE-LAB-5 - install bglab, use it, uninstall it, and prove nothing is
 # left.
 #
-# The bglab installer's counterpart of sandbox_gate.ps1, run the same two ways
+# The bglab installer's counterpart of buchar_sandbox_gate.ps1, run the same two ways
 # - inside Windows Sandbox by sandbox_bootstrap.ps1, and on a development host
 # by check_sandbox_install.py --product bglab --host-lane - and reporting in
 # the same form, so the checker reads both verdicts alike. It is a gate of its
@@ -12,7 +12,7 @@
 # a compile, a sysroot, the file types, the editor adapters, the solvers - has
 # no bglab counterpart, and a gate full of skips proves less than a short one.
 #
-# PowerShell for sandbox_gate.ps1's reason: the Sandbox image has no Python.
+# PowerShell for buchar_sandbox_gate.ps1's reason: the Sandbox image has no Python.
 
 [CmdletBinding()]
 param(
@@ -64,7 +64,7 @@ function Write-Skipped([string] $Message) {
 }
 
 function Get-UserPath() {
-    # HKCU only, for sandbox_gate.ps1's reason: the installer writes nowhere
+    # HKCU only, for buchar_sandbox_gate.ps1's reason: the installer writes nowhere
     # else, and the process PATH carries the machine value too.
     $key = 'HKCU:\Environment'
     if (-not (Test-Path $key)) { return '' }
@@ -126,7 +126,7 @@ if (-not (Test-Path -LiteralPath $Installer)) {
     exit 2
 }
 if (Test-Path -LiteralPath $Prefix) {
-    # Refused rather than cleaned, for sandbox_gate.ps1's reason.
+    # Refused rather than cleaned, for buchar_sandbox_gate.ps1's reason.
     Write-Host "error: $Prefix already exists. Remove it, or choose another"
     Write-Host "       prefix; this gate does not delete a directory it did"
     Write-Host "       not create."

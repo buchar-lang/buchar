@@ -20,13 +20,13 @@ the mapping rather than in either corpus.
 **It must run against the image layout, not the render output.**
 DG-INSTALL-1-B puts `docs/` and `examples/` side by side at the image root, and
 a shipped page links an example source with the same `../` steps that reached
-it in the repository. Pointed at `out/docs/html` alone those links resolve to
-nothing, correctly - there is no `examples/` beside it. `--stage` builds the
-sibling layout in a temporary directory and checks there.
+it in the repository. Pointed at `out/docs/html-buchar` alone those links
+resolve to nothing, correctly - there is no `examples/` beside it. `--stage`
+builds the sibling layout in a temporary directory and checks there.
 
-`--preview` builds the same layout in `out/docs/preview/`, checks it, and keeps
-it, so a person can open `out/docs/preview/docs/index.html` and see the figures
-the install image will show. It is a reading copy for review: rebuilt from the
+`--preview` builds the same layout in `out/docs/preview-<product>/`, checks it,
+and keeps it, so a person can open `out/docs/preview-buchar/docs/index.html`
+and see the figures the install image will show. It is a reading copy for review: rebuilt from the
 render on every run, untracked, and read by nothing - the installer and the
 web export never look at it.
 
@@ -51,13 +51,13 @@ import shipped_docs
 
 
 ROOT = shipped_docs.repo_root()
-DEFAULT_RENDER = ROOT / "out" / "docs" / "html"
-DEFAULT_PREVIEW = ROOT / "out" / "docs" / "preview"
+DEFAULT_RENDER = ROOT / "out" / "docs" / "html-buchar"
+DEFAULT_PREVIEW = ROOT / "out" / "docs" / "preview-buchar"
 # DG-BUCLE-LAB-5-A: the bglab set renders and previews beside BUCHAR's.
 PRODUCT_RENDER = {"buchar": DEFAULT_RENDER,
-                  "bglab": ROOT / "out" / "docs" / "bglab-html"}
+                  "bglab": ROOT / "out" / "docs" / "html-bglab"}
 PRODUCT_PREVIEW = {"buchar": DEFAULT_PREVIEW,
-                   "bglab": ROOT / "out" / "docs" / "bglab-preview"}
+                   "bglab": ROOT / "out" / "docs" / "preview-bglab"}
 
 REFERENCE = re.compile(r'\b(?:href|src|srcset)="([^"]+)"')
 ELEMENT_ID = re.compile(r'\sid="([^"]+)"')
@@ -339,19 +339,19 @@ def main() -> int:
                         help="stage the image layout from the render output "
                              "and check that")
     parser.add_argument("--preview", action="store_true",
-                        help="stage the image layout into out/docs/preview, "
-                             "check it, and keep it for reading in a browser")
+                        help="stage the image layout into "
+                             "out/docs/preview-<product>, check it, and keep "
+                             "it for reading in a browser")
     parser.add_argument("--render", type=Path,
-                        help="render output to stage (default: out/docs/html, "
-                             "or out/docs/bglab-html for --product bglab)")
-    parser.add_argument("--product", choices=shipped_docs.PRODUCTS,
-                        default="buchar",
-                        help="which documentation set the tree is "
-                             "(default buchar)")
+                        help="render output to stage, with one --product "
+                             "(default: out/docs/html-<product>)")
+    parser.add_argument("--product",
+                        choices=tuple(shipped_docs.PRODUCTS) + ("all",),
+                        default="all",
+                        help="which documentation set the tree is (default "
+                             "all: every product's render, with --stage or "
+                             "--preview)")
     args = parser.parse_args()
-    if args.render is None:
-        args.render = PRODUCT_RENDER[args.product]
-    preview = PRODUCT_PREVIEW[args.product]
 
     modes = [name for name, on in (("--root", args.root is not None),
                                    ("--stage", args.stage),
@@ -359,17 +359,35 @@ def main() -> int:
     if len(modes) != 1:
         parser.error("pass exactly one of --stage, --preview, or "
                      "--root <image>/docs")
+    if args.product != "all":
+        return check_product(args.product, args.root, args.stage,
+                             args.preview,
+                             args.render or PRODUCT_RENDER[args.product])
+    if args.root is not None or args.render is not None:
+        parser.error("--root and --render name one product's tree; pass "
+                     "--product buchar or --product bglab with them")
+    failed = [product for product in shipped_docs.PRODUCTS
+              if check_product(product, None, args.stage, args.preview,
+                               PRODUCT_RENDER[product])]
+    return 1 if failed else 0
 
+
+def check_product(product: str, root: Path | None, stage_only: bool,
+                  keep_preview: bool, render: Path) -> int:
+    """Check one product's tree: an installed `root`, or its `render` staged
+    in the image layout (and kept, with `keep_preview`)."""
+    preview = PRODUCT_PREVIEW[product]
+    print(f"== {product}")
     area = None
     try:
-        if args.stage or args.preview:
-            if not args.render.is_dir():
-                print(f"ERROR: {args.render} does not exist. Run "
+        if stage_only or keep_preview:
+            if not render.is_dir():
+                print(f"ERROR: {render} does not exist. Run "
                       f"render_html_docs.py first.")
                 return 1
-            if args.preview:
+            if keep_preview:
                 try:
-                    stage(args.render, preview, args.product)
+                    stage(render, preview, product)
                 except OSError as error:
                     print(f"ERROR: could not rebuild {preview} "
                           f"({error.strerror}). Close whatever holds a file "
@@ -377,12 +395,12 @@ def main() -> int:
                     return 1
                 docs_root = preview / "docs"
             else:
-                area = stage(args.render, product=args.product)
+                area = stage(render, product=product)
                 docs_root = area / "docs"
         else:
-            docs_root = args.root
+            docs_root = root
 
-        problems = check(docs_root, args.product)
+        problems = check(docs_root, product)
     finally:
         if area is not None:
             shutil.rmtree(area, ignore_errors=True)
@@ -393,7 +411,7 @@ def main() -> int:
         print(f"\nFAIL: {len(problems)} defect(s) in the rendered tree")
         return 1
     print("OK: every reference and anchor in the rendered tree resolves")
-    if args.preview:
+    if keep_preview:
         print(f"Preview: open {preview / 'docs' / 'index.html'}")
     return 0
 

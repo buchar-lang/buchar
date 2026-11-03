@@ -6,8 +6,8 @@
 **Two products (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-2-A as amended 2026-11-01).**
 One build yields BUCHAR and bglab, each with its own image, archive, installer,
 checksums and release record. Each runs the steps below in turn - BUCHAR's
-image at `out/install/<version>/`, bglab's at `out/install/bglab-<version>/` -
-and `--product` cuts one alone. The editor downloads and the winget manifest
+image at `out/install/<version>-buchar/`, bglab's at
+`out/install/<version>-bglab/` - and `--product` cuts one alone. The editor downloads and the winget manifest
 are BUCHAR's; bglab's record says it has none.
 
 The release sequence is six steps with an ordering that has already been got
@@ -139,11 +139,12 @@ def git(*args: str) -> str:
 
 
 def snapshot_name(version: str, label: str) -> str:
-    """`<version>-<yyyy>-<mm>-<dd>-<label>`, a kept copy beside `<version>/`.
+    """`<version>-<yyyy>-<mm>-<dd>-<label>`, a kept copy beside `<version>`.
 
-    The unlabelled `<version>/` stays the default and the only name the
-    checkers and the site import read (DG-INSTALL-4-C, DG-WEB-1-J). A snapshot
-    is one the maintainer chose to keep, so it is named, never defaulted.
+    The unlabelled name stays the default and the only one the checkers and
+    the site import read (DG-INSTALL-4-C, DG-WEB-1-J). A snapshot is one the
+    maintainer chose to keep, so it is named, never defaulted. An image folder
+    puts its product after the version (`image_folder`).
     """
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", label):
         raise ValueError(f"--label {label!r}: use letters, digits, '.', '_' "
@@ -188,13 +189,15 @@ def verify(report: Report, label: str, trust: str, subject: str | None,
 PRODUCT_NAMES = ("buchar", "bglab")
 
 
-def image_folder(product: str, folder: str) -> str:
-    """`<folder>` for BUCHAR, `bglab-<folder>` for bglab (DG-BUCLE-LAB-5-A).
+def image_folder(product: str, version: str, label: str | None) -> str:
+    """`<version>-<product>`, or `<version>-<product>-<yyyy>-<mm>-<dd>-<label>`
+    for a kept snapshot.
 
-    BUCHAR keeps the unprefixed name every checker and the site import read;
-    the bglab image sits beside it under its product's name.
+    Every product's image carries its name, so `out/install/` lists the two
+    images of one version side by side (DG-BUCLE-LAB-5-A).
     """
-    return folder if product == "buchar" else f"{product}-{folder}"
+    folder = f"{version}-{product}"
+    return snapshot_name(folder, label) if label else folder
 
 
 def package_name(product: str, config: dict[str, str]) -> str:
@@ -447,11 +450,11 @@ def main() -> int:
                              "then bglab)")
     parser.add_argument("--prefix", type=Path,
                         help="where to stage the image, with one --product "
-                             "(default out/install/<version>, or "
-                             "out/install/bglab-<version> for bglab)")
+                             "(default out/install/<version>-buchar, or "
+                             "out/install/<version>-bglab for bglab)")
     parser.add_argument("--label",
                         help="stage a kept snapshot at out/install/"
-                             "[bglab-]<version>-<yyyy>-<mm>-<dd>-<label> "
+                             "<version>-<product>-<yyyy>-<mm>-<dd>-<label> "
                              "instead")
     parser.add_argument("--replace-image", action="store_true",
                         help="remove an existing image at --prefix first; "
@@ -496,16 +499,15 @@ def main() -> int:
         print("error: --prefix names one image; pass --product buchar or "
               "--product bglab with it", file=sys.stderr)
         return 2
-    folder = version
-    if args.label:
-        try:
-            folder = snapshot_name(version, args.label)
-        except ValueError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 2
+    try:
+        folders = {product: image_folder(product, version, args.label)
+                   for product in products}
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     images = {product: (args.prefix
                         or ROOT / "out" / "install"
-                        / image_folder(product, folder)).resolve()
+                        / folders[product]).resolve()
               for product in products}
     for image in images.values():
         error = prepare_image(image, args.replace_image)

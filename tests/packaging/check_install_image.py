@@ -13,7 +13,7 @@ What it asserts, and why each is separate:
 
 1. **The image equals its declared set.** Every path
    `tests/packaging/install_set.py` names is present, and every path in the
-   image is in `image_baseline.txt`. The baseline records paths and not
+   image is in `image_baseline_buchar.txt`. The baseline records paths and not
    hashes, so it moves when the release gains a file and stays still when a
    page's prose changes - which is what makes a diff in it worth reading.
 2. **It relocates.** Copied elsewhere, with `PATH` cut to the two Windows
@@ -51,9 +51,9 @@ rules are imported here rather than restated.
 
 Run:
 
-    python tests/packaging/check_install_image.py --image out/install/0.1.0
+    python tests/packaging/check_install_image.py --image out/install/0.1.0-buchar
     python tests/packaging/check_install_image.py --product bglab \
-        --image out/install/bglab-0.1.0
+        --image out/install/0.1.0-bglab
     ... --write-baseline    record the current path set as the baseline
     ... --keep              leave the relocated copies for inspection
 """

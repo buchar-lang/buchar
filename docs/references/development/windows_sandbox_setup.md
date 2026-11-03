@@ -101,14 +101,19 @@ Both must now be `True`.
 python tests/packaging/check_sandbox_install.py
 ```
 
-It stages two folders under `out/package/sandbox/`, writes a `.wsb`, launches
-Sandbox, and waits. A window opens and drives itself. Expect, eventually:
+It stages two folders under `out/sandbox/gate/`, writes `gate.wsb`, launches
+Sandbox, and waits. A window opens and drives itself. One session tests every
+product in turn, in installer-name order (bglab, then BUCHAR), each installed,
+used and uninstalled before the next begins. `--product buchar` or `--product bglab`
+tests one alone. Expect, eventually, one line per product:
 
 ```
-[ok] clean-machine lane: OK: 16 checks over the installed product - the
-     installer installs, compiles, runs, uninstalls and leaves no residue in
-     Windows Sandbox
+[ok] clean-machine lane, buchar: OK: 16 checks over the installed product - ...
+[ok] clean-machine lane, bglab: OK: 12 checks over the installed product - ...
+OK: 2 checks over the installed buchar, bglab
 ```
+
+Each gate's own output is in `out/sandbox/gate/out/<product>.gate.log`.
 
 The host lane is separate and opt-in, because it writes `HKCU\Environment` and
 a Start-menu group on the real machine:
@@ -117,11 +122,10 @@ a Start-menu group on the real machine:
 python tests/packaging/check_sandbox_install.py --host-lane --onemkl
 ```
 
-An installer must exist first. If `out/package/` has none:
+Installers must exist first. If `out/package/` has none:
 
 ```powershell
-cmake --build --preset build-llvm-mingw-release-dev
-cd out/build/llvm-mingw-release-dev-win; cpack -G INNOSETUP
+python src/scripts/windows/packaging/release.py --build dev --trust none
 ```
 
 ## Installing by hand in Sandbox
@@ -135,86 +139,70 @@ are two ways to get the installer in.
 ### Quick route - copy and paste
 
 Clipboard redirection is on by default. In host Explorer, select
-`out\package\buchar-<version>-win-x64-setup.exe` and press `Ctrl+C`. Click the
+`out\package\<product>-<version>-win-x64-setup.exe` and press `Ctrl+C`. Click the
 sandbox desktop and press `Ctrl+V`. This suits a one-off try. Nothing comes back
 out except by pasting the other way.
 
-### Repeatable route - a `.wsb` with a mapped folder
+### Repeatable route - `check_sandbox_install.py --manual`
 
-A `.wsb` file is a Sandbox configuration. **Opening the `.wsb` (by
-double-clicking it or with `Start-Process`) is what launches Sandbox with the
-folders mapped.** It must name host folders by absolute path, so generate it
-from the worktree you are in. From the worktree root, in an ordinary
-PowerShell:
+A `.wsb` file is a Sandbox configuration, and opening it is what launches
+Sandbox with host folders mapped. It must name those folders by absolute path,
+so the checker generates it from the worktree you are in and opens it. From the
+worktree root:
 
 ```powershell
-$root   = (Resolve-Path .).Path
-$pkg    = Join-Path $root 'out\package'
-$stage  = Join-Path $root 'out\sandbox'
-$outbox = Join-Path $stage 'out'
-New-Item -ItemType Directory -Force -Path $outbox | Out-Null
-@"
-<Configuration>
-  <MemoryInMB>4096</MemoryInMB>
-  <MappedFolders>
-    <MappedFolder>
-      <HostFolder>$pkg</HostFolder>
-      <SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\package</SandboxFolder>
-      <ReadOnly>true</ReadOnly>
-    </MappedFolder>
-    <MappedFolder>
-      <HostFolder>$outbox</HostFolder>
-      <SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\out</SandboxFolder>
-      <ReadOnly>false</ReadOnly>
-    </MappedFolder>
-  </MappedFolders>
-</Configuration>
-"@ | Set-Content -Encoding UTF8 (Join-Path $stage 'buchar_manual.wsb')
-Start-Process (Join-Path $stage 'buchar_manual.wsb')
+python tests/packaging/check_sandbox_install.py --manual
+python tests/packaging/check_sandbox_install.py --manual --offline  # as the gate runs: no network
 ```
 
-The `.wsb` is under `out/`, which Git ignores. Once it exists, you can
-double-click `out\sandbox\buchar_manual.wsb` in Explorer.
-
-When the window opens, the sandbox desktop has two folders:
+It writes `out\sandbox\manual\manual.wsb`, which you can later double-click in
+Explorer to open the same sandbox again. When the window opens, the sandbox
+desktop has two folders:
 
 | Sandbox desktop | Host folder | Access |
 | --- | --- | --- |
-| `package` | `out\package\` | read-only, so nothing in the sandbox can alter the build |
-| `out` | `out\sandbox\out\` | writable, for bringing logs and screenshots back |
+| `package` | `out\package\` | read-only, holding every product's installer, so nothing in the sandbox can alter the build |
+| `out` | `out\sandbox\manual\out\` | writable, for bringing logs and screenshots back |
 
-The mapping is live. A rebuild of the installer on the host shows up in
-`package` without restarting Sandbox.
+The mapping is live. A rebuilt installer shows up in `package` without
+restarting Sandbox.
 
-To match the gate's offline conditions, add
-`<Networking>Disable</Networking>` inside `<Configuration>`. That checks that
-nothing in the product needs the network. Leave it out if you want to download
-something into the sandbox, such as VS Code.
+`--offline` disables the network, which checks that nothing in the product
+needs it. Leave it out if you want to download something into the sandbox, such
+as VS Code.
 
 Only one Windows Sandbox can run at a time. Close an open one, including one
 left over from the gate, before launching another.
 
 ### Inside the sandbox
 
-1. Open `package` on the desktop and double-click
-   `buchar-<version>-win-x64-setup.exe`. No administrator is needed. The
-   default install directory is `%LOCALAPPDATA%\Programs\Buchar`.
-   - If SmartScreen blocks an unsigned development build, choose
-     **More info -> Run anyway**.
+Every installer is in `package` on the desktop. No administrator is needed for
+either product. If SmartScreen blocks an unsigned development build, choose
+**More info -> Run anyway**. To keep an installer's log, run it from
+PowerShell instead:
+
+```powershell
+& "$HOME\Desktop\package\<product>-<version>-win-x64-setup.exe" /LOG="$HOME\Desktop\out\<product>-install.log"
+```
+
+A PATH change reaches only processes started after it, so open a **new**
+PowerShell window after installing. The installed examples and starters are
+reference copies that write their results beside themselves, so copy one before
+running it.
+
+#### BUCHAR
+
+1. Double-click `buchar-<version>-win-x64-setup.exe`. The default install
+   directory is `%LOCALAPPDATA%\Programs\Buchar`.
    - Tick **Add BUCHAR to my PATH** if you want to run `buchar` from any shell.
      The VS Code task is hidden, because the sandbox has no `code`.
    - **Show BUCHAR icons for .bu, .buex and .bud files** is ticked by default.
      With it, those files show the BUCHAR file icons in Explorer, and
      `buchar.exe` shows its own icon either way.
-   - To keep the installer log, run it from PowerShell instead:
-     `& "$HOME\Desktop\package\buchar-<version>-win-x64-setup.exe" /LOG="$HOME\Desktop\out\install.log"`
    - The finish page offers **Open the BUCHAR examples folder**, ticked by
      default. Afterwards, **Start -> BUCHAR** holds *BUCHAR examples* and
      *BUCHAR installation folder* beside the two documentation entries.
-2. Open a **new** PowerShell window. A PATH change reaches only processes
-   started after it. Then follow the getting-started route, which is also the
-   one the gate follows. The installed examples are the reference copy, and an
-   example writes its results beside itself, so copy one before compiling it:
+2. Follow the getting-started route, which is also the one the gate follows:
 
    ```powershell
    $prefix = "$env:LOCALAPPDATA\Programs\Buchar"
@@ -226,8 +214,32 @@ left over from the gate, before launching another.
 
 3. Open `$prefix\docs\index.html` in Edge to check the rendered documentation.
 4. Uninstall from **Settings -> Apps**, or run `$prefix\unins000.exe`. Then
-   check that `$prefix` is gone and that the PATH entry and the Start-menu
-   group `BUCHAR` have been removed.
+   check that `$prefix` is gone and that the PATH entry, the Start-menu group
+   `BUCHAR` and the file types have been removed.
+
+#### bglab
+
+1. Double-click `bglab-<version>-win-x64-setup.exe`. The default install
+   directory is `%LOCALAPPDATA%\Programs\BUCLE\bglab`.
+   - Tick **Add bglab to my PATH** if you want to run `bglab` from any shell.
+   - The finish page offers **Open the bglab starter grammars folder**.
+     Afterwards, **Start -> bglab** holds *bglab starter grammars* and *bglab
+     installation folder* beside the two documentation entries.
+2. Parse a copied starter, as the gate does, and compare the tree with the one
+   its `results\` records:
+
+   ```powershell
+   $prefix = "$env:LOCALAPPDATA\Programs\BUCLE\bglab"
+   Copy-Item "$prefix\examples\bglab\01_arithmetic" $HOME\Desktop -Recurse
+   cd $HOME\Desktop\01_arithmetic
+   & "$prefix\bglab.exe" parse arithmetic.bg input.txt
+   Get-Content results\arithmetic.parse.txt
+   ```
+
+3. Open `$prefix\docs\index.html` in Edge to check the rendered documentation.
+4. Uninstall from **Settings -> Apps**, or run `$prefix\unins000.exe`. Then
+   check that `$prefix` is gone, that no empty `BUCLE` folder is left above it,
+   and that the PATH entry and the Start-menu group `bglab` have been removed.
 
 **Closing the Sandbox window discards everything in it.** Anything you want to
 keep has to be copied into `Desktop\out` first.
@@ -238,15 +250,21 @@ keep has to be copied into `Desktop\out` first.
 dynamic base image. Later launches are much faster. A slow first run is not a
 hang.
 
-**16 checks in Sandbox, 18 on the host.** The difference is the oneMKL
-direct-solver step: a clean machine has no Intel SDK to stage from, so that
+**BUCHAR: 16 checks in Sandbox, 18 on the host; bglab: 12 in each.** The
+BUCHAR difference is the oneMKL direct-solver step: a clean machine has no Intel SDK to stage from, so that
 lane correctly reports a skip there.
 
 **The `.wsb` is generated, not tracked**, because it names its mapped folders
 by absolute host path and that path is the worktree it was generated in. On a
-new machine it is simply regenerated. What is tracked is the template inside
-`check_sandbox_install.py` and the two scripts under
-`src/scripts/windows/packaging/`.
+new machine it is simply regenerated. What is tracked is the two templates
+inside `check_sandbox_install.py`, the gate's and `--manual`'s, and the scripts
+under `src/scripts/windows/packaging/`: `sandbox_bootstrap.ps1` and one
+`<product>_sandbox_gate.ps1` per product.
+
+**The stage is under `out/sandbox/`, not `out/package/`.** A `.wsb` names this
+worktree by absolute path, and `check_reproducible_paths.py` scans
+`out/package/` for exactly that, so a stage there failed the scan after every
+Sandbox run.
 
 **Networking is disabled in the configuration**, deliberately: it also proves
 nothing in the product reaches for the network.
@@ -254,20 +272,21 @@ nothing in the product reaches for the network.
 ## Traps this gate has already stepped in
 
 **There is no Python inside Windows Sandbox.** That is why the assertions are
-PowerShell (`sandbox_gate.ps1`) and only the front end is Python. A
+PowerShell (`buchar_sandbox_gate.ps1`) and only the front end is Python. A
 clean-machine gate that first needs a runtime installed is not one.
 
 **Windows Sandbox reports no exit status.** The client process exits when the
 window closes, not when the work finishes, so the verdict travels as a file:
-the bootstrap writes `out/package/sandbox/out/result.txt` last, after
-`gate.log`. An absent `result.txt` means the run did not finish, not that it
-failed.
+the bootstrap writes `out/sandbox/gate/out/result.txt` last, after every
+`<product>.gate.log`, with one `<product> exit <code>` line per product. An
+absent `result.txt` means the run did not finish, not that it failed, and a
+product with no line in it never finished either.
 
 **`Start-Transcript` does not capture a child process's stdout.** The gate runs
 as a child `powershell`, so its output went to the sandbox console and
 nowhere else - and the first run reported `exit 0` fifteen seconds after boot
 with an empty transcript, which is indistinguishable from a gate that never
-ran. The gate's output is now tee'd to its own `gate.log`.
+ran. Each gate's output is now tee'd to its own `<product>.gate.log`.
 
 **`Tee-Object` on Windows PowerShell 5.1 writes UTF-16LE** and takes no
 `-Encoding`. Decoding it as UTF-8 does not raise - it yields text with a NUL
@@ -281,8 +300,8 @@ accepted only when the log it came with carries the gate's own `OK:` or
 no-op and a clean run are the same observation unless something distinguishes
 them.
 
-**A stale marker steers the next run**, so the checker clears `result.txt`,
-`gate.log` and `transcript.txt` before launching rather than after.
+**A stale marker steers the next run**, so the checker rebuilds
+`out/sandbox/gate/` before launching rather than clearing it after.
 
 Relevant records: `docs/references/development/logs/buchar-install-3.md`,
 `docs/references/development/install_image_pipeline.md`, and `DG-INSTALL-3-B`

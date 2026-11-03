@@ -5,7 +5,7 @@
 # (DG-INSTALL-4-D).
 #
 # WHY SIGNING HAPPENS HERE AND NOT ON THE INSTALL IMAGE. CPack does not package
-# `out/install/<version>/`. It re-runs the install rules from the build tree
+# `out/install/<version>-buchar/`. It re-runs the install rules from the build tree
 # into a staging directory of its own, once per generator, so a PE signed in
 # the staged image never reaches the archive or the installer. That was
 # measured, not reasoned: the release sequence `OTHER/SIGN-1B` documented

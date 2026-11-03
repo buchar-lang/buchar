@@ -51,8 +51,8 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 $v = "<version release.py printed>"
 Get-ChildItem out/package/editors -Name  # [O] 5 zips + 1 .vsix
 python src/scripts/windows/packaging/web_export.py --build stable `
-    --release-record out/package/buchar-$v-win-x64-release.json --replace             # [M] -> out/web-export/$v/release/editors/
-Get-ChildItem out/web-export/$v/release/editors -Name  # [O] the same six files
+    --release-record out/package/buchar-$v-win-x64-release.json --replace             # [M] -> out/web-export/$v/buchar/release/editors/
+Get-ChildItem out/web-export/$v/buchar/release/editors -Name  # [O] the same six files
 python tests/packaging/test_editor_packages.py  # [O] editor download unittest
 ```
 

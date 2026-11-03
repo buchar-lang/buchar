@@ -19,7 +19,7 @@ python tests/examples/check_examples.py --build dev --filter <bundle>/<name>  # 
 python tests/examples/check_examples.py --build dev  # [M] all examples
 python tests/docs/render_snippet_docs.py  # [M] example pages quote results/
 python tests/docs/render_snippet_docs.py --check  # [M]
-# example/bundle added: (edit) shipped_docs.py + image_baseline.txt, then:
+# example/bundle added: (edit) shipped_docs.py + image_baseline_buchar.txt, then:
 python tests/docs/check_doc_closure.py  # [R]
 python tests/docs/check_shipped_commands.py  # [R]
 python tests/docs/scan_doc_constructs.py  # [R]
@@ -69,7 +69,7 @@ $v = "<version release.py printed>"
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-$v-win-x64-release.json --replace             # [M] out/web-export/$v
 # <bundle>: basic | physics | math | symbolic | data | pde
-Get-ChildItem out/web-export/$v/examples/buchar/<bundle> -Name  # [O] eyeball the example
+Get-ChildItem out/web-export/$v/buchar/examples/buchar/<bundle> -Name  # [O] eyeball the example
 ```
 
 ```powershell

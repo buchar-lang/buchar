@@ -66,7 +66,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1  # [M] an old
 Shipped VS Code extension version changed (`"version"` in its `package.json`):
 
 ```powershell
-# (edit) tests/packaging/image_baseline.txt: editors/buchar-language-bu-<new>.vsix
+# (edit) tests/packaging/image_baseline_buchar.txt: editors/buchar-language-bu-<new>.vsix
 # (edit) docs/editors/vscode.md: the example file names
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar  # [M] new file name
 cmake --preset llvm-mingw-release-dev  # [R] the install rules take the .vsix name from configure
@@ -78,9 +78,9 @@ Editor adapter added or removed (DG-INSTALL-1-J / DG-EDITORS-A: gate first):
 # (edit) tests/packaging/install_set.py: EDITORS
 # (edit) src/scripts/windows/packaging/editor_packages.py: SECTIONS
 # (edit) docs/editors/installed_editor_support.md: the adapter's section
-# (edit) src/scripts/windows/packaging/sandbox_gate.ps1: $EditorFiles
+# (edit) src/scripts/windows/packaging/buchar_sandbox_gate.ps1: $EditorFiles
 # (edit) tests/editors/check_buchar_syntax.py: ADAPTERS
-# (edit) tests/packaging/image_baseline.txt: add/remove the image paths
+# (edit) tests/packaging/image_baseline_buchar.txt: add/remove the image paths
 python tests/packaging/test_editor_packages.py  # [M] one download per adapter, each with an install note
 python tests/packaging/install_set.py  # [M] no "missing:" lines
 ```
@@ -128,7 +128,7 @@ powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # [M] -> 
 python tests/packaging/install_set.py  # [M] no "missing:" lines (vscode + editors components)
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] "editors: 6 downloads, equal to editors/"
 $v = "<version release.py printed>"
-Get-ChildItem out/install/$v/editors -Recurse -File -Name  # [O] LICENSE, five adapters, one .vsix
+Get-ChildItem out/install/$v-buchar/editors -Recurse -File -Name  # [O] LICENSE, five adapters, one .vsix
 python tests/packaging/check_sandbox_install.py  # [R] installs; checks every adapter and that the .vsix maps .bu
 ```
 
@@ -137,11 +137,11 @@ than `editors/`. Rebuild it with the two `[M]` editor lines above and rerun
 `release.py`. It fails its stage step on a missing `.vsix` or Pulsar grammar:
 the same two lines.
 
-Audit fails on `image_baseline.txt` and every difference is intended:
+Audit fails on `image_baseline_buchar.txt` and every difference is intended:
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/$v --write-baseline  # never from an image without oneMKL
-git diff tests/packaging/image_baseline.txt  # review; commit it in a phase, restart from a clean commit
+python tests/packaging/check_install_image.py --image out/install/$v-buchar --write-baseline  # never from an image without oneMKL
+git diff tests/packaging/image_baseline_buchar.txt  # review; commit it in a phase, restart from a clean commit
 ```
 
 On a machine with VS Code, the installer's optional *Editor* task runs
