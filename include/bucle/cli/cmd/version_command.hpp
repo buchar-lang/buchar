@@ -37,7 +37,7 @@ namespace bucle::cli {
 // `scope` says what the block may claim. A compiler states the LLVM it was
 // built against and points at a `licence` command about a compiler and the
 // programs it builds. A tool that links no LLVM and builds no program -
-// `bulab` (DG-BUCLE-LAB-1-D) - states no LLVM line, and its pointer names a
+// `bglab` (DG-BUCLE-LAB-1-D) - states no LLVM line, and its pointer names a
 // `licence` command about the tool alone.
 enum class VersionScope { Compiler, Tool };
 

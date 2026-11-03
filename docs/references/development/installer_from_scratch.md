@@ -219,6 +219,7 @@ one.
 ```powershell
 # HTML documentation -> out/docs/html/
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
+out/venv-docs/Scripts/python.exe tests/docs/render_html_docs.py --product bglab
 
 # VS Code extension -> out/editors/vscode/buchar-language-bu-<version>.vsix
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar

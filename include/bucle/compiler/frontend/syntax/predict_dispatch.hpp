@@ -61,7 +61,7 @@ FirstSet first_of_sequence_head(const FirstTables& tables, const TNode* node);
 /// right after the rule, with `bucle::lex::TK_EOF` for the end of the input
 /// (always in FOLLOW of the start rule). Ids are as the FIRST tables hold them,
 /// placeholders included. Neither parser reads it: it states the LL(1)
-/// condition at a fork with an empty branch, for `bulab check --sets`
+/// condition at a fork with an empty branch, for `bglab check --sets`
 /// (CLI/BUCLE-LAB-4, DG-BUCLE-LAB-4-B).
 ///   FOLLOW(B) ⊇ FIRST(β)\{ε}            for every  A → α B β
 ///   FOLLOW(B) ⊇ FOLLOW(A)               when β is empty or ε ∈ FIRST(β)

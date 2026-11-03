@@ -99,7 +99,7 @@ python tests/packaging/install_set.py  # no "missing:" lines at the bottom
 ## 7. Cut the release
 
 ```powershell
-python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # BUCHAR, then bulab: stage, audit, package, verify(skip), editors, record
+python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # BUCHAR, then bglab: stage, audit, package, verify(skip), editors, record
 $v = "0.1.0"  # the version release.py printed; commit must be step 1's, not dirty
 ```
 
@@ -110,11 +110,11 @@ python tests/packaging/check_install_image.py --image out/install/$v --write-bas
 git diff tests/packaging/image_baseline.txt  # review; commit in a phase; restart at step 1
 ```
 
-The bulab audit fails on `image_baseline_bulab.txt` and every difference is intended:
+The bglab audit fails on `image_baseline_bglab.txt` and every difference is intended:
 
 ```powershell
-python tests/packaging/check_install_image.py --product bulab --image out/install/bulab-$v --write-baseline
-git diff tests/packaging/image_baseline_bulab.txt  # review; commit in a phase; restart at step 1
+python tests/packaging/check_install_image.py --product bglab --image out/install/bglab-$v --write-baseline
+git diff tests/packaging/image_baseline_bglab.txt  # review; commit in a phase; restart at step 1
 ```
 
 ## 8. Export for the website
@@ -122,7 +122,7 @@ git diff tests/packaging/image_baseline_bulab.txt  # review; commit in a phase; 
 ```powershell
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-$v-win-x64-release.json `
-    --bulab-release-record out/package/bulab-$v-win-x64-release.json --replace   # -> out/web-export/$v, bulab/ inside
+    --bglab-release-record out/package/bglab-$v-win-x64-release.json --replace   # -> out/web-export/$v, bglab/ inside
 ```
 
 ## 9. Import into buchar-lang
@@ -152,7 +152,7 @@ Get-ChildItem <buchar-lang>\imports\$v\examples\buchar\<bundle> -Name
 
 ```powershell
 python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall in Windows Sandbox (newest out/package/buchar-*-setup.exe)
-python tests/packaging/check_sandbox_install.py --product bulab  # 11a for the bulab installer
+python tests/packaging/check_sandbox_install.py --product bglab  # 11a for the bglab installer
 ```
 
 11b by hand, inside Sandbox (`windows_sandbox_setup.md`, *Installing by hand in Sandbox*):

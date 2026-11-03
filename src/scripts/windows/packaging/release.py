@@ -4,17 +4,17 @@
 """Cut one BUCHAR release from a finished build (BUCHAR/INSTALL-4 S7).
 
 **Two products (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-2-A as amended 2026-11-01).**
-One build yields BUCHAR and bulab, each with its own image, archive, installer,
+One build yields BUCHAR and bglab, each with its own image, archive, installer,
 checksums and release record. Each runs the steps below in turn - BUCHAR's
-image at `out/install/<version>/`, bulab's at `out/install/bulab-<version>/` -
+image at `out/install/<version>/`, bglab's at `out/install/bglab-<version>/` -
 and `--product` cuts one alone. The editor downloads and the winget manifest
-are BUCHAR's; bulab's record says it has none.
+are BUCHAR's; bglab's record says it has none.
 
 The release sequence is six steps with an ordering that has already been got
 wrong once, so it is one command rather than a comment describing one:
 
     stage    cmake --install <build> --prefix <image>, or one
-             --component per bulab component (install_set.py)
+             --component per bglab component (install_set.py)
     audit    tests/packaging/check_install_image.py --image <image>
              --product <product>
     package  cpack -D CPACK_BUCHAR_PRODUCT=<product>, which signs each
@@ -62,7 +62,7 @@ Run:
         --trust development --subject "BUCHAR Development"
     python src/scripts/windows/packaging/release.py --build stable --trust none
     python src/scripts/windows/packaging/release.py --build stable \\
-        --trust none --product bulab
+        --trust none --product bglab
 """
 
 from __future__ import annotations
@@ -185,14 +185,14 @@ def verify(report: Report, label: str, trust: str, subject: str | None,
     run(report, label, command)
 
 
-PRODUCT_NAMES = ("buchar", "bulab")
+PRODUCT_NAMES = ("buchar", "bglab")
 
 
 def image_folder(product: str, folder: str) -> str:
-    """`<folder>` for BUCHAR, `bulab-<folder>` for bulab (DG-BUCLE-LAB-5-A).
+    """`<folder>` for BUCHAR, `bglab-<folder>` for bglab (DG-BUCLE-LAB-5-A).
 
     BUCHAR keeps the unprefixed name every checker and the site import read;
-    the bulab image sits beside it under its product's name.
+    the bglab image sits beside it under its product's name.
     """
     return folder if product == "buchar" else f"{product}-{folder}"
 
@@ -206,7 +206,7 @@ def package_name(product: str, config: dict[str, str]) -> str:
 
 def app_id(product: str, config: dict[str, str]) -> str:
     key = ("CPACK_INNOSETUP_DEFINE_BucharAppId" if product == "buchar"
-           else "CPACK_BULAB_APP_GUID")
+           else "CPACK_BGLAB_APP_GUID")
     return config.get(key, "")
 
 
@@ -229,10 +229,10 @@ def prepare_image(image: Path, replace: bool) -> str | None:
 
 def stage(report: Report, product: str, cmake: str, build: Path,
           image: Path) -> bool:
-    """`cmake --install`: the whole default set, or bulab's components.
+    """`cmake --install`: the whole default set, or bglab's components.
 
-    The bulab components install EXCLUDE_FROM_ALL (install_set.py), so a plain
-    install stages BUCHAR's image only and bulab's is named component by
+    The bglab components install EXCLUDE_FROM_ALL (install_set.py), so a plain
+    install stages BUCHAR's image only and bglab's is named component by
     component. `cmake --install` takes one --component per run.
     """
     if product == "buchar":
@@ -444,14 +444,14 @@ def main() -> int:
     parser.add_argument("--product", choices=PRODUCT_NAMES + ("all",),
                         default="all",
                         help="which product to cut (default all: BUCHAR, "
-                             "then bulab)")
+                             "then bglab)")
     parser.add_argument("--prefix", type=Path,
                         help="where to stage the image, with one --product "
                              "(default out/install/<version>, or "
-                             "out/install/bulab-<version> for bulab)")
+                             "out/install/bglab-<version> for bglab)")
     parser.add_argument("--label",
                         help="stage a kept snapshot at out/install/"
-                             "[bulab-]<version>-<yyyy>-<mm>-<dd>-<label> "
+                             "[bglab-]<version>-<yyyy>-<mm>-<dd>-<label> "
                              "instead")
     parser.add_argument("--replace-image", action="store_true",
                         help="remove an existing image at --prefix first; "
@@ -494,7 +494,7 @@ def main() -> int:
         return 2
     if args.prefix and len(products) > 1:
         print("error: --prefix names one image; pass --product buchar or "
-              "--product bulab with it", file=sys.stderr)
+              "--product bglab with it", file=sys.stderr)
         return 2
     folder = version
     if args.label:

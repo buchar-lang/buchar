@@ -9,13 +9,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const vscode = require('vscode');
-const lab = require('./bulab');
+const lab = require('./bglab');
 
 const LANGUAGE_ID = 'bucle-grammar';
-const SAMPLES_KEY = 'bulab.samples';
+const SAMPLES_KEY = 'bglab.samples';
 
 function executableName() {
-  return process.platform === 'win32' ? 'bulab.exe' : 'bulab';
+  return process.platform === 'win32' ? 'bglab.exe' : 'bglab';
 }
 
 // A file system path as a comparable key: Windows paths ignore case.
@@ -41,16 +41,16 @@ async function isFile(candidate) {
   }
 }
 
-// bulab.path, then PATH, then the bulab installation (DG-BUCLE-LAB-3-A as
-// amended by DG-BUCLE-LAB-5-A: bulab installs on its own, not with BUCHAR).
-async function resolveBulab() {
-  const configured = vscode.workspace.getConfiguration('bulab')
+// bglab.path, then PATH, then the bglab installation (DG-BUCLE-LAB-3-A as
+// amended by DG-BUCLE-LAB-5-A: bglab installs on its own, not with BUCHAR).
+async function resolveBglab() {
+  const configured = vscode.workspace.getConfiguration('bglab')
     .get('path', '').trim();
   const searched = [];
 
   if (configured) {
     const expanded = path.resolve(configured.replace(/^~(?=$|[\\/])/, os.homedir()));
-    searched.push(`bulab.path: ${expanded}`);
+    searched.push(`bglab.path: ${expanded}`);
     if (await isExecutable(expanded)) {
       return {executable: expanded};
     }
@@ -67,7 +67,7 @@ async function resolveBulab() {
 
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
     const installed = path.join(process.env.LOCALAPPDATA, 'Programs', 'BUCLE',
-      'bulab', 'bulab.exe');
+      'bglab', 'bglab.exe');
     searched.push(`default install: ${installed}`);
     if (await isExecutable(installed)) {
       return {executable: installed};
@@ -115,12 +115,12 @@ class ParseTreeView {
   constructor(context) {
     this.context = context;
     this.panels = new Map();   // grammar key -> {grammar, source, panel, page, ...}
-    this.diagnostics = vscode.languages.createDiagnosticCollection('bulab');
+    this.diagnostics = vscode.languages.createDiagnosticCollection('bglab');
     this.diagnosed = new Set();
     context.subscriptions.push(this.diagnostics);
   }
 
-  // The grammar's own `// bulab-sample:` comment wins; else the pick remembered
+  // The grammar's own `// bglab-sample:` comment wins; else the pick remembered
   // for this workspace; else, when `ask`, a new pick.
   async sampleFor(grammar, ask) {
     let text;
@@ -194,7 +194,7 @@ class ParseTreeView {
     if (named) {
       vscode.window.showInformationMessage(
         `${path.basename(grammar)} names its sample in a comment ` +
-        `(// bulab-sample: ${named}); edit that line to change it.`);
+        `(// bglab-sample: ${named}); edit that line to change it.`);
       return;
     }
     const sample = await this.pickSample(grammar);
@@ -207,7 +207,7 @@ class ParseTreeView {
 
   open(grammar) {
     const panel = vscode.window.createWebviewPanel(
-      'bulab.parseTree', `Parse Tree: ${path.basename(grammar)}`,
+      'bglab.parseTree', `Parse Tree: ${path.basename(grammar)}`,
       {viewColumn: vscode.ViewColumn.Beside, preserveFocus: true},
       {enableScripts: true, localResourceRoots: []});
     const entry = {grammar, source: undefined, panel, page: undefined,
@@ -252,13 +252,13 @@ class ParseTreeView {
   }
 
   async parse(entry) {
-    // A panel closed while bulab ran takes no page.
+    // A panel closed while bglab ran takes no page.
     const webview = {set html(page) { if (!entry.disposed) entry.panel.webview.html = page; }};
-    const found = await resolveBulab();
+    const found = await resolveBglab();
     if (!found.executable) {
-      webview.html = lab.messagePage('bulab was not found', [
+      webview.html = lab.messagePage('bglab was not found', [
         `Looked in ${found.searched.join('; ')}.`,
-        'Install bulab with its own installer, or set bulab.path to bulab.exe.'
+        'Install bglab with its own installer, or set bglab.path to bglab.exe.'
       ]);
       return;
     }
@@ -272,7 +272,7 @@ class ParseTreeView {
       webview.html = lab.messagePage('No sample source', [
         entry.source ? `The sample ${entry.source} does not exist.`
           : 'This grammar has no sample source.',
-        'Name one in the grammar with a line such as  // bulab-sample: input.txt  ' +
+        'Name one in the grammar with a line such as  // bglab-sample: input.txt  ' +
         'or run BUCLE Grammar: Choose Sample Source.'
       ]);
       return;
@@ -289,7 +289,7 @@ class ParseTreeView {
         result.syntaxOnly = true;
       }
     } catch (error) {
-      webview.html = lab.messagePage('bulab could not be started', [error.message]);
+      webview.html = lab.messagePage('bglab could not be started', [error.message]);
       return;
     }
 
@@ -303,19 +303,19 @@ class ParseTreeView {
       entry.page = undefined;
       webview.html = lab.messagePage(`${path.basename(entry.grammar)} builds no tree`, [
         result.stdout.trim(),
-        'The grammar has no assembler snippets, so bulab checks syntax only.'
+        'The grammar has no assembler snippets, so bglab checks syntax only.'
       ]);
       return;
     }
     if (result.code === 0) {
-      // bulab writes standard output in text mode, so a Windows pipe turned each
+      // bglab writes standard output in text mode, so a Windows pipe turned each
       // newline into CRLF; undoing exactly that restores the page's bytes.
       const html = result.stdout.replace(/\r\n/g, '\n');
       const page = lab.preparePage(html, nonce());
       if (!page) {
-        webview.html = lab.messagePage('Unexpected output from bulab', [
+        webview.html = lab.messagePage('Unexpected output from bglab', [
           `${found.executable} did not write the page this extension reads; ` +
-          'update bulab or the extension.'
+          'update bglab or the extension.'
         ]);
         return;
       }
@@ -326,7 +326,7 @@ class ParseTreeView {
 
     const what = result.code === 3 ? 'The grammar has errors'
       : result.code === 4 ? 'The sample source does not parse'
-      : `bulab exited with code ${result.code}`;
+      : `bglab exited with code ${result.code}`;
     const where = parsed.located.length ? ' (see Problems)' : '';
     if (entry.page) {
       const page = lab.preparePage(entry.page, nonce(),
@@ -342,8 +342,8 @@ class ParseTreeView {
         `${path.basename(d.file)}:${d.line}:${d.column}: ${d.message}`)));
   }
 
-  // Replaces every diagnostic bulab reported before. Columns are bytes in the
-  // file as bulab read it.
+  // Replaces every diagnostic bglab reported before. Columns are bytes in the
+  // file as bglab read it.
   async publish(diagnostics) {
     for (const uri of this.diagnosed) {
       this.diagnostics.delete(vscode.Uri.parse(uri));
@@ -369,7 +369,7 @@ class ParseTreeView {
           d.message, d.severity === 'error' ? vscode.DiagnosticSeverity.Error
             : d.severity === 'warning' ? vscode.DiagnosticSeverity.Warning
               : vscode.DiagnosticSeverity.Information);
-        diagnostic.source = 'bulab';
+        diagnostic.source = 'bglab';
         return diagnostic;
       }));
       this.diagnosed.add(uri.toString());
@@ -380,7 +380,7 @@ class ParseTreeView {
   async reveal(entry, message) {
     if (message.type === 'noPositions') {
       vscode.window.showWarningMessage(
-        'This bulab does not state source positions in its page; update bulab ' +
+        'This bglab does not state source positions in its page; update bglab ' +
         'to reveal a node in the editor.');
       return;
     }
@@ -433,9 +433,9 @@ function nonce() {
 function activate(context) {
   const view = new ParseTreeView(context);
   context.subscriptions.push(vscode.commands.registerCommand(
-    'bulab.showParseTree', () => view.show()));
+    'bglab.showParseTree', () => view.show()));
   context.subscriptions.push(vscode.commands.registerCommand(
-    'bulab.chooseSample', () => view.chooseSample()));
+    'bglab.chooseSample', () => view.chooseSample()));
   context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(
     document => view.onSaved(document)));
 }

@@ -40,10 +40,10 @@ try {
         $local = Join-Path $env:TEMP $installer[0].Name
         Copy-Item -LiteralPath $installer[0].FullName -Destination $local -Force
 
-        # CLI/BUCLE-LAB-5: the bulab installer has a gate of its own, chosen
+        # CLI/BUCLE-LAB-5: the bglab installer has a gate of its own, chosen
         # by the file name CPack gives each product's installer.
         $gate = 'sandbox_gate.ps1'
-        if ($installer[0].Name -like 'bulab-*') { $gate = 'bulab_sandbox_gate.ps1' }
+        if ($installer[0].Name -like 'bglab-*') { $gate = 'bglab_sandbox_gate.ps1' }
 
         Write-Host "S6 clean-machine gate ($gate)"
         Write-Host "  host      : Windows Sandbox, $([Environment]::OSVersion.VersionString)"

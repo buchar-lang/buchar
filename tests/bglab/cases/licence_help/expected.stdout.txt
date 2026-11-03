@@ -1,0 +1,6 @@
+Usage: bglab licence
+
+state what this tool contains and which notice files ship with it
+
+Takes no options. Prints the licensing summary and reports which notice
+files are present beside this executable.

@@ -1,0 +1,18 @@
+// =============================================
+// File: tests\bglab\cases\sets_dangling_else\grammar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// The dangling else: in `if c then if d then go else go` the `else` may close
+// either `if`. The optional else branch begins with 'else', and an inner
+// statement can be followed by 'else' too, so the fork is not LL(1) - which
+// only FOLLOW(<statement>) shows.
+
+<start> = <statement> ;
+
+<statement> = 'if' <condition> 'then' <statement> [ 'else' <statement> ]? , 'go' ;
+
+<condition> = $ ;

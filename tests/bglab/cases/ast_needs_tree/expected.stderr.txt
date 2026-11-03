@@ -1,0 +1,1 @@
+bglab parse: --ast checks the tree a grammar builds, and this grammar's snippets create no node; it checks syntax only

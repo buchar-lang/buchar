@@ -23,10 +23,10 @@ there, always by that sibling-relative path and never by an absolute one, which
 | --- | --- | --- |
 | `build/<preset>-win/` | the build trees | the release presets |
 | `generated/` | generated language products | `bucle gen` |
-| `docs/` | the phase index, rendered HTML (`html/`, and bulab's `bulab-html/`), the preview layouts | `generate_phase_index.py`, `render_html_docs.py`, `check_rendered_image.py` |
+| `docs/` | the phase index, rendered HTML (`html/`, and bglab's `bglab-html/`), the preview layouts | `generate_phase_index.py`, `render_html_docs.py`, `check_rendered_image.py` |
 | `editors/<editor>/` | editor packages; `vscode/` holds the `.vsix` files | `build_vsix.ps1`, the editors' `build_package.ps1` |
 | `graphics/` | the icon pipeline's work directory | `build_icons.ps1` |
-| `install/<version>/` | the install image; bulab's beside it as `install/bulab-<version>/` | `cmake --install`, `release.py` |
+| `install/<version>/` | the install image; bglab's beside it as `install/bglab-<version>/` | `cmake --install`, `release.py` |
 | `web-export/<version>/` | the website export | `web_export.py` |
 | `package/` | release packages and provider packs | CPack, `release.py`, the provider scripts |
 | `providers/<provider>/` | third-party provider builds, the input to their packs | `build_superlu_provider.ps1` |

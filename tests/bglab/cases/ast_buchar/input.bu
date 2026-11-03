@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\bglab\cases\ast_buchar\input.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+def double(n: int) -> int:
+    return n * 2;
+::
+var total: int = 0;
+for i in range(3):
+    total += double(i);
+::
+if total > 4:
+    print(total);
+else:
+    print(-total);
+::

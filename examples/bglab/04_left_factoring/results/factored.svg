@@ -1,0 +1,24 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="267.6" height="233" viewBox="0 0 267.6 233" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M129.9 45 C129.9 65 68.5 65 68.5 85"/><text x="68.5" y="80">items[0]</text></g>
+<g class="edge" id="e2"><path d="M68.5 131 C68.5 151 68.5 151 68.5 171"/><text x="68.5" y="166">target</text></g>
+<g class="edge" id="e3"><path d="M129.9 45 C129.9 65 191.3 65 191.3 85"/><text x="191.3" y="80">items[1]</text></g>
+<g class="edge" id="e4"><path d="M191.3 114 C191.3 142.5 191.3 142.5 191.3 171"/><text x="191.3" y="166">callee</text></g>
+<g class="node" id="n0"><title>TK_IDENTIFIER  2:1</title><rect x="105.1" y="16" width="49.6" height="29" rx="4"/><text class="type" x="114.1" y="35">Item</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TK_NUMBER  1:5</title><rect x="16" y="85" width="104.9" height="46" rx="4"/><text class="type" x="25" y="104">Assign</text><text class="field" x="25" y="121">value = &quot;1&quot;</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_IDENTIFIER  1:1</title><rect x="20" y="171" width="97" height="46" rx="4"/><text class="type" x="29" y="190">Name</text><text class="field" x="29" y="207">name = &quot;x&quot;</text></g>
+<g class="node" id="n3" data-parent="n0"><title>TOK_RPAREN  2:6</title><rect x="166.5" y="85" width="49.6" height="29" rx="4"/><text class="type" x="175.5" y="104">Call</text></g>
+<g class="node" id="n4" data-parent="n3"><title>TK_IDENTIFIER  2:1</title><rect x="131" y="171" width="120.7" height="46" rx="4"/><text class="type" x="140" y="190">Name</text><text class="field" x="140" y="207">name = &quot;draw&quot;</text></g>
+</svg>

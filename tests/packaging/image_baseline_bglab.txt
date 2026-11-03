@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# The bglab install image's path set (BUCHAR/INSTALL-2 S3).
+#
+# Paths only, never hashes: this file moves when the release
+# gains or loses a file and stays still when a page's prose
+# changes, which is what makes a diff here worth reading. A
+# new line is a file joining the release, and it joins three
+# checks with it - a licence component group, a header
+# classification, and the manifest below.
+#
+# Rewrite with:
+#   python tests/packaging/check_install_image.py \
+#       --image <image> --write-baseline --product bglab
+
+bglab.exe
+docs/all.html
+docs/assets/docs.css
+docs/assets/favicon.ico
+docs/assets/mark_on_dark.png
+docs/assets/mark_on_light.png
+docs/cli/bglab.html
+docs/howto/learn_grammars_with_bglab.html
+docs/index.html
+docs/markdown/cli/bglab.md
+docs/markdown/howto/learn_grammars_with_bglab.md
+examples/bglab/01_arithmetic/arithmetic.bg
+examples/bglab/01_arithmetic/input.txt
+examples/bglab/01_arithmetic/results/arithmetic.check.txt
+examples/bglab/01_arithmetic/results/arithmetic.html
+examples/bglab/01_arithmetic/results/arithmetic.parse.txt
+examples/bglab/01_arithmetic/results/arithmetic.svg
+examples/bglab/02_statements/input.txt
+examples/bglab/02_statements/results/statements.check.txt
+examples/bglab/02_statements/results/statements.flat.txt
+examples/bglab/02_statements/results/statements.html
+examples/bglab/02_statements/results/statements.parse.txt
+examples/bglab/02_statements/results/statements.svg
+examples/bglab/02_statements/statements.bg
+examples/bglab/03_json/input.txt
+examples/bglab/03_json/json.bg
+examples/bglab/03_json/results/json.check.txt
+examples/bglab/03_json/results/json.flat.txt
+examples/bglab/03_json/results/json.html
+examples/bglab/03_json/results/json.parse.txt
+examples/bglab/03_json/results/json.svg
+examples/bglab/04_left_factoring/conflict.bg
+examples/bglab/04_left_factoring/factored.bg
+examples/bglab/04_left_factoring/input.txt
+examples/bglab/04_left_factoring/results/conflict.check.txt
+examples/bglab/04_left_factoring/results/conflict.parse.txt
+examples/bglab/04_left_factoring/results/factored.check.txt
+examples/bglab/04_left_factoring/results/factored.flat.txt
+examples/bglab/04_left_factoring/results/factored.html
+examples/bglab/04_left_factoring/results/factored.parse.txt
+examples/bglab/04_left_factoring/results/factored.svg
+examples/bglab/05_syntax_only/input.txt
+examples/bglab/05_syntax_only/results/turtle.check.txt
+examples/bglab/05_syntax_only/results/turtle.parse.txt
+examples/bglab/05_syntax_only/turtle.bg
+licenses/Apache-2.0.txt
+licenses/CC-BY-4.0.txt
+licenses/COPYING.MinGW-w64-runtime.txt
+licenses/COPYRIGHT
+licenses/LICENSE
+licenses/LLVM-LICENSE.TXT
+licenses/LLVM-exception.txt
+licenses/LicenseRef-BUCHAR-marks.txt
+licenses/MIT.txt
+licenses/NOTICE
+licenses/TRADEMARKS.md
+licenses/cxxopts.licence.mit
+licenses/nlohmann-json.licence.mit

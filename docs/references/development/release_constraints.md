@@ -20,7 +20,7 @@ Path and prefix-map rules shared with ordinary development are in
 <release|development|none>` stages, audits, packages, verifies what shipped,
 and writes `<name>-SHA256SUMS.txt`, `<name>-release.json` and, given
 `--installer-url`, the winget manifest. It cuts two products from one build,
-BUCHAR and then bulab, each with its own image, packages, checksums and record
+BUCHAR and then bglab, each with its own image, packages, checksums and record
 (`CLI/BUCLE-LAB-5`, DG-BUCLE-LAB-5-A); `--product` cuts one, and the editor
 downloads and the winget manifest are BUCHAR's alone. Whatever publishes a
 release reads each record's `publishable` field and refuses `false`; the record
@@ -57,15 +57,15 @@ a machine with no redistributable, no LLVM, no Python and no BUCHAR.
 `python tests/packaging/check_sandbox_install.py` is the command; re-run it
 after any change to the image or the installer. It answers for one Windows
 image, the host's own, so a different host is a different measurement. The
-bulab installer has its own gate, `bulab_sandbox_gate.ps1`, run by
-`check_sandbox_install.py --product bulab`: twelve checks in each lane, among
+bglab installer has its own gate, `bglab_sandbox_gate.ps1`, run by
+`check_sandbox_install.py --product bglab`: twelve checks in each lane, among
 them that no part of the BUCHAR image is installed and that the uninstall
 leaves no `BUCLE` folder behind.
 
-**Neither image carries the other product.** The bulab components install
+**Neither image carries the other product.** The bglab components install
 `EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages BUCHAR alone; a change
-that drops the flag puts bulab back in the BUCHAR image, and the BUCHAR
-baseline audit is what reports it. A bulab archive installs its components by
+that drops the flag puts bglab back in the BUCHAR image, and the BUCHAR
+baseline audit is what reports it. A bglab archive installs its components by
 name (`CPACK_ARCHIVE_COMPONENT_INSTALL`), because the archive generator
 otherwise ignores the component list and zips the plain install.
 

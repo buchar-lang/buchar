@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-// The Parse Tree view's helpers against what bulab really writes. Run by
-// check_bg_extension.py:  node check_bg_extension.js <bulab> <repo> <scratch>
+// The Parse Tree view's helpers against what bglab really writes. Run by
+// check_bg_extension.py:  node check_bg_extension.js <bglab> <repo> <scratch>
 
 'use strict';
 
@@ -10,9 +10,9 @@ const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const [bulab, repo, scratch] = process.argv.slice(2);
+const [bglab, repo, scratch] = process.argv.slice(2);
 const lab = require(path.join(repo, 'editors', 'vscode', 'bucle-grammar-bg',
-  'extension', 'bulab.js'));
+  'extension', 'bglab.js'));
 
 let failures = 0;
 let checks = 0;
@@ -28,7 +28,7 @@ function check(name, ok, detail) {
 }
 
 function run(args, cwd) {
-  const result = childProcess.spawnSync(bulab, args, {cwd, windowsHide: true});
+  const result = childProcess.spawnSync(bglab, args, {cwd, windowsHide: true});
   return {
     code: result.status,
     stdout: result.stdout.toString('utf8').replace(/\r\n/g, '\n'),
@@ -74,7 +74,7 @@ function tokens(page, bytes) {
 }
 
 // The pairing comment.
-const starters = path.join(repo, 'examples', 'bulab');
+const starters = path.join(repo, 'examples', 'bglab');
 for (const starter of fs.readdirSync(starters)) {
   const directory = path.join(starters, starter);
   if (!fs.statSync(directory).isDirectory()) {
@@ -86,12 +86,12 @@ for (const starter of fs.readdirSync(starters)) {
   }
 }
 check('a sample name keeps inner spaces',
-  lab.sampleFromGrammar('<a> = $ ;\r\n  //bulab-sample:  my input.txt  \r\n') === 'my input.txt');
+  lab.sampleFromGrammar('<a> = $ ;\r\n  //bglab-sample:  my input.txt  \r\n') === 'my input.txt');
 check('a grammar without the comment names nothing',
   lab.sampleFromGrammar('// sample: input.txt\n<a> = $ ;\n') === undefined);
 
-// Diagnostics, from bulab's own refusals with absolute paths.
-const cases = path.join(repo, 'tests', 'bulab', 'cases');
+// Diagnostics, from bglab's own refusals with absolute paths.
+const cases = path.join(repo, 'tests', 'bglab', 'cases');
 const grammarError = run(['parse', path.join(cases, 'grammar_error', 'grammar.bg'),
   path.join(cases, 'grammar_error', 'input.txt')], cases);
 let parsed = lab.parseDiagnostics(grammarError.stderr);
@@ -113,7 +113,7 @@ check('a source error keeps its indented notes',
   JSON.stringify(parsed.located));
 check('an indented source line is not a note',
   JSON.stringify(lab.parseDiagnostics('g.bg:3:5: error: Undefined symbol \'x\'\r\n' +
-    '    ;\r\n----^\r\nbulab: the grammar \'g.bg\' has errors\r\n').located) ===
+    '    ;\r\n----^\r\nbglab: the grammar \'g.bg\' has errors\r\n').located) ===
   JSON.stringify([{file: 'g.bg', line: 3, column: 5, severity: 'error',
     message: 'Undefined symbol \'x\''}]));
 
@@ -174,7 +174,7 @@ if (page) {
 }
 const stale = lab.preparePage(pageResult.stdout, 'NONCE', 'The grammar has <errors>');
 check('a stale tree says why, escaped', stale !== undefined &&
-  stale.includes('<body>\n<p class="bulab-stale" role="alert">The grammar has &lt;errors&gt;</p>'));
+  stale.includes('<body>\n<p class="bglab-stale" role="alert">The grammar has &lt;errors&gt;</p>'));
 check('a page of another shape is refused', lab.preparePage('<html></html>', 'N') === undefined);
 check('a message page runs no script', !/<script/.test(lab.messagePage('t', ['<b>'])) &&
   lab.messagePage('t', ['<b>']).includes('<p>&lt;b&gt;</p>'));

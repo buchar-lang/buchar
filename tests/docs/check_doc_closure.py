@@ -404,8 +404,8 @@ def check(pages: list[str] | None = None,
     """Every closure failure in one product's set, in page then line order.
 
     Each product's pages must close over that product's set and examples
-    (DG-BUCLE-LAB-5-A): a bulab page linking a BUCHAR page links a file the
-    bulab image does not carry, and the reverse.
+    (DG-BUCLE-LAB-5-A): a bglab page linking a BUCHAR page links a file the
+    bglab image does not carry, and the reverse.
     """
     keys = (pages if pages is not None
             else shipped_docs.rendered_page_keys(product))

@@ -1,0 +1,17 @@
+// =============================================
+// File: tests\bglab\cases\ll1_conflict\grammar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// Both alternatives of the predicted fork begin with an identifier, so their
+// FIRST sets overlap and the fork is not LL(1). Left-factoring repairs it:
+// <start> = $ ( '=' # , '(' ')' ) - written here as two rules.
+
+<start> = predict! <assignment> , <call> ;
+
+<assignment> = $ '=' # ;
+
+<call> = $ '(' ')' ;

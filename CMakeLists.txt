@@ -548,7 +548,7 @@ target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)
 # The second subcommand with no language dimension, on the terms of `licence`
 # below (BUCLE/REPRO-1), plus the configure-time facts it states. Its own
 # library because it links no LLVM, so a tool that carries no compiler -
-# `bulab` (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-D) - registers the same factory.
+# `bglab` (CLI/BUCLE-LAB-1, DG-BUCLE-LAB-1-D) - registers the same factory.
 add_library(bucle_cli_version STATIC
   src/cli/cmd/version_command.cpp
   "${_BUCLE_BUILD_INFO_SRC}"
@@ -1756,7 +1756,7 @@ endif()
 # sysroot above, because they cover its contents as well as the compiler's and
 # the sysroot travels with the compiler either way. NOTICE names both places.
 set(_BUCLE_LICENCE_STAGE "${CMAKE_BINARY_DIR}/gen/licenses")
-set(_BULAB_LICENCE_STAGE "${CMAKE_BINARY_DIR}/gen/bulab_licenses")
+set(_BGLAB_LICENCE_STAGE "${CMAKE_BINARY_DIR}/gen/bglab_licenses")
 set(_BUCLE_LICENCE_FILES
   "NOTICE"                              "NOTICE"
   "NOTICE-COMPILED-PROGRAM.txt"         "NOTICE-COMPILED-PROGRAM.txt"
@@ -1786,30 +1786,30 @@ foreach(_i RANGE ${_BUCLE_LICENCE_LAST})
   endif()
   # COPYONLY, so re-running CMake after editing a notice restages it.
   configure_file("${BUCLE_ROOT}/${_src}" "${_BUCLE_LICENCE_STAGE}/${_dst}" COPYONLY)
-  # The bulab image carries the same set, less the compiled-program notice:
-  # bulab builds no program (DG-BUCLE-LAB-1-D).
+  # The bglab image carries the same set, less the compiled-program notice:
+  # bglab builds no program (DG-BUCLE-LAB-1-D).
   if(NOT _dst STREQUAL "NOTICE-COMPILED-PROGRAM.txt")
-    configure_file("${BUCLE_ROOT}/${_src}" "${_BULAB_LICENCE_STAGE}/${_dst}" COPYONLY)
+    configure_file("${BUCLE_ROOT}/${_src}" "${_BGLAB_LICENCE_STAGE}/${_dst}" COPYONLY)
   endif()
 endforeach()
 
-# ---- The bulab image's notices (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A) ----
-# The bulab image has no target sysroot, so the LLVM Project and mingw-w64
+# ---- The bglab image's notices (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A) ----
+# The bglab image has no target sysroot, so the LLVM Project and mingw-w64
 # runtime texts, which sit with the sysroot in the BUCHAR image, join its one
-# licenses/ directory under the names NOTICE gives them there. bulab.exe links
+# licenses/ directory under the names NOTICE gives them there. bglab.exe links
 # libc++, libunwind, the compiler-rt builtins and the mingw-w64 runtime, so
-# both apply to it. The bulab_licenses component in
+# both apply to it. The bglab_licenses component in
 # tests/packaging/install_set.py installs this directory as it stands, and
-# tests/runtime/check_license_notices.py --product bulab checks it against
-# what `bulab licence` names. Absent with no sysroot source, which that check
+# tests/runtime/check_license_notices.py --product bglab checks it against
+# what `bglab licence` names. Absent with no sysroot source, which that check
 # reports, as it does for the BUCHAR image.
 if(DEFINED _MG_NOTICE_LLVM AND EXISTS "${_MG_NOTICE_LLVM}")
   configure_file("${_MG_NOTICE_LLVM}"
-                 "${_BULAB_LICENCE_STAGE}/LLVM-LICENSE.TXT" COPYONLY)
+                 "${_BGLAB_LICENCE_STAGE}/LLVM-LICENSE.TXT" COPYONLY)
 endif()
 if(DEFINED _MG_NOTICE_MINGW AND EXISTS "${_MG_NOTICE_MINGW}")
   configure_file("${_MG_NOTICE_MINGW}"
-                 "${_BULAB_LICENCE_STAGE}/COPYING.MinGW-w64-runtime.txt" COPYONLY)
+                 "${_BGLAB_LICENCE_STAGE}/COPYING.MinGW-w64-runtime.txt" COPYONLY)
 endif()
 
 add_custom_target(bucle_licence_set ALL
@@ -2391,7 +2391,7 @@ if(BUCLE_BUILD_TOOLS)
 endif()
 
 # =============================
-# bulab - the BUCLE grammar lab (CLI/BUCLE-LAB-1)
+# bglab - the BUCLE grammar lab (CLI/BUCLE-LAB-1)
 # =============================
 # The dynamic half of `bucle parse` alone: a .bg grammar and a source give
 # a syntax check or, when the grammar builds nodes, a tree. It is neither the
@@ -2399,28 +2399,28 @@ endif()
 # layer, no lowering and no LLVM, and its size is part of what it is for
 # (DG-BUCLE-LAB-C).
 if(BUCLE_BUILD_TOOLS)
-  add_executable(bulab
-    ${BUCLE_SRC_DIR}/tools/bulab/cli/main.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/commands/check_command.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/commands/licence_command.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/commands/parse_command.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/ast_schema.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/console.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_session.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/grammar_sets.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/schema_check.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/source_text.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_layout.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_model.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_picture.cpp
-    ${BUCLE_SRC_DIR}/tools/bulab/lab/tree_render.cpp
+  add_executable(bglab
+    ${BUCLE_SRC_DIR}/tools/bglab/cli/main.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/commands/check_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/commands/licence_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/commands/parse_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/ast_schema.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/console.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/grammar_session.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/grammar_sets.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/schema_check.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/source_text.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/tree_layout.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/tree_model.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/tree_picture.cpp
+    ${BUCLE_SRC_DIR}/tools/bglab/lab/tree_render.cpp
   )
-  bucle_add_win_manifest(bulab)
+  bucle_add_win_manifest(bglab)
   # A list is a chain of NEXT links, so the tree walks recurse with its length.
-  bucle_add_compiler_stack(bulab)
-  bucle_add_win_resource(bulab "${BUCLE_SRC_DIR}/platform/windows/bulab.rc")
-  target_include_directories(bulab PRIVATE ${BUCLE_INCLUDE_DIR})
-  target_link_libraries(bulab PRIVATE
+  bucle_add_compiler_stack(bglab)
+  bucle_add_win_resource(bglab "${BUCLE_SRC_DIR}/platform/windows/bglab.rc")
+  target_include_directories(bglab PRIVATE ${BUCLE_INCLUDE_DIR})
+  target_link_libraries(bglab PRIVATE
     cxxopts
     bucle::parser
     bucle::lexer
@@ -2429,7 +2429,7 @@ if(BUCLE_BUILD_TOOLS)
     bucle::ast_core
     bucle_cli_version
   )
-  set_target_properties(bulab PROPERTIES FOLDER "tools/bulab")
+  set_target_properties(bglab PROPERTIES FOLDER "tools/bglab")
 endif()
 
 
@@ -3042,15 +3042,15 @@ set(CPACK_INNOSETUP_DEFINE_BucharAppId "${_BUCHAR_APP_GUID}")
 set(CPACK_INNOSETUP_DEFINE_BucharDefaultComponents
     "${BUCHAR_INSTALLER_DEFAULT_COMPONENTS}")
 
-# --- CLI/BUCLE-LAB-5: the bulab product ---
+# --- CLI/BUCLE-LAB-5: the bglab product ---
 #
-# DG-BUCLE-LAB-2-A as amended 2026-11-01: bulab is a product of its own, cut
+# DG-BUCLE-LAB-2-A as amended 2026-11-01: bglab is a product of its own, cut
 # from this same CPackConfig.cmake with
 #
-#     cpack --config CPackConfig.cmake -D CPACK_BUCHAR_PRODUCT=bulab
+#     cpack --config CPackConfig.cmake -D CPACK_BUCHAR_PRODUCT=bglab
 #
 # Everything above is BUCHAR's and is the default. These values are what
-# differs for bulab, and cpack_project_config.cmake applies them when the
+# differs for bglab, and cpack_project_config.cmake applies them when the
 # switch names it; the CPACK_ prefix is what carries them into
 # CPackConfig.cmake. The installer compiler, the signing step and the payload
 # hook above are not restated, so both products are built and signed the one
@@ -3058,20 +3058,20 @@ set(CPACK_INNOSETUP_DEFINE_BucharDefaultComponents
 #
 # Its own fixed AppId, for the reason BUCHAR's is fixed: Inno finds an earlier
 # installation by it, and a changed one strands that installation.
-set(_BULAB_APP_GUID "{F6CB0248-82E8-4C4C-80EB-5355AA0AA701}")
-set(CPACK_BULAB_COMPONENTS          ${BULAB_IMAGE_COMPONENTS})
-set(CPACK_BULAB_DEFAULT_COMPONENTS  "${BULAB_INSTALLER_DEFAULT_COMPONENTS}")
-set(CPACK_BULAB_APP_GUID            "${_BULAB_APP_GUID}")
-set(CPACK_BULAB_DESCRIPTION_SUMMARY
-    "bulab, the BUCLE grammar lab: write an LL(1) grammar and watch it parse")
-# BUCLE/GRAPHICS-3: the installer carries the icon bulab.exe carries, as
+set(_BGLAB_APP_GUID "{F6CB0248-82E8-4C4C-80EB-5355AA0AA701}")
+set(CPACK_BGLAB_COMPONENTS          ${BGLAB_IMAGE_COMPONENTS})
+set(CPACK_BGLAB_DEFAULT_COMPONENTS  "${BGLAB_INSTALLER_DEFAULT_COMPONENTS}")
+set(CPACK_BGLAB_APP_GUID            "${_BGLAB_APP_GUID}")
+set(CPACK_BGLAB_DESCRIPTION_SUMMARY
+    "bglab, the BUCLE grammar lab: write an LL(1) grammar and watch it parse")
+# BUCLE/GRAPHICS-3: the installer carries the icon bglab.exe carries, as
 # BUCHAR's carries buchar.exe's.
-set(CPACK_BULAB_ICON_FILE "${CMAKE_SOURCE_DIR}/graphics/icons/bulab.ico")
-set(CPACK_BULAB_EXTRA_SCRIPTS
-    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/bulab_setup.iss")
-set(CPACK_BULAB_CODE_FILES
+set(CPACK_BGLAB_ICON_FILE "${CMAKE_SOURCE_DIR}/graphics/icons/bglab.ico")
+set(CPACK_BGLAB_EXTRA_SCRIPTS
+    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/bglab_setup.iss")
+set(CPACK_BGLAB_CODE_FILES
     "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/setup_path.pas"
-    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/bulab_setup_code.pas")
+    "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/bglab_setup_code.pas")
 
 include(CPack)
 buchar_declare_cpack_components()

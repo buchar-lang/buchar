@@ -41,10 +41,10 @@ from check_doc_closure import FENCE
 
 
 # DG-INSTALL-1-A: the BUCHAR image carries `buchar.exe`. DG-BUCLE-LAB-2-A as
-# amended 2026-11-01 gives `bulab.exe`, the grammar lab, an image of its own,
+# amended 2026-11-01 gives `bglab.exe`, the grammar lab, an image of its own,
 # so each product's pages may run only that product's binary.
 SHIPPED_BINARIES = {"buchar": frozenset({"buchar"}),
-                    "bulab": frozenset({"bulab"})}
+                    "bglab": frozenset({"bglab"})}
 
 # Binaries this repository builds that no installation receives. Naming them
 # explicitly rather than flagging every unknown word keeps the check quiet
@@ -147,7 +147,7 @@ def self_test() -> int:
         (False, "```powershell\nbuchar compile main.bu\n```\n"),
         # The grammar lab is a product of its own (DG-BUCLE-LAB-5-A), so a
         # BUCHAR page may no longer tell a reader to run it.
-        (True, "```powershell\nbulab parse calc.bg input.txt\n```\n"),
+        (True, "```powershell\nbglab parse calc.bg input.txt\n```\n"),
         # Written when this rule only checked binary names, and `python` is
         # allowed. Under the path rule it is a defect, correctly: a shipped
         # page pointing a reader at `tests/` is the whole bug.

@@ -167,9 +167,9 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | A diagnostic code, a language's diagnostic registry, a call site emitting a code or core key, or an error page master (`docs/languages/<lang>/authoring/errors/`) | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
 | A formatter, its generator or engine, or a grammar's expression levels | `python tests/harness/check_fmt_roundtrip.py --build dev` | [R] |
-| `bulab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bulab/run_bulab.py --build dev` | [R] |
-| `bulab`'s views, or a starter grammar under `examples/bulab/` | `python tests/bulab/check_starters.py --build dev` | [R] |
-| The `.bg` extension's parse tree view, or `bulab`'s diagnostics or `html` page | `python tests/editors/check_bg_extension.py --build dev` | [R] |
+| `bglab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bglab/run_bglab.py --build dev` | [R] |
+| `bglab`'s views, or a starter grammar under `examples/bglab/` | `python tests/bglab/check_starters.py --build dev` | [R] |
+| The `.bg` extension's parse tree view, or `bglab`'s diagnostics or `html` page | `python tests/editors/check_bg_extension.py --build dev` | [R] |
 | Where either parser runs a grammar snippet, the parser emitter or its templates, or a provider adapter | `python tests/harness/check_snippet_trace_parity.py --build dev` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |
@@ -317,7 +317,7 @@ python tests/packaging/install_set.py --list --component <docs|examples>   # [O]
 #        check_rendered_image.py --root, check_license_notices.py --image and
 #        check_reproducible_paths.py --image, and runs `buchar explain` on
 #        every error page from the non-ASCII copy), package, record - for
-#        BUCHAR and then bulab (out/install/bulab-<version>).
+#        BUCHAR and then bglab (out/install/bglab-<version>).
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
 
 # I4 [M if the audit reports image_baseline.txt and every difference is a path
@@ -326,12 +326,12 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 #        an image built without oneMKL.
 python tests/packaging/check_install_image.py --image out/install/<version> --write-baseline
 git diff tests/packaging/image_baseline.txt
-#        The same for bulab's image and image_baseline_bulab.txt:
-python tests/packaging/check_install_image.py --product bulab --image out/install/bulab-<version> --write-baseline
+#        The same for bglab's image and image_baseline_bglab.txt:
+python tests/packaging/check_install_image.py --product bglab --image out/install/bglab-<version> --write-baseline
 
 # I5 [R] Install, use and uninstall in Windows Sandbox, each installer.
 python tests/packaging/check_sandbox_install.py
-python tests/packaging/check_sandbox_install.py --product bulab
+python tests/packaging/check_sandbox_install.py --product bglab
 ```
 
 Without `release.py`, `cmake --install` into a directory under `out/` followed
@@ -357,7 +357,7 @@ tree current, not only its own part.
 #        with out\venv-docs and copies examples/ directly.
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-<version>-win-x64-release.json `
-    --bulab-release-record out/package/bulab-<version>-win-x64-release.json --replace
+    --bglab-release-record out/package/bglab-<version>-win-x64-release.json --replace
 
 # W3 (in the buchar-lang worktree, under its own README) import and verify.
 
@@ -730,7 +730,7 @@ Everything else the export carries, by section:
 | `docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
 | `identity/` - the web artwork and licences | `graphics/web/`; `licenses/` as the build stages it | 10b, 10c |
 | `release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
-| `bulab/` - bulab's pages, its starters, and its release record and checksums, for the site's `bucle/bulab` section (DG-BUCLE-LAB-5-B) | `docs/howto/learn_grammars_with_bulab.md`, `docs/cli/bulab.md`, `examples/bulab/`; `release.py` | 10a, tail W |
+| `bglab/` - bglab's pages, its starters, and its release record and checksums, for the site's `bucle/bglab` section (DG-BUCLE-LAB-5-B) | `docs/howto/learn_grammars_with_bglab.md`, `docs/cli/bglab.md`, `examples/bglab/`; `release.py` | 10a, tail W |
 | `tools/buchar_lexer.py` - the renderer's BUCHAR lexer, standalone, for the site's own highlighting | `tests/docs/buchar_lexer.py --standalone` | tail W |
 | `manifest.json` | `web_export.py` | tail W |
 

@@ -10,7 +10,7 @@
 //   * per-user PATH registration and its exact removal (DG-INSTALL-1-C: the
 //     install needs no elevation, so every write here is under HKCU or
 //     %LOCALAPPDATA% and nothing touches HKLM or %ProgramFiles%). The PATH
-//     helpers themselves are in setup_path.pas, which the bulab installer
+//     helpers themselves are in setup_path.pas, which the bglab installer
 //     includes too (CLI/BUCLE-LAB-5); this file only decides when to call
 //     them;
 //   * the optional VS Code extension step, which hands the .vsix to VS Code's

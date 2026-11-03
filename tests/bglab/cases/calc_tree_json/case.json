@@ -1,0 +1,5 @@
+{
+  "purpose": "The JSON view of the same tree: the bglab-tree/1 contract every later view and the editor read.",
+  "args": ["parse", "../calc_tree_text/grammar.bg", "input.txt", "--tree", "json"],
+  "exit": 0
+}

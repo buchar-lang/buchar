@@ -28,10 +28,10 @@ This compares them instead. It reads files only, and fails when:
   export's benchmark figures differ from that content (DG-WEB-3-C);
 * the import's manifest is not the export's, byte for byte, or the import
   does not match it;
-* bulab's release record (CLI/BUCLE-LAB-5) names another commit, a dirty tree
+* bglab's release record (CLI/BUCLE-LAB-5) names another commit, a dirty tree
   or another preset, a package it lists is missing or changed, the export's
-  `bulab/release/` carries another record, or the export's starters differ
-  from `examples/bulab/` (DG-BUCLE-LAB-5-B).
+  `bglab/release/` carries another record, or the export's starters differ
+  from `examples/bglab/` (DG-BUCLE-LAB-5-B).
 
 Without `--site` the import is not checked, and the report says `[skip]` for
 it rather than passing it.
@@ -185,29 +185,29 @@ def check_export(report: release.Report, export: Path, record_path: Path,
     return manifest_path
 
 
-def check_bulab_export(report: release.Report, export: Path,
+def check_bglab_export(report: release.Report, export: Path,
                        record_path: Path) -> None:
-    """DG-BUCLE-LAB-5-B: the export's bulab/ subtree is this release's.
+    """DG-BUCLE-LAB-5-B: the export's bglab/ subtree is this release's.
 
     Its pages are rendered and covered by the manifest; its starters are
     copied and compared with the tree as the BUCHAR examples are, and its
-    release/ must carry this release's bulab record.
+    release/ must carry this release's bglab record.
     """
-    exported_record = export / "bulab" / "release" / record_path.name
+    exported_record = export / "bglab" / "release" / record_path.name
     if not exported_record.is_file():
-        report.fail("web export carries no bulab release record; run "
-                    "web_export.py with --bulab-release-record")
+        report.fail("web export carries no bglab release record; run "
+                    "web_export.py with --bglab-release-record")
     elif (record_path.is_file() and release.sha256(exported_record)
           != release.sha256(record_path)):
-        report.fail("web export carries another bulab release record than "
+        report.fail("web export carries another bglab release record than "
                     f"{release.shown(record_path)}")
     else:
-        report.ok("web export carries this bulab release record")
+        report.ok("web export carries this bglab release record")
 
-    source = ROOT / shipped_docs.BULAB_STARTER_ROOT
-    copied = export / "bulab" / shipped_docs.BULAB_STARTER_ROOT
+    source = ROOT / shipped_docs.BGLAB_STARTER_ROOT
+    copied = export / "bglab" / shipped_docs.BGLAB_STARTER_ROOT
     differences = []
-    for starter in shipped_docs.BULAB_STARTERS:
+    for starter in shipped_docs.BGLAB_STARTERS:
         here = tree_files(source / starter)
         there = tree_files(copied / starter)
         differences += [f"not exported {starter}/{rel}"
@@ -219,14 +219,14 @@ def check_bulab_export(report: release.Report, export: Path,
                         if here[rel].read_bytes() != there[rel].read_bytes()]
     if differences:
         report.fail(f"exported starters differ from "
-                    f"{shipped_docs.BULAB_STARTER_ROOT}: {summary(differences)}")
-    elif not (export / "bulab" / "docs" / "index.html").is_file():
-        report.fail("web export carries no bulab/docs/index.html; run "
+                    f"{shipped_docs.BGLAB_STARTER_ROOT}: {summary(differences)}")
+    elif not (export / "bglab" / "docs" / "index.html").is_file():
+        report.fail("web export carries no bglab/docs/index.html; run "
                     "web_export.py again")
     else:
-        report.ok(f"exported starters equal {shipped_docs.BULAB_STARTER_ROOT} "
-                  f"({len(shipped_docs.BULAB_STARTERS)} starters), beside the "
-                  f"bulab pages")
+        report.ok(f"exported starters equal {shipped_docs.BGLAB_STARTER_ROOT} "
+                  f"({len(shipped_docs.BGLAB_STARTERS)} starters), beside the "
+                  f"bglab pages")
 
 
 def check_editors(report: release.Report, record: dict, record_path: Path,
@@ -404,8 +404,8 @@ def main() -> int:
     version = config["CPACK_PACKAGE_VERSION"]
     record_path = (Path(config["CPACK_PACKAGE_DIRECTORY"])
                    / f"{config['CPACK_PACKAGE_FILE_NAME']}-release.json")
-    bulab_record_path = (Path(config["CPACK_PACKAGE_DIRECTORY"])
-                         / f"{release.package_name('bulab', config)}"
+    bglab_record_path = (Path(config["CPACK_PACKAGE_DIRECTORY"])
+                         / f"{release.package_name('bglab', config)}"
                            f"-release.json")
 
     head = release.git("rev-parse", "HEAD")
@@ -425,10 +425,10 @@ def main() -> int:
     if record is not None:
         check_editors(report, record, record_path,
                       export if export_manifest is not None else None)
-    check_record(report, bulab_record_path, preset, head,
-                 "bulab release record")
+    check_record(report, bglab_record_path, preset, head,
+                 "bglab release record")
     if export_manifest is not None:
-        check_bulab_export(report, export, bulab_record_path)
+        check_bglab_export(report, export, bglab_record_path)
     check_benchmarks(report, export if export_manifest is not None else None)
     if args.site is None:
         report.skip("site import not checked; pass --site <buchar-lang-worktree>")

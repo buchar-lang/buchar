@@ -1,0 +1,24 @@
+// =============================================
+// File: tests\bglab\cases\lexer_directives\grammar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// A Pascal-flavoured lexer stated by the grammar itself: case-insensitive
+// keywords, '...' strings, nested (* *) comments and // line comments. The
+// delimiter lines replace bglab's defaults, so /* */ is no comment here.
+#lexer identifiersCaseSensitive false
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_LINECOMMENT","open":"//","close":"\n","isComment":true}
+
+<start> =
+    'writeln' '(' @ : {
+        CREATE RA Writeln;
+        SETA TEXT @;
+        PUSH RA
+    }
+    ')' ';'
+    ;

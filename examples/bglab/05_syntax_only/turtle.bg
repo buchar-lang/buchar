@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bglab-sample: input.txt
+
+// A grammar with no assembler snippets: it says whether a program is well
+// formed, and builds no tree. Every grammar starts like this; the snippets
+// that build a tree can come one rule at a time.
+//
+// A small turtle language. `repeat` holds a block of commands, and a block
+// may hold another `repeat`, so the rules are recursive.
+
+<start> = <command> [ <command> ] ;
+
+<command> =
+    'forward' # ';'
+    ,
+    'turn' # ';'
+    ,
+    'pen' <pen_state> ';'
+    ,
+    'repeat' # '[' <command> [ <command> ] ']'
+    ;
+
+<pen_state> = 'up' , 'down' ;

@@ -87,10 +87,10 @@ See [`pascalli.md`](./pascalli.md) for the full reference.
 
 ---
 
-## `bulab` — the BUCLE grammar lab
+## `bglab` — the BUCLE grammar lab
 
 ```text
-bulab <command> [options]
+bglab <command> [options]
 ```
 
 The interpreting parser on its own, for experimenting with LL(1) grammars: a
@@ -102,7 +102,7 @@ LLVM.
 * `parse` — check sources and show the tree, as text or JSON
 * `version` — the build statement, without an LLVM line
 
-See [`bulab.md`](./bulab.md) for the full reference.
+See [`bglab.md`](./bglab.md) for the full reference.
 
 ---
 

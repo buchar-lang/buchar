@@ -1,4 +1,0 @@
-grammar.bg:12:11: error: Undefined symbol 'operand'
-<sum>   = <operand> [ '+' <operand> ] ;
-----------^~~~~~~~~
-bulab: the grammar 'grammar.bg' has errors

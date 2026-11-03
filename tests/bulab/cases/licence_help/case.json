@@ -1,5 +1,0 @@
-{
-  "purpose": "bulab licence --help: the command exists and takes no options. The summary itself names this executable's directory, so it is checked by hand.",
-  "args": ["licence", "--help"],
-  "exit": 0
-}

@@ -40,12 +40,12 @@ Run:
     python tests/packaging/check_sandbox_install.py --host-lane
     ... --installer out/package/buchar-0.1.0-win-x64-setup.exe
     ... --keep     leave the sandbox open, or the host install in place
-    ... --product bulab   the bulab installer, through bulab_sandbox_gate.ps1
+    ... --product bglab   the bglab installer, through bglab_sandbox_gate.ps1
 
-**The bulab installer (CLI/BUCLE-LAB-5)** goes through the same two lanes with
-a gate of its own, `bulab_sandbox_gate.ps1`: install, the layout and nothing of
+**The bglab installer (CLI/BUCLE-LAB-5)** goes through the same two lanes with
+a gate of its own, `bglab_sandbox_gate.ps1`: install, the layout and nothing of
 BUCHAR's, the PATH entry, a copied starter parsed to its recorded tree, every
-notice `bulab licence` names, the documentation, the Start-menu group, and an
+notice `bglab licence` names, the documentation, the Start-menu group, and an
 uninstall that leaves nothing - the BUCLE folder above the installation
 included.
 """
@@ -63,11 +63,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = ROOT / "src" / "scripts" / "windows" / "packaging"
 GATE = PACKAGING / "sandbox_gate.ps1"
 # Each product's gate; the bootstrap picks one by the installer's name.
-GATES = {"buchar": GATE, "bulab": PACKAGING / "bulab_sandbox_gate.ps1"}
+GATES = {"buchar": GATE, "bglab": PACKAGING / "bglab_sandbox_gate.ps1"}
 # The host lane's prefix under PROBE, shaped as each installer's default, and
 # the tasks it selects.
-HOST_PREFIX = {"buchar": ("Buchar",), "bulab": ("BUCLE", "bulab")}
-HOST_TASKS = {"buchar": "addtopath,fileassoc", "bulab": "addtopath"}
+HOST_PREFIX = {"buchar": ("Buchar",), "bglab": ("BUCLE", "bglab")}
+HOST_TASKS = {"buchar": "addtopath,fileassoc", "bglab": "addtopath"}
 BOOTSTRAP = PACKAGING / "sandbox_bootstrap.ps1"
 
 # Everything this checker creates lives under one root, so a failed run is one

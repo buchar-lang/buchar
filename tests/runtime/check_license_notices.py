@@ -32,20 +32,20 @@ The list of staged paths is duplicated in `src/cli/cmd/licence_command.cpp`,
 which reports the same set from a running compiler. Question 1 compares the
 two, so the duplication cannot drift.
 
-**The bulab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** carries the same
+**The bglab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** carries the same
 notices less the compiled-program one, all in `licenses/`, because it has no
 target sysroot to keep the LLVM Project and mingw-w64 runtime texts beside.
-`bulab licence` names them in its own list. Every run checks that list against
-the compilers' (`check_bulab_correspondence`); `--product bulab --image`
-audits a bulab image against it in both directions, and a build-tree run audits
-the set CMake stages for that image under `gen/bulab_licenses`.
+`bglab licence` names them in its own list. Every run checks that list against
+the compilers' (`check_bglab_correspondence`); `--product bglab --image`
+audits a bglab image against it in both directions, and a build-tree run audits
+the set CMake stages for that image under `gen/bglab_licenses`.
 
 Usage:
 
     python tests/runtime/check_license_notices.py --build dev
     python tests/runtime/check_license_notices.py             # BUCLE_BUILD
-    python tests/runtime/check_license_notices.py --product bulab \
-        --image out/install/bulab-<version>
+    python tests/runtime/check_license_notices.py --product bglab \
+        --image out/install/bglab-<version>
 """
 
 import argparse
@@ -157,21 +157,21 @@ class Report:
 
 
 COMPILER_LICENCE_SOURCE = "src/cli/cmd/licence_command.cpp"
-# `bulab licence` (DG-BUCLE-LAB-1-D) reports the same files at the bulab
+# `bglab licence` (DG-BUCLE-LAB-1-D) reports the same files at the bglab
 # image's paths (DG-BUCLE-LAB-5-A).
-BULAB_LICENCE_SOURCE = "src/tools/bulab/commands/licence_command.cpp"
-# The compilers' notices bulab does not carry: it builds no program.
-BULAB_OMITS = {f"{LICENCE_DIR_REL}/NOTICE-COMPILED-PROGRAM.txt"}
+BGLAB_LICENCE_SOURCE = "src/tools/bglab/commands/licence_command.cpp"
+# The compilers' notices bglab does not carry: it builds no program.
+BGLAB_OMITS = {f"{LICENCE_DIR_REL}/NOTICE-COMPILED-PROGRAM.txt"}
 # The two texts the BUCHAR image keeps with its sysroot, and the names the
-# bulab image gives them in licenses/. NOTICE states both names.
-BULAB_RENAMED = {
+# bglab image gives them in licenses/. NOTICE states both names.
+BGLAB_RENAMED = {
     f"{SYSROOT_REL}/LICENSE.TXT": f"{LICENCE_DIR_REL}/LLVM-LICENSE.TXT",
     f"{SYSROOT_REL}/COPYING.MinGW-w64-runtime.txt":
         f"{LICENCE_DIR_REL}/COPYING.MinGW-w64-runtime.txt",
 }
-# Where a build tree stages the bulab image's licences, relative to the build
-# tree's root (CMakeLists.txt, `_BULAB_LICENCE_STAGE`).
-BULAB_STAGE_REL = "gen/bulab_licenses"
+# Where a build tree stages the bglab image's licences, relative to the build
+# tree's root (CMakeLists.txt, `_BGLAB_LICENCE_STAGE`).
+BGLAB_STAGE_REL = "gen/bglab_licenses"
 
 
 def staged_paths_from_cli_source(rel: str = COMPILER_LICENCE_SOURCE) -> list[str]:
@@ -193,40 +193,40 @@ def staged_paths_from_cli_source(rel: str = COMPILER_LICENCE_SOURCE) -> list[str
     return re.findall(r'"([^"]+)"', match.group(1))
 
 
-def bulab_expected() -> list[str]:
-    """The bulab image's notices, derived from the compilers' list."""
-    return [BULAB_RENAMED.get(rel, rel)
+def bglab_expected() -> list[str]:
+    """The bglab image's notices, derived from the compilers' list."""
+    return [BGLAB_RENAMED.get(rel, rel)
             for rel in staged_paths_from_cli_source()
-            if rel not in BULAB_OMITS]
+            if rel not in BGLAB_OMITS]
 
 
-def check_bulab_correspondence(report: Report) -> None:
-    """`bulab licence` names exactly the compilers' notices, as bulab ships them.
+def check_bglab_correspondence(report: Report) -> None:
+    """`bglab licence` names exactly the compilers' notices, as bglab ships them.
 
-    A file only bulab names would be one no build stages; a file it leaves out
+    A file only bglab names would be one no build stages; a file it leaves out
     would ship unreported, or not ship with the tool it covers.
     """
-    expected = set(bulab_expected())
-    named = set(staged_paths_from_cli_source(BULAB_LICENCE_SOURCE))
+    expected = set(bglab_expected())
+    named = set(staged_paths_from_cli_source(BGLAB_LICENCE_SOURCE))
     for rel in sorted(named - expected):
         report.fail(
-            f"bulab licence reports on {rel}, which is not one of the "
-            f"compilers' notices as the bulab image places them")
+            f"bglab licence reports on {rel}, which is not one of the "
+            f"compilers' notices as the bglab image places them")
     for rel in sorted(expected - named):
         report.fail(
-            f"bulab licence does not report on {rel}, which covers bulab and "
-            f"the bulab image carries")
+            f"bglab licence does not report on {rel}, which covers bglab and "
+            f"the bglab image carries")
     report.check(not (named - expected) and not (expected - named),
-                 "bulab licence and the compilers' list disagree")
+                 "bglab licence and the compilers' list disagree")
 
 
-def check_bulab_licences(report: Report, licences: pathlib.Path,
+def check_bglab_licences(report: Report, licences: pathlib.Path,
                          label: str) -> None:
-    """A bulab licences directory holds exactly what `bulab licence` names."""
+    """A bglab licences directory holds exactly what `bglab licence` names."""
     names = [pathlib.PurePosixPath(rel).name
-             for rel in staged_paths_from_cli_source(BULAB_LICENCE_SOURCE)]
+             for rel in staged_paths_from_cli_source(BGLAB_LICENCE_SOURCE)]
     if not licences.is_dir():
-        report.fail(f"{label}: no bulab licence directory at {licences}")
+        report.fail(f"{label}: no bglab licence directory at {licences}")
         return
     present = sorted(p.name for p in licences.iterdir() if p.is_file())
     for name in names:
@@ -235,7 +235,7 @@ def check_bulab_licences(report: Report, licences: pathlib.Path,
                      f"{label}: {name} is missing or empty")
     for name in present:
         report.check(name in names,
-                     f"{label}: {name} ships, but bulab licence does not "
+                     f"{label}: {name} ships, but bglab licence does not "
                      f"report on it")
 
 
@@ -256,10 +256,10 @@ def check_staged_files(report: Report, binroot: pathlib.Path,
         )
 
 
-def bulab_layout(directory: str) -> dict[str, str]:
-    """Where a bulab licences directory keeps each verbatim text."""
+def bglab_layout(directory: str) -> dict[str, str]:
+    """Where a bglab licences directory keeps each verbatim text."""
     return {rel: f"{directory}/"
-                 f"{pathlib.PurePosixPath(BULAB_RENAMED.get(rel, rel)).name}"
+                 f"{pathlib.PurePosixPath(BGLAB_RENAMED.get(rel, rel)).name}"
             for rel in VERBATIM_MARKERS}
 
 
@@ -267,7 +267,7 @@ def check_verbatim_texts(report: Report, binroot: pathlib.Path,
                          layout: dict[str, str] | None = None) -> None:
     """Question 4: a staged third-party text is the whole text.
 
-    `layout` maps each text to where another layout keeps it: the bulab image
+    `layout` maps each text to where another layout keeps it: the bglab image
     and its build-tree stage keep all of them in one directory.
     """
     for original, markers in VERBATIM_MARKERS.items():
@@ -422,13 +422,13 @@ def main() -> int:
     )
     parser.add_argument(
         "--product",
-        choices=("buchar", "bulab"),
+        choices=("buchar", "bglab"),
         default="buchar",
         help="which product's image --image is (default buchar)",
     )
     args = parser.parse_args()
-    if args.product == "bulab" and not args.image:
-        print("error: --product bulab audits a bulab image; name it with "
+    if args.product == "bglab" and not args.image:
+        print("error: --product bglab audits a bglab image; name it with "
               "--image", file=sys.stderr)
         return 2
     if args.build and args.image:
@@ -446,26 +446,26 @@ def main() -> int:
         print("tree:      " + str(binroot))
 
     report = Report()
-    check_bulab_correspondence(report)
-    if args.product == "bulab":
+    check_bglab_correspondence(report)
+    if args.product == "bglab":
         # DG-BUCLE-LAB-5-A: one licenses/ directory and no sysroot, so the
-        # verbatim texts are read at the names the bulab image gives them.
+        # verbatim texts are read at the names the bglab image gives them.
         check_staged_files(report, binroot,
-                           staged_paths_from_cli_source(BULAB_LICENCE_SOURCE))
-        check_bulab_licences(report, binroot / LICENCE_DIR_REL, "bulab image")
-        check_verbatim_texts(report, binroot, bulab_layout(LICENCE_DIR_REL))
+                           staged_paths_from_cli_source(BGLAB_LICENCE_SOURCE))
+        check_bglab_licences(report, binroot / LICENCE_DIR_REL, "bglab image")
+        check_verbatim_texts(report, binroot, bglab_layout(LICENCE_DIR_REL))
     else:
         check_staged_files(report, binroot, staged_paths_from_cli_source())
         check_verbatim_texts(report, binroot)
         check_sysroot_components(report, binroot)
         if not args.image:
-            # A build tree also stages the bulab image's set, at the build
+            # A build tree also stages the bglab image's set, at the build
             # tree's root rather than beside the executables in bin/<config>.
             build_root = binroot.parents[1]
-            check_bulab_licences(report, build_root / BULAB_STAGE_REL,
-                                 "bulab stage")
+            check_bglab_licences(report, build_root / BGLAB_STAGE_REL,
+                                 "bglab stage")
             check_verbatim_texts(report, build_root,
-                                 bulab_layout(BULAB_STAGE_REL))
+                                 bglab_layout(BGLAB_STAGE_REL))
     check_spdx_texts(report)
 
     if report.failures:
