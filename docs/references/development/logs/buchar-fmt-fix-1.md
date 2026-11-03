@@ -3,7 +3,7 @@
 
 # BUCHAR/FMT-FIX-1 - a comment never splits an expression
 
-**Commit:** pending (2026-11-03)
+**Commit:** `e57de216` (2026-11-03)
 
 Found by `PASCALLI/FMT-FIX-3`: `buchar fmt` printed `@simplify(a * `, then a
 trailing comment of the previous line on its own, then the rest of the

@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-6 - the grammar workbench `bulab` becomes `bglab`
 
-**Commit:** pending (2026-11-03)
+**Commit:** `bcedcea6` (2026-11-03)
 
 After `BUCLE/GRAMMAR-EXT-1` made `.bg` the grammar file extension, the grammar
 workbench was renamed from `bulab` to `bglab`, the BUCLE Grammar Lab. It was
