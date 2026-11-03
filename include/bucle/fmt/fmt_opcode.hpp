@@ -13,7 +13,7 @@
 
 namespace bucle::fmt {
 
-// Thirty-four opcodes that form the vocabulary of fmt.json print instruction sequences.
+// Thirty-five opcodes that form the vocabulary of fmt.json print instruction sequences.
 enum class FmtOpcode {
     EmitKeyword,           // emit_keyword             arg0=value          normalize by keyword_case option
     EmitToken,             // emit_token               arg0=value          emit punctuation verbatim
@@ -50,6 +50,7 @@ enum class FmtOpcode {
     EmitTokenIfNoChildAndScalar, // arg0=child field arg1=scalar field arg2=expected arg3=token
     EmitTokenIfChildren,    // arg0=first child field arg1=second child field arg2=token
     EmitNewlineIfChild,     // emit_newline_if_child    arg0=field  emit_newline only when child non-null
+    EmitKeywordIfChild,     // emit_keyword_if_child    arg0=field  arg1=keyword  emit_keyword only when child non-null
 };
 
 struct FmtInstruction {

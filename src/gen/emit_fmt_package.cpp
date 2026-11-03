@@ -365,6 +365,15 @@ static void emit_instruction(std::ostream& os,
             os << indent << "}\n";
             break;
 
+        case Op::EmitKeywordIfChild:
+            // If child is non-null: emit the keyword, case-normalized.
+            os << indent << "{\n";
+            os << indent << "    if (get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << "))\n";
+            os << indent << "        ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitTokenIfNoChild:
             os << indent << "{\n";
             os << indent << "    if (!get_child_ptr(node, "

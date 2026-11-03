@@ -735,6 +735,28 @@ are fixed in `pascalli_fmt.json`. A block lists its items as a `separator`
 sequence followed by its last `;`, and a program ends each declaration
 with a blank line.
 
+### DG-FMT-FIX-4-A — how a comment reaches the line above an optional section keyword
+
+**Resolved (PASCALLI/FMT-FIX-4): an `emit_keyword_if_child` opcode.** A
+unit's `initialization` and `finalization` were printed by
+`visit_child_guarded`, which breaks the line and writes its keyword in one
+step, so a comment spliced before it ended up above the blank line. The
+blank lines alone were expressible in `pascalli_fmt.json`; the comment was
+not. The comment splicers always end on a fresh line, the section's end
+location is its block's own `end`, and a keyword written as a verbatim token
+ignores `--keyword-case`.
+
+- **(a) `emit_keyword_if_child`, chosen.** A conditional primitive beside
+  `emit_token_if_child` and `emit_newline_if_child`. The unit builds each
+  section from primitives - line break, blank line, comments, keyword,
+  indented block - and no other package's output moves.
+- **(b) A comment flag on `visit_child_guarded`.** Shorter JSON, but one
+  opcode would carry a whole section layout behind a switch.
+- **(c) `visit_child_guarded` always splices before its keyword.** A comment
+  between `else` and its branch's first token would move above `else`.
+- **(d) Package JSON only.** The blank lines are fixed and the comments stay
+  misplaced.
+
 ---
 
 ## Dimensional polymorphism

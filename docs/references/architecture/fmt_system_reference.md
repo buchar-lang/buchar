@@ -63,6 +63,7 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `emit_comments_before_end` | field name (optional) | — | Emit the comments before the node's closing keyword, or the named child's |
 | `emit_token_if_child` | field name | token text | If the field is present: emit the token text |
 | `emit_token_if_no_child` | field name | token text | If the field is absent: emit the token text |
+| `emit_keyword_if_child` | field name | keyword text | If the field is present: emit the case-normalized keyword text |
 | `emit_token_if_scalar` | field name | expected value, token text | If the scalar equals the expected value: emit the token text |
 | `emit_token_if_nonempty_scalar` | field name | token text | If the scalar is non-empty: emit the token text |
 | `emit_keyword_if_empty_scalar` | field name | keyword text | If the scalar is empty: emit the case-normalized keyword text |

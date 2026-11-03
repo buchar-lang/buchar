@@ -102,6 +102,7 @@ static bool load_instruction(const nlohmann::json& j,
             break;
         case FmtOpcode::EmitTokenIfNonemptyScalar:
         case FmtOpcode::EmitKeywordIfEmptyScalar:
+        case FmtOpcode::EmitKeywordIfChild:
             S("field", instr.arg0);
             S("value", instr.arg1);
             break;

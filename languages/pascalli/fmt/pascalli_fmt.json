@@ -245,14 +245,26 @@
         { "op": "emit_newline" },
         { "op": "emit_comments_before_child", "field": "IMPLEMENTATION" },
         { "op": "emit_keyword",       "value": "implementation" },
-        { "op": "emit_newline" },
         { "op": "visit_child",        "field": "IMPLEMENTATION" },
+        { "op": "emit_newline_if_child",      "field": "INITIALIZATION" },
+        { "op": "emit_newline_if_child",      "field": "INITIALIZATION" },
         { "op": "emit_comments_before_child", "field": "INITIALIZATION" },
-        { "op": "visit_child_guarded","field": "INITIALIZATION", "separator": "initialization" },
+        { "op": "emit_keyword_if_child",      "field": "INITIALIZATION", "value": "initialization" },
+        { "op": "push_indent" },
+        { "op": "emit_newline_if_child",      "field": "INITIALIZATION" },
+        { "op": "visit_child",        "field": "INITIALIZATION" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline_if_child",      "field": "FINALIZATION" },
+        { "op": "emit_newline_if_child",      "field": "FINALIZATION" },
         { "op": "emit_comments_before_child", "field": "FINALIZATION" },
-        { "op": "visit_child_guarded","field": "FINALIZATION",   "separator": "finalization" },
-        { "op": "emit_comments_before_end" },
+        { "op": "emit_keyword_if_child",      "field": "FINALIZATION",   "value": "finalization" },
+        { "op": "push_indent" },
+        { "op": "emit_newline_if_child",      "field": "FINALIZATION" },
+        { "op": "visit_child",        "field": "FINALIZATION" },
+        { "op": "pop_indent" },
         { "op": "emit_newline" },
+        { "op": "emit_newline" },
+        { "op": "emit_comments_before_end" },
         { "op": "emit_keyword",       "value": "end" },
         { "op": "emit_token",         "value": "." }
       ]
@@ -267,6 +279,7 @@
 
     "ImplementationSectionASTNode": {
       "print": [
+        { "op": "emit_newline_if_child", "field": "DECLARATIONS" },
         { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" }
       ]
     },

@@ -46,6 +46,7 @@ const char* fmt_opcode_name(FmtOpcode op) {
         case FmtOpcode::EmitTokenIfNoChildAndScalar: return "emit_token_if_no_child_and_scalar";
         case FmtOpcode::EmitTokenIfChildren: return "emit_token_if_children";
         case FmtOpcode::EmitNewlineIfChild:  return "emit_newline_if_child";
+        case FmtOpcode::EmitKeywordIfChild:  return "emit_keyword_if_child";
     }
     return "unknown";
 }
@@ -85,6 +86,7 @@ bool parse_fmt_opcode(const std::string& name, FmtOpcode& out) {
     if (name == "emit_token_if_no_child_and_scalar") { out = FmtOpcode::EmitTokenIfNoChildAndScalar; return true; }
     if (name == "emit_token_if_children") { out = FmtOpcode::EmitTokenIfChildren; return true; }
     if (name == "emit_newline_if_child") { out = FmtOpcode::EmitNewlineIfChild; return true; }
+    if (name == "emit_keyword_if_child") { out = FmtOpcode::EmitKeywordIfChild; return true; }
     return false;
 }
 
