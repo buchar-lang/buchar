@@ -799,6 +799,7 @@
     "SymbolicASTNode": {
       "terminator": ";",
       "print": [
+        { "op": "emit_comments_before" },
         { "op": "emit_token", "value": "@" },
         { "op": "emit_identifier", "field": "operation_name" },
         { "op": "emit_token_if_child", "field": "PARAMS", "separator": "[" },

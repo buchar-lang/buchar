@@ -757,6 +757,28 @@ ignores `--keyword-case`.
 - **(d) Package JSON only.** The blank lines are fixed and the comments stay
   misplaced.
 
+### DG-FMT-FIX-1-A — how a comment stays out of an expression
+
+**Resolved (BUCHAR/FMT-FIX-1): the package and a guarantee in `FmtContext`.**
+A BUCHAR `@` operator written as a statement placed no comments, so a call
+inside it did, and `emit_comments_before` broke the line wherever that call
+stood: `@simplify(a * ` / `# 1` / `sin(x) ...`. A call and a member access
+place comments because each also stands as a statement, so the same splice
+reached any call on a continuation line of a multi-line expression
+(`let z := a +  # note` / `sin(a);`), which no corpus source showed.
+
+- **(a) Package and core, chosen.** The `@` operator places its comments like
+  a call, and `emit_comments_before` places nothing mid-line, so the comments
+  wait for the next hook that opens a line. R8's "an expression hook places
+  none" then holds by construction in every language. No PASCALLI or BUBAS
+  output moved.
+- **(b) Package JSON only.** It fixes every corpus source and leaves the
+  continuation-line splice latent.
+- **(c) Separate statement and expression hooks for calls and member access.**
+  A statement-context variant chosen by item type, which `appliesTo`, one node
+  type per variant, cannot express without a generator change, for the result
+  of (a).
+
 ---
 
 ## Dimensional polymorphism

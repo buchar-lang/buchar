@@ -45,7 +45,9 @@ public:
 
     // Splice all comments from the map whose source line is < target_line and
     // have not yet been emitted.  Each comment is emitted on its own line at the
-    // current indentation level.
+    // current indentation level.  Called mid-line it emits nothing, so a node
+    // inside an expression never breaks it; the comments wait for the next
+    // node that opens a line.
     void emit_comments_before(unsigned target_line);
     void emit_comments_before(unsigned target_line, unsigned target_col);
 
