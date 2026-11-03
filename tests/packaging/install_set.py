@@ -42,7 +42,7 @@ exactly the BUCHAR image, as it did before the second product existed. The
 `BGLAB_IMAGE_COMPONENTS`, which is what `release.py` does.
 
 Delegating membership does not cost the overview anything, because the audit
-walks the staged image and compares it to `tests/packaging/image_baseline.txt`
+walks the staged image and compares it to `tests/packaging/image_baseline_buchar.txt`
 - a sorted path list, no hashes, so it churns when the image gains a file and
 not when a page's prose changes. Every component's growth is a reviewable diff
 there whatever its authority.
@@ -324,7 +324,7 @@ COMPONENTS = (
         authority="shipped_docs",
         root="out",
         kind="directory",
-        source="docs/html",
+        source="docs/html-buchar",
         required=True,
         produced_by="out/venv-docs/Scripts/python.exe "
                     "tests/docs/render_html_docs.py",
@@ -518,7 +518,7 @@ COMPONENTS = (
         authority="shipped_docs",
         root="out",
         kind="directory",
-        source="docs/bglab-html",
+        source="docs/html-bglab",
         required=True,
         produced_by="out/venv-docs/Scripts/python.exe "
                     "tests/docs/render_html_docs.py --product bglab",
@@ -568,8 +568,7 @@ PRODUCTS = {"buchar": "BUCHAR", "bglab": "BGLAB"}
 
 def baseline_name(product: str) -> str:
     """The image baseline's file name under tests/packaging/."""
-    return ("image_baseline.txt" if product == "buchar"
-            else f"image_baseline_{product}.txt")
+    return f"image_baseline_{product}.txt"
 
 
 # --- Derived views ----------------------------------------------------------

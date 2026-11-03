@@ -20,9 +20,10 @@ This compares them instead. It reads files only, and fails when:
 * the record does not list one download per editor, or a download differs
   from `editors/` as the worktree holds it now, or the export's copy differs
   from the record's (DG-WEB-7-A);
-* the export names another commit or a dirty tree, does not match its own
-  manifest, carries another release record, or holds example bundles that
-  differ from `examples/` as the worktree holds them now;
+* the export is not manifest format 2, names another commit or a dirty tree,
+  does not match its own manifest, carries another release record in
+  `buchar/release/`, or holds example bundles that differ from `examples/` as
+  the worktree holds them now;
 * a benchmark record was made from a dirty tree, predates a change to its
   benchmark's sources, or is not what its `content/` was drawn from, or the
   export's benchmark figures differ from that content (DG-WEB-3-C);
@@ -59,6 +60,7 @@ import release  # noqa: E402
 import shipped_docs  # noqa: E402
 
 MANIFEST = "manifest.json"
+EXPORT_FORMAT = 2  # web_export.py's FORMAT
 SHOWN_DIFFERENCES = 5
 
 
@@ -137,6 +139,10 @@ def check_export(report: release.Report, export: Path, record_path: Path,
                     f"web_export.py")
         return None
     manifest = load(manifest_path)
+    if manifest.get("format") != EXPORT_FORMAT:
+        report.fail(f"web export is manifest format {manifest.get('format')}, "
+                    f"not {EXPORT_FORMAT}; run web_export.py again")
+        return None
     check_commit(report, "web export", manifest["commit"], manifest["dirty"],
                  head)
 
@@ -148,7 +154,7 @@ def check_export(report: release.Report, export: Path, record_path: Path,
         report.ok(f"web export matches its manifest "
                   f"({len(manifest['files'])} files)")
 
-    exported_record = export / "release" / record_path.name
+    exported_record = export / "buchar" / "release" / record_path.name
     if not exported_record.is_file():
         report.fail("web export carries no release record; run web_export.py "
                     "with --release-record")
@@ -162,7 +168,7 @@ def check_export(report: release.Report, export: Path, record_path: Path,
     # The examples are copied from the tree, not rendered, so they can be
     # compared directly - the one part of the export a reader checks first.
     source = ROOT / shipped_docs.EXAMPLE_ROOT
-    copied = export / shipped_docs.EXAMPLE_ROOT
+    copied = export / "buchar" / shipped_docs.EXAMPLE_ROOT
     absent, stale, changed = [], [], []
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
         here = tree_files(source / bundle)
@@ -196,7 +202,7 @@ def check_bglab_export(report: release.Report, export: Path,
     exported_record = export / "bglab" / "release" / record_path.name
     if not exported_record.is_file():
         report.fail("web export carries no bglab release record; run "
-                    "web_export.py with --bglab-release-record")
+                    "web_export.py with bglab's --release-record")
     elif (record_path.is_file() and release.sha256(exported_record)
           != release.sha256(record_path)):
         report.fail("web export carries another bglab release record than "
@@ -264,11 +270,11 @@ def check_editors(report: release.Report, record: dict, record_path: Path,
         return
     exported = []
     for artefact in listed:
-        copy = export / "release" / artefact["file"]
+        copy = export / "buchar" / "release" / artefact["file"]
         if not copy.is_file():
-            exported.append(f"missing release/{artefact['file']}")
+            exported.append(f"missing buchar/release/{artefact['file']}")
         elif release.sha256(copy) != artefact["sha256"]:
-            exported.append(f"changed release/{artefact['file']}")
+            exported.append(f"changed buchar/release/{artefact['file']}")
     if exported:
         report.fail(f"web export's editor downloads are not the record's: "
                     f"{summary(exported)}")
@@ -341,7 +347,7 @@ def check_benchmarks(report: release.Report, export: Path | None) -> None:
         return
     # The export carries the figures its pages show, which the render copied
     # from content/; each must still be that content, byte for byte.
-    exported = export / "docs" / shipped_docs.BENCHMARK_PAGES
+    exported = export / "buchar" / "docs" / shipped_docs.BENCHMARK_PAGES
     differences, compared = [], 0
     for copied in sorted(exported.rglob("*.svg")) if exported.is_dir() else []:
         set_name, name, file = copied.relative_to(exported).parts

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Install BUCHAR, use it, uninstall it, and prove nothing is left (S6).
+"""Install each product, use it, uninstall it, and prove nothing is left (S6).
 
 `BUCHAR/INSTALL-3` S6. `tests/packaging/check_install_image.py` audits the
 *image* - the directory `cmake --install` stages. This audits the *product*:
@@ -9,7 +9,7 @@ the installer CPack's Inno Setup generator builds from that image, driven the
 way a reader would drive it.
 
 Two lanes, one body of assertions. The assertions themselves are in
-`src/scripts/windows/packaging/sandbox_gate.ps1`, which is PowerShell because
+`src/scripts/windows/packaging/buchar_sandbox_gate.ps1`, which is PowerShell because
 the Sandbox image has no Python and a clean-machine gate that first needs a
 runtime installed is not one.
 
@@ -34,20 +34,32 @@ verdict contract and this is exactly the case it is for. The feature is
 `Containers-DisposableClientVM` and enabling it needs an administrator, which
 is not something a test may do.
 
+**Every product in one boot (OTHER/OUT-LAYOUT-1).** By default both installers
+go into one sandbox and the bootstrap runs each product's gate in turn -
+install, check, uninstall, then the next - so the slow first boot is paid once,
+and a product's uninstall is shown to leave nothing that disturbs the other. A
+gate is `<product>_sandbox_gate.ps1`. The host lane runs them in the same order.
+
+**The bglab installer (CLI/BUCLE-LAB-5)** has a gate of its own,
+`bglab_sandbox_gate.ps1`: install, the layout and nothing of BUCHAR's, the PATH
+entry, a copied starter parsed to its recorded tree, every notice `bglab
+licence` names, the documentation, the Start-menu group, and an uninstall that
+leaves nothing - the BUCLE folder above the installation included.
+
+**`--manual` opens a sandbox for a person instead of a gate.** It maps
+`out/package/` read-only, which holds every product's installer, and a
+writable outbox, runs nothing at logon, and leaves the network on unless
+`--offline` is given. Everything either route writes is under `out/sandbox/`:
+`gate/` for the lanes, `manual/` for a person.
+
 Run:
 
     python tests/packaging/check_sandbox_install.py
     python tests/packaging/check_sandbox_install.py --host-lane
-    ... --installer out/package/buchar-0.1.0-win-x64-setup.exe
-    ... --keep     leave the sandbox open, or the host install in place
-    ... --product bglab   the bglab installer, through bglab_sandbox_gate.ps1
-
-**The bglab installer (CLI/BUCLE-LAB-5)** goes through the same two lanes with
-a gate of its own, `bglab_sandbox_gate.ps1`: install, the layout and nothing of
-BUCHAR's, the PATH entry, a copied starter parsed to its recorded tree, every
-notice `bglab licence` names, the documentation, the Start-menu group, and an
-uninstall that leaves nothing - the BUCLE folder above the installation
-included.
+    ... --product bglab   one product only
+    ... --product buchar --installer out/package/buchar-0.1.0-win-x64-setup.exe
+    ... --keep     leave the sandbox open, or the host installs in place
+    ... --manual [--offline]   a sandbox to click through by hand
 """
 
 from pathlib import Path
@@ -61,9 +73,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = ROOT / "src" / "scripts" / "windows" / "packaging"
-GATE = PACKAGING / "sandbox_gate.ps1"
-# Each product's gate; the bootstrap picks one by the installer's name.
-GATES = {"buchar": GATE, "bglab": PACKAGING / "bglab_sandbox_gate.ps1"}
+PRODUCTS = ("buchar", "bglab")
+# Each product's gate; the bootstrap derives the same name from the installer's.
+GATES = {product: PACKAGING / f"{product}_sandbox_gate.ps1"
+         for product in PRODUCTS}
 # The host lane's prefix under PROBE, shaped as each installer's default, and
 # the tasks it selects.
 HOST_PREFIX = {"buchar": ("Buchar",), "bglab": ("BUCLE", "bglab")}
@@ -71,8 +84,12 @@ HOST_TASKS = {"buchar": "addtopath,fileassoc", "bglab": "addtopath"}
 BOOTSTRAP = PACKAGING / "sandbox_bootstrap.ps1"
 
 # Everything this checker creates lives under one root, so a failed run is one
-# directory to look at and one to remove.
-STAGE = ROOT / "out" / "package" / "sandbox"
+# directory to look at and one to remove. Not under out/package/: that folder
+# holds packages, and a .wsb names this worktree by absolute path, which
+# check_reproducible_paths.py rightly refuses there.
+STAGE = ROOT / "out" / "sandbox"
+GATE_STAGE = STAGE / "gate"
+MANUAL_STAGE = STAGE / "manual"
 PROBE = ROOT / "local" / "tmp" / "installer_probe"
 
 # How long to wait for the sandbox to write its verdict. A wall clock rather
@@ -117,6 +134,31 @@ WSB_TEMPLATE = """\
   <LogonCommand>
     <Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\WDAGUtilityAccount\\Desktop\\in\\sandbox_bootstrap.ps1</Command>
   </LogonCommand>
+</Configuration>
+"""
+
+MANUAL_WSB_TEMPLATE = """\
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+<!-- Generated by tests/packaging/check_sandbox_install.py, its manual route -
+     do not edit. No double hyphen may appear in an XML comment, so the flag
+     is not spelt here. A sandbox for a person: every product's installer read-only in
+     `package`, a writable `out` for logs and screenshots, nothing at logon.
+     The mapping is live, so a rebuilt installer appears without a restart. -->
+<Configuration>
+{networking}  <MemoryInMB>4096</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{package}</HostFolder>
+      <SandboxFolder>C:\\Users\\WDAGUtilityAccount\\Desktop\\package</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{outbox}</HostFolder>
+      <SandboxFolder>C:\\Users\\WDAGUtilityAccount\\Desktop\\out</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
 </Configuration>
 """
 
@@ -211,11 +253,16 @@ def host_lane(report: Report, installer: Path, keep: bool,
     # make the gate refuse before it started, and this root is scratch that
     # only this checker writes. The gate's own refusal protects the REAL
     # install location, which is a different thing and is never this.
-    if PROBE.exists():
-        shutil.rmtree(PROBE, ignore_errors=True)
-    PROBE.mkdir(parents=True, exist_ok=True)
+    #
+    # One root per product, so a second product's run never removes the first
+    # one's --keep install, whose uninstaller is the only clean way back out of
+    # the registry and PATH entries it made.
+    probe = PROBE / product
+    if probe.exists():
+        shutil.rmtree(probe, ignore_errors=True)
+    probe.mkdir(parents=True, exist_ok=True)
 
-    prefix = PROBE.joinpath(*HOST_PREFIX[product])
+    prefix = probe.joinpath(*HOST_PREFIX[product])
     print(f"host lane: installing to {prefix}")
     if product == "buchar":
         print("           this writes HKCU\\Environment, the .bu/.buex/.bud file")
@@ -229,8 +276,8 @@ def host_lane(report: Report, installer: Path, keep: bool,
     arguments = [
         "-Installer", str(installer),
         "-Prefix", str(prefix),
-        "-WorkDir", str(PROBE / "work"),
-        "-LogDir", str(PROBE / "logs"),
+        "-WorkDir", str(probe / "work"),
+        "-LogDir", str(probe / "logs"),
         "-Tasks", HOST_TASKS[product],
     ]
     if keep:
@@ -256,28 +303,41 @@ def host_lane(report: Report, installer: Path, keep: bool,
 # --- The Sandbox lane -------------------------------------------------------
 
 
-def stage_sandbox(installer: Path) -> tuple[Path, Path, Path]:
+def stage_sandbox(installers: dict[str, Path]) -> tuple[Path, Path, Path]:
     """Lay out the two mapped folders and write the .wsb. Returns their paths."""
-    inbox = STAGE / "in"
-    outbox = STAGE / "out"
-    if STAGE.exists():
-        shutil.rmtree(STAGE, ignore_errors=True)
+    inbox = GATE_STAGE / "in"
+    outbox = GATE_STAGE / "out"
+    if GATE_STAGE.exists():
+        shutil.rmtree(GATE_STAGE, ignore_errors=True)
     inbox.mkdir(parents=True, exist_ok=True)
     outbox.mkdir(parents=True, exist_ok=True)
 
     for gate in GATES.values():
         shutil.copy2(gate, inbox / gate.name)
     shutil.copy2(BOOTSTRAP, inbox / BOOTSTRAP.name)
-    shutil.copy2(installer, inbox / installer.name)
+    for installer in installers.values():
+        shutil.copy2(installer, inbox / installer.name)
 
-    configuration = STAGE / "buchar_sandbox.wsb"
+    configuration = GATE_STAGE / "gate.wsb"
     configuration.write_text(
         WSB_TEMPLATE.format(inbox=inbox, outbox=outbox),
         encoding="utf-8", newline="\r\n")
     return configuration, inbox, outbox
 
 
-def sandbox_lane(report: Report, installer: Path, keep: bool) -> None:
+def read_results(result: Path) -> dict[str, str]:
+    """`result.txt` as {product: "exit <code>"}; `bootstrap` names a failure of
+    the bootstrap itself."""
+    results = {}
+    for line in read_powershell_text(result).splitlines():
+        name, _, rest = line.strip().partition(" ")
+        if name:
+            results[name] = rest
+    return results
+
+
+def sandbox_lane(report: Report, installers: dict[str, Path],
+                 keep: bool) -> None:
     sandbox = sandbox_executable()
     if sandbox is None:
         report.skip(
@@ -289,19 +349,15 @@ def sandbox_lane(report: Report, installer: Path, keep: bool) -> None:
             "assertions here meanwhile.")
         return
 
-    configuration, _inbox, outbox = stage_sandbox(installer)
-    # The marker is cleared before the sandbox starts, not after it ends: a
-    # stale result.txt from an earlier run is indistinguishable from this
-    # run's, and it would be read as a verdict about the installer now under
-    # test.
+    configuration, _inbox, outbox = stage_sandbox(installers)
+    # The stage is rebuilt above, so no marker of an earlier run survives: a
+    # stale result.txt would be indistinguishable from this run's, and it would
+    # be read as a verdict about the installers now under test.
     result = outbox / "result.txt"
     transcript = outbox / "transcript.txt"
-    gate_log = outbox / "gate.log"
-    for stale in (result, transcript, gate_log):
-        if stale.exists():
-            stale.unlink()
 
     print(f"sandbox:   {configuration}")
+    print(f"products:  {', '.join(installers)}, in turn")
     print("waiting for the run to report; the sandbox window is the run.")
     subprocess.Popen([str(sandbox), str(configuration)])
 
@@ -311,47 +367,24 @@ def sandbox_lane(report: Report, installer: Path, keep: bool) -> None:
             break
         time.sleep(2.0)
 
-    # The gate's own output, not the bootstrap's transcript: a transcript
-    # records what reached the bootstrap's host, and the gate is a child
-    # process whose stdout never does.
-    printed = ""
-    for source in (gate_log, transcript):
-        if source.is_file():
-            printed = read_powershell_text(source)
-            if printed.strip():
-                print()
-                print(console_safe(printed))
-                break
-
     if not result.is_file():
+        if transcript.is_file():
+            print()
+            print(console_safe(read_powershell_text(transcript)))
         report.fail(
             f"the sandbox wrote no verdict within "
             f"{SANDBOX_TIMEOUT_SECONDS}s. The bootstrap writes result.txt "
             f"last, so an absent one means the run did not finish rather "
             f"than that it failed.")
     else:
-        text = read_powershell_text(result).strip()
-        # An exit code is not a verdict on its own, and this is not caution
-        # after the fact: the first run of this lane reported `exit 0` with no
-        # gate output at all, fifteen seconds after the sandbox booted. That
-        # is what a silent no-op looks like, and it is what a real pass looks
-        # like too, so the code is believed only when the log it came with
-        # carries the line the gate prints when it finishes.
-        verdict = next((line for line in printed.splitlines()
-                        if line.startswith(("OK: ", "FAIL: "))), None)
-        if text == "exit 0" and verdict is None:
-            report.fail(
-                "clean-machine lane: the sandbox reported 'exit 0' but its "
-                "log carries no 'OK:' or 'FAIL:' line, so the gate did not "
-                "reach its own report. An exit code with no output is not a "
-                "pass. The log is above and at " + str(gate_log))
-        elif text == "exit 0":
-            report.ok("clean-machine lane: " + verdict.strip() +
-                      " - the installer installs, works, uninstalls and "
-                      "leaves no residue in Windows Sandbox")
-        else:
-            report.fail(f"clean-machine lane: the gate reported '{text}'; the "
-                        f"transcript is above and at {transcript}")
+        results = read_results(result)
+        if "bootstrap" in results:
+            report.fail(f"clean-machine lane: the bootstrap itself reported "
+                        f"'{results['bootstrap']}'; the transcript is at "
+                        f"{transcript}")
+        for product in installers:
+            judge_sandbox_product(report, product, results.get(product),
+                                  outbox / f"{product}.gate.log")
 
     if not keep:
         # The sandbox has no shutdown channel of its own, so the window is
@@ -363,17 +396,100 @@ def sandbox_lane(report: Report, installer: Path, keep: bool) -> None:
                        capture_output=True)
 
 
+def judge_sandbox_product(report: Report, product: str, text: str | None,
+                          gate_log: Path) -> None:
+    """One product's verdict: its `result.txt` line and its own gate log."""
+    # The gate's own output, not the bootstrap's transcript: a transcript
+    # records what reached the bootstrap's host, and the gate is a child
+    # process whose stdout never does.
+    printed = read_powershell_text(gate_log) if gate_log.is_file() else ""
+    if printed.strip():
+        print()
+        print(console_safe(printed))
+    if text is None:
+        report.fail(f"clean-machine lane: result.txt has no line for {product}, "
+                    f"so its gate never finished")
+        return
+    # An exit code is not a verdict on its own, and this is not caution after
+    # the fact: the first run of this lane reported `exit 0` with no gate
+    # output at all, fifteen seconds after the sandbox booted. That is what a
+    # silent no-op looks like, and it is what a real pass looks like too, so
+    # the code is believed only when the log it came with carries the line the
+    # gate prints when it finishes.
+    verdict = next((line for line in printed.splitlines()
+                    if line.startswith(("OK: ", "FAIL: "))), None)
+    if text == "exit 0" and verdict is None:
+        report.fail(
+            f"clean-machine lane, {product}: the sandbox reported 'exit 0' but "
+            f"its log carries no 'OK:' or 'FAIL:' line, so the gate did not "
+            f"reach its own report. An exit code with no output is not a pass. "
+            f"The log is above and at {gate_log}")
+    elif text == "exit 0":
+        report.ok(f"clean-machine lane, {product}: {verdict.strip()} - the "
+                  f"installer installs, works, uninstalls and leaves no residue "
+                  f"in Windows Sandbox")
+    else:
+        report.fail(f"clean-machine lane, {product}: the gate reported "
+                    f"'{text}'; its log is above and at {gate_log}")
+
+
+# --- The manual route -------------------------------------------------------
+
+
+def manual_sandbox(offline: bool) -> int:
+    """Write `out/sandbox/manual/manual.wsb` and open it for a person."""
+    sandbox = sandbox_executable()
+    package = ROOT / "out" / "package"
+    if not any(package.glob("*-setup.exe")):
+        print(f"error: {package} holds no installer; {NO_INSTALLER}",
+              file=sys.stderr)
+        return 2
+    outbox = MANUAL_STAGE / "out"
+    outbox.mkdir(parents=True, exist_ok=True)
+    configuration = MANUAL_STAGE / "manual.wsb"
+    networking = "  <Networking>Disable</Networking>\n" if offline else ""
+    configuration.write_text(
+        MANUAL_WSB_TEMPLATE.format(networking=networking, package=package,
+                                   outbox=outbox),
+        encoding="utf-8", newline="\r\n")
+    print(f"sandbox:   {configuration}")
+    print(f"package:   {package} (read-only, every product's installer)")
+    print(f"out:       {outbox} (writable; closing the window discards the rest)")
+    print(f"network:   {'off' if offline else 'on'}")
+    if sandbox is None:
+        print("error: Windows Sandbox is not installed on this host; enable "
+              "'Containers-DisposableClientVM' and open the .wsb above",
+              file=sys.stderr)
+        return 2
+    subprocess.Popen([str(sandbox), str(configuration)])
+    return 0
+
+
 # --- Driver -----------------------------------------------------------------
+
+
+NO_INSTALLER = ("cut a release first:\n"
+                "    python src/scripts/windows/packaging/release.py "
+                "--build dev --trust none")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--installer", type=Path,
-                        help="the setup executable to test; defaults to the "
-                             "newest out/package/<product>-*-setup.exe")
-    parser.add_argument("--product", choices=sorted(GATES), default="buchar",
-                        help="which product's installer and gate "
-                             "(default buchar)")
+                        help="the setup executable to test, with one "
+                             "--product; defaults to the newest "
+                             "out/package/<product>-*-setup.exe")
+    parser.add_argument("--product", choices=PRODUCTS + ("all",),
+                        default="all",
+                        help="which product's installer and gate (default "
+                             "all: every product, in one sandbox)")
+    parser.add_argument("--manual", action="store_true",
+                        help="open a sandbox to click through by hand, with "
+                             "out/package/ mapped read-only, instead of "
+                             "running a gate")
+    parser.add_argument("--offline", action="store_true",
+                        help="--manual only: disable the sandbox's network, "
+                             "as the gate does")
     parser.add_argument("--host-lane", action="store_true",
                         help="also run the assertions on this host, against a "
                              "throwaway prefix under local/tmp/")
@@ -388,14 +504,25 @@ def main() -> int:
                              "lane's installation in place")
     args = parser.parse_args()
 
-    installer = (args.installer.resolve() if args.installer
-                 else default_installer(args.product))
-    if installer is None or not installer.is_file():
-        print("error: no installer. Build one with:\n"
-              "    cmake --build --preset build-llvm-mingw-release-dev\n"
-              "    cd out/build/llvm-mingw-release-dev-win && cpack -G INNOSETUP",
-              file=sys.stderr)
-        return 2
+    if args.manual:
+        return manual_sandbox(args.offline)
+    if args.offline:
+        parser.error("--offline applies to --manual; the gate is always "
+                     "offline")
+    products = PRODUCTS if args.product == "all" else (args.product,)
+    if args.installer and len(products) > 1:
+        parser.error("--installer names one product's installer; pass "
+                     "--product buchar or --product bglab with it")
+
+    installers = {}
+    for product in products:
+        installer = (args.installer.resolve() if args.installer
+                     else default_installer(product))
+        if installer is None or not installer.is_file():
+            print(f"error: no {product} installer; {NO_INSTALLER}",
+                  file=sys.stderr)
+            return 2
+        installers[product] = installer
 
     if not all(gate.is_file() for gate in GATES.values()) \
             or not BOOTSTRAP.is_file():
@@ -403,18 +530,20 @@ def main() -> int:
               file=sys.stderr)
         return 2
 
-    print(f"installer: {installer}")
-    print(f"size:      {installer.stat().st_size / (1 << 20):,.1f} MiB")
+    for installer in installers.values():
+        print(f"installer: {installer} "
+              f"({installer.stat().st_size / (1 << 20):,.1f} MiB)")
     print()
 
     report = Report()
     if args.no_sandbox:
         report.skip("the Windows Sandbox lane: --no-sandbox was given")
     else:
-        sandbox_lane(report, installer, args.keep)
+        sandbox_lane(report, installers, args.keep)
     if args.host_lane:
-        print()
-        host_lane(report, installer, args.keep, args.onemkl, args.product)
+        for product, installer in installers.items():
+            print()
+            host_lane(report, installer, args.keep, args.onemkl, product)
 
     print()
     for message in report.skips:
@@ -430,7 +559,8 @@ def main() -> int:
         # a release must not be able to read the first as the second.
         print("SKIP: no lane ran, so nothing about the installer was tested")
         return 0
-    print(f"OK: {report.checks} checks over the installed product")
+    print(f"OK: {report.checks} checks over the installed "
+          f"{', '.join(installers)}")
     return 0
 
 

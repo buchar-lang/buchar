@@ -37,7 +37,7 @@ reports are fixed when its build tree is configured, so a release build re-runs
 ## Signatures
 
 **A signature check must read the file that ships.** CPack packages its own
-re-install of the build tree, never `out/install/<ver>`, so the payload is
+re-install of the build tree, never `out/install/<ver>-buchar`, so the payload is
 signed inside `cpack` (`cpack_sign_payload.cmake`) and verified from the
 extracted archive and ISCC's staging directory. A check pointed at the staged
 image passes over an installer whose payload is unsigned; that is how one did.
@@ -57,10 +57,10 @@ a machine with no redistributable, no LLVM, no Python and no BUCHAR.
 `python tests/packaging/check_sandbox_install.py` is the command; re-run it
 after any change to the image or the installer. It answers for one Windows
 image, the host's own, so a different host is a different measurement. The
-bglab installer has its own gate, `bglab_sandbox_gate.ps1`, run by
-`check_sandbox_install.py --product bglab`: twelve checks in each lane, among
-them that no part of the BUCHAR image is installed and that the uninstall
-leaves no `BUCLE` folder behind.
+bglab installer has its own gate, `bglab_sandbox_gate.ps1`, which the same
+command runs after BUCHAR's in the same session (`--product bglab` runs it
+alone): twelve checks in each lane, among them that no part of the BUCHAR
+image is installed and that the uninstall leaves no `BUCLE` folder behind.
 
 **Neither image carries the other product.** The bglab components install
 `EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages BUCHAR alone; a change

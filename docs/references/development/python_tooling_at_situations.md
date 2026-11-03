@@ -305,7 +305,7 @@ the web export. Both tails are described once here.
 cmake --preset llvm-mingw-release-stable          # (not Python) regenerates the install rules
 cmake --build --preset build-llvm-mingw-release-stable
 
-# I1 [M] The documentation the image installs is out/docs/html/, as last
+# I1 [M] The documentation the image installs is out/docs/html-buchar/, as last
 #        rendered: render it now, after the content gates.
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 
@@ -317,21 +317,21 @@ python tests/packaging/install_set.py --list --component <docs|examples>   # [O]
 #        check_rendered_image.py --root, check_license_notices.py --image and
 #        check_reproducible_paths.py --image, and runs `buchar explain` on
 #        every error page from the non-ASCII copy), package, record - for
-#        BUCHAR and then bglab (out/install/bglab-<version>).
+#        BUCHAR and then bglab (out/install/<version>-bglab).
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image
 
-# I4 [M if the audit reports image_baseline.txt and every difference is a path
+# I4 [M if the audit reports image_baseline_buchar.txt and every difference is a path
 #        a merged phase added or removed on purpose] Re-record, review, and
 #        commit it in a phase - then restart from a clean commit. Never from
 #        an image built without oneMKL.
-python tests/packaging/check_install_image.py --image out/install/<version> --write-baseline
-git diff tests/packaging/image_baseline.txt
+python tests/packaging/check_install_image.py --image out/install/<version>-buchar --write-baseline
+git diff tests/packaging/image_baseline_buchar.txt
 #        The same for bglab's image and image_baseline_bglab.txt:
-python tests/packaging/check_install_image.py --product bglab --image out/install/bglab-<version> --write-baseline
+python tests/packaging/check_install_image.py --product bglab --image out/install/<version>-bglab --write-baseline
 
-# I5 [R] Install, use and uninstall in Windows Sandbox, each installer.
+# I5 [R] Install, use and uninstall in Windows Sandbox, every installer in
+#        one session.
 python tests/packaging/check_sandbox_install.py
-python tests/packaging/check_sandbox_install.py --product bglab
 ```
 
 Without `release.py`, `cmake --install` into a directory under `out/` followed
@@ -357,7 +357,7 @@ tree current, not only its own part.
 #        with out\venv-docs and copies examples/ directly.
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-<version>-win-x64-release.json `
-    --bglab-release-record out/package/bglab-<version>-win-x64-release.json --replace
+    --release-record out/package/bglab-<version>-win-x64-release.json --replace
 
 # W3 (in the buchar-lang worktree, under its own README) import and verify.
 
@@ -369,7 +369,7 @@ python tests/packaging/check_release_current.py --build stable --site <buchar-la
 *Preview - an agent in a phase worktree, to see what the export would carry:*
 
 ```powershell
-# [O] No record: `release/` is absent and the export says publishable: false.
+# [O] No record: `buchar/release/` is absent and BUCHAR is publishable: false.
 python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace
 
 # [O] The example and benchmark-figure checks are the evidence. The record,
@@ -416,7 +416,7 @@ python tests/docs/render_snippet_docs.py --check
 
 # 3  [M if an example or a bundle is added or removed] edit
 #        tests/docs/shipped_docs.py (RENDERED_PAGES; EXAMPLE_BUNDLES for a
-#        bundle) and tests/packaging/image_baseline.txt by hand, then:
+#        bundle) and tests/packaging/image_baseline_buchar.txt by hand, then:
 python tests/docs/shipped_docs.py --list --what examples                    # [O] confirm
 python tests/docs/check_doc_closure.py                                      # [R]
 python tests/docs/check_shipped_commands.py                                 # [R]
@@ -445,7 +445,7 @@ then [tail I](#tail-i-stage-and-audit-the-installer-image).
 
 ## 5. Refreshing the documentation for the installer image
 
-The image's `docs` component installs `out/docs/html/`: every page
+The image's `docs` component installs `out/docs/html-buchar/`: every page
 `shipped_docs.RENDERED_PAGES` names, rendered. Some pages are generated from a
 master under `docs/languages/buchar/authoring/` (the AI guide, three user
 pages, BUCHAR by Example, the error pages and their index, the example and the
@@ -463,7 +463,7 @@ python tests/docs/render_snippet_docs.py --check
 
 # 2  [M if a page joins or leaves the shipped set] edit shipped_docs.py
 #        (RENDERED_PAGES and REASON - a change to DG-INSTALL-1-H, so a gate
-#        first) and image_baseline.txt.
+#        first) and image_baseline_buchar.txt.
 python tests/docs/shipped_docs.py --list           # [O] the set, in reading order
 python tests/docs/shipped_docs.py --reasons        # [O] why each page ships
 
@@ -471,7 +471,7 @@ python tests/docs/shipped_docs.py --reasons        # [O] why each page ships
 #        docs/languages/<lang>/authoring/errors/<code>_master.md, drawing on a
 #        compile-error case whose golden reports the code and a compile-pass
 #        repair; the registry marks the code `"documented": true`; the page
-#        joins RENDERED_PAGES and image_baseline.txt (its .html and its
+#        joins RENDERED_PAGES and image_baseline_buchar.txt (its .html and its
 #        docs/markdown/ .md). The index row is rendered from the registry.
 python tests/diagnostics/check_diagnostic_codes.py
 
@@ -500,7 +500,7 @@ python tests/docs/validate_agent_docs.py
 The [freshness gates](#freshness-gates-on-the-release-commit), then
 [tail I](#tail-i-stage-and-audit-the-installer-image). Step I1 renders the
 documentation the image will carry; skipping it installs whatever an earlier
-render left in `out/docs/html/`.
+render left in `out/docs/html-buchar/`.
 
 ---
 
@@ -598,7 +598,7 @@ python tests/docs/test_render_snippet_docs.py               # [R]
 # 4  [M for a new page] (by hand) its master under
 #        docs/languages/buchar/authoring/benchmarks/cross_language/, its row in
 #        the method master and in benchmarks/cross_language/README.md,
-#        shipped_docs.py, the image_baseline.txt paths, and a row in the
+#        shipped_docs.py, the image_baseline_buchar.txt paths, and a row in the
 #        Python Tooling Reference. Then the shipped-documentation checks:
 python tests/docs/shipped_docs.py
 python tests/docs/check_doc_closure.py
@@ -701,7 +701,7 @@ python tests/runtime/check_reproducible_paths.py --tracked
 
 # 3  [M if a technology page is added or removed] shipped_docs.py
 #        RENDERED_PAGES and REASON (a change to DG-INSTALL-1-H: gate first),
-#        image_baseline.txt by hand, then step 1 again.
+#        image_baseline_buchar.txt by hand, then step 1 again.
 
 # 4  [R] A preview export to read the page in the site's layout.
 python src/scripts/windows/packaging/web_export.py --build dev --out out/web-export --replace
@@ -717,7 +717,7 @@ compiler at that commit, not against another page; nothing checks it later.
 
 The [freshness gates](#freshness-gates-on-the-release-commit), then
 [tail W](#tail-w-write-and-prove-the-web-export). The rendered documentation in
-the export comes from W2's own render, never from `out/docs/html/`.
+the export comes from W2's own render, never from `out/docs/html-buchar/`.
 
 ---
 
@@ -727,12 +727,12 @@ Everything else the export carries, by section:
 
 | Export section | Its source | Refreshed by |
 | --- | --- | --- |
-| `docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
+| `buchar/docs/` - the user, reference, CLI, how-to and legal pages, and the AI guide | masters under `docs/languages/buchar/authoring/` for the AI guide and three user pages; the rest by hand | 10a |
 | `identity/` - the web artwork and licences | `graphics/web/`; `licenses/` as the build stages it | 10b, 10c |
-| `release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
-| `bglab/` - bglab's pages, its starters, and its release record and checksums, for the site's `bucle/bglab` section (DG-BUCLE-LAB-5-B) | `docs/howto/learn_grammars_with_bglab.md`, `docs/cli/bglab.md`, `examples/bglab/`; `release.py` | 10a, tail W |
+| `buchar/release/` - the release record, checksums, editor downloads, winget manifest | `release.py` | 10d |
+| `bglab/` - bglab's pages, its starters, and its release record and checksums, for the site's `bucle/bglab` section (DG-BUCLE-LAB-5-B); the same shape as `buchar/` | `docs/howto/learn_grammars_with_bglab.md`, `docs/cli/bglab.md`, `examples/bglab/`; `release.py` | 10a, tail W |
 | `tools/buchar_lexer.py` - the renderer's BUCHAR lexer, standalone, for the site's own highlighting | `tests/docs/buchar_lexer.py --standalone` | tail W |
-| `manifest.json` | `web_export.py` | tail W |
+| `manifest.json` - format 2, each product's trust and publishable | `web_export.py` | tail W |
 
 ### 10a. User, reference, CLI and how-to pages, and the AI guide
 
@@ -771,7 +771,7 @@ python tests/docs/check_license_headers.py
 
 ### 10d. The release section and the editor downloads
 
-*Maintainer only.* The `release/` section exists only when the export is
+*Maintainer only.* The `buchar/release/` section exists only when the export is
 bound to a release record, and its editor downloads are made by `release.py`
 from the staged image, never by `web_export.py` (DG-WEB-7-A).
 

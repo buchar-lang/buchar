@@ -5,10 +5,10 @@
 
 | Export section | Source | Part |
 | --- | --- | --- |
-| `docs/` user, reference, CLI, how-to, legal pages; AI guide | masters (AI guide + 3 user pages) or hand-written | A |
+| `buchar/docs/` user, reference, CLI, how-to, legal pages; AI guide | masters (AI guide + 3 user pages) or hand-written | A |
 | `identity/` web artwork | `graphics/web/` | B |
 | `identity/licenses/` | `licenses/` as the build stages it | C |
-| `release/` record, checksums, editor downloads, winget | `release.py` | D |
+| `buchar/release/` record, checksums, editor downloads, winget | `release.py` | D |
 | `tools/buchar_lexer.py` standalone Pygments lexer | `tests/docs/buchar_lexer.py`, written by `web_export.py` itself | Export |
 
 ## A. Pages and the AI guide (agent, phase worktree)

@@ -34,7 +34,7 @@ as `AGENTS.md` describes.
 ```
 
 Every output of this pipeline is a **copy** of the tree at one moment: the
-image, the installer, `out/docs/html/`, `out/web-export/<version>/`, and
+image, the installer, `out/docs/html-buchar/`, `out/web-export/<version>/`, and
 `buchar-lang`'s `imports/<version>/`. None of them updates itself, and none of
 the commands checks that an existing copy is current - `install_set.py` reports
 a *missing* input, never a stale one. So every step below runs every time, in
@@ -67,8 +67,8 @@ out\venv-docs\Scripts\python.exe -m pip install -r tests/docs/requirements-docs.
 **Optional: a truly clean start.** Everything the pipeline produces is
 untracked and lives under `out/`. To discard earlier results, delete
 `out\build\llvm-mingw-release-stable-win`, `out\install`, `out\package`,
-`out\docs\html` and `out\web-export` before you begin. Nothing tracked is lost,
-but the next build is a full one.
+`out\docs\html-buchar`, `out\docs\html-bglab` and `out\web-export` before you
+begin. Nothing tracked is lost, but the next build is a full one.
 
 ## Step 1 - choose the commit you release
 
@@ -217,9 +217,8 @@ each overwrites the previous one, and none of the later steps notices an old
 one.
 
 ```powershell
-# HTML documentation -> out/docs/html/
+# HTML documentation -> out/docs/html-buchar/ and out/docs/html-bglab/
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
-out/venv-docs/Scripts/python.exe tests/docs/render_html_docs.py --product bglab
 
 # VS Code extension -> out/editors/vscode/buchar-language-bu-<version>.vsix
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
@@ -229,8 +228,8 @@ powershell -File src/scripts/windows/editors/pulsar/build_package.ps1
 ```
 
 The documentation render comes after step 4 so that it renders the pages step 4
-proved current. The image installs whatever `out/docs/html/` holds when
-step 7 runs.
+proved current. Each image installs whatever its `out/docs/html-<product>/`
+holds when step 7 runs.
 
 The `.vsix` and the Pulsar package are also the release's editor downloads
 (step 7), and an old one is the case this matters for: it installs and
@@ -256,7 +255,7 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 `--trust none` means *unsigned*. That is correct for a local test build: the
 Stable tree has no `BUCHAR_SIGN_THUMBPRINT`, and `release.py` refuses any other
 trust level for it. `--replace-image` removes the image an earlier run left in
-`out/install/<version>/`; without it, a re-run refuses to stage over that
+`out/install/<version>-buchar/`; without it, a re-run refuses to stage over that
 image.
 
 The header it prints names the `version:` and the `commit:`. The commit must be
@@ -271,7 +270,7 @@ It runs these steps in order and stops at the first failure:
 
 | Step | What happens | Output |
 | --- | --- | --- |
-| stage | `cmake --install` into the image directory | `out/install/<version>/` |
+| stage | `cmake --install` into the image directory | `out/install/<version>-buchar/` |
 | audit | `check_install_image.py`: complete, relocatable, works from a non-ASCII path and read-only, licences, no build paths | `[ok]` lines |
 | package | `cpack`: zip + Inno Setup installer | `out/package/buchar-<version>-win-x64.zip`, `...-setup.exe` |
 | verify | skipped: an unsigned build has no signature to check | `[skip]` line |
@@ -282,9 +281,9 @@ The final line reads `N checks, 0 failed, ...`. The record says
 *not publishable*, which is correct for an unsigned build, and it does not
 stop you testing.
 
-### If the audit fails on `image_baseline.txt`
+### If the audit fails on `image_baseline_buchar.txt`
 
-The image contents differ from `tests/packaging/image_baseline.txt`. Read the
+The image contents differ from `tests/packaging/image_baseline_buchar.txt`. Read the
 difference first. A path a merged phase added on purpose (a new example, a new
 page) means that phase did not re-record the baseline, and the fix is a commit,
 not a release step. Do not re-record the baseline just to make the audit pass.
@@ -294,13 +293,13 @@ image you just staged, review the diff, and commit it in a phase before you
 release again from step 1:
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/$v --write-baseline
-git diff tests/packaging/image_baseline.txt
+python tests/packaging/check_install_image.py --image out/install/$v-buchar --write-baseline
+git diff tests/packaging/image_baseline_buchar.txt
 ```
 
 **Never re-record the baseline from an image built without oneMKL.**
 `--write-baseline` writes what it sees, so it would delete the oneMKL line from
-`image_baseline.txt`, and a release built with oneMKL would then fail its
+`image_baseline_buchar.txt`, and a release built with oneMKL would then fail its
 audit.
 
 ## Step 8 - export for the website
@@ -318,13 +317,13 @@ python src/scripts/windows/packaging/web_export.py --build stable `
 What it does, and why each switch matters:
 
 - It **renders the documentation again** into the export rather than copying
-  `out/docs/html/`, and copies the example bundles straight from `examples/`.
+  `out/docs/html-buchar/`, and copies the example bundles straight from `examples/`.
   So the export holds the tree as it is now, not as an earlier render left it.
 - `--release-record` binds the export to the release from step 7. The export
   is refused when the record was cut from another commit, so the image and
   the export cannot describe two different trees. It also carries the
-  checksums into the export's `release/`, and the editor downloads the record
-  lists into `release/editors/`. A record that lists none is refused: cut the
+  checksums into the export's `buchar/release/`, and the editor downloads the
+  record lists into `buchar/release/editors/`. A record that lists none is refused: cut the
   release again.
 - `--replace` replaces an earlier export of the same version. Without it the
   command refuses, and the old export stays exactly as it was.
@@ -393,8 +392,8 @@ To see one change with your own eyes as well, list it in each copy. For a
 new example, for instance:
 
 ```powershell
-Get-ChildItem out/install/$v/examples/buchar/<bundle> -Name
-Get-ChildItem out/web-export/$v/examples/buchar/<bundle> -Name
+Get-ChildItem out/install/$v-buchar/examples/buchar/<bundle> -Name
+Get-ChildItem out/web-export/$v/buchar/examples/buchar/<bundle> -Name
 Get-ChildItem <buchar-lang-worktree>\imports\$v\examples\buchar\<bundle> -Name
 ```
 

@@ -22,7 +22,7 @@ out\venv-docs\Scripts\python.exe -m pip install -r tests/docs/requirements-docs.
 Optional clean start (all untracked):
 
 ```powershell
-Remove-Item -Recurse -Force out\build\llvm-mingw-release-stable-win, out\install, out\package, out\docs\html, out\web-export -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force out\build\llvm-mingw-release-stable-win, out\install, out\package, out\docs\html-buchar, out\docs\html-bglab, out\web-export -ErrorAction SilentlyContinue
 ```
 
 ## Before 1. Benchmark records (reference machine, once per release)
@@ -85,7 +85,7 @@ git status --short  # must still print nothing - else stop, fix in a phase
 ## 5. Release inputs (always re-run)
 
 ```powershell
-out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # -> out/docs/html/
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # -> out/docs/html-buchar/
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar  # -> out/editors/vscode/*.vsix
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # -> out/editors/pulsar/language-buchar/
 ```
@@ -103,17 +103,17 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 $v = "0.1.0"  # the version release.py printed; commit must be step 1's, not dirty
 ```
 
-Audit fails on `image_baseline.txt` and every difference is intended (never from an image without oneMKL):
+Audit fails on `image_baseline_buchar.txt` and every difference is intended (never from an image without oneMKL):
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/$v --write-baseline
-git diff tests/packaging/image_baseline.txt  # review; commit in a phase; restart at step 1
+python tests/packaging/check_install_image.py --image out/install/$v-buchar --write-baseline
+git diff tests/packaging/image_baseline_buchar.txt  # review; commit in a phase; restart at step 1
 ```
 
 The bglab audit fails on `image_baseline_bglab.txt` and every difference is intended:
 
 ```powershell
-python tests/packaging/check_install_image.py --product bglab --image out/install/bglab-$v --write-baseline
+python tests/packaging/check_install_image.py --product bglab --image out/install/$v-bglab --write-baseline
 git diff tests/packaging/image_baseline_bglab.txt  # review; commit in a phase; restart at step 1
 ```
 
@@ -122,7 +122,7 @@ git diff tests/packaging/image_baseline_bglab.txt  # review; commit in a phase; 
 ```powershell
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-$v-win-x64-release.json `
-    --bglab-release-record out/package/bglab-$v-win-x64-release.json --replace   # -> out/web-export/$v, bglab/ inside
+    --release-record out/package/bglab-$v-win-x64-release.json --replace   # -> out/web-export/$v, bglab/ inside
 ```
 
 ## 9. Import into buchar-lang
@@ -143,16 +143,15 @@ Set-Location <integration>
 # <buchar-lang>: the buchar-lang site worktree (its path on this machine)
 python tests/packaging/check_release_current.py --build stable --site <buchar-lang>  # "N checks, 0 failed, 0 skipped"
 # <bundle>: basic | physics | math | symbolic | data | pde
-Get-ChildItem out/install/$v/examples/buchar/<bundle> -Name  # optional: see one change in each copy
-Get-ChildItem out/web-export/$v/examples/buchar/<bundle> -Name
+Get-ChildItem out/install/$v-buchar/examples/buchar/<bundle> -Name  # optional: see one change in each copy
+Get-ChildItem out/web-export/$v/buchar/examples/buchar/<bundle> -Name
 Get-ChildItem <buchar-lang>\imports\$v\examples\buchar\<bundle> -Name
 ```
 
 ## 11. Test on a fresh system
 
 ```powershell
-python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall in Windows Sandbox (newest out/package/buchar-*-setup.exe)
-python tests/packaging/check_sandbox_install.py --product bglab  # 11a for the bglab installer
+python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall both installers in one Windows Sandbox (newest out/package/<product>-*-setup.exe)
 ```
 
 11b by hand, inside Sandbox (`windows_sandbox_setup.md`, *Installing by hand in Sandbox*):

@@ -45,7 +45,7 @@ Usage:
     python tests/runtime/check_license_notices.py --build dev
     python tests/runtime/check_license_notices.py             # BUCLE_BUILD
     python tests/runtime/check_license_notices.py --product bglab \
-        --image out/install/bglab-<version>
+        --image out/install/<version>-bglab
 """
 
 import argparse

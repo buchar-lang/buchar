@@ -121,7 +121,7 @@ nobody reads a clean line as an answer about bytes nobody looked at.
 USAGE
 
     python tests/runtime/check_reproducible_paths.py --build dev
-    python tests/runtime/check_reproducible_paths.py --image out/install/0.1.0
+    python tests/runtime/check_reproducible_paths.py --image out/install/0.1.0-buchar
     python tests/runtime/check_reproducible_paths.py --tracked
 
 `--build` picks the tree, as every harness command does. Without it the
@@ -570,8 +570,10 @@ def main():
         return run_tracked(repo_root, build_needles(roots))
 
     if args.image:
+        # Any product's image: the scan is the same, so name the image itself
+        # rather than one product's executable in it.
         build_dir = args.image.resolve()
-        executable = build_dir / "buchar.exe"
+        executable = build_dir
     else:
         executable = pathlib.Path(bucle_locator.resolve_or_exit(args.build))
         # bin/Release/bucle.exe -> the build tree that produced it.

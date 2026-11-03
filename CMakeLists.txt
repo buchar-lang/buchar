@@ -2768,7 +2768,7 @@ if(CMAKE_CONFIGURATION_TYPES)
 endif()
 set(BUCHAR_IMAGE_STAGE_DIR "${CMAKE_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}")
 
-# out/install/<version>/ is the default S2 names, and only a default: a
+# out/install/<version>-buchar/ is the default S2 names, and only a default: a
 # `cmake --install <dir> --prefix <elsewhere>` still decides for itself, which
 # is what the relocation and non-ASCII-directory cases in S3 rely on.
 #
@@ -2783,7 +2783,7 @@ get_property(_BUCHAR_PREFIX_HELP CACHE CMAKE_INSTALL_PREFIX PROPERTY HELPSTRING)
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT
    OR _BUCHAR_PREFIX_HELP STREQUAL
       "Install path prefix, prepended onto install directories.")
-  set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/out/install/${PROJECT_VERSION}"
+  set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/out/install/${PROJECT_VERSION}-buchar"
       CACHE PATH "Where cmake --install stages the BUCHAR image" FORCE)
 endif()
 message(STATUS "BUCHAR install image: ${CMAKE_INSTALL_PREFIX}")

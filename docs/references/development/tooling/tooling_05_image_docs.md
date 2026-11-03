@@ -25,7 +25,7 @@ Page added/removed (DG-INSTALL-1-H change: gate first, unless the page is of a f
 
 ```powershell
 # (edit) tests/docs/shipped_docs.py: RENDERED_PAGES + REASON
-# (edit) tests/packaging/image_baseline.txt
+# (edit) tests/packaging/image_baseline_buchar.txt
 python tests/docs/shipped_docs.py --list  # [O] shipped set, reading order
 python tests/docs/shipped_docs.py --reasons  # [O] why each page ships
 ```
@@ -35,7 +35,7 @@ Error page added (one documented diagnostic code):
 ```powershell
 # (edit) docs/languages/buchar/authoring/errors/<code>_master.md: coded compile-error snippet, case-diagnostic, compile-pass repair
 # (edit) languages/buchar/diagnostics/buchar_diagnostics.json: "documented": true
-# (edit) shipped_docs.py RENDERED_PAGES; image_baseline.txt: errors/<code>.html and markdown/.../errors/<code>.md
+# (edit) shipped_docs.py RENDERED_PAGES; image_baseline_buchar.txt: errors/<code>.html and markdown/.../errors/<code>.md
 python tests/diagnostics/check_diagnostic_codes.py  # [M] documented == has a master
 python tests/docs/render_snippet_docs.py  # [M] page and index row
 ```
@@ -47,9 +47,9 @@ python tests/docs/check_doc_closure.py  # [R] links/anchors/assets resolve insid
 python tests/docs/check_shipped_commands.py  # [R] commands a reader can run
 python tests/docs/scan_doc_constructs.py  # [R] allowlisted Markdown, sane tables
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py --check  # [R] render in memory
-out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [R] real render -> out/docs/html
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [R] real render -> out/docs/html-<product>
 python tests/docs/check_rendered_image.py --stage  # [R] image layout resolves, Markdown byte-identical
-python tests/docs/check_rendered_image.py --preview  # [O] keep out/docs/preview to read in a browser
+python tests/docs/check_rendered_image.py --preview  # [O] keep out/docs/preview-buchar to read in a browser
 ```
 
 Renderer, constructs or shell layout changed:
@@ -92,7 +92,7 @@ git status --short  # must print nothing
 Stage and audit:
 
 ```powershell
-out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] the image installs whatever is in out/docs/html
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] each image installs whatever is in its out/docs/html-<product>
 python tests/packaging/install_set.py  # [M] no "missing:" lines
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] stage + audit (incl. check_rendered_image --root)
 # $v = "<version release.py printed>"
@@ -101,9 +101,9 @@ $v = (Get-Content (Get-ChildItem out/package/*-release.json | Sort-Object LastWr
 python tests/packaging/check_sandbox_install.py  # [R] Sandbox: docs present after install
 ```
 
-Audit fails on `image_baseline.txt` (pages added/removed on purpose):
+Audit fails on `image_baseline_buchar.txt` (pages added/removed on purpose):
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/$v --write-baseline
-git diff tests/packaging/image_baseline.txt  # review; commit in a phase; restart
+python tests/packaging/check_install_image.py --image out/install/$v-buchar --write-baseline
+git diff tests/packaging/image_baseline_buchar.txt  # review; commit in a phase; restart
 ```

@@ -28,7 +28,7 @@ python tests/docs/test_render_snippet_docs.py  # [R] unittest
 
 New page: (edit) master under `docs/languages/buchar/authoring/benchmarks/cross_language/`,
 method master table, `benchmarks/cross_language/README.md`, `shipped_docs.py`,
-`image_baseline.txt`, tooling reference row. Then:
+`image_baseline_buchar.txt`, tooling reference row. Then:
 
 ```powershell
 python tests/docs/shipped_docs.py  # [R] counts

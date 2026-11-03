@@ -7,30 +7,35 @@ The website is developed in its own repository (DG-WEB-1-I) and receives what
 this one produces only through this folder (DG-WEB-1-J):
 
     out/web-export/<version>/
-      docs/           BUCLE/HELP-1's corpus, rendered by this command
-      examples/       examples/buchar/<the shipped bundles>, sources and results
-      release/        <name>-release.json, <name>-SHA256SUMS.txt, the editor
-                      downloads under editors/, and the winget manifest -
-                      only when a release record is named
-      identity/       graphics/web/*, and licenses/ as the build stages it
-      tools/          buchar_lexer.py, the renderer's Pygments lexer in a
-                      standalone form (DG-WEB-BUCHAR-LEXER-A)
-      bglab/          the grammar lab, for the site's bucle/bglab section
-                      (DG-BUCLE-LAB-5-B):
-        docs/           the bglab documentation set, rendered here
-        examples/bglab/ the starter grammars, beside docs/ as in the image
-        release/        bglab's release record and checksums - only when
-                        --bglab-release-record names one
-      manifest.json   version, commit, dirty, trust, publishable, and the
-                      SHA-256 and size of every other file
+      buchar/           the compiler:
+        docs/             BUCLE/HELP-1's corpus, rendered by this command
+        examples/buchar/  the shipped bundles, sources and results
+        release/          <name>-release.json, <name>-SHA256SUMS.txt, the
+                          editor downloads under editors/, and the winget
+                          manifest - only when BUCHAR's record is given
+      bglab/            the grammar lab, for the site's bucle/bglab section
+                        (DG-BUCLE-LAB-5-B):
+        docs/             the bglab documentation set, rendered here
+        examples/bglab/   the starter grammars
+        release/          bglab's release record and checksums - only when
+                          bglab's record is given
+      identity/         graphics/web/*, and licenses/ as the build stages it
+      tools/            buchar_lexer.py, the renderer's Pygments lexer in a
+                        standalone form (DG-WEB-BUCHAR-LEXER-A)
+      manifest.json     format 2: version, commit, dirty, each product's
+                        trust and publishable, and the SHA-256 and size of
+                        every other file
 
-`docs/` and `examples/` sit side by side, as they do in the install image, so a
+**Each product is one subtree of the same shape (OTHER/OUT-LAYOUT-1).** The two
+products sit side by side as their images do in `out/install/`, and what both
+share - the marks, the licences, the lexer - stays at the root. Within a
+product, `docs/` and `examples/` sit side by side as in its install image, so a
 rendered page reaches an example's figures with the same relative steps there
 and on the site.
 
 **The corpus is rendered here, not copied.** `render_html_docs.py --check`
-renders to memory and compares with nothing, so copying `out/docs/html/` could
-export a corpus older than the pages beside it. Rendering into the export is the
+renders to memory and compares with nothing, so copying `out/docs/html-<product>/`
+could export a corpus older than the pages beside it. Rendering into the export is the
 one generator writing a second destination, which is what DG-HELP-1-K asks.
 
 **The lexer is the renderer's, written for loading alone.** The site
@@ -47,18 +52,23 @@ site's verified import.
 from; when it is not the commit being exported, the documentation and the
 release would describe two different trees, and the export is refused.
 
-**Publishable is carried, never decided here (DG-SIGN-1-F).** It is the release
-record's own verdict. With no record there is nothing to download, so the
-export says `publishable: false` and `trust: none`, and `release/` is absent.
-An unpublishable winget manifest is never exported.
+**`--release-record` is given once per product.** Each record names its own
+product, so the flag needs no product in its name, and a second record for one
+product is refused.
+
+**Publishable is carried, never decided here (DG-SIGN-1-F).** It is each
+release record's own verdict, recorded under `products.<product>` in the
+manifest. With no record there is nothing to download, so that product says
+`publishable: false` and `trust: none`, and its `release/` is absent. An
+unpublishable winget manifest is never exported.
 
 **bglab is a product of its own (DG-BUCLE-LAB-2-A as amended, DG-BUCLE-LAB-5-B)
-and travels in `bglab/`.** Its pages are no longer in BUCHAR's set, so the
-export renders them separately, with the starters beside them; the Download
-page offers its installer from `bglab/release/`. Its record must be the
-release of the same version and commit as everything else here. `trust` and
-`publishable` in the manifest stay BUCHAR's record's; bglab's record carries
-its own. The subtree's path is export contract, like `tools/buchar_lexer.py`.
+and travels in `bglab/`.** Its pages are not in BUCHAR's set, so the export
+renders them separately, with the starters beside them; the Download page
+offers its installer from `bglab/release/`. Its record must be the release of
+the same version and commit as everything else here. The subtree paths are
+export contract, like `tools/buchar_lexer.py`, so a change to them changes the
+manifest's `format`.
 
 **The editor downloads come from the record, not from `editors/` (DG-WEB-7-A
 E1).** `release.py` makes them from the image it staged and lists them in the
@@ -73,8 +83,8 @@ environment (docs/references/development/documentation_toolchain_setup.md):
 
     python src/scripts/windows/packaging/web_export.py --build stable
     python src/scripts/windows/packaging/web_export.py --build stable \\
-        --release-record <package-dir>/<name>-release.json \\
-        --bglab-release-record <package-dir>/bglab-<version>-win-x64-release.json
+        --release-record <package-dir>/buchar-<version>-win-x64-release.json \\
+        --release-record <package-dir>/bglab-<version>-win-x64-release.json
 """
 
 from __future__ import annotations
@@ -95,7 +105,8 @@ ROOT = release.ROOT
 sys.path.insert(0, str(ROOT / "tests" / "docs"))
 import shipped_docs  # noqa: E402
 
-FORMAT = 1
+FORMAT = 2
+PRODUCTS = ("buchar", "bglab")
 DEFAULT_OUT = ROOT / "out" / "web-export"
 DEFAULT_DOCS_PYTHON = ROOT / "out" / "venv-docs" / "Scripts" / "python.exe"
 RENDERER = ROOT / "tests" / "docs" / "render_html_docs.py"
@@ -197,11 +208,11 @@ def main() -> int:
     parser.add_argument("--build", choices=sorted(release.PRESETS), required=True,
                         help="the release tree whose version and licence set "
                              "are exported")
-    parser.add_argument("--release-record", type=Path,
-                        help="a <name>-release.json written by release.py")
-    parser.add_argument("--bglab-release-record", type=Path,
-                        help="bglab's <name>-release.json from the same "
-                             "release.py run (DG-BUCLE-LAB-5-B)")
+    parser.add_argument("--release-record", type=Path, action="append",
+                        default=[],
+                        help="a <name>-release.json written by release.py; "
+                             "repeat it once per product, each record names "
+                             "its own")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="where <version>/ is written "
                              "(default out/web-export)")
@@ -232,37 +243,33 @@ def main() -> int:
 
     commit = release.git("rev-parse", "HEAD")
     dirty = bool(release.git("status", "--porcelain"))
-    trust, publishable = "none", False
-    files_from_release: list[tuple[Path, str]] = []
-    if args.release_record:
-        record_path = args.release_record.resolve()
+    verdicts = {product: {"trust": "none", "publishable": False}
+                for product in PRODUCTS}
+    released: dict[str, list[tuple[Path, str]]] = {}
+    for given in args.release_record:
+        record_path = given.resolve()
         record = json.loads(record_path.read_text(encoding="utf-8"))
-        if record["version"] != version:
-            return fail(f"the record is version {record['version']}, the "
-                        f"{preset} tree is {version}")
-        if record["commit"] != commit:
-            return fail(f"the record was cut from {record['commit']}, not "
-                        f"{commit}; an export describes one tree")
-        dirty, trust, publishable = (record["worktree_dirty"], record["trust"],
-                                     record["publishable"])
-        try:
-            files_from_release = release_files(record_path, record)
-        except (FileNotFoundError, ValueError) as error:
-            return fail(str(error))
-    files_from_bglab: list[tuple[Path, str]] = []
-    if args.bglab_release_record:
-        bglab_path = args.bglab_release_record.resolve()
-        bglab_record = json.loads(bglab_path.read_text(encoding="utf-8"))
-        if bglab_record.get("product") != "bglab":
-            return fail(f"{release.shown(bglab_path)} is the "
-                        f"{bglab_record.get('product')!r} record, not bglab's")
-        problem = check_record_matches(bglab_record, "bglab record", version,
+        product = record.get("product")
+        if product not in PRODUCTS:
+            return fail(f"{release.shown(record_path)} names product "
+                        f"{product!r}, not one of {', '.join(PRODUCTS)}")
+        if product in released:
+            return fail(f"two {product} release records were given; pass "
+                        f"one per product")
+        problem = check_record_matches(record, f"{product} record", version,
                                        commit)
         if problem:
             return fail(problem)
+        if product == "buchar":
+            # The export's dirty flag is the BUCHAR release's, as before.
+            dirty = record["worktree_dirty"]
+        verdicts[product] = {"trust": record["trust"],
+                             "publishable": record["publishable"]}
         try:
-            files_from_bglab = bglab_release_files(bglab_path)
-        except FileNotFoundError as error:
+            released[product] = (release_files(record_path, record)
+                                 if product == "buchar"
+                                 else bglab_release_files(record_path))
+        except (FileNotFoundError, ValueError) as error:
             return fail(str(error))
 
     folder = version
@@ -285,18 +292,14 @@ def main() -> int:
         shutil.rmtree(partial)
     partial.mkdir(parents=True)
 
-    rendered = subprocess.run(
-        [str(args.docs_python), str(RENDERER), "--out", str(partial / "docs")],
-        cwd=ROOT)
-    if rendered.returncode != 0:
-        return fail("the documentation render failed; nothing was exported")
-    rendered = subprocess.run(
-        [str(args.docs_python), str(RENDERER), "--product", "bglab",
-         "--out", str(partial / "bglab" / "docs")],
-        cwd=ROOT)
-    if rendered.returncode != 0:
-        return fail("the bglab documentation render failed; nothing was "
-                    "exported")
+    for product in PRODUCTS:
+        rendered = subprocess.run(
+            [str(args.docs_python), str(RENDERER), "--product", product,
+             "--out", str(partial / product / "docs")],
+            cwd=ROOT)
+        if rendered.returncode != 0:
+            return fail(f"the {product} documentation render failed; nothing "
+                        f"was exported")
     lexer = subprocess.run(
         [str(args.docs_python), str(LEXER), "--standalone",
          str(partial / "tools" / "buchar_lexer.py")],
@@ -307,19 +310,16 @@ def main() -> int:
 
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
         shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT / bundle,
-                        partial / shipped_docs.EXAMPLE_ROOT / bundle)
+                        partial / "buchar" / shipped_docs.EXAMPLE_ROOT / bundle)
     for bundle in shipped_docs.BGLAB_STARTERS:
         shutil.copytree(ROOT / shipped_docs.BGLAB_STARTER_ROOT / bundle,
                         partial / "bglab" / shipped_docs.BGLAB_STARTER_ROOT
                         / bundle)
-    for source, name in files_from_release:
-        destination = partial / "release" / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
-    for source, name in files_from_bglab:
-        destination = partial / "bglab" / "release" / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
+    for product, files in released.items():
+        for source, name in files:
+            destination = partial / product / "release" / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
     for source in sorted(IDENTITY_SOURCE.iterdir()):
         if source.is_file():
             (partial / "identity").mkdir(exist_ok=True)
@@ -328,12 +328,10 @@ def main() -> int:
 
     manifest = {
         "format": FORMAT,
-        "product": config.get("CPACK_PACKAGE_NAME", "buchar"),
         "version": version,
         "commit": commit,
         "dirty": dirty,
-        "trust": trust,
-        "publishable": publishable,
+        "products": verdicts,
         "files": file_entries(partial),
     }
     (partial / "manifest.json").write_text(
@@ -348,8 +346,9 @@ def main() -> int:
     print(f"export:      {release.shown(target)}")
     print(f"version:     {version}")
     print(f"commit:      {commit}{' (worktree dirty)' if dirty else ''}")
-    print(f"trust:       {trust}")
-    print(f"publishable: {str(publishable).lower()}")
+    for product, verdict in verdicts.items():
+        print(f"{product + ':':<13}trust {verdict['trust']}, publishable "
+              f"{str(verdict['publishable']).lower()}")
     print(f"files:       {len(manifest['files'])}")
     return 0
 

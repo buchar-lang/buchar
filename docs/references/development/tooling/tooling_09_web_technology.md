@@ -17,14 +17,14 @@ python tests/docs/check_shipped_commands.py  # [R] no repo-only paths in command
 python tests/docs/scan_doc_constructs.py  # [R] allowlisted Markdown
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py --check  # [R] render in memory
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [R] real render
-python tests/docs/check_rendered_image.py --preview  # [R] read it in a browser from out/docs/preview
+python tests/docs/check_rendered_image.py --preview  # [R] read it in a browser from out/docs/preview-buchar
 python tests/runtime/check_reproducible_paths.py --tracked  # [M if the page quotes a command/diagnostic]
 ```
 
 Page added/removed (DG-INSTALL-1-H change: gate first):
 
 ```powershell
-# (edit) tests/docs/shipped_docs.py RENDERED_PAGES + REASON; tests/packaging/image_baseline.txt
+# (edit) tests/docs/shipped_docs.py RENDERED_PAGES + REASON; tests/packaging/image_baseline_buchar.txt
 python tests/docs/shipped_docs.py --list  # [O] confirm the set
 # then repeat the checks above
 ```

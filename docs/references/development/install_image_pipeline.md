@@ -41,12 +41,12 @@ tests/packaging/install_set.py        the inventory - what ships, where, why
    │              │
    │              └── CMakeLists.txt include()s it
    │                        │
-   │                        ├── cmake --install -> out/install/<version>/
+   │                        ├── cmake --install -> out/install/<version>-buchar/
    │                        └── cpack -> out/package/buchar-<ver>-win-x64.zip
    │
    └── tests/packaging/check_install_image.py     the audit
             compares the image to the inventory and to
-            tests/packaging/image_baseline.txt, runs it relocated,
+            tests/packaging/image_baseline_buchar.txt, runs it relocated,
             from a non-ASCII directory and read-only, and writes
             the hash manifest
 ```
@@ -176,7 +176,7 @@ cmake --install out/build/llvm-mingw-release-dev-win
 cpack --config out/build/llvm-mingw-release-dev-win/CPackConfig.cmake
 ```
 
-The prefix defaults to `out/install/<version>/` and `--prefix` overrides it.
+The prefix defaults to `out/install/<version>-buchar/` and `--prefix` overrides it.
 `cpack` runs both generators and writes
 `out/package/buchar-<version>-win-x64.zip` and
 `out/package/buchar-<version>-win-x64-setup.exe`. All of it is untracked.
@@ -194,7 +194,7 @@ entries are all generated from `install_set.py`. What is authored sits in
 | `buchar_setup.iss` | `[Tasks]`, `[Run]`, `[Icons]` for the two folder links, `[Registry]` for the `.bu`/`.buex`/`.bud` file types, `[UninstallDelete]` — included at the top of the generated script |
 | `buchar_setup_code.pas` | `PATH`, the default component selection, the oneMKL step, the file-type claim check, the uninstall side |
 | `cpack_project_config.cmake` | the one setting that differs between the archive and the installer: the file name |
-| `sandbox_gate.ps1`, `sandbox_bootstrap.ps1` | S6's assertions, and what Windows Sandbox runs at logon |
+| `buchar_sandbox_gate.ps1`, `sandbox_bootstrap.ps1` | S6's assertions, and what Windows Sandbox runs at logon |
 
 Install to `%LOCALAPPDATA%\Programs\Buchar` with `PrivilegesRequired=lowest`,
 so no UAC dialog can appear; a fixed `AppId` makes a reinstall an upgrade.
@@ -274,7 +274,7 @@ own report — the same principle as the skip above, one level in.
 ## Auditing the image
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/0.1.0
+python tests/packaging/check_install_image.py --image out/install/0.1.0-buchar
 ```
 
 Thirteen checks. Five ask whether the image is the declared set; the rest ask
@@ -295,7 +295,7 @@ whether it is an installation:
 * **documentation link closure**, **licence notices**, **no build path**, and
   a **hash manifest** beside the image.
 
-`--write-baseline` re-records `tests/packaging/image_baseline.txt` after you
+`--write-baseline` re-records `tests/packaging/image_baseline_buchar.txt` after you
 have reviewed what changed. It holds paths and never hashes, so it moves when
 the release gains or loses a file and stays still when a page's prose changes
 — which is what makes a diff in it worth reading.

@@ -5,7 +5,7 @@
 
 DG-INSTALL-1-I resolved that the image ships HTML rendered once per release
 rather than Markdown rendered on the reader's machine. This is that render. Its
-output goes to `out/docs/html/`, which BUCHAR/INSTALL-2 S2's `docs` component
+output goes to `out/docs/html-buchar/`, which BUCHAR/INSTALL-2 S2's `docs` component
 installs and DOCS/WEB-1 publishes - the same bytes to both, because *one
 generator, two destinations* is what keeps the two from drifting.
 
@@ -33,9 +33,10 @@ would be a link that passes the check and dangles in the image.
 Run:
 
     out\\venv-docs\\Scripts\\python.exe tests/docs/render_html_docs.py
+                       every set, each to out/docs/html-<product>/
     ... --check        render to memory, write nothing, fail on any problem
-    ... --out <dir>    render somewhere else
-    ... --product bglab   the bglab set, to out/docs/bglab-html/
+    ... --product bglab   one set only, to out/docs/html-bglab/
+    ... --product buchar --out <dir>   one set, somewhere else
 
 **Two products, two sets (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A).** BUCHAR's set
 is the default. `--product bglab` renders the grammar lab's own pages with
@@ -70,7 +71,7 @@ ROOT = shipped_docs.repo_root()
 # ships, not test material - `docs/languages/buchar/authoring/` holds the
 # guide masters on exactly the same principle.
 ASSETS = ROOT / "docs" / "authoring"
-DEFAULT_OUT = ROOT / "out" / "docs" / "html"
+DEFAULT_OUT = ROOT / "out" / "docs" / "html-buchar"
 
 # Assets copied beside the pages, under `assets/` at the output root. The mark
 # variants are the dark-mode contract graphics/logos/buchar/readme.md states:
@@ -116,7 +117,7 @@ PRODUCTS = {
         # it, and its favicon, rather than BUCLE's or BUCHAR's.
         "mark": "bglab",
         "favicon": "favicon_bglab.ico",
-        "out": ROOT / "out" / "docs" / "bglab-html",
+        "out": ROOT / "out" / "docs" / "html-bglab",
         "index_title": "bglab documentation",
         "index_lead": "bglab, the BUCLE grammar lab: write an LL(1) grammar, "
                       "give it a source, and watch the syntax tree it builds. "
@@ -1624,12 +1625,12 @@ def self_test() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path,
-                        help="output directory (default: out/docs/html, or "
-                             "out/docs/bglab-html for --product bglab)")
-    parser.add_argument("--product", choices=sorted(PRODUCTS),
-                        default="buchar",
-                        help="which documentation set to render "
-                             "(default buchar)")
+                        help="output directory, with one --product (default: "
+                             "out/docs/html-<product>)")
+    parser.add_argument("--product", choices=sorted(PRODUCTS) + ["all"],
+                        default="all",
+                        help="which documentation set to render (default all: "
+                             "every product, each to its own directory)")
     parser.add_argument("--check", action="store_true",
                         help="render to memory and write nothing")
     parser.add_argument("--self-test", action="store_true",
@@ -1642,11 +1643,28 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    select_product(args.product)
-    if args.out is None:
-        args.out = PRODUCTS[args.product]["out"]
+    if args.product == "all":
+        if args.out is not None or args.fixtures:
+            print("ERROR: --out and --fixtures name one documentation set; "
+                  "pass --product buchar or --product bglab with them")
+            return 2
+        for product in PRODUCTS:
+            status = render_product(product, PRODUCTS[product]["out"],
+                                    args.check, fixtures=False)
+            if status:
+                return status
+        return 0
+    return render_product(args.product,
+                          args.out or PRODUCTS[args.product]["out"],
+                          args.check, args.fixtures)
 
-    if args.fixtures:
+
+def render_product(product: str, out: Path, check: bool,
+                   fixtures: bool) -> int:
+    """Render one product's set to `out`, or to memory with `check`."""
+    select_product(product)
+
+    if fixtures:
         global BASE
         BASE = FIXTURES
         keys = fixture_keys()
@@ -1655,12 +1673,12 @@ def main() -> int:
         except RenderError as error:
             print(f"ERROR: {error}")
             return 1
-        if args.check:
+        if check:
             print(f"OK: {len(files)} fixture pages render, nothing written")
             return 0
-        written = write(files, args.out)
+        written = write(files, out)
         print(f"OK: wrote {written} fixture files to "
-              f"{show(args.out)}")
+              f"{show(out)}")
         return 0
 
     absent = shipped_docs.missing()
@@ -1673,7 +1691,7 @@ def main() -> int:
     # the closure check is the one implementation of that question. Every kind
     # blocks: an out-of-set link has no target in the image, so there is
     # nothing for the renderer to rewrite it to.
-    findings = check_doc_closure.check(product=args.product)
+    findings = check_doc_closure.check(product=product)
     if findings:
         kinds: dict[str, int] = {}
         for finding in findings:
@@ -1693,14 +1711,15 @@ def main() -> int:
         print(f"ERROR: {error}")
         return 1
 
-    if args.check:
+    if check:
         total = sum(len(t) for t in files.values())
-        print(f"OK: {len(files)} pages render, {total:,} bytes, nothing written")
+        print(f"OK: {len(files)} {product} pages render, {total:,} bytes, "
+              f"nothing written")
         return 0
 
-    written = write(files, args.out)
+    written = write(files, out)
     print(f"OK: wrote {written} files to "
-          f"{show(args.out)}")
+          f"{show(out)}")
     return 0
 
 

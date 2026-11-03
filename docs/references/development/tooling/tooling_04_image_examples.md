@@ -21,7 +21,7 @@ Example or bundle added/removed (a DG-INSTALL-1-H change: gate first):
 
 ```powershell
 # (edit) tests/docs/shipped_docs.py: RENDERED_PAGES (+ EXAMPLE_BUNDLES for a bundle)
-# (edit) tests/packaging/image_baseline.txt: add/remove the image paths
+# (edit) tests/packaging/image_baseline_buchar.txt: add/remove the image paths
 python tests/docs/shipped_docs.py --list --what examples  # [O] confirm the shipped set
 python tests/docs/check_doc_closure.py  # [R] links/anchors/assets resolve
 python tests/docs/check_shipped_commands.py  # [R] no repo-only commands
@@ -63,20 +63,20 @@ git status --short  # must print nothing, else fix in a phase
 Stage and audit:
 
 ```powershell
-out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] out/docs/html, which the image installs
+out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # [M] out/docs/html-<product>, which the images install
 python tests/packaging/install_set.py  # [M] no "missing:" lines
 python tests/packaging/install_set.py --list --component examples  # [O] what the examples component holds
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] stage, audit, package, record
 $v = (Get-Content (Get-ChildItem out/package/*-release.json | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Raw | ConvertFrom-Json).version  # the version release.py just recorded
 # $v = "0.1.0" 
 # <bundle>: basic | physics | math | symbolic | data | pde
-Get-ChildItem out/install/$v/examples/buchar/<bundle> -Name  # [O] eyeball the new example
+Get-ChildItem out/install/$v-buchar/examples/buchar/<bundle> -Name  # [O] eyeball the new example
 python tests/packaging/check_sandbox_install.py  # [R] install/use/uninstall in Windows Sandbox
 ```
 
-Audit fails on `image_baseline.txt` and every difference is intended:
+Audit fails on `image_baseline_buchar.txt` and every difference is intended:
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/$v --write-baseline  # never from an image without oneMKL
-git diff tests/packaging/image_baseline.txt  # review; commit it in a phase, restart from a clean commit
+python tests/packaging/check_install_image.py --image out/install/$v-buchar --write-baseline  # never from an image without oneMKL
+git diff tests/packaging/image_baseline_buchar.txt  # review; commit it in a phase, restart from a clean commit
 ```

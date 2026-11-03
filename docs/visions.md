@@ -4409,7 +4409,7 @@ recommending. It cleans the pipe but keeps the copyright year in every error
 golden, so the corpus moves every January, and it gives a successful compile a
 stderr line that Windows PowerShell 5.1 turns into a terminating
 `NativeCommandError` under `$ErrorActionPreference = 'Stop'` with `2>&1` -
-which is how `sandbox_gate.ps1` calls the compiler. FFmpeg's MSVC detection
+which is how `buchar_sandbox_gate.ps1` calls the compiler. FFmpeg's MSVC detection
 shows the other cost: `cl` writes its version to stderr and its usage to
 stdout, and the two interleave. Rejected: **standard output except for `run`
 and `fmt`**, which mends the two reported symptoms and leaves the commands
@@ -4821,7 +4821,10 @@ Resolved (2026-11-01), with the maintainer, after DG-BUCLE-LAB-2-A's amendment:
   The `bglab` components install `EXCLUDE_FROM_ALL`, so a plain `cmake
   --install` still stages exactly the BUCHAR image and every reader of
   `out/install/<version>/` is unchanged; the `bglab` image is staged component
-  by component into `out/install/bglab-<version>/`.
+  by component into `out/install/bglab-<version>/`. Amended (2026-11-03): each
+  image carries its product's name, `out/install/<version>-buchar/` and
+  `out/install/<version>-bglab/`, and so does each render,
+  `out/docs/html-buchar/` and `out/docs/html-bglab/`.
 - **The documentation moves with the tool.** `docs/cli/bglab.md` and
   `docs/howto/learn_grammars_with_bglab.md` leave the BUCHAR shipped set and
   form the `bglab` set in `tests/docs/shipped_docs.py`, rendered with its own
@@ -4859,6 +4862,18 @@ release record and checksums). `web_export.py --bglab-release-record` names the
 record and refuses one cut from another commit than BUCHAR's. The manifest stays
 format 1 and hashes the new files like every other, as DG-WEB-BUCHAR-LEXER-A's
 addition did; the subtree's path is export contract.
+
+Amended (2026-11-03, `OTHER/OUT-LAYOUT-1`, with the maintainer): **both products
+are subtrees.** BUCHAR's pages, examples and release files moved from the
+export's root to `buchar/`, the same shape as `bglab/`, while `identity/`,
+`tools/` and `manifest.json` stay shared at the root. The manifest became format
+2 and records `trust` and `publishable` under `products.<product>`, so the
+bglab release's verdict is no longer only in its record. The format bump makes
+a site import written for format 1 fail rather than look for paths that are
+gone. Rejected: **keeping BUCHAR at the root**, which needed no site change but
+left one product a subtree of the other's export. `--bglab-release-record`
+became a second `--release-record`: each record names its product, so the
+flag no longer has to.
 
 Rejected: **a second export folder** per version, which makes the site track two
 imports and `check_release_current.py` two manifests for one release; and

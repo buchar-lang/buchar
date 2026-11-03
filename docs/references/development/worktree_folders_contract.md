@@ -23,22 +23,22 @@ there, always by that sibling-relative path and never by an absolute one, which
 | --- | --- | --- |
 | `build/<preset>-win/` | the build trees | the release presets |
 | `generated/` | generated language products | `bucle gen` |
-| `docs/` | the phase index, rendered HTML (`html/`, and bglab's `bglab-html/`), the preview layouts | `generate_phase_index.py`, `render_html_docs.py`, `check_rendered_image.py` |
+| `docs/` | the phase index, rendered HTML per product (`html-buchar/`, `html-bglab/`), the preview layouts (`preview-<product>/`) | `generate_phase_index.py`, `render_html_docs.py`, `check_rendered_image.py` |
 | `editors/<editor>/` | editor packages; `vscode/` holds the `.vsix` files | `build_vsix.ps1`, the editors' `build_package.ps1` |
 | `graphics/` | the icon pipeline's work directory | `build_icons.ps1` |
-| `install/<version>/` | the install image; bglab's beside it as `install/bglab-<version>/` | `cmake --install`, `release.py` |
+| `install/<version>-<product>/` | the install images, `<version>-buchar/` and `<version>-bglab/` side by side | `cmake --install`, `release.py` |
 | `web-export/<version>/` | the website export | `web_export.py` |
 | `package/` | release packages and provider packs | CPack, `release.py`, the provider scripts |
 | `providers/<provider>/` | third-party provider builds, the input to their packs | `build_superlu_provider.ps1` |
-| `sandbox/` | the manual Windows Sandbox stage | the recipe in [Windows Sandbox Setup](windows_sandbox_setup.md) |
+| `sandbox/` | the Windows Sandbox stages: `gate/` for the clean-machine lane, `manual/` for a session to click through | `check_sandbox_install.py`, `--manual` for the second; see [Windows Sandbox Setup](windows_sandbox_setup.md) |
 | `venv-docs/` | the documentation Python environment | [Documentation Toolchain Setup](documentation_toolchain_setup.md) |
 | `venv-graphics/` | the icon pipeline's Python environment, Pillow at its pin | [Logos, icons, and web artefacts](../../graphics.md) |
 
-**One image per version.** `install/<version>/` and `web-export/<version>/` are
-the only names the checkers and the website import read (DG-INSTALL-4-C,
-DG-WEB-1-J), and a rebuild replaces them. A copy worth keeping is written
-beside them as `<version>-<yyyy>-<mm>-<dd>-<label>/` with `release.py --label`
-or `web_export.py --label`. A copy made only to check something is scratch and
+**One image per product and version.** `install/<version>-<product>/` and
+`web-export/<version>/` are the only names the checkers and the website import
+read (DG-INSTALL-4-C, DG-WEB-1-J), and a rebuild replaces them. A copy worth
+keeping is written beside them with a `-<yyyy>-<mm>-<dd>-<label>` suffix by
+`release.py --label` or `web_export.py --label`. A copy made only to check something is scratch and
 goes under `local/tmp/`.
 
 **Two names are fixed by what reads them**, although neither is a product:
