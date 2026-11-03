@@ -100,6 +100,7 @@ PRODUCTS = {
         "brand": "BUCHAR",
         "nav": None,  # NAV_GROUPS, below
         "mark": "buchar",
+        "favicon": "favicon.ico",
         "out": DEFAULT_OUT,
         "index_title": "BUCHAR documentation",
         "index_lead": "Everything in this release, rendered from the same "
@@ -111,8 +112,10 @@ PRODUCTS = {
     "bulab": {
         "brand": "bulab",
         "nav": None,  # BULAB_NAV_GROUPS, above
-        # bulab is BUCLE's tool, so its pages carry the BUCLE mark.
-        "mark": "bucle",
+        # bulab has a mark of its own (BUCLE/GRAPHICS-3), so its pages carry
+        # it, and its favicon, rather than BUCLE's or BUCHAR's.
+        "mark": "bulab",
+        "favicon": "favicon_bulab.ico",
         "out": ROOT / "out" / "docs" / "bulab-html",
         "index_title": "bulab documentation",
         "index_lead": "bulab, the BUCLE grammar lab: write an LL(1) grammar, "
@@ -157,6 +160,8 @@ def select_product(name: str) -> None:
     profile = PRODUCTS[name]
     PRODUCT = name
     NAV_GROUPS = profile["nav"]
+    STATIC_ASSETS["assets/favicon.ico"] = (
+        ROOT / "graphics" / "web" / profile["favicon"])
     mark = profile["mark"]
     STATIC_ASSETS["assets/mark_on_light.png"] = (
         ROOT / "graphics" / "web" / f"{mark}_mark_on_light_400.png")

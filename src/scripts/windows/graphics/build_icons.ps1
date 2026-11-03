@@ -19,7 +19,8 @@
 #   graphics/icons/buchar_bu.ico         .bu   source
 #   graphics/icons/buchar_buex.ico       .buex saved symbolic expression
 #   graphics/icons/buchar_bud.ico        .bud  byte-exact binary data
-#   graphics/web/                        extension icon, favicon, logo PNGs, social card
+#   graphics/icons/bulab.ico             the grammar lab's icon, from graphics/logos/bulab/
+#   graphics/web/                        extension icons, favicons, logo PNGs, social card
 #
 # These are derived files, and committing a derived file is deliberate here: an
 # icon is a build input for the Windows resource step and for the installer, and
@@ -30,9 +31,18 @@
 # The real work is build_icons.py beside this file, because the image work is
 # Pillow's. This wrapper exists to find the two host tools and say which one is
 # missing, rather than let a Python traceback do it.
+#
+# PILLOW IS PINNED, because its encoder writes the committed bytes:
+# requirements-graphics.txt names the version, and a Python with any other is
+# refused rather than allowed to re-encode files no master changed
+# (BUCLE/GRAPHICS-3).
 
 [CmdletBinding()]
 param(
+    # The Python that runs build_icons.py. Defaults to the environment
+    # docs/graphics.md sets up under out/, which is ignored by Git.
+    [string] $Python = '',
+
     # Inkscape rasterises the mono master. Found automatically when installed in
     # the usual place or on PATH; pass it explicitly otherwise.
     [string] $Inkscape = '',
@@ -49,13 +59,23 @@ Set-StrictMode -Version Latest
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $scriptDir '..\..\..\..')).Path
 
-$python = Get-Command python -ErrorAction SilentlyContinue
-if (-not $python) {
-    throw "python was not found on PATH. See docs/graphics.md for prerequisites."
+$requirements = Join-Path $scriptDir 'requirements-graphics.txt'
+if (-not $Python) {
+    $Python = Join-Path $repoRoot 'out\venv-graphics\Scripts\python.exe'
 }
-& $python.Source -c "import PIL" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    throw "Pillow is not installed for $($python.Source). Install it with: python -m pip install Pillow"
+if (-not (Test-Path $Python)) {
+    throw "$Python does not exist. Set up the environment docs/graphics.md describes, or pass -Python <path>."
+}
+$pinned = (Select-String -Path $requirements -Pattern '^Pillow==(\S+)$').Matches[0].Groups[1].Value
+# The probe prints nothing rather than raising: Windows PowerShell turns any
+# stderr from a native command into a terminating error under 'Stop', which
+# would show a traceback in place of the message below.
+$found = & $Python -c "import importlib.util as u; print(__import__('PIL').__version__ if u.find_spec('PIL') else '')"
+if (-not $found) {
+    throw "Pillow is not installed for $Python. Install it with: $Python -m pip install -r $requirements"
+}
+if ($found -ne $pinned) {
+    throw "$Python has Pillow $found; requirements-graphics.txt pins $pinned, and another version re-encodes the committed artefacts."
 }
 
 if (-not $Inkscape) {
@@ -83,12 +103,12 @@ if (-not $WorkDir) {
 }
 
 Write-Host "Repository : $repoRoot"
-Write-Host "Python     : $($python.Source)"
+Write-Host "Python     : $Python (Pillow $found)"
 Write-Host "Inkscape   : $Inkscape"
 Write-Host "Work dir   : $WorkDir"
 Write-Host ""
 
-& $python.Source (Join-Path $scriptDir 'build_icons.py') `
+& $Python (Join-Path $scriptDir 'build_icons.py') `
     --repo-root $repoRoot `
     --inkscape $Inkscape `
     --work $WorkDir

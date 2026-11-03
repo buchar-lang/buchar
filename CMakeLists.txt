@@ -2418,6 +2418,7 @@ if(BUCLE_BUILD_TOOLS)
   bucle_add_win_manifest(bulab)
   # A list is a chain of NEXT links, so the tree walks recurse with its length.
   bucle_add_compiler_stack(bulab)
+  bucle_add_win_resource(bulab "${BUCLE_SRC_DIR}/platform/windows/bulab.rc")
   target_include_directories(bulab PRIVATE ${BUCLE_INCLUDE_DIR})
   target_link_libraries(bulab PRIVATE
     cxxopts
@@ -3063,9 +3064,9 @@ set(CPACK_BULAB_DEFAULT_COMPONENTS  "${BULAB_INSTALLER_DEFAULT_COMPONENTS}")
 set(CPACK_BULAB_APP_GUID            "${_BULAB_APP_GUID}")
 set(CPACK_BULAB_DESCRIPTION_SUMMARY
     "bulab, the BUCLE grammar lab: write an LL(1) grammar and watch it parse")
-# bulab.exe carries no icon of its own; the installer takes the BUCLE mark,
-# since bulab is BUCLE's tool rather than BUCHAR's.
-set(CPACK_BULAB_ICON_FILE "${CMAKE_SOURCE_DIR}/graphics/icons/bucle.ico")
+# BUCLE/GRAPHICS-3: the installer carries the icon bulab.exe carries, as
+# BUCHAR's carries buchar.exe's.
+set(CPACK_BULAB_ICON_FILE "${CMAKE_SOURCE_DIR}/graphics/icons/bulab.ico")
 set(CPACK_BULAB_EXTRA_SCRIPTS
     "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/bulab_setup.iss")
 set(CPACK_BULAB_CODE_FILES

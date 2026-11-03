@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# The package build_icons.py needs, in the environment build_icons.ps1 runs it
+# from. Setup: docs/graphics.md.
+#
+#   python -m venv out\venv-graphics
+#   out\venv-graphics\Scripts\python.exe -m pip install -r src/scripts/windows/graphics/requirements-graphics.txt
+#
+# Nothing here is shipped: the generated icons are committed, and Pillow only
+# writes them.
+#
+# Pin rather than float, because the committed artefacts are its output.
+# BUCLE/GRAPHICS-3 measured what an unpinned install costs: Pillow 13 drew the
+# same pixels as 11.2.1 but encoded twelve PNG and ICO files differently, so a
+# rebuild changed committed files that no master had touched. build_icons.ps1
+# refuses any other version. Changing this pin re-encodes those files; commit
+# them in the same change.
+
+# Image composition, resampling and the .ico/.png writers. MIT-CMU.
+Pillow==13.0.0
