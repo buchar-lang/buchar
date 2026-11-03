@@ -65,14 +65,17 @@ void FmtContext::emit_comments_before(unsigned target_line) {
 }
 
 void FmtContext::emit_comments_before(unsigned target_line, unsigned target_col) {
+    // A node that starts mid-line stands inside an expression: breaking the
+    // line there would split it. Its comments stay pending for the next node
+    // that opens a line.
+    if (!at_line_start_)
+        return;
     while (comment_cursor_ < comments_.size()) {
         const auto& c = comments_[comment_cursor_];
         if (c.line > target_line ||
             (c.line == target_line && (target_col == 0u || c.col >= target_col)))
             break;
         // Emit the comment on its own line at current indentation.
-        if (!at_line_start_)
-            emit_newline();
         write_raw(c.raw);
         emit_newline();
         ++comment_cursor_;

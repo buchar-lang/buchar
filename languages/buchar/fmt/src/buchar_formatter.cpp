@@ -2025,6 +2025,9 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     }
 
     if (_local == "SymbolicASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_token("@");
         {
             std::string _s;

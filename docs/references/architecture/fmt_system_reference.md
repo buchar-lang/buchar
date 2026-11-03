@@ -172,7 +172,12 @@ line: a leading keyword (`begin`, `var`), or a token beside it (`:=`, a line
 number). A node whose token trails its body - a PASCALLI case item carries its
 closing `;`, a unit section the next section's keyword - would lift every
 comment inside it above it, so it places none, and a comment then moves to the
-next hook that does. An expression hook places none either.
+next hook that does. An expression hook places none either. A node kind that
+stands both as a statement and inside an expression - a BUCHAR call, member
+access or `@` operator - keeps `emit_comments_before`, and the opcode places
+nothing when it is reached mid-line: a node that does not open its line stands
+inside one, and breaking the line there would split the expression. Its
+comments wait for the next hook that opens a line.
 
 Such a node places its comments from a child whose token does stand on the
 first line, with `emit_comments_before_child`: a PASCALLI case item from its

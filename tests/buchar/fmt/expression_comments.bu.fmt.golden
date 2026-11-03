@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\fmt\expression_comments.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+# Before a symbolic statement.
+@log("start");
+@simplify(sin(x) ^ 2. + cos(x) ^ 2.);
+# 1
+@simplify(a * sin(x) ^ 2. + a * cos(x) ^ 2. + b);
+# a + b
+@text(@d[x](sin(x)));
+# cos(x)
+let z := 2. + sin(1.);
+# Inside an expression, before a call.
+print(z, cos(z));
+# Inside an argument list.
+type Pair = record:
+    first: int = 1;
+::
+let p := Pair();
+let q := 1 + p.first;
+# Before a member access.
+def twice(n: int) -> int:
+    @log("twice");
+    # Inside a body.
+    return n * 2;
+::
+print(twice(q));
