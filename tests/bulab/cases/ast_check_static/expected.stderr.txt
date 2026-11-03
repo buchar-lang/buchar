@@ -1,4 +1,4 @@
-../calc_tree_text/grammar.bgsyn:16:13: error: no node type in the schema has a field 'rhs' (in rule <expr>)
-../calc_tree_text/grammar.bgsyn:30:13: error: no node type in the schema has a field 'rhs' (in rule <term>)
-../calc_tree_text/grammar.bgsyn:43:5: error: no node type in the schema has a field 'value' (in rule <factor>)
-../calc_tree_text/grammar.bgsyn:43:5: error: the schema has no node type 'Number' (in rule <factor>)
+../calc_tree_text/grammar.bg:16:13: error: no node type in the schema has a field 'rhs' (in rule <expr>)
+../calc_tree_text/grammar.bg:30:13: error: no node type in the schema has a field 'rhs' (in rule <term>)
+../calc_tree_text/grammar.bg:43:5: error: no node type in the schema has a field 'value' (in rule <factor>)
+../calc_tree_text/grammar.bg:43:5: error: the schema has no node type 'Number' (in rule <factor>)

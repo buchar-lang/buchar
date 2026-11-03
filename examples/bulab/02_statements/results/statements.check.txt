@@ -1,4 +1,4 @@
-grammar      statements.bgsyn
+grammar      statements.bg
 rules        5
 node types   Item, Program, Let, Print, Add, Number, Name
 fields       item, next, body, name, value, lhs, rhs

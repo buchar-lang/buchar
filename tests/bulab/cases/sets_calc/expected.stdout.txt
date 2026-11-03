@@ -1,4 +1,4 @@
-grammar      ../calc_tree_text/grammar.bgsyn
+grammar      ../calc_tree_text/grammar.bg
 rules        4
 node types   BinaryOp, Number
 fields       op, lhs, rhs, value
@@ -29,13 +29,13 @@ Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
   empty     never
 
 Forks: where the parser chooses, and what each branch begins with
-<expr> at ../calc_tree_text/grammar.bgsyn:16:9, 2 branches - LL(1)
+<expr> at ../calc_tree_text/grammar.bg:16:9, 2 branches - LL(1)
   1  16:9    '+'
   2  15:12   empty, then FOLLOW(<expr>): ')', <end of input>
-<term> at ../calc_tree_text/grammar.bgsyn:30:9, 2 branches - LL(1)
+<term> at ../calc_tree_text/grammar.bg:30:9, 2 branches - LL(1)
   1  30:9    '*'
   2  29:14   empty, then FOLLOW(<term>): ')', '+', <end of input>
-<factor> at ../calc_tree_text/grammar.bgsyn:43:5, 2 branches - LL(1)
+<factor> at ../calc_tree_text/grammar.bg:43:5, 2 branches - LL(1)
   1  43:5    <number>
   2  49:5    '('
 

@@ -198,10 +198,10 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_label_declaration_0 = { "label_declaration", "pascalli_labels.bgsyn", 10u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_label_declaration_1 = { "label_declaration", "pascalli_labels.bgsyn", 16u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_label_declaration_3 = { "label_declaration", "pascalli_labels.bgsyn", 25u, 10u };
-static const ::bucle::syntax::SnippetSite g_site_label_declaration_5 = { "label_declaration", "pascalli_labels.bgsyn", 37u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_0 = { "label_declaration", "pascalli_labels.bg", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_1 = { "label_declaration", "pascalli_labels.bg", 16u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_3 = { "label_declaration", "pascalli_labels.bg", 25u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_label_declaration_5 = { "label_declaration", "pascalli_labels.bg", 37u, 5u };
 struct _Node_label_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

@@ -189,7 +189,7 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_0 = { "compound_statement", "pascalli_statements.bgsyn", 207u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_0 = { "compound_statement", "pascalli_statements.bg", 207u, 5u };
 struct _Node_compound_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1095,25 +1095,25 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_0 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 52u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_2 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 56u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_3 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 67u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_4 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 75u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_6 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 81u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_7 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 85u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_8 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 93u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_9 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 101u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_11 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 110u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_14 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 117u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_16 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 124u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_17 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 134u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_18 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 143u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_21 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 151u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_23 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 158u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_24 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 168u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_25 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 177u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_27 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 184u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_28 = { "after_ident_statement_forking", "pascalli_statements.bgsyn", 194u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_0 = { "after_ident_statement_forking", "pascalli_statements.bg", 52u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_2 = { "after_ident_statement_forking", "pascalli_statements.bg", 56u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_3 = { "after_ident_statement_forking", "pascalli_statements.bg", 67u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_4 = { "after_ident_statement_forking", "pascalli_statements.bg", 75u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_6 = { "after_ident_statement_forking", "pascalli_statements.bg", 81u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_7 = { "after_ident_statement_forking", "pascalli_statements.bg", 85u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_8 = { "after_ident_statement_forking", "pascalli_statements.bg", 93u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_9 = { "after_ident_statement_forking", "pascalli_statements.bg", 101u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_11 = { "after_ident_statement_forking", "pascalli_statements.bg", 110u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_14 = { "after_ident_statement_forking", "pascalli_statements.bg", 117u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_16 = { "after_ident_statement_forking", "pascalli_statements.bg", 124u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_17 = { "after_ident_statement_forking", "pascalli_statements.bg", 134u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_18 = { "after_ident_statement_forking", "pascalli_statements.bg", 143u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_21 = { "after_ident_statement_forking", "pascalli_statements.bg", 151u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_23 = { "after_ident_statement_forking", "pascalli_statements.bg", 158u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_24 = { "after_ident_statement_forking", "pascalli_statements.bg", 168u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_25 = { "after_ident_statement_forking", "pascalli_statements.bg", 177u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_27 = { "after_ident_statement_forking", "pascalli_statements.bg", 184u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_28 = { "after_ident_statement_forking", "pascalli_statements.bg", 194u, 5u };
 struct _Node_after_ident_statement_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1340,8 +1340,8 @@ static const ::bucle::ast::assembler::Instr g_code_goto_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bgsyn", 267u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bgsyn", 270u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bg", 267u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bg", 270u, 5u };
 struct _Node_goto_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1509,7 +1509,7 @@ static const ::bucle::ast::assembler::Instr g_code_new_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bgsyn", 281u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bg", 281u, 28u };
 struct _Node_new_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1679,7 +1679,7 @@ static const ::bucle::ast::assembler::Instr g_code_dispose_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bgsyn", 290u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bg", 290u, 32u };
 struct _Node_dispose_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1933,9 +1933,9 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forkin
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_0 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 217u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 227u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bgsyn", 236u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_0 = { "compound_statement_end_forking", "pascalli_statements.bg", 217u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bg", 227u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bg", 236u, 5u };
 struct _Node_compound_statement_end_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2124,7 +2124,7 @@ static const ::bucle::ast::assembler::Instr g_code_compound_stmt_continuation_0[
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bgsyn", 253u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bg", 253u, 5u };
 struct _Node_compound_stmt_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

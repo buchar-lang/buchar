@@ -40,7 +40,7 @@ static const ::bucle::ast::assembler::Instr g_code_identifier_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_identifier_0 = { "identifier", "pascalli_values.bgsyn", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_identifier_0 = { "identifier", "pascalli_values.bg", 10u, 5u };
 struct _Node_identifier {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -206,7 +206,7 @@ static const ::bucle::ast::assembler::Instr g_code_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_number_0 = { "number", "pascalli_values.bgsyn", 18u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_number_0 = { "number", "pascalli_values.bg", 18u, 5u };
 struct _Node_number {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -364,7 +364,7 @@ static const ::bucle::ast::assembler::Instr g_code_string_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_0 = { "string", "pascalli_values.bgsyn", 27u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_0 = { "string", "pascalli_values.bg", 27u, 5u };
 struct _Node_string {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -522,7 +522,7 @@ static const ::bucle::ast::assembler::Instr g_code_true_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_true_0 = { "true", "pascalli_values.bgsyn", 35u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_true_0 = { "true", "pascalli_values.bg", 35u, 5u };
 struct _Node_true {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -680,7 +680,7 @@ static const ::bucle::ast::assembler::Instr g_code_false_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_false_0 = { "false", "pascalli_values.bgsyn", 43u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_false_0 = { "false", "pascalli_values.bg", 43u, 5u };
 struct _Node_false {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

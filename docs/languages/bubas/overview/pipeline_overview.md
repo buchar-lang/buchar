@@ -22,8 +22,8 @@ BUBAS source
 
 * `languages/bubas/interface/src/provider_adapter.cpp`
 * `languages/bubas/interface/src/bubas_control_panel.cpp`
-* `languages/bubas/grammar/bubas.bgsyn`
-* `languages/bubas/grammar/modules/*.bgsyn`
+* `languages/bubas/grammar/bubas.bg`
+* `languages/bubas/grammar/modules/*.bg`
 * `languages/bubas/sem/bubas_sem.json`
 * `languages/bubas/lowering/bubas_lower.json`
 * `languages/bubas/lowering/src/lowering_engine.cpp`

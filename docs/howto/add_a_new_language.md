@@ -56,32 +56,32 @@ Critical fields to configure correctly:
 **`emitNewline`** propagates to: the generated hardcoded lexspec, and all three CLI engines
 (lex/parse/compile) in dynamic mode. It must be set in the manifest, not only in C++ code.
 
-**Grammar main path** must point to a `.bgsyn` file:
+**Grammar main path** must point to a `.bg` file:
 ```json
-"grammar": { "main": "languages/<lang>/grammar/<lang>.bgsyn" }
+"grammar": { "main": "languages/<lang>/grammar/<lang>.bg" }
 ```
 
 ---
 
-## Phase 2 — Grammar (BGSYN files)
+## Phase 2 — Grammar (BG files)
 
 ### File layout
 
 ```
 languages/<lang>/grammar/
-  <lang>.bgsyn          ← root file; includes modules; defines <start>
+  <lang>.bg          ← root file; includes modules; defines <start>
   modules/
-    <lang>_values.bgsyn       ← identifier, number, string leaf rules
-    <lang>_arithmetics.bgsyn  ← expressions
-    <lang>_strings.bgsyn      ← string expressions and built-ins
-    <lang>_statements.bgsyn   ← statements and program structure
+    <lang>_values.bg       ← identifier, number, string leaf rules
+    <lang>_arithmetics.bg  ← expressions
+    <lang>_strings.bg      ← string expressions and built-ins
+    <lang>_statements.bg   ← statements and program structure
 ```
 
 The root file only includes modules and defines `<start>`:
-```bgsyn
-#include "modules/<lang>_arithmetics.bgsyn"
-#include "modules/<lang>_strings.bgsyn"
-#include "modules/<lang>_statements.bgsyn"
+```bg
+#include "modules/<lang>_arithmetics.bg"
+#include "modules/<lang>_strings.bg"
+#include "modules/<lang>_statements.bg"
 
 <start> = <program> ;
 ```
@@ -92,7 +92,7 @@ The root file only includes modules and defines `<start>`:
 operand is parsed, so the stack order is `[lhs, op_node, rhs]` and can be popped as
 `POP RA / POP RB / POP RC`:
 
-```bgsyn
+```bg
 <additive_expression> =
     <multiplicative_expression>
     [ <additive_operator> <multiplicative_expression> : {
@@ -120,7 +120,7 @@ PUSH RC; PUSH RD`.
 **Never use bare `$` + `POP`** — bare `$` in a grammar rule matches an identifier token
 but does NOT push an `IdentifierASTNode`. Use `<identifier>` (the nonterminal rule) when
 you need to pop the node:
-```bgsyn
+```bg
 // WRONG:
 'fn' $ : { POP RA; ... }
 
@@ -130,7 +130,7 @@ you need to pop the node:
 
 **Semicolons inside assembler string literals are statement separators** — avoid `;` as
 a literal value. Use a text identifier instead:
-```bgsyn
+```bg
 // WRONG: SETA separator ';';   ← ';' terminates the instruction early
 // CORRECT:
 SETA separator 'semicolon';
@@ -139,7 +139,7 @@ SETA separator 'semicolon';
 **`nl` in nested group loops** — `[ [nl]* <rule> ]*` causes the inner `[nl]*` altNode
 (which should point to `<rule>`) to be overwritten by the outer `*` exit epsilon. Remove
 the redundant inner `[nl]*` when the inner rule already ends with `nl [nl]*`:
-```bgsyn
+```bg
 // WRONG (inner [nl]* corrupts the outer loop graph):
 [ [nl]* <program_line> ]* 
 
@@ -149,7 +149,7 @@ the redundant inner `[nl]*` when the inner rule already ends with `nl [nl]*`:
 
 **`<numeric_function_call>` argument scope** — built-in functions like `SQR` and `ABS`
 should accept a `<unary_expression>` (not just `<numeric_primary>`) so that `ABS -5` works:
-```bgsyn
+```bg
 <numeric_function_call> =
     <numeric_unary_function> <unary_expression> : { ... }
     ;
@@ -389,8 +389,8 @@ parity rules in CLAUDE.md (P1–P6) throughout.
 languages/<lang>/
   manifest.json
   grammar/
-    <lang>.bgsyn
-    modules/<lang>_*.bgsyn
+    <lang>.bg
+    modules/<lang>_*.bg
   ast/
     <lang>_ast.json
   lowering/

@@ -1,4 +1,4 @@
-grammar      ../lexer_directives/grammar.bgsyn
+grammar      ../lexer_directives/grammar.bg
 rules        1
 node types   Writeln
 fields       text

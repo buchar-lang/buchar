@@ -5,7 +5,7 @@
   "acronym": "PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation",
 
   "inputs": {
-    "grammar": "grammar/pascalli.bgsyn",
+    "grammar": "grammar/pascalli.bg",
     "ast": "ast/pascalli_ast.json",
     "sem": "sem/pascalli_sem.json",
     "lower": "lowering/pascalli_lower.json",
@@ -13,7 +13,7 @@
   },
 
   "grammar": {
-    "main": "grammar/pascalli.bgsyn",
+    "main": "grammar/pascalli.bg",
     "includePaths": [
       "grammar/modules"
     ]
@@ -203,19 +203,19 @@
         "sem/pascalli_sem.json",
         "lowering/pascalli_lower.json",
         "fmt/pascalli_fmt.json",
-        "grammar/pascalli.bgsyn",
-        "grammar/modules/pascalli_arithmetics.bgsyn",
-        "grammar/modules/pascalli_conditionals.bgsyn",
-        "grammar/modules/pascalli_constants.bgsyn",
-        "grammar/modules/pascalli_declarations.bgsyn",
-        "grammar/modules/pascalli_labels.bgsyn",
-        "grammar/modules/pascalli_loops.bgsyn",
-        "grammar/modules/pascalli_parameters.bgsyn",
-        "grammar/modules/pascalli_procedures.bgsyn",
-        "grammar/modules/pascalli_statements.bgsyn",
-        "grammar/modules/pascalli_types.bgsyn",
-        "grammar/modules/pascalli_values.bgsyn",
-        "grammar/modules/pascalli_variables.bgsyn",
+        "grammar/pascalli.bg",
+        "grammar/modules/pascalli_arithmetics.bg",
+        "grammar/modules/pascalli_conditionals.bg",
+        "grammar/modules/pascalli_constants.bg",
+        "grammar/modules/pascalli_declarations.bg",
+        "grammar/modules/pascalli_labels.bg",
+        "grammar/modules/pascalli_loops.bg",
+        "grammar/modules/pascalli_parameters.bg",
+        "grammar/modules/pascalli_procedures.bg",
+        "grammar/modules/pascalli_statements.bg",
+        "grammar/modules/pascalli_types.bg",
+        "grammar/modules/pascalli_values.bg",
+        "grammar/modules/pascalli_variables.bg",
         "scaffold/sem/include/bucle/langs/pascalli/sem/json_hooks.hpp",
         "scaffold/sem/src/json_hooks.cpp",
         "scaffold/lowering/include/bucle/langs/pascalli/lowering/bir_lowerer.hpp",

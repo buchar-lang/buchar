@@ -28,7 +28,7 @@ def normalize(text: str | None) -> str:
     return "\n".join(lines).strip() + ("\n" if text else "")
 
 
-GRAMMAR = ROOT / "languages" / "bubas" / "grammar" / "bubas.bgsyn"
+GRAMMAR = ROOT / "languages" / "bubas" / "grammar" / "bubas.bg"
 ADAPTER = FrontendAdapter(FrontendConfig(
     language="bubas",
     extension="bas",

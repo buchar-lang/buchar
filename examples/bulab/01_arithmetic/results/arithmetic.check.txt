@@ -1,4 +1,4 @@
-grammar      arithmetic.bgsyn
+grammar      arithmetic.bg
 rules        7
 node types   Binary, Negate, Number, Name
 fields       op, lhs, rhs, operand, value, name

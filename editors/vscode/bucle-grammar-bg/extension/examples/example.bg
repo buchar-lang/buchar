@@ -1,0 +1,42 @@
+// BUCLE grammar example (.bg)
+
+#include "modules/common.bg"
+
+/* Grammar block comments may be nested.
+   /* nested comment */
+*/
+
+<start> =
+    predict!
+    recover(';', '.') <statement_list> '.'
+    ;
+
+<statement_list> =
+    <statement> [nl <statement>]*
+    ,
+    empty
+    ;
+
+<statement> =
+    'let' cut $ '=' <value> : {
+        CREATE RA LetStatementASTNode;
+        SETA NAME $;
+        POP RB;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ;
+
+<value> =
+    # : {
+        CREATE RA NumberLiteralASTNode;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    @ : {
+        CREATE RA StringLiteralASTNode;
+        SETA VALUE @;
+        PUSH RA
+    }
+    ;

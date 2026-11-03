@@ -112,8 +112,8 @@ retain the rule that parity must pass before any golden is written.
 The harness internally runs commands equivalent to:
 
 ```text
-bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit ll --print-sem --print-bir --output-dir <tmp> main.pas
-bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit exe --output-dir <tmp> main.pas
+bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bg --emit ll --print-sem --print-bir --output-dir <tmp> main.pas
+bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bg --emit exe --output-dir <tmp> main.pas
 
 bucle compile --mode hardcoded --language pascalli --emit ll --print-sem --print-bir --output-dir <tmp> main.pas
 bucle compile --mode hardcoded --language pascalli --emit exe --output-dir <tmp> main.pas

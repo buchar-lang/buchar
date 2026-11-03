@@ -74,8 +74,8 @@ static const ::bucle::ast::assembler::Instr g_code_identifier_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_identifier_0 = { "identifier", "bubas_arithmetics.bgsyn", 14u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_identifier_1 = { "identifier", "bubas_arithmetics.bgsyn", 19u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_identifier_0 = { "identifier", "bubas_arithmetics.bg", 14u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_identifier_1 = { "identifier", "bubas_arithmetics.bg", 19u, 5u };
 struct _Node_identifier {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -245,8 +245,8 @@ static const ::bucle::ast::assembler::Instr g_code_type_switch_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_switch_0 = { "type_switch", "bubas_arithmetics.bgsyn", 42u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_switch_1 = { "type_switch", "bubas_arithmetics.bgsyn", 47u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_switch_0 = { "type_switch", "bubas_arithmetics.bg", 42u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_switch_1 = { "type_switch", "bubas_arithmetics.bg", 47u, 5u };
 struct _Node_type_switch {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -413,7 +413,7 @@ static const ::bucle::ast::assembler::Instr g_code_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_number_0 = { "number", "bubas_arithmetics.bgsyn", 28u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_number_0 = { "number", "bubas_arithmetics.bg", 28u, 5u };
 struct _Node_number {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -753,8 +753,8 @@ static const ::bucle::ast::assembler::Instr g_code_or_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_or_expression_1 = { "or_expression", "bubas_arithmetics.bgsyn", 71u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_or_expression_2 = { "or_expression", "bubas_arithmetics.bgsyn", 76u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expression_1 = { "or_expression", "bubas_arithmetics.bg", 71u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expression_2 = { "or_expression", "bubas_arithmetics.bg", 76u, 7u };
 struct _Node_or_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1230,8 +1230,8 @@ static const ::bucle::ast::assembler::Instr g_code_and_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_expression_1 = { "and_expression", "bubas_arithmetics.bgsyn", 89u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_and_expression_2 = { "and_expression", "bubas_arithmetics.bgsyn", 94u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_and_expression_1 = { "and_expression", "bubas_arithmetics.bg", 89u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_and_expression_2 = { "and_expression", "bubas_arithmetics.bg", 94u, 7u };
 struct _Node_and_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1409,7 +1409,7 @@ static const ::bucle::ast::assembler::Instr g_code_not_expression_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_not_expression_1 = { "not_expression", "bubas_arithmetics.bgsyn", 106u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_not_expression_1 = { "not_expression", "bubas_arithmetics.bg", 106u, 11u };
 struct _Node_not_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1594,7 +1594,7 @@ static const ::bucle::ast::assembler::Instr g_code_relational_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_relational_expression_2 = { "relational_expression", "bubas_arithmetics.bgsyn", 123u, 29u };
+static const ::bucle::syntax::SnippetSite g_site_relational_expression_2 = { "relational_expression", "bubas_arithmetics.bg", 123u, 29u };
 struct _Node_relational_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1781,7 +1781,7 @@ static const ::bucle::ast::assembler::Instr g_code_additive_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_additive_expression_2 = { "additive_expression", "bubas_arithmetics.bgsyn", 180u, 27u };
+static const ::bucle::syntax::SnippetSite g_site_additive_expression_2 = { "additive_expression", "bubas_arithmetics.bg", 180u, 27u };
 struct _Node_additive_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2074,12 +2074,12 @@ static const ::bucle::ast::assembler::Instr g_code_relational_operator_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_0 = { "relational_operator", "bubas_arithmetics.bgsyn", 135u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_1 = { "relational_operator", "bubas_arithmetics.bgsyn", 141u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_2 = { "relational_operator", "bubas_arithmetics.bgsyn", 147u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_3 = { "relational_operator", "bubas_arithmetics.bgsyn", 153u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_4 = { "relational_operator", "bubas_arithmetics.bgsyn", 159u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_relational_operator_5 = { "relational_operator", "bubas_arithmetics.bgsyn", 165u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_0 = { "relational_operator", "bubas_arithmetics.bg", 135u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_1 = { "relational_operator", "bubas_arithmetics.bg", 141u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_2 = { "relational_operator", "bubas_arithmetics.bg", 147u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_3 = { "relational_operator", "bubas_arithmetics.bg", 153u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_4 = { "relational_operator", "bubas_arithmetics.bg", 159u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_relational_operator_5 = { "relational_operator", "bubas_arithmetics.bg", 165u, 5u };
 struct _Node_relational_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2266,7 +2266,7 @@ static const ::bucle::ast::assembler::Instr g_code_multiplicative_expression_2[]
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_multiplicative_expression_2 = { "multiplicative_expression", "bubas_arithmetics.bgsyn", 211u, 33u };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_expression_2 = { "multiplicative_expression", "bubas_arithmetics.bg", 211u, 33u };
 struct _Node_multiplicative_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2455,8 +2455,8 @@ static const ::bucle::ast::assembler::Instr g_code_additive_operator_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_additive_operator_0 = { "additive_operator", "bubas_arithmetics.bgsyn", 192u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_additive_operator_1 = { "additive_operator", "bubas_arithmetics.bgsyn", 198u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_additive_operator_0 = { "additive_operator", "bubas_arithmetics.bg", 192u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_additive_operator_1 = { "additive_operator", "bubas_arithmetics.bg", 198u, 5u };
 struct _Node_additive_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2673,8 +2673,8 @@ static const ::bucle::ast::assembler::Instr g_code_unary_expression_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unary_expression_1 = { "unary_expression", "bubas_arithmetics.bgsyn", 241u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expression_3 = { "unary_expression", "bubas_arithmetics.bgsyn", 249u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expression_1 = { "unary_expression", "bubas_arithmetics.bg", 241u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expression_3 = { "unary_expression", "bubas_arithmetics.bg", 249u, 9u };
 struct _Node_unary_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2863,8 +2863,8 @@ static const ::bucle::ast::assembler::Instr g_code_multiplicative_operator_1[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_0 = { "multiplicative_operator", "bubas_arithmetics.bgsyn", 223u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_1 = { "multiplicative_operator", "bubas_arithmetics.bgsyn", 229u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_0 = { "multiplicative_operator", "bubas_arithmetics.bg", 223u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_multiplicative_operator_1 = { "multiplicative_operator", "bubas_arithmetics.bg", 229u, 5u };
 struct _Node_multiplicative_operator {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3073,8 +3073,8 @@ static const ::bucle::ast::assembler::Instr g_code_power_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_power_expression_1 = { "power_expression", "bubas_arithmetics.bgsyn", 266u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_power_expression_2 = { "power_expression", "bubas_arithmetics.bgsyn", 271u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expression_1 = { "power_expression", "bubas_arithmetics.bg", 266u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expression_2 = { "power_expression", "bubas_arithmetics.bg", 271u, 7u };
 struct _Node_power_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3386,14 +3386,14 @@ static const ::bucle::ast::assembler::Instr g_code_primary_19[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_primary_1 = { "primary", "bubas_arithmetics.bgsyn", 291u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_9 = { "primary", "bubas_arithmetics.bgsyn", 308u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_10 = { "primary", "bubas_arithmetics.bgsyn", 314u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_11 = { "primary", "bubas_arithmetics.bgsyn", 319u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_12 = { "primary", "bubas_arithmetics.bgsyn", 324u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_13 = { "primary", "bubas_arithmetics.bgsyn", 329u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_14 = { "primary", "bubas_arithmetics.bgsyn", 334u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_19 = { "primary", "bubas_arithmetics.bgsyn", 345u, 40u };
+static const ::bucle::syntax::SnippetSite g_site_primary_1 = { "primary", "bubas_arithmetics.bg", 291u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_9 = { "primary", "bubas_arithmetics.bg", 308u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_10 = { "primary", "bubas_arithmetics.bg", 314u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_11 = { "primary", "bubas_arithmetics.bg", 319u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_12 = { "primary", "bubas_arithmetics.bg", 324u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_13 = { "primary", "bubas_arithmetics.bg", 329u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_14 = { "primary", "bubas_arithmetics.bg", 334u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_19 = { "primary", "bubas_arithmetics.bg", 345u, 40u };
 struct _Node_primary {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3730,7 +3730,7 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_function_call_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_numeric_function_call_1 = { "numeric_function_call", "bubas_arithmetics.bgsyn", 398u, 30u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_function_call_1 = { "numeric_function_call", "bubas_arithmetics.bg", 398u, 30u };
 struct _Node_numeric_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3949,8 +3949,8 @@ static const ::bucle::ast::assembler::Instr g_code_string_arg_numeric_function_c
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_1 = { "string_arg_numeric_function_call", "bubas_arithmetics.bgsyn", 413u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_3 = { "string_arg_numeric_function_call", "bubas_arithmetics.bgsyn", 421u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_1 = { "string_arg_numeric_function_call", "bubas_arithmetics.bg", 413u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_string_arg_numeric_function_call_3 = { "string_arg_numeric_function_call", "bubas_arithmetics.bg", 421u, 12u };
 struct _Node_string_arg_numeric_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4162,8 +4162,8 @@ static const ::bucle::ast::assembler::Instr g_code_fn_call_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_fn_call_2 = { "fn_call", "bubas_arithmetics.bgsyn", 462u, 14u };
-static const ::bucle::syntax::SnippetSite g_site_fn_call_5 = { "fn_call", "bubas_arithmetics.bgsyn", 469u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_fn_call_2 = { "fn_call", "bubas_arithmetics.bg", 462u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_fn_call_5 = { "fn_call", "bubas_arithmetics.bg", 469u, 28u };
 struct _Node_fn_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4438,10 +4438,10 @@ static const ::bucle::ast::assembler::Instr g_code_fn_argument_list_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_0 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 482u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_2 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 487u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_3 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 487u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_4 = { "fn_argument_list", "bubas_arithmetics.bgsyn", 501u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_0 = { "fn_argument_list", "bubas_arithmetics.bg", 482u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_2 = { "fn_argument_list", "bubas_arithmetics.bg", 487u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_3 = { "fn_argument_list", "bubas_arithmetics.bg", 487u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_fn_argument_list_4 = { "fn_argument_list", "bubas_arithmetics.bg", 501u, 5u };
 struct _Node_fn_argument_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4646,8 +4646,8 @@ static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_2[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "bubas_arithmetics.bgsyn", 379u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "bubas_arithmetics.bgsyn", 385u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "bubas_arithmetics.bg", 379u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "bubas_arithmetics.bg", 385u, 25u };
 struct _Node_subscript_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4900,9 +4900,9 @@ static const ::bucle::ast::assembler::Instr g_code_dim_argument_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_0 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 508u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_2 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 513u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_3 = { "dim_argument_list", "bubas_arithmetics.bgsyn", 513u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_0 = { "dim_argument_list", "bubas_arithmetics.bg", 508u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_2 = { "dim_argument_list", "bubas_arithmetics.bg", 513u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_dim_argument_list_3 = { "dim_argument_list", "bubas_arithmetics.bg", 513u, 5u };
 struct _Node_dim_argument_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5350,18 +5350,18 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_unary_function_11[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_0 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 431u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_1 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 433u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_2 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 435u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_3 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 437u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_4 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 439u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_5 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 441u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_6 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 443u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_7 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 445u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_8 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 447u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_9 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 449u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_10 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 451u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_11 = { "numeric_unary_function", "bubas_arithmetics.bgsyn", 453u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_0 = { "numeric_unary_function", "bubas_arithmetics.bg", 431u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_1 = { "numeric_unary_function", "bubas_arithmetics.bg", 433u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_2 = { "numeric_unary_function", "bubas_arithmetics.bg", 435u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_3 = { "numeric_unary_function", "bubas_arithmetics.bg", 437u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_4 = { "numeric_unary_function", "bubas_arithmetics.bg", 439u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_5 = { "numeric_unary_function", "bubas_arithmetics.bg", 441u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_6 = { "numeric_unary_function", "bubas_arithmetics.bg", 443u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_7 = { "numeric_unary_function", "bubas_arithmetics.bg", 445u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_8 = { "numeric_unary_function", "bubas_arithmetics.bg", 447u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_9 = { "numeric_unary_function", "bubas_arithmetics.bg", 449u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_10 = { "numeric_unary_function", "bubas_arithmetics.bg", 451u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_numeric_unary_function_11 = { "numeric_unary_function", "bubas_arithmetics.bg", 453u, 5u };
 struct _Node_numeric_unary_function {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

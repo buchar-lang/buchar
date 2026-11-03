@@ -23,7 +23,7 @@ bucle parse --language pascalli --mode hardcoded examples/hello.pas
 
 # Dynamic parser, provide grammar + includes, print grammar and AST
 bucle parse --language pascalli --mode dynamic \
-  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --syntax languages/pascalli/grammar/pascalli.bg \
   --print-syntax \
   examples/hello.pas
 ```
@@ -45,7 +45,7 @@ bucle parse --language pascalli --mode dynamic \
 ### Dynamic mode only
 
 * `--syntax <file>`
-  Path to the `.bgsyn` grammar file. **Required for `--mode=dynamic`.**
+  Path to the `.bg` grammar file. **Required for `--mode=dynamic`.**
 
 * `-I, --include <dir>` (repeatable)
   Extra include directories for the grammar (module resolution).
@@ -111,7 +111,7 @@ bucle parse --language pascalli --mode dynamic \
 
 ### Dynamic mode
 
-1. Parses the `.bgsyn` grammar into a rule graph and builds a **TerminalCatalog** with stable token IDs.
+1. Parses the `.bg` grammar into a rule graph and builds a **TerminalCatalog** with stable token IDs.
 2. Optionally prints the compiled grammar (`--print-syntax`, `--print-syntax-code`).
 3. Builds a `LexerSpec` from the catalog and applies **manifest-driven presets** (delimiters, whitespace/comment handling, include paths) if the language manifest is found.
 4. Runs the dynamic `CodeParser` over each input file and prints the AST if requested.
@@ -142,7 +142,7 @@ bucle parse --language pascalli --print-specs examples/hello.pas
 
 ```bash
 bucle parse --language pascalli --mode dynamic \
-  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --syntax languages/pascalli/grammar/pascalli.bg \
   --print-syntax \
   examples/hello.pas
 ```

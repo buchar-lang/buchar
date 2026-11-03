@@ -1,0 +1,67 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_values.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<identifier> =
+    $ : {
+            CREATE RA IdentifierASTNode; 
+            SETA identifier $; 
+            PUSH RA
+        }
+    ;
+    
+<number> =
+    # : {
+            CREATE RA NumberASTNode;
+            SETA value #;
+            SETA text @;
+            PUSH RA
+        }
+    ;
+
+<string> =
+    @ : {
+            CREATE RA StringASTNode; 
+            SETA text @; 
+            PUSH RA;
+        }
+    ;
+
+<true> =
+    'true' : {
+            CREATE RA BooleanASTNode; 
+            SETA value #;       // "true"
+            PUSH RA;
+        }
+    ;
+
+<false> =
+    'false' : {
+            CREATE RA BooleanASTNode; 
+            SETA value #;       // "false"
+            PUSH RA;
+        }
+    ;
+
+<cvalue> =
+    <number>
+    ,
+    <string>
+    ,
+    <true>
+    ,
+    <false>
+    ;
+
+// Categories
+<lvalue> =
+    <identifier>
+    ;
+
+<rvalue> =
+    <expression>
+    ;

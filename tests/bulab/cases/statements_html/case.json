@@ -1,5 +1,5 @@
 {
   "purpose": "The HTML view of an item/next chain: a cell created on the next statement's keyword spans what was read before it, and a leaf created after its keyword shows only its own token.",
-  "args": ["parse", "../statements_flatten/grammar.bgsyn", "../statements_flatten/input.txt", "--tree", "html", "--flatten"],
+  "args": ["parse", "../statements_flatten/grammar.bg", "../statements_flatten/input.txt", "--tree", "html", "--flatten"],
   "exit": 0
 }

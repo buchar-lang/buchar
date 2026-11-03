@@ -422,7 +422,7 @@ def compile_probe(bucle: pathlib.Path, probe: str, out: pathlib.Path,
                "--emit", "exe", "--output-dir", str(out)]
     if mode == "dynamic":
         command += ["--syntax",
-                    str(ROOT / "languages" / "buchar" / "grammar" / "buchar.bgsyn")]
+                    str(ROOT / "languages" / "buchar" / "grammar" / "buchar.bg")]
     if heaptrc:
         command.append("--heaptrc")
     if fault_alloc is not None:

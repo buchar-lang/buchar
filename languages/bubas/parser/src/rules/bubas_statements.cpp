@@ -164,9 +164,9 @@ static const ::bucle::ast::assembler::Instr g_code_program_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_2 = { "program", "bubas_statements.bgsyn", 16u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_3 = { "program", "bubas_statements.bgsyn", 21u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_program_4 = { "program", "bubas_statements.bgsyn", 21u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_2 = { "program", "bubas_statements.bg", 16u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_3 = { "program", "bubas_statements.bg", 21u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_program_4 = { "program", "bubas_statements.bg", 21u, 5u };
 struct _Node_program {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -353,7 +353,7 @@ static const ::bucle::ast::assembler::Instr g_code_program_line_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_line_1 = { "program_line", "bubas_statements.bgsyn", 41u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_program_line_1 = { "program_line", "bubas_statements.bg", 41u, 19u };
 struct _Node_program_line {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -525,7 +525,7 @@ static const ::bucle::ast::assembler::Instr g_code_line_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_line_number_0 = { "line_number", "bubas_statements.bgsyn", 116u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_line_number_0 = { "line_number", "bubas_statements.bg", 116u, 5u };
 struct _Node_line_number {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -775,9 +775,9 @@ static const ::bucle::ast::assembler::Instr g_code_statement_sequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_statement_sequence_0 = { "statement_sequence", "bubas_statements.bgsyn", 57u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_statement_sequence_2 = { "statement_sequence", "bubas_statements.bgsyn", 62u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_statement_sequence_3 = { "statement_sequence", "bubas_statements.bgsyn", 62u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_statement_sequence_0 = { "statement_sequence", "bubas_statements.bg", 57u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_statement_sequence_2 = { "statement_sequence", "bubas_statements.bg", 62u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_statement_sequence_3 = { "statement_sequence", "bubas_statements.bg", 62u, 5u };
 struct _Node_statement_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1128,7 +1128,7 @@ static const ::bucle::ast::assembler::Instr g_code_let_statement_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_let_statement_6 = { "let_statement", "bubas_statements.bgsyn", 129u, 60u };
+static const ::bucle::syntax::SnippetSite g_site_let_statement_6 = { "let_statement", "bubas_statements.bg", 129u, 60u };
 struct _Node_let_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1279,7 +1279,7 @@ static const ::bucle::ast::assembler::Instr g_code_print_statement_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_print_statement_0 = { "print_statement", "bubas_statements.bgsyn", 145u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_statement_0 = { "print_statement", "bubas_statements.bg", 145u, 5u };
 struct _Node_print_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1455,7 +1455,7 @@ static const ::bucle::ast::assembler::Instr g_code_input_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_input_statement_1 = { "input_statement", "bubas_statements.bgsyn", 218u, 13u };
+static const ::bucle::syntax::SnippetSite g_site_input_statement_1 = { "input_statement", "bubas_statements.bg", 218u, 13u };
 struct _Node_input_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1657,8 +1657,8 @@ static const ::bucle::ast::assembler::Instr g_code_if_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_if_statement_1 = { "if_statement", "bubas_statements.bgsyn", 232u, 10u };
-static const ::bucle::syntax::SnippetSite g_site_if_statement_3 = { "if_statement", "bubas_statements.bgsyn", 238u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_if_statement_1 = { "if_statement", "bubas_statements.bg", 232u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_if_statement_3 = { "if_statement", "bubas_statements.bg", 238u, 12u };
 struct _Node_if_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1905,9 +1905,9 @@ static const ::bucle::ast::assembler::Instr g_code_for_statement_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_1 = { "for_statement", "bubas_statements.bgsyn", 251u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_3 = { "for_statement", "bubas_statements.bgsyn", 258u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_5 = { "for_statement", "bubas_statements.bgsyn", 264u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_1 = { "for_statement", "bubas_statements.bg", 251u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_3 = { "for_statement", "bubas_statements.bg", 258u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_5 = { "for_statement", "bubas_statements.bg", 264u, 10u };
 struct _Node_for_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2082,7 +2082,7 @@ static const ::bucle::ast::assembler::Instr g_code_next_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_next_statement_1 = { "next_statement", "bubas_statements.bgsyn", 286u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_next_statement_1 = { "next_statement", "bubas_statements.bg", 286u, 12u };
 struct _Node_next_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2250,7 +2250,7 @@ static const ::bucle::ast::assembler::Instr g_code_goto_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "bubas_statements.bgsyn", 299u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "bubas_statements.bg", 299u, 12u };
 struct _Node_goto_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2418,7 +2418,7 @@ static const ::bucle::ast::assembler::Instr g_code_gosub_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_gosub_statement_1 = { "gosub_statement", "bubas_statements.bgsyn", 308u, 13u };
+static const ::bucle::syntax::SnippetSite g_site_gosub_statement_1 = { "gosub_statement", "bubas_statements.bg", 308u, 13u };
 struct _Node_gosub_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2578,7 +2578,7 @@ static const ::bucle::ast::assembler::Instr g_code_return_statement_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_return_statement_0 = { "return_statement", "bubas_statements.bgsyn", 317u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_return_statement_0 = { "return_statement", "bubas_statements.bg", 317u, 5u };
 struct _Node_return_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2820,9 +2820,9 @@ static const ::bucle::ast::assembler::Instr g_code_def_fn_statement_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_2 = { "def_fn_statement", "bubas_statements.bgsyn", 329u, 16u };
-static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_5 = { "def_fn_statement", "bubas_statements.bgsyn", 336u, 26u };
-static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_7 = { "def_fn_statement", "bubas_statements.bgsyn", 342u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_2 = { "def_fn_statement", "bubas_statements.bg", 329u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_5 = { "def_fn_statement", "bubas_statements.bg", 336u, 26u };
+static const ::bucle::syntax::SnippetSite g_site_def_fn_statement_7 = { "def_fn_statement", "bubas_statements.bg", 342u, 9u };
 struct _Node_def_fn_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3040,8 +3040,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_statement_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_statement_1 = { "dim_statement", "bubas_statements.bgsyn", 382u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_dim_statement_4 = { "dim_statement", "bubas_statements.bgsyn", 389u, 29u };
+static const ::bucle::syntax::SnippetSite g_site_dim_statement_1 = { "dim_statement", "bubas_statements.bg", 382u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_dim_statement_4 = { "dim_statement", "bubas_statements.bg", 389u, 29u };
 struct _Node_dim_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3205,7 +3205,7 @@ static const ::bucle::ast::assembler::Instr g_code_stop_statement_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_stop_statement_0 = { "stop_statement", "bubas_statements.bgsyn", 402u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_stop_statement_0 = { "stop_statement", "bubas_statements.bg", 402u, 5u };
 struct _Node_stop_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3405,8 +3405,8 @@ static const ::bucle::ast::assembler::Instr g_code_print_sequence_opt_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_print_sequence_opt_0 = { "print_sequence_opt", "bubas_statements.bgsyn", 152u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_print_sequence_opt_1 = { "print_sequence_opt", "bubas_statements.bgsyn", 160u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_sequence_opt_0 = { "print_sequence_opt", "bubas_statements.bg", 152u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_sequence_opt_1 = { "print_sequence_opt", "bubas_statements.bg", 160u, 5u };
 struct _Node_print_sequence_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3658,9 +3658,9 @@ static const ::bucle::ast::assembler::Instr g_code_print_sequence_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_print_sequence_0 = { "print_sequence", "bubas_statements.bgsyn", 170u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_print_sequence_1 = { "print_sequence", "bubas_statements.bgsyn", 175u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_print_sequence_2 = { "print_sequence", "bubas_statements.bgsyn", 175u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_sequence_0 = { "print_sequence", "bubas_statements.bg", 170u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_sequence_1 = { "print_sequence", "bubas_statements.bg", 175u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_print_sequence_2 = { "print_sequence", "bubas_statements.bg", 175u, 5u };
 struct _Node_print_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3897,9 +3897,9 @@ static const ::bucle::ast::assembler::Instr g_code_print_element_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_print_element_0 = { "print_element", "bubas_statements.bgsyn", 191u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_print_element_1 = { "print_element", "bubas_statements.bgsyn", 198u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_print_element_2 = { "print_element", "bubas_statements.bgsyn", 205u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_element_0 = { "print_element", "bubas_statements.bg", 191u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_element_1 = { "print_element", "bubas_statements.bg", 198u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_print_element_2 = { "print_element", "bubas_statements.bg", 205u, 5u };
 struct _Node_print_element {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4068,7 +4068,7 @@ static const ::bucle::ast::assembler::Instr g_code_step_value_controller_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_step_value_controller_1 = { "step_value_controller", "bubas_statements.bgsyn", 275u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_step_value_controller_1 = { "step_value_controller", "bubas_statements.bg", 275u, 12u };
 struct _Node_step_value_controller {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4339,10 +4339,10 @@ static const ::bucle::ast::assembler::Instr g_code_parameter_list_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_parameter_list_0 = { "parameter_list", "bubas_statements.bgsyn", 352u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_parameter_list_2 = { "parameter_list", "bubas_statements.bgsyn", 357u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_parameter_list_3 = { "parameter_list", "bubas_statements.bgsyn", 357u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_parameter_list_4 = { "parameter_list", "bubas_statements.bgsyn", 371u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_parameter_list_0 = { "parameter_list", "bubas_statements.bg", 352u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_parameter_list_2 = { "parameter_list", "bubas_statements.bg", 357u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_parameter_list_3 = { "parameter_list", "bubas_statements.bg", 357u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_parameter_list_4 = { "parameter_list", "bubas_statements.bg", 371u, 5u };
 struct _Node_parameter_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

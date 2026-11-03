@@ -7,19 +7,19 @@ Grammars a teacher can hand out and a student can change, for `bulab`, the
 grammar lab. The guide that walks through them is
 [Learn grammars with `bulab`](../../docs/howto/learn_grammars_with_bulab.md).
 
-Each directory holds one or more grammars (`<g>.bgsyn`), one program
+Each directory holds one or more grammars (`<g>.bg`), one program
 (`input.txt`), and `results/`, which keeps what `bulab` makes of them, run in
 that directory:
 
-- `results/<g>.check.txt` - `bulab check <g>.bgsyn`;
-- `results/<g>.parse.txt` - `bulab parse <g>.bgsyn input.txt`, standard output
+- `results/<g>.check.txt` - `bulab check <g>.bg`;
+- `results/<g>.parse.txt` - `bulab parse <g>.bg input.txt`, standard output
   then standard error;
 - `results/<g>.flat.txt` - the same with `--flatten`, where that changes it;
 - `results/<g>.svg` and `results/<g>.html` - `--tree svg` and `--tree html`
   with `--flatten`, when the grammar builds a tree and the program parses.
 
 Each grammar names its program in a `// bulab-sample: input.txt` comment, so
-the `.bgsyn` extension's *Show Parse Tree* in VS Code parses it without asking.
+the `.bg` extension's *Show Parse Tree* in VS Code parses it without asking.
 
 Everything under `results/` is licensed CC-BY-4.0, so a tree picture may be
 reused with attribution; each SVG and HTML file carries the two SPDX tags

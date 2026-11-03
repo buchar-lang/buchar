@@ -3,7 +3,7 @@
 
 # `bulab` — the BUCLE grammar lab
 
-`bulab` reads a `.bgsyn` grammar and a source file, and checks the source
+`bulab` reads a `.bg` grammar and a source file, and checks the source
 against the grammar. When the grammar's assembler snippets create nodes, it
 also shows the syntax tree they build. It needs nothing else: no language
 provider, no manifest, no AST description - though it checks the tree against
@@ -34,8 +34,8 @@ A bare `bulab` prints the banner and this usage to standard error.
 ### `check` — what a grammar builds and how it reads a source
 
 ```text
-$ bulab check calc.bgsyn
-grammar      calc.bgsyn
+$ bulab check calc.bg
+grammar      calc.bg
 rules        4
 node types   BinaryOp, Number
 fields       op, lhs, rhs, value
@@ -68,7 +68,7 @@ comment      //... end of line
 ### `parse` — check sources, show the tree
 
 ```text
-$ bulab parse calc.bgsyn input.txt
+$ bulab parse calc.bg input.txt
 BinaryOp  TK_EOF  1:15
 ├─ op = "+"
 ├─ lhs: Number  TK_NUMBER  1:1
@@ -172,7 +172,7 @@ than 32 characters is cut in a box; the JSON view keeps it whole.
   position, and highlights the source a node was built from. The page fetches
   nothing. Each source token states where it starts and where it ends, one past
   its last byte, as `data-line`, `data-col`, `data-end-line` and `data-end-col`,
-  in the 1-based byte columns of the diagnostics; the `.bgsyn` extension for VS
+  in the 1-based byte columns of the diagnostics; the `.bg` extension for VS
   Code reads them to select a node's source in the editor.
 
 **A highlight is derived.** A node records only the token the parser stood
@@ -218,13 +218,13 @@ line, at the snippet that created the node or set the field:
 
 ```text
 input.txt:9:15: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
-  grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  grammar.bg:16:13: note: set by the snippet in rule <expr>
 input.txt:9:15: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
-  grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  grammar.bg:16:13: note: set by the snippet in rule <expr>
 input.txt:9:1: error: the schema has no node type 'Number'
-  grammar.bgsyn:43:5: note: created by the snippet in rule <factor>
+  grammar.bg:43:5: note: created by the snippet in rule <factor>
 input.txt:9:15: error: node type 'BinaryOp' has no field 'rhs' in the schema
-  grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  grammar.bg:16:13: note: set by the snippet in rule <expr>
 ```
 
 Mismatches come in the order of the tree, a node before its children.
@@ -257,16 +257,16 @@ Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
   empty     never
 ...
 Forks: where the parser chooses, and what each branch begins with
-<statement> at grammar.bgsyn:16:15, 2 branches - LL(1)
+<statement> at grammar.bg:16:15, 2 branches - LL(1)
   1  16:15   'if'
   2  16:77   'go'
-<statement> at grammar.bgsyn:16:53, 2 branches - not LL(1)
+<statement> at grammar.bg:16:53, 2 branches - not LL(1)
   1  16:53   'else'
   2  16:51   empty, then FOLLOW(<statement>): 'else', <end of input>
   conflict: branches 1 and 2 can both begin with 'else'
 
 LL(1): not at 1 of 2 forks
-grammar.bgsyn:16:53: warning: rule <statement> is not LL(1) here: branches 1 and 2 can both begin with 'else'
+grammar.bg:16:53: warning: rule <statement> is not LL(1) here: branches 1 and 2 can both begin with 'else'
 ```
 
 * Rules come in the order a walk from `<start>` first meets them. A token

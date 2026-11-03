@@ -78,9 +78,9 @@ back to the generator or grammar source. Do not leave the final fix only under
 Useful commands:
 
 ```text
-bucle lex --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bgsyn --reference-output <file>
+bucle lex --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bg --reference-output <file>
 bucle parse --language <lang> --mode hardcoded --print-ast <file>
-bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bgsyn --print-ast <file>
+bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bg --print-ast <file>
 ```
 
 ## Semantic Failures
@@ -106,7 +106,7 @@ Common checks:
 Useful command:
 
 ```text
-bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bgsyn --print-sem --emit ll --output-dir out/ir <file>
+bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bg --print-sem --emit ll --output-dir out/ir <file>
 ```
 
 Run the same command with `--mode hardcoded` and compare.

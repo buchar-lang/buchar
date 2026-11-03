@@ -1,5 +1,5 @@
 {
   "purpose": "A grammar with no AST instructions is a syntax check: one OK line, no tree.",
-  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "args": ["parse", "grammar.bg", "input.txt"],
   "exit": 0
 }

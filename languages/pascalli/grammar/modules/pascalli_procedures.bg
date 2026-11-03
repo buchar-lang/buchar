@@ -1,0 +1,119 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_procedures.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<procedure_declaration> =
+    'procedure' : {
+        PUSHTOKEN;
+    } <identifier> <procedure_param_list> : {
+        // stack: [..., name, paramsHead]
+        LOG <procedure_declaration> BEGIN;
+        LOGINDENT UP;
+        POP RB;                                   // RB = paramsHead
+        POP RA;                                   // RA = name
+        SETA role 'procedure_name';
+        CREATE RC ProcedureDeclarationASTNode;
+        SETNODEC IDENT RA;
+        SETNODEC PARAMETERS RB;
+        POPTOKENC;
+        PUSH RC;
+        CREATE RB SequenceItemASTNode;            // RB = head.ITEM = null        
+        PUSH RB;                                  // [functionDecl, head]
+        DUP                                       // [functionDecl, head, tail=head] 
+    }
+    <routine_implementation> : {
+        LOGINDENT DOWN;
+        LOG <proceduredeclaration> END;
+    }
+    ;
+
+<function_declaration> =
+    'function' : {
+        PUSHTOKEN;
+    } <identifier> <function_param_list> <type_specification> ';' : {
+        // stack: [..., name, paramsHead, returnType]
+        LOG <function_declaration> BEGIN;
+        LOGINDENT UP;
+        CREATE RC FunctionDeclarationASTNode;
+        POP RA;                                   // RA = returnType
+        SETNODEC RETURNTYPE RA;
+        POP RA;                                   // RA = paramsHead
+        SETNODEC PARAMETERS RA;
+        POP RA;                                   // RA = name
+        SETA role 'function_name';
+        SETNODEC IDENT RA;
+        POPTOKENC;
+        PUSH RC;                                  // [functionDecl]
+        CREATE RB SequenceItemASTNode;            // RB = head.ITEM = null        
+        PUSH RB;                                  // [functionDecl, head]
+        DUP                                       // [functionDecl, head, tail=head] 
+    }
+    <routine_implementation> : {
+        LOGINDENT DOWN;
+        LOG <functiondeclaration> END;
+    }
+    ;
+
+<routine_implementation> =
+    'forward' ';' : {
+        LOG --- forward declaration of routine ---;  
+        LOGSTACK;
+        // append: [functionDecl, head, tail=head]
+        CREATE RC StringASTNode;
+        SETC TEXT 'forward';                       // RC = 'forward' string node
+        POP RA;                                    // drop tail - [functionDecl, head]
+        LOGSTACK;
+        POP RA;                                    // RA = head - [functionDecl]
+        SETNODEA ITEM RC;                         // head.ITEM = RC;
+        POP RB;                                    // RB = functionDecl / procedureDecl - []
+        SETNODEB IMPLEMENTATION RA;                // functionDecl / procedureDecl.IMPLEMENTATION = RC;
+        PUSH RB;                                   // [functionDecl / procedureDecl]
+    }
+    ,
+    'external' ';' : {
+        LOG --- external routine declaration ---;  
+        LOGSTACK;
+        // append: [functionDecl, head, tail=head]
+        CREATE RC StringASTNode;
+        SETC TEXT 'external';                      // RC = 'external' string node
+        POP RA;                                    // drop tail - [functionDecl, head]
+        POP RA;                                    // RA = head - [functionDecl]
+        SETNODEA ITEM RC;                         // head.ITEM = RC;
+        POP RB;                                    // RB = functionDecl / procedureDecl - []
+        SETNODEB IMPLEMENTATION RA;                // functionDecl / procedureDecl.IMPLEMENTATION = RC;
+        PUSH RB;                                   // [functionDecl / procedureDecl]
+    }
+    ,
+    empty : {
+        LOG --- routine implementation initialization ---;
+    }
+    [ <declaration> : {
+        LOG --- routine implementation declaration ---;  
+        // append: [functionDecl, head, tail, decl]
+        POP RA;                                    // RA = decl [functionDecl, head, tail]
+        POP RB;                                  // RB = tail [functionDecl, head]
+        CREATE RC SequenceItemASTNode;           // RC = newTail
+        SETNODEC ITEM RA;                        // newTail.ITEM = decl
+        SETNODEB NEXT RC;                        // tail.NEXT = newTail
+        PUSH RC                                  // [functionDecl, head, newTail]
+    } ]  
+    <compound_statement> : {
+        LOG --- routine implementation finalization ---;
+        // append: [functionDecl, head, tail, stmt]
+        POP RA;                                  // RA = stmt - [functionDecl, head, tail]
+        POP RB;                                  // RB = tail - [functionDecl, head]
+        CREATE RC SequenceItemASTNode;           // RC = newTail
+        SETNODEC ITEM RA;                        // newTail.ITEM = stmt
+        SETNODEB NEXT RC;                        // tail.NEXT = newTail
+        // finalize: attach head to IMPLEMENTATION
+        POP RB;                                  // RB = head - [functionDecl]
+        POP RA;                                  // RA = functionDecl - []
+        SETNODEA IMPLEMENTATION RB;
+        PUSH RA;                                 // [functionDecl]
+    } 
+    ';'
+    ;

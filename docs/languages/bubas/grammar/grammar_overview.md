@@ -10,10 +10,10 @@ line-number control flow.
 
 ## Source Files
 
-* `languages/bubas/grammar/bubas.bgsyn`
-* `languages/bubas/grammar/modules/bubas_arithmetics.bgsyn`
-* `languages/bubas/grammar/modules/bubas_strings.bgsyn`
-* `languages/bubas/grammar/modules/bubas_statements.bgsyn`
+* `languages/bubas/grammar/bubas.bg`
+* `languages/bubas/grammar/modules/bubas_arithmetics.bg`
+* `languages/bubas/grammar/modules/bubas_strings.bg`
+* `languages/bubas/grammar/modules/bubas_statements.bg`
 
 ## Root
 
@@ -27,9 +27,9 @@ The root includes the arithmetic, string, and statement modules.
 
 | Module | Responsibility |
 | --- | --- |
-| `bubas_statements.bgsyn` | program lines, line numbers, statement sequences, LET/PRINT/INPUT/IF/FOR/NEXT/GOTO/GOSUB/RETURN/DEF FN/DIM/STOP |
-| `bubas_arithmetics.bgsyn` | identifiers, numeric/string type switch, unified expression hierarchy, numeric builtins, `FN` calls, array/slice postfixes |
-| `bubas_strings.bgsyn` | `CHR$`, `STR$`, string slice/subscript interior rules |
+| `bubas_statements.bg` | program lines, line numbers, statement sequences, LET/PRINT/INPUT/IF/FOR/NEXT/GOTO/GOSUB/RETURN/DEF FN/DIM/STOP |
+| `bubas_arithmetics.bg` | identifiers, numeric/string type switch, unified expression hierarchy, numeric builtins, `FN` calls, array/slice postfixes |
+| `bubas_strings.bg` | `CHR$`, `STR$`, string slice/subscript interior rules |
 
 ## Key Grammar Properties
 

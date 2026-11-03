@@ -1,5 +1,5 @@
 {
   "purpose": "A source the grammar refuses: exit 4 and a diagnostic at the offending token.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "input.txt"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "input.txt"],
   "exit": 4
 }

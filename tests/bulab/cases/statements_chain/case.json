@@ -1,5 +1,5 @@
 {
   "purpose": "Without --flatten the same list shows the Item/Next chain the grammar really builds.",
-  "args": ["parse", "../statements_flatten/grammar.bgsyn", "../statements_flatten/input.txt"],
+  "args": ["parse", "../statements_flatten/grammar.bg", "../statements_flatten/input.txt"],
   "exit": 0
 }

@@ -46,7 +46,7 @@ Examples:
 bucle run --language buchar program.bu
 bucle run --language buchar program.bu -- alpha "two words"
 bucle run --language pascalli --mode dynamic \
-  --syntax languages/pascalli/grammar/pascalli.bgsyn program.pas
+  --syntax languages/pascalli/grammar/pascalli.bg program.pas
 ```
 
 ## Language cut CLIs

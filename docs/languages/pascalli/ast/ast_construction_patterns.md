@@ -3,12 +3,12 @@
 
 # Pascalli AST Construction Patterns
 
-Pascalli grammar embeds AST assembler actions directly in `.bgsyn` rules. These
+Pascalli grammar embeds AST assembler actions directly in `.bg` rules. These
 patterns are useful when modifying grammar or debugging wrong AST shape.
 
 ## Source Files
 
-* `languages/pascalli/grammar/modules/*.bgsyn`
+* `languages/pascalli/grammar/modules/*.bg`
 * `languages/pascalli/ast/pascalli_ast.json`
 * `docs/references/frontend/ast_assembler_instruction_set.md`
 

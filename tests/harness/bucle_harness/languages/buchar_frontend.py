@@ -24,7 +24,7 @@ def normalize(text: str | None) -> str:
     return TOKEN_ID_RE.sub("id=<id>", cleaned)
 
 
-GRAMMAR = ROOT / "languages" / "buchar" / "grammar" / "buchar.bgsyn"
+GRAMMAR = ROOT / "languages" / "buchar" / "grammar" / "buchar.bg"
 ADAPTER = FrontendAdapter(FrontendConfig(
     language="buchar",
     extension="bu",

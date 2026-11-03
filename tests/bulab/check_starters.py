@@ -7,12 +7,12 @@ check_starters.py - the bulab starter grammars and what bulab draws from them
 (CLI/BUCLE-LAB-2, DG-BUCLE-LAB-2-B).
 
 Each directory under examples/bulab/ is one starter: one or more grammars
-(`<g>.bgsyn`), one source (`input.txt`), and `results/`, which holds what the
+(`<g>.bg`), one source (`input.txt`), and `results/`, which holds what the
 current bulab makes of them. For every grammar `<g>`, run in the starter's
 directory:
 
-  results/<g>.check.txt   bulab check <g>.bgsyn
-  results/<g>.parse.txt   bulab parse <g>.bgsyn input.txt
+  results/<g>.check.txt   bulab check <g>.bg
+  results/<g>.parse.txt   bulab parse <g>.bg input.txt
   results/<g>.flat.txt    the same with --flatten, only where that changes it
   results/<g>.svg         --tree svg --flatten, when the grammar builds a tree
   results/<g>.html        --tree html --flatten, likewise           and the
@@ -62,7 +62,7 @@ def run(bulab: pathlib.Path, cwd: pathlib.Path, *args: str) -> tuple[int, str]:
 def expected_results(bulab: pathlib.Path, starter: pathlib.Path) -> dict[str, str]:
     """Every result file this starter should hold, by name, with its text."""
     results: dict[str, str] = {}
-    for grammar in sorted(starter.glob("*.bgsyn")):
+    for grammar in sorted(starter.glob("*.bg")):
         g = grammar.stem
         _, results[f"{g}.check.txt"] = run(bulab, starter, "check", grammar.name)
         code, parsed = run(bulab, starter, "parse", grammar.name, SOURCE)
@@ -136,7 +136,7 @@ def main() -> int:
         print(f"error: no bulab in the {args.build} tree: {bulab}", file=sys.stderr)
         return 2
 
-    starters = sorted(p for p in STARTERS_DIR.iterdir() if any(p.glob("*.bgsyn")))
+    starters = sorted(p for p in STARTERS_DIR.iterdir() if any(p.glob("*.bg")))
     failed = [s.name for s in starters if not check_starter(bulab, s, args.write)]
     if failed:
         print(f"FAIL: {len(failed)} of {len(starters)} bulab starters: {', '.join(failed)}")

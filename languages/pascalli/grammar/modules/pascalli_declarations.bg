@@ -1,0 +1,358 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_declarations.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<declaration> =
+    <label_declaration>
+    ,
+    <const_declaration>
+    ,
+    <type_alias_declaration>
+    ,
+    <var_declaration>
+    ,
+    <procedure_declaration>
+    ,
+    <function_declaration>
+    ;
+
+<program_declaration> =
+    'program' : {
+        PUSHTOKEN; 
+    } 
+    <identifier> ';' : {
+        CREATE RA ProgramDeclarationASTNode;
+        POPTOKENA;
+        POP RB;                               // RB = program name [identifier]
+        SETB role 'program_name';
+        SETNODEA NAME RB;                     // NAME = identifier
+        PUSH RA;                              // [program]
+    }
+    ;
+
+<program_body> =
+    <declaration> : {
+        // start list: [program, head, tail=head]
+        POP RA;                                   // RA = first stmt
+        CREATE RB SequenceItemASTNode;            // RB = head
+        SETNODEB ITEM RA;
+        PUSH RB;                                  // [program, head]
+        DUP                                       // [program, head, tail=head]
+    }
+    [ <declaration> : {
+        // append: [program, head, tail, decl]
+        POP RA;                                   // RA = decl
+        POP RB;                                   // RB = tail
+        POP RC;                                   // RC = head
+        CREATE RD SequenceItemASTNode;            // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                  // [program, head]
+        PUSH RD                                   // [program, head, newTail]
+    } ] : {
+        // finishing: [program, head, tail]
+        POP RA;                                 // RA = tail; [program, head]
+        POP RB;                                 // RB = head; [program] 
+        POP RC;                                 // RC = program; []
+        SETNODEC DECLARATIONS RB;               // DECLARATIONS = head
+        PUSH RC;                                // [program with declarations]
+    }
+    <compound_statement> : {
+        // finishing: [program, stmt]
+        POP RA;                                 // RA = compound_statement
+        POP RB;                                 // RB = program
+        SETNODEB MAIN RA;                       // MAIN = compound_statement
+        PUSH RB;                                // [program with main and declarations]
+    }
+    ,
+    <compound_statement> : {
+        // finishing: [program, stmt]
+        POP RA;                                 // RA = compound_statement
+        POP RB;                                 // RB = program
+        SETNODEB MAIN RA;                       // MAIN = compound_statement
+        PUSH RB;                                // [program with main]
+    }
+    ;
+
+<uses_clause> =
+    'uses'
+    <identifier> : {
+        // start list: [head, tail=head]
+        POP RA;
+        SETA role 'uses_unit_name';
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [ ',' <identifier> : {
+        // append: [head, tail, ident]
+        POP RA;
+        SETA role 'uses_unit_name';
+        POP RB;                                   // RB = tail
+        POP RC;                                   // RC = head
+        CREATE RD SequenceItemASTNode;
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                  // [head]
+        PUSH RD                                   // [head, newTail]
+    } ]
+    ';' : {
+        // finishing: [head, tail] → UsesClauseASTNode
+        POP RA;                                // RA = tail (discard)
+        POP RB;                                // RB = head
+        CREATE RC UsesClauseASTNode;
+        SETNODEC UNITS RB;
+        PUSH RC;                               // [uses_clause]
+    }
+    ;
+
+<program_sequence> =
+    <program_declaration> : {
+        // top-level list in source order: [program]
+        LOG <programsequence> BEGIN;
+        LOGINDENT UP;
+    }
+    [ <uses_clause> : {
+        // optional: [program, uses_clause] → attach and restore [program]
+        POP RA;                                // RA = uses_clause
+        POP RB;                                // RB = program
+        SETNODEB USES RA;
+        PUSH RB;                               // [program]
+    } ]
+    <program_body> : {
+        LOGINDENT DOWN;
+        LOG <programsequence> END;
+    }
+    ;
+
+// ---------------------------------------------------------------------------
+// Unit file grammar (L9b)
+// ---------------------------------------------------------------------------
+
+<unit_declaration> =
+    'unit' : {
+        PUSHTOKEN;
+    }
+    <identifier> ';' : {
+        CREATE RA UnitDeclarationASTNode;
+        POP RB;                                // RB = unit name identifier
+        SETB role 'unit_name';
+        SETNODEA NAME RB;
+        POPTOKENA;                             // associates 'unit' token position with RA
+        PUSH RA;                               // [unit]
+    }
+    ;
+
+<interface_proc_header> =
+    'procedure' : {
+        PUSHTOKEN;
+    }
+    <identifier> <procedure_param_list> : {
+        // stack: [name, paramsHead] — procedure_param_list consumed the trailing ';'
+        POP RB;                                // RB = paramsHead
+        POP RA;                                // RA = name
+        SETA role 'procedure_name';
+        CREATE RC ProcedureDeclarationASTNode;
+        SETNODEC IDENT RA;
+        SETNODEC PARAMETERS RB;
+        POPTOKENC;                             // IMPLEMENTATION left null (header only)
+        PUSH RC;                               // [procDecl]
+    }
+    ;
+
+<interface_func_header> =
+    'function' : {
+        PUSHTOKEN;
+    }
+    <identifier> <function_param_list> <type_specification> ';' : {
+        // stack: [name, paramsHead, returnType]
+        CREATE RC FunctionDeclarationASTNode;
+        POP RA;                                // RA = returnType
+        SETNODEC RETURNTYPE RA;
+        POP RA;                                // RA = paramsHead
+        SETNODEC PARAMETERS RA;
+        POP RA;                                // RA = name
+        SETA role 'function_name';
+        SETNODEC IDENT RA;
+        POPTOKENC;                             // IMPLEMENTATION left null (header only)
+        PUSH RC;                               // [funcDecl]
+    }
+    ;
+
+<interface_declaration> =
+    <label_declaration>
+    ,
+    <const_declaration>
+    ,
+    <type_alias_declaration>
+    ,
+    <var_declaration>
+    ,
+    <interface_proc_header>
+    ,
+    <interface_func_header>
+    ;
+
+// Builds and pushes InterfaceSectionASTNode (with or without declarations).
+<interface_declarations_block> =
+    <interface_declaration> : {
+        // start list: [head, tail=head]
+        POP RA;
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [ <interface_declaration> : {
+        // append: [head, tail, decl]
+        POP RA;
+        POP RB;                                   // RB = tail
+        POP RC;                                   // RC = head
+        CREATE RD SequenceItemASTNode;
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                  // [head]
+        PUSH RD                                   // [head, newTail]
+    } ] : {
+        // finalize: [head, tail] → [InterfaceSectionASTNode]
+        POP RA;                                // RA = tail (discard)
+        POP RB;                                // RB = head
+        CREATE RC InterfaceSectionASTNode;
+        POPTOKENC;                             // 'interface' token
+        SETNODEC DECLARATIONS RB;
+        PUSH RC;
+    }
+    ,
+    empty : {
+        // no declarations: push empty InterfaceSectionASTNode
+        CREATE RA InterfaceSectionASTNode;
+        POPTOKENA;                             // 'interface' token
+        PUSH RA;
+    }
+    ;
+
+<interface_section> =
+    'interface' : {
+        PUSHTOKEN;                             // the section stands at 'interface'
+    }
+    <interface_declarations_block>
+    ;
+
+// Builds and pushes ImplementationSectionASTNode (with or without declarations).
+<implementation_declarations_block> =
+    <declaration> : {
+        // start list: [head, tail=head]
+        POP RA;
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [ <declaration> : {
+        // append: [head, tail, decl]
+        POP RA;
+        POP RB;                                   // RB = tail
+        POP RC;                                   // RC = head
+        CREATE RD SequenceItemASTNode;
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                  // [head]
+        PUSH RD                                   // [head, newTail]
+    } ] : {
+        // finalize: [head, tail] → [ImplementationSectionASTNode]
+        POP RA;                                // RA = tail (discard)
+        POP RB;                                // RB = head
+        CREATE RC ImplementationSectionASTNode;
+        POPTOKENC;                             // 'implementation' token
+        SETNODEC DECLARATIONS RB;
+        PUSH RC;
+    }
+    ,
+    empty : {
+        // no declarations: push empty ImplementationSectionASTNode
+        CREATE RA ImplementationSectionASTNode;
+        POPTOKENA;                             // 'implementation' token
+        PUSH RA;
+    }
+    ;
+
+<implementation_section> =
+    'implementation' : {
+        PUSHTOKEN;                             // the section stands at 'implementation'
+    }
+    <implementation_declarations_block>
+    ;
+
+// initialization/finalization sections push a CompoundStatementASTNode;
+// <unit_sequence> attaches it to the unit node. The block stands at its
+// section keyword, so a comment before the keyword stays before it.
+<initialization_section> =
+    'initialization' : {
+        PUSHTOKEN;
+    }
+    <compound_statement> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POPTOKENA;                             // 'initialization' token
+        PUSH RA;
+    }
+    ;
+
+<finalization_section> =
+    'finalization' : {
+        PUSHTOKEN;
+    }
+    <compound_statement> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POPTOKENA;                             // 'finalization' token
+        PUSH RA;
+    }
+    ;
+
+<unit_sequence> =
+    <unit_declaration> : {
+        LOG <unitsequence> BEGIN;
+        LOGINDENT UP;
+    }
+    [ <uses_clause> : {
+        POP RA;                                // RA = uses_clause
+        POP RB;                                // RB = unit
+        SETNODEB USES RA;
+        PUSH RB;                               // [unit]
+    } ]
+    <interface_section> : {
+        POP RA;                                // RA = InterfaceSectionASTNode
+        POP RB;                                // RB = unit
+        SETNODEB INTERFACE RA;
+        PUSH RB;                               // [unit]
+    }
+    <implementation_section> : {
+        POP RA;                                // RA = ImplementationSectionASTNode
+        POP RB;                                // RB = unit
+        SETNODEB IMPLEMENTATION RA;
+        PUSH RB;                               // [unit]
+    }
+    [ <initialization_section> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POP RB;                                // RB = unit
+        SETNODEB INITIALIZATION RA;
+        PUSH RB;                               // [unit]
+    } ]
+    [ <finalization_section> : {
+        POP RA;                                // RA = CompoundStatementASTNode
+        POP RB;                                // RB = unit
+        SETNODEB FINALIZATION RA;
+        PUSH RB;                               // [unit]
+    } ]
+    'end' : {
+        POP RA;                                // RA = unit
+        ENDTOKENA;                             // unit closes at 'end'
+        PUSH RA;
+        LOGINDENT DOWN;
+        LOG <unitsequence> END;
+    }
+    ;

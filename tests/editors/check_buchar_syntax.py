@@ -125,7 +125,7 @@ def validate_json_and_xml() -> None:
 
     package_icons = {
         "buchar": ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension",
-        "bucle": ROOT / "editors" / "vscode" / "bucle-grammar-bgsyn" / "extension",
+        "bucle": ROOT / "editors" / "vscode" / "bucle-grammar-bg" / "extension",
     }
     for name, extension_dir in package_icons.items():
         package_manifest = json.loads(read(extension_dir / "package.json"))

@@ -8,7 +8,7 @@ This document describes how BUCLE parses source text into an AST, for both the
 three things the two parsers must agree on exactly:
 
 1. the **entry points** where AST Assembler snippets (the `: { … }` blocks from a
-   `.bgsyn` grammar) are executed;
+   `.bg` grammar) are executed;
 2. where the syntax-error-quality markers take effect — **`cut`** (commit),
    **`recover`** (panic-mode recovery), and **`predict`** / **`predict!`**
    (FIRST-set predictive dispatch); and

@@ -147,7 +147,7 @@ def self_test() -> int:
         (False, "```powershell\nbuchar compile main.bu\n```\n"),
         # The grammar lab is a product of its own (DG-BUCLE-LAB-5-A), so a
         # BUCHAR page may no longer tell a reader to run it.
-        (True, "```powershell\nbulab parse calc.bgsyn input.txt\n```\n"),
+        (True, "```powershell\nbulab parse calc.bg input.txt\n```\n"),
         # Written when this rule only checked binary names, and `python` is
         # allowed. Under the path rule it is a defect, correctly: a shipped
         # page pointing a reader at `tests/` is the whole bug.

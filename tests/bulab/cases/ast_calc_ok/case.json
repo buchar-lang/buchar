@@ -1,5 +1,5 @@
 {
   "purpose": "--ast: a tree that keeps its schema is drawn as usual. The schema is a language AST JSON's subset - batches, nodes, field names and kinds - and a field name matches in any case.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--ast", "schema.json"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_text/input.txt", "--ast", "schema.json"],
   "exit": 0
 }

@@ -86,7 +86,7 @@ than hidden.
 
 **No parser generator is involved.** There is no ANTLR, Tree-sitter, bison,
 yacc, flex or lemon artefact, runtime or generated output anywhere in the tree.
-The frontend notation is `.bgsyn`, a register-machine-annotated recursive-descent
+The frontend notation is `.bg`, a register-machine-annotated recursive-descent
 form with no counterpart in any existing generator's action syntax.
 
 ## 4. No C runtime or maths routine is reimplemented, and a test enforces it

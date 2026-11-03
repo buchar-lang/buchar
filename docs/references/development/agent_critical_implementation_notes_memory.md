@@ -78,7 +78,7 @@ file paths/behaviour against current code before relying on a detail.
 
 ### BUCHAR
 
-- **BGSYN register timing — capture `$` immediately after its `$` terminal.** `$`
+- **BG register timing — capture `$` immediately after its `$` terminal.** `$`
   yields the *current* token's lexeme; if the action block is attached after a
   later terminal, `$` is that terminal's text, not the identifier. Attach
   `SETA <field> $` to the `$` terminal itself, or use an `<ident>` subrule that

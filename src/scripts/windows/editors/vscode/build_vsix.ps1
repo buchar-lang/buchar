@@ -20,7 +20,7 @@
 # WHAT IT PUTS WHERE, all of it outside Git:
 #
 #   out/editors/vscode/buchar-language-bu-<version>.vsix   BUCHAR editing and CLI integration
-#   out/editors/vscode/bucle-grammar-bgsyn-<version>.vsix  BGSYN grammar highlighting
+#   out/editors/vscode/bucle-grammar-bg-<version>.vsix  BG grammar highlighting
 #
 # The version in each file name is read from that extension's package.json, so
 # the name follows the extension rather than being restated here. `out/` and
@@ -42,7 +42,7 @@
 [CmdletBinding()]
 param(
     # Which extension to package. 'all' is both.
-    [ValidateSet('all', 'buchar', 'bgsyn')]
+    [ValidateSet('all', 'buchar', 'bg')]
     [string] $Extension = 'all',
 
     # Where the .vsix files land, relative to the repository root unless
@@ -73,10 +73,10 @@ $repoRoot = (Resolve-Path (Join-Path $scriptDir '..\..\..\..\..')).Path
 
 $sources = @{
     buchar = 'editors/vscode/buchar-language-bu/extension'
-    bgsyn  = 'editors/vscode/bucle-grammar-bgsyn/extension'
+    bg  = 'editors/vscode/bucle-grammar-bg/extension'
 }
 
-$selected = if ($Extension -eq 'all') { @('buchar', 'bgsyn') } else { @($Extension) }
+$selected = if ($Extension -eq 'all') { @('buchar', 'bg') } else { @($Extension) }
 
 # npx is the only host tool this needs. Report it by name rather than letting
 # the first package call fail with a command-not-found nobody can act on.

@@ -1,0 +1,650 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_types.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Type expressions
+//
+// Used in declarations and formal parameters:
+//   bool, int, int8, int16, int32, int64, uint8, uint16, uint32, uint64,
+//   float, string, quantity[dim_expr]
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Fork after <dim_expr> inside quantity[...]: ',' n ']' → array, ']' → scalar.
+// Uses <primary_expr> to parse the size integer so the action fires inside
+// parse_primary_expr() when # is the current token — correctly captures the number.
+// <primary_expr> creates a NumberLiteralASTNode; SIZE_NODE holds it as a child.
+<fixed_string_capacity_primary> =
+    # : {
+            CREATE RA NumberLiteralASTNode;
+            SETA text #;
+            SETA value #;
+            PUSH RA
+        }
+    ,
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    ,
+    '(' <fixed_string_capacity_expr> ')'
+    ;
+
+<fixed_string_capacity_unary> =
+    '-' : { PUSHTOKEN }
+    <fixed_string_capacity_unary> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '-';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    '+' : { PUSHTOKEN }
+    <fixed_string_capacity_unary> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '+';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <fixed_string_capacity_primary>
+    ;
+
+<fixed_string_capacity_mul_op> =
+    '*' : { CREATE RA BinaryOpASTNode; SETA op '*'; PUSH RA }
+    , '/' : { CREATE RA BinaryOpASTNode; SETA op '/'; PUSH RA }
+    , '%' : { CREATE RA BinaryOpASTNode; SETA op '%'; PUSH RA }
+    ;
+
+<fixed_string_capacity_term> =
+    <fixed_string_capacity_unary>
+    [ <fixed_string_capacity_mul_op> <fixed_string_capacity_unary> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA; PUSH RB
+        }
+    ]*
+    ;
+
+<fixed_string_capacity_add_op> =
+    '+' : { CREATE RA BinaryOpASTNode; SETA op '+'; PUSH RA }
+    , '-' : { CREATE RA BinaryOpASTNode; SETA op '-'; PUSH RA }
+    ;
+
+<fixed_string_capacity_expr> =
+    <fixed_string_capacity_term>
+    [ <fixed_string_capacity_add_op> <fixed_string_capacity_term> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA; PUSH RB
+        }
+    ]*
+    ;
+
+<string_capacity_opt> =
+    '[' <fixed_string_capacity_expr> ']' : {
+            POP RA;
+            CREATE RB FixedStringTypeASTNode;
+            SETNODEB CAPACITY RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'string';
+            PUSH RA
+        }
+    ;
+
+<quantity_size_opt> =
+    ',' <primary_expr> ']' : {
+            // Stack: [dim_expr, NumberLiteralASTNode (value/text set correctly)]
+            POP RB;                    // RB = NumberLiteralASTNode with correct text
+            POP RA;                    // RA = dim_expr
+            CREATE RC QuantityArrayTypeASTNode;
+            SETNODEC DIM_EXPR RA;
+            SETNODEC SIZE_NODE RB;     // size is in NumberLiteralASTNode.text
+            PUSH RC
+        }
+    ,
+    ']' : {
+            POP RA;
+            CREATE RB QuantityTypeASTNode;
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// Fork after element type inside array[T ...]:
+//   ']'       → ArrayTypeASTNode (dynamic, unchanged)
+//   ',' dims  → StaticArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+//
+// BUCHAR/5-20: uses <expr> for each dimension, so a compound extent
+// (`array[int, n + 1]`) parses. The dimension is still required to be a
+// compile-time integer constant — that is a semantic rule (SG1), enforced by the
+// resolver's buchar_eval_integer_constant fold, not by narrowing the grammar to a
+// single primary. This is the same comma-separated `<expr>` list terminated by
+// ']' that <expr_sequence> already parses for array literals and subscripts: no
+// operator in the <expr> chain can begin with ',' or ']', so both the loop exit
+// and the closing fork stay LL(1).
+// Each dimension appears in the DIMS chain as whatever <expr> built — a
+// NumberLiteralASTNode for a literal, an IdentifierASTNode for a named constant,
+// a BinaryOpASTNode for a compound extent.
+<array_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB ArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <expr> : {
+            // First dimension expression on top. Wrap in SequenceItemASTNode; DUP.
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD StaticArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// Fork after element type inside dynarray[T ...] — mirrors <array_size_opt>:
+//   ']'          → DynArrayTypeASTNode with no DIMS (bare dynarray[T]; semantic
+//                  analysis rejects it, exactly like bare array[T])
+//   ',' d1,… ']' → DynArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+// The d1…dn are the *initial* extents; the rank n = their count is the type's
+// fixed rank. Runtime shape starts here and changes via .resize(…).
+// BUCHAR/5-20: each dimension is an <expr>, exactly as in <array_size_opt>. Here
+// the extent need not fold at all — 5-19 lowers a non-constant axis at run time —
+// so `dynarray[int, n + 1]` is an ordinary runtime extent rather than a rejected
+// constant. `vector`/`matrix` share this rule, so they inherit the same widening.
+<dynarray_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB DynArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD DynArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// Fork after element type inside view[T ...] — mirrors <dynarray_size_opt>:
+//   ']'          → ViewTypeASTNode with no DIMS (bare view[T]; semantic analysis
+//                  rejects it, exactly like bare array[T]/dynarray[T])
+//   ',' n1,… ']' → ViewTypeASTNode { ELEMENT_TYPE, DIMS }
+// The n1…nN are the *result* extents; rank N = their count is the type's fixed
+// rank. Per DG-5-V the extents are decorative (rank-only compatibility) — they
+// carry a constant-mismatch diagnostic only. The slice-spec syntax with '..'
+// belongs to the constructor form in <primary_expr>, never to a type annotation.
+// BUCHAR/5-20: each extent is an <expr>, as in <array_size_opt>.
+<view_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB ViewTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD ViewTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// Fork after element type inside sparsearray[T ...] — mirrors <dynarray_size_opt>:
+//   ']'            → SparseArrayTypeASTNode with no DIMS (bare sparsearray[T];
+//                    semantic analysis rejects it, like bare array[T]/dynarray[T])
+//   ',' n1,… ']'   → SparseArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+// The n1…nN are the COO array's extents; rank N = their count. As everywhere else
+// (DG-5-P) the extents are runtime state, never type identity.
+// BUCHAR/5-20: each extent is an <expr>, as in <array_size_opt>.
+<sparsearray_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB SparseArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD SparseArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// Fork after element type inside sparsematrix[T ...] — structurally identical to
+// <sparsearray_size_opt>, and deliberately so: the storage tag is NOT a distinct
+// grammar position. `sparsematrix[float, n, m]` and `sparsematrix[float, n, m, csr]`
+// both parse as an extent list, because a tag and an extent are both identifiers
+// and no LL(1) fork can separate them. A sparse matrix has rank 2 by definition,
+// so semantic analysis reads exactly two extents plus an optional third item that
+// must name a storage format (SG1 — semantics owns the semantic error, exactly as
+// bare `array[T]` is rejected there rather than here). Reserving `csr`/`csc`/`bsr`
+// as lexer keywords was rejected: it would burn plausible identifiers language-wide
+// to decide one bracket.
+// BUCHAR/5-20: each item is an <expr>, as in <array_size_opt>. That widens the
+// tag slot too, so `sparsematrix[T, n, m, a + b]` now parses — and is rejected by
+// the same resolver check that already rejected `sparsematrix[T, n, m, 3]`, with
+// the same words. Widening the tag slot costs nothing precisely because the
+// grammar never distinguished a tag from an extent in the first place.
+<sparsematrix_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB SparseMatrixTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD SparseMatrixTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// SYNERR-4b: `predict!` makes this a mandatory predictive fork. A type is always
+// required wherever <type_expr> appears, so a lookahead matching no alternative is a
+// hard, localized "expected one of {…}" error (not a soft backtrack). The branches'
+// FIRST sets are pairwise disjoint (distinct type keywords + the identifier-led bare
+// <dim_expr>), so this is LL(1).
+<type_expr> =
+    predict!
+    'bool' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'bool';
+            PUSH RA
+        }
+    ,
+    'void' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'void';
+            PUSH RA
+        }
+    ,
+    'int' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int';
+            PUSH RA
+        }
+    ,
+    'int8' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int8';
+            PUSH RA
+        }
+    ,
+    'int16' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int16';
+            PUSH RA
+        }
+    ,
+    'int32' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int32';
+            PUSH RA
+        }
+    ,
+    'int64' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int64';
+            PUSH RA
+        }
+    ,
+    'uint8' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint8';
+            PUSH RA
+        }
+    ,
+    'uint16' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint16';
+            PUSH RA
+        }
+    ,
+    'uint32' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint32';
+            PUSH RA
+        }
+    ,
+    'uint64' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint64';
+            PUSH RA
+        }
+    ,
+    'float' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'float';
+            PUSH RA
+        }
+    ,
+    'complex' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'complex';
+            PUSH RA
+        }
+    ,
+    // BUCHAR/1-38: one byte of a byte string, and the element type `for c in s`
+    // and `s[i]` yield. It is an ordinal, not an arithmetic domain: `ord`, `chr`
+    // and `str` are the only doors to `int` and `string`, exactly as `enum` has
+    // had since BUCHAR/1-11.
+    'char' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'char';
+            PUSH RA
+        }
+    ,
+    'variant' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'variant';
+            PUSH RA
+        }
+    ,
+    'string' <string_capacity_opt>
+    ,
+    // tuple[T1, T2, ...] — heterogeneous product type
+    'tuple' '[' <type_expr> : {
+            POP RA;                        // RA = first element type
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                            // [head, tail=head]
+        }
+    [ ',' <type_expr> : {
+            POP RA;                        // RA = next element type
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                        // RB = current tail
+            POP RC;                        // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                        // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                        // drop tail
+            POP RA;                        // RA = chain head
+            CREATE RB TupleTypeASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ']'
+    ,
+    // array[T] → dynamic; array[T, n] or array[T, n1, n2, ...] → static.
+    // Fork after element type: ']' = dynamic, ',' = start of size list = static.
+    // NOTE: bare array[T] is retired — it still builds an ArrayTypeASTNode here,
+    // and semantic analysis rejects it (use dynarray[T]) with an SG1 diagnostic.
+    'array' '[' <type_expr> <array_size_opt>
+    ,
+    // dynarray[T, d1, …, dn] → resizable N-D field (rank n = number of extents);
+    // bare dynarray[T] parses but is a semantic error (like bare array[T]).
+    'dynarray' '[' <type_expr> <dynarray_size_opt>
+    ,
+    // view[T, n1, …, nN] → non-owning rank-N strided slice (BUCHAR/5-23).
+    // Rank = extent count, mirroring array/dynarray sizes-in-type (DG-5-G).
+    // Extents are NOT type identity (rank-only compatibility, DG-5-V/DG-5-P);
+    // bare view[T] parses but is a semantic error, like array[T]/dynarray[T].
+    'view' '[' <type_expr> <view_size_opt>
+    ,
+    // BUCHAR/5-8a, DG-5-C: `vector[T, n]` and `matrix[T, n, m]` are *spellings*,
+    // not types. Dense linear algebra needs no new representation — a dense vector
+    // is a rank-1 `dynarray` and a dense matrix is a rank-2 one, with every
+    // existing dynarray behaviour (ARC, value copy, resize, view, ref, literals,
+    // `for`) applying unchanged. So both build a DynArrayTypeASTNode here and add
+    // no TypeKind, no sem type, and no lowering.
+    //
+    // `spelling` records which keyword was written, because the node alone cannot
+    // say: without it `vector[float, 3, 4]` would silently mean a rank-2 dynarray.
+    // Semantic analysis reads the field and requires rank 1 for `vector` and rank 2
+    // for `matrix`; `dynarray` leaves it empty and keeps its free rank.
+    'vector' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;
+            SETA spelling 'vector';
+            PUSH RA
+        }
+    ,
+    'matrix' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;
+            SETA spelling 'matrix';
+            PUSH RA
+        }
+    ,
+    // sparsearray[T, n1, …, nN] → COO, rank-N, assembly-optimised (DG-5-C).
+    // sparsematrix[T, n, m] / [T, n, m, csr] → CSR, rank-2, compute-optimised.
+    // These two DO carry new representation, so unlike vector/matrix they get
+    // their own AST nodes and TypeKinds. Bare `sparsearray[T]`/`sparsematrix[T]`
+    // parse and are semantic errors, exactly like bare `array[T]`.
+    'sparsearray' '[' <type_expr> <sparsearray_size_opt>
+    ,
+    'sparsematrix' '[' <type_expr> <sparsematrix_size_opt>
+    ,
+    // BUCHAR/1-1: ref[T] — a typed, non-null, non-owning, writable reference to
+    // one existing mutable storage location of type T.
+    'ref' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB RefTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'list' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB ListTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'set' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB SetTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'assoc' '[' <type_expr> ',' <type_expr> ']' : {
+            POP RA;                    // RA = value type
+            POP RB;                    // RB = key type
+            CREATE RC AssocTypeASTNode;
+            SETNODEC KEY_TYPE RB;
+            SETNODEC VALUE_TYPE RA;
+            PUSH RC
+        }
+    ,
+    // BUCHAR/1-8: `expression[D]` was removed here, together with bare `expr`
+    // below. A symbolic expression is not a typed value, so it never belonged in
+    // <type_expr>: after BUCHAR/1-6 removed result and formal annotations there
+    // was no position left in the language that could name one, and the whole
+    // ExpressionTypeASTNode went with the production. The internal
+    // TypeKind::Expression / TypeKind::SymbolicExpr are untouched — they are how
+    // semantics carries a declaration and its formals, not a surface a program
+    // may write.
+
+    // quantity[dim_expr] or quantity[dim_expr, n] — unified rule with optional size.
+    // The post-dim fork on ',' vs ']' avoids LL(1) conflict.
+    'quantity' '[' <dim_expr> <quantity_size_opt>
+    ,
+    // Function type: def(P1, P2, ...) -> R  or  def() -> R
+    // The fork after '(' is delegated to <def_type_spec_rhs> so that only one
+    // token of lookahead is needed at the <type_expr> level ('def' is unique).
+    'def' '(' <def_type_spec_rhs>
+    ,
+    // Bare dimension expression — shorthand for quantity[dim_expr] (Decision B1).
+    // Tried last so primitive-type keywords are matched first.
+    // Examples: meter, kilogram/meter^3, newton*meter, second^-1
+    <dim_expr>
+    ;
+
+// Fork after 'def' '(' inside a type expression.
+// Alternative 1: ')' '->' R  — zero-parameter function type.
+// Alternative 2: T [ ',' T ]* ')' '->' R  — one-or-more parameter types.
+<def_type_spec_rhs> =
+    ')' '->' <type_expr> : {
+            POP RA;                        // RA = return type
+            CREATE RB DefTypeSpecASTNode;
+            SETNODEB RETURN_TYPE RA;       // PARAMS = null (zero params)
+            PUSH RB
+        }
+    ,
+    <type_expr> : {
+            POP RA;                        // RA = first param type
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                            // [head, tail=head]
+        }
+    [ ',' <type_expr> : {
+            POP RA;                        // RA = next param type
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                        // RB = current tail
+            POP RC;                        // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                        // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                        // drop tail; head remains on stack
+        }
+    ')' '->' <type_expr> : {
+            POP RA;                        // RA = return type
+            POP RB;                        // RB = params chain head
+            CREATE RC DefTypeSpecASTNode;
+            SETNODEC PARAMS RB;
+            SETNODEC RETURN_TYPE RA;
+            PUSH RC
+        }
+    ;

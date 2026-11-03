@@ -10,7 +10,7 @@ or as a picture. This page writes a first grammar, makes it build a tree, and
 reads the tree. Five starter grammars come with `bulab`, in the
 `examples/bulab` folder beside it, and the last section lists them.
 
-A grammar file ends in `.bgsyn`. The program can be any text file.
+A grammar file ends in `.bg`. The program can be any text file.
 
 **Getting it.** `bulab` is a download of its own, apart from the BUCHAR
 compiler: an installer, `bulab-<version>-win-x64-setup.exe`, and a portable
@@ -55,7 +55,7 @@ name, and a semicolon.
 Check a program against it:
 
 ```text
-$ bulab parse hello.bgsyn hello.txt
+$ bulab parse hello.bg hello.txt
 hello.txt: syntax OK
 ```
 
@@ -63,13 +63,13 @@ A program the grammar does not describe is refused at the place it goes
 wrong, with what the grammar expected there:
 
 ```text
-$ bulab parse hello.bgsyn wrong.txt
+$ bulab parse hello.bg wrong.txt
 wrong.txt:2:7: error: Unexpected token. Expected <identifier>, got '42'. While matching rule: greeting.
 hello 42;
 ------^~
 ```
 
-`bulab check hello.bgsyn` reads only the grammar: it reports a mistake in the
+`bulab check hello.bg` reads only the grammar: it reports a mistake in the
 grammar itself, and says how the program will be read - which comments,
 strings and characters it knows.
 
@@ -95,7 +95,7 @@ the part they belong to. They run each time that part is matched.
 ```
 
 ```text
-$ bulab parse greet.bgsyn greet.txt
+$ bulab parse greet.bg greet.txt
 Greeting  TK_IDENTIFIER  1:7
 └─ name = "world"
 ```
@@ -139,7 +139,7 @@ pushes one node, so after `1 + 2` the stack holds two, the right one on top:
 ```
 
 ```text
-$ bulab parse sum.bgsyn sum.txt
+$ bulab parse sum.bg sum.txt
 Add  TK_EOF  1:5
 ├─ lhs: Number  TK_NUMBER  1:1
 │  └─ value = "1"
@@ -231,7 +231,7 @@ they drop the last cell and leave the first.
 changes only the view:
 
 ```text
-$ bulab parse statements.bgsyn input.txt --flatten
+$ bulab parse statements.bg input.txt --flatten
 Program  TK_EOF  3:11
 └─ body: [3]
    ├─ Let  TK_IDENTIFIER  1:5
@@ -285,9 +285,9 @@ tokens it can begin with (FIRST) and the tokens that can come after it
 begins with, and says whether one token decides it:
 
 ```text
-$ bulab check conflict.bgsyn --sets
+$ bulab check conflict.bg --sets
 ...
-<statement> at conflict.bgsyn:39:15, 2 branches - not LL(1)
+<statement> at conflict.bg:39:15, 2 branches - not LL(1)
   1  39:15   <identifier>
   2  39:39   <identifier>
   conflict: branches 1 and 2 can both begin with <identifier>
@@ -311,11 +311,11 @@ program.
 | `json` | the tree as data, for another program to read |
 | `svg` | a picture laid out by `bulab`, for slides and handouts; pointing at a node shows its token |
 | `html` | one page holding the picture and the program side by side: click a node to highlight the text it was built from, fold a subtree, and read a node's token and position |
-| `dot` | a graph for Graphviz: `bulab parse g.bgsyn p.txt --tree dot -o tree.dot`, then `dot -Tpng tree.dot -o tree.png` |
+| `dot` | a graph for Graphviz: `bulab parse g.bg p.txt --tree dot -o tree.dot`, then `dot -Tpng tree.dot -o tree.png` |
 | `mermaid` | a flowchart for Markdown and web pages that draw Mermaid |
 
 ```text
-$ bulab parse arithmetic.bgsyn input.txt --tree html -o tree.html
+$ bulab parse arithmetic.bg input.txt --tree html -o tree.html
 ```
 
 `-o` writes the view to a file. An `svg` or `html` file is complete in
@@ -325,7 +325,7 @@ A picture can state who made it and on what terms, as two SPDX lines inside
 the file, so the terms travel with it into a slide or a handout:
 
 ```text
-$ bulab parse g.bgsyn p.txt --tree svg --copyright "2026 Your Name" --licence CC-BY-4.0 -o tree.svg
+$ bulab parse g.bg p.txt --tree svg --copyright "2026 Your Name" --licence CC-BY-4.0 -o tree.svg
 ```
 
 **Mermaid's limits.** Mermaid lays the tree out itself, and its layout becomes
@@ -339,9 +339,9 @@ node without children shows its own token; a node created after its children
 shows them and what was read up to its token; a node created on its first
 token shows that token up to its last child.
 
-**Beside the grammar in VS Code.** The *BUCLE Grammar (BGSYN)* extension shows
+**Beside the grammar in VS Code.** The *BUCLE Grammar (BG)* extension shows
 the `html` view next to the grammar you are editing. Run *Show Parse Tree*
-from the button above a `.bgsyn` file. Saving the grammar or the program draws
+from the button above a `.bg` file. Saving the grammar or the program draws
 the tree again, errors appear in the Problems panel at their line, and a click
 on a node selects its text in the program. A comment in the grammar names the
 program to parse:
@@ -399,13 +399,13 @@ and `--ast` checks a tree against one. This schema describes the starter
 ```
 
 ```text
-$ bulab parse arithmetic.bgsyn input.txt --ast ast.json
+$ bulab parse arithmetic.bg input.txt --ast ast.json
 input.txt:1:14: error: the schema has no node type 'Name'
-  arithmetic.bgsyn:86:5: note: created by the snippet in rule <primary>
+  arithmetic.bg:86:5: note: created by the snippet in rule <primary>
 ```
 
 The error names both ends: where in the program the node was built, and which
-snippet of the grammar built it. `bulab check arithmetic.bgsyn --ast ast.json`
+snippet of the grammar built it. `bulab check arithmetic.bg --ast ast.json`
 finds the same from the grammar alone, before any program is written.
 
 Each starter is a folder holding its grammars, a program `input.txt`, and a

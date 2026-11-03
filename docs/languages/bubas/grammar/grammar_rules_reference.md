@@ -3,7 +3,7 @@
 
 # BUBAS Grammar Rules Reference
 
-This page collects the BUBAS grammar rules from the canonical `.bgsyn` files in BUCLE Grammar Language (BGL), with AST Assembler snippets removed. It also provides a BNF-style EBNF rendering for comparison.
+This page collects the BUBAS grammar rules from the canonical `.bg` files in BUCLE Grammar Language (BGL), with AST Assembler snippets removed. It also provides a BNF-style EBNF rendering for comparison.
 
 The BNF section is intentionally a readability translation, not a separate source of truth. BGL remains authoritative, and BGL bracket groups keep their EBNF quantifiers: `[ ... ]?`, `[ ... ]*`, and `[ ... ]+`. A bare BGL `[ ... ]` is shown as written; in current BGL it uses the parser configured bracket default.
 
@@ -11,22 +11,22 @@ The BNF section is intentionally a readability translation, not a separate sourc
 
 | File | Purpose |
 | --- | --- |
-| `languages/bubas/grammar/bubas.bgsyn` | root grammar |
-| `languages/bubas/grammar/modules/bubas_statements.bgsyn` | statements rules |
-| `languages/bubas/grammar/modules/bubas_arithmetics.bgsyn` | arithmetics rules |
-| `languages/bubas/grammar/modules/bubas_strings.bgsyn` | strings rules |
+| `languages/bubas/grammar/bubas.bg` | root grammar |
+| `languages/bubas/grammar/modules/bubas_statements.bg` | statements rules |
+| `languages/bubas/grammar/modules/bubas_arithmetics.bg` | arithmetics rules |
+| `languages/bubas/grammar/modules/bubas_strings.bg` | strings rules |
 
 ## BGL Rules
 
 The collected BGL below preserves the rule names, alternatives, terminals, placeholders, groups, and quantifiers from the source grammar while removing only comments, includes, and AST Assembler code blocks.
 
-### `languages/bubas/grammar/bubas.bgsyn`
+### `languages/bubas/grammar/bubas.bg`
 
 ```bgl
 <start> = <program> ;
 ```
 
-### `languages/bubas/grammar/modules/bubas_statements.bgsyn`
+### `languages/bubas/grammar/modules/bubas_statements.bg`
 
 ```bgl
 <program> =
@@ -168,7 +168,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/bubas/grammar/modules/bubas_arithmetics.bgsyn`
+### `languages/bubas/grammar/modules/bubas_arithmetics.bg`
 
 ```bgl
 <identifier> =
@@ -361,7 +361,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/bubas/grammar/modules/bubas_strings.bgsyn`
+### `languages/bubas/grammar/modules/bubas_strings.bg`
 
 ```bgl
 <string_function_call> =
@@ -419,13 +419,13 @@ Translation conventions:
 | `[ ... ]*` | `[ ... ]*` | zero or more |
 | `[ ... ]+` | `[ ... ]+` | one or more |
 
-### `languages/bubas/grammar/bubas.bgsyn`
+### `languages/bubas/grammar/bubas.bg`
 
 ```bnf
 <start> ::= <program>
 ```
 
-### `languages/bubas/grammar/modules/bubas_statements.bgsyn`
+### `languages/bubas/grammar/modules/bubas_statements.bg`
 
 ```bnf
 <program> ::= [nl]*                                        
@@ -507,7 +507,7 @@ Translation conventions:
 <stop_statement> ::= 'stop'
 ```
 
-### `languages/bubas/grammar/modules/bubas_arithmetics.bgsyn`
+### `languages/bubas/grammar/modules/bubas_arithmetics.bg`
 
 ```bnf
 <identifier> ::= $ 
@@ -618,7 +618,7 @@ Translation conventions:
     ]*
 ```
 
-### `languages/bubas/grammar/modules/bubas_strings.bgsyn`
+### `languages/bubas/grammar/modules/bubas_strings.bg`
 
 ```bnf
 <string_function_call> ::= 'CHR' '$' <primary> 

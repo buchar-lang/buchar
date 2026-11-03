@@ -1,5 +1,5 @@
 {
   "purpose": "The HTML view: the same picture, the source split into token segments, and each node's derived span and readout.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "html"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_text/input.txt", "--tree", "html"],
   "exit": 0
 }

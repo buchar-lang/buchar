@@ -1,4 +1,4 @@
-grammar      ../calc_tree_text/grammar.bgsyn
+grammar      ../calc_tree_text/grammar.bg
 rules        4
 node types   BinaryOp, Number
 fields       op, lhs, rhs, value

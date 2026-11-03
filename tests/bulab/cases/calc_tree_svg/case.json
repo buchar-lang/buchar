@@ -1,5 +1,5 @@
 {
   "purpose": "The SVG view: bulab lays the tree out itself (Buchheim-Juenger-Leipert), so the picture needs no script and no renderer.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "svg"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_text/input.txt", "--tree", "svg"],
   "exit": 0
 }

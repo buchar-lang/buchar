@@ -8,8 +8,8 @@ AST assembler instructions.
 
 ## Source Files
 
-* `languages/bubas/grammar/bubas.bgsyn`
-* `languages/bubas/grammar/modules/*.bgsyn`
+* `languages/bubas/grammar/bubas.bg`
+* `languages/bubas/grammar/modules/*.bg`
 
 ## Program Structure
 

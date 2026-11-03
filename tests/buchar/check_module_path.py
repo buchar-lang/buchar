@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT / "tests" / "harness"))
 import bucle_locator  # noqa: E402  (needs the path above)
 
 OUT_ROOT = ROOT / "local" / "tmp" / "module_path"
-GRAMMAR = ROOT / "languages" / "buchar" / "grammar" / "buchar.bgsyn"
+GRAMMAR = ROOT / "languages" / "buchar" / "grammar" / "buchar.bg"
 ENV_MODULE_PATH = "BUCLE_MODULE_PATH"
 TIMEOUT = 300
 

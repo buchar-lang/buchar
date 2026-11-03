@@ -14,7 +14,7 @@
 namespace bucle::langs::buchar::sem {
 
 // Validates that all dot-terminated block constructs in the AST have their
-// body/rule child set. A missing closing '.' causes BGSYN error recovery to
+// body/rule child set. A missing closing '.' causes BG error recovery to
 // leave the body child null, producing confusing downstream semantic errors
 // (e.g. "unknown dimensional system") instead of a clear parse diagnostic.
 // This pass fires as the first bridge pass so the pipeline aborts before any

@@ -1,5 +1,5 @@
 {
   "purpose": "check --sets: the dangling else - an optional branch whose FIRST meets what follows the rule. FIRST sets alone call this fork LL(1); FOLLOW shows the conflict.",
-  "args": ["check", "grammar.bgsyn", "--sets"],
+  "args": ["check", "grammar.bg", "--sets"],
   "exit": 0
 }

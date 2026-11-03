@@ -76,11 +76,11 @@ public:
 
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("bulab check",
-                          "Read a .bgsyn grammar and report its rules, the tree it builds and its lexer.");
+                          "Read a .bg grammar and report its rules, the tree it builds and its lexer.");
     opts.add_options()
       ("ast",     "Check the node types and fields the grammar uses against this AST schema.", cxxopts::value<std::string>())
       ("sets",    "Report FIRST and FOLLOW sets, empty rules and every LL(1) conflict.", cxxopts::value<bool>()->default_value("false"))
-      ("grammar", "The grammar (.bgsyn).", cxxopts::value<std::string>())
+      ("grammar", "The grammar (.bg).", cxxopts::value<std::string>())
       ("h,help",  "Show help");
     opts.parse_positional({"grammar"});
     opts.positional_help("<grammar>");

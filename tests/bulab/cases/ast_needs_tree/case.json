@@ -1,5 +1,5 @@
 {
   "purpose": "--ast checks a tree, so a grammar that only checks syntax is a usage error.",
-  "args": ["parse", "../syntax_check_only/grammar.bgsyn", "../syntax_check_only/input.txt", "--ast", "../ast_calc_ok/schema.json"],
+  "args": ["parse", "../syntax_check_only/grammar.bg", "../syntax_check_only/input.txt", "--ast", "../ast_calc_ok/schema.json"],
   "exit": 2
 }

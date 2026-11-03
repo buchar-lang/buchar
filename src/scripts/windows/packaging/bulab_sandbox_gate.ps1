@@ -39,7 +39,7 @@ $ErrorActionPreference = 'Stop'
 # The starter the gate parses, and the tree its results/ records. The starter
 # checker keeps that file equal to what the current bulab draws.
 $Starter = 'examples\bulab\01_arithmetic'
-$Grammar = 'arithmetic.bgsyn'
+$Grammar = 'arithmetic.bg'
 $Source = 'input.txt'
 $Expected = 'results\arithmetic.parse.txt'
 

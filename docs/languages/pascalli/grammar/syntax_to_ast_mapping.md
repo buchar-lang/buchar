@@ -8,7 +8,7 @@ contract is in `languages/pascalli/ast/pascalli_ast.json`.
 
 ## Source Files
 
-* `languages/pascalli/grammar/modules/*.bgsyn`
+* `languages/pascalli/grammar/modules/*.bg`
 * `languages/pascalli/ast/pascalli_ast.json`
 
 ## Top-Level Forms

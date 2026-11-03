@@ -8,7 +8,7 @@ rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
 set "MODE=llvm-mingw-release-dev-win\bin\Release"
 for %%I in ("%~dp0..\..\..\..") do set "ROOT=%%~fI"
 set "BUCLE=%ROOT%\out\build\%MODE%\bucle.exe"
-set "SYNTAX=%ROOT%\languages\buchar\grammar\buchar.bgsyn"
+set "SYNTAX=%ROOT%\languages\buchar\grammar\buchar.bg"
 set "SOURCE=%ROOT%\tests\buchar\cases\frontend\smoke\minimal\main.bu"
 
 if not exist "%BUCLE%" echo [ERROR] bucle.exe not found: "%BUCLE%" & exit /b 1

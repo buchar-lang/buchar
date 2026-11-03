@@ -182,10 +182,10 @@ static const ::bucle::ast::assembler::Instr g_code_var_declaration_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_var_declaration_0 = { "var_declaration", "pascalli_variables.bgsyn", 52u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_var_declaration_1 = { "var_declaration", "pascalli_variables.bgsyn", 58u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_var_declaration_2 = { "var_declaration", "pascalli_variables.bgsyn", 66u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_var_declaration_3 = { "var_declaration", "pascalli_variables.bgsyn", 66u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_var_declaration_0 = { "var_declaration", "pascalli_variables.bg", 52u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_var_declaration_1 = { "var_declaration", "pascalli_variables.bg", 58u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_var_declaration_2 = { "var_declaration", "pascalli_variables.bg", 66u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_var_declaration_3 = { "var_declaration", "pascalli_variables.bg", 66u, 5u };
 struct _Node_var_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -455,9 +455,9 @@ static const ::bucle::ast::assembler::Instr g_code_variables_sequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variables_sequence_0 = { "variables_sequence", "pascalli_variables.bgsyn", 10u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_variables_sequence_2 = { "variables_sequence", "pascalli_variables.bgsyn", 21u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_variables_sequence_3 = { "variables_sequence", "pascalli_variables.bgsyn", 21u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_variables_sequence_0 = { "variables_sequence", "pascalli_variables.bg", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_variables_sequence_2 = { "variables_sequence", "pascalli_variables.bg", 21u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_variables_sequence_3 = { "variables_sequence", "pascalli_variables.bg", 21u, 5u };
 struct _Node_variables_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -643,7 +643,7 @@ static const ::bucle::ast::assembler::Instr g_code_var_declaration_item_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_var_declaration_item_3 = { "var_declaration_item", "pascalli_variables.bgsyn", 41u, 51u };
+static const ::bucle::syntax::SnippetSite g_site_var_declaration_item_3 = { "var_declaration_item", "pascalli_variables.bg", 41u, 51u };
 struct _Node_var_declaration_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

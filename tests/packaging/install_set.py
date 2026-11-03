@@ -213,12 +213,12 @@ STDLIB = (
 # them landed between 2026-09-21 and -24, and `DG-INSTALL-1-J` - written on
 # -24 and refined on -25 - describes a tree in which they do not exist: "the
 # other editor packages serve grammar authors ... `editors/notepadpp` [
-# highlights] `.bgsyn` grammar files". That directory holds two files and one
+# highlights] `.bg` grammar files". That directory holds two files and one
 # of them is a BUCHAR adapter. The gate was amended on 2026-09-27; this is
 # what the amendment ships.
 #
-# Not here, and deliberately: `editors/vscode/bucle-grammar-bgsyn` and
-# `editors/notepadpp/bgsyn-notepadpp-udl.xml` highlight `.bgsyn`, which a
+# Not here, and deliberately: `editors/vscode/bucle-grammar-bg` and
+# `editors/notepadpp/bg-notepadpp-udl.xml` highlight `.bg`, which a
 # programmer-physicist never opens, and `editors/buchar/fixtures/` is the test
 # corpus the adapters are checked against rather than anything a reader
 # installs.
@@ -248,7 +248,7 @@ EDITORS = (
 
     Member("notepadpp/buchar-notepadpp-udl.xml",
            "the Notepad++ user-defined language. Its sibling in that "
-           "directory is the BGSYN one and does not ship"),
+           "directory is the BG one and does not ship"),
 
     # Assembled rather than copied: package.json carries a
     # `bucharGrammarSource` pointing at the VS Code TextMate grammar, and

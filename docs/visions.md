@@ -43,7 +43,7 @@ The **strict contract between machines** is what keeps the system debuggable. Ea
 
 ### Machine 1 — AST Engine
 
-*Exists.* The stack VM driven by `.BGSYN` grammars and the AST Assembler / AST Computer action blocks. It reads tokens and produces a typed AST. It knows nothing about semantics, types, or BIR. Any language in BUCLE starts here.
+*Exists.* The stack VM driven by `.BG` grammars and the AST Assembler / AST Computer action blocks. It reads tokens and produces a typed AST. It knows nothing about semantics, types, or BIR. Any language in BUCLE starts here.
 
 ### Machine 2 — Symbolic VM
 
@@ -477,7 +477,7 @@ there, including the name.
   was all it wanted, since a name could still stand there. When a value or
   construct could also have started there (PASCALLI `P( end`, an argument list
   that may be empty), the name goes with the rest, as before.
-- **(b) Declare a role in the grammar** - a `.bgsyn` declaration marking
+- **(b) Declare a role in the grammar** - a `.bg` declaration marking
   modifier keywords, read into the terminal catalog. Explicit, but a role is a
   property of the keyword everywhere, while `ref` also starts `ref[T]` and an
   expression; and it extends the grammar language and asks each language to
@@ -592,7 +592,7 @@ This architecture is sound and proven in production for Pascalli. What it reveal
 
 ## Wide language range
 
-BUCLE is built to support multiple languages. Every language in the system shares the same parser infrastructure (.BGSYN + AST Engine), the same semantic analysis substrate, the same BIR, and the same LLVM backend. What differs per language is the grammar, the AST node types, the semantic policy, and the lowering rules.
+BUCLE is built to support multiple languages. Every language in the system shares the same parser infrastructure (.BG + AST Engine), the same semantic analysis substrate, the same BIR, and the same LLVM backend. What differs per language is the grammar, the AST node types, the semantic policy, and the lowering rules.
 
 **PASCALLI** is the proving ground — a procedural Pascal-dialect whose implementation deliberately prepares reusable infrastructure for BUCHAR. Work done for PASCALLI should, where reasonable, be extractable into BUCLE infrastructure. Language-specific policy stays in the language tree; genuinely shared helpers are promoted to BUCLE core.
 
@@ -606,7 +606,7 @@ Any language added beyond PASCALLI and BUCHAR inherits the full BUCLE stack for 
 
 ## C++ as a generated artefact
 
-A language implemented in C++ must be maintained in C++. A language described in `.bgsyn` + JSON + (eventually) BIR ML is maintained at the description level; the C++ is generated once and replaced whenever the description changes.
+A language implemented in C++ must be maintained in C++. A language described in `.bg` + JSON + (eventually) BIR ML is maintained at the description level; the C++ is generated once and replaced whenever the description changes.
 
 This principle is not about avoiding C++. BUCLE is written in C++. The principle is: **no language-defining concept should be expressed only in a C++ function body.** Grammar belongs in grammar files. Semantic rules belong in rule files. Lowering belongs in lowering descriptions. C++ that implements concepts belonging to these layers is a temporary scaffold, and its presence should be accompanied by a plan to generate it from the correct source of truth.
 
@@ -1670,8 +1670,8 @@ diagnostic on its own line - is `MSVSC/TASKS-1`'s subject and is gated there.
 **The 2026-09-27 amendment, and why it is worth recording rather than just
 making.** The gate rested on a supporting fact that was false when it was
 written: *"the other editor packages serve grammar authors -
-`editors/vscode/bucle-grammar-bgsyn` and `editors/notepadpp` highlight
-`.bgsyn`"*. `editors/notepadpp/` holds two files and one of them is
+`editors/vscode/bucle-grammar-bg` and `editors/notepadpp` highlight
+`.bg`"*. `editors/notepadpp/` holds two files and one of them is
 `buchar-notepadpp-udl.xml`. `DG-EDITORS-A` had resolved on 2026-09-17 to
 hand-author a native adapter per editor, and five landed between 2026-09-21
 and -24 - Vim/Neovim, Emacs, KSyntaxHighlighting for Kate, KWrite and Qt
@@ -1686,7 +1686,7 @@ carelessness, it is that a set and the decision about it lived in different
 files with nothing forcing a reader of one to look at the other.
 
 **What ships and what does not.** All six BUCHAR integrations ship;
-`bucle-grammar-bgsyn` and `bgsyn-notepadpp-udl.xml` do not, because `.bgsyn`
+`bucle-grammar-bg` and `bg-notepadpp-udl.xml` do not, because `.bg`
 is a grammar author's file and this audience never opens one. That exclusion
 was the original bullet's one correct half.
 
@@ -4372,7 +4372,7 @@ Typographic apostrophes in ordinary comments are prose and are not a tagline.
 
 ## A grammar is enough to see its tree
 
-A teacher who writes a `.bgsyn` grammar for a classroom language has no
+A teacher who writes a `.bg` grammar for a classroom language has no
 language provider, so `bucle parse` can syntax-check that language's programs
 but never build a tree: the AST factory knows only node types a provider
 registered as compiled C++ classes. The `CLI/BUCLE-LAB` campaign builds a small
@@ -4755,7 +4755,7 @@ Resolved (2026-11-01), with the maintainer, after DG-BUCLE-LAB-2-A's amendment:
   `licenses/` against that list in both directions.
 - **It installs to `%LOCALAPPDATA%\Programs\BUCLE\bulab`**, per user, with a
   fixed AppId of its own and one task, the PATH entry. A BUCLE folder leaves
-  room for a later BUCLE tool beside it. The `.bgsyn` extension's last search
+  room for a later BUCLE tool beside it. The `.bg` extension's last search
   step becomes that directory's `bulab.exe`, replacing the BUCHAR one, since
   no BUCHAR installation carries the tool any more.
 

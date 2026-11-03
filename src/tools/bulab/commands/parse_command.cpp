@@ -76,7 +76,7 @@ public:
 
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("bulab parse",
-                          "Check each source against a .bgsyn grammar. When the grammar's snippets\n"
+                          "Check each source against a .bg grammar. When the grammar's snippets\n"
                           "create nodes, show the syntax tree.");
     opts.add_options()
       ("tree",    "View of the tree: text | json | dot | mermaid | svg | html.", cxxopts::value<std::string>()->default_value("text"))
@@ -85,7 +85,7 @@ public:
       ("copyright", "svg and html: state this SPDX-FileCopyrightText in the picture.", cxxopts::value<std::string>())
       ("licence", "svg and html: state this SPDX-License-Identifier in the picture.", cxxopts::value<std::string>())
       ("ast",     "Check the tree against this AST schema; report each mismatch at the source and the snippet.", cxxopts::value<std::string>())
-      ("grammar", "The grammar (.bgsyn).", cxxopts::value<std::string>())
+      ("grammar", "The grammar (.bg).", cxxopts::value<std::string>())
       ("sources", "Source files to parse.", cxxopts::value<std::vector<std::string>>())
       ("h,help",  "Show help");
     opts.parse_positional({"grammar", "sources"});

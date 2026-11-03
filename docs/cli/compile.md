@@ -200,7 +200,7 @@ bucle compile --language pascalli --mode hardcoded --emit bir -o out/ir file.pas
 
 # Dynamic mode from a grammar file
 bucle compile --language pascalli --mode dynamic \
-  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --syntax languages/pascalli/grammar/pascalli.bg \
   --languages-dir languages \
   --emit exe file.pas
 ```

@@ -7,7 +7,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
 set "MODE=llvm-mingw-release-dev-win\bin\Release"
 
-set "SYNTAXFILE=buchar.bgsyn"
+set "SYNTAXFILE=buchar.bg"
 set "SYNTAXFILEDIR=..\..\..\..\languages\buchar\grammar"
 set "LANGUAGESDIR=..\..\..\..\languages"
 set "INCLUDEDIR=..\..\..\..\languages\buchar\grammar\modules"

@@ -22,7 +22,7 @@ namespace bucle::cppgen {
 // Options for emitting the parser scaffold (class + trivial .cpp)
 // Rule bodies are emitted separately via emit_parser_rules(...).
 struct CodeParserGenOptions {
-    // Human name of the grammar (usually stem of .bgsyn)
+    // Human name of the grammar (usually stem of .bg)
     std::string grammarName;
 
     // Acronym for the language (for comments/banners), e.g. "BUCHAR"

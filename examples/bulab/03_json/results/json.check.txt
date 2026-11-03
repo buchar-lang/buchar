@@ -1,4 +1,4 @@
-grammar      json.bgsyn
+grammar      json.bg
 rules        7
 node types   String, Number, Literal, Array, Item, Object, Member
 fields       text, value, elements, item, next, members, key

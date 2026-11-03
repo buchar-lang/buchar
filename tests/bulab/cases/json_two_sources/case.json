@@ -1,5 +1,5 @@
 {
   "purpose": "--tree json describes one source: two are a usage error, exit 2, before the grammar is read.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_json/input.txt", "../calc_tree_text/input.txt", "--tree", "json"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_json/input.txt", "../calc_tree_text/input.txt", "--tree", "json"],
   "exit": 2
 }

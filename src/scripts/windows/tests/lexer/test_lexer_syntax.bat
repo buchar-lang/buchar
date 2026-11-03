@@ -8,7 +8,7 @@ rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
 set "MODE=llvm-mingw-release-dev-win\bin\Release"
 for %%I in ("%~dp0..\..\..\..\..") do set "ROOT=%%~fI"
 set "EXE=%ROOT%\out\build\%MODE%\example_lexer_syntax.exe"
-set "INPUT=%ROOT%\languages\buchar\grammar\buchar.bgsyn"
+set "INPUT=%ROOT%\languages\buchar\grammar\buchar.bg"
 
 if not exist "%EXE%" echo [ERROR] executable not found: "%EXE%" & exit /b 1
 if not exist "%INPUT%" echo [ERROR] input not found: "%INPUT%" & exit /b 1

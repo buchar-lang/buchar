@@ -1,0 +1,68 @@
+// =============================================
+// File: tests\bulab\cases\statements_flatten\grammar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// A statement list chained in source order with Item/Next cells, and one node
+// type, Assign, whose two fields two rules set in opposite orders.
+
+<start> =
+    <statement> : {
+        POP RA;
+        CREATE RB Seq;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Seq;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<statement> =
+    'let' $ : {
+        CREATE RA Assign;
+        SETA NAME $;
+        PUSH RA
+    }
+    '=' # : {
+        POP RA;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ';'
+    ,
+    'store' # : {
+        CREATE RA Assign;
+        SETA VALUE #;
+        PUSH RA
+    }
+    'into' $ : {
+        POP RA;
+        SETA NAME $;
+        PUSH RA
+    }
+    ';'
+    ,
+    'print' $ : {
+        CREATE RA Print;
+        SETA NAME $;
+        PUSH RA
+    }
+    ';'
+    ;

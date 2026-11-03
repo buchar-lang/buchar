@@ -974,38 +974,38 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_79[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_0 = { "primary_expr", "buchar_expressions.bgsyn", 399u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_1 = { "primary_expr", "buchar_expressions.bgsyn", 407u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_2 = { "primary_expr", "buchar_expressions.bgsyn", 419u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_3 = { "primary_expr", "buchar_expressions.bgsyn", 426u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_4 = { "primary_expr", "buchar_expressions.bgsyn", 432u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_13 = { "primary_expr", "buchar_expressions.bgsyn", 473u, 29u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_18 = { "primary_expr", "buchar_expressions.bgsyn", 481u, 32u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_23 = { "primary_expr", "buchar_expressions.bgsyn", 495u, 30u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_28 = { "primary_expr", "buchar_expressions.bgsyn", 504u, 30u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_33 = { "primary_expr", "buchar_expressions.bgsyn", 513u, 28u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_38 = { "primary_expr", "buchar_expressions.bgsyn", 521u, 27u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_45 = { "primary_expr", "buchar_expressions.bgsyn", 529u, 45u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_50 = { "primary_expr", "buchar_expressions.bgsyn", 547u, 36u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_55 = { "primary_expr", "buchar_expressions.bgsyn", 560u, 28u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_57 = { "primary_expr", "buchar_expressions.bgsyn", 566u, 23u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_60 = { "primary_expr", "buchar_expressions.bgsyn", 579u, 14u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_62 = { "primary_expr", "buchar_expressions.bgsyn", 583u, 23u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_65 = { "primary_expr", "buchar_expressions.bgsyn", 589u, 16u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_66 = { "primary_expr", "buchar_expressions.bgsyn", 603u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_67 = { "primary_expr", "buchar_expressions.bgsyn", 609u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_68 = { "primary_expr", "buchar_expressions.bgsyn", 615u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_69 = { "primary_expr", "buchar_expressions.bgsyn", 621u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_70 = { "primary_expr", "buchar_expressions.bgsyn", 627u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_71 = { "primary_expr", "buchar_expressions.bgsyn", 633u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_72 = { "primary_expr", "buchar_expressions.bgsyn", 639u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_73 = { "primary_expr", "buchar_expressions.bgsyn", 645u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_74 = { "primary_expr", "buchar_expressions.bgsyn", 651u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_75 = { "primary_expr", "buchar_expressions.bgsyn", 657u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_76 = { "primary_expr", "buchar_expressions.bgsyn", 663u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bgsyn", 669u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bgsyn", 675u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_79 = { "primary_expr", "buchar_expressions.bgsyn", 682u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_0 = { "primary_expr", "buchar_expressions.bg", 399u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_1 = { "primary_expr", "buchar_expressions.bg", 407u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_2 = { "primary_expr", "buchar_expressions.bg", 419u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_3 = { "primary_expr", "buchar_expressions.bg", 426u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_4 = { "primary_expr", "buchar_expressions.bg", 432u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_13 = { "primary_expr", "buchar_expressions.bg", 473u, 29u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_18 = { "primary_expr", "buchar_expressions.bg", 481u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_23 = { "primary_expr", "buchar_expressions.bg", 495u, 30u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_28 = { "primary_expr", "buchar_expressions.bg", 504u, 30u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_33 = { "primary_expr", "buchar_expressions.bg", 513u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_38 = { "primary_expr", "buchar_expressions.bg", 521u, 27u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_45 = { "primary_expr", "buchar_expressions.bg", 529u, 45u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_50 = { "primary_expr", "buchar_expressions.bg", 547u, 36u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_55 = { "primary_expr", "buchar_expressions.bg", 560u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_57 = { "primary_expr", "buchar_expressions.bg", 566u, 23u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_60 = { "primary_expr", "buchar_expressions.bg", 579u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_62 = { "primary_expr", "buchar_expressions.bg", 583u, 23u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_65 = { "primary_expr", "buchar_expressions.bg", 589u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_66 = { "primary_expr", "buchar_expressions.bg", 603u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_67 = { "primary_expr", "buchar_expressions.bg", 609u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_68 = { "primary_expr", "buchar_expressions.bg", 615u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_69 = { "primary_expr", "buchar_expressions.bg", 621u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_70 = { "primary_expr", "buchar_expressions.bg", 627u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_71 = { "primary_expr", "buchar_expressions.bg", 633u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_72 = { "primary_expr", "buchar_expressions.bg", 639u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_73 = { "primary_expr", "buchar_expressions.bg", 645u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_74 = { "primary_expr", "buchar_expressions.bg", 651u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_75 = { "primary_expr", "buchar_expressions.bg", 657u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_76 = { "primary_expr", "buchar_expressions.bg", 663u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bg", 669u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bg", 675u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_79 = { "primary_expr", "buchar_expressions.bg", 682u, 5u };
 struct _Node_primary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1502,8 +1502,8 @@ static const ::bucle::ast::assembler::Instr g_code_first_name_or_value_tail_2[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_first_name_or_value_tail_1 = { "first_name_or_value_tail", "buchar_expressions.bgsyn", 44u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_first_name_or_value_tail_2 = { "first_name_or_value_tail", "buchar_expressions.bgsyn", 58u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_first_name_or_value_tail_1 = { "first_name_or_value_tail", "buchar_expressions.bg", 44u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_first_name_or_value_tail_2 = { "first_name_or_value_tail", "buchar_expressions.bg", 58u, 5u };
 struct _Node_first_name_or_value_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1762,8 +1762,8 @@ static const ::bucle::ast::assembler::Instr g_code_rest_name_or_value_tail_2[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_rest_name_or_value_tail_1 = { "rest_name_or_value_tail", "buchar_expressions.bgsyn", 72u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_rest_name_or_value_tail_2 = { "rest_name_or_value_tail", "buchar_expressions.bgsyn", 84u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_rest_name_or_value_tail_1 = { "rest_name_or_value_tail", "buchar_expressions.bg", 72u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_rest_name_or_value_tail_2 = { "rest_name_or_value_tail", "buchar_expressions.bg", 84u, 5u };
 struct _Node_rest_name_or_value_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1908,7 +1908,7 @@ static const ::bucle::ast::assembler::Instr g_code_arg_list_body_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_arg_list_body_5 = { "arg_list_body", "buchar_expressions.bgsyn", 97u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_arg_list_body_5 = { "arg_list_body", "buchar_expressions.bg", 97u, 5u };
 struct _Node_arg_list_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2117,8 +2117,8 @@ static const ::bucle::ast::assembler::Instr g_code_member_call_opt_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_member_call_opt_2 = { "member_call_opt", "buchar_expressions.bgsyn", 115u, 25u };
-static const ::bucle::syntax::SnippetSite g_site_member_call_opt_5 = { "member_call_opt", "buchar_expressions.bgsyn", 122u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_member_call_opt_2 = { "member_call_opt", "buchar_expressions.bg", 115u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_member_call_opt_5 = { "member_call_opt", "buchar_expressions.bg", 122u, 25u };
 struct _Node_member_call_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2392,9 +2392,9 @@ static const ::bucle::ast::assembler::Instr g_code_expr_sequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_0 = { "expr_sequence", "buchar_expressions.bgsyn", 278u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_2 = { "expr_sequence", "buchar_expressions.bgsyn", 285u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_3 = { "expr_sequence", "buchar_expressions.bgsyn", 285u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_0 = { "expr_sequence", "buchar_expressions.bg", 278u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_2 = { "expr_sequence", "buchar_expressions.bg", 285u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_3 = { "expr_sequence", "buchar_expressions.bg", 285u, 5u };
 struct _Node_expr_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2698,10 +2698,10 @@ static const ::bucle::ast::assembler::Instr g_code_member_access_tail_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_member_access_tail_0 = { "member_access_tail", "buchar_expressions.bgsyn", 141u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_member_access_tail_2 = { "member_access_tail", "buchar_expressions.bgsyn", 150u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_member_access_tail_4 = { "member_access_tail", "buchar_expressions.bgsyn", 159u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_member_access_tail_6 = { "member_access_tail", "buchar_expressions.bgsyn", 168u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_member_access_tail_0 = { "member_access_tail", "buchar_expressions.bg", 141u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_member_access_tail_2 = { "member_access_tail", "buchar_expressions.bg", 150u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_member_access_tail_4 = { "member_access_tail", "buchar_expressions.bg", 159u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_member_access_tail_6 = { "member_access_tail", "buchar_expressions.bg", 168u, 5u };
 struct _Node_member_access_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3094,9 +3094,9 @@ static const ::bucle::ast::assembler::Instr g_code_slice_spec_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_0 = { "slice_spec_list", "buchar_expressions.bgsyn", 207u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_2 = { "slice_spec_list", "buchar_expressions.bgsyn", 214u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_3 = { "slice_spec_list", "buchar_expressions.bgsyn", 214u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_0 = { "slice_spec_list", "buchar_expressions.bg", 207u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_2 = { "slice_spec_list", "buchar_expressions.bg", 214u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_slice_spec_list_3 = { "slice_spec_list", "buchar_expressions.bg", 214u, 5u };
 struct _Node_slice_spec_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3300,8 +3300,8 @@ static const ::bucle::ast::assembler::Instr g_code_slice_spec_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_slice_spec_0 = { "slice_spec", "buchar_expressions.bgsyn", 231u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_slice_spec_2 = { "slice_spec", "buchar_expressions.bgsyn", 238u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_spec_0 = { "slice_spec", "buchar_expressions.bg", 231u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_spec_2 = { "slice_spec", "buchar_expressions.bg", 238u, 5u };
 struct _Node_slice_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3473,7 +3473,7 @@ static const ::bucle::ast::assembler::Instr g_code_slice_upper_opt_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_slice_upper_opt_0 = { "slice_upper_opt", "buchar_expressions.bgsyn", 264u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_upper_opt_0 = { "slice_upper_opt", "buchar_expressions.bg", 264u, 5u };
 struct _Node_slice_upper_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3633,7 +3633,7 @@ static const ::bucle::ast::assembler::Instr g_code_slice_dotdot_opt_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_slice_dotdot_opt_0 = { "slice_dotdot_opt", "buchar_expressions.bgsyn", 250u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_slice_dotdot_opt_0 = { "slice_dotdot_opt", "buchar_expressions.bg", 250u, 5u };
 struct _Node_slice_dotdot_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3820,8 +3820,8 @@ static const ::bucle::ast::assembler::Instr g_code_array_literal_rest_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_0 = { "array_literal_rest", "buchar_expressions.bgsyn", 307u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_2 = { "array_literal_rest", "buchar_expressions.bgsyn", 312u, 21u };
+static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_0 = { "array_literal_rest", "buchar_expressions.bg", 307u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_2 = { "array_literal_rest", "buchar_expressions.bg", 312u, 21u };
 struct _Node_array_literal_rest {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4008,8 +4008,8 @@ static const ::bucle::ast::assembler::Instr g_code_listing_literal_rest_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_0 = { "listing_literal_rest", "buchar_expressions.bgsyn", 327u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_2 = { "listing_literal_rest", "buchar_expressions.bgsyn", 332u, 21u };
+static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_0 = { "listing_literal_rest", "buchar_expressions.bg", 327u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_2 = { "listing_literal_rest", "buchar_expressions.bg", 332u, 21u };
 struct _Node_listing_literal_rest {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4236,8 +4236,8 @@ static const ::bucle::ast::assembler::Instr g_code_postfix_suffix_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_0 = { "postfix_suffix", "buchar_expressions.bgsyn", 345u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_7 = { "postfix_suffix", "buchar_expressions.bgsyn", 359u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_0 = { "postfix_suffix", "buchar_expressions.bg", 345u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_7 = { "postfix_suffix", "buchar_expressions.bg", 359u, 25u };
 struct _Node_postfix_suffix {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4556,7 +4556,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_primary_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_primary_0 = { "after_ident_primary", "buchar_expressions.bgsyn", 381u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_primary_0 = { "after_ident_primary", "buchar_expressions.bg", 381u, 5u };
 struct _Node_after_ident_primary {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4908,10 +4908,10 @@ static const ::bucle::ast::assembler::Instr g_code_tuple_or_paren_tail_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bgsyn", 700u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bgsyn", 708u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bgsyn", 718u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bgsyn", 718u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bg", 700u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bg", 708u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bg", 718u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bg", 718u, 5u };
 struct _Node_tuple_or_paren_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5222,12 +5222,12 @@ static const ::bucle::ast::assembler::Instr g_code_unary_expr_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bgsyn", 740u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bgsyn", 741u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bgsyn", 750u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bgsyn", 751u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bgsyn", 765u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bgsyn", 766u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bg", 740u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bg", 741u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bg", 750u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bg", 751u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bg", 765u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bg", 766u, 5u };
 struct _Node_unary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5417,7 +5417,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_as_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bgsyn", 783u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bg", 783u, 12u };
 struct _Node_variant_as_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5630,8 +5630,8 @@ static const ::bucle::ast::assembler::Instr g_code_power_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bgsyn", 796u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bgsyn", 797u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bg", 796u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bg", 797u, 7u };
 struct _Node_power_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -5897,11 +5897,11 @@ static const ::bucle::ast::assembler::Instr g_code_mul_op_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bgsyn", 823u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bgsyn", 825u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bgsyn", 827u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bgsyn", 829u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bgsyn", 831u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bg", 823u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bg", 825u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bg", 827u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bg", 829u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bg", 831u, 5u };
 struct _Node_mul_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6087,7 +6087,7 @@ static const ::bucle::ast::assembler::Instr g_code_term_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bgsyn", 836u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bg", 836u, 16u };
 struct _Node_term_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6276,8 +6276,8 @@ static const ::bucle::ast::assembler::Instr g_code_add_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bgsyn", 848u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bgsyn", 850u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bg", 848u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bg", 850u, 5u };
 struct _Node_add_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6460,7 +6460,7 @@ static const ::bucle::ast::assembler::Instr g_code_additive_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bgsyn", 855u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bg", 855u, 16u };
 struct _Node_additive_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6701,10 +6701,10 @@ static const ::bucle::ast::assembler::Instr g_code_shift_op_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bgsyn", 873u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bgsyn", 875u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bgsyn", 877u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bgsyn", 879u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bg", 873u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bg", 875u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bg", 877u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bg", 879u, 5u };
 struct _Node_shift_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6889,7 +6889,7 @@ static const ::bucle::ast::assembler::Instr g_code_shift_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bgsyn", 884u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bg", 884u, 18u };
 struct _Node_shift_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7076,7 +7076,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_is_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bgsyn", 898u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bg", 898u, 12u };
 struct _Node_variant_is_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7369,12 +7369,12 @@ static const ::bucle::ast::assembler::Instr g_code_cmp_op_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bgsyn", 912u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bgsyn", 914u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bgsyn", 916u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bgsyn", 918u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bgsyn", 920u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bgsyn", 922u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bg", 912u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bg", 914u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bg", 916u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bg", 918u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bg", 920u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bg", 922u, 5u };
 struct _Node_cmp_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7561,7 +7561,7 @@ static const ::bucle::ast::assembler::Instr g_code_expr_tail_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bgsyn", 929u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bg", 929u, 14u };
 struct _Node_expr_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7891,8 +7891,8 @@ static const ::bucle::ast::assembler::Instr g_code_not_expr_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bgsyn", 955u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bgsyn", 956u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bg", 955u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bg", 956u, 5u };
 struct _Node_not_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8080,8 +8080,8 @@ static const ::bucle::ast::assembler::Instr g_code_and_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bgsyn", 969u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bgsyn", 971u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bg", 969u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bg", 971u, 5u };
 struct _Node_and_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8264,7 +8264,7 @@ static const ::bucle::ast::assembler::Instr g_code_and_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bgsyn", 976u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bg", 976u, 16u };
 struct _Node_and_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8477,8 +8477,8 @@ static const ::bucle::ast::assembler::Instr g_code_xor_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bgsyn", 986u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bgsyn", 987u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bg", 986u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bg", 987u, 7u };
 struct _Node_xor_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -8690,8 +8690,8 @@ static const ::bucle::ast::assembler::Instr g_code_or_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bgsyn", 997u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bgsyn", 998u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bg", 997u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bg", 998u, 7u };
 struct _Node_or_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

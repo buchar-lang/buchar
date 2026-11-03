@@ -182,10 +182,10 @@ static const ::bucle::ast::assembler::Instr g_code_type_alias_declaration_3[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_0 = { "type_alias_declaration", "pascalli_types.bgsyn", 289u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_1 = { "type_alias_declaration", "pascalli_types.bgsyn", 293u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_2 = { "type_alias_declaration", "pascalli_types.bgsyn", 300u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_3 = { "type_alias_declaration", "pascalli_types.bgsyn", 300u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_0 = { "type_alias_declaration", "pascalli_types.bg", 289u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_1 = { "type_alias_declaration", "pascalli_types.bg", 293u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_2 = { "type_alias_declaration", "pascalli_types.bg", 300u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_declaration_3 = { "type_alias_declaration", "pascalli_types.bg", 300u, 5u };
 struct _Node_type_alias_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -915,27 +915,27 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_36[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_2 = { "type_specification", "pascalli_types.bgsyn", 28u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_3 = { "type_specification", "pascalli_types.bgsyn", 35u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_4 = { "type_specification", "pascalli_types.bgsyn", 41u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_5 = { "type_specification", "pascalli_types.bgsyn", 47u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_7 = { "type_specification", "pascalli_types.bgsyn", 52u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_8 = { "type_specification", "pascalli_types.bgsyn", 58u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_9 = { "type_specification", "pascalli_types.bgsyn", 64u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_10 = { "type_specification", "pascalli_types.bgsyn", 70u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_11 = { "type_specification", "pascalli_types.bgsyn", 76u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_12 = { "type_specification", "pascalli_types.bgsyn", 82u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_13 = { "type_specification", "pascalli_types.bgsyn", 88u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_14 = { "type_specification", "pascalli_types.bgsyn", 95u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_18 = { "type_specification", "pascalli_types.bgsyn", 109u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_19 = { "type_specification", "pascalli_types.bgsyn", 113u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_20 = { "type_specification", "pascalli_types.bgsyn", 113u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_21 = { "type_specification", "pascalli_types.bgsyn", 125u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_22 = { "type_specification", "pascalli_types.bgsyn", 129u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_25 = { "type_specification", "pascalli_types.bgsyn", 133u, 17u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_28 = { "type_specification", "pascalli_types.bgsyn", 143u, 16u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_35 = { "type_specification", "pascalli_types.bgsyn", 150u, 44u };
-static const ::bucle::syntax::SnippetSite g_site_type_specification_36 = { "type_specification", "pascalli_types.bgsyn", 158u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_2 = { "type_specification", "pascalli_types.bg", 28u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_3 = { "type_specification", "pascalli_types.bg", 35u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_4 = { "type_specification", "pascalli_types.bg", 41u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_5 = { "type_specification", "pascalli_types.bg", 47u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_7 = { "type_specification", "pascalli_types.bg", 52u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_8 = { "type_specification", "pascalli_types.bg", 58u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_9 = { "type_specification", "pascalli_types.bg", 64u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_10 = { "type_specification", "pascalli_types.bg", 70u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_11 = { "type_specification", "pascalli_types.bg", 76u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_12 = { "type_specification", "pascalli_types.bg", 82u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_13 = { "type_specification", "pascalli_types.bg", 88u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_14 = { "type_specification", "pascalli_types.bg", 95u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_18 = { "type_specification", "pascalli_types.bg", 109u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_19 = { "type_specification", "pascalli_types.bg", 113u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_20 = { "type_specification", "pascalli_types.bg", 113u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_21 = { "type_specification", "pascalli_types.bg", 125u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_22 = { "type_specification", "pascalli_types.bg", 129u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_25 = { "type_specification", "pascalli_types.bg", 133u, 17u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_28 = { "type_specification", "pascalli_types.bg", 143u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_35 = { "type_specification", "pascalli_types.bg", 150u, 44u };
+static const ::bucle::syntax::SnippetSite g_site_type_specification_36 = { "type_specification", "pascalli_types.bg", 158u, 5u };
 static const int g_pred_type_specification_0[] = {2005, 1, 2069, 3, 2070, 4, 2071, 5, 2072, 7, 2073, 8, 2074, 9, 2075, 10, 2076, 11, 2077, 12, 2078, 13, 10, 14, 2081, 15, 2000, 16, 11, 17, 2044, 18, 2045, 21, 2079, 26, 2080, 29};
 static const unsigned char g_predlead_type_specification_0[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0};
 struct _Node_type_specification {
@@ -1188,8 +1188,8 @@ static const ::bucle::ast::assembler::Instr g_code_string_capacity_opt_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_capacity_opt_2 = { "string_capacity_opt", "pascalli_types.bgsyn", 10u, 29u };
-static const ::bucle::syntax::SnippetSite g_site_string_capacity_opt_3 = { "string_capacity_opt", "pascalli_types.bgsyn", 18u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_capacity_opt_2 = { "string_capacity_opt", "pascalli_types.bg", 10u, 29u };
+static const ::bucle::syntax::SnippetSite g_site_string_capacity_opt_3 = { "string_capacity_opt", "pascalli_types.bg", 18u, 5u };
 struct _Node_string_capacity_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1501,10 +1501,10 @@ static const ::bucle::ast::assembler::Instr g_code_record_type_spec_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_record_type_spec_0 = { "record_type_spec", "pascalli_types.bgsyn", 185u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_record_type_spec_1 = { "record_type_spec", "pascalli_types.bgsyn", 189u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_record_type_spec_2 = { "record_type_spec", "pascalli_types.bgsyn", 196u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_record_type_spec_4 = { "record_type_spec", "pascalli_types.bgsyn", 206u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_record_type_spec_0 = { "record_type_spec", "pascalli_types.bg", 185u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_record_type_spec_1 = { "record_type_spec", "pascalli_types.bg", 189u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_record_type_spec_2 = { "record_type_spec", "pascalli_types.bg", 196u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_record_type_spec_4 = { "record_type_spec", "pascalli_types.bg", 206u, 5u };
 struct _Node_record_type_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1887,9 +1887,9 @@ static const ::bucle::ast::assembler::Instr g_code_enum_type_spec_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_1 = { "enum_type_spec", "pascalli_types.bgsyn", 219u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_3 = { "enum_type_spec", "pascalli_types.bgsyn", 233u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_5 = { "enum_type_spec", "pascalli_types.bgsyn", 248u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_1 = { "enum_type_spec", "pascalli_types.bg", 219u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_3 = { "enum_type_spec", "pascalli_types.bg", 233u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_enum_type_spec_5 = { "enum_type_spec", "pascalli_types.bg", 248u, 5u };
 struct _Node_enum_type_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2077,7 +2077,7 @@ static const ::bucle::ast::assembler::Instr g_code_subrange_type_spec_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_subrange_type_spec_2 = { "subrange_type_spec", "pascalli_types.bgsyn", 260u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_subrange_type_spec_2 = { "subrange_type_spec", "pascalli_types.bg", 260u, 19u };
 struct _Node_subrange_type_spec {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2288,8 +2288,8 @@ static const ::bucle::ast::assembler::Instr g_code_field_declaration_item_3[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_field_declaration_item_1 = { "field_declaration_item", "pascalli_types.bgsyn", 169u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_field_declaration_item_3 = { "field_declaration_item", "pascalli_types.bgsyn", 172u, 26u };
+static const ::bucle::syntax::SnippetSite g_site_field_declaration_item_1 = { "field_declaration_item", "pascalli_types.bg", 169u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_field_declaration_item_3 = { "field_declaration_item", "pascalli_types.bg", 172u, 26u };
 struct _Node_field_declaration_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2502,8 +2502,8 @@ static const ::bucle::ast::assembler::Instr g_code_type_alias_item_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_item_1 = { "type_alias_item", "pascalli_types.bgsyn", 273u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_type_alias_item_3 = { "type_alias_item", "pascalli_types.bgsyn", 276u, 26u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_item_1 = { "type_alias_item", "pascalli_types.bg", 273u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_type_alias_item_3 = { "type_alias_item", "pascalli_types.bg", 276u, 26u };
 struct _Node_type_alias_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

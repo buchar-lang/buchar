@@ -1,0 +1,60 @@
+// =============================================
+// File: languages\buchar\grammar\buchar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include "modules/buchar_dimensions.bg"
+#include "modules/buchar_types.bg"
+#include "modules/buchar_expressions.bg"
+#include "modules/buchar_symbolic.bg"
+#include "modules/buchar_statements.bg"
+#include "modules/buchar_declarations.bg"
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Program structure
+//
+// A BUCHAR program is a sequence of one or more top-level declarations.
+// No program header or trailing terminator is required. The parser consumes
+// until EOF (no more top-level declarations match).
+//
+// Top-level declarations begin with one of these keywords:
+//   module  import  basedim  dim  prefix  rules  using  initialization
+//   finalization  let  var  def
+// These are all distinct, so <top_decl> is LL(1) unambiguous.
+// `module Name;` (when present) must be the first top-level declaration; it
+// marks the file as an importable module that can never be the program entry
+// point. `initialization:`/`finalization:` blocks are legal only inside
+// module-declared files — both restrictions are enforced in semantic analysis
+// (BucharModuleResolutionPass), not here, since BG is context-free.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<program_body> =
+    <top_decl> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA;
+            DUP                        // [head, tail=head]
+        }
+    [ <top_decl> : {
+            POP RA;                    // RA = new declaration node
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [head]
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            CREATE RB ProgramASTNode;
+            SETNODEB DECLS RA;
+            PUSH RB
+        }
+    ;
+
+<start> = <program_body> ;

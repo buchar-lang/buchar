@@ -114,9 +114,9 @@ static const ::bucle::ast::assembler::Instr g_code_procedure_declaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_0 = { "procedure_declaration", "pascalli_procedures.bgsyn", 10u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_2 = { "procedure_declaration", "pascalli_procedures.bgsyn", 12u, 20u };
-static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_3 = { "procedure_declaration", "pascalli_procedures.bgsyn", 28u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_0 = { "procedure_declaration", "pascalli_procedures.bg", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_2 = { "procedure_declaration", "pascalli_procedures.bg", 12u, 20u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_declaration_3 = { "procedure_declaration", "pascalli_procedures.bg", 28u, 5u };
 struct _Node_procedure_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -370,9 +370,9 @@ static const ::bucle::ast::assembler::Instr g_code_function_declaration_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_function_declaration_0 = { "function_declaration", "pascalli_procedures.bgsyn", 35u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_function_declaration_4 = { "function_declaration", "pascalli_procedures.bgsyn", 37u, 63u };
-static const ::bucle::syntax::SnippetSite g_site_function_declaration_5 = { "function_declaration", "pascalli_procedures.bgsyn", 55u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_0 = { "function_declaration", "pascalli_procedures.bg", 35u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_4 = { "function_declaration", "pascalli_procedures.bg", 37u, 63u };
+static const ::bucle::syntax::SnippetSite g_site_function_declaration_5 = { "function_declaration", "pascalli_procedures.bg", 55u, 5u };
 struct _Node_function_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -769,11 +769,11 @@ static const ::bucle::ast::assembler::Instr g_code_routine_implementation_7[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_routine_implementation_1 = { "routine_implementation", "pascalli_procedures.bgsyn", 62u, 15u };
-static const ::bucle::syntax::SnippetSite g_site_routine_implementation_3 = { "routine_implementation", "pascalli_procedures.bgsyn", 77u, 16u };
-static const ::bucle::syntax::SnippetSite g_site_routine_implementation_4 = { "routine_implementation", "pascalli_procedures.bgsyn", 91u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_routine_implementation_5 = { "routine_implementation", "pascalli_procedures.bgsyn", 94u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_routine_implementation_7 = { "routine_implementation", "pascalli_procedures.bgsyn", 104u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_1 = { "routine_implementation", "pascalli_procedures.bg", 62u, 15u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_3 = { "routine_implementation", "pascalli_procedures.bg", 77u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_4 = { "routine_implementation", "pascalli_procedures.bg", 91u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_5 = { "routine_implementation", "pascalli_procedures.bg", 94u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_routine_implementation_7 = { "routine_implementation", "pascalli_procedures.bg", 104u, 5u };
 struct _Node_routine_implementation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

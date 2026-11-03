@@ -21,8 +21,8 @@ Pascalli source
 
 * `languages/pascalli/interface/src/provider_adapter.cpp`
 * `languages/pascalli/interface/src/pascalli_control_panel.cpp`
-* `languages/pascalli/grammar/pascalli.bgsyn`
-* `languages/pascalli/grammar/modules/*.bgsyn`
+* `languages/pascalli/grammar/pascalli.bg`
+* `languages/pascalli/grammar/modules/*.bg`
 * `languages/pascalli/sem/pascalli_sem.json`
 * `languages/pascalli/sem/src/module_resolution_pass.cpp`
 * `languages/pascalli/lowering/pascalli_lower.json`

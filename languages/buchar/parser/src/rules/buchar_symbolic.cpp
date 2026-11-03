@@ -74,8 +74,8 @@ static const ::bucle::ast::assembler::Instr g_code_sym_op_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_op_1 = { "sym_op", "buchar_symbolic.bgsyn", 156u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_sym_op_5 = { "sym_op", "buchar_symbolic.bgsyn", 162u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_sym_op_1 = { "sym_op", "buchar_symbolic.bg", 156u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_sym_op_5 = { "sym_op", "buchar_symbolic.bg", 162u, 25u };
 struct _Node_sym_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -256,7 +256,7 @@ static const ::bucle::ast::assembler::Instr g_code_sym_param_range_opt_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_range_opt_1 = { "sym_param_range_opt", "buchar_symbolic.bgsyn", 51u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_range_opt_1 = { "sym_param_range_opt", "buchar_symbolic.bg", 51u, 10u };
 struct _Node_sym_param_range_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -475,8 +475,8 @@ static const ::bucle::ast::assembler::Instr g_code_sym_param_tail_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_tail_1 = { "sym_param_tail", "buchar_symbolic.bgsyn", 71u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_tail_4 = { "sym_param_tail", "buchar_symbolic.bgsyn", 80u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_tail_1 = { "sym_param_tail", "buchar_symbolic.bg", 71u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_tail_4 = { "sym_param_tail", "buchar_symbolic.bg", 80u, 9u };
 struct _Node_sym_param_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -658,7 +658,7 @@ static const ::bucle::ast::assembler::Instr g_code_sym_param_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_0 = { "sym_param", "buchar_symbolic.bgsyn", 101u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_0 = { "sym_param", "buchar_symbolic.bg", 101u, 5u };
 struct _Node_sym_param {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -878,9 +878,9 @@ static const ::bucle::ast::assembler::Instr g_code_sym_param_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_list_0 = { "sym_param_list", "buchar_symbolic.bgsyn", 117u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_list_2 = { "sym_param_list", "buchar_symbolic.bgsyn", 120u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_sym_param_list_3 = { "sym_param_list", "buchar_symbolic.bgsyn", 120u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_list_0 = { "sym_param_list", "buchar_symbolic.bg", 117u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_list_2 = { "sym_param_list", "buchar_symbolic.bg", 120u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_sym_param_list_3 = { "sym_param_list", "buchar_symbolic.bg", 120u, 5u };
 struct _Node_sym_param_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1050,7 +1050,7 @@ static const ::bucle::ast::assembler::Instr g_code_sym_params_opt_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_sym_params_opt_2 = { "sym_params_opt", "buchar_symbolic.bgsyn", 139u, 26u };
+static const ::bucle::syntax::SnippetSite g_site_sym_params_opt_2 = { "sym_params_opt", "buchar_symbolic.bg", 139u, 26u };
 struct _Node_sym_params_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

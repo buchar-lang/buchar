@@ -63,7 +63,7 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 ### Grammar or source syntax
 
 - Discover: `rg -n -F -- '<syntax>' languages/<lang>/grammar tests/<lang>`
-- Inspect: the matching `.bgsyn` rule and an active parser or compile case.
+- Inspect: the matching `.bg` rule and an active parser or compile case.
 
 ### AST
 

@@ -1,4 +1,4 @@
-grammar      conflict.bgsyn
+grammar      conflict.bg
 rules        4
 node types   Item, Call, Assign
 fields       item, next, callee, target, value

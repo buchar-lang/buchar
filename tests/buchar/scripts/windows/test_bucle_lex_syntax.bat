@@ -7,7 +7,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
 set "MODE=llvm-mingw-release-dev-win\bin\Release"
 
-set "SYNTAXFILE=buchar.bgsyn"
+set "SYNTAXFILE=buchar.bg"
 set "SYNTAXFILEDIR=..\..\..\..\languages\buchar\grammar"
 set "INCLUDEDIR=..\..\..\..\languages\buchar\grammar\modules"
 set "BINDIR=..\..\..\..\out\build\%MODE%"
@@ -30,7 +30,7 @@ echo Bind Directory Full Path: %BINDIRFULL%
 @REM pushd "%SYNTAXFILEDIR%"
 @REM set "files="
 @REM set "sep="
-@REM for /r %%f in ("*.bgsyn") do (
+@REM for /r %%f in ("*.bg") do (
 @REM     echo Testing file: %%~nxf
 @REM     set "files=!files!!sep!"%LEXERDIR%\%%~nxf""
 @REM     set "sep= "

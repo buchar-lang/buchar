@@ -1,0 +1,294 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BUCLE Grammar",
+  "scopeName": "source.bg",
+  "fileTypes": [
+    "bg"
+  ],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#action-block" },
+    { "include": "#terminals" },
+    { "include": "#rule-definition" },
+    { "include": "#nonterminal" },
+    { "include": "#grammar-keywords" },
+    { "include": "#placeholders" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "include": "#line-comment" },
+        { "include": "#block-comment" }
+      ]
+    },
+    "line-comment": {
+      "name": "comment.line.double-slash.bg",
+      "begin": "//",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.bg" }
+      },
+      "end": "$"
+    },
+    "block-comment": {
+      "name": "comment.block.bg",
+      "begin": "/\\*",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.begin.bg" }
+      },
+      "end": "\\*/",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.end.bg" }
+      },
+      "patterns": [
+        { "include": "#block-comment" }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        {
+          "name": "meta.preprocessor.include.bg",
+          "begin": "(?i)(#)(include)\\b",
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.directive.bg" },
+            "2": { "name": "keyword.control.import.include.bg" }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "name": "string.quoted.other.include.path.bg",
+              "match": "<[^>\\r\\n]*>"
+            },
+            {
+              "name": "string.quoted.double.include.path.bg",
+              "match": "\"[^\"\\r\\n]*\""
+            }
+          ]
+        },
+        {
+          "name": "meta.preprocessor.lexer.bg",
+          "begin": "(?i)(#)(lexer)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?",
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.directive.bg" },
+            "2": { "name": "keyword.control.directive.lexer.bg" },
+            "3": { "name": "variable.parameter.lexer.key.bg" }
+          },
+          "end": "$",
+          "contentName": "meta.embedded.json.bg",
+          "patterns": [
+            {
+              "name": "string.quoted.double.json.bg",
+              "match": "\"(?:[^\"\\\\]|\\\\.)*\""
+            },
+            {
+              "name": "constant.language.json.bg",
+              "match": "\\b(?:true|false|null)\\b"
+            },
+            {
+              "name": "constant.numeric.json.bg",
+              "match": "-?\\b[0-9]+\\b"
+            }
+          ]
+        },
+        {
+          "name": "meta.preprocessor.directive.bg",
+          "match": "(?i)(#)([A-Za-z_][A-Za-z0-9_]*)\\b",
+          "captures": {
+            "1": { "name": "punctuation.definition.directive.bg" },
+            "2": { "name": "keyword.control.directive.bg" }
+          }
+        }
+      ]
+    },
+    "terminals": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.terminal.bg",
+          "begin": "'",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.bg" }
+          },
+          "end": "'",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.bg" }
+          }
+        },
+        {
+          "name": "string.quoted.double.terminal.bg",
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.bg" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.bg" }
+          }
+        }
+      ]
+    },
+    "rule-definition": {
+      "name": "meta.rule.definition.bg",
+      "match": "^\\s*(<)([^>\\r\\n]+)(>)\\s*(=)",
+      "captures": {
+        "1": { "name": "punctuation.definition.nonterminal.begin.bg" },
+        "2": { "name": "entity.name.function.rule.bg" },
+        "3": { "name": "punctuation.definition.nonterminal.end.bg" },
+        "4": { "name": "keyword.operator.definition.bg" }
+      }
+    },
+    "nonterminal": {
+      "name": "meta.nonterminal.reference.bg",
+      "match": "(<)([^>\\r\\n]+)(>)",
+      "captures": {
+        "1": { "name": "punctuation.definition.nonterminal.begin.bg" },
+        "2": { "name": "variable.other.nonterminal.bg" },
+        "3": { "name": "punctuation.definition.nonterminal.end.bg" }
+      }
+    },
+    "grammar-keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.predict.mandatory.bg",
+          "match": "(?i:\\bpredict\\b!)"
+        },
+        {
+          "name": "keyword.control.predict.bg",
+          "match": "(?i:\\bpredict\\b)"
+        },
+        {
+          "name": "keyword.control.commit.bg",
+          "match": "(?i:\\bcut\\b)"
+        },
+        {
+          "name": "keyword.control.recovery.bg",
+          "match": "(?i:\\brecover\\b)"
+        },
+        {
+          "name": "constant.language.empty.bg",
+          "match": "(?i:\\bempty\\b)"
+        },
+        {
+          "name": "constant.language.newline.bg",
+          "match": "(?i:\\bnl\\b)"
+        }
+      ]
+    },
+    "placeholders": {
+      "name": "constant.language.placeholder.bg",
+      "match": "\\$|#|@"
+    },
+    "operators": {
+      "patterns": [
+        { "name": "keyword.operator.alternative.bg", "match": "," },
+        { "name": "punctuation.terminator.rule.bg", "match": ";" },
+        { "name": "punctuation.separator.action.bg", "match": ":" },
+        { "name": "punctuation.separator.period.bg", "match": "\\." },
+        { "name": "keyword.operator.definition.bg", "match": "=" },
+        { "name": "keyword.operator.quantifier.bg", "match": "\\*|\\+|\\?" },
+        { "name": "keyword.operator.predict.mandatory.bg", "match": "!" },
+        { "name": "punctuation.section.optional.begin.bg", "match": "\\[" },
+        { "name": "punctuation.section.optional.end.bg", "match": "\\]" },
+        { "name": "punctuation.section.group.begin.bg", "match": "\\(" },
+        { "name": "punctuation.section.group.end.bg", "match": "\\)" }
+      ]
+    },
+    "action-block": {
+      "name": "meta.embedded.block.ast-assembler.bg",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": { "name": "punctuation.section.embedded.begin.bg" }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.bg" }
+      },
+      "patterns": [
+        { "include": "#assembler-line-comment" },
+        { "include": "#assembler-strings" },
+        { "include": "#assembler-create" },
+        { "include": "#assembler-set" },
+        { "include": "#assembler-opcodes" },
+        { "include": "#assembler-registers" },
+        { "include": "#assembler-modes" },
+        { "include": "#assembler-node-types" },
+        { "include": "#placeholders" },
+        { "include": "#assembler-numbers" },
+        { "include": "#assembler-punctuation" }
+      ]
+    },
+    "assembler-line-comment": {
+      "name": "comment.line.double-slash.ast-assembler.bg",
+      "begin": "//",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.ast-assembler.bg" }
+      },
+      "end": "$"
+    },
+    "assembler-strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.ast-assembler.bg",
+          "begin": "'",
+          "end": "'"
+        },
+        {
+          "name": "string.quoted.double.ast-assembler.bg",
+          "begin": "\"",
+          "end": "\""
+        }
+      ]
+    },
+    "assembler-create": {
+      "name": "meta.instruction.create.ast-assembler.bg",
+      "match": "\\b(?i:(CREATE))\\b(\\s+)(?i:(R[ABCD]))\\b(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.opcode.ast-assembler.bg" },
+        "3": { "name": "variable.language.register.ast-assembler.bg" },
+        "5": { "name": "entity.name.type.node.ast-assembler.bg" }
+      }
+    },
+    "assembler-set": {
+      "name": "meta.instruction.set.ast-assembler.bg",
+      "match": "\\b(?i:(SET(?:NODE)?[ABCD]))\\b(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.opcode.ast-assembler.bg" },
+        "3": { "name": "variable.other.field.ast-assembler.bg" }
+      }
+    },
+    "assembler-opcodes": {
+      "name": "keyword.control.opcode.ast-assembler.bg",
+      "match": "(?i:\\b(?:CREATE|PUSH|POP|SETA|SETB|SETC|SETD|SETNODEA|SETNODEB|SETNODEC|SETNODED|PUSHTOKEN|POPTOKENA|POPTOKENB|POPTOKENC|POPTOKEND|ENDTOKENA|ENDTOKENB|ENDTOKENC|ENDTOKEND|DUP|SWAP|OVER|LOG|LOGINDENT|LOGSTACK|LOGREG|LOGREGALL)\\b)"
+    },
+    "assembler-registers": {
+      "name": "variable.language.register.ast-assembler.bg",
+      "match": "(?i:\\bR[ABCD]\\b)"
+    },
+    "assembler-modes": {
+      "patterns": [
+        {
+          "name": "storage.modifier.token-ownership.ast-assembler.bg",
+          "match": "(?i:\\b(?:ADOPT|COPY)\\b)"
+        },
+        {
+          "name": "constant.language.log-indent.ast-assembler.bg",
+          "match": "(?i:\\b(?:UP|DOWN|RESET)\\b)"
+        }
+      ]
+    },
+    "assembler-node-types": {
+      "name": "entity.name.type.node.ast-assembler.bg",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*ASTNode\\b"
+    },
+    "assembler-numbers": {
+      "name": "constant.numeric.integer.ast-assembler.bg",
+      "match": "\\b[0-9]+\\b"
+    },
+    "assembler-punctuation": {
+      "patterns": [
+        { "name": "punctuation.terminator.instruction.ast-assembler.bg", "match": ";" },
+        { "name": "punctuation.separator.arguments.ast-assembler.bg", "match": "," }
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@
 
 # Pascalli Grammar Rules Reference
 
-This page collects the Pascalli grammar rules from the canonical `.bgsyn` files in BUCLE Grammar Language (BGL), with AST Assembler snippets removed. It also provides a BNF-style EBNF rendering for comparison.
+This page collects the Pascalli grammar rules from the canonical `.bg` files in BUCLE Grammar Language (BGL), with AST Assembler snippets removed. It also provides a BNF-style EBNF rendering for comparison.
 
 The BNF section is intentionally a readability translation, not a separate source of truth. BGL remains authoritative, and BGL bracket groups keep their EBNF quantifiers: `[ ... ]?`, `[ ... ]*`, and `[ ... ]+`. A bare BGL `[ ... ]` is shown as written; in current BGL it uses the parser configured bracket default.
 
@@ -11,25 +11,25 @@ The BNF section is intentionally a readability translation, not a separate sourc
 
 | File | Purpose |
 | --- | --- |
-| `languages/pascalli/grammar/pascalli.bgsyn` | root grammar |
-| `languages/pascalli/grammar/modules/pascalli_values.bgsyn` | values rules |
-| `languages/pascalli/grammar/modules/pascalli_arithmetics.bgsyn` | arithmetics rules |
-| `languages/pascalli/grammar/modules/pascalli_statements.bgsyn` | statements rules |
-| `languages/pascalli/grammar/modules/pascalli_conditionals.bgsyn` | conditionals rules |
-| `languages/pascalli/grammar/modules/pascalli_loops.bgsyn` | loops rules |
-| `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn` | declarations rules |
-| `languages/pascalli/grammar/modules/pascalli_procedures.bgsyn` | procedures rules |
-| `languages/pascalli/grammar/modules/pascalli_parameters.bgsyn` | parameters rules |
-| `languages/pascalli/grammar/modules/pascalli_types.bgsyn` | types rules |
-| `languages/pascalli/grammar/modules/pascalli_variables.bgsyn` | variables rules |
-| `languages/pascalli/grammar/modules/pascalli_constants.bgsyn` | constants rules |
-| `languages/pascalli/grammar/modules/pascalli_labels.bgsyn` | labels rules |
+| `languages/pascalli/grammar/pascalli.bg` | root grammar |
+| `languages/pascalli/grammar/modules/pascalli_values.bg` | values rules |
+| `languages/pascalli/grammar/modules/pascalli_arithmetics.bg` | arithmetics rules |
+| `languages/pascalli/grammar/modules/pascalli_statements.bg` | statements rules |
+| `languages/pascalli/grammar/modules/pascalli_conditionals.bg` | conditionals rules |
+| `languages/pascalli/grammar/modules/pascalli_loops.bg` | loops rules |
+| `languages/pascalli/grammar/modules/pascalli_declarations.bg` | declarations rules |
+| `languages/pascalli/grammar/modules/pascalli_procedures.bg` | procedures rules |
+| `languages/pascalli/grammar/modules/pascalli_parameters.bg` | parameters rules |
+| `languages/pascalli/grammar/modules/pascalli_types.bg` | types rules |
+| `languages/pascalli/grammar/modules/pascalli_variables.bg` | variables rules |
+| `languages/pascalli/grammar/modules/pascalli_constants.bg` | constants rules |
+| `languages/pascalli/grammar/modules/pascalli_labels.bg` | labels rules |
 
 ## BGL Rules
 
 The collected BGL below preserves the rule names, alternatives, terminals, placeholders, groups, and quantifiers from the source grammar while removing only comments, includes, and AST Assembler code blocks.
 
-### `languages/pascalli/grammar/pascalli.bgsyn`
+### `languages/pascalli/grammar/pascalli.bg`
 
 ```bgl
 <start> =
@@ -39,7 +39,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_values.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_values.bg`
 
 ```bgl
 <identifier> =
@@ -81,7 +81,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_arithmetics.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_arithmetics.bg`
 
 ```bgl
 <after_ident_operand_forking> =
@@ -199,7 +199,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     <simple_expression> [ <binary_operands_relational> <simple_expression>  ];
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_statements.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_statements.bg`
 
 ```bgl
 <statement> =
@@ -290,7 +290,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_conditionals.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_conditionals.bg`
 
 ```bgl
 <if_statement> =
@@ -322,7 +322,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_loops.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_loops.bg`
 
 ```bgl
 <while_statement> =
@@ -361,7 +361,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_declarations.bg`
 
 ```bgl
 <declaration> =
@@ -474,7 +474,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_procedures.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_procedures.bg`
 
 ```bgl
 <procedure_declaration> =
@@ -499,7 +499,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_parameters.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_parameters.bg`
 
 ```bgl
 <param_variables_sequence> =
@@ -544,7 +544,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_types.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_types.bg`
 
 ```bgl
 <type_specification> =
@@ -629,7 +629,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_variables.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_variables.bg`
 
 ```bgl
 <variables_sequence> =
@@ -650,7 +650,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_constants.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_constants.bg`
 
 ```bgl
 <const_declaration_item> =
@@ -665,7 +665,7 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_labels.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_labels.bg`
 
 ```bgl
 <label_declaration> =
@@ -690,14 +690,14 @@ Translation conventions:
 | `[ ... ]*` | `[ ... ]*` | zero or more |
 | `[ ... ]+` | `[ ... ]+` | one or more |
 
-### `languages/pascalli/grammar/pascalli.bgsyn`
+### `languages/pascalli/grammar/pascalli.bg`
 
 ```bnf
 <start> ::= <program_sequence> '.'
     | <unit_sequence> '.'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_values.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_values.bg`
 
 ```bnf
 <identifier> ::= $ 
@@ -720,7 +720,7 @@ Translation conventions:
 <rvalue> ::= <expression>
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_arithmetics.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_arithmetics.bg`
 
 ```bnf
 <after_ident_operand_forking> ::= '(' 
@@ -792,7 +792,7 @@ Translation conventions:
 <expression> ::= <simple_expression> [ <binary_operands_relational> <simple_expression>  ]
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_statements.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_statements.bg`
 
 ```bnf
 <statement> ::= <compound_statement>
@@ -848,7 +848,7 @@ Translation conventions:
 <dispose_statement> ::= 'dispose' '(' <identifier> ')'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_conditionals.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_conditionals.bg`
 
 ```bnf
 <if_statement> ::= 'if'  
@@ -872,7 +872,7 @@ Translation conventions:
     'end'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_loops.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_loops.bg`
 
 ```bnf
 <while_statement> ::= 'while'  
@@ -898,7 +898,7 @@ Translation conventions:
     | 'down' 'to'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_declarations.bg`
 
 ```bnf
 <declaration> ::= <label_declaration>
@@ -966,7 +966,7 @@ Translation conventions:
     'end'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_procedures.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_procedures.bg`
 
 ```bnf
 <procedure_declaration> ::= 'procedure'  <identifier> <procedure_param_list> 
@@ -983,7 +983,7 @@ Translation conventions:
     ';'
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_parameters.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_parameters.bg`
 
 ```bnf
 <param_variables_sequence> ::= <identifier> 
@@ -1010,7 +1010,7 @@ Translation conventions:
     [ ',' <rvalue>  ]
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_types.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_types.bg`
 
 ```bnf
 <type_specification> ::= '^' <type_specification> 
@@ -1058,7 +1058,7 @@ Translation conventions:
     [ <type_alias_item>  ]
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_variables.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_variables.bg`
 
 ```bnf
 <variables_sequence> ::= <identifier> 
@@ -1072,7 +1072,7 @@ Translation conventions:
     [ <var_declaration_item>  ]
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_constants.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_constants.bg`
 
 ```bnf
 <const_declaration_item> ::= <identifier> '='  <cvalue> ';' 
@@ -1082,7 +1082,7 @@ Translation conventions:
     [ <const_declaration_item>  ]
 ```
 
-### `languages/pascalli/grammar/modules/pascalli_labels.bgsyn`
+### `languages/pascalli/grammar/modules/pascalli_labels.bg`
 
 ```bnf
 <label_declaration> ::= 'label' 

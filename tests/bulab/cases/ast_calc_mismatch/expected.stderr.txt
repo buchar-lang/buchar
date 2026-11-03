@@ -1,14 +1,14 @@
 ../calc_tree_text/input.txt:9:15: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
-  ../calc_tree_text/grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  ../calc_tree_text/grammar.bg:16:13: note: set by the snippet in rule <expr>
 ../calc_tree_text/input.txt:9:15: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
-  ../calc_tree_text/grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  ../calc_tree_text/grammar.bg:16:13: note: set by the snippet in rule <expr>
 ../calc_tree_text/input.txt:9:1: error: the schema has no node type 'Number'
-  ../calc_tree_text/grammar.bgsyn:43:5: note: created by the snippet in rule <factor>
+  ../calc_tree_text/grammar.bg:43:5: note: created by the snippet in rule <factor>
 ../calc_tree_text/input.txt:9:15: error: node type 'BinaryOp' has no field 'rhs' in the schema
-  ../calc_tree_text/grammar.bgsyn:16:13: note: set by the snippet in rule <expr>
+  ../calc_tree_text/grammar.bg:16:13: note: set by the snippet in rule <expr>
 ../calc_tree_text/input.txt:9:15: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
-  ../calc_tree_text/grammar.bgsyn:30:13: note: set by the snippet in rule <term>
+  ../calc_tree_text/grammar.bg:30:13: note: set by the snippet in rule <term>
 ../calc_tree_text/input.txt:9:15: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
-  ../calc_tree_text/grammar.bgsyn:30:13: note: set by the snippet in rule <term>
+  ../calc_tree_text/grammar.bg:30:13: note: set by the snippet in rule <term>
 ../calc_tree_text/input.txt:9:15: error: node type 'BinaryOp' has no field 'rhs' in the schema
-  ../calc_tree_text/grammar.bgsyn:30:13: note: set by the snippet in rule <term>
+  ../calc_tree_text/grammar.bg:30:13: note: set by the snippet in rule <term>

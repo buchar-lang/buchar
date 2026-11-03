@@ -12,36 +12,36 @@ root start rule accepts either a program or a unit:
 
 ## Source Files
 
-* `languages/pascalli/grammar/pascalli.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_arithmetics.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_conditionals.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_constants.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_labels.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_loops.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_parameters.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_procedures.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_statements.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_types.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_values.bgsyn`
-* `languages/pascalli/grammar/modules/pascalli_variables.bgsyn`
+* `languages/pascalli/grammar/pascalli.bg`
+* `languages/pascalli/grammar/modules/pascalli_arithmetics.bg`
+* `languages/pascalli/grammar/modules/pascalli_conditionals.bg`
+* `languages/pascalli/grammar/modules/pascalli_constants.bg`
+* `languages/pascalli/grammar/modules/pascalli_declarations.bg`
+* `languages/pascalli/grammar/modules/pascalli_labels.bg`
+* `languages/pascalli/grammar/modules/pascalli_loops.bg`
+* `languages/pascalli/grammar/modules/pascalli_parameters.bg`
+* `languages/pascalli/grammar/modules/pascalli_procedures.bg`
+* `languages/pascalli/grammar/modules/pascalli_statements.bg`
+* `languages/pascalli/grammar/modules/pascalli_types.bg`
+* `languages/pascalli/grammar/modules/pascalli_values.bg`
+* `languages/pascalli/grammar/modules/pascalli_variables.bg`
 
 ## Feature Modules
 
 | Module | Main Responsibility |
 | --- | --- |
-| `pascalli_values.bgsyn` | identifiers, numbers, strings, booleans, lvalue/rvalue aliases |
-| `pascalli_arithmetics.bgsyn` | operands, unary/binary expressions, array access, field access, pointer deref, sets |
-| `pascalli_statements.bgsyn` | compound statements, assignment, calls, labels, `goto`, `new`, `dispose` |
-| `pascalli_conditionals.bgsyn` | `if`, `case`, selectors, `otherwise` |
-| `pascalli_loops.bgsyn` | `while`, `repeat`, `for`, `break`, `continue` |
-| `pascalli_declarations.bgsyn` | program and unit structure, `uses`, declarations, interface/implementation |
-| `pascalli_procedures.bgsyn` | procedure/function declarations, forward/external/body implementation |
-| `pascalli_parameters.bgsyn` | `var`, `const`, `out`, value parameters, arguments |
-| `pascalli_types.bgsyn` | scalar, alias, array, record, enum, subrange, pointer, procedure/function, set types |
-| `pascalli_variables.bgsyn` | `var` declarations and identifier lists |
-| `pascalli_constants.bgsyn` | `const` declarations |
-| `pascalli_labels.bgsyn` | label declarations |
+| `pascalli_values.bg` | identifiers, numbers, strings, booleans, lvalue/rvalue aliases |
+| `pascalli_arithmetics.bg` | operands, unary/binary expressions, array access, field access, pointer deref, sets |
+| `pascalli_statements.bg` | compound statements, assignment, calls, labels, `goto`, `new`, `dispose` |
+| `pascalli_conditionals.bg` | `if`, `case`, selectors, `otherwise` |
+| `pascalli_loops.bg` | `while`, `repeat`, `for`, `break`, `continue` |
+| `pascalli_declarations.bg` | program and unit structure, `uses`, declarations, interface/implementation |
+| `pascalli_procedures.bg` | procedure/function declarations, forward/external/body implementation |
+| `pascalli_parameters.bg` | `var`, `const`, `out`, value parameters, arguments |
+| `pascalli_types.bg` | scalar, alias, array, record, enum, subrange, pointer, procedure/function, set types |
+| `pascalli_variables.bg` | `var` declarations and identifier lists |
+| `pascalli_constants.bg` | `const` declarations |
+| `pascalli_labels.bg` | label declarations |
 
 ## Grammar Style
 
