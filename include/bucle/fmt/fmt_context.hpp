@@ -35,7 +35,9 @@ public:
     void pop_indent();
 
     // --- Emission primitives ---
-    void emit_newline();                       // '\n' followed by current indentation
+    // '\n'. The current indentation is written before the next text, so a
+    // line that receives none stays empty rather than holding indentation.
+    void emit_newline();
     void emit_space();                         // single space
     void emit_keyword(std::string_view kw);    // normalized by keyword_case option
     void emit_token(std::string_view tok);     // punctuation verbatim
@@ -69,9 +71,12 @@ private:
     int         indent_depth_    = 0;
     std::size_t comment_cursor_  = 0;   // index of next unprocessed entry in comments_
     bool        at_line_start_   = true;
+    std::string pending_indent_;        // owed by the last emit_newline
 
     std::string make_indent_str() const;
     std::string apply_keyword_case(std::string_view kw) const;
+    // Write text on the current line, after the indentation a newline left
+    // pending. Text opening with '\n' ends the line instead, which drops it.
     void        write_raw(std::string_view s);
 };
 

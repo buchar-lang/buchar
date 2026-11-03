@@ -6,12 +6,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 program parameters;
+
 type
   action = procedure;
   report = procedure(a : integer; b : integer);
   source = function : integer;
   scale = function(value : real) : real;
-  
 
 procedure hello;
 begin
@@ -38,7 +38,7 @@ var
   rep : Report;
   src : Source;
   sc : Scale;
-  
+
 begin
   act := hello;
   rep := show;

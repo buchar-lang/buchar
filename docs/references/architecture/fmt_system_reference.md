@@ -40,7 +40,8 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `emit_keyword` | keyword text | — | Emit the literal text, case-transformed by `style.keyword_case` |
 | `emit_token` | token text | — | Emit the literal text verbatim |
 | `emit_space` | — | — | Emit a single space |
-| `emit_newline` | — | — | Emit a newline, then indent at current depth |
+| `emit_newline` | — | — | Emit a newline; the current depth's indentation opens the next text, so a line given none stays empty |
+| `emit_newline_if_child` | field name | — | If the field is present: `emit_newline` |
 | `push_indent` | — | — | Increase indent depth by one level |
 | `pop_indent` | — | — | Decrease indent depth by one level |
 | `visit_child` | field name | — | Recurse into the named child node |
@@ -77,7 +78,9 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 **R1 — `push_indent` must precede `emit_newline` in block/sequence nodes.**
 The indent is emitted by `emit_newline` at the depth active when it fires. A `push_indent`
 that comes after the first `emit_newline` in a block produces under-indented output for the
-first line of the block body.
+first line of the block body. The indent is written only before the line's first text, so
+no package emits a whitespace-only line; a block whose body may be absent opens it with
+`emit_newline_if_child`, so an empty body adds no blank line either.
 
 **R2 — Use `visit_inline_sequence` for comma-separated argument lists and similar inline constructs.**
 `visit_sequence` emits a newline between every item; `visit_inline_sequence` emits only the

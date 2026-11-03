@@ -72,6 +72,7 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
 
                 case FmtOpcode::VisitChild:
                 case FmtOpcode::VisitNodeSequenceIndented:
+                case FmtOpcode::EmitNewlineIfChild:
                 case FmtOpcode::EmitIdentifier:
                 case FmtOpcode::EmitScalar:
                 case FmtOpcode::EmitString:

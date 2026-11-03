@@ -6,11 +6,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 program vartest;
+
 var
   x : integer;
   y, z : real;
   s : string;
-  
+
 begin
   x := 42;
   y := 3.14;
