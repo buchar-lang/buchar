@@ -16,7 +16,7 @@ which packages the `.vsix`, and the editors the checks run under:
 | Vim / Neovim | `editors/vim/buchar/` | none | `vim/buchar/` |
 | Kate, KWrite, Qt Creator | `editors/ksyntaxhighlighting/buchar.xml` | none | `ksyntaxhighlighting/` |
 | Notepad++ | `editors/notepadpp/buchar-notepadpp-udl.xml` | none | `notepadpp/` |
-| BGSYN (grammar authors) | `editors/vscode/bucle-grammar-bgsyn/`, `editors/notepadpp/bgsyn-*` | `build_vsix.ps1 -Extension bgsyn` | not shipped |
+| BG (grammar authors) | `editors/vscode/bucle-grammar-bg/`, `editors/notepadpp/bg-*` | `build_vsix.ps1 -Extension bg` | not shipped |
 
 Nothing rebuilds the `.vsix` or the Pulsar package on its own. Install rules
 check for both only at install time, so `release.py`'s stage step fails with
@@ -36,9 +36,9 @@ python tests/editors/check_buchar_syntax.py --build dev  # [M] every adapter, fi
 Per editor, after its adapter changed:
 
 ```powershell
-# <extension>: all | buchar | bgsyn
+# <extension>: all | buchar | bg
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension <extension>  # [M if VS Code] -> out/editors/vscode/
-# <extension>: all | buchar | bgsyn
+# <extension>: all | buchar | bg
 powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 -Extension <extension> `
     -ExtensionsDir local/tmp/vscode-ext -UserDataDir local/tmp/vscode-user                 # [O] clean profile, not yours
 code --extensions-dir local/tmp/vscode-ext --user-data-dir local/tmp/vscode-user editors/buchar/fixtures  # [O] look at both fixtures
@@ -58,7 +58,7 @@ Extension icon changed (sheet 10 B regenerates `graphics/web/`):
 
 ```powershell
 Copy-Item graphics/web/extension_icon_buchar_128.png editors/vscode/buchar-language-bu/extension/icon.png  # [M] hand copy
-Copy-Item graphics/web/extension_icon_bucle_128.png editors/vscode/bucle-grammar-bgsyn/extension/icon.png  # [M] hand copy
+Copy-Item graphics/web/extension_icon_bucle_128.png editors/vscode/bucle-grammar-bg/extension/icon.png  # [M] hand copy
 python tests/editors/check_buchar_syntax.py --build dev  # [M] icon.png equals graphics/web/
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1  # [M] an older .vsix keeps the old icon
 ```

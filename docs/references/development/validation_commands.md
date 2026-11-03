@@ -67,7 +67,7 @@ Narrow checks:
 ```text
 bucle lex --language <lang> --mode hardcoded --reference-output <file>
 bucle parse --language <lang> --mode hardcoded --print-ast <file>
-bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bgsyn --print-ast <file>
+bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<lang>.bg --print-ast <file>
 ```
 
 Pascalli parser harness:
@@ -91,7 +91,7 @@ only the relevant artifacts when stable validation is required.
 Focused compile checks:
 
 ```text
-bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bgsyn --print-sem --emit ll --output-dir out/ir <file>
+bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bg --print-sem --emit ll --output-dir out/ir <file>
 bucle compile --language pascalli --mode hardcoded --print-sem --emit ll --output-dir out/ir <file>
 ```
 
@@ -116,7 +116,7 @@ supposed to change together.
 Focused BIR checks:
 
 ```text
-bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bgsyn --print-bir --emit bir --output-dir out/ir <file>
+bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bg --print-bir --emit bir --output-dir out/ir <file>
 bucle compile --language pascalli --mode hardcoded --print-bir --emit bir --output-dir out/ir <file>
 ```
 
@@ -142,7 +142,7 @@ bucle compile --language pascalli --mode hardcoded --emit exe --output-dir out/i
 For parity-sensitive cases, repeat through dynamic mode:
 
 ```text
-bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bgsyn --emit exe --output-dir out/ir <file>
+bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/grammar/pascalli.bg --emit exe --output-dir out/ir <file>
 ```
 
 Then run:

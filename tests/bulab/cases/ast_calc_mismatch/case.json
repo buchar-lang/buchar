@@ -1,5 +1,5 @@
 {
   "purpose": "--ast: every kind of mismatch, each at the source position and at the snippet that created or set it - an unknown node type, an unknown field, a value where a child belongs and a node where a scalar belongs. One snippet's mismatch is reported once; the tree is still drawn.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--ast", "schema.json"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_text/input.txt", "--ast", "schema.json"],
   "exit": 4
 }

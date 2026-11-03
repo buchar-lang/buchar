@@ -8,8 +8,8 @@ the exact AST assembler instructions.
 
 ## Source Files
 
-* `languages/pascalli/grammar/pascalli.bgsyn`
-* `languages/pascalli/grammar/modules/*.bgsyn`
+* `languages/pascalli/grammar/pascalli.bg`
+* `languages/pascalli/grammar/modules/*.bg`
 
 ## Root
 

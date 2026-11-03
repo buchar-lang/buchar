@@ -8,10 +8,10 @@ modules.
 
 ## Source Files
 
-* `languages/bubas/grammar/bubas.bgsyn`
-* `languages/bubas/grammar/modules/bubas_arithmetics.bgsyn`
-* `languages/bubas/grammar/modules/bubas_strings.bgsyn`
-* `languages/bubas/grammar/modules/bubas_statements.bgsyn`
+* `languages/bubas/grammar/bubas.bg`
+* `languages/bubas/grammar/modules/bubas_arithmetics.bg`
+* `languages/bubas/grammar/modules/bubas_strings.bg`
+* `languages/bubas/grammar/modules/bubas_statements.bg`
 * `languages/bubas/manifest.json`
 
 ## Grammar Includes
@@ -19,9 +19,9 @@ modules.
 The root grammar includes:
 
 ```text
-modules/bubas_arithmetics.bgsyn
-modules/bubas_strings.bgsyn
-modules/bubas_statements.bgsyn
+modules/bubas_arithmetics.bg
+modules/bubas_strings.bg
+modules/bubas_statements.bg
 ```
 
 The manifest include path is:
@@ -32,15 +32,15 @@ languages/bubas/grammar/modules
 
 ## Module Responsibilities
 
-`bubas_statements.bgsyn` owns source-file shape: a program is a sequence of
+`bubas_statements.bg` owns source-file shape: a program is a sequence of
 numbered lines, each line has a statement sequence, and newlines are consumed
 explicitly.
 
-`bubas_arithmetics.bgsyn` owns all expression precedence and most value forms,
+`bubas_arithmetics.bg` owns all expression precedence and most value forms,
 including identifiers, type suffixes, numeric functions, `FN` calls, and
 subscript/slice postfix dispatch.
 
-`bubas_strings.bgsyn` owns string-returning builtins and detailed slice/subscript
+`bubas_strings.bg` owns string-returning builtins and detailed slice/subscript
 postfix internals.
 
 ## Language Module Note

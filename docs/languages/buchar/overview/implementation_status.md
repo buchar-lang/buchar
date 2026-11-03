@@ -9,7 +9,7 @@ This page summarizes the current state from the language tree and tests. Treat
 ## Complete or Actively Validated
 
 * Schema-v2 language manifest, generation, submit, and stable artifacts.
-* Lexer/parser generation from `languages/buchar/grammar/buchar.bgsyn`.
+* Lexer/parser generation from `languages/buchar/grammar/buchar.bg`.
 * AST generation from `languages/buchar/ast/buchar_ast.json`.
 * Semantic package generation from `languages/buchar/sem/buchar_sem.json` with
   generated hardcoded/dynamic outputs.

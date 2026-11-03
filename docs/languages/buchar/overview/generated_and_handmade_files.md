@@ -11,8 +11,8 @@ files are handwritten and which files are generated.
 | File | Role |
 | --- | --- |
 | `languages/buchar/manifest.json` | language ownership and generation contract |
-| `languages/buchar/grammar/buchar.bgsyn` | grammar root |
-| `languages/buchar/grammar/modules/*.bgsyn` | grammar modules |
+| `languages/buchar/grammar/buchar.bg` | grammar root |
+| `languages/buchar/grammar/modules/*.bg` | grammar modules |
 | `languages/buchar/ast/buchar_ast.json` | AST schema |
 | `languages/buchar/sem/buchar_sem.json` | semantic package source |
 | `languages/buchar/lowering/buchar_lower.json` | lowering package source |

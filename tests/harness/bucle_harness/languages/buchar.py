@@ -20,7 +20,7 @@ from ..process import (ROOT, find_bucle, norm_text, program_args, run_process,
 LANGUAGE = "buchar"
 SUITE = "compile"
 CASES_ROOT = ROOT / "tests" / LANGUAGE / "cases" / "compile"
-GRAMMAR = ROOT / "languages" / LANGUAGE / "grammar" / "buchar.bgsyn"
+GRAMMAR = ROOT / "languages" / LANGUAGE / "grammar" / "buchar.bg"
 TMP_ROOT = ROOT / "local" / "tmp" / "unified_harness" / LANGUAGE / SUITE
 SAVE_SINK = ROOT / "local" / "tmp" / "buchar_save_sink"
 EXE_TIMEOUT = 5

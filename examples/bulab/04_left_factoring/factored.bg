@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bulab-sample: input.txt
+
+// The conflict in conflict.bg, left-factored.
+//
+// The identifier both alternatives began with is read once, in <statement>,
+// and the fork moves to what follows it: '=' or '('. Those two FIRST sets are
+// disjoint, so `predict!` decides from one token.
+//
+// The tree changes shape with the grammar: the identifier becomes a Name node
+// first, and whichever alternative follows adopts it.
+
+<start> =
+    <statement> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<statement> =
+    $ : {
+        CREATE RA Name;
+        SETA NAME $;
+        PUSH RA
+    }
+    <rest> ';'
+    ;
+
+<rest> =
+    predict!
+    '=' # : {
+        POP RB;
+        CREATE RA Assign;
+        SETNODEA TARGET RB;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    '(' ')' : {
+        POP RB;
+        CREATE RA Call;
+        SETNODEA CALLEE RB;
+        PUSH RA
+    }
+    ;

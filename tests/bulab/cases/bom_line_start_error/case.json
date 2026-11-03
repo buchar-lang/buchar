@@ -1,5 +1,5 @@
 {
   "purpose": "A byte-order mark at the start of a line other than the file's first is an unexpected character, as it is mid-line: exit 4 and a diagnostic at the mark.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "input.txt"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "input.txt"],
   "exit": 4
 }

@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bulab-sample: input.txt
+
+// An LL(1) conflict.
+//
+// `predict!` asks the parser to choose an alternative from one token of
+// lookahead. Both alternatives of <statement> begin with an identifier, so
+// one token cannot tell them apart: their FIRST sets overlap, the fork is not
+// LL(1), and the parser refuses it when it reaches it. factored.bg is the
+// repair.
+
+<start> =
+    <statement> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <statement> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<statement> = predict! <assignment> , <call> ;
+
+<assignment> =
+    $ : {
+        CREATE RA Assign;
+        SETA TARGET $;
+        PUSH RA
+    }
+    '=' # : {
+        POP RA;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ';'
+    ;
+
+<call> =
+    $ : {
+        CREATE RA Call;
+        SETA CALLEE $;
+        PUSH RA
+    }
+    '(' ')' ';'
+    ;

@@ -18,8 +18,8 @@ presence alone.
 
 Canonical:
 
-* `languages/<language>/grammar/<language>.bgsyn`
-* `languages/<language>/grammar/modules/*.bgsyn`
+* `languages/<language>/grammar/<language>.bg`
+* `languages/<language>/grammar/modules/*.bg`
 
 Generated parser and lexer files are outputs of the generator. If a generated
 parser/lexer reveals a bug, fix the grammar or generator path and regenerate.

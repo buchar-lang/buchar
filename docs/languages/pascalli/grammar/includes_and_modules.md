@@ -5,30 +5,30 @@
 
 Pascalli has two distinct module concepts:
 
-* grammar modules included by the root `.bgsyn` file
+* grammar modules included by the root `.bg` file
 * Pascalli language units parsed and compiled through the `uses` mechanism
 
 ## Grammar Includes
 
 Source file:
 
-* `languages/pascalli/grammar/pascalli.bgsyn`
+* `languages/pascalli/grammar/pascalli.bg`
 
 The root grammar includes:
 
 ```text
-modules/pascalli_arithmetics.bgsyn
-modules/pascalli_conditionals.bgsyn
-modules/pascalli_constants.bgsyn
-modules/pascalli_declarations.bgsyn
-modules/pascalli_labels.bgsyn
-modules/pascalli_loops.bgsyn
-modules/pascalli_parameters.bgsyn
-modules/pascalli_procedures.bgsyn
-modules/pascalli_statements.bgsyn
-modules/pascalli_types.bgsyn
-modules/pascalli_values.bgsyn
-modules/pascalli_variables.bgsyn
+modules/pascalli_arithmetics.bg
+modules/pascalli_conditionals.bg
+modules/pascalli_constants.bg
+modules/pascalli_declarations.bg
+modules/pascalli_labels.bg
+modules/pascalli_loops.bg
+modules/pascalli_parameters.bg
+modules/pascalli_procedures.bg
+modules/pascalli_statements.bg
+modules/pascalli_types.bg
+modules/pascalli_values.bg
+modules/pascalli_variables.bg
 ```
 
 The include path is declared in `languages/pascalli/manifest.json`:

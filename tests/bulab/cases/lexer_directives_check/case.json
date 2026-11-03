@@ -1,5 +1,5 @@
 {
   "purpose": "check shows the lexer the #lexer lines produce, in place of bulab's defaults.",
-  "args": ["check", "../lexer_directives/grammar.bgsyn"],
+  "args": ["check", "../lexer_directives/grammar.bg"],
   "exit": 0
 }

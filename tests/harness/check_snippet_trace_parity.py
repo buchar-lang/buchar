@@ -47,7 +47,7 @@ def trace_of(bucle: str, language: str, mode: str, source: pathlib.Path,
                "--print-ast", "false", "--trace-snippets", str(trace)]
     if mode == "dynamic":
         command += ["--syntax",
-                    str(REPO_ROOT / "languages" / language / "grammar" / f"{language}.bgsyn")]
+                    str(REPO_ROOT / "languages" / language / "grammar" / f"{language}.bg")]
     result = subprocess.run([*command, str(source)], capture_output=True)
     text = trace.read_text(encoding="utf-8") if trace.exists() else "<no trace>"
     trace.unlink(missing_ok=True)

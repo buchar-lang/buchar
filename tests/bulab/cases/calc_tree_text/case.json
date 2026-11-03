@@ -1,5 +1,5 @@
 {
   "purpose": "A grammar with no provider builds a tree: precedence and associativity in the box-drawn text view.",
-  "args": ["parse", "grammar.bgsyn", "input.txt"],
+  "args": ["parse", "grammar.bg", "input.txt"],
   "exit": 0
 }

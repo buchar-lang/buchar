@@ -1,5 +1,5 @@
 {
   "purpose": "Every view but text describes one source: --tree dot with two is a usage error, exit 2.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_json/input.txt", "../calc_tree_text/input.txt", "--tree", "dot"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_json/input.txt", "../calc_tree_text/input.txt", "--tree", "dot"],
   "exit": 2
 }

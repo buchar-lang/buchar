@@ -132,9 +132,9 @@ static const ::bucle::ast::assembler::Instr g_code_argument_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_argument_list_0 = { "argument_list", "pascalli_parameters.bgsyn", 142u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_argument_list_2 = { "argument_list", "pascalli_parameters.bgsyn", 150u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_argument_list_3 = { "argument_list", "pascalli_parameters.bgsyn", 150u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_argument_list_0 = { "argument_list", "pascalli_parameters.bg", 142u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_argument_list_2 = { "argument_list", "pascalli_parameters.bg", 150u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_argument_list_3 = { "argument_list", "pascalli_parameters.bg", 150u, 5u };
 struct _Node_argument_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -288,7 +288,7 @@ static const ::bucle::ast::assembler::Instr g_code_procedure_param_list_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_procedure_param_list_2 = { "procedure_param_list", "pascalli_parameters.bgsyn", 124u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_procedure_param_list_2 = { "procedure_param_list", "pascalli_parameters.bg", 124u, 5u };
 struct _Node_procedure_param_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -441,7 +441,7 @@ static const ::bucle::ast::assembler::Instr g_code_function_param_list_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_function_param_list_2 = { "function_param_list", "pascalli_parameters.bgsyn", 134u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_function_param_list_2 = { "function_param_list", "pascalli_parameters.bg", 134u, 5u };
 struct _Node_function_param_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -710,9 +710,9 @@ static const ::bucle::ast::assembler::Instr g_code_param_variables_sequence_3[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_0 = { "param_variables_sequence", "pascalli_parameters.bgsyn", 10u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_2 = { "param_variables_sequence", "pascalli_parameters.bgsyn", 21u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_3 = { "param_variables_sequence", "pascalli_parameters.bgsyn", 21u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_0 = { "param_variables_sequence", "pascalli_parameters.bg", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_2 = { "param_variables_sequence", "pascalli_parameters.bg", 21u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_param_variables_sequence_3 = { "param_variables_sequence", "pascalli_parameters.bg", 21u, 5u };
 struct _Node_param_variables_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1072,10 +1072,10 @@ static const ::bucle::ast::assembler::Instr g_code_param_declaration_item_14[] =
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_3 = { "param_declaration_item", "pascalli_parameters.bgsyn", 41u, 42u };
-static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_7 = { "param_declaration_item", "pascalli_parameters.bgsyn", 51u, 44u };
-static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_11 = { "param_declaration_item", "pascalli_parameters.bgsyn", 61u, 42u };
-static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_14 = { "param_declaration_item", "pascalli_parameters.bgsyn", 71u, 36u };
+static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_3 = { "param_declaration_item", "pascalli_parameters.bg", 41u, 42u };
+static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_7 = { "param_declaration_item", "pascalli_parameters.bg", 51u, 44u };
+static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_11 = { "param_declaration_item", "pascalli_parameters.bg", 61u, 42u };
+static const ::bucle::syntax::SnippetSite g_site_param_declaration_item_14 = { "param_declaration_item", "pascalli_parameters.bg", 71u, 36u };
 struct _Node_param_declaration_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1391,10 +1391,10 @@ static const ::bucle::ast::assembler::Instr g_code_param_list_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_param_list_0 = { "param_list", "pascalli_parameters.bgsyn", 83u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_param_list_1 = { "param_list", "pascalli_parameters.bgsyn", 89u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_param_list_3 = { "param_list", "pascalli_parameters.bgsyn", 99u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_param_list_5 = { "param_list", "pascalli_parameters.bgsyn", 110u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_param_list_0 = { "param_list", "pascalli_parameters.bg", 83u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_param_list_1 = { "param_list", "pascalli_parameters.bg", 89u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_param_list_3 = { "param_list", "pascalli_parameters.bg", 99u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_param_list_5 = { "param_list", "pascalli_parameters.bg", 110u, 5u };
 struct _Node_param_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

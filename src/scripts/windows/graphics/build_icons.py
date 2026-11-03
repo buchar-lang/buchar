@@ -81,7 +81,7 @@ MARKS = {
               "accent": (128, 0, 0)},
 }
 
-# The marks with a VS Code extension of their own. bulab has none: a .bgsyn
+# The marks with a VS Code extension of their own. bulab has none: a .bg
 # grammar is BUCLE's, and its extension carries the BUCLE mark.
 EXTENSION_MARKS = ("buchar", "bucle")
 

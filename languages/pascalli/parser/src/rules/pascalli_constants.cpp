@@ -90,8 +90,8 @@ static const ::bucle::ast::assembler::Instr g_code_const_declaration_item_3[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_item_1 = { "const_declaration_item", "pascalli_constants.bgsyn", 10u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_item_3 = { "const_declaration_item", "pascalli_constants.bgsyn", 12u, 24u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_item_1 = { "const_declaration_item", "pascalli_constants.bg", 10u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_item_3 = { "const_declaration_item", "pascalli_constants.bg", 12u, 24u };
 struct _Node_const_declaration_item {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -396,10 +396,10 @@ static const ::bucle::ast::assembler::Instr g_code_const_declaration_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_0 = { "const_declaration", "pascalli_constants.bgsyn", 25u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_1 = { "const_declaration", "pascalli_constants.bgsyn", 31u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_2 = { "const_declaration", "pascalli_constants.bgsyn", 39u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_const_declaration_3 = { "const_declaration", "pascalli_constants.bgsyn", 39u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_0 = { "const_declaration", "pascalli_constants.bg", 25u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_1 = { "const_declaration", "pascalli_constants.bg", 31u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_2 = { "const_declaration", "pascalli_constants.bg", 39u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_const_declaration_3 = { "const_declaration", "pascalli_constants.bg", 39u, 5u };
 struct _Node_const_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

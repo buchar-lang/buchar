@@ -12,7 +12,7 @@ evidence.
 |---|---|---|---|
 | Add a BUCHAR list operation | `rg` in BUCHAR lowering/tests; lowering JSON and Tier-C op | BUCHAR compile harness | history, PASCALLI docs |
 | Fix PASCALLI unit import resolution | semantic query; module-resolution pass and unit cases | PASCALLI sem harness | grammar/generator docs |
-| Change BUBAS string-slice grammar | grammar/test query; `.bgsyn` rule and skipped cases | BUBAS frontend then compile | semantic prose |
+| Change BUBAS string-slice grammar | grammar/test query; `.bg` rule and skipped cases | BUBAS frontend then compile | semantic prose |
 | Add a generic lowering opcode | core lowering/dynamic/emitter query | affected language parity harnesses | language syntax guides |
 | Diagnose a BUCHAR semantic type error | semantic/error-case query; hook/pass and expected error | focused BUCHAR error case | runtime/history |
 | Add a post-package semantic bridge | semantic-pipeline query; JSON order, control panel, execution bridge | focused case in both modes | grammar/history |

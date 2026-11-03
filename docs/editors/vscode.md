@@ -11,7 +11,7 @@ tree view. Neither carries compiled code or an npm runtime dependency.
 | Extension | Source | Highlights | Who needs it |
 | --- | --- | --- | --- |
 | `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` / `.buex` editing, compiler tasks, diagnostics, run and formatting | anyone writing BUCHAR |
-| `bucle-grammar-bgsyn` | `editors/vscode/bucle-grammar-bgsyn/extension/` | `.bgsyn` grammar description files, and a live parse tree from `bulab` | anyone editing a language grammar |
+| `bucle-grammar-bg` | `editors/vscode/bucle-grammar-bg/extension/` | `.bg` grammar description files, and a live parse tree from `bulab` | anyone editing a language grammar |
 
 Two scripts operate on them, both under
 `src/scripts/windows/editors/vscode/`:
@@ -63,7 +63,7 @@ That packages both extensions into `out/editors/vscode/`. For one of them:
 
 ```powershell
 powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bgsyn
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bg
 ```
 
 Each file is named from the extension's own `package.json`, so a version bump
@@ -71,7 +71,7 @@ in the manifest is the only thing that renames a package:
 
 ```text
 out/editors/vscode/buchar-language-bu-0.9.0.vsix
-out/editors/vscode/bucle-grammar-bgsyn-0.4.0.vsix
+out/editors/vscode/bucle-grammar-bg-0.4.0.vsix
 ```
 
 **The extension icons are generated.** Each extension's `icon.png` is produced
@@ -84,7 +84,7 @@ Options:
 
 | Option | Meaning |
 | --- | --- |
-| `-Extension all\|buchar\|bgsyn` | which extension to package; `all` is the default |
+| `-Extension all\|buchar\|bg` | which extension to package; `all` is the default |
 | `-OutDir <path>` | where packages land; `out/editors/vscode` by default |
 | `-VsceVersion <version>` | the packager release; pinned to `4.0.0` so a release is reproducible |
 | `-Install` | install each package into VS Code straight after building it |
@@ -96,7 +96,7 @@ The script reports what it built:
 Extension           Version File                           Bytes
 ---------           ------- ----                           -----
 buchar-language-bu  0.9.0   buchar-language-bu-0.9.0.vsix  <reported size>
-bucle-grammar-bgsyn 0.4.0   bucle-grammar-bgsyn-0.4.0.vsix <reported size>
+bucle-grammar-bg 0.4.0   bucle-grammar-bg-0.4.0.vsix <reported size>
 ```
 
 ## Installing into VS Code
@@ -115,7 +115,7 @@ Options:
 
 | Option | Meaning |
 | --- | --- |
-| `-Extension all\|buchar\|bgsyn` | which extension to install; `all` is the default |
+| `-Extension all\|buchar\|bg` | which extension to install; `all` is the default |
 | `-VsixDir <path>` | where to look for packages; `out/editors/vscode` by default |
 | `-Build` | package a missing `.vsix` instead of failing |
 | `-Editor vscode\|vscodium` | choose `code`/`.vscode` or `codium`/`.vscode-oss` |
@@ -145,7 +145,7 @@ To remove an extension installed properly:
 
 ```powershell
 code --uninstall-extension pavel-mokry.buchar-language-bu
-code --uninstall-extension pavel-mokry.bucle-grammar-bgsyn
+code --uninstall-extension pavel-mokry.bucle-grammar-bg
 ```
 
 ## Developing an extension
@@ -163,7 +163,7 @@ To try a change without packaging it:
 
 The grammar package's parse tree view keeps what it does with `bulab`'s output
 in `bulab.js`, free of the VS Code API, so
-`python tests/editors/check_bgsyn_extension.py --build <dev|stable>` runs it
+`python tests/editors/check_bg_extension.py --build <dev|stable>` runs it
 under Node against a built `bulab`.
 
 Package the result with `build_vsix.ps1`, as above, not with a bare
@@ -211,7 +211,7 @@ puts it, and names every place it looked.
 
 `BUCHAR/INSTALL-1` plans the first BUCHAR installer, which carries
 `buchar-language-bu` for the programmer-physicist it serves;
-`bucle-grammar-bgsyn` is for grammar authors and does not ship. The delivery
+`bucle-grammar-bg` is for grammar authors and does not ship. The delivery
 mechanism is decision gate DG-INSTALL-1-J, resolved in
 [`references/phases/buchar-install.md`](../references/phases/buchar-install.md):
 the VSIX is packaged at release and installed by an optional installer

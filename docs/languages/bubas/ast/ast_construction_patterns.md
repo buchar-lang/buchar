@@ -3,13 +3,13 @@
 
 # BUBAS AST Construction Patterns
 
-BUBAS grammar embeds AST assembler actions directly in `.bgsyn` rules. The
+BUBAS grammar embeds AST assembler actions directly in `.bg` rules. The
 patterns are shaped by BASIC source structure and by the four-register
 ASTComputer model.
 
 ## Source Files
 
-* `languages/bubas/grammar/modules/*.bgsyn`
+* `languages/bubas/grammar/modules/*.bg`
 * `languages/bubas/ast/bubas_ast.json`
 * `docs/references/frontend/ast_assembler_instruction_set.md`
 
@@ -73,7 +73,7 @@ Operator precedence is represented by nested `UnaryOperatorASTNode` and
 BUBAS has two related postfix patterns:
 
 * `<subscript_continuation>` for LET targets and numeric array indices
-* `<subscript_or_slice_opt>` plus `bubas_strings.bgsyn` rules for general
+* `<subscript_or_slice_opt>` plus `bubas_strings.bg` rules for general
   expression postfixes
 
 The latter can produce either `ArrayAccessASTNode` or `StringSliceASTNode`

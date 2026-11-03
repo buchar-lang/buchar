@@ -17,7 +17,7 @@ inventories and identifies which fields are enforced by current loaders.
 | `languages/<lang>/lowering/<lang>_lower.json` | AST-node to lowering-op map, Tier C declarations, generated hardcoded lowerer |
 | `languages/<lang>/fmt/<lang>_fmt.json` | optional formatter program; present for PASCALLI and BUBAS |
 
-Grammar `.bgsyn` files are canonical inputs but are not JSON.
+Grammar `.bg` files are canonical inputs but are not JSON.
 
 ## Manifest Schema Version 2
 
@@ -42,7 +42,7 @@ corresponding sections below.
 
 | Key | Accepted value | Mechanism |
 | --- | --- | --- |
-| `grammar.main` | `.bgsyn` path | primary grammar source |
+| `grammar.main` | `.bg` path | primary grammar source |
 | `grammar.includePaths` | array of paths | grammar module search paths |
 | `ast.enabled`, `sem.enabled`, `lower.enabled`, `init.enabled`, `tools.enabled`, `fmt.enabled` | boolean | default family selection for `bucle gen --language <lang>` |
 | `ast.main`, `sem.main`, `lower.main`, `fmt.main` | JSON path | package loaded for the family |

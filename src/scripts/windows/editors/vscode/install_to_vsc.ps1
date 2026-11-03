@@ -8,7 +8,7 @@
 #
 # Install the VS Code editor extensions into the local VS Code.
 #
-# THE ONE DOCUMENTED COMMAND for getting BUCHAR and BGSYN highlighting into the
+# THE ONE DOCUMENTED COMMAND for getting BUCHAR and BG highlighting into the
 # editor on this machine:
 #
 #     powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1
@@ -33,7 +33,7 @@
 [CmdletBinding()]
 param(
     # Which extension to install. 'all' is both.
-    [ValidateSet('all', 'buchar', 'bgsyn')]
+    [ValidateSet('all', 'buchar', 'bg')]
     [string] $Extension = 'all',
 
     # Where to look for packaged .vsix files, relative to the repository root
@@ -65,10 +65,10 @@ $repoRoot = (Resolve-Path (Join-Path $scriptDir '..\..\..\..\..')).Path
 
 $sources = @{
     buchar = 'editors/vscode/buchar-language-bu/extension'
-    bgsyn  = 'editors/vscode/bucle-grammar-bgsyn/extension'
+    bg  = 'editors/vscode/bucle-grammar-bg/extension'
 }
 
-$selected = if ($Extension -eq 'all') { @('buchar', 'bgsyn') } else { @($Extension) }
+$selected = if ($Extension -eq 'all') { @('buchar', 'bg') } else { @($Extension) }
 
 if ([System.IO.Path]::IsPathRooted($VsixDir)) {
     $vsixRoot = $VsixDir

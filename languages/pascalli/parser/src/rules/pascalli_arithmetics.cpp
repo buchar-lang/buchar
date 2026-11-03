@@ -342,15 +342,15 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_1
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_0 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 15u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_1 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 25u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_2 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 32u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_3 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 37u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_5 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 45u, 22u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_8 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 53u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_9 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 61u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_12 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 70u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_13 = { "after_ident_operand_forking", "pascalli_arithmetics.bgsyn", 79u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_0 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 15u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_1 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 25u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_2 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 32u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_3 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 37u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_5 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 45u, 22u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_8 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 53u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_9 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 61u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_12 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 70u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_13 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 79u, 5u };
 struct _Node_after_ident_operand_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -550,7 +550,7 @@ static const ::bucle::ast::assembler::Instr g_code_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expression_2 = { "expression", "pascalli_arithmetics.bgsyn", 315u, 56u };
+static const ::bucle::syntax::SnippetSite g_site_expression_2 = { "expression", "pascalli_arithmetics.bg", 315u, 56u };
 struct _Node_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -771,8 +771,8 @@ static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_2[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "pascalli_arithmetics.bgsyn", 109u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "pascalli_arithmetics.bgsyn", 117u, 22u };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "pascalli_arithmetics.bg", 109u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "pascalli_arithmetics.bg", 117u, 22u };
 struct _Node_subscript_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -999,8 +999,8 @@ static const ::bucle::ast::assembler::Instr g_code_field_access_continuation_1[]
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_0 = { "field_access_continuation", "pascalli_arithmetics.bgsyn", 89u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_1 = { "field_access_continuation", "pascalli_arithmetics.bgsyn", 97u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_0 = { "field_access_continuation", "pascalli_arithmetics.bg", 89u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_1 = { "field_access_continuation", "pascalli_arithmetics.bg", 97u, 9u };
 struct _Node_field_access_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1184,7 +1184,7 @@ static const ::bucle::ast::assembler::Instr g_code_set_element_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_set_element_2 = { "set_element", "pascalli_arithmetics.bgsyn", 132u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_set_element_2 = { "set_element", "pascalli_arithmetics.bg", 132u, 12u };
 struct _Node_set_element {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1454,9 +1454,9 @@ static const ::bucle::ast::assembler::Instr g_code_set_element_list_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_set_element_list_0 = { "set_element_list", "pascalli_arithmetics.bgsyn", 145u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_set_element_list_2 = { "set_element_list", "pascalli_arithmetics.bgsyn", 152u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_set_element_list_3 = { "set_element_list", "pascalli_arithmetics.bgsyn", 152u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_set_element_list_0 = { "set_element_list", "pascalli_arithmetics.bg", 145u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_set_element_list_2 = { "set_element_list", "pascalli_arithmetics.bg", 152u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_set_element_list_3 = { "set_element_list", "pascalli_arithmetics.bg", 152u, 5u };
 struct _Node_set_element_list {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1644,8 +1644,8 @@ static const ::bucle::ast::assembler::Instr g_code_set_literal_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_set_literal_0 = { "set_literal", "pascalli_arithmetics.bgsyn", 171u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_set_literal_1 = { "set_literal", "pascalli_arithmetics.bgsyn", 175u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_set_literal_0 = { "set_literal", "pascalli_arithmetics.bg", 171u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_set_literal_1 = { "set_literal", "pascalli_arithmetics.bg", 175u, 7u };
 struct _Node_set_literal {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2013,14 +2013,14 @@ static const ::bucle::ast::assembler::Instr g_code_operand_15[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_operand_1 = { "operand", "pascalli_arithmetics.bgsyn", 186u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_operand_2 = { "operand", "pascalli_arithmetics.bgsyn", 194u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_operand_10 = { "operand", "pascalli_arithmetics.bgsyn", 213u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_operand_11 = { "operand", "pascalli_arithmetics.bgsyn", 215u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_operand_12 = { "operand", "pascalli_arithmetics.bgsyn", 224u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_operand_13 = { "operand", "pascalli_arithmetics.bgsyn", 226u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_operand_14 = { "operand", "pascalli_arithmetics.bgsyn", 235u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_operand_15 = { "operand", "pascalli_arithmetics.bgsyn", 238u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_operand_1 = { "operand", "pascalli_arithmetics.bg", 186u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_operand_2 = { "operand", "pascalli_arithmetics.bg", 194u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_operand_10 = { "operand", "pascalli_arithmetics.bg", 213u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_operand_11 = { "operand", "pascalli_arithmetics.bg", 215u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_operand_12 = { "operand", "pascalli_arithmetics.bg", 224u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_operand_13 = { "operand", "pascalli_arithmetics.bg", 226u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_operand_14 = { "operand", "pascalli_arithmetics.bg", 235u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_operand_15 = { "operand", "pascalli_arithmetics.bg", 238u, 11u };
 struct _Node_operand {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2413,15 +2413,15 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_0 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 259u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_1 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 260u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_2 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 261u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_3 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 262u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_4 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 263u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_5 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 264u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_6 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 265u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_7 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 266u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_8 = { "binary_operands_first_priority", "pascalli_arithmetics.bgsyn", 267u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_0 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 259u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_1 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 260u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_2 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 261u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_3 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 262u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_4 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 263u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_5 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 264u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_6 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 265u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_7 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 266u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_8 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 267u, 5u };
 struct _Node_binary_operands_first_priority {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2665,10 +2665,10 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priori
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_0 = { "binary_operands_second_priority", "pascalli_arithmetics.bgsyn", 270u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_1 = { "binary_operands_second_priority", "pascalli_arithmetics.bgsyn", 271u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_2 = { "binary_operands_second_priority", "pascalli_arithmetics.bgsyn", 272u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_3 = { "binary_operands_second_priority", "pascalli_arithmetics.bgsyn", 273u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_0 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 270u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_1 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 271u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_2 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 272u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_3 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 273u, 5u };
 struct _Node_binary_operands_second_priority {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2985,13 +2985,13 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_6[
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_0 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 276u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_1 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 277u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_2 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 278u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_3 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 279u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_4 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 280u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_5 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 281u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_6 = { "binary_operands_relational", "pascalli_arithmetics.bgsyn", 282u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_0 = { "binary_operands_relational", "pascalli_arithmetics.bg", 276u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_1 = { "binary_operands_relational", "pascalli_arithmetics.bg", 277u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_2 = { "binary_operands_relational", "pascalli_arithmetics.bg", 278u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_3 = { "binary_operands_relational", "pascalli_arithmetics.bg", 279u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_4 = { "binary_operands_relational", "pascalli_arithmetics.bg", 280u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_5 = { "binary_operands_relational", "pascalli_arithmetics.bg", 281u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_6 = { "binary_operands_relational", "pascalli_arithmetics.bg", 282u, 5u };
 struct _Node_binary_operands_relational {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3311,7 +3311,7 @@ static const ::bucle::ast::assembler::Instr g_code_term_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_term_2 = { "term", "pascalli_arithmetics.bgsyn", 294u, 49u };
+static const ::bucle::syntax::SnippetSite g_site_term_2 = { "term", "pascalli_arithmetics.bg", 294u, 49u };
 struct _Node_term {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3498,7 +3498,7 @@ static const ::bucle::ast::assembler::Instr g_code_simple_expression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_simple_expression_2 = { "simple_expression", "pascalli_arithmetics.bgsyn", 304u, 48u };
+static const ::bucle::syntax::SnippetSite g_site_simple_expression_2 = { "simple_expression", "pascalli_arithmetics.bg", 304u, 48u };
 struct _Node_simple_expression {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

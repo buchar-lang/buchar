@@ -14,8 +14,8 @@ For the complete command-by-command output tree and registrar flow, see
 | Input | Path |
 | --- | --- |
 | manifest | `languages/pascalli/manifest.json` |
-| grammar root | `languages/pascalli/grammar/pascalli.bgsyn` |
-| grammar modules | `languages/pascalli/grammar/modules/*.bgsyn` |
+| grammar root | `languages/pascalli/grammar/pascalli.bg` |
+| grammar modules | `languages/pascalli/grammar/modules/*.bg` |
 | AST schema | `languages/pascalli/ast/pascalli_ast.json` |
 | semantic package | `languages/pascalli/sem/pascalli_sem.json` |
 | lowering package | `languages/pascalli/lowering/pascalli_lower.json` |

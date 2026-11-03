@@ -37,7 +37,7 @@ it drives nothing: the generator reads the two named variants only.
 `bulab.ico`, which `bulab.exe` and its installer carry;
 `graphics/web/favicon_bulab.ico` for the bulab documentation pages; and the
 four `graphics/web/bulab_mark_on_{light,dark}_{400,800}.png`. bulab has no
-file-type icons and no editor extension: a `.bgsyn` grammar is BUCLE's, and
+file-type icons and no editor extension: a `.bg` grammar is BUCLE's, and
 its extension carries the BUCLE mark.
 
 ## The accent

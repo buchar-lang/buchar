@@ -33,7 +33,7 @@ Inkscape's internal document name. The generator reads the two named variants.
 
 `bucle.ico` for the infrastructure tooling, and
 `graphics/web/extension_icon_bucle_128.png`, which is the icon for the
-`bucle-grammar-bgsyn` VS Code extension - the `.bgsyn` grammar files a language
+`bucle-grammar-bg` VS Code extension - the `.bg` grammar files a language
 author edits. BUCLE has no file-type icons of its own: the three BUCHAR kinds
 (`.bu`, `.buex`, `.bud`) belong to the language, not to the chassis.
 

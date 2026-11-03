@@ -152,7 +152,7 @@ bucle gen --language pascalli --print --dump-ir --dump-only
 ```json
 {
   "grammar": {
-    "main": "languages/<lang>/grammar/<lang>.bgsyn",
+    "main": "languages/<lang>/grammar/<lang>.bg",
     "includePaths": ["languages/<lang>/grammar/modules"]
   },
   "generator": {

@@ -60,7 +60,7 @@
       "visibility": "abi", "returns": "f64",
       "params": [{ "name": "x", "type": "f64" }],
       "state": "none", "provenance": "ir",
-      "doc": "BASIC SGN. Reachable from the grammar ('SGN' in bubas_arithmetics.bgsyn, lowered at bubas_lower_ops.cpp) but called by no case in tests/bubas. Its signature was read off the materializer until RUNTIME-3B put it in the scalar fragment, whose cluster every BUBAS program links: it now reaches emitted IR uncalled, and is checked against it." },
+      "doc": "BASIC SGN. Reachable from the grammar ('SGN' in bubas_arithmetics.bg, lowered at bubas_lower_ops.cpp) but called by no case in tests/bubas. Its signature was read off the materializer until RUNTIME-3B put it in the scalar fragment, whose cluster every BUBAS program links: it now reaches emitted IR uncalled, and is checked against it." },
 
     { "name": "rnd", "legacyName": "bubas_rnd",
       "visibility": "abi", "returns": "f64", "params": [],

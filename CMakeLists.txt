@@ -2393,7 +2393,7 @@ endif()
 # =============================
 # bulab - the BUCLE grammar lab (CLI/BUCLE-LAB-1)
 # =============================
-# The dynamic half of `bucle parse` alone: a .bgsyn grammar and a source give
+# The dynamic half of `bucle parse` alone: a .bg grammar and a source give
 # a syntax check or, when the grammar builds nodes, a tree. It is neither the
 # fused CLI nor a language cut CLI: it links no language provider, no semantic
 # layer, no lowering and no LLVM, and its size is part of what it is for

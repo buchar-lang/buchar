@@ -1,5 +1,5 @@
 {
   "purpose": "The tags are written into a picture: with --tree dot they are a usage error, exit 2.",
-  "args": ["parse", "../calc_tree_text/grammar.bgsyn", "../calc_tree_text/input.txt", "--tree", "dot", "--licence", "CC-BY-4.0"],
+  "args": ["parse", "../calc_tree_text/grammar.bg", "../calc_tree_text/input.txt", "--tree", "dot", "--licence", "CC-BY-4.0"],
   "exit": 2
 }

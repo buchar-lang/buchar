@@ -7,7 +7,7 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 // bulab - the BUCLE grammar lab (CLI/BUCLE-LAB-1). The dynamic half of
-// `bucle parse` and nothing else: a .bgsyn grammar and a source give a syntax
+// `bucle parse` and nothing else: a .bg grammar and a source give a syntax
 // check or, when the grammar builds nodes, a tree. No language provider, no
 // semantics, no LLVM.
 

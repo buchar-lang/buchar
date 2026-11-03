@@ -1,4 +1,4 @@
-grammar.bgsyn:11:23: error: Undefined symbol 'value'
+grammar.bg:11:23: error: Undefined symbol 'value'
 <start> = 'let' $ '=' <value> ;
 ----------------------^~~~~~~
-bulab: the grammar 'grammar.bgsyn' has errors
+bulab: the grammar 'grammar.bg' has errors

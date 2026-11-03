@@ -94,7 +94,7 @@ bulab <command> [options]
 ```
 
 The interpreting parser on its own, for experimenting with LL(1) grammars: a
-`.bgsyn` grammar and a source give a syntax check or, when the grammar's
+`.bg` grammar and a source give a syntax check or, when the grammar's
 snippets create nodes, the syntax tree. It links no language provider and no
 LLVM.
 

@@ -1,0 +1,61 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_constants.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<const_declaration_item> =
+    <identifier> '=' : { 
+            PUSHTOKEN; 
+        } <expression> ';' : {
+            POP RA;                                 // RA = const value
+            POP RB;                                 // RB = identifier
+            SETB role 'const_declaration';
+            CREATE RC ConstDeclarationItemASTNode;
+            POPTOKENC;
+            SETNODEC IDENT RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+<const_declaration> =
+    'const' : {
+            LOG <const_declaration> BEGIN;
+            LOGINDENT UP;
+			CREATE RA ConstDeclarationBlockASTNode; 
+            PUSH RA;                                  // [block]			
+        }
+    <const_declaration_item> : {
+            // start list in source order: [block, head, tail=head]
+            POP RA;                                   // RA = first item
+            CREATE RB SequenceItemASTNode;            // RB = head
+            SETNODEB ITEM RA;                         // head.ITEM = item
+            PUSH RB;                                  // [block, head]
+            DUP                                       // [block, head, tail=head]
+        }
+    [ <const_declaration_item> : {
+            // append: stack before action: [block, head, tail, item]
+            POP RA;                                   // RA = item
+            POP RB;                                   // RB = tail
+            POP RC;                                   // RC = head
+            CREATE RD SequenceItemASTNode;            // RD = newTail
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                                  // [block, head]
+            PUSH RD;                                  // [block, head, newTail]
+        } ]
+    : {
+        // finalize: drop tail, attach head to block
+        POP RB;                                   // drop tail  → [block, head]
+        POP RA;                                   // RA = head
+        POP RB;                                   // RB = block
+        SETNODEB CONSTANTS RA;                    // block.CONSTANTS = head
+        PUSH RB;
+    	LOGINDENT DOWN;
+        LOG <const_declaration> END;
+    }
+    ;
+

@@ -3,7 +3,7 @@
 
 # BUCHAR AST Construction Patterns
 
-BUCHAR grammar snippets follow the normal BGSYN AST assembler model: tokens and
+BUCHAR grammar snippets follow the normal BG AST assembler model: tokens and
 children are consumed by a grammar rule and assembled into generated AST nodes.
 
 ## Sequence Chains

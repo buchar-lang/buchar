@@ -1,0 +1,26 @@
+// =============================================
+// File: languages\pascalli\grammar\pascalli.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+#include "modules/pascalli_arithmetics.bg"
+#include "modules/pascalli_conditionals.bg"
+#include "modules/pascalli_constants.bg"
+#include "modules/pascalli_declarations.bg"
+#include "modules/pascalli_labels.bg"
+#include "modules/pascalli_loops.bg"
+#include "modules/pascalli_parameters.bg"
+#include "modules/pascalli_procedures.bg"
+#include "modules/pascalli_statements.bg"
+#include "modules/pascalli_types.bg"
+#include "modules/pascalli_values.bg"
+#include "modules/pascalli_variables.bg"
+
+<start> =
+    <program_sequence> '.'
+    ,
+    <unit_sequence> '.'
+    ;

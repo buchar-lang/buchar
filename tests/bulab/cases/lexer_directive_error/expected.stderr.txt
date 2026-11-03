@@ -1,1 +1,1 @@
-grammar.bgsyn:11:1: error: #lexer: unknown key 'identifiersCaseSensitiv'; a line takes one of: identifiersCaseSensitive, skipCommentsToWhitespace, handleDirectives, emitNewline, includePaths, delimiters, delimiter
+grammar.bg:11:1: error: #lexer: unknown key 'identifiersCaseSensitiv'; a line takes one of: identifiersCaseSensitive, skipCommentsToWhitespace, handleDirectives, emitNewline, includePaths, delimiters, delimiter

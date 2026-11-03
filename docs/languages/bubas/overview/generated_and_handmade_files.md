@@ -14,8 +14,8 @@ For the complete command-by-command output tree and registrar flow, see
 | Input | Path |
 | --- | --- |
 | manifest | `languages/bubas/manifest.json` |
-| grammar root | `languages/bubas/grammar/bubas.bgsyn` |
-| grammar modules | `languages/bubas/grammar/modules/*.bgsyn` |
+| grammar root | `languages/bubas/grammar/bubas.bg` |
+| grammar modules | `languages/bubas/grammar/modules/*.bg` |
 | AST schema | `languages/bubas/ast/bubas_ast.json` |
 | semantic package | `languages/bubas/sem/bubas_sem.json` |
 | lowering package | `languages/bubas/lowering/bubas_lower.json` |

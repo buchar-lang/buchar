@@ -1,0 +1,1282 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_declarations.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Declarations
+//
+// ACTION BLOCK TIMING — CRITICAL RULE:
+// The $ resolver in BG action blocks returns currentIdentifier(), which is
+// the lexeme of the CURRENT token only when that token is TK_IDENTIFIER.
+// If a subsequent terminal (like ':' or ';') is matched before the action runs,
+// the current token is that terminal and $ falls back to currentLexeme() = ":".
+//
+// RULE: Always place `SETA field $` in an action block attached to the `$`
+// terminal itself (not after a later terminal).
+//
+// For declarations where the name must persist across a fork (let/var/def),
+// we use an <ident> subrule that creates and pushes an IdentifierASTNode.
+// The fork alternatives pop this node and wire it as the NAME child.
+// This mirrors PASCALLI's established <identifier> / NAME-as-child pattern.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── <ident> helper — captures the current identifier into a pushed node ────────
+
+<ident> =
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;               // action runs when $ is current token ✓
+            PUSH RA
+        }
+    ;
+
+// ── import declaration ───────────────────────────────────────────────────────
+// Action immediately after '$' so currentIdentifier() returns the module name.
+
+<grouped_names_after_first_comma> =
+    ',' : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<tuple_decl_targets> =
+    <ident> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<grouped_values> =
+    <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+// ── module path ──────────────────────────────────────────────────────────────
+// `physics.units.si_units` - a SequenceItemASTNode chain of IdentifierASTNodes,
+// built exactly as <tuple_decl_targets> builds its list: the head stays on the
+// stack while the tail moves. Each segment is marked `module_path` so name
+// resolution skips it; a segment names a directory or a file, never a value.
+// `module_path_text` joins the chain and is the one definition of the spelling.
+//
+// The FIRST segment is built by each consumer, in the action attached to its
+// `$`, and not by a shared rule. That action is the only place the identifier is
+// CURRENT (see ACTION BLOCK TIMING above), and the declaration node must be
+// CREATEd there so it is seeded with the first segment's position - where the
+// diagnostics that report against an `import` have always put the caret. The
+// shared rule is therefore one further segment, appended to the chain.
+
+<module_path_segment> =
+    '.' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (segment)
+            SETA role 'module_path';   // structural name, not a value use
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = path head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ;
+
+<uses_decl> =
+    'import' $ : {
+            CREATE RB UsesDeclarationASTNode;   // seeded on the first segment
+            PUSH RB;
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            SETA role 'module_path';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;                   // path head
+            DUP                        // tail
+        }
+    [ <module_path_segment> ]* : {
+            POP RB;                    // RB = tail
+            POP RA;                    // RA = path head
+            POP RB;                    // RB = UsesDeclarationASTNode
+            SETNODEB PATH RA;
+            PUSH RB
+        }
+    [ 'as' $ : {
+            POP RA;
+            SETA alias $;              // capture immediately while '$' is current
+            PUSH RA
+        }
+    ]
+    ';'
+    ;
+
+// ── module declaration ────────────────────────────────────────────────────────
+// module a.b.name;  — declares this file as an importable module: it can never
+// be the program entry point (compile-time error if it is). Must be the first
+// top-level declaration when present; the declared path is cross-checked against
+// the imported path in semantic analysis.
+
+<module_decl> =
+    'module' $ : {
+            CREATE RB ModuleDeclarationASTNode;  // seeded on the first segment
+            PUSH RB;
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            SETA role 'module_path';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;                   // path head
+            DUP                        // tail
+        }
+    [ <module_path_segment> ]* : {
+            POP RB;                    // RB = tail
+            POP RA;                    // RA = path head
+            POP RB;                    // RB = ModuleDeclarationASTNode
+            SETNODEB PATH RA;
+            PUSH RB
+        }
+    ';'
+    ;
+
+// ── module lifecycle blocks ───────────────────────────────────────────────────
+// initialization: <stmts> .   — runs once when the module is first imported.
+// finalization:   <stmts> .   — runs once when the program shuts down.
+// Empty body is valid. Legal only inside module-declared files (enforced in
+// semantic analysis, not the grammar — see BucharModuleResolutionPass).
+
+<initialization_block> =
+    'initialization' : {
+            CREATE RA InitializationBlockASTNode;
+            PUSH RA
+        }
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = InitializationBlockASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+<finalization_block> =
+    'finalization' : {
+            CREATE RA FinalizationBlockASTNode;
+            PUSH RA
+        }
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = FinalizationBlockASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// ── prefix declaration ────────────────────────────────────────────────────────
+// prefix kilo = 1e3;   — declares a dimensionless SI-style scaling constant.
+// Used in dim expressions: dim km = kilo * meter;
+
+<prefix_decl> =
+    'prefix' $ : {
+            CREATE RA PrefixDeclASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    '='
+    # : {
+            POP RA;
+            SETA factor #;             // # must be captured here, immediately after its terminal
+            PUSH RA
+        }
+    ';'
+    ;
+
+// ── using declaration ─────────────────────────────────────────────────────────
+// using SI: ... .   — activates SI as the dimensional context for the body.
+// True lexical scope: variables declared inside are not accessible outside.
+
+<using_decl> =
+    'using' $ : {
+            CREATE RA UsingDeclASTNode;
+            SETA system_name $;
+            PUSH RA
+        }
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = UsingDeclASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// ── rules declaration ─────────────────────────────────────────────────────────
+// rules SI -> CGS: rule centimeter = 1/100 * SI.meter; .
+// Defines unit conversion factors; used implicitly by rebase DST:.
+
+<rule_item> =
+    'rule' $ : {
+            CREATE RA ConversionRuleASTNode;
+            SETA dst_dim $;
+            PUSH RA
+        }
+    '=' <expr> ';' : {
+            POP RA;                    // RA = FACTOR expression
+            POP RB;                    // RB = ConversionRuleASTNode
+            SETNODEB FACTOR RA;
+            PUSH RB
+        }
+    ;
+
+<rules_decl> =
+    'rules' $ : {
+            CREATE RA RulesDeclASTNode;
+            SETA source_name $;
+            PUSH RA
+        }
+    '->' $ : {
+            POP RA;
+            SETA target_name $;
+            PUSH RA
+        }
+    ':' <rule_item> : {
+            POP RA;                    // RA = first rule item
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [RulesDeclASTNode, head, tail=head]
+        }
+    [ <rule_item> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            POP RB;                    // RB = RulesDeclASTNode
+            SETNODEB RULES RA;
+            PUSH RB
+        }
+    '::' : {
+            POP RA;                    // RA = RulesDeclASTNode
+            ENDTOKENA;                 // closes at '::'
+            PUSH RA
+        }
+    ;
+
+// ── basedim / dim declarations ───────────────────────────────────────────────
+//
+// basedim SI = meter kilogram second ampere kelvin mole candela;
+//   Defines a dimensional system named SI with the listed base dimension atoms.
+//   Each atom gets a unit exponent vector in the sem pass.
+//
+// dim newton = kilogram * meter / second^2;
+//   Registers a named compound dimension alias in the active system.
+
+<base_name_list> =
+    $ : {
+            CREATE RA BaseNameItemASTNode;
+            SETA dim_name $;           // capture first base name ✓
+            PUSH RA;
+            DUP                        // [head, tail=head]
+        }
+    [ $ : {
+            CREATE RA BaseNameItemASTNode;
+            SETA dim_name $;           // new item in RA; stack = [head, tail]
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new item
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_tail]
+        }
+    ]*
+    : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
+
+<basedim_decl> =
+    'basedim' $ : {
+            CREATE RA BasedimDeclASTNode;
+            SETA system_name $;        // capture system name ✓
+            PUSH RA
+        }
+    '='
+    <base_name_list>
+    ';' : {
+            POP RA;                    // RA = head BaseNameItemASTNode
+            POP RB;                    // RB = BasedimDeclASTNode
+            SETNODEB BASES RA;
+            PUSH RB
+        }
+    ;
+
+<dim_decl> =
+    'dim' $ : {
+            CREATE RA DimDeclASTNode;
+            SETA name $;               // current token IS the identifier ✓
+            PUSH RA
+        }
+    '=' <dim_expr> ';' : {
+            POP RA;                    // RA = dimension expression
+            POP RB;                    // RB = DimDeclASTNode
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── unit declaration ─────────────────────────────────────────────────────────
+// unit electronvolt = 1.602176634e-19 * joule;
+// unit kilometer    = kilo * meter;
+// Declares a concrete scaled unit alias. Unlike `dim`, scale factors and
+// prefixes are permitted. The sem layer stores both the dimension vector
+// and the conversion scale to base-unit normal form.
+
+<unit_decl> =
+    'unit' $ : {
+            CREATE RA UnitDeclASTNode;
+            SETA name $;               // current token IS the identifier ✓
+            PUSH RA
+        }
+    '=' <dim_expr> ';' : {
+            POP RA;                    // RA = unit expression (dim_expr superset)
+            POP RB;                    // RB = UnitDeclASTNode
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── Formal parameter of a symbolic declaration: never type-annotated ─────────
+// BUCHAR/1-6: a symbolic declaration is an AST tree of symbols, not a typed
+// value, so a formal carries no dimension. `let energy(x: mass) = ...` is
+// refused here, at the ':'; the dimension of every symbol is settled where the
+// expression is used (`var e: joule = energy(m);`), never where it is written.
+// A formal is dimensionally polymorphic by construction — `let sq(x) = x*x` is
+// meter^2 for a meter and second^2 for a second — so pinning one at the
+// declaration asserts a fact about a single instantiation.
+//
+// The rule survives with only its empty branch so <formal_list>'s stack
+// discipline and register timing are untouched; TYPE stays a vestigial child of
+// FormalParamASTNode. Stack on entry and exit: [..., FormalParamASTNode].
+
+<formal_type_opt> =
+    empty : {
+        }
+    ;
+
+// ── Formal parameter list for symbolic declarations ───────────────────────────
+// Each parameter is a bare 'name'.
+// Action immediately after $ so name is captured while identifier is current.
+
+<formal_list> =
+    $ : {
+            CREATE RA FormalParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA;
+            DUP                        // [first_param, first_param(=tail)]
+        }
+    <formal_type_opt>
+    [ ',' $ : {
+            CREATE RA FormalParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA                    // [head, tail, new_param]
+        }
+      <formal_type_opt> : {
+            POP RA;                    // RA = new_param (TYPE set or null)
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new_param
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_param=new_tail]
+        }
+    ]*
+    : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
+
+// ── let declaration fork ──────────────────────────────────────────────────────
+// Entered after 'let' <ident>. Stack: [..., IdentifierASTNode(name)].
+// Each alternative pops the IdentifierASTNode and wires it as NAME child.
+// First token of each alternative is distinct: '('  ':='  ':'
+
+<let_decl_fork> =
+    // Grouped typed immutable value: let a, b: type = expr_a, expr_b;
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> : {
+            POP RA;                    // RA = values chain
+            POP RB;                    // RB = type
+            POP RC;                    // RC = names chain
+            CREATE RD GroupedValueDeclASTNode;
+            SETD mutability 'false';
+            SETNODED NAMES RC;
+            SETNODED TYPE RB;
+            SETNODED VALUES RA;
+            PUSH RD
+        }
+    ,
+    // Type-inferred immutable value: let name := expr;
+    ':=' : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr> : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = LetValueDeclASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    // Typed immutable value: let name: type = expr [in source_unit];
+    ':' : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <type_expr> '=' <expr> <source_unit_opt> : { }
+    ;
+
+// ── expression declaration ────────────────────────────────────────────────────
+// BUCHAR/1-8: a symbolic expression has its own keyword.
+//
+//     expr name(formal, ...) = body;
+//
+// This used to be a branch of <let_decl_fork>, which made `let` declare two
+// unrelated things — an immutable value and a symbolic expression — and left the
+// reader to tell them apart by a '(' several tokens further on. The keyword
+// settles it at the first token, and the let fork loses a branch.
+//
+// BUCHAR/1-6: there is no result annotation and no formal annotation. A symbolic
+// expression is an AST tree of symbols, not a typed value; it is dimensionally
+// polymorphic in its formals (`expr sq(x) = x*x;` is meter^2 for a meter and
+// second^2 for a second), so an annotation could only ever name one
+// instantiation. The dimension is inferred from the body under the actual
+// argument dimensions and checked exactly once, against the var/let slot it
+// initialises.
+//
+// The shape mirrors <def_decl> ('keyword' <ident> then the parenthesised list),
+// and the three assembler actions are the ones this rule had inside the let
+// fork, unchanged — the emitted AST is identical apart from the node's name.
+
+// BUCHAR/3-3: two additions, both left-factored on the token after 'expr'.
+//
+//   expr name(formals) = body;        — the original single declaration
+//   expr name = body;                 — formals now OPTIONAL (see below)
+//   expr {t1(..), t2(..)} = <derive call>;  — a GROUP binding
+//
+// The group form is how a `derive` returns several expressions: the left side is
+// a listing of declaration targets, the right side evaluates to a listing of
+// expressions, and the Symbolic VM binds them elementwise. The brace therefore
+// carries its established meaning — a compile-time listing (DG-3-P) — rather
+// than a second one.
+//
+// FORMALS became optional because a `derive` body binds `expr` locals that have
+// no formals of their own; they inherit the derive's. (BUCHAR/3-23: a body
+// local MAY declare formals, and is then a helper private to the recipe that a
+// later body item applies.) <formal_list> requires at
+// least one identifier, so `expr f() = ...` does not parse and an optional
+// bracket is the only spelling available. LL(1): FIRST = { '(' } against
+// FOLLOW = { '=' }. The accepted side effect is that `expr k = 3.;` is now legal
+// at top level, a nullary symbolic constant.
+//
+// LL(1) for the fork: FIRST('{' branch) = { '{' } and FIRST(<ident> branch) =
+// { IDENTIFIER } are disjoint. Each branch cuts immediately after its
+// discriminating token, for the reason SYNERR-1 recorded on <let_decl_tail>:
+// without the cut a soft failure is swallowed by panic-mode recovery and comes
+// back as a different construct with no syntax error at all.
+
+<expr_decl> =
+    'expr' <expr_decl_tail>
+    ;
+
+// The `cut` after '(' is load-bearing for diagnostics, not for the language.
+// FOLLOW(<expr_formals_opt>) = { '=' }, so once '(' is seen the empty branch is
+// already impossible and committing costs nothing. What it buys is the precise
+// message: without it, a failure *inside* the bracket is attributed to the
+// optional fork, and `expr scaled(x: mass) = ...` reported
+// "Expected <expr_formals_opt>, got ':'" instead of naming the ')' it actually
+// wanted (t517). Same reasoning as the cut on <let_decl_tail>.
+
+<expr_formals_opt> =
+    '(' cut <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = ExpressionDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// One target of a group binding: a name and, optionally, its own formal list.
+//
+// BUCHAR/3-23 (DG-3-23-A): the formals are optional in the GRAMMAR because the
+// two places a group stands disagree about them, and semantics is where each
+// rule is stated with a message at the formal. At top level they are required:
+// they name the symbols a target's expression is written in, and a target with
+// none could never cover an expression mentioning any symbol. Inside a `derive`
+// body they are refused: a body target is an expression in the recipe's own
+// formals, which it inherits, exactly as a single body binding without formals
+// is. LL(1): FIRST = { '(' } against FOLLOW = { ',', '}' }, and
+// <expr_formals_opt> carries the same assembler action this rule had.
+
+<expr_target> =
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the target name)
+            CREATE RB ExpressionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <expr_formals_opt>
+    ;
+
+// Order-preserving SequenceItemASTNode chain, as GroupedValueDeclASTNode.NAMES
+// uses. ExpressionDeclASTNode carries no NEXT field, so the chain is external to
+// it rather than threaded through it.
+
+<expr_target_list> =
+    <expr_target> : {
+            POP RA;                    // RA = first target
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <expr_target> : {
+            POP RA;                    // RA = new target
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;          // tail.NEXT = new link
+            PUSH RC;                   // [head]
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+<expr_decl_tail> =
+    '{' cut <expr_target_list> '}' : {
+            POP RA;                    // RA = target chain head
+            CREATE RB ExpressionGroupDeclASTNode;
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    '=' <expr> : {
+            POP RA;                    // RA = the right-hand side (a derive call)
+            POP RB;                    // RB = ExpressionGroupDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ,
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB ExpressionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr_formals_opt>
+    '=' <expr> : {
+            POP RA;                    // RA = body expression
+            POP RB;                    // RB = ExpressionDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// ── derive (compile-time symbolic recipe) declaration ─────────────────────────
+// BUCHAR/3-3.
+//
+//   derive Name(formal, ...) -> (out1, out2, ...):
+//       expr local = <symbolic expression>;
+//       ...
+//   ::
+//
+// A `derive` is to `def` what compile time is to run time: `def` declares
+// runnable code, a `derive` declares a repeatable recipe the Symbolic VM replays
+// to produce expressions. It contributes no runtime code at all, and its
+// declaration does not survive semantic analysis.
+//
+// The body binds `expr` and NOTHING else. That is a property of this grammar
+// rather than of a semantic check, and deliberately so: were the body a
+// <stmt_list>, every statement BUCHAR ever gains would silently become legal
+// inside a compile-time body and would have to be refused one at a time. Because
+// the body is closed, selection is an operator (`@select`) rather than a
+// statement, and iteration is one too (`@table`/`@sum`/`@product`).
+//
+// The `->` list names which body bindings are exported, so there is no `return`
+// and no third naming layer. `::` marks the symbolic phase boundary and is the
+// terminator `record` and `initialization` already use.
+//
+// WHY IT SITS HERE. This is the second half of BUCHAR's compile-time declaration
+// family, so it follows <expr_decl> directly: both are consumed by the Symbolic VM
+// and neither reaches BIR, both take their parameters from <formal_list> (a bare
+// symbol list with no annotation, BUCHAR/1-6), and <derive_body> is *defined in
+// terms of* <expr_decl>, so it has to read after it. The runtime declarations
+// (<let_decl>, <var_decl>, <def_decl>) begin below.
+//
+// Terminal ids are assigned by first appearance as the grammar text is parsed
+// (TerminalCatalog::note bumps nextId_ per new spelling), so introducing a
+// terminal mid-file shifts every id first seen after it. That is a consequence of
+// grouping the rules correctly, not a reason to scatter them: the ids are an
+// internal numbering, and the handful of expected-error goldens that quote
+// `id=NNNN` are regenerated with the harness updater.
+
+<derive_output_list> =
+    <ident> : {
+            POP RA;                    // RA = first output name
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = next output name
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// One body item: a binding, or a compile-time operator applied for its effect.
+//
+// FIRST sets are { 'expr' } and { '@' } — disjoint, and both disjoint from
+// FOLLOW = { '::' }, so the choice below and the repeat after it are LL(1) on
+// one token. Both alternatives leave exactly one node on the stack, which is why
+// <derive_body>'s action blocks did not have to change to accommodate the second.
+//
+// WHY AN OPERATOR IS ADMITTED HERE (BUCHAR/3-2O). A recipe's own properties are
+// checked and observed from inside it: `@dimcheck` verifies the body it stands
+// in, and `@log` (BUCHAR/3-8) reports the steps around it. Both produce no value
+// — they are `ResultDomain::Effect` — so `@dimcheck` is erased after its
+// declaration-time check and a replay-time `@log` is consumed as the VM folds
+// the binding list. That is what makes this additive rather than a second kind
+// of body: an operator that produced a value here would have nothing to bind it
+// to, and the signature table already refuses one by placement.
+
+<derive_body_item> =
+    <expr_decl>
+    ,
+    <sym_op>
+    ;
+
+// One-or-more body items. FOLLOW = { '::' } is disjoint from both item FIRST
+// sets, so the repeat terminates without lookahead beyond one token.
+//
+// <expr_decl> admits the group form too — `expr {a, b} = Other(...)` inside a
+// body is a derive destructuring another derive's outputs into local names
+// (BUCHAR/3-22), its targets written without formals (BUCHAR/3-23). That
+// needs no splicing (the names go into the VM's substitution environment, not
+// into the AST), so admitting it costs nothing and re-spelling a body-only
+// binding form would cost a rule.
+
+<derive_body> =
+    <derive_body_item> ';' : {
+            POP RA;                    // RA = first binding
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ <derive_body_item> ';' : {
+            POP RA;                    // RA = next binding
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// The `cut` after 'derive' is for diagnostics, not for the language: no other
+// <top_decl> alternative starts with this keyword, so committing costs nothing.
+// Without it a failure INSIDE the body unwinds to <top_decl>, which then tries its
+// <stmt> fallback and reports about whatever token that fails on — a `let` in a
+// derive body was diagnosed as "Expected <stmt>, got '::'" four lines further down,
+// naming the wrong token, line and rule. Same reasoning as the cuts on
+// <let_decl_tail> and <expr_formals_opt>.
+
+<derive_decl> =
+    'derive' cut <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the derive name)
+            CREATE RB DeriveDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '(' <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    '->' '(' <derive_output_list> ')' : {
+            POP RA;                    // RA = output-name chain head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB OUTPUTS RA;
+            PUSH RB
+        }
+    ':' <derive_body> '::' : {
+            POP RA;                    // RA = body binding chain head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+// ── let declaration ───────────────────────────────────────────────────────────
+
+<let_decl_tail> =
+    '(' <tuple_decl_targets> ')' : {
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'true';
+            SETB mutability 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    <tuple_decl_value_tail>
+    ,
+    // BUCHAR/1-8: `cut` after the name. Once `let <ident>` is seen the second
+    // alternative is the only one left (the first starts with '('), so
+    // committing here costs no language. It buys the diagnostic for the old
+    // spelling: with the symbolic branch moved out to <expr_decl>, nothing in
+    // <let_decl_fork> starts with '(', and without the cut `let f(x) = x + 1.;`
+    // soft-failed, was swallowed by panic-mode recovery, and came back as the
+    // assignment `x = x + 1.` — a silent change of meaning with no syntax error
+    // at all. The cut turns that into a positioned failure at the '('.
+    <ident> cut <let_decl_fork>
+    ;
+
+<let_decl> =
+    'let' <let_decl_tail>
+    ;
+
+// ── var declaration fork ──────────────────────────────────────────────────────
+
+<var_decl_fork> =
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> : {
+            POP RA;                    // RA = values chain
+            POP RB;                    // RB = type
+            POP RC;                    // RC = names chain
+            CREATE RD GroupedValueDeclASTNode;
+            SETD mutability 'true';
+            SETNODED NAMES RC;
+            SETNODED TYPE RB;
+            SETNODED VALUES RA;
+            PUSH RD
+        }
+    ,
+    ':=' : {
+            POP RA;                    // RA = IdentifierASTNode
+            CREATE RB VarValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr> : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    ':' : {
+            POP RA;                    // RA = IdentifierASTNode
+            CREATE RB VarValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <type_expr> <var_type_init_opt>
+    ;
+
+// Optional source-unit specifier for typed initializers:
+//   (empty)              — type + value + decl are wired with TYPE+VALUE
+//   'in' <dim_expr>      — additionally wires SOURCE_UNIT for unit conversion
+//
+// Stack before: [DeclNode, TypeExpr, ValueExpr]    (TOS = ValueExpr)
+// Stack after:  [DeclNode]                         (wired with TYPE+VALUE[+SOURCE_UNIT])
+<source_unit_opt> =
+    'in' <dim_expr> : {
+            POP RA;                    // RA = dim_expr (source unit)
+            POP RB;                    // RB = expr value
+            POP RC;                    // RC = type
+            POP RD;                    // RD = VarValueDeclASTNode or LetValueDeclASTNode
+            SETNODED TYPE RC;
+            SETNODED VALUE RB;
+            SETNODED SOURCE_UNIT RA;
+            PUSH RD
+        }
+    ,
+    empty : {
+            POP RA;                    // RA = expr value
+            POP RB;                    // RB = type
+            POP RC;                    // RC = VarValueDeclASTNode or LetValueDeclASTNode
+            SETNODEC TYPE RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+// After 'var name: type' — optional '= EXPR [in SOURCE_UNIT]' initializer.
+// Without initializer the VALUE field is left null (e.g. static arrays).
+<var_type_init_opt> =
+    '=' <expr> <source_unit_opt> : { }
+    ,
+    empty : {                          // no initializer (terminator owned by the statement list)
+            POP RA;                    // RA = type
+            POP RB;                    // RB = VarValueDeclASTNode
+            SETNODEB TYPE RA;
+            PUSH RB                    // VALUE stays null — uninitialised
+        }
+    ;
+
+// ── var declaration (and var tuple-unpack declaration) ───────────────────────
+// After 'var', the next token determines the form:
+//   '('      → var (a, b) := expr;   tuple-unpack declaration
+//   identifier → var name :=/: ...   regular single declaration
+
+// The value may be a tuple without parentheses (`var (a, b) := 1, 2`):
+// <return_tail> wraps two or more values into the TupleLiteralASTNode the
+// parenthesised form builds.
+<tuple_decl_value_tail> =
+    ':=' <expr> <return_tail> : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    ':' <type_expr> '=' <expr> <return_tail> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEC TYPE RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+<var_decl_tuple_tail> =
+    '(' <tuple_decl_targets> ')' : {
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'true';
+            SETB mutability 'true';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    <tuple_decl_value_tail>
+    ,
+    <ident> <var_decl_fork>
+    ;
+
+<var_decl> =
+    'var' <var_decl_tuple_tail>
+    ;
+
+// ── def parameter list ────────────────────────────────────────────────────────
+
+// BUCHAR/1-1 (§1-1.6) + 5-12: a parameter head with an optional leading mode
+// keyword. Forks explicitly on `ref` / `own` vs a bare <ident> so its FIRST set
+// is {ref, own, ident} (no nullable branch — a nullable prefix would break the
+// empty-param-list prediction in <def_param_list_or_empty>). Creates the
+// DefParamASTNode with NAME and mode set:
+//   'ref'    → the type is wrapped to ref[T] in semantics (by-reference alias);
+//   'own'    → an independent callee-local value (checked copy at the callsite);
+//              spelled `own` (not `copy`) because `copy` is the Pascal substring
+//              builtin (DG-5-H override).
+//   'borrow' → the default immutable, non-escaping borrow.
+// and leaves it on the stack.
+<def_param_head> =
+    'ref' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETB mode 'ref';
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ,
+    'own' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETB mode 'own';
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ,
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETB mode 'borrow';
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ;
+
+<def_param_list> =
+    // First parameter: head pushes the DefParamASTNode; DUP keeps a tail cursor.
+    <def_param_head> : {
+            DUP                        // [first, tail=first]
+        }
+    ':' <type_expr> : {
+            POP RA;                    // RA = type
+            POP RB;                    // RB = tail (=first)
+            POP RC;                    // RC = head (=first)
+            SETNODEB TYPE RA;
+            PUSH RC;
+            PUSH RB
+        }
+    [ ',' <def_param_head>
+      ':' <type_expr> : {
+            POP RA;                    // RA = type
+            POP RB;                    // RB = new_param
+            POP RC;                    // RC = current tail
+            POP RD;                    // RD = head
+            SETNODEB TYPE RA;
+            SETNODEC NEXT RB;
+            PUSH RD;                   // [head]
+            PUSH RB                    // [head, new_tail]
+        }
+    ]*
+    : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<def_param_list_or_empty> =
+    // Entered with DefFunctionDeclASTNode already on the stack (pushed by
+    // <def_decl>'s 'def' <ident> action). Both alternatives must leave only
+    // that node on the stack — mirroring <arg_list_body>'s "wire fields on the
+    // owner node already on stack" idiom — so the caller never needs to POP an
+    // optionally-absent value (the assembler has no null-push primitive, and a
+    // bare `empty : {}` branch leaves the stack one entry short, causing a
+    // POP-from-empty-stack exception in the caller's action).
+    <def_param_list> : {
+            POP RA;                    // RA = params head
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB PARAMS RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── Statement block (for def function bodies) ─────────────────────────────────
+
+<block_body> =
+    <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB;
+            PUSH RA
+        }
+    ;
+
+// ── def return type annotation (optional) ────────────────────────────────────
+
+<def_return_type_opt> =
+    '->' <type_expr> : {
+            POP RA;                    // RA = return type
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB RETURN_TYPE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── def (function) declaration ────────────────────────────────────────────────
+
+<def_decl> =
+    'def' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (function name)
+            CREATE RB DefFunctionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    // PARAMS is now wired inside <def_param_list_or_empty> itself (it owns the
+    // DefFunctionDeclASTNode on the stack for the duration of the params
+    // clause), so no action is needed here — see that rule's comment.
+    '(' <def_param_list_or_empty> ')'
+    <def_return_type_opt>
+    ':' <block_body> : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// ── type declaration (record, enum, or type alias) ────────────────────────────
+//
+// type Name = record:
+//     field1: type1 [= default1];
+//     ...
+// .
+//
+// type Name = type_expr;    — type alias (no body)
+//
+// type Name = enum[First, Second, Third];
+//
+// The fork after '=' is LL(1): 'record' and 'enum' select named bodies;
+// anything else is an alias.
+
+<field_default_opt> =
+    '=' <expr> : {
+            POP RA;                    // RA = default expression
+            POP RB;                    // RB = FieldDeclASTNode
+            SETNODEB DEFAULT RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+<field_decl> =
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (field name)
+            SETA role 'field_name';    // structural name, not a value use
+            CREATE RB FieldDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ':' <type_expr> : {
+            POP RA;                    // RA = type expression
+            POP RB;                    // RB = FieldDeclASTNode
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <field_default_opt>
+    ';'
+    ;
+
+<field_decl_list> =
+    <field_decl> : {
+            DUP                        // [field1, tail=field1]
+        }
+    [ <field_decl> : {
+            POP RA;                    // RA = new FieldDeclASTNode (from <field_decl>)
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new_field
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of FieldDeclASTNode chain
+            PUSH RA
+        }
+    ;
+
+<enum_value_list> =
+    <ident> : {
+            POP RA;                    // RA = first enumerator identifier
+            SETA role 'enum_value_declaration';
+            CREATE RB EnumValueASTNode;
+            SETNODEB IDENT RA;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RB;
+            PUSH RC;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = next enumerator identifier
+            SETA role 'enum_value_declaration';
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD EnumValueASTNode;
+            SETNODED IDENT RA;
+            PUSH RD;
+            CREATE RD SequenceItemASTNode;
+            POP RA;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = sequence head
+            PUSH RA
+        }
+    ;
+
+<type_decl_body> =
+    // Record type body: 'record' ':' field_decl_list '.'
+    'record' ':' <field_decl_list> '::' : {
+            POP RA;                    // RA = head of FieldDeclASTNode chain
+            POP RB;                    // RB = TypeDeclASTNode
+            CREATE RC RecordTypeBodyASTNode;
+            ENDTOKENC;                 // closes at '::'
+            SETNODEC FIELDS RA;
+            SETNODEB BODY RC;
+            PUSH RB
+        }
+    ,
+    // Named enum body: 'enum' '[' enum_value_list ']' ';'
+    'enum' '[' <enum_value_list> ']' ';' : {
+            POP RA;                    // RA = enumerator sequence head
+            POP RB;                    // RB = TypeDeclASTNode
+            CREATE RC EnumTypeASTNode;
+            SETNODEC VALUES RA;
+            SETNODEB BODY RC;
+            PUSH RB
+        }
+    ,
+    // Type alias: type_expr ';'
+    <type_expr> ';' : {
+            POP RA;                    // RA = type expression node
+            POP RB;                    // RB = TypeDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+<type_decl> =
+    'type' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (type name)
+            CREATE RB TypeDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '=' <type_decl_body>
+    ;
+
+// ── Top-level declaration dispatch ────────────────────────────────────────────
+// BUCHAR is Python-inspired: arbitrary statements are allowed at the top level.
+// Declaration alternatives are tried first (all start with distinct keywords).
+// <stmt> is the fallback for expression statements (print(x)), control flow, etc.
+
+<top_decl> =
+    <module_decl>
+    , <uses_decl>
+    , <basedim_decl>
+    , <dim_decl>
+    , <unit_decl>
+    , <prefix_decl>
+    , <rules_decl>
+    , <using_decl>
+    , <initialization_block>
+    , <finalization_block>
+    , <type_decl>
+    // let/var are terminator-less (the ';' moved to the statement-list separator,
+    // SYNERR-1); at top level the ';' is supplied here so top-level declarations
+    // keep their mandatory terminator.
+    , <let_decl> ';'
+    , <var_decl> ';'
+    , <expr_decl> ';'
+    , <def_decl>
+    , <derive_decl>
+    , <stmt>
+    ;

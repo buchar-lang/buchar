@@ -216,8 +216,8 @@ static const ::bucle::ast::assembler::Instr g_code_program_declaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_declaration_0 = { "program_declaration", "pascalli_declarations.bgsyn", 24u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_declaration_2 = { "program_declaration", "pascalli_declarations.bgsyn", 27u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_program_declaration_0 = { "program_declaration", "pascalli_declarations.bg", 24u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_declaration_2 = { "program_declaration", "pascalli_declarations.bg", 27u, 18u };
 struct _Node_program_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -570,11 +570,11 @@ static const ::bucle::ast::assembler::Instr g_code_program_body_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_body_0 = { "program_body", "pascalli_declarations.bgsyn", 38u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_1 = { "program_body", "pascalli_declarations.bgsyn", 46u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_2 = { "program_body", "pascalli_declarations.bgsyn", 46u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_3 = { "program_body", "pascalli_declarations.bgsyn", 64u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_4 = { "program_body", "pascalli_declarations.bgsyn", 72u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_0 = { "program_body", "pascalli_declarations.bg", 38u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_1 = { "program_body", "pascalli_declarations.bg", 46u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_2 = { "program_body", "pascalli_declarations.bg", 46u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_3 = { "program_body", "pascalli_declarations.bg", 64u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_4 = { "program_body", "pascalli_declarations.bg", 72u, 5u };
 struct _Node_program_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -878,9 +878,9 @@ static const ::bucle::ast::assembler::Instr g_code_uses_clause_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_uses_clause_1 = { "uses_clause", "pascalli_declarations.bgsyn", 83u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_uses_clause_3 = { "uses_clause", "pascalli_declarations.bgsyn", 92u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_uses_clause_5 = { "uses_clause", "pascalli_declarations.bgsyn", 104u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_uses_clause_1 = { "uses_clause", "pascalli_declarations.bg", 83u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_uses_clause_3 = { "uses_clause", "pascalli_declarations.bg", 92u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_uses_clause_5 = { "uses_clause", "pascalli_declarations.bg", 104u, 5u };
 struct _Node_uses_clause {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1052,9 +1052,9 @@ static const ::bucle::ast::assembler::Instr g_code_program_sequence_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_sequence_0 = { "program_sequence", "pascalli_declarations.bgsyn", 115u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_sequence_1 = { "program_sequence", "pascalli_declarations.bgsyn", 120u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_program_sequence_3 = { "program_sequence", "pascalli_declarations.bgsyn", 127u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_sequence_0 = { "program_sequence", "pascalli_declarations.bg", 115u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_sequence_1 = { "program_sequence", "pascalli_declarations.bg", 120u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_program_sequence_3 = { "program_sequence", "pascalli_declarations.bg", 127u, 5u };
 struct _Node_program_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1252,8 +1252,8 @@ static const ::bucle::ast::assembler::Instr g_code_unit_declaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unit_declaration_0 = { "unit_declaration", "pascalli_declarations.bgsyn", 138u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unit_declaration_2 = { "unit_declaration", "pascalli_declarations.bgsyn", 141u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_unit_declaration_0 = { "unit_declaration", "pascalli_declarations.bg", 138u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unit_declaration_2 = { "unit_declaration", "pascalli_declarations.bg", 141u, 18u };
 struct _Node_unit_declaration {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1464,8 +1464,8 @@ static const ::bucle::ast::assembler::Instr g_code_interface_proc_header_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_interface_proc_header_0 = { "interface_proc_header", "pascalli_declarations.bgsyn", 152u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_interface_proc_header_2 = { "interface_proc_header", "pascalli_declarations.bgsyn", 155u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_interface_proc_header_0 = { "interface_proc_header", "pascalli_declarations.bg", 152u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_proc_header_2 = { "interface_proc_header", "pascalli_declarations.bg", 155u, 18u };
 struct _Node_interface_proc_header {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1693,8 +1693,8 @@ static const ::bucle::ast::assembler::Instr g_code_interface_func_header_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_interface_func_header_0 = { "interface_func_header", "pascalli_declarations.bgsyn", 169u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_interface_func_header_4 = { "interface_func_header", "pascalli_declarations.bgsyn", 172u, 61u };
+static const ::bucle::syntax::SnippetSite g_site_interface_func_header_0 = { "interface_func_header", "pascalli_declarations.bg", 169u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_func_header_4 = { "interface_func_header", "pascalli_declarations.bg", 172u, 61u };
 struct _Node_interface_func_header {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2159,10 +2159,10 @@ static const ::bucle::ast::assembler::Instr g_code_interface_declarations_block_
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_0 = { "interface_declarations_block", "pascalli_declarations.bgsyn", 203u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_1 = { "interface_declarations_block", "pascalli_declarations.bgsyn", 211u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_2 = { "interface_declarations_block", "pascalli_declarations.bgsyn", 211u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_3 = { "interface_declarations_block", "pascalli_declarations.bgsyn", 231u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_0 = { "interface_declarations_block", "pascalli_declarations.bg", 203u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_1 = { "interface_declarations_block", "pascalli_declarations.bg", 211u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_2 = { "interface_declarations_block", "pascalli_declarations.bg", 211u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_declarations_block_3 = { "interface_declarations_block", "pascalli_declarations.bg", 231u, 5u };
 struct _Node_interface_declarations_block {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2308,7 +2308,7 @@ static const ::bucle::ast::assembler::Instr g_code_interface_section_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_interface_section_0 = { "interface_section", "pascalli_declarations.bgsyn", 240u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_interface_section_0 = { "interface_section", "pascalli_declarations.bg", 240u, 5u };
 struct _Node_interface_section {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2626,10 +2626,10 @@ static const ::bucle::ast::assembler::Instr g_code_implementation_declarations_b
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_0 = { "implementation_declarations_block", "pascalli_declarations.bgsyn", 248u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_1 = { "implementation_declarations_block", "pascalli_declarations.bgsyn", 256u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_2 = { "implementation_declarations_block", "pascalli_declarations.bgsyn", 256u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_3 = { "implementation_declarations_block", "pascalli_declarations.bgsyn", 276u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_0 = { "implementation_declarations_block", "pascalli_declarations.bg", 248u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_1 = { "implementation_declarations_block", "pascalli_declarations.bg", 256u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_2 = { "implementation_declarations_block", "pascalli_declarations.bg", 256u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_implementation_declarations_block_3 = { "implementation_declarations_block", "pascalli_declarations.bg", 276u, 5u };
 struct _Node_implementation_declarations_block {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2775,7 +2775,7 @@ static const ::bucle::ast::assembler::Instr g_code_implementation_section_0[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_implementation_section_0 = { "implementation_section", "pascalli_declarations.bgsyn", 285u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_implementation_section_0 = { "implementation_section", "pascalli_declarations.bg", 285u, 5u };
 struct _Node_implementation_section {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -2945,8 +2945,8 @@ static const ::bucle::ast::assembler::Instr g_code_initialization_section_1[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_initialization_section_0 = { "initialization_section", "pascalli_declarations.bgsyn", 295u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_initialization_section_1 = { "initialization_section", "pascalli_declarations.bgsyn", 298u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_initialization_section_0 = { "initialization_section", "pascalli_declarations.bg", 295u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_initialization_section_1 = { "initialization_section", "pascalli_declarations.bg", 298u, 5u };
 struct _Node_initialization_section {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3116,8 +3116,8 @@ static const ::bucle::ast::assembler::Instr g_code_finalization_section_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_finalization_section_0 = { "finalization_section", "pascalli_declarations.bgsyn", 306u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_finalization_section_1 = { "finalization_section", "pascalli_declarations.bgsyn", 309u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_finalization_section_0 = { "finalization_section", "pascalli_declarations.bg", 306u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_finalization_section_1 = { "finalization_section", "pascalli_declarations.bg", 309u, 5u };
 struct _Node_finalization_section {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3447,13 +3447,13 @@ static const ::bucle::ast::assembler::Instr g_code_unit_sequence_9[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_0 = { "unit_sequence", "pascalli_declarations.bgsyn", 317u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_1 = { "unit_sequence", "pascalli_declarations.bgsyn", 321u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_3 = { "unit_sequence", "pascalli_declarations.bgsyn", 327u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_4 = { "unit_sequence", "pascalli_declarations.bgsyn", 333u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_5 = { "unit_sequence", "pascalli_declarations.bgsyn", 339u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_7 = { "unit_sequence", "pascalli_declarations.bgsyn", 345u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_unit_sequence_9 = { "unit_sequence", "pascalli_declarations.bgsyn", 351u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_0 = { "unit_sequence", "pascalli_declarations.bg", 317u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_1 = { "unit_sequence", "pascalli_declarations.bg", 321u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_3 = { "unit_sequence", "pascalli_declarations.bg", 327u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_4 = { "unit_sequence", "pascalli_declarations.bg", 333u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_5 = { "unit_sequence", "pascalli_declarations.bg", 339u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_7 = { "unit_sequence", "pascalli_declarations.bg", 345u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_unit_sequence_9 = { "unit_sequence", "pascalli_declarations.bg", 351u, 5u };
 struct _Node_unit_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

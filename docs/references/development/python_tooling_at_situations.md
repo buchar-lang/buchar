@@ -169,7 +169,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | A formatter, its generator or engine, or a grammar's expression levels | `python tests/harness/check_fmt_roundtrip.py --build dev` | [R] |
 | `bulab`, the grammar parser, `#lexer` handling or the AST engine | `python tests/bulab/run_bulab.py --build dev` | [R] |
 | `bulab`'s views, or a starter grammar under `examples/bulab/` | `python tests/bulab/check_starters.py --build dev` | [R] |
-| The `.bgsyn` extension's parse tree view, or `bulab`'s diagnostics or `html` page | `python tests/editors/check_bgsyn_extension.py --build dev` | [R] |
+| The `.bg` extension's parse tree view, or `bulab`'s diagnostics or `html` page | `python tests/editors/check_bg_extension.py --build dev` | [R] |
 | Where either parser runs a grammar snippet, the parser emitter or its templates, or a provider adapter | `python tests/harness/check_snippet_trace_parity.py --build dev` | [R] |
 | A `languages/buchar/stdlib/*.bu` module | `python tests/docs/check_stdlib_provenance.py` | [R] |
 | `editor_packages.py` or the editors inventory | `python tests/packaging/test_editor_packages.py` | [O] |

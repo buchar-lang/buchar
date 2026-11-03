@@ -296,9 +296,9 @@ static const ::bucle::ast::assembler::Instr g_code_program_body_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_program_body_0 = { "program_body", "buchar.bgsyn", 35u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_1 = { "program_body", "buchar.bgsyn", 41u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_program_body_2 = { "program_body", "buchar.bgsyn", 41u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_0 = { "program_body", "buchar.bg", 35u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_1 = { "program_body", "buchar.bg", 41u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_program_body_2 = { "program_body", "buchar.bg", 41u, 5u };
 struct _Node_program_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

@@ -1,4 +1,4 @@
-grammar      turtle.bgsyn
+grammar      turtle.bg
 rules        3
 node types   none - the grammar checks syntax only
 fields       none

@@ -66,8 +66,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_atom_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_atom_0 = { "dim_atom", "buchar_dimensions.bgsyn", 41u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_atom_1 = { "dim_atom", "buchar_dimensions.bgsyn", 48u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_atom_0 = { "dim_atom", "buchar_dimensions.bg", 41u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_atom_1 = { "dim_atom", "buchar_dimensions.bg", 48u, 5u };
 struct _Node_dim_atom {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -254,7 +254,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_expr_2 = { "dim_expr", "buchar_dimensions.bgsyn", 195u, 20u };
+static const ::bucle::syntax::SnippetSite g_site_dim_expr_2 = { "dim_expr", "buchar_dimensions.bg", 195u, 20u };
 struct _Node_dim_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -443,8 +443,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_mul_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_mul_op_0 = { "dim_mul_op", "buchar_dimensions.bgsyn", 60u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_mul_op_1 = { "dim_mul_op", "buchar_dimensions.bgsyn", 62u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_mul_op_0 = { "dim_mul_op", "buchar_dimensions.bg", 60u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_mul_op_1 = { "dim_mul_op", "buchar_dimensions.bg", 62u, 5u };
 struct _Node_dim_mul_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -603,7 +603,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_atom_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_atom_0 = { "dim_rat_atom", "buchar_dimensions.bgsyn", 69u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_atom_0 = { "dim_rat_atom", "buchar_dimensions.bg", 69u, 5u };
 struct _Node_dim_rat_atom {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -789,7 +789,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_expr_2 = { "dim_rat_expr", "buchar_dimensions.bgsyn", 116u, 24u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_expr_2 = { "dim_rat_expr", "buchar_dimensions.bg", 116u, 24u };
 struct _Node_dim_rat_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -968,7 +968,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_unary_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_unary_1 = { "dim_rat_unary", "buchar_dimensions.bgsyn", 80u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_unary_1 = { "dim_rat_unary", "buchar_dimensions.bg", 80u, 9u };
 struct _Node_dim_rat_unary {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1155,8 +1155,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_add_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_add_op_0 = { "dim_rat_add_op", "buchar_dimensions.bgsyn", 93u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_add_op_1 = { "dim_rat_add_op", "buchar_dimensions.bgsyn", 95u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_add_op_0 = { "dim_rat_add_op", "buchar_dimensions.bg", 93u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_add_op_1 = { "dim_rat_add_op", "buchar_dimensions.bg", 95u, 5u };
 struct _Node_dim_rat_add_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1339,7 +1339,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_term_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_rat_term_2 = { "dim_rat_term", "buchar_dimensions.bgsyn", 102u, 20u };
+static const ::bucle::syntax::SnippetSite g_site_dim_rat_term_2 = { "dim_rat_term", "buchar_dimensions.bg", 102u, 20u };
 struct _Node_dim_rat_term {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1632,8 +1632,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_neg_rhs_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_pow_neg_rhs_0 = { "dim_pow_neg_rhs", "buchar_dimensions.bgsyn", 133u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_pow_neg_rhs_3 = { "dim_pow_neg_rhs", "buchar_dimensions.bgsyn", 147u, 24u };
+static const ::bucle::syntax::SnippetSite g_site_dim_pow_neg_rhs_0 = { "dim_pow_neg_rhs", "buchar_dimensions.bg", 133u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_pow_neg_rhs_3 = { "dim_pow_neg_rhs", "buchar_dimensions.bg", 147u, 24u };
 struct _Node_dim_pow_neg_rhs {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1877,8 +1877,8 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_rhs_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dim_pow_rhs_0 = { "dim_pow_rhs", "buchar_dimensions.bgsyn", 164u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_dim_pow_rhs_5 = { "dim_pow_rhs", "buchar_dimensions.bgsyn", 178u, 24u };
+static const ::bucle::syntax::SnippetSite g_site_dim_pow_rhs_0 = { "dim_pow_rhs", "buchar_dimensions.bg", 164u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_dim_pow_rhs_5 = { "dim_pow_rhs", "buchar_dimensions.bg", 178u, 24u };
 struct _Node_dim_pow_rhs {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

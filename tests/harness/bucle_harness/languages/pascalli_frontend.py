@@ -28,7 +28,7 @@ def normalize(text: str | None) -> str:
     return TOKEN_ID_RE.sub("id=<id>", normalized)
 
 
-GRAMMAR = ROOT / "languages" / "pascalli" / "grammar" / "pascalli.bgsyn"
+GRAMMAR = ROOT / "languages" / "pascalli" / "grammar" / "pascalli.bg"
 ADAPTER = FrontendAdapter(FrontendConfig(
     language="pascalli",
     extension="pas",

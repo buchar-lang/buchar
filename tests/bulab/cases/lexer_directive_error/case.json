@@ -1,5 +1,5 @@
 {
   "purpose": "An unknown #lexer key is a grammar error naming file:line:col: exit 3.",
-  "args": ["check", "grammar.bgsyn"],
+  "args": ["check", "grammar.bg"],
   "exit": 3
 }

@@ -140,9 +140,9 @@ static const ::bucle::ast::assembler::Instr g_code_string_function_call_11[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_function_call_3 = { "string_function_call", "bubas_strings.bgsyn", 17u, 19u };
-static const ::bucle::syntax::SnippetSite g_site_string_function_call_7 = { "string_function_call", "bubas_strings.bgsyn", 25u, 19u };
-static const ::bucle::syntax::SnippetSite g_site_string_function_call_11 = { "string_function_call", "bubas_strings.bgsyn", 34u, 23u };
+static const ::bucle::syntax::SnippetSite g_site_string_function_call_3 = { "string_function_call", "bubas_strings.bg", 17u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_string_function_call_7 = { "string_function_call", "bubas_strings.bg", 25u, 19u };
+static const ::bucle::syntax::SnippetSite g_site_string_function_call_11 = { "string_function_call", "bubas_strings.bg", 34u, 23u };
 struct _Node_string_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -320,7 +320,7 @@ static const ::bucle::ast::assembler::Instr g_code_string_subscript_content_0[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_subscript_content_0 = { "string_subscript_content", "bubas_strings.bgsyn", 54u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_subscript_content_0 = { "string_subscript_content", "bubas_strings.bg", 54u, 5u };
 struct _Node_string_subscript_content {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -492,7 +492,7 @@ static const ::bucle::ast::assembler::Instr g_code_string_to_bound_opt_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_to_bound_opt_0 = { "string_to_bound_opt", "bubas_strings.bgsyn", 69u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_to_bound_opt_0 = { "string_to_bound_opt", "bubas_strings.bg", 69u, 5u };
 struct _Node_string_to_bound_opt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -866,10 +866,10 @@ static const ::bucle::ast::assembler::Instr g_code_string_after_first_num_5[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_0 = { "string_after_first_num", "bubas_strings.bgsyn", 83u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_2 = { "string_after_first_num", "bubas_strings.bgsyn", 94u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_3 = { "string_after_first_num", "bubas_strings.bgsyn", 104u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_5 = { "string_after_first_num", "bubas_strings.bgsyn", 115u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_0 = { "string_after_first_num", "bubas_strings.bg", 83u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_2 = { "string_after_first_num", "bubas_strings.bg", 94u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_3 = { "string_after_first_num", "bubas_strings.bg", 104u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_after_first_num_5 = { "string_after_first_num", "bubas_strings.bg", 115u, 5u };
 struct _Node_string_after_first_num {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1117,8 +1117,8 @@ static const ::bucle::ast::assembler::Instr g_code_string_more_array_indices_2[]
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_string_more_array_indices_1 = { "string_more_array_indices", "bubas_strings.bgsyn", 130u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_string_more_array_indices_2 = { "string_more_array_indices", "bubas_strings.bgsyn", 130u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_string_more_array_indices_1 = { "string_more_array_indices", "bubas_strings.bg", 130u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_string_more_array_indices_2 = { "string_more_array_indices", "bubas_strings.bg", 130u, 5u };
 struct _Node_string_more_array_indices {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

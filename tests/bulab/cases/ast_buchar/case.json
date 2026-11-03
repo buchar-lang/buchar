@@ -2,7 +2,7 @@
   "purpose": "The acceptance case: the shipped BUCHAR grammar builds generic nodes that keep the shipped buchar_ast.json, read as a schema exactly as it stands.",
   "args": [
     "parse",
-    "grammar.bgsyn",
+    "grammar.bg",
     "input.bu",
     "--ast",
     "../../../../languages/buchar/ast/buchar_ast.json"

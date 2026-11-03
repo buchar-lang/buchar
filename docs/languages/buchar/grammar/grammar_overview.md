@@ -3,18 +3,18 @@
 
 # BUCHAR Grammar Overview
 
-The BUCHAR grammar is authored in BGSYN and split into a root file plus modules.
+The BUCHAR grammar is authored in BG and split into a root file plus modules.
 It constructs BUCHAR AST nodes directly through AST assembler snippets.
 
 ## Sources
 
-* `languages/buchar/grammar/buchar.bgsyn`
-* `languages/buchar/grammar/modules/buchar_declarations.bgsyn`
-* `languages/buchar/grammar/modules/buchar_dimensions.bgsyn`
-* `languages/buchar/grammar/modules/buchar_expressions.bgsyn`
-* `languages/buchar/grammar/modules/buchar_statements.bgsyn`
-* `languages/buchar/grammar/modules/buchar_symbolic.bgsyn`
-* `languages/buchar/grammar/modules/buchar_types.bgsyn`
+* `languages/buchar/grammar/buchar.bg`
+* `languages/buchar/grammar/modules/buchar_declarations.bg`
+* `languages/buchar/grammar/modules/buchar_dimensions.bg`
+* `languages/buchar/grammar/modules/buchar_expressions.bg`
+* `languages/buchar/grammar/modules/buchar_statements.bg`
+* `languages/buchar/grammar/modules/buchar_symbolic.bg`
+* `languages/buchar/grammar/modules/buchar_types.bg`
 
 ## Grammar Shape
 

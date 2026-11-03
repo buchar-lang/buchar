@@ -1,0 +1,296 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_statements.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statements
+// Noncontextual trick: factor the leading identifier.
+// <statement> has distinct starters: 'begin' vs '$'.
+// After '$' we branch by next terminal: ':=' vs '('.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// SYNERR-4: predictive (FIRST-set) dispatch. The alternatives start with distinct
+// keywords ('begin'/'goto'/'if'/'case'/'while'/'repeat'/loop-control/'for'/'new'/
+// 'dispose') and the identifier-led form ($), so `predict` selects the statement by
+// one-token lookahead and commits to it (localizing an internal failure) instead of
+// trying each alternative and backtracking.
+<statement> =
+    predict
+    <compound_statement>
+    ,
+    // identifier-led statement (assignment / procedure call / label entry point)
+    <identifier> <after_ident_statement_forking>
+    ,
+    <goto_statement>
+    ,
+    <if_statement>
+    ,
+    <case_statement>
+    ,
+    <while_statement>
+    ,
+    <repeat_statement>
+    ,
+    <loop_control_statement>
+    ,
+    <for_statement>
+    ,
+    <new_statement>
+    ,
+    <dispose_statement>
+    ;
+
+// After seeing an identifier, the next terminal distinguishes:
+// ':=' → assignment; '(' → procedure-call statement with args;
+// ':' → label entry point; '[' → array-element assignment;
+// empty → bare procedure call (no parentheses, standard Pascal style).
+<after_ident_statement_forking> =
+    ':=' : {
+            PUSHTOKEN;
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs
+            POP RA;                              // RA = lhs
+            SETA role 'variable_assignment_lhs';
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                                // [assignment_stmt]
+        } 
+    ,
+    '(' : {
+            // build a *statement* call node
+            POP RA;                              // RA = callee identifier
+            SETA role 'procedure_callee';
+            CREATE RB ProcedureCallStatementASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                               // [procedure_call_stmt]  
+        }
+        [ <argument_list> : {
+            POP RA;                              // RA = args head
+            POP RB;                              // RB = procedure call stmt
+            SETNODEB ARGUMENTS RA;
+            PUSH RB                              // [procedure_call_stmt]
+        } ]?
+        ')' : { 
+            LOG Call stmt left on stack ;
+        }
+    ,
+    ":" : {
+            // label statement
+            POP RA;                              // RA = label identifier
+            SETA role 'label_entry_point';
+            CREATE RB LabelEntryPointASTNode;
+            SETNODEB LABEL RA;
+            PUSH RB                              // [label_stmt]
+        }
+        <statement> : {
+            // attach nested statement to label
+            POP RA;                              // RA = nested stmt
+            POP RB;                              // RB = label entry point
+            SETNODEB STATEMENT RA;
+            PUSH RB                              // [label_stmt]
+        }
+    ,
+    '[' : {
+            // array element assignment: a[i] := v  or  a[i][j] := v
+            POP RA;                              // RA = array var identifier
+            SETA role 'array_base';
+            CREATE RB ArrayAccessASTNode;
+            SETNODEB ARRAY_VAR RA;
+            SETB role 'array_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [array_access]
+        }
+    <expression> ']' : {
+            POP RA;                              // RA = index expression
+            POP RB;                              // RB = array_access
+            SETNODEB INDEX RA;
+            PUSH RB                              // [array_access with index]
+        }
+    [ <subscript_continuation> ]               // optional chained [index] for multi-dim
+    ':=' : {
+            POP RB;                              // RB = outermost array_access
+            SETB role 'array_assignment_lhs';
+            PUSH RB;                             // [array_access with lhs role]
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = array_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    '.' : {
+            // field assignment: p.x := v  or  p.inner.x := v
+            POP RA;                              // RA = record var identifier
+            SETA role 'record_base';
+            CREATE RB FieldAccessASTNode;
+            SETNODEB RECORD_VAR RA;
+            SETB role 'field_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [field_access]
+        }
+    <identifier> : {
+            POP RA;                              // RA = field name identifier
+            SETA role 'field_name';
+            POP RB;                              // RB = field_access
+            SETNODEB FIELD_NAME RA;
+            PUSH RB                              // [field_access with field name]
+        }
+    [ <field_access_continuation> ]             // optional chained .field for nested records
+    ':=' : {
+            POP RB;                              // RB = outermost field_access
+            SETB role 'field_assignment_lhs';
+            PUSH RB;                             // [field_access with lhs role]
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = field_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    '^' : {
+            // deref assignment: p^ := v
+            POP RA;                              // RA = pointer var identifier
+            SETA role 'pointer_base';
+            CREATE RB DereferenceASTNode;
+            SETNODEB POINTER RA;
+            SETB role 'deref_rhs';               // initial role; promoted below
+            PUSH RB                              // [deref]
+        }
+    ':=' : {
+            POP RB;                              // RB = DereferenceASTNode
+            SETB role 'deref_lhs';               // promote to lhs
+            PUSH RB;
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = DereferenceASTNode (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    empty : {
+            // bare procedure call: P; with no parentheses (standard Pascal style)
+            POP RA;                              // RA = callee identifier
+            SETA role 'procedure_callee';
+            CREATE RB ProcedureCallStatementASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                              // [procedure_call_stmt, no args]
+        }
+  ;
+
+// Compound statement with semicolon-separated <statement>s.
+// Allows empty block and optional trailing ';' before 'end' (standard Pascal semantics).
+<compound_statement> =
+    'begin' : {
+            LOG <compoundstatement> BEGIN;
+            LOGINDENT UP;
+            CREATE RA CompoundStatementASTNode;
+            PUSH RA                                  // [block]
+        }
+    <compound_statement_end_forking>
+    ;
+
+<compound_statement_end_forking> =
+    'end' : {
+            LOG Empty compound statement;
+            POP RA;                                   // RA = block
+            ENDTOKENA;                                // block closes at 'end'
+            PUSH RA;
+            LOGINDENT DOWN;
+            LOG <compoundstatement> END;
+
+        }
+    ,
+    <statement> : {
+            // start list: [block, head, tail=head]
+            POP RA;                                   // RA = first stmt
+            CREATE RB SequenceItemASTNode;            // RB = head
+            SETNODEB ITEM RA;
+            PUSH RB;                                  // [block, head]
+            DUP                                       // [block, head, tail=head]
+        }
+      [ ';' <compound_stmt_continuation> ]
+    'end' : {
+            // finalize: drop tail, attach head to block.STATEMENTS
+            POP RB;                                   // drop tail → [block, head]
+            POP RA;                                   // RA = head
+            POP RB;                                   // RB = block
+            SETNODEB STATEMENTS RA;
+            ENDTOKENB;                                // block closes at 'end'
+            PUSH RB;
+            LOGINDENT DOWN;
+            LOG <compoundstatement> END;
+        }
+    ;
+
+// Used inside the compound-statement loop: <statement> OR empty.
+// The empty alternative is what makes a trailing ';' before 'end' legal:
+// [ ';' <compound_stmt_continuation> ] with no statement → ';' is consumed, nothing pushed.
+<compound_stmt_continuation> =
+    <statement> : {
+            // append: [block, head, tail, stmt]
+            POP RA;                                   // RA = stmt
+            POP RB;                                   // RB = tail
+            CREATE RC SequenceItemASTNode;            // RC = newTail
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                                    // [block, head, newTail]
+        }
+    ,
+    empty : { }
+    ;
+
+<goto_statement> =
+    'goto' : {
+            PUSHTOKEN;
+        }
+    <identifier> : {
+            POP RA;                                 // RA = label identifier
+            SETA role 'goto_label';
+            CREATE RB GotoStatementASTNode;
+            POPTOKENB;
+            SETNODEB LABEL RA;
+            PUSH RB                                // [goto_stmt]
+        }
+    ;
+
+<new_statement> =
+    'new' '(' <identifier> ')' : {
+            POP RA;                                // RA = pointer variable identifier
+            CREATE RB NewStmtASTNode;
+            SETNODEB POINTER_VAR RA;
+            PUSH RB                                // [new_stmt]
+        }
+    ;
+
+<dispose_statement> =
+    'dispose' '(' <identifier> ')' : {
+            POP RA;                                // RA = pointer variable identifier
+            CREATE RB DisposeStmtASTNode;
+            SETNODEB POINTER_VAR RA;
+            PUSH RB                                // [dispose_stmt]
+        }
+    ;

@@ -1,0 +1,907 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_statements.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statement grammar
+//
+// Implemented for BUCHAR-0 to the extent needed for def function bodies.
+// Control flow statements are included; full semantic validation deferred to
+// BUCHAR-1.
+//
+// Statement terminator:  ';'  (optional on the last statement before '.')
+// Block closer:          '.'  (consumed by the parent rule, not by <stmt_list>)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── return statement ─────────────────────────────────────────────────────────
+
+<return_stmt> =
+    'return' <return_stmt_tail>
+    ;
+
+// Forked on the token following 'return': 'void' and ';' both produce a
+// valueless ReturnASTNode (VALUE left unset) — `return;` is sugar for the
+// explicit `return void;`. Anything else is parsed as a value expression.
+// The three lead tokens ('void', ';', <expr>'s first set) are disjoint, so
+// this is a plain LL(1) fork.
+<return_stmt_tail> =
+    'void' : {
+            CREATE RB ReturnASTNode;
+            PUSH RB
+        }
+    ,
+    <expr> <return_tail> : {
+            POP RA;                    // RA = value (expr or TupleLiteralASTNode)
+            CREATE RB ReturnASTNode;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    empty : {                          // bare `return` (terminator owned by <stmt_seq>)
+            CREATE RB ReturnASTNode;
+            PUSH RB
+        }
+    ;
+
+// Single expr: nothing to do (expr already on stack).
+// Multiple exprs: wrap into a TupleLiteralASTNode chain.
+// Shared by every position whose value may be a tuple written without
+// parentheses: `return a, b`, the tuple-unpack assignment `a, b = b, a`
+// (<postfix_stmt_tail>) and the tuple-unpack declaration `var (a, b) := 1, 2`
+// (<tuple_decl_value_tail>). Each builds the same node as the parenthesised
+// tuple literal, so `a, b = b, a` swaps exactly as `a, b = (b, a)` does.
+<return_tail> =
+    ',' : {
+            POP RA;                    // RA = first return expr
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            CREATE RB TupleLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+// ── if statement ─────────────────────────────────────────────────────────────
+// if cond:
+//     body
+// else:
+//     body
+// ::
+// Only ONE '::' closes the whole construct, and it is consumed here. The then-
+// block is terminated IMPLICITLY by the 'else' keyword — the same mechanism the
+// match arms use ('case'/'else' closes the preceding arm body): 'else' cannot
+// start a <stmt>, so <stmt_list> ends naturally in front of it. The optional
+// else clause therefore starts right after the last then-statement.
+// The AST is unchanged (IfASTNode with COND / THEN_BODY / ELSE_BODY).
+
+<if_stmt> =
+    'if' <expr> ':' <stmt_list> : {
+            POP RA;                    // RA = then body (StmtItemASTNode head)
+            POP RB;                    // RB = condition expression
+            CREATE RC IfASTNode;
+            ENDTOKENC;                 // then-body closes at 'else' or '::'
+            SETNODEC COND RB;
+            SETNODEC THEN_BODY RA;
+            PUSH RC
+        }
+    [ 'else' ':' <stmt_list> : {
+            POP RA;                    // RA = else body
+            ENDTOKENA;                 // else body closes at '::'
+            POP RB;                    // RB = IfASTNode
+            SETNODEB ELSE_BODY RA;
+            PUSH RB
+        }
+    ]
+    '::'
+    ;
+
+// ── while statement ──────────────────────────────────────────────────────────
+
+<while_stmt> =
+    'while' <expr> ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = condition
+            CREATE RC WhileASTNode;
+            ENDTOKENC;                 // closes at '::'
+            SETNODEC COND RB;
+            SETNODEC BODY RA;
+            PUSH RC
+        }
+    ;
+
+// ── for statement ────────────────────────────────────────────────────────────
+
+// Full header: for [ref] <elem> [at <idx-list>] in <iterable> [where <expr>]:
+// The optional `ref` / `at` / `where` clauses parse into ForASTNode here
+// (BUCHAR/5-17B). Their semantics land in later phases (ref=5-11D, at=5-11E,
+// where=5-17C); for now they are parsed-and-ignored. The ForASTNode is created
+// after `for` and wired incrementally while it stays on the stack top.
+<for_stmt> =
+    'for' : {
+            CREATE RA ForASTNode;
+            SETA MUTABILITY 'borrow';  // default; `ref` overrides below
+            PUSH RA
+        }
+    <for_ref_opt>
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (iterator name)
+            SETA role 'for_name';      // mark so resolve_names skips it as a use
+            POP RB;                    // RB = ForASTNode
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <for_at_opt>
+    'in' <expr> : {
+            POP RA;                    // RA = range/iterable expression
+            POP RB;                    // RB = ForASTNode
+            SETNODEB RANGE RA;
+            PUSH RB
+        }
+    <for_where_opt>
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = ForASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// Optional `ref` prefix — sets MUTABILITY on the ForASTNode already on the stack.
+<for_ref_opt> =
+    'ref' : {
+            POP RA;                    // RA = ForASTNode
+            SETA MUTABILITY 'ref';
+            PUSH RA
+        }
+    ,
+    empty : {}
+    ;
+
+// Optional `at <idx-list>` — wires the index-name sequence onto INDICES.
+<for_at_opt> =
+    'at' <for_index_list> : {
+            POP RA;                    // RA = INDICES head (SequenceItemASTNode chain)
+            POP RB;                    // RB = ForASTNode
+            SETNODEB INDICES RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+// Comma-separated index names: SequenceItemASTNode chain, each ITEM an
+// IdentifierASTNode marked 'for_name' so resolve_names treats it as inert
+// (5-11E declares these as int bindings). Mirrors <case_selector_list>.
+<for_index_list> =
+    <ident> : {
+            POP RA;                    // RA = index IdentifierASTNode
+            SETA role 'for_name';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = new index IdentifierASTNode
+            SETA role 'for_name';
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;          // tail.NEXT = new item
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// Optional `where <expr>` — wires the predicate onto WHERE.
+<for_where_opt> =
+    'where' <expr> : {
+            POP RA;                    // RA = where predicate expression
+            POP RB;                    // RB = ForASTNode
+            SETNODEB WHERE RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+// ── Identifier-led statements: assignment or call-as-statement ────────────────
+// Both `name = expr;` and `name(args);` start with an identifier.
+// An <ident> subrule is consumed first; the fork decides which form follows.
+
+<ident_led_fork> =
+    // Assignment: name = expr;
+    '=' <expr> ';' : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = IdentifierASTNode (target)
+            CREATE RC AssignmentASTNode;
+            SETNODEC TARGET RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ,
+    // Augmented assignment: name OP= expr;  (+=, -=, *=, /=, %=)
+    '+=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '+='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '-=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '-='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '*=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '*='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '/=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '/='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '%=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    // Tuple unpacking assignment: a, b = expr;   (pre-declared targets)
+    ',' : {
+            POP RA;                    // RA = first IdentifierASTNode (from <ident_led_fork> entry)
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    <ident> : {
+            POP RA;                    // RA = second ident
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = target chain head
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB                    // [TupleUnpackASTNode]
+        }
+    '=' <expr> ';' : {
+            POP RA;                    // RA = value expr
+            POP RB;                    // RB = TupleUnpackASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    // Call-as-statement: name(args);  — CallASTNode used as a stmt for side effects
+    '(' : {
+            POP RA;                    // RA = callee IdentifierASTNode
+            SETA role 'func_callee';   // mark as callee so load_symbol_value skips it
+            CREATE RB CallASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                    // [CallASTNode]
+        }
+    <arg_list_body> ')' ';'
+    ;
+
+<ident_led_stmt> =
+    <ident> <ident_led_fork>
+    ;
+
+// Postfix-led statements: assignment to an assignable expression, augmented
+// assignment, tuple unpack assignment, or call/expression statement.
+<postfix_stmt_tail> =
+    '=' <expr> : {
+            POP RA;
+            POP RB;
+            CREATE RC AssignmentASTNode;
+            SETNODEC TARGET RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ,
+    '+=' <expr> : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '+='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '-=' <expr> : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '-='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '*=' <expr> : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '*='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '/=' <expr> : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '/='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '%=' <expr> : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    ',' : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    '=' <expr> <return_tail> : {
+            POP RA;                    // RA = value (expr or TupleLiteralASTNode)
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    empty : {                          // bare expression statement (terminator owned by <stmt_seq>)
+        }
+    ;
+
+<postfix_stmt> =
+    <postfix_expr> <postfix_stmt_tail>
+    ;
+
+// ── rebase statement ─────────────────────────────────────────────────────────
+// rebase CGS: ... .  — converts tracked quantities to CGS for the block body.
+// Conversion rules must be pre-loaded via `rules SI -> CGS:` at top level.
+
+<rebase_stmt> =
+    'rebase' $ : {
+            CREATE RA RebaseDeclASTNode;
+            SETA target_name $;        // capture while $ is current token ✓
+            PUSH RA
+        }
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = RebaseDeclASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// ── show statement ───────────────────────────────────────────────────────────
+// show CGS: ... .  — display-only scope: print outputs use the target system
+// but stored values are unchanged. Assignments to PhysicalQuantity variables
+// inside a show block are a compile-time error.
+
+<show_stmt> =
+    'show' $ : {
+            CREATE RA ShowDeclASTNode;
+            SETA target_name $;        // capture while $ is current token ✓
+            PUSH RA
+        }
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = ShowDeclASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// ── match statement ──────────────────────────────────────────────────────────
+//
+// match expr:
+//     case val1, val2:
+//         body
+//     case val3:
+//         body
+//     else:
+//         body
+// .
+//
+// Each case and else arm body is terminated implicitly by the next 'case'/'else'
+// keyword or by the outer closing '.'. No per-arm '.' is needed or allowed.
+// An empty arm body (case N: or else: followed immediately by case/else/.) is
+// valid and executes as a no-op — case arms are NOT fall-through; use
+// 'case val1, val2:' for shared bodies.
+
+// Selector list: SequenceItemASTNode chain where each ITEM is a selector expr.
+// collect_sequence_items() looks for ITEM/VALUE children, so SequenceItemASTNode
+// (ITEM:child, NEXT:child) is the correct wrapper — same pattern as PASCALLI.
+<case_selector_list> =
+    <expr> : {
+            POP RA;                    // RA = first selector expression
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <expr> : {
+            POP RA;                    // RA = new selector expression
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+// Zero-or-more statement body: body collector for case/else arms inside match.
+// The parent node is already on the stack; BODY is wired directly onto it
+// when non-empty. Empty is valid and leaves BODY null (no statements).
+// LL(1)-clean: any token that cannot start a <stmt> naturally terminates the
+// body. The closing '.' (or next 'case'/'else') is the responsibility of the
+// caller. Use only for case/else arms (no per-arm '.').
+<body_opt> =
+    <stmt> : {
+            CREATE RA StmtItemASTNode;
+            POP RB; SETNODEA STMT RB;
+            PUSH RA;
+            DUP                        // [parentNode, head, tail=head]
+        }
+    [ <stmt> : {
+            POP RA;                    // RA = new statement
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD StmtItemASTNode;
+            SETNODED STMT RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [parentNode, head]
+            PUSH RD                    // [parentNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of StmtItemASTNode chain
+            POP RB;                    // RB = parent node
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // the arm closes at the next 'case', 'else' or '::'
+            PUSH RB                    // [parentNode with BODY set]
+        }
+    ,
+    empty : {
+            POP RA;                    // RA = parent node
+            ENDTOKENA;                 // an empty arm closes there too
+            PUSH RA
+        }
+    ;
+
+// The `case` prefix is factored out because the parser's alternative rollback
+// cannot reconsider the value-pattern branch after consuming that shared
+// token. This also lets the semantic pass see and diagnose mixed case kinds.
+<case_item> =
+    'case' <case_item_tail>
+    ;
+
+<case_item_tail> =
+    'type' <type_expr> <ident> ':' : {
+            POP RB;                    // RB = binder IdentifierASTNode
+            POP RA;                    // RA = matched type
+            CREATE RC TypeCaseItemASTNode;
+            SETNODEC TYPE RA;
+            SETNODEC NAME RB;
+            PUSH RC
+        }
+    <body_opt>
+    ,
+    <case_selector_list> ':' : {
+            POP RA;                    // RA = selector chain head
+            CREATE RB CaseItemASTNode;
+            SETNODEB SELECTORS RA;
+            PUSH RB
+        }
+    <body_opt>
+    // No '.' — body closed implicitly by the next 'case'/'else' or outer '.'
+    ;
+
+// Case item list: SequenceItemASTNode chain where each ITEM is a CaseItemASTNode.
+<case_list> =
+    <case_item> : {
+            POP RA;                    // RA = first case item
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ <case_item> : {
+            POP RA;                    // RA = new case item
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+// Zero-or-more statement body for the else arm. MatchASTNode is already on
+// the stack; OTHERWISE is wired directly onto it when non-empty. LL(1)-clean:
+// '.' (the outer match closer) is not a valid <stmt> starter.
+<else_body_opt> =
+    <stmt> : {
+            CREATE RA StmtItemASTNode;
+            POP RB; SETNODEA STMT RB;
+            PUSH RA;
+            DUP                        // [MatchASTNode, head, tail=head]
+        }
+    [ <stmt> : {
+            POP RA;                    // RA = new statement
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD StmtItemASTNode;
+            SETNODED STMT RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [MatchASTNode, head]
+            PUSH RD                    // [MatchASTNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of StmtItemASTNode chain
+            ENDTOKENA;                 // the else arm closes at '::'
+            POP RB;                    // RB = MatchASTNode
+            SETNODEB OTHERWISE RA;
+            PUSH RB                    // [MatchASTNode with OTHERWISE set]
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// Optional else arm. Body is zero-or-more statements (otherwise is null when
+// the arm is empty); wiring is handled inside <else_body_opt>.
+<else_opt> =
+    'else' ':' : {
+            POP RA;
+            SETA has_else 'true';
+            PUSH RA
+        }
+    <else_body_opt>
+    ,
+    empty : {
+        }
+    ;
+
+<match_stmt> =
+    'match' <expr> ':' : {
+            POP RA;                    // RA = discriminant expression
+            CREATE RB MatchASTNode;
+            SETB has_else 'false';
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    <case_list> : {
+            POP RA;                    // RA = case item chain head
+            POP RB;                    // RB = MatchASTNode
+            SETNODEB ITEMS RA;
+            PUSH RB
+        }
+    <else_opt>
+    '::' : {
+            POP RA;                    // RA = MatchASTNode
+            ENDTOKENA;                 // closes at '::'
+            PUSH RA
+        }
+    ;
+
+// ── with statement (5-7) ─────────────────────────────────────────────────────
+// with [name := expr [; name := expr]*]:
+//     body
+// ::
+// Opens a fresh block scope. The binding list is optional (a bare `with:` is a
+// plain nested scope) and may hold several ';'-separated immutable bindings.
+// Each `name := expr` is modelled by REUSING LetValueDeclASTNode (a with-binding
+// IS an immutable `let`): decl-collection, type inference, immutability, and
+// value-decl lowering all fire through the existing let machinery. The bindings
+// are a SequenceItemASTNode chain on BINDINGS (mirrors <for_index_list>).
+
+<with_stmt> =
+    'with' : {
+            CREATE RA WithASTNode;
+            PUSH RA
+        }
+    <with_binding_list_opt>
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = WithASTNode
+            SETNODEB BODY RA;
+            ENDTOKENB;                 // closes at '::'
+            PUSH RB
+        }
+    ;
+
+// A single binding `name := expr` → LetValueDeclASTNode(NAME, VALUE), identical
+// to the <let_decl_fork> ':=' alternative (so declare_let_value + let_value_decl
+// type hooks apply unchanged).
+<with_binding> =
+    <ident> ':=' : {
+            POP RA;                    // RA = IdentifierASTNode (binding name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr> : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = LetValueDeclASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ;
+
+// Optional semicolon-separated binding list. WithASTNode is already on the stack;
+// BINDINGS is wired directly onto it when non-empty. LL(1)-clean: FIRST(binding)
+// is <ident>, disjoint from the terminator ':'. The separator is ';' (not ',')
+// because the bindings are SEQUENTIAL — a later binding sees the earlier ones —
+// which is BUCHAR's sequential-composition role for ';' (and each binding is a
+// reused `let` statement); ',' is reserved for co-equal/parallel item lists.
+<with_binding_list_opt> =
+    <with_binding> : {
+            POP RA;                    // RA = first LetValueDeclASTNode
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [WithASTNode, head, tail=head]
+        }
+    [ ';' <with_binding> : {
+            POP RA;                    // RA = new LetValueDeclASTNode
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;          // tail.NEXT = new item
+            PUSH RC;
+            PUSH RD                    // [WithASTNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = BINDINGS head
+            POP RC;                    // RC = WithASTNode
+            SETNODEC BINDINGS RA;
+            PUSH RC
+        }
+    ,
+    empty : {                          // bare scope; BINDINGS stays null
+        }
+    ;
+
+// ── Statement dispatch ────────────────────────────────────────────────────────
+
+// Block (control-flow / scope) statements self-terminate with their own '.'.
+// SYNERR-4: each alternative starts with a distinct keyword, so `predict` selects
+// the block form by one-token lookahead.
+// BUCHAR/2-2: a `def` is declared only at the top level. It is parsed here so
+// that the block-integrity pass can refuse it by name and by the block it is
+// in; refused, it reaches no later pass. A top-level `def` still matches
+// <top_decl>'s own <def_decl> alternative first.
+<block_stmt> =
+    predict
+    <if_stmt>
+    , <while_stmt>
+    , <for_stmt>
+    , <using_decl>
+    , <rebase_stmt>
+    , <show_stmt>
+    , <match_stmt>
+    , <with_stmt>
+    , <def_decl>
+    ;
+
+// Simple (non-block) statements carry NO trailing ';'. The ';' is owned by the
+// statement-list separator (<stmt_seq>), which makes a trailing ';' optional
+// before a block closer (SYNERR-1). 'break'/'continue' push their node directly.
+// SYNERR-4: predictive (FIRST-set) dispatch. The six alternatives have
+// pairwise-disjoint FIRST sets (the keywords 'return'/'var'/'let'/'break'/
+// 'continue' and the expression-starting <postfix_stmt>), so `predict` selects the
+// branch by one-token lookahead and commits to it; a token that starts none of
+// them yields a localized "expected one of {…}" instead of a backtracking cascade.
+<simple_stmt> =
+    predict
+    <return_stmt>
+    , <var_decl>
+    , <let_decl>
+    , <expr_decl>
+    , 'break' : {
+            CREATE RA LoopControlASTNode;
+            SETA type 'break';
+            PUSH RA
+        }
+    , 'continue' : {
+            CREATE RA LoopControlASTNode;
+            SETA type 'continue';
+            PUSH RA
+        }
+    , <postfix_stmt>
+    ;
+
+// Self-terminating statement form retained for match case/else arm bodies
+// (<body_opt>/<else_body_opt>), which keep the simpler mandatory-';' behaviour.
+<stmt> =
+    <simple_stmt> ';'
+    , <block_stmt>
+    ;
+
+// ── Statement list (SYNERR-1 separator model) ────────────────────────────────
+// ';' is the separator OWNED by the list: required between consecutive simple
+// statements, optional before the block closer '.'. A block statement
+// self-terminates with its own '.', so the next statement follows it directly
+// (block-glue). The right-recursive split on block vs. simple encodes this.
+// The terminating '.' is consumed by the CALLER (def/if/while/for/... body).
+
+<stmt_list> =
+    <stmt_seq>
+    ;
+
+// SYNERR-3 panic-mode recovery boundary. `recover(';', '::', 'else')` installs a
+// sync set on every statement-list level: ';' is the consumable separator (skip-to
+// and consume), '::' and 'else' are stop-before tokens left for the enclosing rule.
+// When a statement commits (passes a `cut`) and then hard-fails, the parser emits
+// the localized diagnostic, discards the partial statement, skips to the next ';'
+// (or a stop-before token / EOF), and resumes — reporting many errors per compile
+// instead of aborting. The accepted language is unchanged; only the failure path
+// differs.
+// 'else' is a stop-before token because it CLOSES an if-then body (see <if_stmt>):
+// without it, a malformed then-statement would panic straight past the branch
+// boundary into the else body and swallow the whole else arm. Stopping there hands
+// 'else' back to <if_stmt>, which resumes with the else clause. In a body that has
+// no else arm (def/while/for/with), the list simply ends and the enclosing rule
+// reports the stray 'else' — never a skip past it. Recovery cannot loop on it: an
+// 'else' passes no `cut`, so <stmt_seq_body>'s plain `predict` soft-fails and ends
+// the list instead of re-entering recovery (the same property '::' already relies
+// on).
+<stmt_seq> =
+    recover(';', '::', 'else') <stmt_seq_body>
+    ;
+
+// SYNERR-4: FIRST(simple_stmt) and FIRST(block_stmt) are disjoint (expression /
+// simple-statement keywords vs. block keywords), so `predict` chooses simple vs.
+// block by lookahead instead of trying simple first and backtracking.
+<stmt_seq_body> =
+    predict
+    <simple_stmt> <after_simple>
+    , <block_stmt> <block_tail>
+    ;
+
+// After a simple statement: ';' continues; 'empty' ends the list (the optional
+// trailing ';' / last statement before '.').
+<after_simple> =
+    ';' <after_simple_semi>
+    , empty : {
+            POP RB;                    // [S] → StmtItem(S), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
+        }
+    ;
+
+<after_simple_semi> =
+    <stmt_seq> : {
+            POP RA;                    // RA = rest chain head
+            POP RB;                    // RB = S
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            SETNODEC NEXT RA;
+            PUSH RC
+        }
+    , empty : {                        // trailing ';' immediately before '.'
+            POP RB;                    // [S] → StmtItem(S), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
+        }
+    ;
+
+// After a block statement: the next statement (if any) follows directly with no
+// ';' (block-glue); 'empty' ends the list.
+<block_tail> =
+    <stmt_seq> : {
+            POP RA;                    // RA = rest chain head
+            POP RB;                    // RB = B (block node)
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            SETNODEC NEXT RA;
+            PUSH RC
+        }
+    , empty : {
+            POP RB;                    // [B] → StmtItem(B), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
+        }
+    ;

@@ -1,0 +1,147 @@
+// =============================================
+// File: languages\bubas\grammar\modules\bubas_strings.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUBAS's Ultrasimple BUCLE Applied Syntax
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Built-in string functions: take a number, return a string.
+// CHR '$' — character from ASCII code
+// STR '$' — string representation of a number
+// Referenced from <primary> in bubas_arithmetics.bg.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_function_call> =
+    'CHR' cut '$' <primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'CHR';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ,
+    'STR' cut '$' <primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'STR';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ,
+    // COMMAND '$' — command-line argument N; 0 is the program name.
+    'COMMAND' cut '$' <primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'COMMAND';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// String subscript / slice bracket interior.
+// Used by <subscript_or_slice_opt> in bubas_arithmetics.bg for both
+// '(' <string_subscript_content> ')' and '[' <string_subscript_content> ']'.
+//
+// Entry invariant : [base_expr] on top of the value stack.
+// Exit  invariant : [result_node] on top (ArrayAccessASTNode or StringSliceASTNode).
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_subscript_content> =
+    // (TO) or (TO m): slice from position 1, no FROM.
+    'to' : {
+                POP RA;                            // RA = base string expression
+                CREATE RB StringSliceASTNode;
+                SETNODEB STRING RA;
+                PUSH RB
+            }
+    <string_to_bound_opt>
+    ,
+    // Starts with a numeric expression: slice, single-index, or multi-index array.
+    <expression> <string_after_first_num>
+    ;
+
+// Optional TO_BOUND after the 'to' keyword.
+// Entry: [slice_node]   Exit: [slice_node] with TO_BOUND wired if an expression follows.
+<string_to_bound_opt> =
+    <expression> : {
+                POP RA;                            // RA = TO_BOUND expression
+                POP RB;                            // RB = StringSliceASTNode
+                SETNODEB TO_BOUND RA;
+                PUSH RB
+            }
+    ,
+    empty
+    ;
+
+// Decision point after the first expression inside the bracket.
+// Entry: [base_expr, first_expr] on the value stack.
+<string_after_first_num> =
+    // (n TO [m]): first_expr is the FROM bound of a slice.
+    'to' : {
+                POP RA;                            // RA = first_expr (FROM)
+                POP RB;                            // RB = base string
+                CREATE RC StringSliceASTNode;
+                SETNODEC STRING RB;
+                SETNODEC FROM RA;
+                PUSH RC
+            }
+    <string_to_bound_opt>
+    ,
+    // (n, m, ...): first_expr is the first array index; a second index follows.
+    ',' : {
+                POP RA;                            // RA = first_expr (first index)
+                POP RB;                            // RB = base (ARRAY_VAR)
+                CREATE RC ArrayAccessASTNode;      // RC = array_node
+                SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
+                PUSH RC;                           // [array_node]
+                CREATE RB SequenceItemASTNode;     // RB = seq1
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_expr
+                PUSH RB; DUP                       // [array_node, seq1, seq1]
+            }
+    <expression> : {
+                POP RA;                            // RA = second_expr
+                POP RB;                            // RB = seq1 (tail dup)
+                CREATE RC SequenceItemASTNode;     // RC = seq2
+                SETNODEC ITEM RA;                  // seq2.ITEM = second_expr
+                SETNODEB NEXT RC;                  // link seq1 → seq2
+                PUSH RC                            // [array_node, seq1, seq2]
+            }
+    <string_more_array_indices>
+    ,
+    // (n): single index — either single-character access or 1-D array subscript.
+    empty : {
+                POP RA;                            // RA = first_expr (only index)
+                POP RB;                            // RB = base (ARRAY_VAR)
+                CREATE RC ArrayAccessASTNode;      // RC = array_node
+                SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
+                CREATE RB SequenceItemASTNode;     // RB = seq1
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_expr
+                SETNODEC INDEX RB;                 // wire single-element index chain
+                PUSH RC                            // [array_node]
+            }
+    ;
+
+// Zero or more additional comma-separated array indices after the second.
+// Entry: [array_node, seq_head, seq_tail]   Exit: [array_node] with INDEX wired.
+<string_more_array_indices> =
+    [ ',' <expression> : {
+                POP RA;                            // RA = new index expression
+                POP RB;                            // RB = current seq tail
+                POP RC;                            // RC = seq_head
+                CREATE RD SequenceItemASTNode;
+                SETNODED ITEM RA;
+                SETNODEB NEXT RD;                  // link old tail → new item
+                PUSH RC;                           // [array_node, seq_head]
+                PUSH RD                            // [array_node, seq_head, new_tail]
+            }
+    ]* : {
+                POP RA;                            // RA = seq_tail  (drop)
+                POP RB;                            // RB = seq_head
+                POP RC;                            // RC = array_node
+                SETNODEC INDEX RB;                 // wire complete index chain
+                PUSH RC
+            }
+    ;

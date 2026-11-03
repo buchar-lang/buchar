@@ -1,5 +1,5 @@
 {
   "purpose": "check reports the rules a grammar reaches, the node types and fields it builds, and bulab's default lexer.",
-  "args": ["check", "../calc_tree_text/grammar.bgsyn"],
+  "args": ["check", "../calc_tree_text/grammar.bg"],
   "exit": 0
 }

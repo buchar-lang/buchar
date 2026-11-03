@@ -100,9 +100,9 @@ static const ::bucle::ast::assembler::Instr g_code_while_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_while_statement_0 = { "while_statement", "pascalli_loops.bgsyn", 10u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_while_statement_1 = { "while_statement", "pascalli_loops.bgsyn", 15u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_while_statement_3 = { "while_statement", "pascalli_loops.bgsyn", 22u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_0 = { "while_statement", "pascalli_loops.bg", 10u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_1 = { "while_statement", "pascalli_loops.bg", 15u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_while_statement_3 = { "while_statement", "pascalli_loops.bg", 22u, 10u };
 struct _Node_while_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -451,12 +451,12 @@ static const ::bucle::ast::assembler::Instr g_code_repeat_statement_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_0 = { "repeat_statement", "pascalli_loops.bgsyn", 34u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_1 = { "repeat_statement", "pascalli_loops.bgsyn", 39u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_3 = { "repeat_statement", "pascalli_loops.bgsyn", 47u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_4 = { "repeat_statement", "pascalli_loops.bgsyn", 47u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_5 = { "repeat_statement", "pascalli_loops.bgsyn", 63u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_repeat_statement_6 = { "repeat_statement", "pascalli_loops.bgsyn", 68u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_0 = { "repeat_statement", "pascalli_loops.bg", 34u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_1 = { "repeat_statement", "pascalli_loops.bg", 39u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_3 = { "repeat_statement", "pascalli_loops.bg", 47u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_4 = { "repeat_statement", "pascalli_loops.bg", 47u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_5 = { "repeat_statement", "pascalli_loops.bg", 63u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_repeat_statement_6 = { "repeat_statement", "pascalli_loops.bg", 68u, 5u };
 struct _Node_repeat_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -648,8 +648,8 @@ static const ::bucle::ast::assembler::Instr g_code_loop_control_statement_1[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_0 = { "loop_control_statement", "pascalli_loops.bgsyn", 83u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_1 = { "loop_control_statement", "pascalli_loops.bgsyn", 89u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_0 = { "loop_control_statement", "pascalli_loops.bg", 83u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_loop_control_statement_1 = { "loop_control_statement", "pascalli_loops.bg", 89u, 5u };
 struct _Node_loop_control_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -960,11 +960,11 @@ static const ::bucle::ast::assembler::Instr g_code_for_statement_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_0 = { "for_statement", "pascalli_loops.bgsyn", 97u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_1 = { "for_statement", "pascalli_loops.bgsyn", 102u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_3 = { "for_statement", "pascalli_loops.bgsyn", 110u, 10u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_5 = { "for_statement", "pascalli_loops.bgsyn", 117u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_for_statement_7 = { "for_statement", "pascalli_loops.bgsyn", 126u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_0 = { "for_statement", "pascalli_loops.bg", 97u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_1 = { "for_statement", "pascalli_loops.bg", 102u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_3 = { "for_statement", "pascalli_loops.bg", 110u, 10u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_5 = { "for_statement", "pascalli_loops.bg", 117u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_for_statement_7 = { "for_statement", "pascalli_loops.bg", 126u, 10u };
 struct _Node_for_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1159,8 +1159,8 @@ static const ::bucle::ast::assembler::Instr g_code_step_value_controler_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_step_value_controler_0 = { "step_value_controler", "pascalli_loops.bgsyn", 138u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_step_value_controler_2 = { "step_value_controler", "pascalli_loops.bgsyn", 144u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_step_value_controler_0 = { "step_value_controler", "pascalli_loops.bg", 138u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_step_value_controler_2 = { "step_value_controler", "pascalli_loops.bg", 144u, 12u };
 struct _Node_step_value_controler {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;

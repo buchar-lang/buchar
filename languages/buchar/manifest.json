@@ -5,7 +5,7 @@
   "acronym": "BUCHAR's Universal Computational Hammer for Analysis and Research",
 
   "inputs": {
-    "grammar": "grammar/buchar.bgsyn",
+    "grammar": "grammar/buchar.bg",
     "ast": "ast/buchar_ast.json",
     "sem": "sem/buchar_sem.json",
     "lower": "lowering/buchar_lower.json",
@@ -13,7 +13,7 @@
   },
 
   "grammar": {
-    "main": "grammar/buchar.bgsyn",
+    "main": "grammar/buchar.bg",
     "includePaths": [
       "grammar/modules"
     ]
@@ -220,13 +220,13 @@
         "sem/buchar_sem.json",
         "lowering/buchar_lower.json",
         "fmt/buchar_fmt.json",
-        "grammar/buchar.bgsyn",
-        "grammar/modules/buchar_declarations.bgsyn",
-        "grammar/modules/buchar_dimensions.bgsyn",
-        "grammar/modules/buchar_expressions.bgsyn",
-        "grammar/modules/buchar_statements.bgsyn",
-        "grammar/modules/buchar_symbolic.bgsyn",
-        "grammar/modules/buchar_types.bgsyn"
+        "grammar/buchar.bg",
+        "grammar/modules/buchar_declarations.bg",
+        "grammar/modules/buchar_dimensions.bg",
+        "grammar/modules/buchar_expressions.bg",
+        "grammar/modules/buchar_statements.bg",
+        "grammar/modules/buchar_symbolic.bg",
+        "grammar/modules/buchar_types.bg"
       ]
     },
     "handwrittenBuildFiles": [

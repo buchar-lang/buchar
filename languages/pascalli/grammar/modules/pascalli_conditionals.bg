@@ -1,0 +1,141 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_conditionals.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<if_statement> =
+    'if' : {
+            LOG <if_statement> BEGIN;
+            LOGINDENT UP;
+            PUSHTOKEN;
+        } 
+    <rvalue> : {
+            POP RB;                              // RB = condition
+            CREATE RA IfStatementASTNode;
+            POPTOKENA;
+            SETNODEA CONDITION RB;
+            PUSH RA                               // [if_stmt]
+        }
+    'then' <statement> : {
+            POP RA;                              // RA = then-branch
+            POP RB;                              // RB = if_stmt
+            SETNODEB THEN_BRANCH RA;
+            PUSH RB                               // [if_stmt]
+        }
+    [ 'else' : {
+            POP RA;                              // RA = if_stmt
+            ENDTOKENA;                           // then-branch closes at 'else'
+            PUSH RA
+        }
+      <statement> : {
+            POP RA;                              // RA = else-branch
+            POP RB;                              // RB = if_stmt
+            SETNODEB ELSE_BRANCH RA;
+            PUSH RB                               // [if_stmt]
+        }
+    ]? : {
+        LOGINDENT DOWN;
+        LOG <if_statement> END;
+    }
+    ;
+
+<selectors_list> = 
+    <cvalue> : {
+        // begin id list in source order: [head, tail=head]
+        LOG <selectors_list> BEGIN;
+        LOGINDENT UP;
+        POP RA;
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [ ',' <cvalue> : {
+        // append: [head, tail, ident]
+        POP RA;
+        POP RB;                                  // RB = tail
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [head]
+        PUSH RD                                  // [head, newTail]
+    } ]
+    : {
+        POP RB;                                   // drop tail, leave head
+        LOGINDENT DOWN;
+        LOG <selectors_list> END;
+    }
+    ;
+
+<case_statement_item> =
+    <selectors_list> ':' <statement> ';' : {
+            POP RA;                              // RA = statement
+            POP RB;                              // RB = selectors(head)
+            CREATE RC CaseStatementItemASTNode;
+            SETNODEC SELECTORS RB;
+            SETNODEC STATEMENT RA;
+            PUSH RC                               // [case_stmt_item]
+        }
+    ;
+
+<case_statement> =
+    'case': {
+            LOG <case_statement> BEGIN;
+            LOGINDENT UP;
+            PUSHTOKEN;
+        }
+    <rvalue> : {
+            POP RA;                              // RA = condition
+            CREATE RB CaseStatementASTNode;
+            POPTOKENB;
+            SETNODEB VALUE RA;
+            PUSH RB                               // [case_stmt]
+        }
+    'of'
+    <case_statement_item> : {
+        // start list: [case_stmt, head, tail=head]
+        POP RA;                                 // RA = first case item
+        CREATE RB SequenceItemASTNode;          
+        SETNODEB ITEM RA;                       
+        PUSH RB;                                // [case_stmt, head]
+        DUP                                     // [case_stmt, head, tail=head] 
+    }
+    [ <case_statement_item> : {
+        // append: [case_stmt, head, tail, item]
+        POP RA;
+        POP RB;                                  // RB = tail
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [case_stmt, head]
+        PUSH RD                                  // [case_stmt, head, newTail]
+    } ] : {
+        // finalize: drop tail, attach head to case_stmt.CASE_ITEMS
+        POP RB;                                  // drop tail, [case_stmt, head]
+        POP RA;                                  // RA = head
+        ENDTOKENA;                               // items close at 'otherwise' or 'end'
+        POP RB;                                  // RB = case_stmt
+        SETNODEB CASE_ITEMS RA;
+        PUSH RB;
+        LOGINDENT DOWN;
+        LOG <casestatement> END;
+    }
+    [ 'otherwise' <statement> : {
+        POP RA;                              // RA = otherwise statement
+        POP RB;                              // RB = case_stmt
+        SETNODEB OTHERWISE RA;
+        PUSH RB                               // [case_stmt]
+    } ]?
+    'end' : {
+        POP RA;                                  // RA = case_stmt
+        ENDTOKENA;                               // case closes at 'end'
+        PUSH RA;
+        LOGINDENT DOWN;
+        LOG <case_statement> END;
+    }
+    ;

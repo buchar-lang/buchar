@@ -8,7 +8,7 @@ contract is in `languages/bubas/ast/bubas_ast.json`.
 
 ## Source Files
 
-* `languages/bubas/grammar/modules/*.bgsyn`
+* `languages/bubas/grammar/modules/*.bg`
 * `languages/bubas/ast/bubas_ast.json`
 
 ## Program Structure

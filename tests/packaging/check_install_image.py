@@ -115,7 +115,7 @@ PROBE_EXPECT = "v = 2 [meter*second^-1]"
 # its results/. Taken from the copy, so it proves the image's starters and
 # executable agree wherever the image lands.
 BULAB_STARTER = "examples/bulab/01_arithmetic"
-BULAB_GRAMMAR = "arithmetic.bgsyn"
+BULAB_GRAMMAR = "arithmetic.bg"
 BULAB_SOURCE = "input.txt"
 BULAB_EXPECT = "results/arithmetic.parse.txt"
 

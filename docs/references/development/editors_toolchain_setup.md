@@ -23,7 +23,7 @@ Related references:
 ## What this is for, and what it is not
 
 A `.vsix` is a zip with a manifest. It is not compiled: the BUCHAR extension is
-one authored JavaScript file plus declarative JSON, and the BGSYN extension is
+one authored JavaScript file plus declarative JSON, and the BG extension is
 declarative only. What turns `editors/vscode/<extension>/extension/` into a
 `.vsix` is Microsoft's packager, `@vscode/vsce`, and `vsce` is a Node.js
 program. Node.js is therefore the whole toolchain.
@@ -107,7 +107,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1
 
 It ends with a table of both packages,
 `out/editors/vscode/buchar-language-bu-<version>.vsix` and
-`out/editors/vscode/bucle-grammar-bgsyn-<version>.vsix`, the version read from each
+`out/editors/vscode/bucle-grammar-bg-<version>.vsix`, the version read from each
 extension's `package.json`. The meaningful verification is that a release
 accepts the package: `release.py`'s `editors` step compares the `.vsix` with
 `editors/` and fails on any difference.

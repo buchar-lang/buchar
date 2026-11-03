@@ -11,5 +11,5 @@ ADAPTER = BehaviorAdapter(BehaviorConfig(
     language="bubas",
     extension="bas",
     cases_root=ROOT / "tests" / "bubas" / "cases" / "compile",
-    grammar=ROOT / "languages" / "bubas" / "grammar" / "bubas.bgsyn",
+    grammar=ROOT / "languages" / "bubas" / "grammar" / "bubas.bg",
 ))

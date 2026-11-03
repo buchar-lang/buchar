@@ -1,4 +1,4 @@
-grammar      factored.bgsyn
+grammar      factored.bg
 rules        3
 node types   Item, Name, Assign, Call
 fields       item, next, name, target, value, callee

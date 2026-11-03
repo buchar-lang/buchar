@@ -1,5 +1,5 @@
 {
   "purpose": "check --sets: every rule's FIRST and FOLLOW and whether it can be empty, then every fork with what each branch begins with. A bracket's skip branch begins with what follows its rule; this grammar is LL(1) at every fork.",
-  "args": ["check", "../calc_tree_text/grammar.bgsyn", "--sets"],
+  "args": ["check", "../calc_tree_text/grammar.bg", "--sets"],
   "exit": 0
 }

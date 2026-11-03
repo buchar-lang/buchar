@@ -5,7 +5,7 @@
   "acronym": "BUBAS's Ultrasimple BUCLE Applied Syntax",
 
   "inputs": {
-    "grammar": "grammar/bubas.bgsyn",
+    "grammar": "grammar/bubas.bg",
     "ast": "ast/bubas_ast.json",
     "sem": "sem/bubas_sem.json",
     "lower": "lowering/bubas_lower.json",
@@ -13,7 +13,7 @@
   },
 
   "grammar": {
-    "main": "grammar/bubas.bgsyn",
+    "main": "grammar/bubas.bg",
     "includePaths": [
       "grammar/modules"
     ]
@@ -196,10 +196,10 @@
         "sem/bubas_sem.json",
         "lowering/bubas_lower.json",
         "fmt/bubas_fmt.json",
-        "grammar/bubas.bgsyn",
-        "grammar/modules/bubas_arithmetics.bgsyn",
-        "grammar/modules/bubas_statements.bgsyn",
-        "grammar/modules/bubas_strings.bgsyn",
+        "grammar/bubas.bg",
+        "grammar/modules/bubas_arithmetics.bg",
+        "grammar/modules/bubas_statements.bg",
+        "grammar/modules/bubas_strings.bg",
         "scaffold/sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
         "scaffold/sem/src/json_hooks.cpp",
         "scaffold/lowering/include/bucle/langs/bubas/lowering/bir_lowerer.hpp",

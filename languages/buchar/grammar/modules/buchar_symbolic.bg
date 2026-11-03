@@ -1,0 +1,168 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_symbolic.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Symbolic operators — ONE generic form
+//
+// All @... operators are compile-time-only constructs eliminated by the Symbolic
+// VM before BIR lowering. No @... node survives to BIR.
+//
+// The grammar knows exactly one symbolic form and nothing about any individual
+// operator. Operator identity is a string; parameter and operand meaning is
+// supplied by the signature table in languages/buchar/symbolic/. Adding an
+// operator therefore never touches the lexer, this grammar, or the AST.
+//
+//   @<name> [ '[' <params> ']' ] '(' <operands> ')'
+//
+//   <param> = <name> [ ('=' | ':') <expr> [ '..' <expr> ] ]
+//
+// Binder meaning is uniform across every operator:
+//   none    @d[x]            — bare name (positional slot)
+//   '='     @substitute[x=a] — name bound to a VALUE
+//   ':'     @d[x:2]          — name bound to a COUNT / modifier
+//   '..'    @int[x = a..b]   — the bound value is a closed range (DG-5-W)
+//
+// The operand list is mandatory and parenthesised, which makes the whole
+// construct self-delimiting: it is a closed primary with no precedence
+// interaction with the surrounding expression. `@d[x](a) + b` and
+// `@d[x](a + b)` are visibly different, so a reader never needs to know how
+// tightly a symbolic operator binds. Operand arity is a signature-table
+// property; all current operators take exactly one.
+//
+// ACTION BLOCK ORDERING NOTE:
+//   BG action blocks run BEFORE the matched terminal is consumed (consume()
+//   follows runIR). For string fields that must be captured from the $ register
+//   (identifier text), the action block must immediately follow the $ terminal
+//   in the grammar sequence, before any other identifier is consumed (which
+//   would overwrite $).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Parameter range tail ─────────────────────────────────────────────────────
+// Shared by both binder branches. Promotes an already-bound value to the lower
+// end of a closed range. LL(1): '..' is not an expression operator, and
+// FOLLOW(<sym_param>) is { ',' ']' }, so the alternatives are disjoint.
+
+<sym_param_range_opt> =
+    '..' <expr> : {
+            POP RA;                    // RA = upper bound
+            POP RB;                    // RB = SymbolicParamASTNode
+            SETB is_range 'true';
+            SETNODEB UPPER RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── Parameter binder tail ────────────────────────────────────────────────────
+// Left-factored on the token after the parameter name, exactly as
+// <first_name_or_value_tail> is left-factored after a call argument's leading
+// expression. FIRST sets are { '=' }, { ':' } and FOLLOW = { ',' ']' } — pairwise
+// disjoint, so this is LL(1). ':' appears nowhere in <expr>, and '=' is already
+// proven in this position by the named-call-argument rule.
+
+<sym_param_tail> =
+    '=' <expr> : {
+            POP RA;                    // RA = bound value
+            POP RB;                    // RB = SymbolicParamASTNode
+            SETB binder 'eq';
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    <sym_param_range_opt>
+    ,
+    ':' <expr> : {
+            POP RA;                    // RA = bound count / modifier
+            POP RB;                    // RB = SymbolicParamASTNode
+            SETB binder 'colon';
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    <sym_param_range_opt>
+    ,
+    // Bare name — a positional slot. VALUE stays null.
+    empty : {
+        }
+    ;
+
+// ── One parameter ────────────────────────────────────────────────────────────
+// The key is always a plain name, so it is captured as a scalar string rather
+// than an IdentifierASTNode. That keeps parameter keys out of name resolution
+// entirely — they are structural keys, not value uses, and so need no role
+// exclusion in the unknown-identifier check.
+
+<sym_param> =
+    $ : {
+            CREATE RA SymbolicParamASTNode;
+            SETA key_name $;           // capture the key while $ is fresh
+            SETA binder 'none';
+            SETA is_range 'false';
+            PUSH RA
+        }
+    <sym_param_tail>
+    ;
+
+// ── Parameter list ───────────────────────────────────────────────────────────
+// Order-preserving SymbolicParamASTNode chain linked through NEXT. Repeats of
+// the same key are legal and preserved — that is what makes mixed partials
+// (@d[x:2, y:3]) expressible without any operator-specific grammar.
+
+<sym_param_list> =
+    <sym_param> : {
+            DUP                        // [head, tail]
+        }
+    [ ',' <sym_param> : {
+            POP RA;                    // RA = new param
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new param
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
+
+// ── Optional parameter bracket ───────────────────────────────────────────────
+// LL(1): FIRST = { '[' }, FOLLOW = { '(' } — disjoint.
+
+<sym_params_opt> =
+    '[' <sym_param_list> ']' : {
+            POP RA;                    // RA = parameter chain head
+            POP RB;                    // RB = SymbolicASTNode
+            SETNODEB PARAMS RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── The symbolic operator ────────────────────────────────────────────────────
+// '@' is the sole symbolic terminal in the language. The operator name is an
+// ordinary identifier, so no operator spelling and no parameter key reserves a
+// keyword.
+
+<sym_op> =
+    '@' $ : {
+            CREATE RA SymbolicASTNode;
+            SETA operation_name $;     // capture the operator name while $ is fresh
+            PUSH RA
+        }
+    <sym_params_opt>
+    '(' <expr_sequence> ')' : {
+            POP RA;                    // RA = operand sequence head
+            POP RB;                    // RB = SymbolicASTNode
+            SETNODEB OPERANDS RA;
+            PUSH RB
+        }
+    ;
