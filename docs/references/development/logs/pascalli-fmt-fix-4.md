@@ -3,7 +3,7 @@
 
 # PASCALLI/FMT-FIX-4 - a unit's last sections stand a blank line apart
 
-**Commit:** pending (2026-11-03)
+**Commit:** `9f1111e8` (2026-11-03)
 
 Found by `PASCALLI/FMT-FIX-3`: a unit's last implementation declaration ran
 straight into `initialization`, `finalization` or `end.`, and a comment before
