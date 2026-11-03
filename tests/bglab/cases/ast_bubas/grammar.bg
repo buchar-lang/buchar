@@ -1,0 +1,20 @@
+// =============================================
+// File: tests\bglab\cases\ast_bubas\grammar.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// The shipped BUBAS grammar, unchanged, with the lexer its manifest states
+// (generator.lexer.spec) written as #lexer lines, because bglab reads no
+// manifest. The lines must stay equal to the manifest.
+
+#lexer identifiersCaseSensitive false
+#lexer skipCommentsToWhitespace true
+#lexer handleDirectives true
+#lexer emitNewline true
+#lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"\"","close":"\"","allowEscapes":true,"includeDelims":false}
+#lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_LINECOMMENT","open":"REM","close":"\\n","isComment":true,"includeDelims":false}
+
+#include "../../../../languages/bubas/grammar/bubas.bg"

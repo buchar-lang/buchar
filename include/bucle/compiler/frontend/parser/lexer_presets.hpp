@@ -19,7 +19,7 @@ namespace bucle::parser {
 // The lexer presets from a lexer specification in the shape of a manifest's
 // `generator.lexer.spec` - after a grammar's `#lexer` lines have been merged
 // into it (bucle::syntax::apply_lexer_directives). The one reading of that
-// shape: the dynamic `parse` and `compile`, `bulab`, `lex` and `bucle gen` all
+// shape: the dynamic `parse` and `compile`, `bglab`, `lex` and `bucle gen` all
 // map through it, so the generated and the interpreting lexers cannot disagree
 // on what a key means (BUCLE/LEXER-1). A key the object does not hold keeps the
 // engine's default - `LexerSpec`'s, and `DelimiterDef`'s for a delimiter. False,

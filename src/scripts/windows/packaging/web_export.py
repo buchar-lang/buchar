@@ -15,12 +15,12 @@ this one produces only through this folder (DG-WEB-1-J):
       identity/       graphics/web/*, and licenses/ as the build stages it
       tools/          buchar_lexer.py, the renderer's Pygments lexer in a
                       standalone form (DG-WEB-BUCHAR-LEXER-A)
-      bulab/          the grammar lab, for the site's bucle/bulab section
+      bglab/          the grammar lab, for the site's bucle/bglab section
                       (DG-BUCLE-LAB-5-B):
-        docs/           the bulab documentation set, rendered here
-        examples/bulab/ the starter grammars, beside docs/ as in the image
-        release/        bulab's release record and checksums - only when
-                        --bulab-release-record names one
+        docs/           the bglab documentation set, rendered here
+        examples/bglab/ the starter grammars, beside docs/ as in the image
+        release/        bglab's release record and checksums - only when
+                        --bglab-release-record names one
       manifest.json   version, commit, dirty, trust, publishable, and the
                       SHA-256 and size of every other file
 
@@ -52,12 +52,12 @@ record's own verdict. With no record there is nothing to download, so the
 export says `publishable: false` and `trust: none`, and `release/` is absent.
 An unpublishable winget manifest is never exported.
 
-**bulab is a product of its own (DG-BUCLE-LAB-2-A as amended, DG-BUCLE-LAB-5-B)
-and travels in `bulab/`.** Its pages are no longer in BUCHAR's set, so the
+**bglab is a product of its own (DG-BUCLE-LAB-2-A as amended, DG-BUCLE-LAB-5-B)
+and travels in `bglab/`.** Its pages are no longer in BUCHAR's set, so the
 export renders them separately, with the starters beside them; the Download
-page offers its installer from `bulab/release/`. Its record must be the
+page offers its installer from `bglab/release/`. Its record must be the
 release of the same version and commit as everything else here. `trust` and
-`publishable` in the manifest stay BUCHAR's record's; bulab's record carries
+`publishable` in the manifest stay BUCHAR's record's; bglab's record carries
 its own. The subtree's path is export contract, like `tools/buchar_lexer.py`.
 
 **The editor downloads come from the record, not from `editors/` (DG-WEB-7-A
@@ -74,7 +74,7 @@ environment (docs/references/development/documentation_toolchain_setup.md):
     python src/scripts/windows/packaging/web_export.py --build stable
     python src/scripts/windows/packaging/web_export.py --build stable \\
         --release-record <package-dir>/<name>-release.json \\
-        --bulab-release-record <package-dir>/bulab-<version>-win-x64-release.json
+        --bglab-release-record <package-dir>/bglab-<version>-win-x64-release.json
 """
 
 from __future__ import annotations
@@ -139,14 +139,14 @@ def release_files(record_path: Path, record: dict) -> list[tuple[Path, str]]:
     return files
 
 
-def bulab_release_files(record_path: Path) -> list[tuple[Path, str]]:
-    """bulab's release record and its checksums; bulab has no editor download
+def bglab_release_files(record_path: Path) -> list[tuple[Path, str]]:
+    """bglab's release record and its checksums; bglab has no editor download
     and no winget manifest."""
     stem = record_path.name.removesuffix("-release.json")
     sums = record_path.with_name(f"{stem}-SHA256SUMS.txt")
     if not sums.is_file():
         raise FileNotFoundError(f"{release.shown(sums)} is missing beside the "
-                                f"bulab record")
+                                f"bglab record")
     return [(record_path, record_path.name), (sums, sums.name)]
 
 
@@ -199,8 +199,8 @@ def main() -> int:
                              "are exported")
     parser.add_argument("--release-record", type=Path,
                         help="a <name>-release.json written by release.py")
-    parser.add_argument("--bulab-release-record", type=Path,
-                        help="bulab's <name>-release.json from the same "
+    parser.add_argument("--bglab-release-record", type=Path,
+                        help="bglab's <name>-release.json from the same "
                              "release.py run (DG-BUCLE-LAB-5-B)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help="where <version>/ is written "
@@ -249,19 +249,19 @@ def main() -> int:
             files_from_release = release_files(record_path, record)
         except (FileNotFoundError, ValueError) as error:
             return fail(str(error))
-    files_from_bulab: list[tuple[Path, str]] = []
-    if args.bulab_release_record:
-        bulab_path = args.bulab_release_record.resolve()
-        bulab_record = json.loads(bulab_path.read_text(encoding="utf-8"))
-        if bulab_record.get("product") != "bulab":
-            return fail(f"{release.shown(bulab_path)} is the "
-                        f"{bulab_record.get('product')!r} record, not bulab's")
-        problem = check_record_matches(bulab_record, "bulab record", version,
+    files_from_bglab: list[tuple[Path, str]] = []
+    if args.bglab_release_record:
+        bglab_path = args.bglab_release_record.resolve()
+        bglab_record = json.loads(bglab_path.read_text(encoding="utf-8"))
+        if bglab_record.get("product") != "bglab":
+            return fail(f"{release.shown(bglab_path)} is the "
+                        f"{bglab_record.get('product')!r} record, not bglab's")
+        problem = check_record_matches(bglab_record, "bglab record", version,
                                        commit)
         if problem:
             return fail(problem)
         try:
-            files_from_bulab = bulab_release_files(bulab_path)
+            files_from_bglab = bglab_release_files(bglab_path)
         except FileNotFoundError as error:
             return fail(str(error))
 
@@ -291,11 +291,11 @@ def main() -> int:
     if rendered.returncode != 0:
         return fail("the documentation render failed; nothing was exported")
     rendered = subprocess.run(
-        [str(args.docs_python), str(RENDERER), "--product", "bulab",
-         "--out", str(partial / "bulab" / "docs")],
+        [str(args.docs_python), str(RENDERER), "--product", "bglab",
+         "--out", str(partial / "bglab" / "docs")],
         cwd=ROOT)
     if rendered.returncode != 0:
-        return fail("the bulab documentation render failed; nothing was "
+        return fail("the bglab documentation render failed; nothing was "
                     "exported")
     lexer = subprocess.run(
         [str(args.docs_python), str(LEXER), "--standalone",
@@ -308,16 +308,16 @@ def main() -> int:
     for bundle in shipped_docs.EXAMPLE_BUNDLES:
         shutil.copytree(ROOT / shipped_docs.EXAMPLE_ROOT / bundle,
                         partial / shipped_docs.EXAMPLE_ROOT / bundle)
-    for bundle in shipped_docs.BULAB_STARTERS:
-        shutil.copytree(ROOT / shipped_docs.BULAB_STARTER_ROOT / bundle,
-                        partial / "bulab" / shipped_docs.BULAB_STARTER_ROOT
+    for bundle in shipped_docs.BGLAB_STARTERS:
+        shutil.copytree(ROOT / shipped_docs.BGLAB_STARTER_ROOT / bundle,
+                        partial / "bglab" / shipped_docs.BGLAB_STARTER_ROOT
                         / bundle)
     for source, name in files_from_release:
         destination = partial / "release" / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
-    for source, name in files_from_bulab:
-        destination = partial / "bulab" / "release" / name
+    for source, name in files_from_bglab:
+        destination = partial / "bglab" / "release" / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
     for source in sorted(IDENTITY_SOURCE.iterdir()):

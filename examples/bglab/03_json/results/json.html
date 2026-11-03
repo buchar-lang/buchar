@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bglab: input.txt</title>
+<style>
+:root {
+  --bg: #ffffff; --panel: #f6f8fb; --fg: #1a202c; --fg2: #2d3748; --muted: #5b6578;
+  --line: #4a5568; --edge: #8a94a6; --box: #f4f7fb; --accent: #2563eb;
+  --mark: #fde68a; --rule: #d9dee7;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --panel: #1b1f26; --fg: #e8ebf0; --fg2: #c9cfd8; --muted: #9aa3b2;
+    --line: #8d97a8; --edge: #6b7486; --box: #222833; --accent: #7aa7ff;
+    --mark: #6b5310; --rule: #2c323d;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 12px 16px 8px; border-bottom: 1px solid var(--rule); }
+h1 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+h1 code, .hint code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+#readout { margin: 0; padding: 6px 16px; min-height: 2.2em; background: var(--panel);
+  border-bottom: 1px solid var(--rule); font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow-wrap: anywhere; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.pane { overflow: auto; min-height: 0; }
+.tree { padding: 8px; }
+.code { border-left: 1px solid var(--rule); background: var(--panel); display: flex; align-items: flex-start; }
+.code pre { margin: 0; padding: 12px 10px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.gutter { color: var(--muted); text-align: right; user-select: none; border-right: 1px solid var(--rule); }
+#source span.hl { background: var(--mark); border-radius: 2px; }
+#tree .edge path { fill: none; stroke: var(--edge); stroke-width: 1.2; }
+#tree .edge text { fill: var(--muted); font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+#tree .node { cursor: pointer; outline: none; }
+#tree .node rect { fill: var(--box); stroke: var(--line); stroke-width: 1.2; }
+#tree .node .type { fill: var(--fg); font-weight: 700; }
+#tree .node .field { fill: var(--fg2); }
+#tree .node:hover rect, #tree .node:focus-visible rect { stroke: var(--accent); }
+#tree .node.selected rect { stroke: var(--accent); stroke-width: 2.5; }
+#tree .node.collapsed rect { stroke-dasharray: 5 3; }
+#tree .toggle circle { fill: var(--bg); stroke: var(--line); }
+#tree .toggle text { fill: var(--fg); text-anchor: middle; font-size: 12px; font-weight: 700; }
+#tree .toggle:hover circle { stroke: var(--accent); }
+#tree .hidden { display: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .code { border-left: 0; border-top: 1px solid var(--rule); }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Syntax tree of <code>input.txt</code></h1>
+<p class="hint">Click a node to highlight the source it was built from; click <code>−</code> to fold its subtree. A node records only the token the parser stood on when it created the node, so the highlight is derived: a leaf shows its own token; a node created after its operands shows them and what was read up to its token; a node created on its first token shows that token up to its last operand.</p>
+</header>
+<p id="readout" role="status">Point at a node to read its token and its place in the source.</p>
+<main>
+<section class="pane tree" aria-label="Syntax tree">
+<svg xmlns="http://www.w3.org/2000/svg" id="tree" width="683.6" height="319" viewBox="0 0 683.6 319" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<g class="edge" id="e1"><path d="M343.8 45 C343.8 65 80.3 65 80.3 85"/><text x="80.3" y="80">members[0]</text></g>
+<g class="edge" id="e2"><path d="M80.3 131 C80.3 151 80.3 151 80.3 171"/><text x="80.3" y="166">value</text></g>
+<g class="edge" id="e3"><path d="M343.8 45 C343.8 65 211.1 65 211.1 85"/><text x="211.1" y="80">members[1]</text></g>
+<g class="edge" id="e4"><path d="M211.1 131 C211.1 151 211.1 151 211.1 171"/><text x="211.1" y="166">value</text></g>
+<g class="edge" id="e5"><path d="M211.1 200 C211.1 228.5 145.7 228.5 145.7 257"/><text x="145.7" y="252">elements[0]</text></g>
+<g class="edge" id="e6"><path d="M211.1 200 C211.1 228.5 276.4 228.5 276.4 257"/><text x="276.4" y="252">elements[1]</text></g>
+<g class="edge" id="e7"><path d="M343.8 45 C343.8 65 341.8 65 341.8 85"/><text x="341.8" y="80">members[2]</text></g>
+<g class="edge" id="e8"><path d="M341.8 131 C341.8 151 341.8 151 341.8 171"/><text x="341.8" y="166">value</text></g>
+<g class="edge" id="e9"><path d="M343.8 45 C343.8 65 472.6 65 472.6 85"/><text x="472.6" y="80">members[3]</text></g>
+<g class="edge" id="e10"><path d="M472.6 131 C472.6 151 472.6 151 472.6 171"/><text x="472.6" y="166">value</text></g>
+<g class="edge" id="e11"><path d="M343.8 45 C343.8 65 607.2 65 607.2 85"/><text x="607.2" y="80">members[4]</text></g>
+<g class="edge" id="e12"><path d="M607.2 131 C607.2 151 607.2 151 607.2 171"/><text x="607.2" y="166">value</text></g>
+<g class="node" id="n0" tabindex="0" data-info="Object · token TOK_LBRACE  1:1 · source 1:1 to 6:12" data-first="0" data-last="23"><title>TOK_LBRACE  1:1</title><rect x="311.1" y="16" width="65.4" height="29" rx="4"/><text class="type" x="320.1" y="35">Object</text><g class="toggle"><circle cx="343.8" cy="45" r="7"/><text x="343.8" y="49">−</text></g></g>
+<g class="node" id="n1" data-parent="n0" tabindex="0" data-info="Member · token TK_STRING  2:3 · source 2:3 to 2:17" data-first="1" data-last="3"><title>TK_STRING  2:3</title><rect x="23.9" y="85" width="112.8" height="46" rx="4"/><text class="type" x="32.9" y="104">Member</text><text class="field" x="32.9" y="121">key = &quot;name&quot;</text><g class="toggle"><circle cx="80.3" cy="131" r="7"/><text x="80.3" y="135">−</text></g></g>
+<g class="node" id="n2" data-parent="n1" tabindex="0" data-info="String · token TK_STRING  2:11 · source 2:11 to 2:17" data-first="3" data-last="3"><title>TK_STRING  2:11</title><rect x="16" y="171" width="128.6" height="46" rx="4"/><text class="type" x="25" y="190">String</text><text class="field" x="25" y="207">text = &quot;bglab&quot;</text></g>
+<g class="node" id="n3" data-parent="n0" tabindex="0" data-info="Member · token TK_STRING  3:3 · source 3:3 to 3:25" data-first="5" data-last="10"><title>TK_STRING  3:3</title><rect x="150.7" y="85" width="120.7" height="46" rx="4"/><text class="type" x="159.7" y="104">Member</text><text class="field" x="159.7" y="121">key = &quot;views&quot;</text><g class="toggle"><circle cx="211.1" cy="131" r="7"/><text x="211.1" y="135">−</text></g></g>
+<g class="node" id="n4" data-parent="n3" tabindex="0" data-info="Array · token TOK_LBRACK  3:12 · source 3:12 to 3:25" data-first="7" data-last="10"><title>TOK_LBRACK  3:12</title><rect x="182.3" y="171" width="57.5" height="29" rx="4"/><text class="type" x="191.3" y="190">Array</text><g class="toggle"><circle cx="211.1" cy="200" r="7"/><text x="211.1" y="204">−</text></g></g>
+<g class="node" id="n5" data-parent="n4" tabindex="0" data-info="String · token TK_STRING  3:13 · source 3:13 to 3:18" data-first="8" data-last="8"><title>TK_STRING  3:13</title><rect x="85.3" y="257" width="120.7" height="46" rx="4"/><text class="type" x="94.3" y="276">String</text><text class="field" x="94.3" y="293">text = &quot;text&quot;</text></g>
+<g class="node" id="n6" data-parent="n4" tabindex="0" data-info="String · token TK_STRING  3:21 · source 3:21 to 3:25" data-first="10" data-last="10"><title>TK_STRING  3:21</title><rect x="220" y="257" width="112.8" height="46" rx="4"/><text class="type" x="229" y="276">String</text><text class="field" x="229" y="293">text = &quot;svg&quot;</text></g>
+<g class="node" id="n7" data-parent="n0" tabindex="0" data-info="Member · token TK_STRING  4:3 · source 4:3 to 4:11" data-first="13" data-last="15"><title>TK_STRING  4:3</title><rect x="285.4" y="85" width="112.8" height="46" rx="4"/><text class="type" x="294.4" y="104">Member</text><text class="field" x="294.4" y="121">key = &quot;size&quot;</text><g class="toggle"><circle cx="341.8" cy="131" r="7"/><text x="341.8" y="135">−</text></g></g>
+<g class="node" id="n8" data-parent="n7" tabindex="0" data-info="Number · token TK_NUMBER  4:11 · source 4:11 to 4:11" data-first="15" data-last="15"><title>TK_NUMBER  4:11</title><rect x="289.4" y="171" width="104.9" height="46" rx="4"/><text class="type" x="298.4" y="190">Number</text><text class="field" x="298.4" y="207">value = &quot;3&quot;</text></g>
+<g class="node" id="n9" data-parent="n0" tabindex="0" data-info="Member · token TK_STRING  5:3 · source 5:3 to 5:15" data-first="17" data-last="19"><title>TK_STRING  5:3</title><rect x="412.2" y="85" width="120.7" height="46" rx="4"/><text class="type" x="421.2" y="104">Member</text><text class="field" x="421.2" y="121">key = &quot;ready&quot;</text><g class="toggle"><circle cx="472.6" cy="131" r="7"/><text x="472.6" y="135">−</text></g></g>
+<g class="node" id="n10" data-parent="n9" tabindex="0" data-info="Literal · token TOK_TRUE  5:12 · source 5:12 to 5:15" data-first="19" data-last="19"><title>TOK_TRUE  5:12</title><rect x="408.2" y="171" width="128.6" height="46" rx="4"/><text class="type" x="417.2" y="190">Literal</text><text class="field" x="417.2" y="207">value = &quot;true&quot;</text></g>
+<g class="node" id="n11" data-parent="n0" tabindex="0" data-info="Member · token TK_STRING  6:3 · source 6:3 to 6:12" data-first="21" data-last="23"><title>TK_STRING  6:3</title><rect x="546.9" y="85" width="120.7" height="46" rx="4"/><text class="type" x="555.9" y="104">Member</text><text class="field" x="555.9" y="121">key = &quot;notes&quot;</text><g class="toggle"><circle cx="607.2" cy="131" r="7"/><text x="607.2" y="135">−</text></g></g>
+<g class="node" id="n12" data-parent="n11" tabindex="0" data-info="Object · token TOK_LBRACE  6:12 · source 6:12 to 6:12" data-first="23" data-last="23"><title>TOK_LBRACE  6:12</title><rect x="574.5" y="171" width="65.4" height="29" rx="4"/><text class="type" x="583.5" y="190">Object</text></g>
+</svg>
+</section>
+<section class="pane code" aria-label="Source"><pre class="gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+</pre><pre id="source"><span id="t0" data-line="1" data-col="1" data-end-line="1" data-end-col="2">{</span><span id="g0">
+  </span><span id="t1" data-line="2" data-col="3" data-end-line="2" data-end-col="9">&quot;name&quot;</span><span id="t2" data-line="2" data-col="9" data-end-line="2" data-end-col="10">:</span><span id="g2"> </span><span id="t3" data-line="2" data-col="11" data-end-line="2" data-end-col="18">&quot;bglab&quot;</span><span id="t4" data-line="2" data-col="18" data-end-line="2" data-end-col="19">,</span><span id="g4">
+  </span><span id="t5" data-line="3" data-col="3" data-end-line="3" data-end-col="10">&quot;views&quot;</span><span id="t6" data-line="3" data-col="10" data-end-line="3" data-end-col="11">:</span><span id="g6"> </span><span id="t7" data-line="3" data-col="12" data-end-line="3" data-end-col="13">[</span><span id="t8" data-line="3" data-col="13" data-end-line="3" data-end-col="19">&quot;text&quot;</span><span id="t9" data-line="3" data-col="19" data-end-line="3" data-end-col="20">,</span><span id="g9"> </span><span id="t10" data-line="3" data-col="21" data-end-line="3" data-end-col="26">&quot;svg&quot;</span><span id="t11" data-line="3" data-col="26" data-end-line="3" data-end-col="27">]</span><span id="t12" data-line="3" data-col="27" data-end-line="3" data-end-col="28">,</span><span id="g12">
+  </span><span id="t13" data-line="4" data-col="3" data-end-line="4" data-end-col="9">&quot;size&quot;</span><span id="t14" data-line="4" data-col="9" data-end-line="4" data-end-col="10">:</span><span id="g14"> </span><span id="t15" data-line="4" data-col="11" data-end-line="4" data-end-col="12">3</span><span id="t16" data-line="4" data-col="12" data-end-line="4" data-end-col="13">,</span><span id="g16">
+  </span><span id="t17" data-line="5" data-col="3" data-end-line="5" data-end-col="10">&quot;ready&quot;</span><span id="t18" data-line="5" data-col="10" data-end-line="5" data-end-col="11">:</span><span id="g18"> </span><span id="t19" data-line="5" data-col="12" data-end-line="5" data-end-col="16">true</span><span id="t20" data-line="5" data-col="16" data-end-line="5" data-end-col="17">,</span><span id="g20">
+  </span><span id="t21" data-line="6" data-col="3" data-end-line="6" data-end-col="10">&quot;notes&quot;</span><span id="t22" data-line="6" data-col="10" data-end-line="6" data-end-col="11">:</span><span id="g22"> </span><span id="t23" data-line="6" data-col="12" data-end-line="6" data-end-col="13">{</span><span id="t24" data-line="6" data-col="13" data-end-line="6" data-end-col="14">}</span><span id="g24">
+</span><span id="t25" data-line="7" data-col="1" data-end-line="7" data-end-col="2">}</span><span id="g25">
+</span><span id="t26" data-line="8" data-col="1" data-end-line="8" data-end-col="1"></span></pre></section>
+</main>
+<script>
+(function () {
+  var svg = document.getElementById('tree');
+  var readout = document.getElementById('readout');
+  var idle = readout.textContent;
+  var kids = {};
+  var selected = null, marked = [];
+  Array.prototype.forEach.call(svg.querySelectorAll('g.node'), function (g) {
+    var p = g.getAttribute('data-parent');
+    if (p) (kids[p] = kids[p] || []).push(g.id);
+  });
+  function show(g) { readout.textContent = g.getAttribute('data-info'); }
+  function mark(id) {
+    var el = document.getElementById(id);
+    if (el) { el.classList.add('hl'); marked.push(el); }
+  }
+  function select(g) {
+    marked.forEach(function (el) { el.classList.remove('hl'); });
+    marked = [];
+    if (selected) selected.classList.remove('selected');
+    selected = g;
+    g.classList.add('selected');
+    show(g);
+    if (!g.hasAttribute('data-first')) return;
+    var first = +g.getAttribute('data-first'), last = +g.getAttribute('data-last');
+    for (var k = first; k <= last; k++) { mark('t' + k); if (k < last) mark('g' + k); }
+    if (marked.length) marked[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function apply(id, visible) {
+    (kids[id] || []).forEach(function (k) {
+      var n = document.getElementById(k);
+      n.classList.toggle('hidden', !visible);
+      document.getElementById('e' + k.slice(1)).classList.toggle('hidden', !visible);
+      apply(k, visible && !n.classList.contains('collapsed'));
+    });
+  }
+  function toggle(g) {
+    var collapsed = g.classList.toggle('collapsed');
+    g.querySelector('.toggle text').textContent = collapsed ? '+' : '−';
+    apply(g.id, !collapsed);
+  }
+  function nodeOf(e) { return e.target.closest ? e.target.closest('g.node') : null; }
+  svg.addEventListener('click', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.target.closest('.toggle')) toggle(g); else select(g);
+  });
+  svg.addEventListener('keydown', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.key === 'Enter') { select(g); e.preventDefault(); }
+    else if (e.key === ' ' && g.querySelector('.toggle')) { toggle(g); e.preventDefault(); }
+  });
+  svg.addEventListener('mouseover', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('focusin', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('mouseleave', function () {
+    if (selected) show(selected); else readout.textContent = idle;
+  });
+})();
+</script>
+</body>
+</html>

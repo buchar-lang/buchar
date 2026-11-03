@@ -1,1 +1,0 @@
-bulab parse: --copyright and --licence are stated in a picture; use them with --tree svg or html

@@ -1,0 +1,7 @@
+// bglab: ../escapes_mermaid/input.txt
+digraph tree {
+  graph [ordering=out];
+  node [shape=box, fontname="monospace", fontsize=11];
+  edge [fontname="monospace", fontsize=9];
+  n0 [label="Say\ntext = \"a \\\\\\\"quote\\\\\\\", <b> & #1 in Plzeň\"\l", tooltip="TK_STRING  9:5"];
+}

@@ -19,7 +19,7 @@
 #   graphics/icons/buchar_bu.ico         .bu   source
 #   graphics/icons/buchar_buex.ico       .buex saved symbolic expression
 #   graphics/icons/buchar_bud.ico        .bud  byte-exact binary data
-#   graphics/icons/bulab.ico             the grammar lab's icon, from graphics/logos/bulab/
+#   graphics/icons/bglab.ico             the grammar lab's icon, from graphics/logos/bglab/
 #   graphics/web/                        extension icons, favicons, logo PNGs, social card
 #
 # These are derived files, and committing a derived file is deliberate here: an

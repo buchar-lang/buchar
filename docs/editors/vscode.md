@@ -5,13 +5,13 @@
 
 Two compatible VS Code/VSCodium extensions live in this repository. The BUCHAR
 package adds a small dependency-free JavaScript adapter around `buchar`; the
-BUCLE grammar package adds one around `bulab`, the grammar lab, for its parse
+BUCLE grammar package adds one around `bglab`, the grammar lab, for its parse
 tree view. Neither carries compiled code or an npm runtime dependency.
 
 | Extension | Source | Highlights | Who needs it |
 | --- | --- | --- | --- |
 | `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` / `.buex` editing, compiler tasks, diagnostics, run and formatting | anyone writing BUCHAR |
-| `bucle-grammar-bg` | `editors/vscode/bucle-grammar-bg/extension/` | `.bg` grammar description files, and a live parse tree from `bulab` | anyone editing a language grammar |
+| `bucle-grammar-bg` | `editors/vscode/bucle-grammar-bg/extension/` | `.bg` grammar description files, and a live parse tree from `bglab` | anyone editing a language grammar |
 
 Two scripts operate on them, both under
 `src/scripts/windows/editors/vscode/`:
@@ -158,13 +158,13 @@ To try a change without packaging it:
 3. Open `examples/example.bu` there. Use **Developer: Inspect Editor Tokens
    and Scopes** for highlighting, and configure `buchar.path` to exercise the
    tasks, run command and formatter. For the grammar package, open a starter
-   grammar from `examples/bulab/` and run **BUCLE Grammar: Show Parse Tree**;
-   configure `bulab.path` to point at a development build of `bulab`.
+   grammar from `examples/bglab/` and run **BUCLE Grammar: Show Parse Tree**;
+   configure `bglab.path` to point at a development build of `bglab`.
 
-The grammar package's parse tree view keeps what it does with `bulab`'s output
-in `bulab.js`, free of the VS Code API, so
+The grammar package's parse tree view keeps what it does with `bglab`'s output
+in `bglab.js`, free of the VS Code API, so
 `python tests/editors/check_bg_extension.py --build <dev|stable>` runs it
-under Node against a built `bulab`.
+under Node against a built `bglab`.
 
 Package the result with `build_vsix.ps1`, as above, not with a bare
 `vsce package`: the script pins the packager and passes the flags the
@@ -199,12 +199,12 @@ every search source in its error.
 **No Problems entry appears while typing** - diagnostics are compiler output,
 collected by the `$buchar` problem matcher when a compile, build or run task is
 executed. This extension does not contain a language server. The grammar
-package likewise reports `bulab`'s errors when a grammar or its sample is
+package likewise reports `bglab`'s errors when a grammar or its sample is
 saved, not while typing.
 
-**The parse tree view says `bulab` was not found** - set `bulab.path`, or put
-`bulab` on `PATH`. The view also checks the bulab installation at
-`%LOCALAPPDATA%\Programs\BUCLE\bulab\bulab.exe`, where bulab's own installer
+**The parse tree view says `bglab` was not found** - set `bglab.path`, or put
+`bglab` on `PATH`. The view also checks the bglab installation at
+`%LOCALAPPDATA%\Programs\BUCLE\bglab\bglab.exe`, where bglab's own installer
 puts it, and names every place it looked.
 
 ## Where this is going

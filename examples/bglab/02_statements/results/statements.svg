@@ -1,0 +1,36 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="398.4" height="405" viewBox="0 0 398.4 405" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M201.2 45 C201.2 65 80.3 65 80.3 85"/><text x="80.3" y="80">body[0]</text></g>
+<g class="edge" id="e2"><path d="M80.3 131 C80.3 151 80.3 151 80.3 171"/><text x="80.3" y="166">value</text></g>
+<g class="edge" id="e3"><path d="M201.2 45 C201.2 65 219 65 219 85"/><text x="219" y="80">body[1]</text></g>
+<g class="edge" id="e4"><path d="M219 131 C219 151 219 151 219 171"/><text x="219" y="166">value</text></g>
+<g class="edge" id="e5"><path d="M219 200 C219 228.5 175.3 228.5 175.3 257"/><text x="175.3" y="252">lhs</text></g>
+<g class="edge" id="e6"><path d="M175.3 286 C175.3 314.5 104 314.5 104 343"/><text x="104" y="338">lhs</text></g>
+<g class="edge" id="e7"><path d="M175.3 286 C175.3 314.5 246.6 314.5 246.6 343"/><text x="246.6" y="338">rhs</text></g>
+<g class="edge" id="e8"><path d="M219 200 C219 228.5 262.6 228.5 262.6 257"/><text x="262.6" y="252">rhs</text></g>
+<g class="edge" id="e9"><path d="M201.2 45 C201.2 65 322.1 65 322.1 85"/><text x="322.1" y="80">body[2]</text></g>
+<g class="edge" id="e10"><path d="M322.1 114 C322.1 142.5 322.1 142.5 322.1 171"/><text x="322.1" y="166">value</text></g>
+<g class="node" id="n0"><title>TK_EOF  3:11</title><rect x="164.5" y="16" width="73.3" height="29" rx="4"/><text class="type" x="173.5" y="35">Program</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TK_IDENTIFIER  1:5</title><rect x="16" y="85" width="128.6" height="46" rx="4"/><text class="type" x="25" y="104">Let</text><text class="field" x="25" y="121">name = &quot;width&quot;</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_NUMBER  1:13</title><rect x="27.9" y="171" width="104.9" height="46" rx="4"/><text class="type" x="36.9" y="190">Number</text><text class="field" x="36.9" y="207">value = &quot;3&quot;</text></g>
+<g class="node" id="n3" data-parent="n0"><title>TK_IDENTIFIER  2:5</title><rect x="158.6" y="85" width="120.7" height="46" rx="4"/><text class="type" x="167.6" y="104">Let</text><text class="field" x="167.6" y="121">name = &quot;area&quot;</text></g>
+<g class="node" id="n4" data-parent="n3"><title>TOK_SEMI  2:29</title><rect x="198.1" y="171" width="41.7" height="29" rx="4"/><text class="type" x="207.1" y="190">Add</text></g>
+<g class="node" id="n5" data-parent="n4"><title>TOK_PLUS  2:26</title><rect x="154.5" y="257" width="41.7" height="29" rx="4"/><text class="type" x="163.5" y="276">Add</text></g>
+<g class="node" id="n6" data-parent="n5"><title>TK_IDENTIFIER  2:12</title><rect x="39.7" y="343" width="128.6" height="46" rx="4"/><text class="type" x="48.7" y="362">Name</text><text class="field" x="48.7" y="379">name = &quot;width&quot;</text></g>
+<g class="node" id="n7" data-parent="n5"><title>TK_IDENTIFIER  2:20</title><rect x="182.3" y="343" width="128.6" height="46" rx="4"/><text class="type" x="191.3" y="362">Name</text><text class="field" x="191.3" y="379">name = &quot;width&quot;</text></g>
+<g class="node" id="n8" data-parent="n4"><title>TK_NUMBER  2:28</title><rect x="210.2" y="257" width="104.9" height="46" rx="4"/><text class="type" x="219.2" y="276">Number</text><text class="field" x="219.2" y="293">value = &quot;1&quot;</text></g>
+<g class="node" id="n9" data-parent="n0"><title>TOK_SEMI  3:11</title><rect x="293.3" y="85" width="57.5" height="29" rx="4"/><text class="type" x="302.3" y="104">Print</text></g>
+<g class="node" id="n10" data-parent="n9"><title>TK_IDENTIFIER  3:7</title><rect x="261.7" y="171" width="120.7" height="46" rx="4"/><text class="type" x="270.7" y="190">Name</text><text class="field" x="270.7" y="207">name = &quot;area&quot;</text></g>
+</svg>

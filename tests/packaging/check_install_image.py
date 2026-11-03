@@ -39,8 +39,8 @@ What it asserts, and why each is separate:
    the directory the executable sits in, wherever that is; and it refuses a
    code that has no page.
 
-**The bulab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** is audited the same
-way with `--product bulab`: its own components and baseline, its probe the
+**The bglab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** is audited the same
+way with `--product bglab`: its own components and baseline, its probe the
 image's own first starter grammar parsed to the tree its `results/` records,
 its documentation set, and its notices. Point 7 is BUCHAR's alone.
 
@@ -52,8 +52,8 @@ rules are imported here rather than restated.
 Run:
 
     python tests/packaging/check_install_image.py --image out/install/0.1.0
-    python tests/packaging/check_install_image.py --product bulab \
-        --image out/install/bulab-0.1.0
+    python tests/packaging/check_install_image.py --product bglab \
+        --image out/install/bglab-0.1.0
     ... --write-baseline    record the current path set as the baseline
     ... --keep              leave the relocated copies for inspection
 """
@@ -80,7 +80,7 @@ OUT_ROOT = ROOT / "local" / "tmp" / "install_image"
 
 # The product being audited, set once by main(): a key of install_set.PRODUCTS.
 PRODUCT = "buchar"
-PRODUCT_EXE = {"buchar": "buchar.exe", "bulab": "bulab.exe"}
+PRODUCT_EXE = {"buchar": "buchar.exe", "bglab": "bglab.exe"}
 
 
 def baseline() -> Path:
@@ -110,19 +110,19 @@ using SI:
 """
 PROBE_EXPECT = "v = 2 [meter*second^-1]"
 
-# The bulab probe: a starter the image itself carries, parsed from its own
-# directory, against the tree tests/bulab/check_starters.py keeps current in
+# The bglab probe: a starter the image itself carries, parsed from its own
+# directory, against the tree tests/bglab/check_starters.py keeps current in
 # its results/. Taken from the copy, so it proves the image's starters and
 # executable agree wherever the image lands.
-BULAB_STARTER = "examples/bulab/01_arithmetic"
-BULAB_GRAMMAR = "arithmetic.bg"
-BULAB_SOURCE = "input.txt"
-BULAB_EXPECT = "results/arithmetic.parse.txt"
+BGLAB_STARTER = "examples/bglab/01_arithmetic"
+BGLAB_GRAMMAR = "arithmetic.bg"
+BGLAB_SOURCE = "input.txt"
+BGLAB_EXPECT = "results/arithmetic.parse.txt"
 
 # What a passing probe proved, for the report.
 PROBE_PROVES = {
     "buchar": "compiles and runs a stdlib-importing program",
-    "bulab": "parses its first starter grammar to the recorded tree",
+    "bglab": "parses its first starter grammar to the recorded tree",
 }
 
 
@@ -321,32 +321,32 @@ def compile_and_run(exe: Path, work: Path, label: str) -> list[str]:
 
 
 def parse_starter(copy: Path, label: str) -> list[str]:
-    """Parse the image's first starter with the image's bulab."""
-    exe = copy / "bulab.exe"
-    starter = copy / BULAB_STARTER
-    expected = starter / BULAB_EXPECT
+    """Parse the image's first starter with the image's bglab."""
+    exe = copy / "bglab.exe"
+    starter = copy / BGLAB_STARTER
+    expected = starter / BGLAB_EXPECT
     if not expected.is_file():
-        return [f"{label}: the image carries no {BULAB_STARTER}/"
-                f"{BULAB_EXPECT} to compare with"]
+        return [f"{label}: the image carries no {BGLAB_STARTER}/"
+                f"{BGLAB_EXPECT} to compare with"]
     env = clean.scrubbed_environment()
     try:
-        code, out, err = clean.run([exe, "parse", BULAB_GRAMMAR, BULAB_SOURCE],
+        code, out, err = clean.run([exe, "parse", BGLAB_GRAMMAR, BGLAB_SOURCE],
                                    env, cwd=starter)
     except OSError as exc:
-        return [f"{label}: bulab could not be started: {exc}"]
+        return [f"{label}: bglab could not be started: {exc}"]
     if code != 0:
-        return [f"{label}: 'bulab parse' exited {code}: "
+        return [f"{label}: 'bglab parse' exited {code}: "
                 f"{(err or out).strip()[:400]}"]
     want = expected.read_text(encoding="utf-8").replace("\r\n", "\n")
     if out.replace("\r\n", "\n").rstrip() != want.rstrip():
-        return [f"{label}: 'bulab parse {BULAB_GRAMMAR} {BULAB_SOURCE}' "
-                f"printed a tree other than {BULAB_EXPECT}"]
+        return [f"{label}: 'bglab parse {BGLAB_GRAMMAR} {BGLAB_SOURCE}' "
+                f"printed a tree other than {BGLAB_EXPECT}"]
     return []
 
 
 def probe(copy: Path, work: Path, label: str) -> list[str]:
     """The product's own use of a copied image."""
-    if PRODUCT == "bulab":
+    if PRODUCT == "bglab":
         return parse_starter(copy, label)
     return compile_and_run(copy / "buchar.exe", work, label)
 

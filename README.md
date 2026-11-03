@@ -10,8 +10,8 @@
   <img src="graphics/web/bucle_mark_on_light_400.png" alt="The BUCLE mark: the same B with a mallet" width="92">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="graphics/web/bulab_mark_on_dark_400.png">
-  <img src="graphics/web/bulab_mark_on_light_400.png" alt="The bulab mark: the same B with a test tube" width="92">
+  <source media="(prefers-color-scheme: dark)" srcset="graphics/web/bglab_mark_on_dark_400.png">
+  <img src="graphics/web/bglab_mark_on_light_400.png" alt="The bglab mark: the same B with a test tube" width="92">
 </picture>
 
 # BUCHAR and BUCLE

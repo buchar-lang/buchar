@@ -1,0 +1,4 @@
+grammar.bg:11:23: error: Undefined symbol 'value'
+<start> = 'let' $ '=' <value> ;
+----------------------^~~~~~~
+bglab: the grammar 'grammar.bg' has errors

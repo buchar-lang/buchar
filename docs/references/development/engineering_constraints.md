@@ -137,21 +137,21 @@ on the merged tree, not a hand resolution.
 specification.** `bucle::syntax::apply_lexer_directives` merges a grammar's
 `#lexer` lines over a manifest's `generator.lexer.spec`, and the lines win.
 `bucle gen` and the dynamic `lex`, `parse` and `compile` call it, and so does
-`bulab`. A new reader that maps `generator.lexer.spec` without it makes the
+`bglab`. A new reader that maps `generator.lexer.spec` without it makes the
 generated and the interpreting lexers disagree for any grammar that carries a
 `#lexer` line, and nothing fails until a source uses the difference
 (`CLI/BUCLE-LAB-1`).
 
 **A lexer specification has one reader.** `bucle::parser::lexer_presets_from_spec`
 maps the `generator.lexer.spec` shape for `bucle gen`, the dynamic `lex`,
-`parse` and `compile`, and `bulab`; an absent key keeps the engine's default
+`parse` and `compile`, and `bglab`; an absent key keeps the engine's default
 (`LexerSpec`, `DelimiterDef`), and a delimiter token that is not a builtin is
 refused. Three readers once mapped it with their own defaults, and
 `handleDirectives` and `includeDelims` meant different things to the generated
 and the interpreting lexer. A new reader calls the function rather than
 mapping the JSON, and a new key is added there once (`BUCLE/LEXER-1`).
 
-**The AST factory has no catch-all.** `bulab` registers generic nodes for the
+**The AST factory has no catch-all.** `bglab` registers generic nodes for the
 types its grammar names (`GenericNodeSet`), as an opt-in; a type nobody
 registered is still refused, so `bucle parse` keeps refusing a grammar whose
 `CREATE` names a node its language does not define.
@@ -159,7 +159,7 @@ registered is still refused, so `bucle parse` keeps refusing a grammar whose
 **Every place a parser runs a snippet announces it first.** The dynamic
 `CodeParser` (`runIR`) and a generated parser (`runSnippet`, from the node
 table's `site` column) call the `SnippetObserver` with the same `SnippetSite`
-before every snippet, including one that only logs; `bulab --ast` names the
+before every snippet, including one that only logs; `bglab --ast` names the
 snippet that built a node from it. A new execution site in one parser only, or
 a site named differently - the file is always `grammar_file_leaf` of the
 origin - makes `bucle parse --trace-snippets` differ between the modes, which

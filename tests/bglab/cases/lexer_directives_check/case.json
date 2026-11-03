@@ -1,0 +1,5 @@
+{
+  "purpose": "check shows the lexer the #lexer lines produce, in place of bglab's defaults.",
+  "args": ["check", "../lexer_directives/grammar.bg"],
+  "exit": 0
+}

@@ -35,7 +35,7 @@ Run:
     python tests/docs/check_rendered_image.py --stage
     python tests/docs/check_rendered_image.py --preview
     python tests/docs/check_rendered_image.py --root <installed image>/docs
-    ... --product bulab   the bulab set (CLI/BUCLE-LAB-5): its render, its
+    ... --product bglab   the bglab set (CLI/BUCLE-LAB-5): its render, its
                           starters beside it, and no agent bundle
 """
 
@@ -53,11 +53,11 @@ import shipped_docs
 ROOT = shipped_docs.repo_root()
 DEFAULT_RENDER = ROOT / "out" / "docs" / "html"
 DEFAULT_PREVIEW = ROOT / "out" / "docs" / "preview"
-# DG-BUCLE-LAB-5-A: the bulab set renders and previews beside BUCHAR's.
+# DG-BUCLE-LAB-5-A: the bglab set renders and previews beside BUCHAR's.
 PRODUCT_RENDER = {"buchar": DEFAULT_RENDER,
-                  "bulab": ROOT / "out" / "docs" / "bulab-html"}
+                  "bglab": ROOT / "out" / "docs" / "bglab-html"}
 PRODUCT_PREVIEW = {"buchar": DEFAULT_PREVIEW,
-                   "bulab": ROOT / "out" / "docs" / "bulab-preview"}
+                   "bglab": ROOT / "out" / "docs" / "bglab-preview"}
 
 REFERENCE = re.compile(r'\b(?:href|src|srcset)="([^"]+)"')
 ELEMENT_ID = re.compile(r'\sid="([^"]+)"')
@@ -116,12 +116,12 @@ def check(docs_root: Path, product: str = "buchar") -> list[str]:
     problems += check_markdown(docs_root, product)
     print(f"{len(pages)} pages, {references} local references checked")
 
-    # The agent bundle is about writing BUCHAR; the bulab set has none.
+    # The agent bundle is about writing BUCHAR; the bglab set has none.
     if product == "buchar":
         problems += check_agent_index(docs_root)
         problems += check_agent_bundle(docs_root)
     elif (docs_root / "for-ai").exists():
-        problems.append("for-ai/: the bulab set carries no agent bundle")
+        problems.append("for-ai/: the bglab set carries no agent bundle")
     return problems
 
 
@@ -343,7 +343,7 @@ def main() -> int:
                              "check it, and keep it for reading in a browser")
     parser.add_argument("--render", type=Path,
                         help="render output to stage (default: out/docs/html, "
-                             "or out/docs/bulab-html for --product bulab)")
+                             "or out/docs/bglab-html for --product bglab)")
     parser.add_argument("--product", choices=shipped_docs.PRODUCTS,
                         default="buchar",
                         help="which documentation set the tree is "

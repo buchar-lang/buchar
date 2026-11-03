@@ -10,10 +10,10 @@
 # Driven by build_icons.ps1; the reader's page is docs/graphics.md.
 #
 # THREE MARKS, ONE SYSTEM. Each mark is a bold letter B with a tool inlaid:
-# BUCHAR carries a claw hammer, BUCLE a mallet, bulab - BUCLE's grammar lab - a
+# BUCHAR carries a claw hammer, BUCLE a mallet, bglab - BUCLE's grammar lab - a
 # test tube. Each ships as two SVGs - black + light grey for a light ground,
 # white + dark grey for a dark one - with a transparent background and
-# identical geometry. bulab's tube also holds a maroon liquid, the one colour
+# identical geometry. bglab's tube also holds a maroon liquid, the one colour
 # any master carries; see recolour() for what the treatment does with it.
 #
 # EVERYTHING IS VECTOR, SO NOTHING IS CROPPED. The previous marks were rendered
@@ -73,21 +73,21 @@ MARKS = {
               "dark": "bucle_logo_white_on_black.svg",
               "ico": "bucle.ico"},
     # The accent is the master's own liquid colour, kept in the program
-    # treatment: at 16 px it is the only feature that tells bulab from bucle.
-    "bulab": {"dir": "bulab",
-              "light": "bulab_logo_black_on_white.svg",
-              "dark": "bulab_logo_white_on_black.svg",
-              "ico": "bulab.ico",
+    # treatment: at 16 px it is the only feature that tells bglab from bucle.
+    "bglab": {"dir": "bglab",
+              "light": "bglab_logo_black_on_white.svg",
+              "dark": "bglab_logo_white_on_black.svg",
+              "ico": "bglab.ico",
               "accent": (128, 0, 0)},
 }
 
-# The marks with a VS Code extension of their own. bulab has none: a .bg
+# The marks with a VS Code extension of their own. bglab has none: a .bg
 # grammar is BUCLE's, and its extension carries the BUCLE mark.
 EXTENSION_MARKS = ("buchar", "bucle")
 
 # Favicon file -> mark. Each rendered documentation set takes its product's.
 FAVICONS = (("favicon.ico", "buchar"),
-            ("favicon_bulab.ico", "bulab"))
+            ("favicon_bglab.ico", "bglab"))
 
 FILE_KINDS = (("bu", BLUE, None),
               ("buex", VIOLET, "sigil"),
@@ -125,7 +125,7 @@ def recolour(src, letter, tool, accent=None):
     separates them: dark pixels are the letter, light pixels the tool. Alpha is
     preserved, which keeps every antialiased edge intact.
 
-    A mark with an `accent` keeps it. Luminance alone would file bulab's maroon
+    A mark with an `accent` keeps it. Luminance alone would file bglab's maroon
     liquid with the letter and paint it blue, so a pixel is drawn back towards
     the accent in proportion to its chroma - max minus min channel - measured
     against the accent's own. The two greys have none, so the rule touches only
@@ -268,7 +268,7 @@ def save_ico(frames, path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build BUCHAR, BUCLE and bulab icons and web artefacts.")
+    ap = argparse.ArgumentParser(description="Build BUCHAR, BUCLE and bglab icons and web artefacts.")
     ap.add_argument("--repo-root", required=True)
     ap.add_argument("--inkscape", required=True)
     ap.add_argument("--work", required=True, help="scratch directory for renders")

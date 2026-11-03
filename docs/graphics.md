@@ -8,7 +8,7 @@ is generated from them by one script.
 
 There are three marks, and they are one system: a bold letter **B** with a
 tool inlaid. **BUCHAR** carries a claw hammer - the language a user writes.
-**BUCLE** carries a mallet - the chassis languages are built on. **bulab**,
+**BUCLE** carries a mallet - the chassis languages are built on. **bglab**,
 BUCLE's grammar lab, carries a test tube. The letter is the family; the tool is
 the member.
 
@@ -16,7 +16,7 @@ the member.
 | --- | --- |
 | `graphics/logos/buchar/` | BUCHAR masters, hand-made - see its [`readme.md`](../graphics/logos/buchar/readme.md) |
 | `graphics/logos/bucle/` | BUCLE masters, hand-made - see its [`readme.md`](../graphics/logos/bucle/readme.md) |
-| `graphics/logos/bulab/` | bulab masters, hand-made - see its [`readme.md`](../graphics/logos/bulab/readme.md) |
+| `graphics/logos/bglab/` | bglab masters, hand-made - see its [`readme.md`](../graphics/logos/bglab/readme.md) |
 | `graphics/icons/` | generated `.ico` files for the three applications and the three BUCHAR file types |
 | `graphics/web/` | generated favicons, extension icons, mark PNGs, social card |
 
@@ -62,13 +62,13 @@ It writes:
 ```text
 graphics/icons/buchar.ico          the BUCHAR compiler
 graphics/icons/bucle.ico           the BUCLE tooling
-graphics/icons/bulab.ico           the bulab grammar lab
+graphics/icons/bglab.ico           the bglab grammar lab
 graphics/icons/buchar_bu.ico       .bu    source
 graphics/icons/buchar_buex.ico     .buex  saved symbolic expression
 graphics/icons/buchar_bud.ico      .bud   byte-exact binary data
 graphics/web/extension_icon_{buchar,bucle}_128.png,
-graphics/web/favicon.ico, favicon_bulab.ico,
-graphics/web/{buchar,bucle,bulab}_mark_on_{light,dark}_{400,800}.png,
+graphics/web/favicon.ico, favicon_bglab.ico,
+graphics/web/{buchar,bucle,bglab}_mark_on_{light,dark}_{400,800}.png,
 graphics/web/social_card_1280x640.png
 ```
 
@@ -103,11 +103,11 @@ control, in two treatments whose difference is a rule a user can read:
 
 Giving both the tile would make `buchar.exe` and a `.bu` file the same icon.
 
-One colour survives the repaint. bulab's tube holds a maroon `#800000` liquid,
+One colour survives the repaint. bglab's tube holds a maroon `#800000` liquid,
 and the generator keeps it in the program treatment: a pixel is drawn back
 towards a mark's declared accent in proportion to its chroma, which the greys
 of every master lack. At 16 px the liquid is the only feature that tells
-`bulab.exe` from `bucle.exe`. BUCHAR and BUCLE declare no accent, so the rule
+`bglab.exe` from `bucle.exe`. BUCHAR and BUCLE declare no accent, so the rule
 never touches them.
 
 ## The file-icon family
@@ -134,7 +134,7 @@ Two integrations consume these files (`BUCHAR/INSTALL-7`):
 1. **The executable icons.** Each program has its own resource script,
    compiled into a second resource object beside the shared UTF-8 manifest:
    `src/platform/windows/bucle.rc` for `bucle.exe`,
-   `src/platform/windows/bulab.rc` for `bulab.exe`, and
+   `src/platform/windows/bglab.rc` for `bglab.exe`, and
    `languages/buchar/tools/buchar/buchar.rc` for `buchar.exe`. A cut CLI
    receives `languages/<L>/tools/<L>/<L>.rc` when its language provides one.
    The scripts name the `.ico` files bare and find them in `graphics/icons/`.

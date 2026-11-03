@@ -35,10 +35,10 @@ Run:
     out\\venv-docs\\Scripts\\python.exe tests/docs/render_html_docs.py
     ... --check        render to memory, write nothing, fail on any problem
     ... --out <dir>    render somewhere else
-    ... --product bulab   the bulab set, to out/docs/bulab-html/
+    ... --product bglab   the bglab set, to out/docs/bglab-html/
 
 **Two products, two sets (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A).** BUCHAR's set
-is the default. `--product bulab` renders the grammar lab's own pages with
+is the default. `--product bglab` renders the grammar lab's own pages with
 their own index, sidebar, mark and heading, and the canonical Markdown beside
 them; it has no agent bundle, which is about writing BUCHAR. A page belongs to
 one set, because a rendered page carries its set's sidebar.
@@ -85,12 +85,12 @@ STATIC_ASSETS = {
         ROOT / "graphics" / "web" / "buchar_mark_on_dark_400.png",
 }
 
-# The bulab set's groups (DG-BUCLE-LAB-5-A), under the same rules. Its ids are
-# export contract too: the site's bucle/bulab section links them
+# The bglab set's groups (DG-BUCLE-LAB-5-A), under the same rules. Its ids are
+# export contract too: the site's bucle/bglab section links them
 # (DG-BUCLE-LAB-5-B).
-BULAB_NAV_GROUPS = (
-    ("Learn", "learn", ("learn_grammars_with_bulab",)),
-    ("Use", "use", ("bulab",)),
+BGLAB_NAV_GROUPS = (
+    ("Learn", "learn", ("learn_grammars_with_bglab",)),
+    ("Use", "use", ("bglab",)),
 )
 
 # What differs between the two products' renders. `select_product` makes one
@@ -109,19 +109,19 @@ PRODUCTS = {
                              "computing language.",
         "agent_bundle": True,
     },
-    "bulab": {
-        "brand": "bulab",
-        "nav": None,  # BULAB_NAV_GROUPS, above
-        # bulab has a mark of its own (BUCLE/GRAPHICS-3), so its pages carry
+    "bglab": {
+        "brand": "bglab",
+        "nav": None,  # BGLAB_NAV_GROUPS, above
+        # bglab has a mark of its own (BUCLE/GRAPHICS-3), so its pages carry
         # it, and its favicon, rather than BUCLE's or BUCHAR's.
-        "mark": "bulab",
-        "favicon": "favicon_bulab.ico",
-        "out": ROOT / "out" / "docs" / "bulab-html",
-        "index_title": "bulab documentation",
-        "index_lead": "bulab, the BUCLE grammar lab: write an LL(1) grammar, "
+        "mark": "bglab",
+        "favicon": "favicon_bglab.ico",
+        "out": ROOT / "out" / "docs" / "bglab-html",
+        "index_title": "bglab documentation",
+        "index_lead": "bglab, the BUCLE grammar lab: write an LL(1) grammar, "
                       "give it a source, and watch the syntax tree it builds. "
                       "Rendered from the same pages the repository authors.",
-        "index_description": "Documentation for bulab, the BUCLE grammar lab.",
+        "index_description": "Documentation for bglab, the BUCLE grammar lab.",
         "agent_bundle": False,
     },
 }
@@ -150,7 +150,7 @@ NAV_GROUPS = (
     ("For AI", "for-ai", ("using_an_ai_agent",)),
 )
 PRODUCTS["buchar"]["nav"] = NAV_GROUPS
-PRODUCTS["bulab"]["nav"] = BULAB_NAV_GROUPS
+PRODUCTS["bglab"]["nav"] = BGLAB_NAV_GROUPS
 BUCHAR_NAV_GROUPS = NAV_GROUPS
 
 
@@ -1625,7 +1625,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path,
                         help="output directory (default: out/docs/html, or "
-                             "out/docs/bulab-html for --product bulab)")
+                             "out/docs/bglab-html for --product bglab)")
     parser.add_argument("--product", choices=sorted(PRODUCTS),
                         default="buchar",
                         help="which documentation set to render "

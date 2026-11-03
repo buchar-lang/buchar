@@ -1,8 +1,0 @@
-﻿1 + 2 * (3 + 4) // line 1 starts after a byte-order mark: čšž
-// =============================================
-// File: tests\bulab\cases\bom_tree_html\input.txt
-// =============================================
-// This file is part of the Buchar and Bucle Project.
-// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// BUCLE's Unified Chassis for Language Engineering

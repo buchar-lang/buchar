@@ -3,7 +3,7 @@
 //
 // CLI/BUCLE-LAB-5 - the Pascal Script both installers share.
 //
-// The BUCHAR and bulab installers are cut from one CPack configuration
+// The BUCHAR and bglab installers are cut from one CPack configuration
 // (DG-BUCLE-LAB-2-A as amended 2026-11-01), and both offer a per-user PATH
 // entry and honour /COMPONENTS= on the command line. The code for both was
 // written for BUCHAR/INSTALL-3 and moved here unchanged, so the two installers

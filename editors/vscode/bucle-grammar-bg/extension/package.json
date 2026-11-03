@@ -1,7 +1,7 @@
 {
   "name": "bucle-grammar-bg",
   "displayName": "BUCLE Grammar (BG)",
-  "description": "Syntax highlighting, snippets and a live parse tree from bulab for BUCLE grammar description files (.bg).",
+  "description": "Syntax highlighting, snippets and a live parse tree from bglab for BUCLE grammar description files (.bg).",
   "version": "0.4.0",
   "author": "Pavel Mokry",
   "publisher": "pavel-mokry",
@@ -47,23 +47,23 @@
     "configuration": {
       "title": "BUCLE Grammar",
       "properties": {
-        "bulab.path": {
+        "bglab.path": {
           "type": "string",
           "default": "",
           "scope": "machine-overridable",
-          "description": "Absolute path to bulab.exe, the grammar workbench. When empty, the extension searches PATH and the default per-user bulab installation directory."
+          "description": "Absolute path to bglab.exe, the grammar workbench. When empty, the extension searches PATH and the default per-user bglab installation directory."
         }
       }
     },
     "commands": [
       {
-        "command": "bulab.showParseTree",
+        "command": "bglab.showParseTree",
         "title": "Show Parse Tree",
         "category": "BUCLE Grammar",
         "icon": "$(type-hierarchy)"
       },
       {
-        "command": "bulab.chooseSample",
+        "command": "bglab.chooseSample",
         "title": "Choose Sample Source",
         "category": "BUCLE Grammar"
       }
@@ -71,18 +71,18 @@
     "menus": {
       "editor/title": [
         {
-          "command": "bulab.showParseTree",
+          "command": "bglab.showParseTree",
           "when": "editorLangId == bucle-grammar",
           "group": "navigation@10"
         }
       ],
       "commandPalette": [
         {
-          "command": "bulab.showParseTree",
+          "command": "bglab.showParseTree",
           "when": "editorLangId == bucle-grammar"
         },
         {
-          "command": "bulab.chooseSample",
+          "command": "bglab.chooseSample",
           "when": "editorLangId == bucle-grammar"
         }
       ]

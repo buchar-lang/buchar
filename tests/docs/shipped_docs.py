@@ -411,47 +411,47 @@ EXAMPLE_ROOT = "examples/buchar"
 
 EXAMPLE_BUNDLES = ("basic", "physics", "math", "symbolic", "data", "pde")
 
-# --- The bulab documentation set (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A) --------
+# --- The bglab documentation set (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A) --------
 #
-# DG-BUCLE-LAB-2-A as amended 2026-11-01 makes bulab a product of its own, so
+# DG-BUCLE-LAB-2-A as amended 2026-11-01 makes bglab a product of its own, so
 # its pages left the set above: the BUCHAR image no longer carries the tool
 # they describe. They form a second set, rendered with its own index and
-# navigation into the bulab image and into the web export's bulab/ subtree.
+# navigation into the bglab image and into the web export's bglab/ subtree.
 # Order is the order a reader meets them.
 
-BULAB_PAGES = (
-    "docs/howto/learn_grammars_with_bulab.md",
-    "docs/cli/bulab.md",
+BGLAB_PAGES = (
+    "docs/howto/learn_grammars_with_bglab.md",
+    "docs/cli/bglab.md",
 )
 
-BULAB_REASON = {
-    "docs/howto/learn_grammars_with_bulab.md":
+BGLAB_REASON = {
+    "docs/howto/learn_grammars_with_bglab.md":
         "DG-BUCLE-LAB-2-B: the teaching guide - a first grammar, the "
         "instructions that build a tree, reading it - and the index of the "
         "starter grammars the image carries. A tool shipped without it is "
         "the capability nobody can reach that DG-INSTALL-1-E refused",
-    "docs/cli/bulab.md":
-        "the command reference of the tool the bulab image carries: every "
+    "docs/cli/bglab.md":
+        "the command reference of the tool the bglab image carries: every "
         "view, option and exit code",
 }
 
 # Each product's documentation set, by the product names
 # tests/packaging/install_set.py uses.
-PRODUCTS = ("buchar", "bulab")
+PRODUCTS = ("buchar", "bglab")
 
 
 NOT_SHIPPED = (
     "examples/buchar/README.md",
-    "examples/bulab/README.md",
+    "examples/bglab/README.md",
 )
 
-# DG-BUCLE-LAB-2-B: bulab's starter grammars, each a directory of grammars, a
+# DG-BUCLE-LAB-2-B: bglab's starter grammars, each a directory of grammars, a
 # program and its results, shipped whole as the BUCHAR examples are. Their
 # README names the repository's checker and is not shipped; the guide is
 # their index in the image.
-BULAB_STARTER_ROOT = "examples/bulab"
+BGLAB_STARTER_ROOT = "examples/bglab"
 
-BULAB_STARTERS = ("01_arithmetic", "02_statements", "03_json",
+BGLAB_STARTERS = ("01_arithmetic", "02_statements", "03_json",
                   "04_left_factoring", "05_syntax_only")
 
 
@@ -506,8 +506,8 @@ def rendered_pages() -> list[Path]:
 
 def rendered_page_keys(product: str = "buchar") -> list[str]:
     """Repository-relative POSIX paths of one product's rendered pages."""
-    if product == "bulab":
-        return list(BULAB_PAGES)
+    if product == "bglab":
+        return list(BGLAB_PAGES)
     if product != "buchar":
         raise KeyError(product)
     return list(RENDERED_PAGES)
@@ -521,7 +521,7 @@ def all_page_keys() -> list[str]:
 
 def reason(key: str) -> str:
     """Why a page is in its set, whichever set that is."""
-    return REASON[key] if key in REASON else BULAB_REASON[key]
+    return REASON[key] if key in REASON else BGLAB_REASON[key]
 
 
 def is_shipped_page(path: Path) -> bool:
@@ -544,12 +544,12 @@ def example_sources() -> list[Path]:
 
 def example_root(product: str = "buchar") -> str:
     """The repository folder a product's examples ship from."""
-    return BULAB_STARTER_ROOT if product == "bulab" else EXAMPLE_ROOT
+    return BGLAB_STARTER_ROOT if product == "bglab" else EXAMPLE_ROOT
 
 
 def example_bundles(product: str = "buchar") -> tuple[str, ...]:
     """The example directories a product ships whole."""
-    return BULAB_STARTERS if product == "bulab" else EXAMPLE_BUNDLES
+    return BGLAB_STARTERS if product == "bglab" else EXAMPLE_BUNDLES
 
 
 def example_files(product: str = "buchar") -> list[Path]:
@@ -557,7 +557,7 @@ def example_files(product: str = "buchar") -> list[Path]:
 
     A page may link an example's results as well as its source - an example
     page embeds its figures - and the image carries both, because
-    `install_set.py` installs each bundle as a directory. For bulab the
+    `install_set.py` installs each bundle as a directory. For bglab the
     bundles are the starter grammars.
     """
     root = ROOT / example_root(product)
@@ -612,8 +612,8 @@ def main() -> int:
             for key in rendered_page_keys(args.product):
                 print(key)
         if args.what in ("examples", "all"):
-            if args.product == "bulab":
-                for path in example_files("bulab"):
+            if args.product == "bglab":
+                for path in example_files("bglab"):
                     print(path.relative_to(ROOT).as_posix())
             else:
                 for path in example_sources():
@@ -627,8 +627,8 @@ def main() -> int:
         print(f"{product}: {len(keys)} rendered pages, {lines} lines")
     print(f"{len(example_sources())} example sources "
           f"in {len(EXAMPLE_BUNDLES)} bundles")
-    print(f"{len(example_files('bulab'))} starter files "
-          f"in {len(BULAB_STARTERS)} starters")
+    print(f"{len(example_files('bglab'))} starter files "
+          f"in {len(BGLAB_STARTERS)} starters")
     return 0
 
 

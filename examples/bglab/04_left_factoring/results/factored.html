@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bglab: input.txt</title>
+<style>
+:root {
+  --bg: #ffffff; --panel: #f6f8fb; --fg: #1a202c; --fg2: #2d3748; --muted: #5b6578;
+  --line: #4a5568; --edge: #8a94a6; --box: #f4f7fb; --accent: #2563eb;
+  --mark: #fde68a; --rule: #d9dee7;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --panel: #1b1f26; --fg: #e8ebf0; --fg2: #c9cfd8; --muted: #9aa3b2;
+    --line: #8d97a8; --edge: #6b7486; --box: #222833; --accent: #7aa7ff;
+    --mark: #6b5310; --rule: #2c323d;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 12px 16px 8px; border-bottom: 1px solid var(--rule); }
+h1 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+h1 code, .hint code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+#readout { margin: 0; padding: 6px 16px; min-height: 2.2em; background: var(--panel);
+  border-bottom: 1px solid var(--rule); font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow-wrap: anywhere; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.pane { overflow: auto; min-height: 0; }
+.tree { padding: 8px; }
+.code { border-left: 1px solid var(--rule); background: var(--panel); display: flex; align-items: flex-start; }
+.code pre { margin: 0; padding: 12px 10px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.gutter { color: var(--muted); text-align: right; user-select: none; border-right: 1px solid var(--rule); }
+#source span.hl { background: var(--mark); border-radius: 2px; }
+#tree .edge path { fill: none; stroke: var(--edge); stroke-width: 1.2; }
+#tree .edge text { fill: var(--muted); font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+#tree .node { cursor: pointer; outline: none; }
+#tree .node rect { fill: var(--box); stroke: var(--line); stroke-width: 1.2; }
+#tree .node .type { fill: var(--fg); font-weight: 700; }
+#tree .node .field { fill: var(--fg2); }
+#tree .node:hover rect, #tree .node:focus-visible rect { stroke: var(--accent); }
+#tree .node.selected rect { stroke: var(--accent); stroke-width: 2.5; }
+#tree .node.collapsed rect { stroke-dasharray: 5 3; }
+#tree .toggle circle { fill: var(--bg); stroke: var(--line); }
+#tree .toggle text { fill: var(--fg); text-anchor: middle; font-size: 12px; font-weight: 700; }
+#tree .toggle:hover circle { stroke: var(--accent); }
+#tree .hidden { display: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .code { border-left: 0; border-top: 1px solid var(--rule); }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Syntax tree of <code>input.txt</code></h1>
+<p class="hint">Click a node to highlight the source it was built from; click <code>−</code> to fold its subtree. A node records only the token the parser stood on when it created the node, so the highlight is derived: a leaf shows its own token; a node created after its operands shows them and what was read up to its token; a node created on its first token shows that token up to its last operand.</p>
+</header>
+<p id="readout" role="status">Point at a node to read its token and its place in the source.</p>
+<main>
+<section class="pane tree" aria-label="Syntax tree">
+<svg xmlns="http://www.w3.org/2000/svg" id="tree" width="267.6" height="233" viewBox="0 0 267.6 233" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<g class="edge" id="e1"><path d="M129.9 45 C129.9 65 68.5 65 68.5 85"/><text x="68.5" y="80">items[0]</text></g>
+<g class="edge" id="e2"><path d="M68.5 131 C68.5 151 68.5 151 68.5 171"/><text x="68.5" y="166">target</text></g>
+<g class="edge" id="e3"><path d="M129.9 45 C129.9 65 191.3 65 191.3 85"/><text x="191.3" y="80">items[1]</text></g>
+<g class="edge" id="e4"><path d="M191.3 114 C191.3 142.5 191.3 142.5 191.3 171"/><text x="191.3" y="166">callee</text></g>
+<g class="node" id="n0" tabindex="0" data-info="Item · token TK_IDENTIFIER  2:1 · source 1:1 to 2:5" data-first="0" data-last="5"><title>TK_IDENTIFIER  2:1</title><rect x="105.1" y="16" width="49.6" height="29" rx="4"/><text class="type" x="114.1" y="35">Item</text><g class="toggle"><circle cx="129.9" cy="45" r="7"/><text x="129.9" y="49">−</text></g></g>
+<g class="node" id="n1" data-parent="n0" tabindex="0" data-info="Assign · token TK_NUMBER  1:5 · source 1:1 to 1:3" data-first="0" data-last="1"><title>TK_NUMBER  1:5</title><rect x="16" y="85" width="104.9" height="46" rx="4"/><text class="type" x="25" y="104">Assign</text><text class="field" x="25" y="121">value = &quot;1&quot;</text><g class="toggle"><circle cx="68.5" cy="131" r="7"/><text x="68.5" y="135">−</text></g></g>
+<g class="node" id="n2" data-parent="n1" tabindex="0" data-info="Name · token TK_IDENTIFIER  1:1 · source 1:1 to 1:1" data-first="0" data-last="0"><title>TK_IDENTIFIER  1:1</title><rect x="20" y="171" width="97" height="46" rx="4"/><text class="type" x="29" y="190">Name</text><text class="field" x="29" y="207">name = &quot;x&quot;</text></g>
+<g class="node" id="n3" data-parent="n0" tabindex="0" data-info="Call · token TOK_RPAREN  2:6 · source 2:1 to 2:5" data-first="4" data-last="5"><title>TOK_RPAREN  2:6</title><rect x="166.5" y="85" width="49.6" height="29" rx="4"/><text class="type" x="175.5" y="104">Call</text><g class="toggle"><circle cx="191.3" cy="114" r="7"/><text x="191.3" y="118">−</text></g></g>
+<g class="node" id="n4" data-parent="n3" tabindex="0" data-info="Name · token TK_IDENTIFIER  2:1 · source 2:1 to 2:4" data-first="4" data-last="4"><title>TK_IDENTIFIER  2:1</title><rect x="131" y="171" width="120.7" height="46" rx="4"/><text class="type" x="140" y="190">Name</text><text class="field" x="140" y="207">name = &quot;draw&quot;</text></g>
+</svg>
+</section>
+<section class="pane code" aria-label="Source"><pre class="gutter" aria-hidden="true">1
+2
+</pre><pre id="source"><span id="t0" data-line="1" data-col="1" data-end-line="1" data-end-col="2">x</span><span id="g0"> </span><span id="t1" data-line="1" data-col="3" data-end-line="1" data-end-col="4">=</span><span id="g1"> </span><span id="t2" data-line="1" data-col="5" data-end-line="1" data-end-col="6">1</span><span id="t3" data-line="1" data-col="6" data-end-line="1" data-end-col="7">;</span><span id="g3">
+</span><span id="t4" data-line="2" data-col="1" data-end-line="2" data-end-col="5">draw</span><span id="t5" data-line="2" data-col="5" data-end-line="2" data-end-col="6">(</span><span id="t6" data-line="2" data-col="6" data-end-line="2" data-end-col="7">)</span><span id="t7" data-line="2" data-col="7" data-end-line="2" data-end-col="8">;</span><span id="g7">
+</span><span id="t8" data-line="3" data-col="1" data-end-line="3" data-end-col="1"></span></pre></section>
+</main>
+<script>
+(function () {
+  var svg = document.getElementById('tree');
+  var readout = document.getElementById('readout');
+  var idle = readout.textContent;
+  var kids = {};
+  var selected = null, marked = [];
+  Array.prototype.forEach.call(svg.querySelectorAll('g.node'), function (g) {
+    var p = g.getAttribute('data-parent');
+    if (p) (kids[p] = kids[p] || []).push(g.id);
+  });
+  function show(g) { readout.textContent = g.getAttribute('data-info'); }
+  function mark(id) {
+    var el = document.getElementById(id);
+    if (el) { el.classList.add('hl'); marked.push(el); }
+  }
+  function select(g) {
+    marked.forEach(function (el) { el.classList.remove('hl'); });
+    marked = [];
+    if (selected) selected.classList.remove('selected');
+    selected = g;
+    g.classList.add('selected');
+    show(g);
+    if (!g.hasAttribute('data-first')) return;
+    var first = +g.getAttribute('data-first'), last = +g.getAttribute('data-last');
+    for (var k = first; k <= last; k++) { mark('t' + k); if (k < last) mark('g' + k); }
+    if (marked.length) marked[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function apply(id, visible) {
+    (kids[id] || []).forEach(function (k) {
+      var n = document.getElementById(k);
+      n.classList.toggle('hidden', !visible);
+      document.getElementById('e' + k.slice(1)).classList.toggle('hidden', !visible);
+      apply(k, visible && !n.classList.contains('collapsed'));
+    });
+  }
+  function toggle(g) {
+    var collapsed = g.classList.toggle('collapsed');
+    g.querySelector('.toggle text').textContent = collapsed ? '+' : '−';
+    apply(g.id, !collapsed);
+  }
+  function nodeOf(e) { return e.target.closest ? e.target.closest('g.node') : null; }
+  svg.addEventListener('click', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.target.closest('.toggle')) toggle(g); else select(g);
+  });
+  svg.addEventListener('keydown', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.key === 'Enter') { select(g); e.preventDefault(); }
+    else if (e.key === ' ' && g.querySelector('.toggle')) { toggle(g); e.preventDefault(); }
+  });
+  svg.addEventListener('mouseover', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('focusin', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('mouseleave', function () {
+    if (selected) show(selected); else readout.textContent = idle;
+  });
+})();
+</script>
+</body>
+</html>

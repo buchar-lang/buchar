@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bglab: input.txt</title>
+<style>
+:root {
+  --bg: #ffffff; --panel: #f6f8fb; --fg: #1a202c; --fg2: #2d3748; --muted: #5b6578;
+  --line: #4a5568; --edge: #8a94a6; --box: #f4f7fb; --accent: #2563eb;
+  --mark: #fde68a; --rule: #d9dee7;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --panel: #1b1f26; --fg: #e8ebf0; --fg2: #c9cfd8; --muted: #9aa3b2;
+    --line: #8d97a8; --edge: #6b7486; --box: #222833; --accent: #7aa7ff;
+    --mark: #6b5310; --rule: #2c323d;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 12px 16px 8px; border-bottom: 1px solid var(--rule); }
+h1 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+h1 code, .hint code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+#readout { margin: 0; padding: 6px 16px; min-height: 2.2em; background: var(--panel);
+  border-bottom: 1px solid var(--rule); font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow-wrap: anywhere; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.pane { overflow: auto; min-height: 0; }
+.tree { padding: 8px; }
+.code { border-left: 1px solid var(--rule); background: var(--panel); display: flex; align-items: flex-start; }
+.code pre { margin: 0; padding: 12px 10px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.gutter { color: var(--muted); text-align: right; user-select: none; border-right: 1px solid var(--rule); }
+#source span.hl { background: var(--mark); border-radius: 2px; }
+#tree .edge path { fill: none; stroke: var(--edge); stroke-width: 1.2; }
+#tree .edge text { fill: var(--muted); font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+#tree .node { cursor: pointer; outline: none; }
+#tree .node rect { fill: var(--box); stroke: var(--line); stroke-width: 1.2; }
+#tree .node .type { fill: var(--fg); font-weight: 700; }
+#tree .node .field { fill: var(--fg2); }
+#tree .node:hover rect, #tree .node:focus-visible rect { stroke: var(--accent); }
+#tree .node.selected rect { stroke: var(--accent); stroke-width: 2.5; }
+#tree .node.collapsed rect { stroke-dasharray: 5 3; }
+#tree .toggle circle { fill: var(--bg); stroke: var(--line); }
+#tree .toggle text { fill: var(--fg); text-anchor: middle; font-size: 12px; font-weight: 700; }
+#tree .toggle:hover circle { stroke: var(--accent); }
+#tree .hidden { display: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .code { border-left: 0; border-top: 1px solid var(--rule); }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Syntax tree of <code>input.txt</code></h1>
+<p class="hint">Click a node to highlight the source it was built from; click <code>−</code> to fold its subtree. A node records only the token the parser stood on when it created the node, so the highlight is derived: a leaf shows its own token; a node created after its operands shows them and what was read up to its token; a node created on its first token shows that token up to its last operand.</p>
+</header>
+<p id="readout" role="status">Point at a node to read its token and its place in the source.</p>
+<main>
+<section class="pane tree" aria-label="Syntax tree">
+<svg xmlns="http://www.w3.org/2000/svg" id="tree" width="398.4" height="405" viewBox="0 0 398.4 405" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<g class="edge" id="e1"><path d="M201.2 45 C201.2 65 80.3 65 80.3 85"/><text x="80.3" y="80">body[0]</text></g>
+<g class="edge" id="e2"><path d="M80.3 131 C80.3 151 80.3 151 80.3 171"/><text x="80.3" y="166">value</text></g>
+<g class="edge" id="e3"><path d="M201.2 45 C201.2 65 219 65 219 85"/><text x="219" y="80">body[1]</text></g>
+<g class="edge" id="e4"><path d="M219 131 C219 151 219 151 219 171"/><text x="219" y="166">value</text></g>
+<g class="edge" id="e5"><path d="M219 200 C219 228.5 175.3 228.5 175.3 257"/><text x="175.3" y="252">lhs</text></g>
+<g class="edge" id="e6"><path d="M175.3 286 C175.3 314.5 104 314.5 104 343"/><text x="104" y="338">lhs</text></g>
+<g class="edge" id="e7"><path d="M175.3 286 C175.3 314.5 246.6 314.5 246.6 343"/><text x="246.6" y="338">rhs</text></g>
+<g class="edge" id="e8"><path d="M219 200 C219 228.5 262.6 228.5 262.6 257"/><text x="262.6" y="252">rhs</text></g>
+<g class="edge" id="e9"><path d="M201.2 45 C201.2 65 322.1 65 322.1 85"/><text x="322.1" y="80">body[2]</text></g>
+<g class="edge" id="e10"><path d="M322.1 114 C322.1 142.5 322.1 142.5 322.1 171"/><text x="322.1" y="166">value</text></g>
+<g class="node" id="n0" tabindex="0" data-info="Program · token TK_EOF  3:11 · source 1:5 to 3:11" data-first="1" data-last="16"><title>TK_EOF  3:11</title><rect x="164.5" y="16" width="73.3" height="29" rx="4"/><text class="type" x="173.5" y="35">Program</text><g class="toggle"><circle cx="201.2" cy="45" r="7"/><text x="201.2" y="49">−</text></g></g>
+<g class="node" id="n1" data-parent="n0" tabindex="0" data-info="Let · token TK_IDENTIFIER  1:5 · source 1:5 to 1:13" data-first="1" data-last="3"><title>TK_IDENTIFIER  1:5</title><rect x="16" y="85" width="128.6" height="46" rx="4"/><text class="type" x="25" y="104">Let</text><text class="field" x="25" y="121">name = &quot;width&quot;</text><g class="toggle"><circle cx="80.3" cy="131" r="7"/><text x="80.3" y="135">−</text></g></g>
+<g class="node" id="n2" data-parent="n1" tabindex="0" data-info="Number · token TK_NUMBER  1:13 · source 1:13 to 1:13" data-first="3" data-last="3"><title>TK_NUMBER  1:13</title><rect x="27.9" y="171" width="104.9" height="46" rx="4"/><text class="type" x="36.9" y="190">Number</text><text class="field" x="36.9" y="207">value = &quot;3&quot;</text></g>
+<g class="node" id="n3" data-parent="n0" tabindex="0" data-info="Let · token TK_IDENTIFIER  2:5 · source 2:5 to 2:28" data-first="6" data-last="12"><title>TK_IDENTIFIER  2:5</title><rect x="158.6" y="85" width="120.7" height="46" rx="4"/><text class="type" x="167.6" y="104">Let</text><text class="field" x="167.6" y="121">name = &quot;area&quot;</text><g class="toggle"><circle cx="219" cy="131" r="7"/><text x="219" y="135">−</text></g></g>
+<g class="node" id="n4" data-parent="n3" tabindex="0" data-info="Add · token TOK_SEMI  2:29 · source 2:12 to 2:28" data-first="8" data-last="12"><title>TOK_SEMI  2:29</title><rect x="198.1" y="171" width="41.7" height="29" rx="4"/><text class="type" x="207.1" y="190">Add</text><g class="toggle"><circle cx="219" cy="200" r="7"/><text x="219" y="204">−</text></g></g>
+<g class="node" id="n5" data-parent="n4" tabindex="0" data-info="Add · token TOK_PLUS  2:26 · source 2:12 to 2:24" data-first="8" data-last="10"><title>TOK_PLUS  2:26</title><rect x="154.5" y="257" width="41.7" height="29" rx="4"/><text class="type" x="163.5" y="276">Add</text><g class="toggle"><circle cx="175.3" cy="286" r="7"/><text x="175.3" y="290">−</text></g></g>
+<g class="node" id="n6" data-parent="n5" tabindex="0" data-info="Name · token TK_IDENTIFIER  2:12 · source 2:12 to 2:16" data-first="8" data-last="8"><title>TK_IDENTIFIER  2:12</title><rect x="39.7" y="343" width="128.6" height="46" rx="4"/><text class="type" x="48.7" y="362">Name</text><text class="field" x="48.7" y="379">name = &quot;width&quot;</text></g>
+<g class="node" id="n7" data-parent="n5" tabindex="0" data-info="Name · token TK_IDENTIFIER  2:20 · source 2:20 to 2:24" data-first="10" data-last="10"><title>TK_IDENTIFIER  2:20</title><rect x="182.3" y="343" width="128.6" height="46" rx="4"/><text class="type" x="191.3" y="362">Name</text><text class="field" x="191.3" y="379">name = &quot;width&quot;</text></g>
+<g class="node" id="n8" data-parent="n4" tabindex="0" data-info="Number · token TK_NUMBER  2:28 · source 2:28 to 2:28" data-first="12" data-last="12"><title>TK_NUMBER  2:28</title><rect x="210.2" y="257" width="104.9" height="46" rx="4"/><text class="type" x="219.2" y="276">Number</text><text class="field" x="219.2" y="293">value = &quot;1&quot;</text></g>
+<g class="node" id="n9" data-parent="n0" tabindex="0" data-info="Print · token TOK_SEMI  3:11 · source 3:7 to 3:10" data-first="15" data-last="15"><title>TOK_SEMI  3:11</title><rect x="293.3" y="85" width="57.5" height="29" rx="4"/><text class="type" x="302.3" y="104">Print</text><g class="toggle"><circle cx="322.1" cy="114" r="7"/><text x="322.1" y="118">−</text></g></g>
+<g class="node" id="n10" data-parent="n9" tabindex="0" data-info="Name · token TK_IDENTIFIER  3:7 · source 3:7 to 3:10" data-first="15" data-last="15"><title>TK_IDENTIFIER  3:7</title><rect x="261.7" y="171" width="120.7" height="46" rx="4"/><text class="type" x="270.7" y="190">Name</text><text class="field" x="270.7" y="207">name = &quot;area&quot;</text></g>
+</svg>
+</section>
+<section class="pane code" aria-label="Source"><pre class="gutter" aria-hidden="true">1
+2
+3
+</pre><pre id="source"><span id="t0" data-line="1" data-col="1" data-end-line="1" data-end-col="4">let</span><span id="g0"> </span><span id="t1" data-line="1" data-col="5" data-end-line="1" data-end-col="10">width</span><span id="g1"> </span><span id="t2" data-line="1" data-col="11" data-end-line="1" data-end-col="12">=</span><span id="g2"> </span><span id="t3" data-line="1" data-col="13" data-end-line="1" data-end-col="14">3</span><span id="t4" data-line="1" data-col="14" data-end-line="1" data-end-col="15">;</span><span id="g4">
+</span><span id="t5" data-line="2" data-col="1" data-end-line="2" data-end-col="4">let</span><span id="g5"> </span><span id="t6" data-line="2" data-col="5" data-end-line="2" data-end-col="9">area</span><span id="g6"> </span><span id="t7" data-line="2" data-col="10" data-end-line="2" data-end-col="11">=</span><span id="g7"> </span><span id="t8" data-line="2" data-col="12" data-end-line="2" data-end-col="17">width</span><span id="g8"> </span><span id="t9" data-line="2" data-col="18" data-end-line="2" data-end-col="19">+</span><span id="g9"> </span><span id="t10" data-line="2" data-col="20" data-end-line="2" data-end-col="25">width</span><span id="g10"> </span><span id="t11" data-line="2" data-col="26" data-end-line="2" data-end-col="27">+</span><span id="g11"> </span><span id="t12" data-line="2" data-col="28" data-end-line="2" data-end-col="29">1</span><span id="t13" data-line="2" data-col="29" data-end-line="2" data-end-col="30">;</span><span id="g13">
+</span><span id="t14" data-line="3" data-col="1" data-end-line="3" data-end-col="6">print</span><span id="g14"> </span><span id="t15" data-line="3" data-col="7" data-end-line="3" data-end-col="11">area</span><span id="t16" data-line="3" data-col="11" data-end-line="3" data-end-col="12">;</span><span id="g16">
+</span><span id="t17" data-line="4" data-col="1" data-end-line="4" data-end-col="1"></span></pre></section>
+</main>
+<script>
+(function () {
+  var svg = document.getElementById('tree');
+  var readout = document.getElementById('readout');
+  var idle = readout.textContent;
+  var kids = {};
+  var selected = null, marked = [];
+  Array.prototype.forEach.call(svg.querySelectorAll('g.node'), function (g) {
+    var p = g.getAttribute('data-parent');
+    if (p) (kids[p] = kids[p] || []).push(g.id);
+  });
+  function show(g) { readout.textContent = g.getAttribute('data-info'); }
+  function mark(id) {
+    var el = document.getElementById(id);
+    if (el) { el.classList.add('hl'); marked.push(el); }
+  }
+  function select(g) {
+    marked.forEach(function (el) { el.classList.remove('hl'); });
+    marked = [];
+    if (selected) selected.classList.remove('selected');
+    selected = g;
+    g.classList.add('selected');
+    show(g);
+    if (!g.hasAttribute('data-first')) return;
+    var first = +g.getAttribute('data-first'), last = +g.getAttribute('data-last');
+    for (var k = first; k <= last; k++) { mark('t' + k); if (k < last) mark('g' + k); }
+    if (marked.length) marked[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function apply(id, visible) {
+    (kids[id] || []).forEach(function (k) {
+      var n = document.getElementById(k);
+      n.classList.toggle('hidden', !visible);
+      document.getElementById('e' + k.slice(1)).classList.toggle('hidden', !visible);
+      apply(k, visible && !n.classList.contains('collapsed'));
+    });
+  }
+  function toggle(g) {
+    var collapsed = g.classList.toggle('collapsed');
+    g.querySelector('.toggle text').textContent = collapsed ? '+' : '−';
+    apply(g.id, !collapsed);
+  }
+  function nodeOf(e) { return e.target.closest ? e.target.closest('g.node') : null; }
+  svg.addEventListener('click', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.target.closest('.toggle')) toggle(g); else select(g);
+  });
+  svg.addEventListener('keydown', function (e) {
+    var g = nodeOf(e);
+    if (!g) return;
+    if (e.key === 'Enter') { select(g); e.preventDefault(); }
+    else if (e.key === ' ' && g.querySelector('.toggle')) { toggle(g); e.preventDefault(); }
+  });
+  svg.addEventListener('mouseover', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('focusin', function (e) { var g = nodeOf(e); if (g) show(g); });
+  svg.addEventListener('mouseleave', function () {
+    if (selected) show(selected); else readout.textContent = idle;
+  });
+})();
+</script>
+</body>
+</html>

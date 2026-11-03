@@ -7,12 +7,12 @@ Syntax highlighting, snippets and a live parse tree for BUCLE grammar
 description files with the `.bg` extension. The highlighting of version
 0.4.0 follows the canonical lexer in
 `src/compiler/frontend/syntax/syntax_specs.cpp`; the parse tree comes from
-`bulab`, the BUCLE grammar lab.
+`bglab`, the BUCLE grammar lab.
 
 ## Parse tree
 
 Run **BUCLE Grammar: Show Parse Tree**, or the tree button above a `.bg`
-editor, to open the tree `bulab` builds from a sample program beside the
+editor, to open the tree `bglab` builds from a sample program beside the
 grammar.
 
 - Saving the grammar, a grammar it includes, or the sample parses it again.
@@ -26,16 +26,16 @@ grammar.
 The grammar names its sample in a comment, relative to the grammar:
 
 ```text
-// bulab-sample: input.txt
+// bglab-sample: input.txt
 ```
 
 Without the comment the extension asks for a sample once and remembers it for
 the workspace; **BUCLE Grammar: Choose Sample Source** picks another.
 
-The extension finds `bulab` through the `bulab.path` setting, then `PATH`, then
-the per-user bulab installation at
-`%LOCALAPPDATA%\Programs\BUCLE\bulab\bulab.exe`.
-The view runs `bulab parse <grammar> <sample> --tree html` and loads nothing
+The extension finds `bglab` through the `bglab.path` setting, then `PATH`, then
+the per-user bglab installation at
+`%LOCALAPPDATA%\Programs\BUCLE\bglab\bglab.exe`.
+The view runs `bglab parse <grammar> <sample> --tree html` and loads nothing
 from the network.
 
 ## Highlighted syntax
@@ -62,9 +62,9 @@ canonical BG lexer specification.
 
 Open the `extension` directory in VS Code and press F5 to launch an Extension
 Development Host. Open `examples/example.bg` to inspect the scopes, or a
-starter grammar from `examples/bulab/` to try the parse tree.
+starter grammar from `examples/bglab/` to try the parse tree.
 `python tests/editors/check_bg_extension.py --build <dev|stable>` runs the
-view's helpers in `bulab.js` against a built `bulab`.
+view's helpers in `bglab.js` against a built `bglab`.
 
 To package and install the extension:
 

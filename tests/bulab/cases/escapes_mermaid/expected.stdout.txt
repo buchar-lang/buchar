@@ -1,3 +1,0 @@
-flowchart TD
-  %% bulab: input.txt
-  n0["Say<br/>text = #quot;a \\\#quot;quote\\\#quot;, #lt;b#gt; #amp; #35;1 in Plzeň#quot;"]

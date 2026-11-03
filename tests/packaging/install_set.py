@@ -35,11 +35,11 @@ authority holds each component in `Component.authority`:
 
 **Two products, one inventory (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A).** Each
 component names the product whose image carries it: `buchar`, the compiler, or
-`bulab`, the grammar lab. One build installs both, and the generated rules mark
-every `bulab` component `EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages
+`bglab`, the grammar lab. One build installs both, and the generated rules mark
+every `bglab` component `EXCLUDE_FROM_ALL`, so a plain `cmake --install` stages
 exactly the BUCHAR image, as it did before the second product existed. The
-`bulab` image is staged with one `--component` per member of
-`BULAB_IMAGE_COMPONENTS`, which is what `release.py` does.
+`bglab` image is staged with one `--component` per member of
+`BGLAB_IMAGE_COMPONENTS`, which is what `release.py` does.
 
 Delegating membership does not cost the overview anything, because the audit
 walks the staged image and compares it to `tests/packaging/image_baseline.txt`
@@ -61,7 +61,7 @@ Run:
     python tests/packaging/install_set.py                    # the overview
     python tests/packaging/install_set.py --inventory        # per-file detail
     python tests/packaging/install_set.py --list             # image paths
-    python tests/packaging/install_set.py --product bulab    # the bulab image
+    python tests/packaging/install_set.py --product bglab    # the bglab image
     python tests/packaging/install_set.py --cmake <file>     # the install rules
 """
 
@@ -489,14 +489,14 @@ COMPONENTS = (
                     "(target bucle_licence_set)",
     ),
 
-    # --- The bulab product -------------------------------------------------
+    # --- The bglab product -------------------------------------------------
     #
     # DG-BUCLE-LAB-2-A as amended 2026-11-01: the grammar workbench is a
     # product of its own and no longer rides in the BUCHAR image. A teacher
     # downloads the tool, its guide, its starters and its notices.
     Component(
-        name="bulab",
-        title="bulab, the grammar lab: draw the syntax tree a grammar builds",
+        name="bglab",
+        title="bglab, the grammar lab: draw the syntax tree a grammar builds",
         destination=".",
         reason="DG-BUCLE-LAB-2-A as amended: the grammar workbench, a product "
                "of its own. It links no LLVM and no language and imports only "
@@ -504,66 +504,66 @@ COMPONENTS = (
         authority="target",
         root="target",
         kind="target",
-        source="bulab",
+        source="bglab",
         required=True,
-        product="bulab",
+        product="bglab",
     ),
     Component(
-        name="bulab_docs",
+        name="bglab_docs",
         title="Documentation",
         destination="docs",
-        reason="DG-BUCLE-LAB-5-A: the bulab documentation set - the guide and "
+        reason="DG-BUCLE-LAB-5-A: the bglab documentation set - the guide and "
                "the command reference - rendered with its own index and "
                "navigation, and the canonical Markdown beside it",
         authority="shipped_docs",
         root="out",
         kind="directory",
-        source="docs/bulab-html",
+        source="docs/bglab-html",
         required=True,
         produced_by="out/venv-docs/Scripts/python.exe "
-                    "tests/docs/render_html_docs.py --product bulab",
-        product="bulab",
+                    "tests/docs/render_html_docs.py --product bglab",
+        product="bglab",
     ),
     Component(
-        name="bulab_starters",
-        title="bulab starter grammars",
-        # examples/bulab beside docs/, as in the repository: the guide names
+        name="bglab_starters",
+        title="bglab starter grammars",
+        # examples/bglab beside docs/, as in the repository: the guide names
         # the folder the repository uses, and DG-INSTALL-1-I forbids a
         # packaging step that rewrites prose.
-        destination="examples/bulab",
+        destination="examples/bglab",
         reason="DG-BUCLE-LAB-2-B: five grammars a teacher can hand out, each "
-               "with its program and what bulab draws from them. Whole "
+               "with its program and what bglab draws from them. Whole "
                "directories, results included",
         authority="shipped_docs",
         root="repo",
         kind="directories",
-        source="examples/bulab",
-        subdirs=shipped_docs.BULAB_STARTERS,
+        source="examples/bglab",
+        subdirs=shipped_docs.BGLAB_STARTERS,
         required=False,
         installer_optional=True,
-        product="bulab",
+        product="bglab",
     ),
     Component(
-        name="bulab_licenses",
+        name="bglab_licenses",
         title="Licences and notices",
         destination="licenses",
-        reason="DG-BUCLE-LAB-5-A: every file 'bulab licence' names, in one "
+        reason="DG-BUCLE-LAB-5-A: every file 'bglab licence' names, in one "
                "directory. The image has no target sysroot, so the LLVM "
                "Project and mingw-w64 runtime texts NOTICE places with it sit "
                "here, as LLVM-LICENSE.TXT and COPYING.MinGW-w64-runtime.txt",
         authority="cmake",
         root="build",
         kind="directory",
-        source="gen/bulab_licenses",
+        source="gen/bglab_licenses",
         required=True,
         produced_by="cmake --preset llvm-mingw-release-dev "
-                    "(configure stages gen/bulab_licenses)",
-        product="bulab",
+                    "(configure stages gen/bglab_licenses)",
+        product="bglab",
     ),
 )
 
 # The products, each with the CMake variable prefix its generated lists use.
-PRODUCTS = {"buchar": "BUCHAR", "bulab": "BULAB"}
+PRODUCTS = {"buchar": "BUCHAR", "bglab": "BGLAB"}
 
 
 def baseline_name(product: str) -> str:
@@ -717,7 +717,7 @@ _HEADER = """\
 # One list per product (DG-BUCLE-LAB-5-A). CPack packages one of them, chosen
 # by CPACK_BUCHAR_PRODUCT in cpack_project_config.cmake.
 set(BUCHAR_IMAGE_COMPONENTS {components})
-set(BULAB_IMAGE_COMPONENTS {bulab_components})
+set(BGLAB_IMAGE_COMPONENTS {bglab_components})
 
 # The .vsix file name, read from the extension's own package.json. The
 # installer's optional VS Code step names the file it hands to
@@ -737,7 +737,7 @@ set(BUCHAR_VSIX_NAME "{vsix}")
 # standard library, the documentation and the notices, and no examples, no
 # editor support, no VS Code extension and no SuperLU pack.
 set(BUCHAR_INSTALLER_DEFAULT_COMPONENTS "{optional}")
-set(BULAB_INSTALLER_DEFAULT_COMPONENTS "{bulab_optional}")
+set(BGLAB_INSTALLER_DEFAULT_COMPONENTS "{bglab_optional}")
 """
 
 
@@ -772,10 +772,10 @@ def cmake_rules() -> str:
                         if e.installer_optional)
 
     lines = [_HEADER.format(components=names("buchar"),
-                            bulab_components=names("bulab"),
+                            bglab_components=names("bglab"),
                             vsix=vsix_name(),
                             optional=optional("buchar"),
-                            bulab_optional=optional("bulab"))]
+                            bglab_optional=optional("bglab"))]
 
     for entry in COMPONENTS:
         upper = entry.name.upper()
@@ -829,10 +829,10 @@ def cmake_rules() -> str:
 
         if entry.kind == "target":
             # BUCLE_BUILD_CUT_TOOLS=OFF (a cut CLI) or BUCLE_BUILD_TOOLS=OFF
-            # (bulab) leaves the target undefined, and an install() naming a
+            # (bglab) leaves the target undefined, and an install() naming a
             # target that does not exist is a configure error rather than a
             # smaller image.
-            switch = ("BUCLE_BUILD_TOOLS" if entry.source == "bulab"
+            switch = ("BUCLE_BUILD_TOOLS" if entry.source == "bglab"
                       else "BUCLE_BUILD_CUT_TOOLS")
             lines.append(f'  if(NOT TARGET {entry.source})')
             lines.append(

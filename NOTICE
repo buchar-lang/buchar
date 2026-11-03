@@ -86,7 +86,7 @@ The Microsoft Universal CRT and the Win32 API are resolved through import
 stubs against `api-ms-win-crt-*`, KERNEL32, ADVAPI32, SHELL32, ole32 and
 ntdll. No Microsoft code is inside the executable and none is redistributed.
 
-`bulab.exe`, the grammar lab, is built the same way from a subset of the
+`bglab.exe`, the grammar lab, is built the same way from a subset of the
 same components: this project's lexer, grammar, parser and tree code,
 libc++, libunwind and the compiler-rt builtins from the LLVM Project, the
 mingw-w64 runtime, nlohmann/json and cxxopts. It contains no LLVM or LLD
@@ -94,7 +94,7 @@ library and builds no program, so NOTICE-COMPILED-PROGRAM.txt does not
 concern it. It is distributed on its own, without a target sysroot, so every
 other file listed below ships with it in one licenses/ directory: the two
 texts listed under lib/targets/x86_64-windows-ucrt/ are there as
-LLVM-LICENSE.TXT and COPYING.MinGW-w64-runtime.txt. `bulab licence` reports
+LLVM-LICENSE.TXT and COPYING.MinGW-w64-runtime.txt. `bglab licence` reports
 which are present.
 
 

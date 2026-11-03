@@ -47,7 +47,7 @@ This guide shows how to author grammar files, attach semantic actions (AST Assem
 * Attach assembler with `: { … }` after the factor or group whose success should trigger it.
 * The empty actions mark insertion points; this skeleton checks syntax and
   builds no AST. Fill in node creation, fields, and operand stack operations
-  for your AST. The [arithmetic starter](../../examples/bulab/01_arithmetic/arithmetic.bg)
+  for your AST. The [arithmetic starter](../../examples/bglab/01_arithmetic/arithmetic.bg)
   shows complete actions that build a tree.
 * With the default number lexer, separate a statement's final number from the
   terminating dot: `x = 1 .` keeps `.` from becoming part of the number.
@@ -222,8 +222,8 @@ strings, comments - with `#lexer` lines, in the vocabulary of a manifest's
 * An unknown key or member, a value of the wrong type, or a key stated twice is
   refused at its line.
 
-`bulab`, which reads grammars with no manifest at all, documents the keys in
-full: [`../cli/bulab.md`](../cli/bulab.md).
+`bglab`, which reads grammars with no manifest at all, documents the keys in
+full: [`../cli/bglab.md`](../cli/bglab.md).
 
 ---
 

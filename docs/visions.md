@@ -4459,6 +4459,14 @@ Resolved: **`bulab`**, the BUCLE grammar lab. The name says that the tool is for
 experimenting, which leaves room for what the campaign adds after parsing: views
 of the tree, a schema check, and the grammar's FIRST sets.
 
+Amended (2026-11-03, `CLI/BUCLE-LAB-6`, at the maintainer's request): **the tool
+is `bglab`, the BUCLE Grammar Lab.** The rename followed `BUCLE/GRAMMAR-EXT-1`,
+which made `.bg` the grammar file extension, so the tool's name now begins with
+the extension of the files it reads. It is just as short, and it keeps *lab*.
+The tree JSON format became `bglab-tree/1`. The installer AppId stayed the same,
+so an installed `bulab` upgrades in place. Closed phase logs keep `bulab` as
+history.
+
 Rejected: **`bup`**, the shortest, because it is the name of an established
 backup tool built on Git's packfile format, packaged by Debian and openSUSE;
 **`buparse`**, which says exactly what the first phase does and nothing about
@@ -4515,7 +4523,7 @@ grammar parser registers `lexer`, so its rules never see the lines, and a
 program-source lexer, which registers nothing, behaves as before. One function,
 `apply_lexer_directives`, merges the lines over the manifest's specification in
 every reader - `bucle gen` and the dynamic `lex`, `parse` and `compile` - and in
-`bulab` over its C-like defaults, so the generated and the interpreting lexers
+`bglab` over its C-like defaults, so the generated and the interpreting lexers
 see one specification. A key the lines state wins; delimiter lines replace the
 delimiter list as a whole; an unknown key, a wrong type or a key stated twice is
 refused at its line.
@@ -4530,26 +4538,26 @@ exists**, which keeps one authority per run but was not the maintainer's choice:
 an override that every reader applies identically keeps parity as well, and is
 the step towards a grammar that states its own lexer.
 
-### DG-BUCLE-LAB-1-B - where `bulab` sits in the policy
+### DG-BUCLE-LAB-1-B - where `bglab` sits in the policy
 
 Resolved (2026-10-30): **a *Tool kinds* subsection in `AGENTS.md` and its two
 mirrors**, naming the fused CLI, the language cut CLIs and the grammar workbench
-with what each may link and expose. `bulab` compiles nothing, so P1-P6 do not
+with what each may link and expose. `bglab` compiles nothing, so P1-P6 do not
 reach it; giving it a provider, a semantic pass or LLVM is a gate.
 
 Rejected: **one sentence beside the cut-CLI rule**, shorter but easy to read past;
 and **no policy change**, which leaves "`bucle` alone exposes both modes"
-literally true while inviting a future agent to read `bulab` as a breach of it.
+literally true while inviting a future agent to read `bglab` as a breach of it.
 
 ### DG-BUCLE-LAB-1-C - the command surface and the JSON contract
 
-Resolved (2026-10-30): **subcommands and one view flag.** `bulab check
-<grammar>`, `bulab parse <grammar> <source>... [--tree text|json] [--flatten]
-[-o <file>]`, `bulab version`, with `bucle parse`'s exit codes (2 usage, 3
+Resolved (2026-10-30): **subcommands and one view flag.** `bglab check
+<grammar>`, `bglab parse <grammar> <source>... [--tree text|json] [--flatten]
+[-o <file>]`, `bglab version`, with `bucle parse`'s exit codes (2 usage, 3
 grammar, 4 source). It is `bucle`'s own shape and tree-sitter's (`generate`,
 `parse`); a view is a value of `--tree`, so `CLI/BUCLE-LAB-2` adds `dot`,
 `mermaid`, `svg` and `html` without new flags. The JSON document is
-`{"format": "bulab-tree/1", "source", "root"}`; a node is `type`, `fields` in set
+`{"format": "bglab-tree/1", "source", "root"}`; a node is `type`, `fields` in set
 order, and `token`, `line`, `column` when it was created on a token, with
 `lexeme` only when it carries the token's text.
 
@@ -4558,7 +4566,7 @@ leaves no room for `check`; and **one flag per format**, as `tree-sitter parse`
 spends `--xml`, `--cst` and `--dot`, which makes formats mutually exclusive
 flags and adds one with every view.
 
-### DG-BUCLE-LAB-1-D - what `bulab` says about itself
+### DG-BUCLE-LAB-1-D - what `bglab` says about itself
 
 The shared `version` and `licence` commands were compiled into the LLVM-linked
 engines library, and their text is a compiler's: `version` states an LLVM
@@ -4571,21 +4579,21 @@ an LLVM-free library the engines link publicly, and `make_version_command` took 
 `VersionScope`: `Compiler`, the default and byte-identical to before, or `Tool`,
 which states no LLVM line and no `licence` pointer. `licence` waits because its
 text is a legal statement about a redistributed binary, which depends on how
-`bulab` is distributed and is the maintainer's to review.
+`bglab` is distributed and is the maintainer's to review.
 
 Rejected: **both now**, which writes legal text before distribution is decided;
-and **a `bulab`-local version block**, the two-copies arrangement
+and **a `bglab`-local version block**, the two-copies arrangement
 `DG-BANNER-1-B` rejected because it drifted.
 
-### DG-BUCLE-LAB-2-A - how `bulab` reaches a teacher
+### DG-BUCLE-LAB-2-A - how `bglab` reaches a teacher
 
-`bulab.exe` is 2.6 MB and imports only `KERNEL32` and the Universal C Runtime,
+`bglab.exe` is 2.6 MB and imports only `KERNEL32` and the Universal C Runtime,
 so it is a product of one file. The BUCHAR image carries LLVM, a sysroot and a
 standard library; a teacher who wants to watch a grammar work has no use for
 them.
 
-Resolved (2026-10-30): **three channels from one set of components** - `bulab`
-in the BUCHAR installer and portable zip, and a `bulab`-only signed zip and
+Resolved (2026-10-30): **three channels from one set of components** - `bglab`
+in the BUCHAR installer and portable zip, and a `bglab`-only signed zip and
 Inno Setup installer of its own. The maintainer asked for the third channel
 beyond the two the gate offered. `CLI/BUCLE-LAB-2` adds the components to
 `tests/packaging/install_set.py`, so the BUCHAR image carries them; a new phase,
@@ -4594,7 +4602,7 @@ because it roughly doubles the release-path work - four artefacts in
 `release.py`, their signature records, a sandbox install of a second installer.
 
 The standalone product comes from **one CPack configuration with a product
-switch**: `cpack --config CPackConfig.cmake -D CPACK_BUCHAR_PRODUCT=bulab`,
+switch**: `cpack --config CPackConfig.cmake -D CPACK_BUCHAR_PRODUCT=bglab`,
 with `cpack_project_config.cmake` - already CPack's per-generator hook - setting
 the name, AppId, component list and installer extras for that product. The
 installer compiler and the signing step stay stated once, and one run yields
@@ -4605,34 +4613,34 @@ get a grammar tool; **the zip only**, which leaves a BUCHAR user without the
 tool the documentation they installed describes; **a second configure-time
 CPack configuration**, which restates the installer compiler and signing
 settings that DG-BANNER-1-B's two-copies argument says will drift; and **a
-hand-written `bulab` Inno Setup script**, which contradicts DG-INSTALL-1-D's
+hand-written `bglab` Inno Setup script**, which contradicts DG-INSTALL-1-D's
 reason for CPack - that the installer reads the components rather than a
 second list of files.
 
 Amended (2026-11-01, `CLI/BUCLE-LAB-5`): **two products, two images, no
-`bulab` in the BUCHAR installer.** The maintainer withdrew the first channel:
+`bglab` in the BUCHAR installer.** The maintainer withdrew the first channel:
 a compiler for physicists and a grammar workbench for teachers serve different
 readers, and neither installer should carry the other's tool. The BUCHAR image
-loses the `bulab` and `bulab_starters` components; the `bulab` image carries
+loses the `bglab` and `bglab_starters` components; the `bglab` image carries
 them with its own guide and notices. The rest stands - one build, one CPack
 configuration switched by `CPACK_BUCHAR_PRODUCT`, the installer compiler and
 signing stated once, and a zip and an Inno Setup installer per product. How the
 products separate is DG-BUCLE-LAB-5-A; how the site receives the second one is
 DG-BUCLE-LAB-5-B. The rejected **zip only** option's objection, a BUCHAR user
 without a tool their documentation describes, no longer applies: the BUCHAR
-documentation no longer describes `bulab`.
+documentation no longer describes `bglab`.
 
 ### DG-BUCLE-LAB-2-B - where the teaching material lives
 
-Resolved (2026-10-30): **the starter grammars in `examples/bulab/`, the guide
+Resolved (2026-10-30): **the starter grammars in `examples/bglab/`, the guide
 in `docs/howto/`.** Each starter is a directory holding a grammar, a source and
-a `results/` folder with what `bulab` drew from them, exactly the shape of a
+a `results/` folder with what `bglab` drew from them, exactly the shape of a
 BUCHAR example. Its results are CC-BY-4.0 under DG-LICENCE-I's reasoning: a
 tree picture is copied into a slide or a handout away from its directory. A
-checker compares `results/` with what the current `bulab` draws, so a figure
+checker compares `results/` with what the current `bglab` draws, so a figure
 never shows a tree the tool no longer builds. The guide is a page of the
 shipped corpus and the starters a component of the image, because DG-BUCLE-LAB-2-A
-puts `bulab` in the BUCHAR installer, and a tool shipped without its guide is
+puts `bglab` in the BUCHAR installer, and a tool shipped without its guide is
 the capability nobody can reach that DG-INSTALL-1-E refused.
 
 Rejected: **one teaching folder under `docs/`**, which gives a tree picture a
@@ -4640,12 +4648,12 @@ second licence rule beside the examples' own; and **the harness cases as the
 starters**, which costs nothing new but makes the site cite test fixtures and
 lets a test change move teaching material.
 
-### DG-BUCLE-LAB-3-A - how the editor finds `bulab`, and which source goes with a grammar
+### DG-BUCLE-LAB-3-A - how the editor finds `bglab`, and which source goes with a grammar
 
-Resolved (2026-10-31): **the `bulab.path` setting, then `PATH`, then the BUCHAR
-installation; a `// bulab-sample: <file>` comment in the grammar, else a
+Resolved (2026-10-31): **the `bglab.path` setting, then `PATH`, then the BUCHAR
+installation; a `// bglab-sample: <file>` comment in the grammar, else a
 remembered pick.** The search order is the BUCHAR extension's for
-`buchar.exe`, ending at `%LOCALAPPDATA%\Programs\Buchar\bulab.exe`, where
+`buchar.exe`, ending at `%LOCALAPPDATA%\Programs\Buchar\bglab.exe`, where
 DG-BUCLE-LAB-2-A's installer puts the tool; `CLI/BUCLE-LAB-5` adds its own
 installation directory to the list. The comment is an ordinary grammar
 comment, so neither the grammar language nor its parser changes, and the
@@ -4664,10 +4672,10 @@ named one.
 
 ### DG-BUCLE-LAB-3-B - who draws the tree in the editor
 
-Resolved (2026-10-31): **the webview hosts `bulab --tree html`, and the page
+Resolved (2026-10-31): **the webview hosts `bglab --tree html`, and the page
 states each source token's position.** Every `#t<k>` span of the page's source
 pane carries `data-line`, `data-col`, `data-end-line` and `data-end-col`, in
-`bulab`'s own 1-based byte columns, the end one past the token's last byte. The
+`bglab`'s own 1-based byte columns, the end one past the token's last byte. The
 extension adds a content-security policy and a bridge script to the page; on a
 node click the bridge reads the node's `data-first` and `data-last` tokens and
 sends their positions, and the extension selects that range in the source
@@ -4675,17 +4683,17 @@ editor. The layout and the span rule therefore stay in one implementation, and
 the reveal never counts characters through markup.
 
 Rejected: **the page as it was, with offsets counted by the bridge** from the
-text of the spans before `#t<first>`, which needs no change to `bulab` but
+text of the spans before `#t<first>`, which needs no change to `bglab` but
 makes the reveal depend on the page's markup and on how a browser decodes it;
 and **a webview renderer over `--tree json`**, more interactive across saves,
 which writes the tidy-tree layout and the span rule a second time in
-JavaScript, and still could not reveal a span, because `bulab-tree/1` records
+JavaScript, and still could not reveal a span, because `bglab-tree/1` records
 where a node's token starts and never where any token ends.
 
 ### DG-BUCLE-LAB-4-A - the schema `--ast` reads
 
 Resolved (2026-10-31): **a language's AST JSON, read through a documented
-subset.** `bulab` reads `batches[].nodes[].name` and each node's
+subset.** `bglab` reads `batches[].nodes[].name` and each node's
 `fields[].name` and `.kind` (`scalar` or `child`), and ignores every other key,
 so a shipped `languages/<lang>/ast/<lang>_ast.json` is a schema unchanged and
 the smallest schema a student writes is `{"batches":[{"nodes":[...]}]}`. A
@@ -4695,7 +4703,7 @@ a field is required.
 
 Rejected: **the AST JSON with every key required**, which makes a student
 write the C++ namespace, visitor and registration names the generator needs;
-and **a `bulab`-native schema format**, the shortest to write, which still
+and **a `bglab`-native schema format**, the shortest to write, which still
 needs the AST JSON reader for its acceptance case and so states one contract
 in two formats that can drift.
 
@@ -4707,7 +4715,7 @@ alternatives, and the way into, around or out of a bracket. A branch that can
 be empty begins with FOLLOW of its rule, which is the full LL(1) condition and
 shows the dangling `else` that FIRST sets alone call LL(1). FOLLOW is computed
 in core, beside the FIRST solver both parsers share
-(`compute_follow_sets` in `predict_dispatch`), and only `bulab check --sets`
+(`compute_follow_sets` in `predict_dispatch`), and only `bglab check --sets`
 calls it: neither parser reads it and the `predict` check is unchanged, so
 `bucle` behaves as before and the generator has nothing to emit. The maintainer
 made that the condition: a report that changed what `bucle.exe` does would
@@ -4725,12 +4733,12 @@ Resolved (2026-10-31): **the parser names each snippet as it runs it, and the
 generic nodes say what it did.** A `SnippetSite` - rule, grammar file leaf,
 line and column of the element the snippet follows - is announced to an
 optional `SnippetObserver` before every snippet runs, and `GenericNodeSet`
-takes optional `created` and `set` events. `bulab` keeps the site that was
+takes optional `created` and `set` events. `bglab` keeps the site that was
 current at each event, so every note names the one snippet that created the
 node or set the field. Both hooks are opt-in, and `bucle parse` sets the
 observer only for `--trace-snippets`.
 
-Rejected: **matching by name in `bulab`**, with no core change, which finds the
+Rejected: **matching by name in `bglab`**, with no core change, which finds the
 `CREATE` of an unknown type exactly but can only list every snippet that sets a
 field of a given name - in PASCALLI, `item` and `next` are set in many rules;
 and **marker `LOG` instructions injected into each snippet and read back from
@@ -4770,7 +4778,7 @@ a second copy of the builtin token names; its specification is
 ### DG-BUCLE-LEXER-1-A - where the specification is read
 
 Resolved (2026-11-01): **one mapping, `bucle::parser::lexer_presets_from_spec`,
-for every reader.** The dynamic `parse` and `compile` and `bulab` already called
+for every reader.** The dynamic `parse` and `compile` and `bglab` already called
 it; `lex` and `gen` now do too. `gen` turns a delimiter's token back into its
 name through the same table that resolves it, so a generated `lexspec.cpp`
 still reads `TK_STRING`. Rejected: **aligning the three readers' defaults by
@@ -4781,7 +4789,7 @@ hand**, smaller, but it leaves the next key free to diverge in the same way.
 Resolved (2026-11-01): **the engine's default** - `LexerSpec`'s, and
 `DelimiterDef`'s for a delimiter: `handleDirectives` `true`, `includeDelims`
 `false`. The mapping holds no table of defaults of its own to drift from.
-Rejected: **directives off unless stated**, which `gen`, `bulab` and the
+Rejected: **directives off unless stated**, which `gen`, `bglab` and the
 language how-to favour, but which gives the manifest a default the engine does
 not have; and **no defaults at all**, a refusal for every omitted key, which
 would have edited every shipped manifest. No shipped language relied on the
@@ -4810,49 +4818,49 @@ a manifest unremarked, and **leaving the fallback**, which keeps the divergence.
 Resolved (2026-11-01), with the maintainer, after DG-BUCLE-LAB-2-A's amendment:
 
 - **Each component names its product** in `tests/packaging/install_set.py`.
-  The `bulab` components install `EXCLUDE_FROM_ALL`, so a plain `cmake
+  The `bglab` components install `EXCLUDE_FROM_ALL`, so a plain `cmake
   --install` still stages exactly the BUCHAR image and every reader of
-  `out/install/<version>/` is unchanged; the `bulab` image is staged component
-  by component into `out/install/bulab-<version>/`.
-- **The documentation moves with the tool.** `docs/cli/bulab.md` and
-  `docs/howto/learn_grammars_with_bulab.md` leave the BUCHAR shipped set and
-  form the `bulab` set in `tests/docs/shipped_docs.py`, rendered with its own
+  `out/install/<version>/` is unchanged; the `bglab` image is staged component
+  by component into `out/install/bglab-<version>/`.
+- **The documentation moves with the tool.** `docs/cli/bglab.md` and
+  `docs/howto/learn_grammars_with_bglab.md` leave the BUCHAR shipped set and
+  form the `bglab` set in `tests/docs/shipped_docs.py`, rendered with its own
   index and navigation, with the canonical Markdown beside it and no agent
   bundle. A rendered page carries its product's sidebar, so a page cannot be
   copied from one set into the other.
-- **The `bulab` notices sit in one `licenses/` directory.** Its image has no
+- **The `bglab` notices sit in one `licenses/` directory.** Its image has no
   target sysroot, so the LLVM Project and mingw-w64 runtime texts, which
   NOTICE places with the sysroot, ship there as `LLVM-LICENSE.TXT` and
-  `COPYING.MinGW-w64-runtime.txt`; NOTICE says so, `bulab licence` reports
-  those paths, and `check_license_notices.py` checks the `bulab` image's
+  `COPYING.MinGW-w64-runtime.txt`; NOTICE says so, `bglab licence` reports
+  those paths, and `check_license_notices.py` checks the `bglab` image's
   `licenses/` against that list in both directions.
-- **It installs to `%LOCALAPPDATA%\Programs\BUCLE\bulab`**, per user, with a
+- **It installs to `%LOCALAPPDATA%\Programs\BUCLE\bglab`**, per user, with a
   fixed AppId of its own and one task, the PATH entry. A BUCLE folder leaves
   room for a later BUCLE tool beside it. The `.bg` extension's last search
-  step becomes that directory's `bulab.exe`, replacing the BUCHAR one, since
+  step becomes that directory's `bglab.exe`, replacing the BUCHAR one, since
   no BUCHAR installation carries the tool any more.
 
 Rejected: **the documentation in both images**, which leaves BUCHAR describing
-a tool it does not install; **the Markdown alone in the `bulab` image**, which
+a tool it does not install; **the Markdown alone in the `bglab` image**, which
 gives a teacher a weaker page than a BUCHAR reader gets; **the notices at the
-sysroot path in the `bulab` image**, which keeps NOTICE's text but ships a
+sysroot path in the `bglab` image**, which keeps NOTICE's text but ships a
 `lib/targets/` folder holding two text files and no sysroot; and
-**`Programs\Bulab`**, the flat name, which the maintainer declined for the BUCLE
+**`Programs\Bglab`**, the flat name, which the maintainer declined for the BUCLE
 folder.
 
-### DG-BUCLE-LAB-5-B - how the site receives `bulab`
+### DG-BUCLE-LAB-5-B - how the site receives `bglab`
 
-Resolved (2026-11-01): **a `bulab/` subtree in the one export.** The maintainer
-plans a `bucle/bulab` section of `buchar-lang.org`, reached from the Technology
+Resolved (2026-11-01): **a `bglab/` subtree in the one export.** The maintainer
+plans a `bucle/bglab` section of `buchar-lang.org`, reached from the Technology
 page, and a Download page offering both installers. `out/web-export/<version>/`
-gains `bulab/docs/` (the `bulab` set rendered), `bulab/examples/bulab/` (the
-starters, beside the docs as in the image) and `bulab/release/` (the `bulab`
-release record and checksums). `web_export.py --bulab-release-record` names the
+gains `bglab/docs/` (the `bglab` set rendered), `bglab/examples/bglab/` (the
+starters, beside the docs as in the image) and `bglab/release/` (the `bglab`
+release record and checksums). `web_export.py --bglab-release-record` names the
 record and refuses one cut from another commit than BUCHAR's. The manifest stays
 format 1 and hashes the new files like every other, as DG-WEB-BUCHAR-LEXER-A's
 addition did; the subtree's path is export contract.
 
 Rejected: **a second export folder** per version, which makes the site track two
 imports and `check_release_current.py` two manifests for one release; and
-**deferring the export**, which would have dropped the `bulab` pages from the
+**deferring the export**, which would have dropped the `bglab` pages from the
 site's import the moment they left the BUCHAR set.
