@@ -1,0 +1,26 @@
+#include "numbers.bg"
+
+<start> =
+    <number> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        ',' <number> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;

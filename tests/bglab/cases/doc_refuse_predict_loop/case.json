@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: predict! at the start of a repeated rule refuses the end of the program.",
+  "args": ["parse", "settings.bg", "settings.txt"],
+  "exit": 4
+}

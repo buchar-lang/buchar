@@ -1,0 +1,13 @@
+Item  TK_IDENTIFIER  2:1
+└─ items: [3]
+   ├─ Decl  TK_IDENTIFIER  1:1
+   │  ├─ name = "x"
+   │  └─ type: Type  TK_IDENTIFIER  1:4
+   │     └─ name = "int"
+   ├─ Decl  TK_IDENTIFIER  2:1
+   │  ├─ name = "y"
+   │  └─ type: Inferred  TOK_SEMI  2:2
+   └─ Decl  TK_IDENTIFIER  3:1
+      ├─ name = "z"
+      └─ type: Type  TK_IDENTIFIER  3:4
+         └─ name = "text"

@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: predict! with no branch for the next token.",
+  "args": ["parse", "commands.bg", "commands.txt"],
+  "exit": 4
+}

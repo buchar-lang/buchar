@@ -1,0 +1,4 @@
+empty.txt:1:6: error: Unexpected token. Expected <number>, got ')'. While matching rule: tuple.
+(1) ()
+-----^
+  got token: id=2002, lexeme=')'

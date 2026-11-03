@@ -6,6 +6,7 @@ import re
 import sys
 
 import render_snippet_docs
+import shipped_docs
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -488,6 +489,19 @@ for page in sorted(
                 f"{page.relative_to(ROOT)} contains repository-dependent "
                 f"guidance: {dependency}"
             )
+
+# The bglab set (DG-BGLAB-1-A) ships and publishes to a teacher with no
+# repository, so its pages are held to an example page's rules.
+for key in shipped_docs.BGLAB_PAGES:
+    page = ROOT / key
+    prose = guide_prose(page.read_text(encoding="utf-8"))
+    for pattern, label in GUIDE_BANNED_PATTERNS:
+        match = pattern.search(prose)
+        if match:
+            fail(f"{key} contains a {label}: {match.group(0)}")
+    for dependency in ("tests/", "local/playground"):
+        if dependency in prose:
+            fail(f"{key} contains repository-dependent guidance: {dependency}")
 
 router = ROOT / "docs" / "references" / "development" / "agent_session_bootstrap_router.md"
 if not router.is_file():

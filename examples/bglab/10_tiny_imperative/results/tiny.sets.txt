@@ -1,0 +1,99 @@
+grammar      tiny.bg
+rules        11
+node types   Item, Var, Assign, Print, While, If, Binary, Number, Name
+fields       item, next, name, value, condition, body, then, else, op, lhs, rhs
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     'if', 'print', 'var', 'while', <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<statement>
+  FIRST     'if', 'print', 'var', 'while', <identifier>
+  FOLLOW    'if', 'print', 'var', 'while', '}', <end of input>, <identifier>
+  empty     never
+<expr>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', ';', 'do', 'then'
+  empty     never
+<block>
+  FIRST     '{'
+  FOLLOW    'else', 'if', 'print', 'var', 'while', '}', <end of input>, <identifier>
+  empty     never
+<sum>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', ';', '<', '==', '>', 'do', 'then'
+  empty     never
+<compare>
+  FIRST     '<', '==', '>'
+  FOLLOW    ')', ';', 'do', 'then'
+  empty     never
+<statements>
+  FIRST     'if', 'print', 'var', 'while', <identifier>
+  FOLLOW    '}'
+  empty     never
+<product>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', '+', '-', ';', '<', '==', '>', 'do', 'then'
+  empty     never
+<add>
+  FIRST     '+', '-'
+  FOLLOW    ')', '+', '-', ';', '<', '==', '>', 'do', 'then'
+  empty     never
+<primary>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', '*', '+', '-', '/', ';', '<', '==', '>', 'do', 'then'
+  empty     never
+<multiply>
+  FIRST     '*', '/'
+  FOLLOW    ')', '*', '+', '-', '/', ';', '<', '==', '>', 'do', 'then'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at tiny.bg:20:9, 2 branches - LL(1)
+  1  20:9    'if', 'print', 'var', 'while', <identifier>
+  2  19:5    empty, then FOLLOW(<start>): <end of input>
+<statement> at tiny.bg:64:5, 5 branches - LL(1)
+  1  64:5    'var'
+  2  77:5    <identifier>
+  3  89:5    'print'
+  4  96:5    'while'
+  5  105:5   'if'
+<statement> at tiny.bg:114:9, 2 branches - LL(1)
+  1  114:9   'else'
+  2  113:5   empty, then FOLLOW(<statement>): 'if', 'print', 'var', 'while', '}', <end of input>, <identifier>
+<expr> at tiny.bg:125:18, 2 branches - LL(1)
+  1  125:18  '<', '==', '>'
+  2  125:16  empty, then FOLLOW(<expr>): ')', ';', 'do', 'then'
+<sum> at tiny.bg:159:21, 2 branches - LL(1)
+  1  159:21  '+', '-'
+  2  159:19  empty, then FOLLOW(<sum>): ')', ';', '<', '==', '>', 'do', 'then'
+<compare> at tiny.bg:128:5, 3 branches - LL(1)
+  1  128:5   '<'
+  2  138:5   '>'
+  3  148:5   '=='
+<statements> at tiny.bg:45:9, 2 branches - LL(1)
+  1  45:9    'if', 'print', 'var', 'while', <identifier>
+  2  44:5    empty, then FOLLOW(<statements>): '}'
+<product> at tiny.bg:183:25, 2 branches - LL(1)
+  1  183:25  '*', '/'
+  2  183:23  empty, then FOLLOW(<product>): ')', '+', '-', ';', '<', '==', '>', 'do', 'then'
+<add> at tiny.bg:162:5, 2 branches - LL(1)
+  1  162:5   '+'
+  2  172:5   '-'
+<primary> at tiny.bg:208:5, 3 branches - LL(1)
+  1  208:5   <number>
+  2  214:5   <identifier>
+  3  220:5   '('
+<multiply> at tiny.bg:186:5, 2 branches - LL(1)
+  1  186:5   '*'
+  2  196:5   '/'
+
+LL(1): every fork

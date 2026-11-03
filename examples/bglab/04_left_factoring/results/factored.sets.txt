@@ -1,0 +1,35 @@
+grammar      factored.bg
+rules        3
+node types   Item, Name, Assign, Call
+fields       item, next, name, target, value, callee
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<statement>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+<rest>
+  FIRST     '(', '='
+  FOLLOW    ';'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at factored.bg:24:9, 2 branches - LL(1)
+  1  24:9    <identifier>
+  2  23:5    empty, then FOLLOW(<start>): <end of input>
+<rest> at factored.bg:50:5, 2 branches - LL(1)
+  1  50:5    '='
+  2  59:5    '('
+
+LL(1): every fork

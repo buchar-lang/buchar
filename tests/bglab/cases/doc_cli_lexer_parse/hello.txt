@@ -1,0 +1,3 @@
+(* a greeting *)
+WriteLn('Hello, world');
+writeln('Bye') ; // done

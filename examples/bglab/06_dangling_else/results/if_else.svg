@@ -1,0 +1,22 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="358.5" height="250" viewBox="0 0 358.5 250" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M177.3 62 C177.3 82 177.3 82 177.3 102"/><text x="177.3" y="97">then</text></g>
+<g class="edge" id="e2"><path d="M177.3 148 C177.3 168 92.2 168 92.2 188"/><text x="92.2" y="183">then</text></g>
+<g class="edge" id="e3"><path d="M177.3 148 C177.3 168 262.4 168 262.4 188"/><text x="262.4" y="183">else</text></g>
+<g class="node" id="n0"><title>TK_IDENTIFIER  1:4</title><rect x="93.2" y="16" width="168.1" height="46" rx="4"/><text class="type" x="102.2" y="35">If</text><text class="field" x="102.2" y="52">condition = &quot;ready&quot;</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TK_IDENTIFIER  2:8</title><rect x="85.3" y="102" width="183.9" height="46" rx="4"/><text class="type" x="94.3" y="121">If</text><text class="field" x="94.3" y="138">condition = &quot;raining&quot;</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_IDENTIFIER  2:24</title><rect x="16" y="188" width="152.3" height="46" rx="4"/><text class="type" x="25" y="207">Go</text><text class="field" x="25" y="224">target = &quot;inside&quot;</text></g>
+<g class="node" id="n3" data-parent="n1"><title>TK_IDENTIFIER  3:13</title><rect x="182.3" y="188" width="160.2" height="46" rx="4"/><text class="type" x="191.3" y="207">Go</text><text class="field" x="191.3" y="224">target = &quot;outside&quot;</text></g>
+</svg>

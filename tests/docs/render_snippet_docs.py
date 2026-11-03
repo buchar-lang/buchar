@@ -163,6 +163,37 @@ one row per documented code - the code linked to its page, and the rule's
 title as the registry states it - so the index cannot list a page that does
 not exist or miss one that does.
 
+BGLAB PAGES (DOCS/BGLAB-1, DG-BGLAB-1-A, -B). bglab is a tool, not a language,
+so its masters live in a product folder of their own, ``docs/bglab/authoring/``,
+and each renders one page of the bglab set ``shipped_docs.BGLAB_PAGES`` names -
+nothing else. A page draws on bglab cases written to be shown, named
+``tests/bglab/cases/doc_<name>/``::
+
+    <!-- bglab-file {"case":"doc_<name>","file":"<grammar>.bg"} -->
+    <!-- bglab-run {"case":"doc_<name>","outcome":"pass"} -->
+
+``bglab-file`` shows one grammar, program or schema of the case whole, or one
+``// snippet-doc:begin`` region of a grammar, after its file name. ``bglab-run`` shows the command
+``case.json`` runs, as ``$ bglab ...``, and the output its goldens hold,
+standard output then standard error. Its ``outcome`` - ``pass``,
+``usage-error``, ``grammar-error`` or ``source-error`` - must be the case's
+exit code, and the case may name no file outside itself, so the command runs
+on what the page shows. ``from`` starts the output at the first line holding
+that text and ``head`` keeps that many lines; each cut is marked ``...``.
+
+A master below ``docs/bglab/authoring/starters/`` renders the page of one
+starter, which its header names::
+
+    <!-- snippet-doc {"output":"../../starters/<starter>.md",
+                      "starter":"examples/bglab/<starter>"} -->
+
+and uses the example directives on that starter alone: ``example-source``
+names a grammar, program or schema and shows it whole, so the line numbers its
+results state are the lines the reader sees; ``example-console`` names a
+``results/`` text, with ``from`` and ``head`` as above; ``example-figure`` an
+SVG it embeds or an HTML page it links. Every other directive is refused on a
+bglab page.
+
 THE FOR-AI FILES (DOCS/WEB-9). Any master may show one file of the set
 ``docs/authoring/for-ai/`` ships to a user's project, byte for byte::
 
@@ -248,6 +279,15 @@ LANGUAGE_BY_SUFFIX = {
 GENERATED_NOTICE = (
     "<!-- Generated file. Do not edit directly. -->\n"
 )
+# bglab's pages (DOCS/BGLAB-1). A case a page may cite is named for it, as the
+# book's are (DG-BGLAB-1-B), and a run states the outcome its case exits with.
+BGLAB_DIRECTIVE_RE = re.compile(
+    r"^<!-- bglab-(?P<kind>file|run) (?P<json>\{.*\}) -->$"
+)
+BGLAB_CASE_PREFIX = "doc_"
+BGLAB_OUTCOMES = {"pass": 0, "usage-error": 2, "grammar-error": 3,
+                  "source-error": 4}
+BGLAB_FENCE = {".bg": "text", ".txt": "text", ".json": "json"}
 
 
 class RenderError(RuntimeError):
@@ -1122,6 +1162,8 @@ def _render_for_ai_file(data: dict[str, str], master: pathlib.Path,
 
 
 def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
+    if _is_bglab_master(master):
+        return render_bglab_master(master)
     text = master.read_text(encoding="utf-8")
     lines = text.splitlines()
     headers = [
@@ -1311,13 +1353,308 @@ def render_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
     return output, result
 
 
+# --- bglab masters (DOCS/BGLAB-1, DG-BGLAB-1-A, -B) --------------------------
+
+
+def _bglab_root() -> pathlib.Path:
+    """`docs/bglab/authoring/`, derived from `ROOT` when called."""
+    return ROOT / "docs" / "bglab" / "authoring"
+
+
+def _bglab_cases_root() -> pathlib.Path:
+    return ROOT / "tests" / "bglab" / "cases"
+
+
+def _is_bglab_master(master: pathlib.Path) -> bool:
+    return _inside(master.resolve(), _bglab_root().resolve())
+
+
+def _bglab_pages() -> set[pathlib.Path]:
+    """The bglab set's pages, which are the only pages a bglab master renders.
+
+    Read from `shipped_docs.py` when called, so the unit tests' moved `ROOT`
+    is honoured: the set is a list of repository-relative paths.
+    """
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import shipped_docs  # noqa: E402  (beside this file)
+    return {(ROOT / key).resolve() for key in shipped_docs.BGLAB_PAGES}
+
+
+def _bglab_case(value: str, master: pathlib.Path, line: int) -> pathlib.Path:
+    """A `doc_` case directory, written to be shown on a page."""
+    if "/" in value or "\\" in value or not value.startswith(BGLAB_CASE_PREFIX):
+        raise RenderError(
+            f"{master}:{line}: a bglab page cites a case named "
+            f"{BGLAB_CASE_PREFIX}<name> under tests/bglab/cases/, not {value!r}"
+        )
+    case = _bglab_cases_root() / value
+    if not (case / "case.json").is_file():
+        raise RenderError(f"{master}:{line}: {value} is not a bglab case")
+    return case
+
+
+def _bglab_case_json(case: pathlib.Path, master: pathlib.Path,
+                     line: int) -> dict:
+    try:
+        data = json.loads((case / "case.json").read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise RenderError(f"{master}:{line}: {case.name}/case.json: {error}") from error
+    args = data.get("args")
+    if not (isinstance(args, list) and all(isinstance(a, str) for a in args)
+            and isinstance(data.get("exit"), int)):
+        raise RenderError(
+            f"{master}:{line}: {case.name}/case.json needs string args and "
+            f"an integer exit")
+    return data
+
+
+def _bglab_shown_file(folder: pathlib.Path, name: str, master: pathlib.Path,
+                      line: int, what: str) -> pathlib.Path:
+    """A grammar, program or schema inside one case or starter, by name."""
+    path = (folder / name).resolve()
+    if not _inside(path, folder.resolve()):
+        raise RenderError(f"{master}:{line}: {name} is outside the {what}")
+    if path.suffix not in BGLAB_FENCE or path.name == "case.json" \
+            or path.name.startswith("expected."):
+        raise RenderError(
+            f"{master}:{line}: {name} is not a grammar, program or schema "
+            f"({', '.join(sorted(BGLAB_FENCE))})")
+    if not path.is_file():
+        raise RenderError(f"{master}:{line}: {name} does not exist")
+    return path
+
+
+def _bglab_file_text(path: pathlib.Path, data: dict[str, str],
+                     master: pathlib.Path, line: int) -> str:
+    """A file shown whole, or one region of a grammar."""
+    text = path.read_text(encoding="utf-8")
+    if "region" in data:
+        if path.suffix != ".bg":
+            raise RenderError(f"{master}:{line}: only a grammar has regions")
+        code = _region_text(path, text.splitlines(), "//", data["region"])
+    else:
+        code = text.rstrip("\n")
+    if not code.strip():
+        raise RenderError(f"{master}:{line}: {path.name} is empty")
+    # The name first: the command beside the file names it, and a reader
+    # saves the file under it.
+    return f"`{path.name}`:\n\n```{BGLAB_FENCE[path.suffix]}\n{code}\n```"
+
+
+def _bglab_excerpt(text: str, data: dict[str, str], master: pathlib.Path,
+                   line: int) -> str:
+    """The output, from the first line holding `from`, at most `head` lines.
+
+    Each cut is marked `...`, so a page never presents part of an output as
+    the whole of it.
+    """
+    lines = text.rstrip("\n").split("\n")
+    cut_before = cut_after = False
+    if "from" in data:
+        hits = [index for index, text_line in enumerate(lines)
+                if data["from"] in text_line]
+        if not hits:
+            raise RenderError(
+                f"{master}:{line}: the output has no line holding "
+                f"{data['from']!r}")
+        cut_before = hits[0] > 0
+        lines = lines[hits[0]:]
+    if "head" in data:
+        if not data["head"].isdigit() or int(data["head"]) < 1:
+            raise RenderError(f"{master}:{line}: head is a positive count")
+        count = int(data["head"])
+        cut_after = len(lines) > count
+        lines = lines[:count]
+    return "\n".join((["..."] if cut_before else []) + lines
+                     + (["..."] if cut_after else []))
+
+
+def _bglab_command(args: list[str]) -> str:
+    shown = [arg if arg and not any(c in arg for c in " \"'") else
+             '"' + arg.replace('"', '\\"') + '"' for arg in args]
+    return "$ bglab " + " ".join(shown)
+
+
+def _render_bglab(kind: str, data: dict[str, str], master: pathlib.Path,
+                  line: int) -> str:
+    allowed = {
+        "file": {"case", "file", "region"},
+        "run": {"case", "outcome", "from", "head"},
+    }[kind]
+    unexpected = set(data) - allowed
+    if unexpected or "case" not in data:
+        raise RenderError(
+            f"{master}:{line}: bglab-{kind} needs case and supports only "
+            f"{sorted(allowed)}; unexpected={sorted(unexpected)}")
+    case = _bglab_case(data["case"], master, line)
+    if kind == "file":
+        if "file" not in data:
+            raise RenderError(f"{master}:{line}: bglab-file needs file")
+        return _bglab_file_text(
+            _bglab_shown_file(case, data["file"], master, line, "case"),
+            data, master, line)
+
+    outcome = data.get("outcome")
+    if outcome not in BGLAB_OUTCOMES:
+        raise RenderError(
+            f"{master}:{line}: bglab-run needs an outcome, one of "
+            f"{', '.join(BGLAB_OUTCOMES)}")
+    spec = _bglab_case_json(case, master, line)
+    if spec["exit"] != BGLAB_OUTCOMES[outcome]:
+        raise RenderError(
+            f"{master}:{line}: {case.name} exits {spec['exit']}, which is not "
+            f"the {outcome} the page declares")
+    # The command must run on what the reader has: every argument that names
+    # a file names one inside the case, never another case's.
+    for arg in spec["args"]:
+        if ".." in pathlib.PurePath(arg).parts or arg.startswith(("/", "\\")):
+            raise RenderError(
+                f"{master}:{line}: {case.name} runs on {arg}, outside itself")
+    streams = []
+    for name in ("expected.stdout.txt", "expected.stderr.txt"):
+        golden = case / name
+        if not golden.is_file():
+            raise RenderError(f"{master}:{line}: {case.name} has no {name}")
+        streams.append(golden.read_text(encoding="utf-8").replace("\r\n", "\n"))
+    output = "".join(streams)
+    body = _bglab_excerpt(output, data, master, line) if output.strip() else ""
+    command = _bglab_command(spec["args"])
+    return f"```text\n{command}\n{body}\n```" if body else f"```text\n{command}\n```"
+
+
+def _bglab_starter(value: str, master: pathlib.Path,
+                   line: int) -> pathlib.Path:
+    folder = (ROOT / value).resolve()
+    starters = (ROOT / "examples" / "bglab").resolve()
+    if not _inside(folder, starters) or folder.parent != starters \
+            or not any(folder.glob("*.bg")):
+        raise RenderError(
+            f"{master}:{line}: starter must be a folder of examples/bglab/ "
+            f"holding a grammar")
+    return folder
+
+
+def _render_bglab_starter(kind: str, data: dict[str, str],
+                          starter: pathlib.Path, output: pathlib.Path,
+                          figure: int, master: pathlib.Path, line: int) -> str:
+    allowed = {
+        "source": {"file", "region"},
+        "console": {"file", "from", "head"},
+        "figure": {"file", "caption"},
+    }[kind]
+    unexpected = set(data) - allowed
+    if unexpected or "file" not in data:
+        raise RenderError(
+            f"{master}:{line}: example-{kind} on a starter needs file and "
+            f"supports only {sorted(allowed)}; unexpected={sorted(unexpected)}")
+    if kind == "source":
+        return _bglab_file_text(
+            _bglab_shown_file(starter, data["file"], master, line, "starter"),
+            data, master, line)
+    results = starter / "results"
+    if kind == "console":
+        path = _example_file(results, {"file": data["file"].removeprefix("results/")},
+                             {".txt"}, master, line) \
+            if data["file"].startswith("results/") else None
+        if path is None:
+            raise RenderError(
+                f"{master}:{line}: a starter's console is one of its results/")
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        if not text.strip():
+            raise RenderError(f"{master}:{line}: {data['file']} is empty")
+        return f"```text\n{_bglab_excerpt(text, data, master, line)}\n```"
+    return _render_example("figure", data, (starter, starter / "input.txt"),
+                           output, figure, master, line)
+
+
+def render_bglab_master(master: pathlib.Path) -> tuple[pathlib.Path, str]:
+    """One page of the bglab set (DG-BGLAB-1-A, -B)."""
+    lines = master.read_text(encoding="utf-8").splitlines()
+    headers = [(number, header) for number, text in enumerate(lines, 1)
+               if (header := HEADER_RE.fullmatch(text))]
+    if len(headers) != 1:
+        raise RenderError(f"{master}: expected exactly one snippet-doc header")
+    header_line, header_match = headers[0]
+    header = _json(header_match, master, header_line)
+    relative = master.resolve().relative_to(_bglab_root().resolve()).parts
+    starter_master = len(relative) == 2 and relative[0] == "starters"
+    if len(relative) != 1 and not starter_master:
+        raise RenderError(
+            f"{master}: a bglab master is authoring/<page>_master.md or "
+            f"authoring/starters/<starter>_master.md")
+    expected = {"output", "starter"} if starter_master else {"output"}
+    if set(header) != expected:
+        raise RenderError(
+            f"{master}:{header_line}: header needs exactly {sorted(expected)}")
+    output = (master.parent / header["output"]).resolve()
+    if output not in _bglab_pages():
+        raise RenderError(
+            f"{master}:{header_line}: {header['output']} is not a page of the "
+            f"bglab set in tests/docs/shipped_docs.py")
+    starters_root = (ROOT / "docs" / "bglab" / "starters").resolve()
+    if _inside(output, starters_root) != starter_master:
+        raise RenderError(
+            f"{master}:{header_line}: a starter page, and only a starter page, "
+            f"renders below docs/bglab/starters/")
+    starter = (_bglab_starter(header["starter"], master, header_line)
+               if starter_master else None)
+    if starter is not None and output.stem != starter.name:
+        raise RenderError(
+            f"{master}:{header_line}: the page of {starter.name} is "
+            f"{starter.name}.md")
+
+    rendered: list[str] = []
+    figures = 0
+    for number, text in enumerate(lines, 1):
+        if number == header_line:
+            continue
+        bglab = BGLAB_DIRECTIVE_RE.fullmatch(text)
+        if bglab:
+            rendered.append(_render_bglab(bglab.group("kind"),
+                                          _json(bglab, master, number),
+                                          master, number))
+            continue
+        example = EXAMPLE_DIRECTIVE_RE.fullmatch(text)
+        if example:
+            if starter is None:
+                raise RenderError(
+                    f"{master}:{number}: example directives need a starter "
+                    f"master")
+            kind = example.group("kind")
+            if kind == "figure":
+                figures += 1
+            rendered.append(_render_bglab_starter(
+                kind, _json(example, master, number), starter, output,
+                figures, master, number))
+            continue
+        if any(regex.fullmatch(text) for regex in (
+                DIRECTIVE_RE, CASE_DIRECTIVE_RE, CASE_DIAGNOSTIC_RE,
+                ERROR_INDEX_RE, ACTIVITY_DIRECTIVE_RE, BENCHMARK_DIRECTIVE_RE,
+                FOR_AI_DIRECTIVE_RE)):
+            raise RenderError(
+                f"{master}:{number}: a bglab page draws only on bglab cases "
+                f"and its starter")
+        rendered.append(text)
+    # The same page head as every other generated page: the notice, then the
+    # master's licence comment and title.
+    result = "\n".join(rendered).rstrip("\n") + "\n"
+    if result.startswith("# "):
+        first_newline = result.index("\n") + 1
+        result = result[:first_newline] + "\n" + GENERATED_NOTICE + result[first_newline:]
+    else:
+        result = GENERATED_NOTICE + result
+    return output, result
+
+
 def masters() -> list[pathlib.Path]:
     authoring_root = _authoring_root()
     return (sorted(authoring_root.glob(MASTER_GLOB))
             + sorted(authoring_root.glob(EXAMPLE_MASTER_GLOB))
             + sorted(authoring_root.glob(BENCHMARK_MASTER_GLOB))
             + sorted(authoring_root.glob(BOOK_MASTER_GLOB))
-            + sorted(authoring_root.glob(ERROR_MASTER_GLOB)))
+            + sorted(authoring_root.glob(ERROR_MASTER_GLOB))
+            + sorted(_bglab_root().glob("*_master.md"))
+            + sorted(_bglab_root().glob("starters/*_master.md")))
 
 
 def run(check: bool) -> int:
@@ -1641,6 +1978,53 @@ def self_test() -> int:
         refused("a file holding a '~~~' line",
                 lambda: _render_for_ai_file({"file": "tilde.md"}, master, 1,
                                             pathlib.Path(folder)))
+
+    # The bglab kind (DOCS/BGLAB-1). The controls read real doc_ cases and a
+    # real starter; none writes.
+    bglab_master = _bglab_root() / "self_test_master.md"
+    run_bglab = lambda data: _render_bglab("run", data, bglab_master, 1)
+    file_bglab = lambda data: _render_bglab("file", data, bglab_master, 1)
+    accepted("a doc_ case's run, at its outcome",
+             lambda: run_bglab({"case": "doc_learn_hello", "outcome": "pass"}))
+    accepted("a doc_ case's grammar",
+             lambda: file_bglab({"case": "doc_learn_hello", "file": "hello.bg"}))
+    refused("a run whose outcome is not the case's exit code",
+            lambda: run_bglab({"case": "doc_learn_hello", "outcome": "source-error"}))
+    refused("a run with no outcome",
+            lambda: run_bglab({"case": "doc_learn_hello"}))
+    refused("a case not written to be shown",
+            lambda: run_bglab({"case": "calc_tree_text", "outcome": "pass"}))
+    refused("a case that does not exist",
+            lambda: run_bglab({"case": "doc_absent", "outcome": "pass"}))
+    refused("a file outside its case",
+            lambda: file_bglab({"case": "doc_learn_hello",
+                                "file": "../doc_learn_greet/greet.bg"}))
+    refused("a case's golden shown as a file",
+            lambda: file_bglab({"case": "doc_learn_hello",
+                                "file": "expected.stdout.txt"}))
+    refused("an excerpt from a line the output does not hold",
+            lambda: run_bglab({"case": "doc_learn_hello", "outcome": "pass",
+                               "from": "no such line"}))
+    refused("an unknown directive field",
+            lambda: run_bglab({"case": "doc_learn_hello", "outcome": "pass",
+                               "lines": "1-2"}))
+    refused("a region of a program rather than a grammar",
+            lambda: file_bglab({"case": "doc_learn_hello", "file": "hello.txt",
+                                "region": "list"}))
+    starter = _bglab_starter("examples/bglab/01_arithmetic", bglab_master, 1)
+    starter_page = ROOT / "docs" / "bglab" / "starters" / "01_arithmetic.md"
+    show = lambda kind, data: _render_bglab_starter(kind, data, starter,
+                                                    starter_page, 1,
+                                                    bglab_master, 1)
+    accepted("a starter's grammar", lambda: show("source", {"file": "arithmetic.bg"}))
+    accepted("a starter's result", lambda: show(
+        "console", {"file": "results/arithmetic.parse.txt"}))
+    refused("a starter's console outside results/",
+            lambda: show("console", {"file": "input.txt"}))
+    refused("another starter's grammar",
+            lambda: show("source", {"file": "../02_statements/statements.bg"}))
+    refused("a starter folder that is not one",
+            lambda: _bglab_starter("examples/bglab", bglab_master, 1))
 
     for failure in failures:
         print(f"ERROR: {failure}", file=sys.stderr)

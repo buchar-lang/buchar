@@ -7,8 +7,9 @@
 One build yields BUCHAR and bglab, each with its own image, archive, installer,
 checksums and release record. Each runs the steps below in turn - BUCHAR's
 image at `out/install/<version>-buchar/`, bglab's at
-`out/install/<version>-bglab/` - and `--product` cuts one alone. The editor downloads and the winget manifest
-are BUCHAR's; bglab's record says it has none.
+`out/install/<version>-bglab/` - and `--product` cuts one alone. The winget
+manifest is BUCHAR's; bglab's record says it has none. Each product lists its
+editor downloads: BUCHAR one per adapter, bglab its `.vsix` (DG-BGLAB-1-C).
 
 The release sequence is six steps with an ordering that has already been got
 wrong once, so it is one command rather than a comment describing one:
@@ -310,39 +311,39 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
                     "(--trust none), so there is no signature to check - "
                     "and nothing produced here is publishable")
 
-    editors: list[tuple[str, Path]] = []
-    if product == "buchar":
-        # DG-WEB-7-A: the editor downloads sit with the record, so the one
-        # place the website may take download data from lists them. They are
-        # made from the image, which is what the installer ships, and compared
-        # with editors/, because the .vsix and the Pulsar package are release
-        # inputs that nothing rebuilds on its own.
-        editor_dir = package_dir / editor_packages.FOLDER
-        print(f"\n--- editors: {shown(image / 'editors')} -> "
-              f"{shown(editor_dir)}", flush=True)
-        if editor_dir.exists():
-            if not any(root in editor_dir.parents
-                       for root in (ROOT / "out", ROOT / "local")):
-                report.fail(f"editors: {shown(editor_dir)} exists outside "
-                            f"out/ and local/, and is not removed here")
-                return 1
-            shutil.rmtree(editor_dir)
-        try:
-            editors = editor_packages.build(image / "editors", editor_dir,
-                                            version)
-        except editor_packages.PackageError as error:
-            report.fail(f"editors: {error}")
+    # DG-WEB-7-A: the editor downloads sit with the record, so the one place
+    # the website may take download data from lists them. They are made from
+    # the image, which is what the installer ships, and compared with
+    # editors/, because the .vsix and the Pulsar package are release inputs
+    # that nothing rebuilds on its own. bglab's is its .vsix alone, in a
+    # folder of its own (DG-BGLAB-1-C).
+    editor_dir = package_dir / editor_packages.folder(product)
+    print(f"\n--- editors: {shown(image / 'editors')} -> "
+          f"{shown(editor_dir)}", flush=True)
+    if editor_dir.exists():
+        if not any(root in editor_dir.parents
+                   for root in (ROOT / "out", ROOT / "local")):
+            report.fail(f"editors: {shown(editor_dir)} exists outside "
+                        f"out/ and local/, and is not removed here")
             return 1
-        stale = [difference for editor, path in editors
-                 for difference in editor_packages.differences(path, version,
-                                                               editor)]
-        if stale:
-            report.fail(f"editors: {len(stale)} difference(s) from editors/, "
-                        f"so a release input is stale; rebuild it "
-                        f"(installer_from_scratch.md step 5): "
-                        f"{'; '.join(stale[:5])}")
-        else:
-            report.ok(f"editors: {len(editors)} downloads, equal to editors/")
+        shutil.rmtree(editor_dir)
+    try:
+        editors = (editor_packages.build(image / "editors", editor_dir, version)
+                   if product == "buchar" else
+                   editor_packages.build_bglab(image / "editors", editor_dir))
+    except editor_packages.PackageError as error:
+        report.fail(f"editors: {error}")
+        return 1
+    stale = [difference for editor, path in editors
+             for difference in editor_packages.differences(
+                 path, version, editor, product)]
+    if stale:
+        report.fail(f"editors: {len(stale)} difference(s) from editors/, "
+                    f"so a release input is stale; rebuild it "
+                    f"(installer_from_scratch.md step 5): "
+                    f"{'; '.join(stale[:5])}")
+    else:
+        report.ok(f"editors: {len(editors)} downloads, equal to editors/")
 
     artefacts = [
         {"kind": kind, "file": path.name, "bytes": path.stat().st_size,
@@ -351,7 +352,7 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
     ]
     artefacts += [
         {"kind": editor_packages.KIND, "editor": editor,
-         "file": f"{editor_packages.FOLDER}/{path.name}",
+         "file": f"{editor_packages.folder(product)}/{path.name}",
          "bytes": path.stat().st_size, "sha256": sha256(path)}
         for editor, path in editors
     ]

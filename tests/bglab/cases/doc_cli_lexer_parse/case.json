@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: the source that lexer reads.",
+  "args": ["parse", "pascal.bg", "hello.txt"],
+  "exit": 0
+}

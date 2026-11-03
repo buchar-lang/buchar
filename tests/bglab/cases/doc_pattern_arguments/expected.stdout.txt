@@ -1,0 +1,9 @@
+Call  TK_IDENTIFIER  1:1
+├─ name = "max"
+└─ args: [3]
+   ├─ Number  TK_NUMBER  1:5
+   │  └─ value = "3"
+   ├─ Number  TK_NUMBER  1:8
+   │  └─ value = "1"
+   └─ Number  TK_NUMBER  1:11
+      └─ value = "4"

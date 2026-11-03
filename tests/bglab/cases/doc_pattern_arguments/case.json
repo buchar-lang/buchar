@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: a separated list built in source order, one cell per element.",
+  "args": ["parse", "call.bg", "call.txt", "--flatten"],
+  "exit": 0
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a snippet on a branch the parser then leaves is not undone.",
+  "args": ["parse", "fields.bg", "fields.txt"],
+  "exit": 4
+}

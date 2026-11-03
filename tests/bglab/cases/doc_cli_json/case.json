@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: the JSON view.",
+  "args": ["parse", "calc.bg", "input.txt", "--tree", "json"],
+  "exit": 0
+}

@@ -1,0 +1,45 @@
+<start> =
+    <decl> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <decl> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<decl> =
+    $ : {
+        CREATE RA Decl;
+        SETA NAME $;
+        PUSH RA
+    }
+    <type> : {
+        POP RB;
+        POP RA;
+        SETNODEA TYPE RB;
+        PUSH RA
+    }
+    ';'
+    ;
+
+<type> =
+    ':' $ : { CREATE RA Type; SETA NAME $; PUSH RA }
+    ,
+    empty : { CREATE RA Inferred; PUSH RA }
+    ;

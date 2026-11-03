@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: a word the grammar quotes is a keyword, never a name.",
+  "args": ["parse", "return.bg", "return.txt"],
+  "exit": 4
+}

@@ -1,0 +1,5 @@
+{
+  "purpose": "Instructions: PUSHTOKEN and POPTOKEN give a node an earlier token.",
+  "args": ["parse", "block.bg", "block.txt"],
+  "exit": 0
+}

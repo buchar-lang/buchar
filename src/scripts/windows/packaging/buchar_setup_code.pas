@@ -36,23 +36,6 @@ var
   OneMklRootCache: String;
   OneMklProbed: Boolean;
 
-// --- Visual Studio Code -----------------------------------------------------
-
-function VsCodeOnPath(): Boolean;
-var
-  Found: String;
-begin
-  // `code` is a .cmd shim, so it is looked for by that name rather than by
-  // .exe. When it is absent the task is hidden and the getting-started page
-  // carries the one command instead - DG-INSTALL-1-J's own fallback.
-  Result := FileSearch('code.cmd', GetEnv('PATH')) <> '';
-  if not Result then
-  begin
-    Found := FileSearch('code.exe', GetEnv('PATH'));
-    Result := Found <> '';
-  end;
-end;
-
 // --- File types (BUCHAR/INSTALL-7) ------------------------------------------
 
 function ExtensionUnclaimed(const Extension, ProgId: String): Boolean;

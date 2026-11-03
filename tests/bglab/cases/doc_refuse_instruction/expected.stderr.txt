@@ -1,0 +1,5 @@
+rules.bg:1:15: error: Invalid assembler snippet: Unknown assembler opcode: 'PUSHA'
+<start> = $ : { CREATE RA Name; SETA NAME $; PUSHA } ;
+--------------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  while parsing rule: start
+bglab: the grammar 'rules.bg' has errors

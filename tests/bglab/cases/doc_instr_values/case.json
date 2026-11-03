@@ -1,0 +1,5 @@
+{
+  "purpose": "Instructions: a field takes quoted text, bare text or the token just read.",
+  "args": ["parse", "setting.bg", "setting.txt"],
+  "exit": 0
+}

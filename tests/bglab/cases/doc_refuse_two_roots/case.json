@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: two nodes left on the stack; the tree is the top one.",
+  "args": ["parse", "two.bg", "two.txt"],
+  "exit": 0
+}

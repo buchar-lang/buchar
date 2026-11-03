@@ -90,8 +90,14 @@ STATIC_ASSETS = {
 # export contract too: the site's bucle/bglab section links them
 # (DG-BUCLE-LAB-5-B).
 BGLAB_NAV_GROUPS = (
-    ("Learn", "learn", ("learn_grammars_with_bglab",)),
-    ("Use", "use", ("bglab",)),
+    ("Get started", "get-started", ("getting_started",)),
+    ("Learn", "learn", ("learn_grammars_with_bglab", "grammar_patterns")),
+    # DG-BGLAB-1-B: one page per starter, in course order; a flat group,
+    # because ten pages need no index of their own.
+    ("Starters", "starters", shipped_docs.BGLAB_STARTERS),
+    ("Use", "use", ("grammar_language", "tree_instructions",
+                    "when_bglab_refuses", "bglab")),
+    ("Go deeper", "go-deeper", ("from_grammar_to_compiler",)),
 )
 
 # What differs between the two products' renders. `select_product` makes one
@@ -157,10 +163,11 @@ BUCHAR_NAV_GROUPS = NAV_GROUPS
 
 def select_product(name: str) -> None:
     """Make one product's set current: its groups, its mark, its texts."""
-    global PRODUCT, NAV_GROUPS
+    global PRODUCT, NAV_GROUPS, _EXAMPLE_KEYS
     profile = PRODUCTS[name]
     PRODUCT = name
     NAV_GROUPS = profile["nav"]
+    _EXAMPLE_KEYS = None  # the next lookup reads this product's examples
     STATIC_ASSETS["assets/favicon.ico"] = (
         ROOT / "graphics" / "web" / profile["favicon"])
     mark = profile["mark"]
@@ -494,9 +501,11 @@ def shipped_example_keys() -> frozenset[str]:
     """Example files the image carries, cached for the whole render."""
     global _EXAMPLE_KEYS
     if _EXAMPLE_KEYS is None:
+        # The current product's: a bglab starter page embeds its starter's
+        # figure, which the BUCHAR image does not carry (DG-BGLAB-1-B).
         _EXAMPLE_KEYS = frozenset(
             p.relative_to(ROOT).as_posix()
-            for p in shipped_docs.example_files())
+            for p in shipped_docs.example_files(PRODUCT))
     return _EXAMPLE_KEYS
 
 

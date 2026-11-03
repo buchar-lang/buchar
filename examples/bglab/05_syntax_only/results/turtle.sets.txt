@@ -1,0 +1,43 @@
+grammar      turtle.bg
+rules        3
+node types   none - the grammar checks syntax only
+fields       none
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     'forward', 'pen', 'repeat', 'turn'
+  FOLLOW    <end of input>
+  empty     never
+<command>
+  FIRST     'forward', 'pen', 'repeat', 'turn'
+  FOLLOW    ']', 'forward', 'pen', 'repeat', 'turn', <end of input>
+  empty     never
+<pen_state>
+  FIRST     'down', 'up'
+  FOLLOW    ';'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at turtle.bg:13:23, 2 branches - LL(1)
+  1  13:23   'forward', 'pen', 'repeat', 'turn'
+  2  13:21   empty, then FOLLOW(<start>): <end of input>
+<command> at turtle.bg:16:5, 4 branches - LL(1)
+  1  16:5    'forward'
+  2  18:5    'turn'
+  3  20:5    'pen'
+  4  22:5    'repeat'
+<command> at turtle.bg:22:32, 2 branches - LL(1)
+  1  22:32   'forward', 'pen', 'repeat', 'turn'
+  2  22:30   ']'
+<pen_state> at turtle.bg:25:15, 2 branches - LL(1)
+  1  25:15   'up'
+  2  25:22   'down'
+
+LL(1): every fork

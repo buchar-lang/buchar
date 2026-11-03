@@ -1,0 +1,14 @@
+input.txt:1:9: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:9: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:1: error: the schema has no node type 'Number'
+  calc.bg:32:5: note: created by the snippet in rule <factor>
+input.txt:1:9: error: node type 'BinaryOp' has no field 'rhs' in the schema
+  calc.bg:5:13: note: set by the snippet in rule <expr>
+input.txt:1:9: error: field 'op' of 'BinaryOp' holds a value where the schema declares a child node
+  calc.bg:19:13: note: set by the snippet in rule <term>
+input.txt:1:9: error: field 'lhs' of 'BinaryOp' holds a node where the schema declares a scalar
+  calc.bg:19:13: note: set by the snippet in rule <term>
+input.txt:1:9: error: node type 'BinaryOp' has no field 'rhs' in the schema
+  calc.bg:19:13: note: set by the snippet in rule <term>

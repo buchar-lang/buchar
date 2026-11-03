@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: check shows the lexer a grammar ends up with.",
+  "args": ["check", "commands.bg"],
+  "exit": 0
+}

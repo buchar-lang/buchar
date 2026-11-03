@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a program the grammar does not describe.",
+  "args": ["parse", "hello.bg", "hello.txt"],
+  "exit": 4
+}

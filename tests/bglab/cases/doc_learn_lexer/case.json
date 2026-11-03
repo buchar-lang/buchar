@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: a #lexer line makes keywords ignore case.",
+  "args": ["parse", "commands.bg", "commands.txt"],
+  "exit": 0
+}

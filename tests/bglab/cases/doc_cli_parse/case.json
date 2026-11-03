@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: parse draws the text view.",
+  "args": ["parse", "calc.bg", "input.txt"],
+  "exit": 0
+}

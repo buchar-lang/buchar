@@ -1,0 +1,15 @@
+Item  TOK_LET  2:1
+├─ item: Let  TK_IDENTIFIER  1:5
+│  ├─ name = "width"
+│  └─ value: Number  TK_NUMBER  1:13
+│     └─ value = "3"
+└─ next: Item  TOK_LET  3:1
+   ├─ item: Let  TK_IDENTIFIER  2:5
+   │  ├─ name = "height"
+   │  └─ value: Number  TK_NUMBER  2:14
+   │     └─ value = "4"
+   └─ next: Item  TK_EOF  3:14
+      └─ item: Let  TK_IDENTIFIER  3:5
+         ├─ name = "depth"
+         └─ value: Number  TK_NUMBER  3:13
+            └─ value = "5"

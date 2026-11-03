@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: check reads only the grammar and states the lexer.",
+  "args": ["check", "hello.bg"],
+  "exit": 0
+}

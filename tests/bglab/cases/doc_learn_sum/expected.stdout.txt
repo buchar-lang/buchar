@@ -1,0 +1,5 @@
+Add  TK_EOF  1:5
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ rhs: Number  TK_NUMBER  1:5
+   └─ value = "2"

@@ -1,0 +1,10 @@
+Binary  TK_EOF  1:14
+├─ op = "*"
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "2"
+└─ rhs: Binary  TOK_RPAREN  1:14
+   ├─ op = "+"
+   ├─ lhs: Name  TK_IDENTIFIER  1:6
+   │  └─ name = "rate"
+   └─ rhs: Number  TK_NUMBER  1:13
+      └─ value = "1"

@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bglab-sample: input.txt
+
+// Assignments, and the contract their tree keeps. complete.json declares
+// every node type and field this grammar builds; incomplete.json forgets
+// Name and declares Binary's op as a child. `bglab parse assign.bg
+// input.txt --ast incomplete.json` names each mismatch twice: where in the
+// program the node was built, and which snippet built it.
+
+<start> =
+    <assignment> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <assignment> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<assignment> =
+    $ : {
+        CREATE RA Assign;
+        SETA NAME $;
+        PUSH RA
+    }
+    '=' <expr> : {
+        POP RB;
+        POP RA;
+        SETNODEA VALUE RB;
+        PUSH RA
+    }
+    ';'
+    ;
+
+<expr> = <term> [ <add> ] ;
+
+<add> =
+    '+' <term> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "+";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<term> = <factor> [ <multiply> ] ;
+
+<multiply> =
+    '*' <factor> : {
+        POP RC;
+        POP RB;
+        CREATE RA Binary;
+        SETA OP "*";
+        SETNODEA LHS RB;
+        SETNODEA RHS RC;
+        PUSH RA
+    }
+    ;
+
+<factor> =
+    # : {
+        CREATE RA Number;
+        SETA VALUE #;
+        PUSH RA
+    }
+    ,
+    $ : {
+        CREATE RA Name;
+        SETA NAME $;
+        PUSH RA
+    }
+    ,
+    '(' <expr> ')'
+    ;

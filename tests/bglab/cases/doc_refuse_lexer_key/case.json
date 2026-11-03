@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a #lexer line with an unknown key.",
+  "args": ["check", "rules.bg"],
+  "exit": 3
+}

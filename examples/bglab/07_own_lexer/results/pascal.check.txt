@@ -1,0 +1,10 @@
+grammar      pascal.bg
+rules        4
+node types   Program, Item, WriteLn, Assign, Number
+fields       name, body, item, next, text, value
+identifiers  case-insensitive
+newlines     skipped
+directives   off
+string       '...'
+comment      {...}
+comment      (*...*)  nested

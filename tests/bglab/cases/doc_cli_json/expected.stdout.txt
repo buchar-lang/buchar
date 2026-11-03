@@ -1,0 +1,46 @@
+{
+  "format": "bglab-tree/1",
+  "source": "input.txt",
+  "root": {
+    "type": "BinaryOp",
+    "token": "TK_EOF",
+    "line": 1,
+    "column": 5,
+    "fields": [
+      {
+        "name": "op",
+        "value": "+"
+      },
+      {
+        "name": "lhs",
+        "node": {
+          "type": "Number",
+          "token": "TK_NUMBER",
+          "line": 1,
+          "column": 1,
+          "fields": [
+            {
+              "name": "value",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      {
+        "name": "rhs",
+        "node": {
+          "type": "Number",
+          "token": "TK_NUMBER",
+          "line": 1,
+          "column": 5,
+          "fields": [
+            {
+              "name": "value",
+              "value": "2"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

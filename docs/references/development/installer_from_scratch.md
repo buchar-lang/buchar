@@ -220,8 +220,9 @@ one.
 # HTML documentation -> out/docs/html-buchar/ and out/docs/html-bglab/
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py
 
-# VS Code extension -> out/editors/vscode/buchar-language-bu-<version>.vsix
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
+# VS Code extensions -> out/editors/vscode/buchar-language-bu-<version>.vsix
+# and bucle-grammar-bg-<version>.vsix, BUCHAR's and bglab's (DG-BGLAB-1-C)
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1
 
 # Pulsar grammar package -> out/editors/pulsar/language-buchar/
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1

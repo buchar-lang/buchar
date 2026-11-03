@@ -1,0 +1,5 @@
+{
+  "purpose": "Reference: the token name each kind of token gives the node created on it.",
+  "args": ["parse", "tokens.bg", "tokens.txt", "--flatten"],
+  "exit": 0
+}

@@ -1,0 +1,12 @@
+grammar      expr.bg
+rules        6
+node types   Binary, Number, Name
+fields       op, lhs, rhs, value, name
+schema       ast.json - 2 not declared
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

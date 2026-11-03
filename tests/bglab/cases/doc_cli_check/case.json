@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: check summarises a grammar.",
+  "args": ["check", "calc.bg"],
+  "exit": 0
+}

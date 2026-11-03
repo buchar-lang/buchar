@@ -1,0 +1,10 @@
+-- one.txt --
+BinaryOp  TK_EOF  1:5
+├─ op = "+"
+├─ lhs: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ rhs: Number  TK_NUMBER  1:5
+   └─ value = "2"
+-- three.txt --
+Number  TK_NUMBER  1:2
+└─ value = "4"

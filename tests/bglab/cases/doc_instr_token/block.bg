@@ -1,0 +1,9 @@
+<start> =
+    'begin' : { PUSHTOKEN COPY }
+    $ : {
+        CREATE RA Block;
+        POPTOKENA COPY;
+        SETA NAME $
+    }
+    'end' : { PUSH RA }
+    ;

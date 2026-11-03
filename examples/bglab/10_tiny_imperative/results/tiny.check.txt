@@ -1,0 +1,11 @@
+grammar      tiny.bg
+rules        11
+node types   Item, Var, Assign, Print, While, If, Binary, Number, Name
+fields       item, next, name, value, condition, body, then, else, op, lhs, rhs
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line

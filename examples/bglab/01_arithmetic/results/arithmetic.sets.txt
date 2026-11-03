@@ -1,0 +1,64 @@
+grammar      arithmetic.bg
+rules        7
+node types   Binary, Negate, Number, Name
+fields       op, lhs, rhs, operand, value, name
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     '(', '-', <identifier>, <number>
+  FOLLOW    <end of input>
+  empty     never
+<expr>
+  FIRST     '(', '-', <identifier>, <number>
+  FOLLOW    ')', <end of input>
+  empty     never
+<term>
+  FIRST     '(', '-', <identifier>, <number>
+  FOLLOW    ')', '+', '-', <end of input>
+  empty     never
+<add>
+  FIRST     '+', '-'
+  FOLLOW    ')', '+', '-', <end of input>
+  empty     never
+<unary>
+  FIRST     '(', '-', <identifier>, <number>
+  FOLLOW    ')', '*', '+', '-', '/', <end of input>
+  empty     never
+<multiply>
+  FIRST     '*', '/'
+  FOLLOW    ')', '*', '+', '-', '/', <end of input>
+  empty     never
+<primary>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', '*', '+', '-', '/', <end of input>
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<expr> at arithmetic.bg:17:19, 2 branches - LL(1)
+  1  17:19   '+', '-'
+  2  17:17   empty, then FOLLOW(<expr>): ')', <end of input>
+<term> at arithmetic.bg:42:20, 2 branches - LL(1)
+  1  42:20   '*', '/'
+  2  42:18   empty, then FOLLOW(<term>): ')', '+', '-', <end of input>
+<add> at arithmetic.bg:21:5, 2 branches - LL(1)
+  1  21:5    '+'
+  2  31:5    '-'
+<unary> at arithmetic.bg:68:5, 2 branches - LL(1)
+  1  68:5    '-'
+  2  75:5    '(', <identifier>, <number>
+<multiply> at arithmetic.bg:45:5, 2 branches - LL(1)
+  1  45:5    '*'
+  2  55:5    '/'
+<primary> at arithmetic.bg:80:5, 3 branches - LL(1)
+  1  80:5    <number>
+  2  86:5    <identifier>
+  3  92:5    '('
+
+LL(1): every fork

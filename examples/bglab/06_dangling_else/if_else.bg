@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+// bglab-sample: input.txt
+
+// The dangling else. `if a then if b then go x else go y` reads two ways:
+// the else belongs to the inner if, or to the outer one. The optional
+// else part is a fork whose way in and way out can both begin with
+// 'else', so it is not LL(1), and `bglab check if_else.bg --sets` names
+// it. The parser takes the first branch that the next token begins, so an
+// else always joins the nearest if.
+
+<start> = <statement> ;
+
+<statement> =
+    'if' $ : {
+        CREATE RA If;
+        SETA CONDITION $;
+        PUSH RA
+    }
+    'then' <statement> : {
+        POP RB;
+        POP RA;
+        SETNODEA THEN RB;
+        PUSH RA
+    }
+    [
+        'else' <statement> : {
+            POP RB;
+            POP RA;
+            SETNODEA ELSE RB;
+            PUSH RA
+        }
+    ]?
+    ,
+    'go' $ : {
+        CREATE RA Go;
+        SETA TARGET $;
+        PUSH RA
+    }
+    ;

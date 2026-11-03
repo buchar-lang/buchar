@@ -1,0 +1,43 @@
+<start> =
+    <field> : {
+        POP RA;
+        CREATE RB Item;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [
+        <field> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            CREATE RD Item;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]
+    : {
+        POP RD
+    }
+    ;
+
+<field> =
+    <access> $ : {
+        POP RB;
+        CREATE RA Field;
+        SETA NAME $;
+        SETNODEA ACCESS RB;
+        PUSH RA
+    }
+    ';'
+    ;
+
+<access> =
+    'public' : { CREATE RA Public; PUSH RA }
+    ,
+    'private' : { CREATE RA Private; PUSH RA }
+    ,
+    empty : { CREATE RA Default; PUSH RA }
+    ;

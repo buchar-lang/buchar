@@ -1,0 +1,3 @@
+if ready then
+    if raining then go inside
+    else go outside

@@ -1,0 +1,4 @@
+wrong.txt:2:7: error: Unexpected token. Expected <identifier>, got '42'. While matching rule: greeting.
+hello 42;
+------^~
+  got token: id=11, lexeme='42'

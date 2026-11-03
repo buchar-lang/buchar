@@ -1,0 +1,4 @@
+two.txt:1:3: error: Unexpected token. Expected <factor>, got <end of file>. While matching rule: term.
+3 *
+--^
+  got token: id=1

@@ -1,0 +1,18 @@
+Item  TK_IDENTIFIER  2:1
+└─ items: [2]
+   ├─ Assign  TK_IDENTIFIER  1:1
+   │  ├─ name = "width"
+   │  └─ value: Number  TK_NUMBER  1:9
+   │     └─ value = "3"
+   └─ Assign  TK_IDENTIFIER  2:1
+      ├─ name = "area"
+      └─ value: Binary  TOK_SEMI  2:27
+         ├─ op = "*"
+         ├─ lhs: Name  TK_IDENTIFIER  2:8
+         │  └─ name = "width"
+         └─ rhs: Binary  TOK_RPAREN  2:26
+            ├─ op = "+"
+            ├─ lhs: Name  TK_IDENTIFIER  2:17
+            │  └─ name = "width"
+            └─ rhs: Number  TK_NUMBER  2:25
+               └─ value = "1"

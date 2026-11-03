@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: the grammar report, with the dangling else.",
+  "args": ["check", "statements.bg", "--sets"],
+  "exit": 0
+}

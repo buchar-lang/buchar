@@ -1,0 +1,5 @@
+Pair  TK_EOF  1:3
+├─ first: Number  TK_NUMBER  1:1
+│  └─ value = "1"
+└─ second: Number  TK_NUMBER  1:3
+   └─ value = "2"

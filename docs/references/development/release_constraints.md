@@ -21,8 +21,10 @@ Path and prefix-map rules shared with ordinary development are in
 and writes `<name>-SHA256SUMS.txt`, `<name>-release.json` and, given
 `--installer-url`, the winget manifest. It cuts two products from one build,
 BUCHAR and then bglab, each with its own image, packages, checksums and record
-(`CLI/BUCLE-LAB-5`, DG-BUCLE-LAB-5-A); `--product` cuts one, and the editor
-downloads and the winget manifest are BUCHAR's alone. Whatever publishes a
+(`CLI/BUCLE-LAB-5`, DG-BUCLE-LAB-5-A); `--product` cuts one, and the winget
+manifest is BUCHAR's alone. Each record lists its editor downloads: BUCHAR's
+in `editors/`, bglab's `.bg` extension in `editors-bglab/` (DG-BGLAB-1-C),
+a folder of its own because BUCHAR's step replaces `editors/` whole. Whatever publishes a
 release reads each record's `publishable` field and refuses `false`; the record
 names the preset,
 because both presets install to one default prefix and the image cannot. Two

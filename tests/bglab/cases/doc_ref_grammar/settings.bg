@@ -1,0 +1,17 @@
+/* A settings file: one entry per statement. */
+
+// Reading starts at <start>.
+<start> = <entry> [ <entry> ]* ;
+
+<entry> =
+    predict
+    'name' '=' @ ';'
+    ,
+    'size' '=' # [ "px" ]? ';'
+    ,
+    'mark' '=' & ';'
+    ,
+    'flag' $ ';'
+    ,
+    'end' empty ';'
+    .

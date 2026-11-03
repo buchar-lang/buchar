@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: instructions build a one-node tree.",
+  "args": ["parse", "greet.bg", "greet.txt"],
+  "exit": 0
+}

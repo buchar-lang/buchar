@@ -1,0 +1,5 @@
+{
+  "purpose": "Refusals: a field set after the node was pushed.",
+  "args": ["parse", "name.bg", "name.txt"],
+  "exit": 4
+}

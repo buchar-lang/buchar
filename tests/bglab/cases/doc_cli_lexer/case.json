@@ -1,0 +1,5 @@
+{
+  "purpose": "Command reference: a Pascal-like lexer stated in #lexer lines.",
+  "args": ["check", "pascal.bg"],
+  "exit": 0
+}

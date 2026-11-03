@@ -1,0 +1,52 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="981.7" height="388" viewBox="0 0 981.7 388" font-family="ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<title>bglab: input.txt</title>
+<style>
+.bg { fill: #ffffff; }
+.edge path { fill: none; stroke: #8a94a6; stroke-width: 1.2; }
+.edge text { fill: #5b6578; font-size: 11px; text-anchor: middle; font-style: italic;
+  paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.node rect { fill: #f4f7fb; stroke: #4a5568; stroke-width: 1.2; }
+.node .type { fill: #1a202c; font-weight: 700; }
+.node .field { fill: #2d3748; }
+</style>
+<rect class="bg" width="100%" height="100%"/>
+<g class="edge" id="e1"><path d="M527 45 C527 65 265.5 65 265.5 85"/><text x="265.5" y="80">items[0]</text></g>
+<g class="edge" id="e2"><path d="M265.5 114 C265.5 134 206 134 206 154"/><text x="206" y="149">target</text></g>
+<g class="edge" id="e3"><path d="M265.5 114 C265.5 134 324.9 134 324.9 154"/><text x="324.9" y="149">value</text></g>
+<g class="edge" id="e4"><path d="M324.9 200 C324.9 220 151.6 220 151.6 240"/><text x="151.6" y="235">lhs</text></g>
+<g class="edge" id="e5"><path d="M151.6 269 C151.6 297.5 80.3 297.5 80.3 326"/><text x="80.3" y="321">callee</text></g>
+<g class="edge" id="e6"><path d="M151.6 269 C151.6 297.5 222.9 297.5 222.9 326"/><text x="222.9" y="321">args[0]</text></g>
+<g class="edge" id="e7"><path d="M324.9 200 C324.9 220 498.2 220 498.2 240"/><text x="498.2" y="235">rhs</text></g>
+<g class="edge" id="e8"><path d="M498.2 269 C498.2 297.5 365.5 297.5 365.5 326"/><text x="365.5" y="321">callee</text></g>
+<g class="edge" id="e9"><path d="M498.2 269 C498.2 297.5 504.2 297.5 504.2 326"/><text x="504.2" y="321">args[0]</text></g>
+<g class="edge" id="e10"><path d="M498.2 269 C498.2 297.5 631 297.5 631 326"/><text x="631" y="321">args[1]</text></g>
+<g class="edge" id="e11"><path d="M527 45 C527 65 515.1 65 515.1 85"/><text x="515.1" y="80">items[1]</text></g>
+<g class="edge" id="e12"><path d="M515.1 114 C515.1 134 443.8 134 443.8 154"/><text x="443.8" y="149">callee</text></g>
+<g class="edge" id="e13"><path d="M515.1 114 C515.1 134 586.4 134 586.4 154"/><text x="586.4" y="149">args[0]</text></g>
+<g class="edge" id="e14"><path d="M527 45 C527 65 788.5 65 788.5 85"/><text x="788.5" y="80">items[2]</text></g>
+<g class="edge" id="e15"><path d="M788.5 114 C788.5 134 729 134 729 154"/><text x="729" y="149">target</text></g>
+<g class="edge" id="e16"><path d="M788.5 114 C788.5 134 847.9 134 847.9 154"/><text x="847.9" y="149">value</text></g>
+<g class="edge" id="e17"><path d="M847.9 200 C847.9 220 782.5 220 782.5 240"/><text x="782.5" y="235">lhs</text></g>
+<g class="edge" id="e18"><path d="M847.9 200 C847.9 220 913.3 220 913.3 240"/><text x="913.3" y="235">rhs</text></g>
+<g class="node" id="n0"><title>TK_IDENTIFIER  2:1</title><rect x="502.2" y="16" width="49.6" height="29" rx="4"/><text class="type" x="511.2" y="35">Item</text></g>
+<g class="node" id="n1" data-parent="n0"><title>TOK_SEMI  1:38</title><rect x="232.8" y="85" width="65.4" height="29" rx="4"/><text class="type" x="241.8" y="104">Assign</text></g>
+<g class="node" id="n2" data-parent="n1"><title>TK_IDENTIFIER  1:1</title><rect x="141.7" y="154" width="128.6" height="46" rx="4"/><text class="type" x="150.7" y="173">Name</text><text class="field" x="150.7" y="190">name = &quot;total&quot;</text></g>
+<g class="node" id="n3" data-parent="n1"><title>TOK_SEMI  1:38</title><rect x="284.3" y="154" width="81.2" height="46" rx="4"/><text class="type" x="293.3" y="173">Binary</text><text class="field" x="293.3" y="190">op = &quot;+&quot;</text></g>
+<g class="node" id="n4" data-parent="n3"><title>TOK_RPAREN  1:20</title><rect x="126.8" y="240" width="49.6" height="29" rx="4"/><text class="type" x="135.8" y="259">Call</text></g>
+<g class="node" id="n5" data-parent="n4"><title>TK_IDENTIFIER  1:9</title><rect x="16" y="326" width="128.6" height="46" rx="4"/><text class="type" x="25" y="345">Name</text><text class="field" x="25" y="362">name = &quot;price&quot;</text></g>
+<g class="node" id="n6" data-parent="n4"><title>TK_IDENTIFIER  1:15</title><rect x="158.6" y="326" width="128.6" height="46" rx="4"/><text class="type" x="167.6" y="345">Name</text><text class="field" x="167.6" y="362">name = &quot;apple&quot;</text></g>
+<g class="node" id="n7" data-parent="n3"><title>TOK_RPAREN  1:37</title><rect x="473.4" y="240" width="49.6" height="29" rx="4"/><text class="type" x="482.4" y="259">Call</text></g>
+<g class="node" id="n8" data-parent="n7"><title>TK_IDENTIFIER  1:24</title><rect x="301.2" y="326" width="128.6" height="46" rx="4"/><text class="type" x="310.2" y="345">Name</text><text class="field" x="310.2" y="362">name = &quot;price&quot;</text></g>
+<g class="node" id="n9" data-parent="n7"><title>TK_IDENTIFIER  1:30</title><rect x="443.8" y="326" width="120.7" height="46" rx="4"/><text class="type" x="452.8" y="345">Name</text><text class="field" x="452.8" y="362">name = &quot;pear&quot;</text></g>
+<g class="node" id="n10" data-parent="n7"><title>TK_NUMBER  1:36</title><rect x="578.5" y="326" width="104.9" height="46" rx="4"/><text class="type" x="587.5" y="345">Number</text><text class="field" x="587.5" y="362">value = &quot;2&quot;</text></g>
+<g class="node" id="n11" data-parent="n0"><title>TOK_RPAREN  2:12</title><rect x="490.3" y="85" width="49.6" height="29" rx="4"/><text class="type" x="499.3" y="104">Call</text></g>
+<g class="node" id="n12" data-parent="n11"><title>TK_IDENTIFIER  2:1</title><rect x="379.5" y="154" width="128.6" height="46" rx="4"/><text class="type" x="388.5" y="173">Name</text><text class="field" x="388.5" y="190">name = &quot;print&quot;</text></g>
+<g class="node" id="n13" data-parent="n11"><title>TK_IDENTIFIER  2:7</title><rect x="522.1" y="154" width="128.6" height="46" rx="4"/><text class="type" x="531.1" y="173">Name</text><text class="field" x="531.1" y="190">name = &quot;total&quot;</text></g>
+<g class="node" id="n14" data-parent="n0"><title>TOK_SEMI  3:18</title><rect x="755.8" y="85" width="65.4" height="29" rx="4"/><text class="type" x="764.8" y="104">Assign</text></g>
+<g class="node" id="n15" data-parent="n14"><title>TK_IDENTIFIER  3:1</title><rect x="664.7" y="154" width="128.6" height="46" rx="4"/><text class="type" x="673.7" y="173">Name</text><text class="field" x="673.7" y="190">name = &quot;count&quot;</text></g>
+<g class="node" id="n16" data-parent="n14"><title>TOK_SEMI  3:18</title><rect x="807.3" y="154" width="81.2" height="46" rx="4"/><text class="type" x="816.3" y="173">Binary</text><text class="field" x="816.3" y="190">op = &quot;+&quot;</text></g>
+<g class="node" id="n17" data-parent="n16"><title>TK_IDENTIFIER  3:9</title><rect x="718.2" y="240" width="128.6" height="46" rx="4"/><text class="type" x="727.2" y="259">Name</text><text class="field" x="727.2" y="276">name = &quot;total&quot;</text></g>
+<g class="node" id="n18" data-parent="n16"><title>TK_NUMBER  3:17</title><rect x="860.8" y="240" width="104.9" height="46" rx="4"/><text class="type" x="869.8" y="259">Number</text><text class="field" x="869.8" y="276">value = &quot;1&quot;</text></g>
+</svg>

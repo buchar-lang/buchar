@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: #include reads a rule from another grammar file.",
+  "args": ["parse", "main.bg", "numbers.txt", "--flatten"],
+  "exit": 0
+}

@@ -1,0 +1,4 @@
+calc.bg:5:13: error: no node type in the schema has a field 'rhs' (in rule <expr>)
+calc.bg:19:13: error: no node type in the schema has a field 'rhs' (in rule <term>)
+calc.bg:32:5: error: no node type in the schema has a field 'value' (in rule <factor>)
+calc.bg:32:5: error: the schema has no node type 'Number' (in rule <factor>)

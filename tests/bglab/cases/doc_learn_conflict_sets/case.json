@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: check --sets names the conflict at its fork.",
+  "args": ["check", "conflict.bg", "--sets"],
+  "exit": 0
+}

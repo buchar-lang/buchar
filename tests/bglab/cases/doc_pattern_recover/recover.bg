@@ -1,0 +1,9 @@
+<start> = <statement> [ <statement> ] ;
+
+<statement> = recover( ';' ) <body> ;
+
+<body> =
+    'let' cut $ '=' # ';'
+    ,
+    'print' cut $ ';'
+    ;

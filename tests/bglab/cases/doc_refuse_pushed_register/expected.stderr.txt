@@ -1,0 +1,4 @@
+name.txt:1:1: error: Parse error: ASTComputer::setField> empty register
+world
+^~~~~
+  got token: id=10, lexeme='world'

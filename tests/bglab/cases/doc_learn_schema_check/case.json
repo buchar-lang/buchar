@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: check --ast finds the same from the grammar alone.",
+  "args": ["check", "expr.bg", "--ast", "ast.json"],
+  "exit": 3
+}

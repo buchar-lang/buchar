@@ -3062,6 +3062,8 @@ set(_BGLAB_APP_GUID "{F6CB0248-82E8-4C4C-80EB-5355AA0AA701}")
 set(CPACK_BGLAB_COMPONENTS          ${BGLAB_IMAGE_COMPONENTS})
 set(CPACK_BGLAB_DEFAULT_COMPONENTS  "${BGLAB_INSTALLER_DEFAULT_COMPONENTS}")
 set(CPACK_BGLAB_APP_GUID            "${_BGLAB_APP_GUID}")
+# DG-BGLAB-1-C: the .vsix file name of the .bg extension, from install_set.py.
+set(CPACK_BGLAB_VSIX_NAME           "${BGLAB_VSIX_NAME}")
 set(CPACK_BGLAB_DESCRIPTION_SUMMARY
     "bglab, the BUCLE grammar lab: write an LL(1) grammar and watch it parse")
 # BUCLE/GRAPHICS-3: the installer carries the icon bglab.exe carries, as

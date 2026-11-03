@@ -86,7 +86,7 @@ git status --short  # must still print nothing - else stop, fix in a phase
 
 ```powershell
 out\venv-docs\Scripts\python.exe tests/docs/render_html_docs.py  # -> out/docs/html-buchar/
-powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar  # -> out/editors/vscode/*.vsix
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1  # -> out/editors/vscode/*.vsix, BUCHAR's and bglab's
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # -> out/editors/pulsar/language-buchar/
 ```
 

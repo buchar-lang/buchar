@@ -512,9 +512,11 @@ COMPONENTS = (
         name="bglab_docs",
         title="Documentation",
         destination="docs",
-        reason="DG-BUCLE-LAB-5-A: the bglab documentation set - the guide and "
-               "the command reference - rendered with its own index and "
-               "navigation, and the canonical Markdown beside it",
+        reason="DG-BUCLE-LAB-5-A and DG-BGLAB-1-A: the bglab documentation "
+               "set - getting started, the guide, the patterns, a page per "
+               "starter, the references and the command reference - rendered "
+               "with its own index and navigation, and the canonical Markdown "
+               "beside it",
         authority="shipped_docs",
         root="out",
         kind="directory",
@@ -531,9 +533,9 @@ COMPONENTS = (
         # the folder the repository uses, and DG-INSTALL-1-I forbids a
         # packaging step that rewrites prose.
         destination="examples/bglab",
-        reason="DG-BUCLE-LAB-2-B: five grammars a teacher can hand out, each "
-               "with its program and what bglab draws from them. Whole "
-               "directories, results included",
+        reason="DG-BUCLE-LAB-2-B and DG-BGLAB-1-D: ten grammars a teacher "
+               "can hand out, each with its program and what bglab draws from "
+               "them. Whole directories, results included",
         authority="shipped_docs",
         root="repo",
         kind="directories",
@@ -541,6 +543,25 @@ COMPONENTS = (
         subdirs=shipped_docs.BGLAB_STARTERS,
         required=False,
         installer_optional=True,
+        product="bglab",
+    ),
+    Component(
+        name="bglab_vscode",
+        title="Visual Studio Code extension for .bg grammars",
+        destination="editors",
+        reason="DG-BGLAB-1-C: the .bg extension the guide describes - "
+               "highlighting and a live parse tree from bglab - packaged at "
+               "release and handed to 'code --install-extension', as BUCHAR's "
+               "is. Built from the same commit as bglab.exe",
+        authority="script",
+        root="out",
+        kind="files",
+        source="editors/vscode",
+        required=False,
+        installer_optional=True,
+        produced_by="powershell -File "
+                    "src/scripts/windows/editors/vscode/build_vsix.ps1 "
+                    "-Extension bg",
         product="bglab",
     ),
     Component(
@@ -574,21 +595,34 @@ def baseline_name(product: str) -> str:
 # --- Derived views ----------------------------------------------------------
 
 
-def extension_version() -> str:
-    """The VS Code extension's own version, which names its .vsix.
+# Each component that installs a VS Code extension, and the extension under
+# editors/vscode/ it packages. BUCHAR's is `vscode`; bglab's is DG-BGLAB-1-C's.
+VSIX_PACKAGES = {"vscode": "buchar-language-bu",
+                 "bglab_vscode": "bucle-grammar-bg"}
+
+
+def is_vsix(entry: Component) -> bool:
+    """True for a component whose one member is a packaged .vsix."""
+    return entry.name in VSIX_PACKAGES
+
+
+def extension_version(package: str = "buchar-language-bu") -> str:
+    """A VS Code extension's own version, which names its .vsix.
 
     DG-INSTALL-1-J ties the package to the compiler's commit, not to the
     project version, and `build_vsix.ps1` takes the file name from the
     extension's `package.json`. Reading the same file is what keeps this
     module from becoming a second place the version is written down.
     """
-    manifest = (ROOT / "editors" / "vscode" / "buchar-language-bu"
-                / "extension" / "package.json")
+    manifest = (ROOT / "editors" / "vscode" / package / "extension"
+                / "package.json")
     return json.loads(manifest.read_text(encoding="utf-8"))["version"]
 
 
-def vsix_name() -> str:
-    return f"buchar-language-bu-{extension_version()}.vsix"
+def vsix_name(component: str = "vscode") -> str:
+    """The .vsix file a VS Code component installs."""
+    package = VSIX_PACKAGES[component]
+    return f"{package}-{extension_version(package)}.vsix"
 
 
 def component(name: str) -> Component:
@@ -652,8 +686,8 @@ def image_paths(entry: Component) -> list[str]:
     if entry.kind == "files" and entry.members:
         return sorted(prefix + m.path for m in entry.members)
 
-    if entry.name == "vscode":
-        return [prefix + vsix_name()]
+    if is_vsix(entry):
+        return [prefix + vsix_name(entry.name)]
 
     directory = source_dir(entry)
     if directory is None or not directory.is_dir():
@@ -684,8 +718,8 @@ def missing_inputs(product: str = "buchar") -> list[tuple[Component, Path]]:
     for entry in components(product):
         if entry.root in ("stage", "target", "build"):
             continue
-        if entry.name == "vscode":
-            path = source_dir(entry) / vsix_name()
+        if is_vsix(entry):
+            path = source_dir(entry) / vsix_name(entry.name)
             if not path.is_file():
                 absent.append((entry, path))
             continue
@@ -723,6 +757,7 @@ set(BGLAB_IMAGE_COMPONENTS {bglab_components})
 # `code --install-extension`, and taking the name from here is what stops it
 # naming a version the image does not carry.
 set(BUCHAR_VSIX_NAME "{vsix}")
+set(BGLAB_VSIX_NAME "{bglab_vsix}")
 
 # The components the installer ticks for a reader who changes nothing, as a
 # comma-separated list for Inno Setup's WizardSelectComponents. It is exactly
@@ -773,6 +808,7 @@ def cmake_rules() -> str:
     lines = [_HEADER.format(components=names("buchar"),
                             bglab_components=names("bglab"),
                             vsix=vsix_name(),
+                            bglab_vsix=vsix_name("bglab_vscode"),
                             optional=optional("buchar"),
                             bglab_optional=optional("bglab"))]
 
@@ -818,8 +854,8 @@ def cmake_rules() -> str:
 
         if entry.guard:
             guard_target = "${CMAKE_SOURCE_DIR}/" + entry.guard
-        elif entry.name == "vscode":
-            guard_target = f"{src}/{vsix_name()}"
+        elif is_vsix(entry):
+            guard_target = f"{src}/{vsix_name(entry.name)}"
         else:
             guard_target = src
         guard = _guard(entry, guard_target, exclude)
@@ -854,9 +890,9 @@ def cmake_rules() -> str:
                 lines.append(
                     f'  install(DIRECTORY "{src}/{sub}"\n'
                     f'          DESTINATION "{dest}" COMPONENT {entry.name}{exclude})')
-        elif entry.name == "vscode":
+        elif is_vsix(entry):
             lines.append(
-                f'  install(FILES "{src}/{vsix_name()}"\n'
+                f'  install(FILES "{src}/{vsix_name(entry.name)}"\n'
                 f'          DESTINATION "{dest}" COMPONENT {entry.name}{exclude})')
         elif entry.kind == "files":
             groups: dict[str, list[str]] = {}
@@ -938,8 +974,8 @@ def overview(product: str = "buchar") -> str:
             trimmed = (rel if entry.destination == "."
                        else rel[len(entry.destination) + 1:])
             if directory is not None:
-                candidate = (directory / trimmed if entry.name != "vscode"
-                             else directory / vsix_name())
+                candidate = (directory / trimmed if not is_vsix(entry)
+                             else directory / vsix_name(entry.name))
                 if candidate.is_file():
                     size += candidate.stat().st_size
         total_files += len(paths)

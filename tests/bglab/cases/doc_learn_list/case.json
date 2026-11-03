@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: a list as a chain of item/next cells.",
+  "args": ["parse", "statements.bg", "statements.txt"],
+  "exit": 0
+}

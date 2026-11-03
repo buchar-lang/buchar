@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: one or more, separated: the first element, then a loop.",
+  "args": ["parse", "tuples.bg", "tuples.txt"],
+  "exit": 0
+}

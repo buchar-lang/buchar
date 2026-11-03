@@ -214,6 +214,13 @@ def exemption(path):
             return ("fixture",
                     "byte-exact input a case reads at run time; the case asserts "
                     "how these bytes parse, so a header would change the subject")
+        # DG-BGLAB-1-B: a bglab page shows these files whole beside the output
+        # their case holds, which counts lines and columns from the first byte.
+        if path.startswith("tests/bglab/cases/doc_") and extension in (".bg", ".txt"):
+            return ("fixture",
+                    "a grammar or program a bglab page shows whole beside its "
+                    "output; a header would move every line and column that "
+                    "output states, so tests/LICENSE covers it")
 
     if path.startswith("editors/") and ("/fixtures/" in path or "/examples/" in path):
         return ("fixture",

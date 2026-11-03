@@ -1,0 +1,5 @@
+<start> = <statement> [ <statement> ] ;
+
+<statement> = $ <rest> ';' ;
+
+<rest> = predict! '=' # , '(' ')' ;

@@ -4648,6 +4648,12 @@ second licence rule beside the examples' own; and **the harness cases as the
 starters**, which costs nothing new but makes the site cite test fixtures and
 lets a test change move teaching material.
 
+Amended (2026-11-03, `DOCS/BGLAB-1`): the guide is one page of a set rendered
+from masters, every starter has a page of its own, and the pages' fragments
+come from `doc_` cases written to be shown (DG-BGLAB-1-A, -B). The starters
+stay the teaching material; a `doc_` case is a fragment's proof, not a
+starter.
+
 ### DG-BUCLE-LAB-3-A - how the editor finds `bglab`, and which source goes with a grammar
 
 Resolved (2026-10-31): **the `bglab.path` setting, then `PATH`, then the BUCHAR
@@ -4875,7 +4881,84 @@ left one product a subtree of the other's export. `--bglab-release-record`
 became a second `--release-record`: each record names its product, so the
 flag no longer has to.
 
+Amended (2026-11-03, `DOCS/BGLAB-1`, DG-BGLAB-1-C): bglab's record lists the
+`.bg` VS Code extension as an editor download, and `bglab/release/` carries
+it, as `buchar/release/` carries BUCHAR's.
+
 Rejected: **a second export folder** per version, which makes the site track two
 imports and `check_release_current.py` two manifests for one release; and
 **deferring the export**, which would have dropped the `bglab` pages from the
 site's import the moment they left the BUCHAR set.
+
+## bglab's documentation is generated like BUCHAR's
+
+`DOCS/BGLAB-1` gave the bglab set the method BUCHAR's corpus already used: a
+page with code is rendered from a master, and its program text and output come
+from something the tool is run against, so a page cannot show an output the
+tool no longer prints. Before it, both bglab pages were written by hand. The
+gates were resolved with the maintainer on 2026-11-03.
+
+### DG-BGLAB-1-A - where bglab's masters live
+
+Resolved: **`docs/bglab/authoring/`, a product folder beside
+`docs/languages/<lang>/authoring/`.** Masters for the two existing pages render
+to their old paths, `docs/howto/learn_grammars_with_bglab.md` and
+`docs/cli/bglab.md`, which the site links; new pages render under
+`docs/bglab/` (`user/`, `reference/`, `starters/`, `technology/`). A bglab
+master may render only a page of the bglab set, so a page cannot be generated
+and then not shipped. Rejected: **`docs/languages/bglab/`**, which would make
+the renderer and LA7 treat a tool as a language; and **masters beside each
+page**, which scatters them over `docs/howto/` and `docs/cli/` and gives the
+renderer a search pattern per folder.
+
+### DG-BGLAB-1-B - what a bglab snippet may cite
+
+Resolved: **a `doc_` case of `tests/bglab/cases/`, or the starter the master's
+header names.** `bglab-file` shows a file of a case and `bglab-run` the
+command its `case.json` runs with the output its goldens hold, and the
+directive states the outcome - `pass`, `usage-error`, `grammar-error` or
+`source-error` - which must agree with the case's exit code. A starter page
+uses the `example-*` directives on its own starter. The `doc_` prefix is the
+book's `rbe_` rule again (DG-WEB-11-B): a page draws only on a case written to
+be shown, so a test changed for another reason cannot move teaching material,
+which was DG-BUCLE-LAB-2-B's objection to citing cases. A case's arguments
+name only files inside it, so the command a page shows runs on the files the
+page shows. Rejected: **starters only**, which needs a starter for every
+fragment a reference shows; and **hand-written blocks with a checker that runs
+every `$ bglab` line**, cheaper but a second contract beside the snippet one.
+
+A case shown on a page carries no licence header, because the output beside it
+counts lines and columns from the file's first byte; `check_license_headers.py`
+classifies `tests/bglab/cases/doc_*/` as such a fixture.
+
+### DG-BGLAB-1-C - the VS Code extension the guide describes
+
+Resolved: **the `.bg` extension ships in the bglab image and as a download in
+bglab's release record.** An optional `bglab_vscode` component installs
+`editors/bucle-grammar-bg-<version>.vsix`, the installer offers to hand it to
+VS Code when `code` is on `PATH`, as BUCHAR's does, and `release.py` lists it
+in bglab's record, so the web export carries it. DG-BUCLE-LAB-5-B's "bglab has
+no editor download" is amended accordingly. Rejected: **dropping the section
+from the guide**, which removes the editor half of what the campaign built;
+and **a later phase**, which ships a guide describing a capability nobody can
+reach - the objection DG-INSTALL-1-E raised.
+
+### DG-BGLAB-1-D - which starters join
+
+Resolved: **five**, chosen as a course after the existing five:
+`06_dangling_else` (the conflict FOLLOW sets find and FIRST sets miss),
+`07_own_lexer` (a Pascal-like language's lexer stated in `#lexer` lines),
+`08_tree_contract` (a schema the tree meets, and one it breaks),
+`09_identifier_or_call` (left factoring where a real language needs it) and
+`10_tiny_imperative` (a small whole language). Every starter now keeps the
+`--sets` report of each grammar, and a starter holding a schema keeps the
+`--ast` run against it. Rejected: **three now, two later**, which would leave
+the course without its capstone.
+
+### DG-BGLAB-1-E - the stale internal grammar reference
+
+Resolved: **corrected in this phase.**
+`docs/references/frontend/bucle_grammar.md` called `&` the string placeholder;
+the grammar parser reads `@` as a string and `&` as a character. The teacher's
+reference is written from what bglab does, so the internal page is corrected
+rather than copied.

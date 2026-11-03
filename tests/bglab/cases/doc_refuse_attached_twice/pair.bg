@@ -1,0 +1,10 @@
+<start> =
+    # : {
+        CREATE RB Number;
+        SETB VALUE #;
+        CREATE RA Pair;
+        SETNODEA FIRST RB;
+        SETNODEA SECOND RB;
+        PUSH RA
+    }
+    ;

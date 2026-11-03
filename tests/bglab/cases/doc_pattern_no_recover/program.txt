@@ -1,0 +1,5 @@
+let x = 1;
+let = 2;
+print x;
+print 3;
+let y = 4;

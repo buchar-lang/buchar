@@ -1,0 +1,4 @@
+pair.txt:1:1: error: Parse error: ASTComputer::setNode> child not in arena
+1
+^
+  got token: id=11, lexeme='1'

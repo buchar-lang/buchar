@@ -1,0 +1,3 @@
+total = price(apple) + price(pear, 2);
+print(total);
+count = total + 1;

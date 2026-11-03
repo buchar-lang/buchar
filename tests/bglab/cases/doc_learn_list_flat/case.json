@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: --flatten shows a chain as one list.",
+  "args": ["parse", "statements.bg", "statements.txt", "--flatten"],
+  "exit": 0
+}

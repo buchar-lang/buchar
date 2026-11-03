@@ -12,9 +12,12 @@ Each directory holds one or more grammars (`<g>.bg`), one program
 that directory:
 
 - `results/<g>.check.txt` - `bglab check <g>.bg`;
+- `results/<g>.sets.txt` - `bglab check <g>.bg --sets`;
 - `results/<g>.parse.txt` - `bglab parse <g>.bg input.txt`, standard output
   then standard error;
 - `results/<g>.flat.txt` - the same with `--flatten`, where that changes it;
+- `results/<g>.<s>.ast.txt` - `bglab parse <g>.bg input.txt --ast <s>.json`,
+  for each schema `<s>.json` the starter holds;
 - `results/<g>.svg` and `results/<g>.html` - `--tree svg` and `--tree html`
   with `--flatten`, when the grammar builds a tree and the program parses.
 
@@ -36,3 +39,12 @@ COPYRIGHT states.
 | `03_json` | a JSON subset: objects, arrays, strings, numbers, `true`, `false`, `null` |
 | `04_left_factoring` | an LL(1) conflict refused by `predict!`, and its left-factored repair |
 | `05_syntax_only` | a recursive turtle language with no assembler: syntax only |
+| `06_dangling_else` | the conflict FOLLOW sets find and FIRST sets miss |
+| `07_own_lexer` | a Pascal-like program read by a lexer the grammar states |
+| `08_tree_contract` | a schema the tree meets, and one it breaks |
+| `09_identifier_or_call` | a name, an assignment or a call, told apart from one token |
+| `10_tiny_imperative` | a small whole language: variables, loops, conditions |
+
+Each starter has a page of its own in the bglab documentation,
+`docs/bglab/starters/<starter>.md`, rendered from a master under
+`docs/bglab/authoring/starters/`.

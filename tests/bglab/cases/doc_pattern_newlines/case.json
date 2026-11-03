@@ -1,0 +1,5 @@
+{
+  "purpose": "Patterns: emitNewline makes a line end a token, matched by nl.",
+  "args": ["parse", "lines.bg", "lines.txt"],
+  "exit": 0
+}

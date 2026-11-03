@@ -1,0 +1,5 @@
+{
+  "purpose": "Learn guide: the left-factored grammar is LL(1).",
+  "args": ["parse", "factored.bg", "input.txt"],
+  "exit": 0
+}

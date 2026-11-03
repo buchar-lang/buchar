@@ -1,0 +1,7 @@
+<start> = <statement> [ <statement> ] ;
+
+<statement> =
+    'let' $ '=' # ';'
+    ,
+    'print' $ ';'
+    ;

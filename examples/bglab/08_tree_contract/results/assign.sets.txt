@@ -1,0 +1,58 @@
+grammar      assign.bg
+rules        7
+node types   Item, Assign, Binary, Number, Name
+fields       item, next, name, value, op, lhs, rhs
+identifiers  case-sensitive
+newlines     skipped
+directives   off
+string       "..."  escapes
+char         '...'  escapes
+comment      /*...*/  nested
+comment      //... end of line
+
+Rules: what each can begin with (FIRST), what can come after it (FOLLOW)
+<start>
+  FIRST     <identifier>
+  FOLLOW    <end of input>
+  empty     never
+<assignment>
+  FIRST     <identifier>
+  FOLLOW    <end of input>, <identifier>
+  empty     never
+<expr>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', ';'
+  empty     never
+<term>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', '+', ';'
+  empty     never
+<add>
+  FIRST     '+'
+  FOLLOW    ')', '+', ';'
+  empty     never
+<factor>
+  FIRST     '(', <identifier>, <number>
+  FOLLOW    ')', '*', '+', ';'
+  empty     never
+<multiply>
+  FIRST     '*'
+  FOLLOW    ')', '*', '+', ';'
+  empty     never
+
+Forks: where the parser chooses, and what each branch begins with
+<start> at assign.bg:21:9, 2 branches - LL(1)
+  1  21:9    <identifier>
+  2  20:5    empty, then FOLLOW(<start>): <end of input>
+<expr> at assign.bg:52:19, 2 branches - LL(1)
+  1  52:19   '+'
+  2  52:17   empty, then FOLLOW(<expr>): ')', ';'
+<term> at assign.bg:66:21, 2 branches - LL(1)
+  1  66:21   '*'
+  2  66:19   empty, then FOLLOW(<term>): ')', '+', ';'
+<factor> at assign.bg:81:5, 3 branches - LL(1)
+  1  81:5    <number>
+  2  87:5    <identifier>
+  3  93:5    '('
+
+LL(1): every fork

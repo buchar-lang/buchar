@@ -1,0 +1,8 @@
+If  TK_IDENTIFIER  1:4
+├─ condition = "ready"
+└─ then: If  TK_IDENTIFIER  2:8
+   ├─ condition = "raining"
+   ├─ then: Go  TK_IDENTIFIER  2:24
+   │  └─ target = "inside"
+   └─ else: Go  TK_IDENTIFIER  3:13
+      └─ target = "outside"
