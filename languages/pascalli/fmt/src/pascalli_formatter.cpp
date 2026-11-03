@@ -321,7 +321,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             node.hasToken() ? node.getToken().loc.column : 0u);
         ctx.emit_keyword("begin");
         ctx.push_indent();
-        ctx.emit_newline();
+        {
+            if (get_child_ptr(node, "statements"))
+                ctx.emit_newline();
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "statements");
             bool first = true;
@@ -359,13 +362,16 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
                     format_node(*item, ctx);
-                    ctx.emit_token(";");
-                    ctx.emit_newline();
-                    (void)first; first = false;
+                    first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            if (get_child_ptr(node, "constants"))
+                ctx.emit_token(";");
         }
         ctx.pop_indent();
         return true;
@@ -565,7 +571,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_node(*c, ctx);
         }
         ctx.emit_token(";");
-        ctx.emit_newline();
+        {
+            if (get_child_ptr(node, "implementation"))
+                ctx.emit_newline();
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "implementation");
             bool first = true;
@@ -692,6 +701,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            if (get_child_ptr(node, "declarations"))
+                ctx.emit_token("\n");
         }
         return true;
     }
@@ -888,7 +901,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_node(*c, ctx);
         }
         ctx.emit_token(";");
-        ctx.emit_newline();
+        {
+            if (get_child_ptr(node, "implementation"))
+                ctx.emit_newline();
+        }
         {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "implementation");
             bool first = true;
@@ -930,6 +946,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         }
         ctx.emit_token(";");
         ctx.emit_newline();
+        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "uses");
             if (c) format_node(*c, ctx);
@@ -940,14 +957,14 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) { ctx.emit_token("\n"); ctx.emit_newline(); }
                     format_node(*item, ctx);
-                    first = false;
+                    ctx.emit_token("\n");
+                    ctx.emit_newline();
+                    (void)first; first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
         }
-        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "main");
             if (c) format_node(*c, ctx);
@@ -966,13 +983,16 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
                     format_node(*item, ctx);
-                    ctx.emit_token(";");
-                    ctx.emit_newline();
-                    (void)first; first = false;
+                    first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            if (get_child_ptr(node, "fields"))
+                ctx.emit_token(";");
         }
         {
             const ::bucle::ast::BaseASTNode* c = &node;
@@ -980,6 +1000,7 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
         ctx.pop_indent();
+        ctx.emit_newline();
         ctx.emit_keyword("end");
         return true;
     }
@@ -1110,13 +1131,16 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
                     format_node(*item, ctx);
-                    ctx.emit_token(";");
-                    ctx.emit_newline();
-                    (void)first; first = false;
+                    first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            if (get_child_ptr(node, "aliases"))
+                ctx.emit_token(";");
         }
         ctx.pop_indent();
         return true;
@@ -1286,13 +1310,16 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
                     format_node(*item, ctx);
-                    ctx.emit_token(";");
-                    ctx.emit_newline();
-                    (void)first; first = false;
+                    first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
+        }
+        {
+            if (get_child_ptr(node, "variables"))
+                ctx.emit_token(";");
         }
         ctx.pop_indent();
         return true;

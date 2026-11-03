@@ -7,11 +7,12 @@
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 // Counts down from three.
 program comments;
+
 // Loop state.
 var
   // The counter.
   i : integer;
-  
+
 begin
   // Start high.
   i := 3;

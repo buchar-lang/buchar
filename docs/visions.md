@@ -706,6 +706,35 @@ and `or` below the comparisons, but its grammar puts them at the levels of `*`
 and `+`. BUBAS ranked unary minus with binary minus, but its grammar binds it
 more tightly than `*`.
 
+### DG-FMT-FIX-3-A — how a formatter avoids whitespace-only lines
+
+**Resolved (PASCALLI/FMT-FIX-3): both a guarantee in `FmtContext` and a
+conditional line break.** `emit_newline` wrote the indentation at once, so
+any newline that met another newline, or a `pop_indent` before the line's
+text, left a line of spaces. PASCALLI had twelve in its goldens: a `type`,
+`const` or `var` block ended by a `terminator` sequence, and an empty
+`begin end`, whose `STATEMENTS` is absent.
+
+- **(a) An `emit_newline_if_child` opcode.** The empty body opens its line
+  only when it has statements, so it prints `begin` / `end`. Only packages
+  that use it change, but every other path to a whitespace-only line stays
+  open.
+- **(b) Lazy indentation in `FmtContext`.** `emit_newline` keeps the
+  indentation of the depth it fires at and writes it before the line's first
+  text; a newline before any text drops it, and so does text that opens with
+  one, like the separator token `"\n"`. Every package loses its
+  whitespace-only lines and no other line moves, but an empty body would still
+  print a blank line.
+- **(c) Both, chosen.** (b) is the guarantee for every language; (a) gives
+  the empty body its layout. BUCHAR and BUBAS output did not change: neither
+  had a whitespace-only line.
+- **(d) Package JSON only.** It fixes the blocks and leaves the empty body.
+
+The blocks and the missing blank lines are layout, not vocabulary, so they
+are fixed in `pascalli_fmt.json`. A block lists its items as a `separator`
+sequence followed by its last `;`, and a program ends each declaration
+with a blank line.
+
 ---
 
 ## Dimensional polymorphism

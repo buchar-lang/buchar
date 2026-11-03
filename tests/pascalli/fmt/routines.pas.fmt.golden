@@ -6,12 +6,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 program routines;
+
 var
   i, a, b : integer;
   x : real;
   ok : boolean;
   name : string[20];
-  
 
 procedure later;
 forward;
@@ -23,6 +23,7 @@ procedure later;
 begin
   writeln('later')
 end;
+
 begin
   for i := 3 down to 1 do
     writeln(i);

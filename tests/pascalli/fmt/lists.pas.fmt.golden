@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 program lists;
+
 uses
   sysutils, math;
 
@@ -15,12 +16,10 @@ label
 type
   color = (red, green, blue);
   report = procedure(a, b : integer; var c : integer);
-  
 
 var
   i, j, k : integer;
   s : set of 0..9;
-  
 
 procedure show(a, b : integer; var c : integer; const d, e : real);
 begin
@@ -34,8 +33,8 @@ end;
 
 procedure later;
 begin
-  
 end;
+
 begin
   s := [1, 2, 3];
   case i of

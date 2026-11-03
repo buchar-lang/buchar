@@ -54,6 +54,7 @@ static bool load_instruction(const nlohmann::json& j,
             break;
         case FmtOpcode::VisitChild:
         case FmtOpcode::VisitNodeSequenceIndented:
+        case FmtOpcode::EmitNewlineIfChild:
         case FmtOpcode::EmitIdentifier:
         case FmtOpcode::EmitScalar:
         case FmtOpcode::EmitString:

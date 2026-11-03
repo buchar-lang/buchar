@@ -186,7 +186,8 @@
         { "op": "emit_keyword",   "value": "const" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "CONSTANTS", "separator": ";", "role": "terminator" },
+        { "op": "visit_sequence", "field": "CONSTANTS", "separator": ";", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "CONSTANTS", "separator": ";" },
         { "op": "pop_indent" }
       ]
     },
@@ -199,9 +200,9 @@
         { "op": "visit_child",    "field": "NAME" },
         { "op": "emit_token",     "value": ";" },
         { "op": "emit_newline" },
-        { "op": "visit_child",    "field": "USES" },
-        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" },
         { "op": "emit_newline" },
+        { "op": "visit_child",    "field": "USES" },
+        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "terminator" },
         { "op": "visit_child",    "field": "MAIN" },
         { "op": "emit_token",     "value": "." }
       ]
@@ -259,7 +260,8 @@
 
     "InterfaceSectionASTNode": {
       "print": [
-        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" }
+        { "op": "visit_sequence",      "field": "DECLARATIONS", "separator": "\n", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "DECLARATIONS", "separator": "\n" }
       ]
     },
 
@@ -380,7 +382,7 @@
         { "op": "visit_child",         "field": "IDENT" },
         { "op": "visit_child",         "field": "PARAMETERS" },
         { "op": "emit_token",          "value": ";" },
-        { "op": "emit_newline" },
+        { "op": "emit_newline_if_child", "field": "IMPLEMENTATION" },
         { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator", "variant": "routine_directive" },
         { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
       ]
@@ -398,7 +400,7 @@
         { "op": "emit_space" },
         { "op": "visit_child",         "field": "RETURNTYPE" },
         { "op": "emit_token",          "value": ";" },
-        { "op": "emit_newline" },
+        { "op": "emit_newline_if_child", "field": "IMPLEMENTATION" },
         { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator", "variant": "routine_directive" },
         { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
       ]
@@ -428,7 +430,7 @@
         { "op": "emit_comments_before" },
         { "op": "emit_keyword",   "value": "begin" },
         { "op": "push_indent" },
-        { "op": "emit_newline" },
+        { "op": "emit_newline_if_child", "field": "STATEMENTS" },
         { "op": "visit_sequence", "field": "STATEMENTS", "separator": ";", "role": "separator" },
         { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
@@ -525,7 +527,8 @@
         { "op": "emit_keyword",   "value": "type" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "ALIASES", "separator": ";", "role": "terminator" },
+        { "op": "visit_sequence", "field": "ALIASES", "separator": ";", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "ALIASES", "separator": ";" },
         { "op": "pop_indent" }
       ]
     },
@@ -535,9 +538,11 @@
         { "op": "emit_keyword",   "value": "record" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "FIELDS", "separator": ";", "role": "terminator" },
+        { "op": "visit_sequence", "field": "FIELDS", "separator": ";", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "FIELDS", "separator": ";" },
         { "op": "emit_comments_before_end" },
         { "op": "pop_indent" },
+        { "op": "emit_newline" },
         { "op": "emit_keyword",   "value": "end" }
       ]
     },
@@ -643,7 +648,8 @@
         { "op": "emit_keyword",   "value": "var" },
         { "op": "push_indent" },
         { "op": "emit_newline" },
-        { "op": "visit_sequence", "field": "VARIABLES", "separator": ";", "role": "terminator" },
+        { "op": "visit_sequence", "field": "VARIABLES", "separator": ";", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "VARIABLES", "separator": ";" },
         { "op": "pop_indent" }
       ]
     }

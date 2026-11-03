@@ -36,27 +36,27 @@ void FmtContext::pop_indent() {
 
 void FmtContext::emit_newline() {
     out_ << '\n';
-    out_ << make_indent_str();
+    pending_indent_ = make_indent_str();
     at_line_start_ = true;
 }
 
 void FmtContext::emit_space() {
-    out_ << ' ';
+    write_raw(" ");
     at_line_start_ = false;
 }
 
 void FmtContext::emit_keyword(std::string_view kw) {
-    out_ << apply_keyword_case(kw);
+    write_raw(apply_keyword_case(kw));
     at_line_start_ = false;
 }
 
 void FmtContext::emit_token(std::string_view tok) {
-    out_ << tok;
+    write_raw(tok);
     at_line_start_ = false;
 }
 
 void FmtContext::emit_identifier(std::string_view id) {
-    out_ << apply_keyword_case(id);
+    write_raw(apply_keyword_case(id));
     at_line_start_ = false;
 }
 
@@ -71,13 +71,10 @@ void FmtContext::emit_comments_before(unsigned target_line, unsigned target_col)
             (c.line == target_line && (target_col == 0u || c.col >= target_col)))
             break;
         // Emit the comment on its own line at current indentation.
-        if (!at_line_start_) {
-            out_ << '\n';
-            out_ << make_indent_str();
-        }
-        out_ << c.raw << '\n';
-        out_ << make_indent_str();
-        at_line_start_ = true;
+        if (!at_line_start_)
+            emit_newline();
+        write_raw(c.raw);
+        emit_newline();
         ++comment_cursor_;
     }
 }
@@ -89,11 +86,12 @@ void FmtContext::emit_comments_before_end(unsigned target_line, unsigned target_
             (c.line == target_line && (target_col == 0u || c.col >= target_col)))
             break;
         if (at_line_start_) {
-            out_ << c.raw << '\n';
-            out_ << make_indent_str();
+            write_raw(c.raw);
+            emit_newline();
         } else {
-            out_ << '\n';
-            out_ << make_indent_str() << c.raw;
+            emit_newline();
+            write_raw(c.raw);
+            at_line_start_ = false;
         }
         ++comment_cursor_;
     }
@@ -104,7 +102,7 @@ void FmtContext::emit_remaining_comments() {
         const auto& c = comments_[comment_cursor_++];
         if (!at_line_start_)
             out_ << '\n';
-        out_ << make_indent_str() << c.raw;
+        write_raw(make_indent_str() + c.raw);
         at_line_start_ = false;
     }
 }
@@ -118,6 +116,15 @@ std::string FmtContext::make_indent_str() const {
     if (opts_.use_tabs)
         return std::string(static_cast<std::size_t>(indent_depth_), '\t');
     return std::string(static_cast<std::size_t>(indent_depth_ * opts_.indent_width), ' ');
+}
+
+void FmtContext::write_raw(std::string_view s) {
+    if (s.empty())
+        return;
+    if (s.front() != '\n')
+        out_ << pending_indent_;
+    pending_indent_.clear();
+    out_ << s;
 }
 
 std::string FmtContext::apply_keyword_case(std::string_view kw) const {

@@ -356,6 +356,15 @@ static void emit_instruction(std::ostream& os,
             os << indent << "}\n";
             break;
 
+        case Op::EmitNewlineIfChild:
+            // If child is non-null: break the line, as emit_newline does.
+            os << indent << "{\n";
+            os << indent << "    if (get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << "))\n";
+            os << indent << "        ctx.emit_newline();\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitTokenIfNoChild:
             os << indent << "{\n";
             os << indent << "    if (!get_child_ptr(node, "
