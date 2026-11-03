@@ -36,6 +36,8 @@ python tests/docs/validate_agent_docs.py  # [M] also: guide prose ceiling, keywo
 
 ```powershell
 # (edit) a logo master SVG
+python -m venv out\venv-graphics  # once: the pipeline's environment
+out\venv-graphics\Scripts\python.exe -m pip install -r src/scripts/windows/graphics/requirements-graphics.txt  # once: Pillow at its pin
 powershell -File src/scripts/windows/graphics/build_icons.ps1  # [M] rasterise -> graphics/icons/, graphics/web/ (Inkscape)
 # (copy by hand) VS Code extensions' icon.png if they must change
 python tests/editors/check_buchar_syntax.py --build dev  # [R] icon.png equals graphics/web/

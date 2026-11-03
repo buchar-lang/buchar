@@ -6,25 +6,37 @@
 The artwork lives in `graphics/`. A few SVGs are drawn by hand; everything else
 is generated from them by one script.
 
-There are two marks, and they are one system: a bold letter **B** with a tool
-inlaid. **BUCHAR** carries a claw hammer - the language a user writes.
-**BUCLE** carries a mallet - the chassis languages are built on. The letter is
-the family; the tool is the member.
+There are three marks, and they are one system: a bold letter **B** with a
+tool inlaid. **BUCHAR** carries a claw hammer - the language a user writes.
+**BUCLE** carries a mallet - the chassis languages are built on. **bulab**,
+BUCLE's grammar lab, carries a test tube. The letter is the family; the tool is
+the member.
 
 | Path | Kind |
 | --- | --- |
 | `graphics/logos/buchar/` | BUCHAR masters, hand-made - see its [`readme.md`](../graphics/logos/buchar/readme.md) |
 | `graphics/logos/bucle/` | BUCLE masters, hand-made - see its [`readme.md`](../graphics/logos/bucle/readme.md) |
-| `graphics/icons/` | generated `.ico` files for the two applications and the three BUCHAR file types |
-| `graphics/web/` | generated favicon, extension icons, mark PNGs, social card |
+| `graphics/logos/bulab/` | bulab masters, hand-made - see its [`readme.md`](../graphics/logos/bulab/readme.md) |
+| `graphics/icons/` | generated `.ico` files for the three applications and the three BUCHAR file types |
+| `graphics/web/` | generated favicons, extension icons, mark PNGs, social card |
 
 ## Prerequisites
 
-**Python with Pillow**, which does the image work:
+**Pillow, at its pinned version**, which does the image work. It lives in a
+virtual environment under `out/`, like the documentation renderer's, so nothing
+is installed into the machine's Python and the environment is removed by
+deleting a directory:
 
 ```powershell
-python -m pip install Pillow
+python -m venv out\venv-graphics
+out\venv-graphics\Scripts\python.exe -m pip install -r src/scripts/windows/graphics/requirements-graphics.txt
 ```
+
+The script runs `out\venv-graphics\Scripts\python.exe`, or the interpreter
+`-Python <path>` names, and refuses one whose Pillow is not the version
+`requirements-graphics.txt` pins. The pin is what keeps a rebuild from changing
+committed files: two Pillow releases draw the same pixels and still encode a
+PNG differently.
 
 **Inkscape**, which rasterises the vector masters. Install it from
 [inkscape.org](https://inkscape.org); the script finds it on `PATH` or in
@@ -36,7 +48,8 @@ regenerate artwork, which is why the generated files are committed.
 
 Nothing else on the host is read. Every stroke, the `@` badge included, is
 drawn from the masters and the script's own geometry, so a rebuild on the same
-Inkscape and Pillow reproduces the committed bytes.
+Inkscape and Pillow reproduces the committed bytes. The committed set was
+written by Pillow 13.0.0 and Inkscape 1.4.4.
 
 ## Building
 
@@ -49,11 +62,13 @@ It writes:
 ```text
 graphics/icons/buchar.ico          the BUCHAR compiler
 graphics/icons/bucle.ico           the BUCLE tooling
+graphics/icons/bulab.ico           the bulab grammar lab
 graphics/icons/buchar_bu.ico       .bu    source
 graphics/icons/buchar_buex.ico     .buex  saved symbolic expression
 graphics/icons/buchar_bud.ico      .bud   byte-exact binary data
-graphics/web/extension_icon_{buchar,bucle}_128.png, favicon.ico,
-graphics/web/{buchar,bucle}_mark_on_{light,dark}_{400,800}.png,
+graphics/web/extension_icon_{buchar,bucle}_128.png,
+graphics/web/favicon.ico, favicon_bulab.ico,
+graphics/web/{buchar,bucle,bulab}_mark_on_{light,dark}_{400,800}.png,
 graphics/web/social_card_1280x640.png
 ```
 
@@ -88,6 +103,13 @@ control, in two treatments whose difference is a rule a user can read:
 
 Giving both the tile would make `buchar.exe` and a `.bu` file the same icon.
 
+One colour survives the repaint. bulab's tube holds a maroon `#800000` liquid,
+and the generator keeps it in the program treatment: a pixel is drawn back
+towards a mark's declared accent in proportion to its chroma, which the greys
+of every master lack. At 16 px the liquid is the only feature that tells
+`bulab.exe` from `bucle.exe`. BUCHAR and BUCLE declare no accent, so the rule
+never touches them.
+
 ## The file-icon family
 
 Three BUCHAR file kinds must be told apart in a directory listing at 16 px,
@@ -111,7 +133,8 @@ Two integrations consume these files (`BUCHAR/INSTALL-7`):
 
 1. **The executable icons.** Each program has its own resource script,
    compiled into a second resource object beside the shared UTF-8 manifest:
-   `src/platform/windows/bucle.rc` for `bucle.exe`, and
+   `src/platform/windows/bucle.rc` for `bucle.exe`,
+   `src/platform/windows/bulab.rc` for `bulab.exe`, and
    `languages/buchar/tools/buchar/buchar.rc` for `buchar.exe`. A cut CLI
    receives `languages/<L>/tools/<L>/<L>.rc` when its language provides one.
    The scripts name the `.ico` files bare and find them in `graphics/icons/`.

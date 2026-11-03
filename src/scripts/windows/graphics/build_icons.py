@@ -9,10 +9,12 @@
 # Build every derived graphical artefact from the SVG masters in graphics/logos/.
 # Driven by build_icons.ps1; the reader's page is docs/graphics.md.
 #
-# TWO MARKS, ONE SYSTEM. Both marks are a bold letter B with a tool inlaid:
-# BUCHAR carries a claw hammer, BUCLE a mallet. Each ships as two three-colour
-# SVGs - black + light grey for a light ground, white + dark grey for a dark one -
-# with a transparent background and identical geometry.
+# THREE MARKS, ONE SYSTEM. Each mark is a bold letter B with a tool inlaid:
+# BUCHAR carries a claw hammer, BUCLE a mallet, bulab - BUCLE's grammar lab - a
+# test tube. Each ships as two SVGs - black + light grey for a light ground,
+# white + dark grey for a dark one - with a transparent background and
+# identical geometry. bulab's tube also holds a maroon liquid, the one colour
+# any master carries; see recolour() for what the treatment does with it.
 #
 # EVERYTHING IS VECTOR, SO NOTHING IS CROPPED. The previous marks were rendered
 # images that dissolved below 48 px, which forced a colour-master/silhouette
@@ -47,7 +49,7 @@ import os
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 # --- palette ----------------------------------------------------------------
 BLUE = (0, 127, 255)
@@ -70,7 +72,22 @@ MARKS = {
               "light": "bucle_logo_black_on_white.svg",
               "dark": "bucle_logo_white_on_black.svg",
               "ico": "bucle.ico"},
+    # The accent is the master's own liquid colour, kept in the program
+    # treatment: at 16 px it is the only feature that tells bulab from bucle.
+    "bulab": {"dir": "bulab",
+              "light": "bulab_logo_black_on_white.svg",
+              "dark": "bulab_logo_white_on_black.svg",
+              "ico": "bulab.ico",
+              "accent": (128, 0, 0)},
 }
+
+# The marks with a VS Code extension of their own. bulab has none: a .bgsyn
+# grammar is BUCLE's, and its extension carries the BUCLE mark.
+EXTENSION_MARKS = ("buchar", "bucle")
+
+# Favicon file -> mark. Each rendered documentation set takes its product's.
+FAVICONS = (("favicon.ico", "buchar"),
+            ("favicon_bulab.ico", "bulab"))
 
 FILE_KINDS = (("bu", BLUE, None),
               ("buex", VIOLET, "sigil"),
@@ -101,12 +118,19 @@ def square(im, pad_frac=0.08):
     return out
 
 
-def recolour(src, letter, tool):
+def recolour(src, letter, tool, accent=None):
     """Repaint the two tones of the light master.
 
     The light variant is black (the B) plus light grey (the tool), so luminance
     separates them: dark pixels are the letter, light pixels the tool. Alpha is
     preserved, which keeps every antialiased edge intact.
+
+    A mark with an `accent` keeps it. Luminance alone would file bulab's maroon
+    liquid with the letter and paint it blue, so a pixel is drawn back towards
+    the accent in proportion to its chroma - max minus min channel - measured
+    against the accent's own. The two greys have none, so the rule touches only
+    the accent and the antialiased edges it shares with them, and a mark
+    without an accent never reaches it.
 
     Called once per mark per palette and reused for every size - it walks a
     million pixels, and repeating that for each of seven frames costs minutes
@@ -120,6 +144,13 @@ def recolour(src, letter, tool):
 
     out = Image.new("RGBA", src.size, tool + (255,))
     out.paste(Image.new("RGBA", src.size, letter + (255,)), (0, 0), letter_mask)
+    if accent is not None:
+        r, g, b, _ = src.split()
+        chroma = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b),
+                                     ImageChops.darker(ImageChops.darker(r, g), b))
+        full = max(accent) - min(accent)
+        weight = chroma.point(lambda v: min(255, round(v * 255 / full)))
+        out = Image.composite(Image.new("RGBA", src.size, accent + (255,)), out, weight)
     out.putalpha(alpha)
     return out
 
@@ -237,7 +268,7 @@ def save_ico(frames, path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build BUCHAR and BUCLE icons and web artefacts.")
+    ap = argparse.ArgumentParser(description="Build BUCHAR, BUCLE and bulab icons and web artefacts.")
     ap.add_argument("--repo-root", required=True)
     ap.add_argument("--inkscape", required=True)
     ap.add_argument("--work", required=True, help="scratch directory for renders")
@@ -264,7 +295,7 @@ def main():
             hi[(name, variant)] = square(render_svg(args.inkscape, svg, png, RENDER_PX))
 
         # --- the application icon -------------------------------------------
-        app_art[name] = recolour(hi[(name, "light")], BLUE, PAPER)
+        app_art[name] = recolour(hi[(name, "light")], BLUE, PAPER, spec.get("accent"))
         frames = {s: app_icon(app_art[name], s) for s in ICO_SIZES}
         path = os.path.join(icons, spec["ico"])
         save_ico(frames, path)
@@ -287,14 +318,15 @@ def main():
     # --- editor and web artefacts -------------------------------------------
     # Extension icons and favicon use the application treatment, because they
     # land on surfaces whose colour this repository does not control.
-    for name in MARKS:
+    for name in EXTENSION_MARKS:
         p = os.path.join(web, f"extension_icon_{name}_128.png")
         app_icon(app_art[name], 128).save(p)
         written.append(p)
 
-    fav = os.path.join(web, "favicon.ico")
-    save_ico({s: app_icon(app_art["buchar"], s) for s in (48, 32, 16)}, fav)
-    written.append(fav)
+    for file_name, name in FAVICONS:
+        fav = os.path.join(web, file_name)
+        save_ico({s: app_icon(app_art[name], s) for s in (48, 32, 16)}, fav)
+        written.append(fav)
 
     # The supplied variants, exported as PNG for documentation and the web. Each
     # is correct on the ground it was drawn for, and the file name says which.

@@ -32,6 +32,7 @@ there, always by that sibling-relative path and never by an absolute one, which
 | `providers/<provider>/` | third-party provider builds, the input to their packs | `build_superlu_provider.ps1` |
 | `sandbox/` | the manual Windows Sandbox stage | the recipe in [Windows Sandbox Setup](windows_sandbox_setup.md) |
 | `venv-docs/` | the documentation Python environment | [Documentation Toolchain Setup](documentation_toolchain_setup.md) |
+| `venv-graphics/` | the icon pipeline's Python environment, Pillow at its pin | [Logos, icons, and web artefacts](../../graphics.md) |
 
 **One image per version.** `install/<version>/` and `web-export/<version>/` are
 the only names the checkers and the website import read (DG-INSTALL-4-C,

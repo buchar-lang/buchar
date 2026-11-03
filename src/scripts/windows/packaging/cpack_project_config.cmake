@@ -57,9 +57,9 @@ if(CPACK_BUCHAR_PRODUCT STREQUAL "bulab")
       "docs/howto/learn_grammars_with_bulab.html"
       "Learn grammars with bulab")
   set(CPACK_INNOSETUP_SETUP_AppId         "{${CPACK_BULAB_APP_GUID}")
-  # bulab.exe has no icon resource, so Apps & features takes the
-  # uninstaller's, which Inno gives the installer's own.
-  set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{uninstallexe}")
+  # Apps & features shows bulab.exe's own icon (BUCLE/GRAPHICS-3), as it
+  # shows buchar.exe's for BUCHAR.
+  set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{app}\\bulab.exe")
   # No file types: a grammar is opened by an editor, not by bulab.
   set(CPACK_INNOSETUP_SETUP_ChangesAssociations "no")
   set(CPACK_INNOSETUP_EXTRA_SCRIPTS       ${CPACK_BULAB_EXTRA_SCRIPTS})
