@@ -673,6 +673,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
 
     if (_local == "ImplementationSectionASTNode") {
         {
+            if (get_child_ptr(node, "declarations"))
+                ctx.emit_newline();
+        }
+        {
             const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "declarations");
             bool first = true;
             while (seq) {
@@ -1222,26 +1226,44 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
         }
         ctx.emit_keyword("implementation");
-        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "implementation");
             if (c) format_node(*c, ctx);
         }
         {
+            if (get_child_ptr(node, "initialization"))
+                ctx.emit_newline();
+        }
+        {
+            if (get_child_ptr(node, "initialization"))
+                ctx.emit_newline();
+        }
+        {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "initialization");
             if (c && c->hasToken())
                 ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
         }
         {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "initialization");
-            if (c) {
-                ctx.emit_newline();
+            if (get_child_ptr(node, "initialization"))
                 ctx.emit_keyword("initialization");
-                ctx.push_indent();
+        }
+        ctx.push_indent();
+        {
+            if (get_child_ptr(node, "initialization"))
                 ctx.emit_newline();
-                format_node(*c, ctx);
-                ctx.pop_indent();
-            }
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "initialization");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.pop_indent();
+        {
+            if (get_child_ptr(node, "finalization"))
+                ctx.emit_newline();
+        }
+        {
+            if (get_child_ptr(node, "finalization"))
+                ctx.emit_newline();
         }
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "finalization");
@@ -1249,22 +1271,26 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 ctx.emit_comments_before(c->getToken().loc.line, c->getToken().loc.column);
         }
         {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "finalization");
-            if (c) {
-                ctx.emit_newline();
+            if (get_child_ptr(node, "finalization"))
                 ctx.emit_keyword("finalization");
-                ctx.push_indent();
-                ctx.emit_newline();
-                format_node(*c, ctx);
-                ctx.pop_indent();
-            }
         }
+        ctx.push_indent();
+        {
+            if (get_child_ptr(node, "finalization"))
+                ctx.emit_newline();
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "finalization");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_newline();
         {
             const ::bucle::ast::BaseASTNode* c = &node;
             if (c && c->hasEndLoc())
                 ctx.emit_comments_before_end(c->getEndLoc().line, c->getEndLoc().column);
         }
-        ctx.emit_newline();
         ctx.emit_keyword("end");
         ctx.emit_token(".");
         return true;
