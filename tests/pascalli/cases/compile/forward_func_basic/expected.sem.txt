@@ -109,7 +109,7 @@ facts:
     n10 pascalli::FunctionDeclarationASTNode -> t13
     n11 pascalli::IdentifierASTNode -> t13
     n13 pascalli::TypeSpecificationItemASTNode -> t2
-    n19 pascalli::IdentifierASTNode -> t0
+    n19 pascalli::IdentifierASTNode -> t2
     n20 pascalli::IdentifierASTNode -> t2
     n22 pascalli::FunctionDeclarationASTNode -> t13
     n23 pascalli::IdentifierASTNode -> t13

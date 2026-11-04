@@ -406,7 +406,7 @@ facts:
     n30 pascalli::IdentifierASTNode -> t6
     n31 pascalli::TypeSpecificationItemASTNode -> t6
     n32 pascalli::TypeSpecificationItemASTNode -> t6
-    n38 pascalli::IdentifierASTNode -> t0
+    n38 pascalli::IdentifierASTNode -> t6
     n39 pascalli::FunctionCallASTNode -> t6
     n40 pascalli::IdentifierASTNode -> t0
     n42 pascalli::IdentifierASTNode -> t6
@@ -416,7 +416,7 @@ facts:
     n50 pascalli::IdentifierASTNode -> t6
     n51 pascalli::TypeSpecificationItemASTNode -> t6
     n52 pascalli::TypeSpecificationItemASTNode -> t4
-    n58 pascalli::IdentifierASTNode -> t0
+    n58 pascalli::IdentifierASTNode -> t4
     n59 pascalli::BinaryOperatorASTNode -> t4
     n60 pascalli::BinaryOperatorASTNode -> t4
     n61 pascalli::IdentifierASTNode -> t6

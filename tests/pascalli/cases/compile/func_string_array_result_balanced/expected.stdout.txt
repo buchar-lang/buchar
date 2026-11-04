@@ -1,0 +1,42 @@
+6
+[left!|right]
+lower? 1
+[upper|lower]
+6
+[left!|right]
+[north|south]
+[east|west]
+[east|west]
+[east|west]
+[|]
+lower? 2
+[upper|lower]
+[north|south]
+7
+[left!|right]
+lower? 2
+[upper|lower]
+7
+[left!|right]
+[north|south]
+[east|west]
+[east|west]
+[east|west]
+[|]
+lower? 2
+[upper|lower]
+[north|south]
+8
+[left!|right]
+lower? 3
+[upper|lower]
+8
+[left!|right]
+[north|south]
+[east|west]
+[east|west]
+[east|west]
+[|]
+lower? 2
+[upper|lower]
+[north|south]

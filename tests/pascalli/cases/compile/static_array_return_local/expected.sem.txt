@@ -148,16 +148,16 @@ facts:
     n12 pascalli::FunctionDeclarationASTNode -> t15
     n13 pascalli::IdentifierASTNode -> t15
     n15 pascalli::TypeSpecificationItemASTNode -> t13
-    n21 pascalli::ArrayAccessASTNode -> t0
-    n22 pascalli::IdentifierASTNode -> t0
+    n21 pascalli::ArrayAccessASTNode -> t2
+    n22 pascalli::IdentifierASTNode -> t13
     n23 pascalli::NumberASTNode -> t2
     n24 pascalli::NumberASTNode -> t2
-    n27 pascalli::ArrayAccessASTNode -> t0
-    n28 pascalli::IdentifierASTNode -> t0
+    n27 pascalli::ArrayAccessASTNode -> t2
+    n28 pascalli::IdentifierASTNode -> t13
     n29 pascalli::NumberASTNode -> t2
     n30 pascalli::NumberASTNode -> t2
-    n33 pascalli::ArrayAccessASTNode -> t0
-    n34 pascalli::IdentifierASTNode -> t0
+    n33 pascalli::ArrayAccessASTNode -> t2
+    n34 pascalli::IdentifierASTNode -> t13
     n35 pascalli::NumberASTNode -> t2
     n36 pascalli::NumberASTNode -> t2
     n40 pascalli::VarDeclarationItemASTNode -> t13

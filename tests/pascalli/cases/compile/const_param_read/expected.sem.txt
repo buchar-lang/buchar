@@ -104,7 +104,7 @@ facts:
     n9 pascalli::IdentifierASTNode -> t2
     n10 pascalli::TypeSpecificationItemASTNode -> t2
     n11 pascalli::TypeSpecificationItemASTNode -> t2
-    n17 pascalli::IdentifierASTNode -> t0
+    n17 pascalli::IdentifierASTNode -> t2
     n18 pascalli::BinaryOperatorASTNode -> t2
     n19 pascalli::IdentifierASTNode -> t2
     n20 pascalli::NumberASTNode -> t2

@@ -1434,6 +1434,15 @@ static void lower_subroutine_body(
 
   if (fixedRet) {
     C.resultSlot = C.B.arg(0, C.B.typePtr(inline_storage_type(C, retType)));
+    // BUCLE/ARC-FIX-2: the destination is a fresh caller alloca, so its ARC
+    // leaves start null here exactly as a local's do in ensure_slot. `F := r`
+    // releases the old leaves first, and `F[i] := s` the old element; both read
+    // uninitialised stack, which aborted at -O 2 and over-released a stale
+    // pointer at -O 0. A result the body never assigns is also moved out null.
+    if (!::bucle::sem::helpers::isArcOwning(retType) &&
+        ::bucle::sem::helpers::transitivelyOwnsArc(retType))
+      C.B.memset(C.resultSlot, C.B.const_i64(0),
+                 C.B.size_of_ty(inline_storage_type(C, retType)));
   } else if (retType && retType->kind != ::bucle::sem::TypeKind::Void) {
     Type* rty = bir_type(C, retType);
     C.resultSlot = C.B.alloca_ty(rty);
@@ -4527,9 +4536,10 @@ void impl_lower_array_access(LoweringContext& C,
   // result, exactly as `F := v` assigns it whole. impl_lower_assign already knows
   // that a Function symbol on the left means C.resultSlot; the subscript position
   // had no such arm, so `arrTy` was the Function type, the guard below rejected
-  // it, and every element write was dropped with nothing reported. Semantics does
-  // not type the name here either - it leaves the base at `error` - which is why
-  // the result type is taken from the frame rather than from the symbol.
+  // it, and every element write was dropped with nothing reported. The symbol's
+  // type is the Function type, not the result, which is why the result type is
+  // taken from the frame. (BUCLE/ARC-FIX-2: semantics now types the access
+  // itself as the result's element, which the assignment's store relies on.)
   const auto fnIt = sym ? C.symToFn.find(sym) : C.symToFn.end();
   const bool resultVar =
       sym && sym->kind == ::bucle::sem::SymbolKind::Function &&

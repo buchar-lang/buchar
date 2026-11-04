@@ -127,7 +127,7 @@ facts:
     n21 pascalli::IdentifierASTNode -> t2
     n22 pascalli::TypeSpecificationItemASTNode -> t2
     n23 pascalli::TypeSpecificationItemASTNode -> t2
-    n29 pascalli::IdentifierASTNode -> t0
+    n29 pascalli::IdentifierASTNode -> t2
     n30 pascalli::BinaryOperatorASTNode -> t2
     n31 pascalli::IdentifierASTNode -> t2
     n32 pascalli::IdentifierASTNode -> t2

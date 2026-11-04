@@ -1241,6 +1241,14 @@
       "traversal": {
         "strategy": "walk",
         "order": "postorder",
+        "deferChildFieldsUntilAfterProcess": [
+          {
+            "nodeType": "FunctionDeclarationASTNode",
+            "fields": [
+              "IMPLEMENTATION"
+            ]
+          }
+        ],
         "roots": [
           {
             "kind": "root"

@@ -127,7 +127,7 @@ facts:
     n18 pascalli::BinaryOperatorASTNode -> t2
     n19 pascalli::IdentifierASTNode -> t2
     n20 pascalli::NumberASTNode -> t2
-    n23 pascalli::IdentifierASTNode -> t0
+    n23 pascalli::IdentifierASTNode -> t2
     n24 pascalli::IdentifierASTNode -> t2
     n28 pascalli::VarDeclarationItemASTNode -> t2
     n30 pascalli::IdentifierASTNode -> t2

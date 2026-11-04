@@ -194,7 +194,7 @@ facts:
     n39 pascalli::IdentifierASTNode -> t2
     n40 pascalli::TypeSpecificationItemASTNode -> t2
     n41 pascalli::TypeSpecificationItemASTNode -> t2
-    n47 pascalli::IdentifierASTNode -> t0
+    n47 pascalli::IdentifierASTNode -> t2
     n48 pascalli::BinaryOperatorASTNode -> t2
     n49 pascalli::IdentifierASTNode -> t2
     n50 pascalli::IdentifierASTNode -> t2

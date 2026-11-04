@@ -164,7 +164,7 @@ facts:
     n32 pascalli::IdentifierASTNode -> t13
     n33 pascalli::IdentifierASTNode -> t0
     n34 pascalli::NumberASTNode -> t2
-    n37 pascalli::IdentifierASTNode -> t0
+    n37 pascalli::IdentifierASTNode -> t2
     n38 pascalli::FieldAccessASTNode -> t2
     n39 pascalli::IdentifierASTNode -> t13
     n40 pascalli::IdentifierASTNode -> t0
