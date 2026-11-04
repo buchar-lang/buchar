@@ -87,6 +87,7 @@ WorkGraph collect_from_start(const TRule* startRule) {
         if (!n) continue;
         if (n->nextNode) push_node(n->nextNode.get());
         if (n->altNode)  push_node(n->altNode.get());
+        for (const auto& b : n->forkBranches) push_node(b.get());
         if (n->isNonterminal() && n->nonterminalSymbol)
             push_rule(n->nonterminalSymbol.get());
     }
@@ -100,6 +101,17 @@ WorkGraph collect_from_start(const TRule* startRule) {
 FirstSet eval_sequence_head(const TNode* n,
                             const std::unordered_map<const TNode*, FirstSet>& nodeFirst) {
     if (!n) return first_of_null();
+
+    // A Fork reads nothing and continues at one of its branches, each with its
+    // own alt chain: what it can begin with is what any branch can.
+    if (n->isFork()) {
+        FirstSet f;
+        for (const auto& b : n->forkBranches) {
+            auto it = nodeFirst.find(b.get());
+            merge_first(f, it != nodeFirst.end() ? it->second : first_of_null());
+        }
+        return f;
+    }
 
     // A `cut`/`recover`/`predict` sentinel matches no input and consumes nothing:
     // FIRST(sentinel R) = FIRST(R).
@@ -225,6 +237,7 @@ compute_follow_sets(const TRule* startRule, const FirstTables& tables) {
             if (!n || !seen.insert(n).second) continue;
             if (n->isNonterminal() && n->nonterminalSymbol)
                 refs.push_back({r, n->nonterminalSymbol.get(), n->nextNode.get()});
+            for (const auto& b : n->forkBranches) stack.push_back(b.get());
             stack.push_back(n->altNode.get());
             stack.push_back(n->nextNode.get());
         }
@@ -281,6 +294,12 @@ bool producers_lead_name(const FirstTables& tables, const TNode* n, TokenId tok,
 bool sequence_producers_lead_name(const FirstTables& tables, const TNode* n, TokenId tok,
                                   std::unordered_set<const TNode*>& seen, bool& found) {
     const TNode* next = n->nextNode.get();
+    if (n->isFork()) {
+        for (const auto& b : n->forkBranches) {
+            if (!producers_lead_name(tables, b.get(), tok, true, seen, found)) return false;
+        }
+        return true;
+    }
     if (n->isCut() || n->isRecover() || n->terminalId == TK_PREDICT || n->isEpsilon())
         return producers_lead_name(tables, next, tok, true, seen, found);
     if (n->isTerminal()) {
@@ -408,6 +427,52 @@ PredictPlan analyze_predict_fork(const TNode* predictNode,
         plan.expectedOneOf = std::move(msg);
     }
 
+    return plan;
+}
+
+PredictPlan analyze_fork(const TNode* forkNode,
+                         const FirstTables& tables,
+                         const std::unordered_map<TokenId, std::string>& spellings) {
+    PredictPlan plan;
+    if (!forkNode) return plan;
+
+    std::unordered_set<TokenId> unionSet;
+    bool overlap = false;
+    int emptyBranches = 0;
+    for (std::size_t bi = 0; bi < forkNode->forkBranches.size(); ++bi) {
+        const TNode* h = forkNode->forkBranches[bi].get();
+        // A branch is entered with its own alt chain, so its FIRST includes it.
+        auto it = tables.nodeFirst.find(h);
+        const FirstSet fs = it != tables.nodeFirst.end() ? it->second : first_of_null();
+        if (fs.hasEpsilon) ++emptyBranches;
+
+        PredictBranch br;
+        br.head = h;
+        if (static_cast<int>(bi) != forkNode->forkDefault) {
+            br.first = mapped_sorted_unique(fs.tokens);
+            for (TokenId id : br.first) {
+                std::unordered_set<const TNode*> seen;
+                bool found = false;
+                const bool all = producers_lead_name(tables, h, id, true, seen, found);
+                br.leadsName.push_back(all && found ? 1 : 0);
+                if (!unionSet.insert(id).second) overlap = true;
+            }
+        }
+        plan.branches.push_back(std::move(br));
+    }
+    plan.epsilonBranch = forkNode->forkDefault;
+    plan.isLL1 = !overlap && emptyBranches <= 1;
+
+    plan.unionTokens.assign(unionSet.begin(), unionSet.end());
+    std::sort(plan.unionTokens.begin(), plan.unionTokens.end());
+    std::string msg;
+    for (std::size_t i = 0; i < plan.unionTokens.size(); ++i) {
+        if (i) msg += ", ";
+        auto it = spellings.find(plan.unionTokens[i]);
+        msg += (it != spellings.end()) ? it->second
+                                       : ("#" + std::to_string((int)plan.unionTokens[i]));
+    }
+    plan.expectedOneOf = std::move(msg);
     return plan;
 }
 

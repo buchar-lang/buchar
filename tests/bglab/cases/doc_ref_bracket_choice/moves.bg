@@ -1,0 +1,3 @@
+<start> = 'moves' ':' [ <move> ]+ ;
+
+<move> = 'move' [ 'left' , 'right' ]? ';' ;

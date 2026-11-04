@@ -1,0 +1,9 @@
+{
+  "purpose": "Refusals: the same sums, read from the left with a loop.",
+  "args": [
+    "parse",
+    "rules.bg",
+    "sums.txt"
+  ],
+  "exit": 0
+}

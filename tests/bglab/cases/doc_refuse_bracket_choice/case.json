@@ -1,5 +1,0 @@
-{
-  "purpose": "Refusals: a choice inside a bracket.",
-  "args": ["check", "rules.bg"],
-  "exit": 3
-}

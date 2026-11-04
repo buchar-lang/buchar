@@ -51,7 +51,11 @@ enum : bucle::lex::TokenId {
     // (1003 for `#`, 1005 for `@`), so inserting a value mid-enum silently
     // renumbers every id after it in three languages' committed parser
     // products. Appending costs only the loss of adjacency in this listing.
-    TK_CHAR_PLACEHOLDER
+    TK_CHAR_PLACEHOLDER,
+    // sentinel: Fork node (BUCLE/PARSER-2) - a choice the rule graph cannot
+    // express as an alt chain, decided by the next token. Appended for the
+    // reason TK_CHAR_PLACEHOLDER is.
+    TK_FORK
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

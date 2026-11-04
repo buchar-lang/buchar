@@ -269,6 +269,7 @@ bool BubasParser::executeProgram(const ::bucle::ast::assembler::Instr* code, int
 
 bool BubasParser::parseFile(const std::string& path) {
   root_.reset(); vm_.clear(); pendingErr_ = PendingError{}; syntaxErrorCount_ = 0;
+  depthAborted_ = false; // BUCLE/PARSER-2
   kwNameHas_ = false; // SYNERR-6: forget the last keyword-as-name token
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
@@ -299,7 +300,8 @@ bool BubasParser::parseFile(const std::string& path) {
     }
     r = 0;
   }
-  if (r != 1) { reportFailure(); return false; }
+  // BUCLE/PARSER-2: the depth limit already said why the parse stopped.
+  if (r != 1) { if (!depthAborted_) reportFailure(); return false; }
   // SYNERR-3: the parse completed via panic-mode recovery but ≥1 syntax error
   // was emitted; the AST is partial/unreliable, so fail (errors already printed).
   if (syntaxErrorCount_ > 0) return false;
@@ -308,6 +310,17 @@ bool BubasParser::parseFile(const std::string& path) {
   if (!taken) return false;
   root_ = std::move(taken);
   return true;
+}
+
+// BUCLE/PARSER-2: the rule-depth limit, reported as the dynamic CodeParser
+// reports it.
+int BubasParser::ruleDepthExceeded(const char* ruleName) {
+  const auto& t = L_.current();
+  L_.reportErrorAt(t.loc, std::max(1, (int)t.lexeme.size()),
+                   ::bucle::syntax::rule_depth_message(), 4, false, std::cerr);
+  std::cerr << "  while matching rule: " << (ruleName ? ruleName : "") << "\n";
+  depthAborted_ = true;
+  return -1;
 }
 
 void BubasParser::reportFailure() {

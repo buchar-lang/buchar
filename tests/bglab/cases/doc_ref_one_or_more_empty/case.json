@@ -1,0 +1,9 @@
+{
+  "purpose": "Grammar language: [ ]+ refuses a program with none.",
+  "args": [
+    "parse",
+    "moves.bg",
+    "none.txt"
+  ],
+  "exit": 4
+}

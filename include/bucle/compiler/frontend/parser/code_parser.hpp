@@ -38,7 +38,8 @@
 
 namespace bucle::parser {
 
-inline constexpr int recursionLimit = 400;
+// Rule nesting is bounded by bucle::syntax::kRuleDepthLimit, which a generated
+// parser tests too (BUCLE/PARSER-2).
 
 // -----------------------------------------------------------------------------
 // Syntax-rules-driven Code Parser
@@ -170,6 +171,11 @@ private:
     void unwindAstTo(std::size_t depth);              // drop partial AST handles
     void skipToSync(const std::vector<bucle::lex::TokenId>& syncSet); // skip to a sync token
 
+    // BUCLE/PARSER-2: set once the rule-depth limit is reached. The parse ends
+    // there: every rule entered afterwards fails at once, and no recover(...)
+    // handler resumes (mirrors the generated parser's depthAborted_).
+    bool depthAborted_ = false;
+
     // --- SYNERR-4: predictive (FIRST-set) dispatch (mirrors the generated parser).
     // FIRST tables + terminal spellings are computed once per parse from the same
     // shared syntax solver the emitter uses, so dispatch and the "expected one of"
@@ -179,7 +185,8 @@ private:
     std::unordered_map<const bucle::syntax::TNode*, bucle::syntax::PredictPlan> predictPlanCache_;
     bool predictReady_ = false;
     void ensurePredictTables();                        // build FIRST/spellings once
-    const bucle::syntax::PredictPlan& predictPlanFor(const bucle::syntax::TNode* n); // cached
+    // Cached plan of a predict node or (BUCLE/PARSER-2) of a Fork node.
+    const bucle::syntax::PredictPlan& predictPlanFor(const bucle::syntax::TNode* n);
     void recordExpectedOneOf(const std::string& oneOf, const std::string& ruleName, bool sticky);
 
     // --- Logging and error functions

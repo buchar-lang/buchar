@@ -9,6 +9,7 @@
 #include <bucle/compiler/frontend/lexer/token_print.hpp> // for bucle::lex::TokenNameIndex
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>  // for bucle::ast::TokenSeedMode
 #include <bucle/compiler/frontend/parser/code_parser.hpp>
+#include <bucle/compiler/frontend/syntax/rule_depth.hpp>
 #include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
 #include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
@@ -226,6 +227,7 @@ void CodeParser::prepareForParse() {
     isValid = false;
     pendingErr_ = PendingError{}; // clear any previous hint
     syntaxErrorCount_ = 0;        // SYNERR-3: reset recovered-error counter
+    depthAborted_ = false;        // BUCLE/PARSER-2: rule-depth limit not reached
     kwNameHas_ = false;           // SYNERR-6: forget the last keyword-as-name token
 
     // Reset AST/VM
@@ -315,9 +317,21 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                              int& matchResult,
                              int recursionTest)
 {
-    if (recursionTest >= recursionLimit) {
-        Error("Recursion limit reached: " + std::to_string(recursionLimit) +
-              ". Structure too complicated. Cannot continue in compilation.", 10);
+    // BUCLE/PARSER-2: the rule-depth limit both parsers share. Reaching it ends
+    // the parse with one diagnostic; the generated parser's rule prologue
+    // tests and reports the same.
+    if (depthAborted_) {
+        matchResult = -1;
+        return;
+    }
+    if (recursionTest >= bucle::syntax::kRuleDepthLimit) {
+        const auto& t = L.current();
+        L.reportErrorAt(t.loc, std::max(1, static_cast<int>(t.lexeme.size())),
+                        bucle::syntax::rule_depth_message(), /*tabWidth=*/4, /*useColor=*/false,
+                        std::cerr);
+        std::cerr << "  while matching rule: " << targetRule->ruleName << "\n";
+        depthAborted_ = true;
+        error = 10;
         matchResult = -1;
         return;
     }
@@ -474,6 +488,34 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
             if (!tookEpsilon) { committed = true; predictEntry = branchHead; }
             s = branchHead;
             continue; // bypass the normal next/alt follow below
+        } else if (s->isFork()) {
+            // BUCLE/PARSER-2: a choice decided by the next token. It reads nothing
+            // and commits nothing; with no branch for the token and no default it
+            // fails like a terminal that does not match. Mirrors the generated
+            // parser's `case 6` (same plan, same order, same message).
+            const auto& plan = predictPlanFor(s.get());
+            const bucle::lex::TokenId la = peek().id;
+            int chosen = -1;
+            for (int bi = 0; bi < (int)plan.branches.size() && chosen < 0; ++bi) {
+                if (bi == plan.epsilonBranch) continue;
+                for (auto tok : plan.branches[bi].first) {
+                    if (tok == la) { chosen = bi; break; }
+                }
+            }
+            if (chosen < 0 && plan.epsilonBranch >= 0) {
+                chosen = plan.epsilonBranch;
+                forgetKeywordWants(peek()); // SYNERR-6
+            }
+            if (chosen >= 0) {
+                const bucle::syntax::PNode branch = s->forkBranches[chosen];
+                s = branch;
+                continue; // bypass the normal next/alt follow below
+            }
+            for (const auto& b : plan.branches)
+                for (std::size_t k = 0; k < b.first.size(); ++k)
+                    noteKeywordAsName(b.first[k], peek(), b.leadsName[k] != 0);
+            recordExpectedOneOf(plan.expectedOneOf, targetRule->ruleName, /*sticky=*/false);
+            matchResult = 0;
         } else if (s->isEpsilon()) {
             // Epsilon: match without consuming
             matchResult = 1;
@@ -540,6 +582,8 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 pendingErr_.gotLexeme = ct.lexeme;
                 pendingErr_.expected  = (s->isNonterminal() && s->nonterminalSymbol)
                                         ? ("<" + s->nonterminalSymbol->ruleName + ">")
+                                        : s->isFork()
+                                        ? ("one of { " + predictPlanFor(s.get()).expectedOneOf + " }")
                                         : describeExpected(s->terminalId, s.get());
                 pendingErr_.atRule    = targetRule->ruleName;
                 pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
@@ -575,7 +619,7 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
             // emit the pinned diagnostic, discard the partial AST, skip to a sync
             // token, and resume the next item instead of aborting. Mirrors the
             // generated parser's recovery in emit_parser_rules.cpp.
-            if (hasRecover && recoveryBudgetLeft()) {
+            if (hasRecover && !depthAborted_ && recoveryBudgetLeft()) {
                 emitPendingSyntaxError();
                 unwindAstTo(recDepth);
                 skipToSync(*recSet);
@@ -830,7 +874,8 @@ CodeParser::predictPlanFor(const bucle::syntax::TNode* n) {
     auto it = predictPlanCache_.find(n);
     if (it != predictPlanCache_.end()) return it->second;
     bucle::syntax::PredictPlan plan =
-        bucle::syntax::analyze_predict_fork(n, predictFirst_, predictSpellings_);
+        n->isFork() ? bucle::syntax::analyze_fork(n, predictFirst_, predictSpellings_)
+                    : bucle::syntax::analyze_predict_fork(n, predictFirst_, predictSpellings_);
     auto res = predictPlanCache_.emplace(n, std::move(plan));
     return res.first->second;
 }

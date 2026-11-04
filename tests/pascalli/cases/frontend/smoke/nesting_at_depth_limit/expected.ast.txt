@@ -1,0 +1,17 @@
+
+-- parsing: tests/pascalli/cases/frontend/smoke/nesting_at_depth_limit/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=P, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|  +- item: pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+|     +- variables: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|        +- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|           |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|           |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=x, role=variable_declaration)
+|           +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=x, role=variable_assignment_lhs)
+         +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1, text=1)

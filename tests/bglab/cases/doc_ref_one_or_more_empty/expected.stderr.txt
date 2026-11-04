@@ -1,0 +1,4 @@
+none.txt:1:6: error: Unexpected token. Expected <move>, got <end of file>. While matching rule: start.
+moves:
+-----^
+  got token: id=1

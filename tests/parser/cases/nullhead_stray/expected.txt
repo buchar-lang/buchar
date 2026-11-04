@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:12: error: Unexpected token. Expected <nullhead>, got 'y'. While matching rule: shape.
+nullhead a y
+-----------^
+  got token: id=2021, lexeme='y'
+snippets:
+maybe parserfix.bg:61:14
+tree:
+(none)

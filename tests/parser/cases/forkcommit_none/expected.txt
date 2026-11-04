@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:14: error: Unexpected token. Expected one of { 'a', 'b', 'x' }, got 'q'. While matching rule: forkcommit.
+forkcommit k q
+-------------^
+  got token: id=2028, lexeme='q'
+snippets:
+forkcommit parserfix.bg:78:16
+tree:
+(none)

@@ -1,0 +1,10 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:10: error: Unexpected token. Expected <altgroup>, got 'q'. While matching rule: shape.
+altgroup q
+---------^
+  got token: id=2028, lexeme='q'
+snippets:
+tree:
+(none)

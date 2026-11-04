@@ -75,6 +75,7 @@ Vocabulary collect(const bucle::syntax::PRule& start) {
           add_once(v.fields, fields, instr.field);
       }
       if (node->nonterminalSymbol) rules.push_back(node->nonterminalSymbol.get());
+      for (const auto& b : node->forkBranches) nodes.push_back(b.get()); // BUCLE/PARSER-2
       nodes.push_back(node->altNode.get());
       nodes.push_back(node->nextNode.get());
     }

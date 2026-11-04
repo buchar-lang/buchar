@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:9: error: Unexpected token. Expected <plus1>, got ';'. While matching rule: shape.
+plus1 a ;
+--------^
+  got token: id=2018, lexeme=';'
+snippets:
+plus1 parserfix.bg:41:11
+tree:
+(none)

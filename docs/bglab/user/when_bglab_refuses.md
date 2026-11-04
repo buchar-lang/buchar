@@ -102,47 +102,108 @@ bglab: the grammar 'rules.bg' has errors
 
 Reading starts at `<start>`, so every grammar needs one.
 
-### A choice inside a bracket
+### A rule written twice
 
 `rules.bg`:
 
 ```text
-<start> = 'move' [ 'left' , 'right' ]? ';' ;
+<start> = <greeting> ;
+
+<greeting> = 'hello' ;
+
+<greeting> = 'hi' ;
 ```
 
 ```text
 $ bglab check rules.bg
-rules.bg:1:27: error: Expected ']' (TK_RBRACK) to close '[', got ','.
-<start> = 'move' [ 'left' , 'right' ]? ';' ;
---------------------------^
-  while parsing rule: start
+rules.bg:5:1: error: Rule <greeting> is defined twice; its first definition is at rules.bg:3:1.
+<greeting> = 'hi' ;
+^~~~~~~~~~
 bglab: the grammar 'rules.bg' has errors
 ```
 
-`,` separates whole rule bodies. Give the choice a rule of its own:
+A rule has one body. Join the two with `,`: `<greeting> = 'hello' , 'hi' ;`.
+
+### A `[ ]` that repeats nothing
 
 `rules.bg`:
 
 ```text
-<start> = <move> [ <move> ] ;
+<start> = [ <word> ] ;
 
-<move> = 'move' [ <side> ]? ';' ;
-
-<side> = 'left' , 'right' ;
-```
-
-`moves.txt`:
-
-```text
-move left;
-move;
-move right;
+<word> = $ , empty ;
 ```
 
 ```text
-$ bglab parse rules.bg moves.txt
-moves.txt: syntax OK
+$ bglab check rules.bg
+rules.bg:1:11: error: This [ ] repeats a body that can match nothing, so it would repeat forever. Make the body read at least one token.
+<start> = [ <word> ] ;
+----------^
+bglab: the grammar 'rules.bg' has errors
 ```
+
+`<word>` can match nothing, so a pass round the loop could read no token, and
+the loop would never end. Let the bracket hold only what reads a token -
+`[ $ ]` - and leave the choice of nothing to the bracket.
+
+### A rule that begins with itself
+
+`rules.bg`:
+
+```text
+<start> = <sum> ;
+
+<sum> = <sum> '+' # , # ;
+```
+
+```text
+$ bglab check rules.bg
+rules.bg:3:1: error: Rule <sum> is left-recursive: <sum> -> <sum>. A parser that reads from the left would enter it forever.
+<sum> = <sum> '+' # , # ;
+^~~~~
+bglab: the grammar 'rules.bg' has errors
+```
+
+The parser reads from the left, so it would enter `<sum>` again before reading
+anything, without end. Read the first number, then the rest in a loop:
+
+`rules.bg`:
+
+```text
+<start> = <sum> ;
+
+<sum> = # [ '+' # ] ;
+```
+
+`sums.txt`:
+
+```text
+1 + 2 + 3
+```
+
+```text
+$ bglab parse rules.bg sums.txt
+sums.txt: syntax OK
+```
+
+### `predict` in the middle of a choice
+
+`rules.bg`:
+
+```text
+<start> = 'go' $ , predict 'stop' ;
+```
+
+```text
+$ bglab check rules.bg
+rules.bg:1:20: error: 'predict' must begin the first alternative of a rule or of a [ ].
+<start> = 'go' $ , predict 'stop' ;
+-------------------^~~~~~~
+bglab: the grammar 'rules.bg' has errors
+```
+
+`predict` chooses between all the alternatives of its rule or its `[ ]`, so it
+stands first: `<start> = predict 'go' $ , 'stop' ;`.
 
 ### An instruction bglab does not know
 

@@ -52,6 +52,7 @@ Walk walk_rules(const TRule* start) {
         const TRule* callee = n->nonterminalSymbol.get();
         if (queued.insert(callee).second) queue.push_back(callee);
       }
+      for (const auto& b : n->forkBranches) stack.push_back(b.get()); // BUCLE/PARSER-2
       stack.push_back(n->altNode.get());
       stack.push_back(n->nextNode.get());
     }
@@ -132,15 +133,28 @@ std::string render_sets(const GrammarSession& grammar, std::size_t* conflicts) {
     const TokenSet after = mapped(follow.at(r));
 
     for (const TNode* head : body) {
-      if (!head->altNode || alternatives.count(head)) continue;
-      ++forks;
+      // A fork is an alt chain, or (BUCLE/PARSER-2) a Fork node, whose
+      // branches each carry their own alt chain.
       std::vector<const TNode*> branches;
-      for (const TNode* b = head; b; b = b->altNode.get()) branches.push_back(b);
+      std::vector<bucle::syntax::FirstSet> firsts;
+      if (head->isFork()) {
+        for (const auto& b : head->forkBranches) {
+          branches.push_back(b.get());
+          firsts.push_back(first.nodeFirst.at(b.get()));
+        }
+      } else {
+        if (!head->altNode || alternatives.count(head)) continue;
+        for (const TNode* b = head; b; b = b->altNode.get()) {
+          branches.push_back(b);
+          firsts.push_back(bucle::syntax::first_of_sequence_head(first, b));
+        }
+      }
+      ++forks;
 
       std::vector<TokenSet> lookahead;
       std::string lines;
       for (std::size_t i = 0; i < branches.size(); ++i) {
-        const auto f = bucle::syntax::first_of_sequence_head(first, branches[i]);
+        const auto& f = firsts[i];
         TokenSet la = mapped(f.tokens);
         std::string text = la.empty() ? std::string() : spell.list(la);
         if (f.hasEpsilon) {

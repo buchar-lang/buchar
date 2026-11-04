@@ -51,6 +51,11 @@ static IRNode make_from_tnode(const TNode* tn) {
         out.kind = IRNode::Kind::Recover;
         out.recoverSet = tn->recoverSet;
         out.code = tn->codeRaw;
+    } else if (tn->isFork()) {
+        // BUCLE/PARSER-2: a choice decided by the next token - consumes no input
+        // and commits nothing. Its plan is resolved in build_ir_program.
+        out.kind = IRNode::Kind::Fork;
+        out.code.clear();
     } else if (tn->isPredict()) {
         // SYNERR-4: predictive-dispatch marker — consumes no input. The plan
         // (per-branch FIRST + targets) is resolved later in build_ir_program once
@@ -80,6 +85,7 @@ std::string short_label(const IRNode& n) {
         case K::Cut:          return "cut!";
         case K::Recover:      return "recover!";
         case K::Predict:      return "predict!";
+        case K::Fork:         return "fork";
         case K::Terminal:     return "T#" + std::to_string(n.terminalId);
         case K::Nonterminal:  return std::string("NT[") + (n.nonterm ? n.nonterm->ruleName : "?") + "]";
     }
@@ -109,6 +115,12 @@ struct RuleBuilder {
         // Recurse (safe due to memo above)
         nodes[idx].next = intern(tn->nextNode.get());
         nodes[idx].alt  = intern(tn->altNode.get());
+        // A Fork's branches come after next and alt, so a graph with no Fork
+        // numbers its nodes as it always did (BUCLE/PARSER-2).
+        for (const auto& b : tn->forkBranches) {
+            const int target = intern(b.get());
+            nodes[idx].forkTargets.push_back(target);
+        }
         return idx;
     }
 };
@@ -144,7 +156,8 @@ static inline bool is_emittable_rule(const bucle::syntax::TRule* r) {
     return true;
 }
 
-// SYNERR-4: resolve every Predict node in `ir` to a concrete dispatch plan.
+// SYNERR-4: resolve every Predict node in `ir` to a concrete dispatch plan, and
+// (BUCLE/PARSER-2) every Fork node.
 // Uses the whole-grammar FIRST tables and a TNode*→IR-index map for this rule.
 static void resolve_predict_nodes(
     IRRule& ir,
@@ -152,8 +165,29 @@ static void resolve_predict_nodes(
     const std::unordered_map<bucle::lex::TokenId, std::string>& spellings)
 {
     bool anyPredict = false;
-    for (const auto& n : ir.nodes) {
-        if (n.kind == IRNode::Kind::Predict) { anyPredict = true; break; }
+    for (auto& n : ir.nodes) {
+        if (n.kind == IRNode::Kind::Predict) anyPredict = true;
+        if (n.kind != IRNode::Kind::Fork || !n.src) continue;
+
+        // BUCLE/PARSER-2: a Fork's plan, over the targets interning recorded.
+        const bucle::syntax::PredictPlan plan =
+            bucle::syntax::analyze_fork(n.src, tables, spellings);
+        n.predictLL1 = plan.isLL1;
+        n.predictBranches.clear();
+        n.predictEpsilonTarget = -1;
+        for (int bi = 0; bi < (int)plan.branches.size(); ++bi) {
+            const int target = n.forkTargets[bi];
+            if (bi == plan.epsilonBranch) {
+                n.predictEpsilonTarget = target;
+                continue;
+            }
+            IRPredictBranch irb;
+            irb.first     = plan.branches[bi].first;
+            irb.leadsName = plan.branches[bi].leadsName;
+            irb.target    = target;
+            n.predictBranches.push_back(std::move(irb));
+        }
+        n.predictExpectedOneOf = plan.expectedOneOf;
     }
     if (!anyPredict) return;
 

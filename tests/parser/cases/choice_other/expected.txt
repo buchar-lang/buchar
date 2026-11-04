@@ -1,0 +1,10 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:8: error: Unexpected token. Expected <choice>, got 'up'. While matching rule: shape.
+choice up ;
+-------^~
+  got token: id=10, lexeme='up'
+snippets:
+tree:
+(none)

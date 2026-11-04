@@ -62,19 +62,47 @@ points at the first use of the missing one.
 
 Reading starts at `<start>`, so every grammar needs one.
 
-### A choice inside a bracket
+### A rule written twice
 
-<!-- bglab-file {"case":"doc_refuse_bracket_choice","file":"rules.bg"} -->
+<!-- bglab-file {"case":"doc_refuse_rule_twice","file":"rules.bg"} -->
 
-<!-- bglab-run {"case":"doc_refuse_bracket_choice","outcome":"grammar-error"} -->
+<!-- bglab-run {"case":"doc_refuse_rule_twice","outcome":"grammar-error"} -->
 
-`,` separates whole rule bodies. Give the choice a rule of its own:
+A rule has one body. Join the two with `,`: `<greeting> = 'hello' , 'hi' ;`.
 
-<!-- bglab-file {"case":"doc_refuse_bracket_choice_fixed","file":"rules.bg"} -->
+### A `[ ]` that repeats nothing
 
-<!-- bglab-file {"case":"doc_refuse_bracket_choice_fixed","file":"moves.txt"} -->
+<!-- bglab-file {"case":"doc_refuse_empty_loop","file":"rules.bg"} -->
 
-<!-- bglab-run {"case":"doc_refuse_bracket_choice_fixed","outcome":"pass"} -->
+<!-- bglab-run {"case":"doc_refuse_empty_loop","outcome":"grammar-error"} -->
+
+`<word>` can match nothing, so a pass round the loop could read no token, and
+the loop would never end. Let the bracket hold only what reads a token -
+`[ $ ]` - and leave the choice of nothing to the bracket.
+
+### A rule that begins with itself
+
+<!-- bglab-file {"case":"doc_refuse_left_recursion","file":"rules.bg"} -->
+
+<!-- bglab-run {"case":"doc_refuse_left_recursion","outcome":"grammar-error"} -->
+
+The parser reads from the left, so it would enter `<sum>` again before reading
+anything, without end. Read the first number, then the rest in a loop:
+
+<!-- bglab-file {"case":"doc_refuse_left_recursion_fixed","file":"rules.bg"} -->
+
+<!-- bglab-file {"case":"doc_refuse_left_recursion_fixed","file":"sums.txt"} -->
+
+<!-- bglab-run {"case":"doc_refuse_left_recursion_fixed","outcome":"pass"} -->
+
+### `predict` in the middle of a choice
+
+<!-- bglab-file {"case":"doc_refuse_predict_place","file":"rules.bg"} -->
+
+<!-- bglab-run {"case":"doc_refuse_predict_place","outcome":"grammar-error"} -->
+
+`predict` chooses between all the alternatives of its rule or its `[ ]`, so it
+stands first: `<start> = predict 'go' $ , 'stop' ;`.
 
 ### An instruction bglab does not know
 

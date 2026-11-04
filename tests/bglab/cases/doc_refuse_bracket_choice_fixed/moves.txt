@@ -1,3 +1,0 @@
-move left;
-move;
-move right;

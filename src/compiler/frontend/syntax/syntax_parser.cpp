@@ -60,6 +60,7 @@ namespace {
     static inline std::string nodeLabel(const bucle::syntax::TNode& n) {
         using namespace bucle::syntax;
         if (n.isEpsilon())     return "e";
+        if (n.isFork())        return "fork";
         if (n.isNonterminal()) return "[" + n.nonterminalSymbol->ruleName + "]";
         // terminal
         if (!n.terminalLexeme.empty()) return "'" + n.terminalLexeme + "'";
@@ -352,12 +353,252 @@ NodeOrigin SyntaxParser::makeOriginFrom(const bucle::lex::Token& t) const {
 }    
 
 // -----------------------------------------------------------------------------
-// Factor Node
+// Grammar tree (BUCLE/PARSER-2)
+//
+// A rule body is parsed into this tree first and lowered to the rule graph
+// once every rule is read. The leaf nodes of the graph are made while parsing,
+// in source order, so terminal ids, origins and snippets are what they always
+// were; only the edges between them are decided later.
+// -----------------------------------------------------------------------------
+struct SyntaxParser::GItem {
+    PNode leaf;                  // a leaf element: the graph node itself
+    std::unique_ptr<GAlt> body;  // a bracket: its alternatives
+    char quant = 0;              // a bracket: '*', '?', '+', or 0 for exactly once
+    PNode out;                   // a bracket: its exit, an epsilon that carries the bracket's code
+    NodeOrigin origin;           // a bracket: its '['
+
+    bool isBracket() const noexcept { return static_cast<bool>(body); }
+    // The node a ": { ... }" written after this element attaches to.
+    const PNode& end() const noexcept { return body ? out : leaf; }
+};
+
+struct SyntaxParser::GSeq {
+    std::vector<GItem> items;
+};
+
+struct SyntaxParser::GAlt {
+    std::vector<GSeq> branches;
+};
+
+struct SyntaxParser::RuleDef {
+    PRule rule;
+    NodeOrigin site;             // the defining <name>
+    std::unique_ptr<GAlt> body;
+};
+
+// -----------------------------------------------------------------------------
+// Lowering: what the walkers will do, asked of the tree, and the tree turned
+// into the rule graph.
+//
+// A Wirth graph expresses a choice by chaining each branch's first node to the
+// next through `alt`. Both walkers take an `alt` only when a node fails without
+// reading input, and never take one from an epsilon, so a chain is right only
+// when every branch that something else follows begins with a terminal or with
+// a nonterminal that cannot match nothing, and when that node's `alt` means
+// the same in every context it is reached from. Where that holds, the graph is
+// the chain it always was. Where it does not, the choice is a Fork, which
+// decides by the next token. A `predict` heading the first branch keeps its
+// own encoding: its alt chain is the list of branches it dispatches over.
+// -----------------------------------------------------------------------------
+struct SyntaxParser::Lowering {
+    struct Frag {
+        PNode head;                // where the fragment is entered
+        std::vector<PNode> tails;  // nodes whose next is the fragment's continuation
+    };
+
+    SyntaxParser& self;
+    std::unordered_map<const TRule*, bool> nullableRule;
+    std::unordered_set<const TNode*> loopTargets;  // nodes a loop returns to
+
+    Lowering(SyntaxParser& parser, const std::vector<RuleDef>& defs) : self(parser) {
+        for (const auto& d : defs) nullableRule[d.rule.get()] = false;
+        for (bool changed = true; changed;) {
+            changed = false;
+            for (const auto& d : defs) {
+                bool& n = nullableRule[d.rule.get()];
+                if (!n && nullable(*d.body)) { n = true; changed = true; }
+            }
+        }
+    }
+
+    // Can it match nothing?
+    bool nullable(const GItem& it) const {
+        if (it.isBracket()) {
+            if (it.quant == '*' || it.quant == '?') return true;
+            return nullable(*it.body);  // '+' and exactly once
+        }
+        const TNode& n = *it.leaf;
+        if (n.isNonterminal()) {
+            const auto f = nullableRule.find(n.nonterminalSymbol.get());
+            return f != nullableRule.end() && f->second;
+        }
+        return !n.isTerminal();  // empty, cut, recover, predict
+    }
+    bool nullable(const GSeq& s) const {
+        for (const auto& it : s.items) {
+            if (!nullable(it)) return false;
+        }
+        return true;
+    }
+    bool nullable(const GAlt& a) const {
+        for (const auto& b : a.branches) {
+            if (nullable(b)) return true;
+        }
+        return false;
+    }
+
+    // The rules a body may enter before it reads a token.
+    void leftCalls(const GAlt& a, std::vector<const TRule*>& out) const {
+        for (const auto& b : a.branches) leftCalls(b, out);
+    }
+    void leftCalls(const GSeq& s, std::vector<const TRule*>& out) const {
+        for (const auto& it : s.items) {
+            if (it.isBracket()) leftCalls(*it.body, out);
+            else if (it.leaf->isNonterminal()) out.push_back(it.leaf->nonterminalSymbol.get());
+            if (!nullable(it)) return;
+        }
+    }
+
+    // Every edge is set once. Overwriting one is how the old construction lost
+    // nested brackets, so it is refused rather than assumed away.
+    void link(PNode& slot, const PNode& to) {
+        if (slot && slot != to) {
+            self.ReportAt(to->origin, 1,
+                          "Internal: the rule graph would lose an edge here (BUCLE/PARSER-2).", 54);
+            return;
+        }
+        slot = to;
+    }
+
+    static PNode fork(std::vector<PNode> branches, int defaultBranch, const NodeOrigin& at) {
+        auto f = std::make_shared<TNode>(syntax::TK_FORK, nullptr, nullptr);
+        f->terminalLexeme = "fork";
+        f->origin = at;
+        f->forkBranches = std::move(branches);
+        f->forkDefault = defaultBranch;
+        return f;
+    }
+
+    // Fails without reading input exactly when its branch cannot start here,
+    // and is reached from nowhere else that would read its alt differently.
+    bool chainable(const PNode& h) const {
+        if (h->altNode || loopTargets.count(h.get())) return false;
+        if (h->isTerminal()) return true;
+        if (!h->isNonterminal()) return false;
+        const auto f = nullableRule.find(h->nonterminalSymbol.get());
+        return f == nullableRule.end() || !f->second;
+    }
+
+    // A choice between branches, then `exit` when there is one (a bracket's way
+    // out). Returns the node the choice is entered at.
+    PNode choice(const std::vector<Frag>& br, const std::vector<bool>& canBeEmpty,
+                 const PNode& exit, const NodeOrigin& at) {
+        if (br.size() == 1 && !exit) return br.front().head;
+
+        if (br.front().head->isPredict()) {
+            PNode anchor = br.front().head;
+            for (std::size_t i = 1; i < br.size(); ++i) {
+                PNode h = br[i].head;
+                if (h->altNode || loopTargets.count(h.get()))
+                    h = fork({h}, canBeEmpty[i] ? 0 : -1, h->origin);
+                link(anchor->altNode, h);
+                anchor = h;
+            }
+            if (exit) link(anchor->altNode, exit);
+            return br.front().head;
+        }
+
+        const std::size_t followed = exit ? br.size() : br.size() - 1;
+        bool chain = true;
+        for (std::size_t i = 0; i < followed && chain; ++i) chain = chainable(br[i].head);
+        if (chain) {
+            for (std::size_t i = 0; i + 1 < br.size(); ++i) link(br[i].head->altNode, br[i + 1].head);
+            if (exit) link(br.back().head->altNode, exit);
+            return br.front().head;
+        }
+
+        std::vector<PNode> targets;
+        for (const auto& f : br) targets.push_back(f.head);
+        int defaultBranch = -1;
+        if (exit) {
+            targets.push_back(exit);
+            defaultBranch = static_cast<int>(targets.size()) - 1;
+        } else {
+            for (std::size_t i = 0; i < br.size(); ++i) {
+                if (canBeEmpty[i]) { defaultBranch = static_cast<int>(i); break; }
+            }
+        }
+        return fork(std::move(targets), defaultBranch, at);
+    }
+
+    Frag lower(GSeq& s) {
+        Frag out;
+        for (auto& it : s.items) {
+            Frag f = lower(it);
+            if (!out.head) out.head = f.head;
+            else for (const auto& t : out.tails) link(t->nextNode, f.head);
+            out.tails = std::move(f.tails);
+        }
+        return out;
+    }
+
+    Frag lower(GItem& it) {
+        if (!it.isBracket()) return Frag{it.leaf, {it.leaf}};
+
+        std::vector<Frag> br;
+        std::vector<bool> canBeEmpty;
+        for (auto& b : it.body->branches) {
+            br.push_back(lower(b));
+            canBeEmpty.push_back(nullable(b));
+        }
+        auto continueAt = [&](const PNode& to) {
+            for (const auto& f : br)
+                for (const auto& t : f.tails) link(t->nextNode, to);
+        };
+
+        PNode entry;
+        switch (it.quant) {
+            case '*':  // zero or more: every pass returns to the choice, which may leave
+                entry = choice(br, canBeEmpty, it.out, it.origin);
+                continueAt(entry);
+                loopTargets.insert(entry.get());
+                break;
+            case '?':  // zero or one
+                entry = choice(br, canBeEmpty, it.out, it.origin);
+                continueAt(it.out);
+                break;
+            case '+':  // one or more: the first pass has no way out
+                entry = choice(br, canBeEmpty, nullptr, it.origin);
+                continueAt(fork({entry, it.out}, 1, it.origin));
+                loopTargets.insert(entry.get());
+                break;
+            default:   // exactly once
+                entry = choice(br, canBeEmpty, nullptr, it.origin);
+                continueAt(it.out);
+                break;
+        }
+        return Frag{entry, {it.out}};
+    }
+
+    PNode lower(GAlt& body, const NodeOrigin& at) {
+        std::vector<Frag> br;
+        std::vector<bool> canBeEmpty;
+        for (auto& b : body.branches) {
+            br.push_back(lower(b));
+            canBeEmpty.push_back(nullable(b));
+        }
+        return choice(br, canBeEmpty, nullptr, at);
+    }
+};
+
+// -----------------------------------------------------------------------------
+// Factor
 // Contract: consumes ≥1 token on success.
 // Leaves lookahead at the first token NOT part of the factor (or right after the code block tail).
 // -----------------------------------------------------------------------------
-void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
+void SyntaxParser::ParseFactor(GItem& item) {
     const Token t = peek();
+    PNode& startNode = item.leaf;
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
         t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
@@ -402,7 +643,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             consume(); // 'empty'
             startNode = std::make_shared<TNode>(); // TK_EMPTY
             startNode->origin = makeOriginFrom(t);
-            endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'empty' if you like
             return;
         } else if (t.id == TK_NEWLINE_KW) {
@@ -411,7 +651,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(bucle::lex::TK_NEWLINE, nullptr, nullptr);
             startNode->terminalLexeme = "nl";
             startNode->origin = makeOriginFrom(t);
-            endNode = startNode;
             maybeAttachCode(startNode);
             return;
         } else if (t.id == TK_CUT_KW) {
@@ -422,7 +661,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(syntax::TK_CUT, nullptr, nullptr);
             startNode->terminalLexeme = "cut";
             startNode->origin = makeOriginFrom(t);
-            endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'cut' (unusual, but consistent)
             return;
         } else if (t.id == TK_PREDICT_KW) {
@@ -440,7 +678,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
                 startNode->predictMandatory = true;
                 startNode->terminalLexeme = "predict!";
             }
-            endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'predict' (unusual, but consistent)
             return;
         } else if (t.id == TK_RECOVER_KW) {
@@ -487,7 +724,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
                 return;
             }
 
-            endNode = startNode;
             maybeAttachCode(startNode);
             return;
         } else { // placeholders (<#>, <$>)
@@ -496,7 +732,6 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this placeholder
         }
 
-        endNode = startNode;
         maybeAttachCode(startNode);
         return;
     }
@@ -504,143 +739,173 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     if (t.id == TK_LBRACK) {
         consume(); // '['
 
-        // Build the group's content *into the current factor slot*:
-        // TermNode writes the first inner node into 'startNode' (the hole),
-        // and returns the last inner node in the 2nd/3rd out-params.
-        PNode groupEnd = nullptr;
-        PNode groupLast = nullptr;
-        TermNode(startNode /* the outer "hole" to fill */, groupEnd, groupLast);
+        // A bracket holds alternatives, as a rule body does (BUCLE/PARSER-2).
+        item.body = std::make_unique<GAlt>();
+        ParseExpression(*item.body);
         if (error) return;
-
-        // Now 'startNode' is the group's ENTRY node
-        PNode groupEntry = startNode;
 
         // Expect closing ']'
         if (!expectAndConsume(TK_RBRACK, "to close '['")) return;
 
         // Optional postfix quantifier after ']' : '*', '+', '?'
-        enum class Q { None, Star, Plus, QMark };
-        Q q = Q::None;
+        char q = 0;
         switch (peek().id) {
-            case TK_STAR:   q = Q::Star;  consume(); break;
-            case TK_PLUS:   q = Q::Plus;  consume(); break;
-            case TK_QMARK:  q = Q::QMark; consume(); break;
-            default:        q = Q::None;  break;
+            case TK_STAR:  q = '*'; consume(); break;
+            case TK_PLUS:  q = '+'; consume(); break;
+            case TK_QMARK: q = '?'; consume(); break;
+            default:       break;
         }
-
-        // Exit epsilon (used by ?,*,+ and by the Star/Optional default)
-        auto makeEps = [&](const NodeOrigin& o)->PNode {
-            auto e = std::make_shared<TNode>(); // TK_EMPTY
-            e->origin = o;
-            return e;
-        };
-        const NodeOrigin o = makeOriginFrom(t); // use '[' origin for these nodes
 
         // Choose semantics for bare [] (keeps backward compatibility)
-        auto effectiveQ = q;
-        if (effectiveQ == Q::None) {
+        if (q == 0) {
             switch (bracketDefault_) {
-                case BracketDefault::Star:       effectiveQ = Q::Star;  break; // current behavior
-                case BracketDefault::Optional:   effectiveQ = Q::QMark; break;
-                case BracketDefault::ExactlyOne: /* stays None */       break;
+                case BracketDefault::Star:       q = '*'; break; // current behavior
+                case BracketDefault::Optional:   q = '?'; break;
+                case BracketDefault::ExactlyOne: break;          // stays 0
             }
         }
 
-        // Wire according to quantifier
-        switch (effectiveQ) {
-            case Q::Star: {
-                // zero-or-more: loop from last to entry; skip via entry->alt
-                PNode out = makeEps(o);
-                if (groupLast) groupLast->nextNode = groupEntry; // repeat
-                if (groupEntry) groupEntry->altNode = out;       // skip/exit
-                // For the outer sequencer, the "end" of this factor is the OUT node
-                endNode = out;
-                break;
-            }
-            case Q::QMark: {
-                // zero-or-one: take path goes last->out; skip path is entry->out
-                PNode out = makeEps(o);
-                if (groupLast)  groupLast->nextNode  = out;
-                if (groupEntry) groupEntry->altNode  = out;
-                endNode = out;
-                break;
-            }
-            case Q::Plus: {
-                // one-or-more: must take once; then loop or exit
-                PNode out = makeEps(o);
-                if (groupLast) {
-                    groupLast->nextNode = groupEntry; // loop
-                    groupLast->altNode  = out;        // exit
-                }
-                endNode = out;
-                break;
-            }
-            case Q::None: {
-                // Exactly-one grouping: just pass-through (no epsilon, no loop)
-                endNode = groupLast; // next factor will attach at groupLast->nextNode
-                break;
-            }
-        }
+        item.quant  = q;
+        item.origin = makeOriginFrom(t); // use '[' origin for the bracket's nodes
+        item.out    = std::make_shared<TNode>(); // TK_EMPTY: the bracket's exit
+        item.out->origin = item.origin;
 
         // Attach code to the *exit* of the group so it fires once on completion
-        maybeAttachCode(endNode);
+        maybeAttachCode(item.out);
         return;
     }
-
 
     const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_CHAR_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
     Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);
 }
 
 // -----------------------------------------------------------------------------
-// Term Node
+// Term
 // Contract: parses one or more factors in sequence.
-// Returns: startNode points to the first factor node; endNode to last;
-// 'last' is an alias of endNode (kept for compatibility with your wiring).
 // -----------------------------------------------------------------------------
-void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
+void SyntaxParser::ParseTerm(GSeq& seq) {
     if (!isFactorStart(peek().id)) {
         const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_CHAR_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
         Error("Expected factor at start of term (" + expected + "), got " + formatGotToken(peek()) + ".", 43);
         return;
     }
 
-    PNode a;
-    FactorNode(startNode, a);
-    if (error) return;
-    endNode = a;
-
-    while (isFactorStart(peek().id)) {
-        PNode b;
-        FactorNode(a->nextNode, b);
+    do {
+        seq.items.emplace_back();
+        ParseFactor(seq.items.back());
         if (error) return;
-        if (a) a->altNode = nullptr;             // keep sequencing clear
-        a = b;
-    }
+    } while (isFactorStart(peek().id));
 
-    maybeAttachCode(a);
-    last = a;
+    // A second ": { ... }" after the last element replaces its code.
+    PNode last = seq.items.back().end();
+    maybeAttachCode(last);
 }
 
 // -----------------------------------------------------------------------------
-// Expression Node
+// Expression
 // Contract: parses a term and zero or more ", term" alternatives.
 // -----------------------------------------------------------------------------
-void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
-    PNode a, last;
-    TermNode(startNode, a, last);
+void SyntaxParser::ParseExpression(GAlt& alt) {
+    alt.branches.emplace_back();
+    ParseTerm(alt.branches.back());
     if (error) return;
-    if (last) last->nextNode = nullptr;          // terminate the first branch
 
     while (peek().id == TK_ALTERNATIVE) {
         consume(); // ','
-        PNode b, lastB;
-        TermNode(a->altNode, b, lastB);
+        alt.branches.emplace_back();
+        ParseTerm(alt.branches.back());
         if (error) return;
-        if (lastB) lastB->nextNode = nullptr;    // terminate each alternative branch
-        a = b;
     }
-    endNode = a;
+}
+
+// -----------------------------------------------------------------------------
+// After every rule is read
+// -----------------------------------------------------------------------------
+void SyntaxParser::ReportAt(const NodeOrigin& at, int width, const std::string& message, int errorCode) {
+    bucle::lex::SourceLocation loc;
+    loc.fileId = at.fileId;
+    loc.unitId = at.unitId;
+    loc.line   = at.line;
+    loc.column = at.column;
+    L.reportErrorAt(loc, std::max(1, width), message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+    error = errorCode;
+}
+
+// What no walker can honour is refused, at a position (BUCLE/PARSER-2).
+bool SyntaxParser::CheckGrammar(const std::vector<RuleDef>& defs, const Lowering& low) {
+    // `predict` placement, and loops whose body can match nothing.
+    struct Walk {
+        SyntaxParser& self;
+        const Lowering& low;
+
+        bool check(const GAlt& a) {
+            for (std::size_t bi = 0; bi < a.branches.size(); ++bi) {
+                const auto& items = a.branches[bi].items;
+                for (std::size_t ii = 0; ii < items.size(); ++ii) {
+                    const GItem& it = items[ii];
+                    if (it.isBracket()) {
+                        if ((it.quant == '*' || it.quant == '+') && low.nullable(*it.body)) {
+                            self.ReportAt(it.origin, 1,
+                                          "This [ ] repeats a body that can match nothing, so it would "
+                                          "repeat forever. Make the body read at least one token.", 51);
+                            return false;
+                        }
+                        if (!check(*it.body)) return false;
+                    } else if (it.leaf->isPredict() && (bi != 0 || ii != 0)) {
+                        const std::string& word = it.leaf->terminalLexeme;
+                        self.ReportAt(it.leaf->origin, static_cast<int>(word.size()),
+                                      "'" + word + "' must begin the first alternative of a rule "
+                                      "or of a [ ].", 53);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+    };
+    Walk walk{*this, low};
+    for (const auto& d : defs) {
+        if (!walk.check(*d.body)) return false;
+    }
+
+    // Left recursion: a rule that can enter itself before reading a token.
+    std::unordered_map<const TRule*, std::vector<const TRule*>> calls;
+    for (const auto& d : defs) low.leftCalls(*d.body, calls[d.rule.get()]);
+
+    std::unordered_map<const TRule*, int> state; // 0 unseen, 1 on the path, 2 done
+    std::vector<const TRule*> path;
+    std::function<bool(const TRule*)> visit = [&](const TRule* r) -> bool {
+        state[r] = 1;
+        path.push_back(r);
+        for (const TRule* c : calls[r]) {
+            if (state[c] == 1) {
+                std::string cycle;
+                for (auto p = std::find(path.begin(), path.end(), c); p != path.end(); ++p)
+                    cycle += "<" + (*p)->ruleName + "> -> ";
+                cycle += "<" + c->ruleName + ">";
+                ReportAt(c->origin, static_cast<int>(c->ruleName.size()) + 2,
+                         "Rule <" + c->ruleName + "> is left-recursive: " + cycle +
+                         ". A parser that reads from the left would enter it forever.", 52);
+                return false;
+            }
+            if (state[c] == 0 && !visit(c)) return false;
+        }
+        state[r] = 2;
+        path.pop_back();
+        return true;
+    };
+    for (const auto& d : defs) {
+        if (state[d.rule.get()] == 0 && !visit(d.rule.get())) return false;
+    }
+    return true;
+}
+
+bool SyntaxParser::LowerRules(std::vector<RuleDef>& defs, Lowering& low) {
+    for (auto& d : defs) {
+        d.rule->inputNode = low.lower(*d.body, d.site);
+        if (error) return false;
+    }
+    return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -661,7 +926,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
         // setFileName returns true on success
         if (!L.setFileName(fileName)) {
             Error("Unable to open syntax file: " + fileName, 6);
-            return false; 
+            return false;
         }
         // --- PRIME THE LEXER: advance once to materialize the first token
         consume();
@@ -671,6 +936,9 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     endRule  = std::make_shared<TRule>("\x01", nullptr, nullptr);
     listRule = endRule;
     FindRule("start", startRule);
+
+    std::vector<RuleDef> defs;
+    std::unordered_map<const TRule*, std::size_t> defined; // rule -> its index in defs
 
     // Drive by lookahead only; no priming consume.
     while (!atEnd()) {
@@ -682,17 +950,33 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
 
         PRule h;
         FindRule(peek().lexeme, h);
+
+        // A second definition would silently replace the first.
+        if (const auto d = defined.find(h.get()); d != defined.end()) {
+            const NodeOrigin& first = defs[d->second].site;
+            ReportAt(makeOriginFrom(ruleTok), static_cast<int>(h->ruleName.size()) + 2,
+                     "Rule <" + h->ruleName + "> is defined twice; its first definition is at " +
+                     first.fileName + ":" + std::to_string(first.line) + ":" +
+                     std::to_string(first.column) + ".", 50);
+            return false;
+        }
+
         h->origin = makeOriginFrom(ruleTok);    // record which syntax grammar file defines this rule
         consume();                              // eat rule name
 
         if (!expectAndConsume(TK_ASSIGN, "after rule name")) return false; // '='
 
+        RuleDef def;
+        def.rule = h;
+        def.site = h->origin;
+        def.body = std::make_unique<GAlt>();
         {
             RuleScope _rs(this, h->ruleName);    // rule context for diagnostics
-            ExpressionNode(h->inputNode, startNode);
+            ParseExpression(*def.body);
             if (error) return false;
         }
-        if (startNode) startNode->altNode = nullptr; // clean rule entry
+        defined.emplace(h.get(), defs.size());
+        defs.push_back(std::move(def));
 
         ++rulesCount;
 
@@ -707,7 +991,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     auto it = listRule;
     isValid = true;
     while (it != endRule) {
-        if (it->inputNode == nullptr) {
+        if (defined.count(it.get()) == 0) {
             const std::string message = "Undefined symbol '" + it->ruleName + "'";
             if (it->origin.line == 0) {
                 Error(message, 9); // never referenced (<start>): no site to name
@@ -728,6 +1012,12 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
         it = it->nextRule;
     }
     if (!isValid) return false;
+
+    Lowering low(*this, defs);
+    if (!CheckGrammar(defs, low) || !LowerRules(defs, low)) {
+        isValid = false;
+        return false;
+    }
 
     Log("Compiled " + std::to_string(rulesCount) + " rules", 1);
     return true;
@@ -766,6 +1056,18 @@ void SyntaxParser::PrintNodes(const PNode root, const PNode /*stopNode*/, int /*
             std::cout << "\n";
         }
 
+        static std::vector<std::pair<std::string, PNode>> childrenOf(const PNode& n) {
+            std::vector<std::pair<std::string, PNode>> kids;
+            if (n->nextNode) kids.emplace_back("next", n->nextNode);
+            if (n->altNode)  kids.emplace_back("alt",  n->altNode);
+            for (std::size_t b = 0; b < n->forkBranches.size(); ++b) {
+                const bool isDefault = static_cast<int>(b) == n->forkDefault;
+                kids.emplace_back(isDefault ? "default" : "branch" + std::to_string(b + 1),
+                                  n->forkBranches[b]);
+            }
+            return kids;
+        }
+
         void visitChildEdge(const std::string& edgeName,
                             const PNode& child,
                             const std::string& prefix,
@@ -795,10 +1097,8 @@ void SyntaxParser::PrintNodes(const PNode root, const PNode /*stopNode*/, int /*
             path.insert(child.get());
             const std::string childPrefix = prefix + (isLastChild ? "   " : "|  ");
 
-            // Children of this child: next first, then alt
-            std::vector<std::pair<std::string, PNode>> kids;
-            if (child->nextNode) kids.emplace_back("next", child->nextNode);
-            if (child->altNode)  kids.emplace_back("alt",  child->altNode);
+            // Children of this child: next first, then alt, then a fork's branches
+            const auto kids = childrenOf(child);
 
             for (std::size_t i = 0; i < kids.size(); ++i) {
                 visitChildEdge(kids[i].first, kids[i].second, childPrefix, i + 1 == kids.size());
@@ -811,10 +1111,8 @@ void SyntaxParser::PrintNodes(const PNode root, const PNode /*stopNode*/, int /*
             ensureId(root.get());
             printNodeHeader(root, /*prefix*/"", /*withConnector*/false, /*isLast*/false);
 
-            // Root children: next then alt
-            std::vector<std::pair<std::string, PNode>> kids;
-            if (root->nextNode) kids.emplace_back("next", root->nextNode);
-            if (root->altNode)  kids.emplace_back("alt",  root->altNode);
+            // Root children: next then alt, then a fork's branches
+            const auto kids = childrenOf(root);
 
             path.insert(root.get());
             for (std::size_t i = 0; i < kids.size(); ++i) {

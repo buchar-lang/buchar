@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:14: error: Unexpected token. Expected <choiceloop>, got 'c'. While matching rule: shape.
+choiceloop a c ;
+-------------^
+  got token: id=2019, lexeme='c'
+snippets:
+choiceloop parserfix.bg:65:18
+tree:
+(none)

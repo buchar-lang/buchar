@@ -1,0 +1,12 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:12: error: Unexpected token. Expected <altgroup>, got 'c'. While matching rule: shape.
+altgroup a c
+-----------^
+  got token: id=2019, lexeme='c'
+snippets:
+altgroup parserfix.bg:47:16
+altgroup parserfix.bg:47:14
+tree:
+(none)

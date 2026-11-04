@@ -1,0 +1,8 @@
+{
+  "purpose": "Refusals: a [ ] that repeats a body able to match nothing.",
+  "args": [
+    "check",
+    "rules.bg"
+  ],
+  "exit": 3
+}

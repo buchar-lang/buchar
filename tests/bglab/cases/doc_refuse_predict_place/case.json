@@ -1,0 +1,8 @@
+{
+  "purpose": "Refusals: predict that does not begin the first alternative.",
+  "args": [
+    "check",
+    "rules.bg"
+  ],
+  "exit": 3
+}
