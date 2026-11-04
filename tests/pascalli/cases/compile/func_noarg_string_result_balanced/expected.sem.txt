@@ -283,7 +283,7 @@ facts:
     n24 pascalli::FunctionDeclarationASTNode -> t13
     n25 pascalli::IdentifierASTNode -> t13
     n27 pascalli::TypeSpecificationItemASTNode -> t5
-    n33 pascalli::IdentifierASTNode -> t0
+    n33 pascalli::IdentifierASTNode -> t5
     n34 pascalli::FunctionCallASTNode -> t5
     n35 pascalli::IdentifierASTNode -> t0
     n37 pascalli::StringASTNode -> t5
@@ -291,7 +291,7 @@ facts:
     n41 pascalli::FunctionDeclarationASTNode -> t13
     n42 pascalli::IdentifierASTNode -> t13
     n44 pascalli::TypeSpecificationItemASTNode -> t5
-    n50 pascalli::IdentifierASTNode -> t0
+    n50 pascalli::IdentifierASTNode -> t5
     n51 pascalli::FunctionCallASTNode -> t5
     n52 pascalli::IdentifierASTNode -> t0
     n54 pascalli::IdentifierASTNode -> t5

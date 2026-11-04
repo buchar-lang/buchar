@@ -196,7 +196,7 @@ facts:
     n11 pascalli::IdentifierASTNode -> t2
     n12 pascalli::TypeSpecificationItemASTNode -> t2
     n13 pascalli::TypeSpecificationItemASTNode -> t2
-    n19 pascalli::IdentifierASTNode -> t0
+    n19 pascalli::IdentifierASTNode -> t2
     n20 pascalli::BinaryOperatorASTNode -> t2
     n21 pascalli::IdentifierASTNode -> t2
     n22 pascalli::IdentifierASTNode -> t2
@@ -207,7 +207,7 @@ facts:
     n32 pascalli::IdentifierASTNode -> t5
     n33 pascalli::TypeSpecificationItemASTNode -> t5
     n34 pascalli::TypeSpecificationItemASTNode -> t5
-    n40 pascalli::IdentifierASTNode -> t0
+    n40 pascalli::IdentifierASTNode -> t5
     n41 pascalli::IdentifierASTNode -> t5
     n43 pascalli::FunctionDeclarationASTNode -> t15
     n44 pascalli::IdentifierASTNode -> t15
@@ -216,7 +216,7 @@ facts:
     n51 pascalli::IdentifierASTNode -> t3
     n52 pascalli::TypeSpecificationItemASTNode -> t3
     n53 pascalli::TypeSpecificationItemASTNode -> t3
-    n59 pascalli::IdentifierASTNode -> t0
+    n59 pascalli::IdentifierASTNode -> t3
     n60 pascalli::BinaryOperatorASTNode -> t3
     n61 pascalli::IdentifierASTNode -> t3
     n62 pascalli::IdentifierASTNode -> t3

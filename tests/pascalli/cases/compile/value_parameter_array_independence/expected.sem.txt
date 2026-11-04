@@ -196,7 +196,7 @@ facts:
     n33 pascalli::IdentifierASTNode -> t13
     n34 pascalli::NumberASTNode -> t2
     n35 pascalli::NumberASTNode -> t2
-    n38 pascalli::IdentifierASTNode -> t0
+    n38 pascalli::IdentifierASTNode -> t2
     n39 pascalli::BinaryOperatorASTNode -> t2
     n40 pascalli::BinaryOperatorASTNode -> t2
     n41 pascalli::ArrayAccessASTNode -> t2

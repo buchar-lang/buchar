@@ -882,7 +882,16 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
   if (varNode) {
     auto symIt = s.sem.resolvedSymbol.find(varNode);
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
-      const Type* elem = helpers::getArrayElementType(symIt->second->declaredType);
+      // BUCLE/ARC-FIX-2: a Function base names its result, as it does for
+      // set_type_and_category_from_symbol. `F[i] := s` inside F's body was
+      // typed `error`, so it accepted any right-hand side and lowered as a
+      // scalar store that neither retained the string nor released the old one.
+      const Symbol* sym = symIt->second;
+      const Type* baseTy = sym->declaredType;
+      if (sym->kind == SymbolKind::Function && baseTy
+          && baseTy->kind == TypeKind::Function && !baseTy->params.empty())
+        baseTy = baseTy->params.front();
+      const Type* elem = helpers::getArrayElementType(baseTy);
       if (elem) elemType = elem;
     } else {
       // Nested access: varNode is an inner ArrayAccessASTNode, not a symbol.

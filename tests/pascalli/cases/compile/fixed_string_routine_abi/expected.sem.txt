@@ -254,7 +254,7 @@ facts:
     n67 pascalli::IdentifierASTNode -> t16
     n69 pascalli::FixedStringTypeASTNode -> t13
     n70 pascalli::NumberASTNode -> t2
-    n76 pascalli::IdentifierASTNode -> t0
+    n76 pascalli::IdentifierASTNode -> t13
     n77 pascalli::StringASTNode -> t5
     n81 pascalli::IdentifierASTNode -> t13
     n82 pascalli::StringASTNode -> t5

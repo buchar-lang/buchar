@@ -122,7 +122,7 @@ facts:
     n11 pascalli::TypeSpecificationItemASTNode -> t5
     n17 pascalli::IdentifierASTNode -> t5
     n18 pascalli::StringASTNode -> t5
-    n21 pascalli::IdentifierASTNode -> t0
+    n21 pascalli::IdentifierASTNode -> t5
     n22 pascalli::IdentifierASTNode -> t5
     n26 pascalli::VarDeclarationItemASTNode -> t5
     n28 pascalli::IdentifierASTNode -> t5

@@ -160,7 +160,7 @@ facts:
     n48 pascalli::ProcedureCallStatementASTNode -> t1
     n49 pascalli::IdentifierASTNode -> t0
     n51 pascalli::IdentifierASTNode -> t8
-    n54 pascalli::IdentifierASTNode -> t0
+    n54 pascalli::IdentifierASTNode -> t2
     n55 pascalli::NumberASTNode -> t2
     n58 pascalli::ProcedureCallStatementASTNode -> t1
     n59 pascalli::IdentifierASTNode -> t0

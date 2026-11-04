@@ -164,7 +164,7 @@ facts:
     n18 pascalli::IdentifierASTNode -> t13
     n19 pascalli::TypeSpecificationItemASTNode -> t13
     n20 pascalli::TypeSpecificationItemASTNode -> t2
-    n26 pascalli::IdentifierASTNode -> t0
+    n26 pascalli::IdentifierASTNode -> t2
     n27 pascalli::BinaryOperatorASTNode -> t2
     n28 pascalli::BinaryOperatorASTNode -> t2
     n29 pascalli::ArrayAccessASTNode -> t2

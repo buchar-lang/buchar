@@ -155,22 +155,22 @@ facts:
     n3 pascalli::FunctionDeclarationASTNode -> t13
     n4 pascalli::IdentifierASTNode -> t13
     n6 pascalli::TypeSpecificationItemASTNode -> t2
-    n12 pascalli::IdentifierASTNode -> t0
+    n12 pascalli::IdentifierASTNode -> t2
     n13 pascalli::NumberASTNode -> t2
     n15 pascalli::FunctionDeclarationASTNode -> t14
     n16 pascalli::IdentifierASTNode -> t14
     n18 pascalli::TypeSpecificationItemASTNode -> t3
-    n24 pascalli::IdentifierASTNode -> t0
+    n24 pascalli::IdentifierASTNode -> t3
     n25 pascalli::NumberASTNode -> t3
     n27 pascalli::FunctionDeclarationASTNode -> t15
     n28 pascalli::IdentifierASTNode -> t15
     n30 pascalli::TypeSpecificationItemASTNode -> t4
-    n36 pascalli::IdentifierASTNode -> t0
+    n36 pascalli::IdentifierASTNode -> t4
     n37 pascalli::BooleanASTNode -> t4
     n39 pascalli::FunctionDeclarationASTNode -> t16
     n40 pascalli::IdentifierASTNode -> t16
     n42 pascalli::TypeSpecificationItemASTNode -> t5
-    n48 pascalli::IdentifierASTNode -> t0
+    n48 pascalli::IdentifierASTNode -> t5
     n49 pascalli::StringASTNode -> t5
     n52 pascalli::ProcedureCallStatementASTNode -> t1
     n53 pascalli::IdentifierASTNode -> t0

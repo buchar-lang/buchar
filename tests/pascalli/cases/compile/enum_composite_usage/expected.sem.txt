@@ -310,7 +310,7 @@ facts:
     n39 pascalli::IdentifierASTNode -> t13
     n40 pascalli::TypeSpecificationItemASTNode -> t13
     n41 pascalli::TypeSpecificationItemASTNode -> t13
-    n47 pascalli::IdentifierASTNode -> t0
+    n47 pascalli::IdentifierASTNode -> t13
     n48 pascalli::FunctionCallASTNode -> t13
     n49 pascalli::IdentifierASTNode -> t0
     n51 pascalli::IdentifierASTNode -> t13

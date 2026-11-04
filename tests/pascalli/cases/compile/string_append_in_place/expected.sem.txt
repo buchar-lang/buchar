@@ -478,7 +478,7 @@ facts:
     n35 pascalli::IdentifierASTNode -> t2
     n36 pascalli::TypeSpecificationItemASTNode -> t2
     n37 pascalli::TypeSpecificationItemASTNode -> t5
-    n43 pascalli::IdentifierASTNode -> t0
+    n43 pascalli::IdentifierASTNode -> t5
     n44 pascalli::FunctionCallASTNode -> t5
     n45 pascalli::IdentifierASTNode -> t0
     n47 pascalli::StringASTNode -> t5

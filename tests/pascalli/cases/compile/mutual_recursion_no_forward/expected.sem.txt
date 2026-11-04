@@ -172,9 +172,9 @@ facts:
     n17 pascalli::BinaryOperatorASTNode -> t4
     n18 pascalli::IdentifierASTNode -> t2
     n19 pascalli::NumberASTNode -> t2
-    n21 pascalli::IdentifierASTNode -> t0
+    n21 pascalli::IdentifierASTNode -> t2
     n22 pascalli::NumberASTNode -> t2
-    n24 pascalli::IdentifierASTNode -> t0
+    n24 pascalli::IdentifierASTNode -> t2
     n25 pascalli::FunctionCallASTNode -> t2
     n26 pascalli::IdentifierASTNode -> t0
     n28 pascalli::BinaryOperatorASTNode -> t2
@@ -189,9 +189,9 @@ facts:
     n46 pascalli::BinaryOperatorASTNode -> t4
     n47 pascalli::IdentifierASTNode -> t2
     n48 pascalli::NumberASTNode -> t2
-    n50 pascalli::IdentifierASTNode -> t0
+    n50 pascalli::IdentifierASTNode -> t2
     n51 pascalli::NumberASTNode -> t2
-    n53 pascalli::IdentifierASTNode -> t0
+    n53 pascalli::IdentifierASTNode -> t2
     n54 pascalli::FunctionCallASTNode -> t2
     n55 pascalli::IdentifierASTNode -> t2
     n57 pascalli::BinaryOperatorASTNode -> t2

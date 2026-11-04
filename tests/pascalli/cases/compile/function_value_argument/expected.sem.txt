@@ -171,7 +171,7 @@ facts:
     n9 pascalli::IdentifierASTNode -> t3
     n10 pascalli::TypeSpecificationItemASTNode -> t3
     n11 pascalli::TypeSpecificationItemASTNode -> t3
-    n17 pascalli::IdentifierASTNode -> t0
+    n17 pascalli::IdentifierASTNode -> t3
     n18 pascalli::BinaryOperatorASTNode -> t3
     n19 pascalli::IdentifierASTNode -> t3
     n20 pascalli::NumberASTNode -> t3
@@ -188,7 +188,7 @@ facts:
     n40 pascalli::IdentifierASTNode -> t3
     n41 pascalli::TypeSpecificationItemASTNode -> t3
     n42 pascalli::TypeSpecificationItemASTNode -> t3
-    n48 pascalli::IdentifierASTNode -> t0
+    n48 pascalli::IdentifierASTNode -> t3
     n49 pascalli::FunctionCallASTNode -> t3
     n50 pascalli::IdentifierASTNode -> t13
     n52 pascalli::IdentifierASTNode -> t3
