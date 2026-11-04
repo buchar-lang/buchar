@@ -3,7 +3,7 @@
 
 # DOCS/SANDBOX-FIX-1 - the Sandbox lane opens, closes and reports reliably
 
-**Commit:** pending (2026-11-04)
+**Commit:** `980fa4cf` (2026-11-04)
 
 A run of `tests/packaging/check_sandbox_install.py` on 2026-11-03 found four
 faults. A sandbox left open made the next launch fail inside the window, and
