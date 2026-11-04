@@ -14,7 +14,7 @@ of their own, [Tree-building instructions](tree_instructions.md).
 
 `settings.bg`:
 
-```text
+```bg
 /* A settings file: one entry per statement. */
 
 // Reading starts at <start>.
@@ -89,7 +89,7 @@ says how often:
 
 `moves.bg`:
 
-```text
+```bg
 <start> = 'moves' ':' [ <move> ]+ ;
 
 <move> = 'move' [ 'left' , 'right' ]? ';' ;
@@ -148,7 +148,7 @@ token:
 
 `commands.bg`:
 
-```text
+```bg
 <start> = <command> [ <command> ] ;
 
 <command> = predict! 'go' $ ';' , 'stop' ';' ;

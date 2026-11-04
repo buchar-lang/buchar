@@ -22,7 +22,7 @@ kinds of statement begin with a name, so one token cannot choose between them;
 
 `conflict.bg`:
 
-```text
+```bg
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
@@ -124,7 +124,7 @@ conflict.bg:39:15: warning: rule <statement> is not LL(1) here: branches 1 and 2
 
 `factored.bg`:
 
-```text
+```bg
 // SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 

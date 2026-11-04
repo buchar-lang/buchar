@@ -69,7 +69,7 @@ A text field takes quoted text, bare text, or the text of the token just read:
 
 `setting.bg`:
 
-```text
+```bg
 <start> =
     $ : {
         CREATE RA Setting;
@@ -115,7 +115,7 @@ the first back on top, so the first `POP` takes the first number:
 
 `pair.bg`:
 
-```text
+```bg
 <start> =
     <number> <number> : {
         SWAP;
@@ -146,7 +146,7 @@ both are taken:
 
 `pair.bg`:
 
-```text
+```bg
 <start> =
     <number> <number> : {
         OVER;
@@ -187,7 +187,7 @@ created on its name shows the name's position:
 
 `block.bg`:
 
-```text
+```bg
 <start> =
     'begin'
     $ : {
@@ -215,7 +215,7 @@ created later, so the block begins where its text begins:
 
 `block.bg`:
 
-```text
+```bg
 <start> =
     'begin' : { PUSHTOKEN COPY }
     $ : {

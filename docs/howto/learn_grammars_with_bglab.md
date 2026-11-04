@@ -24,7 +24,7 @@ files in one folder and run the command there.
 
 `hello.bg`:
 
-```text
+```bg
 <start> = <greeting> [ <greeting> ] ;
 
 <greeting> = 'hello' $ ';' ;
@@ -108,7 +108,7 @@ the part they belong to. They run each time that part is matched.
 
 `greet.bg`:
 
-```text
+```bg
 <start> = <greeting> ;
 
 <greeting> =
@@ -148,7 +148,7 @@ pushes one node, so after `1 + 2` the stack holds two, the right one on top:
 
 `sum.bg`:
 
-```text
+```bg
 <start> =
     <number> '+' <number> : {
         POP RC;
@@ -207,7 +207,7 @@ subtractions happen left to right. A grammar says both with its rules:
 
 `expr.bg`:
 
-```text
+```bg
 <start> = <expr> ;
 
 // A sum is terms joined by + or -. Each pass round the loop pops the
@@ -323,7 +323,7 @@ first cell, to hand back at the end, and its last, to append to:
 
 `statements.bg`:
 
-```text
+```bg
 <start> =
     <statement> : {
         POP RA;
@@ -420,7 +420,7 @@ way and to refuse the grammar where it cannot:
 
 `conflict.bg`:
 
-```text
+```bg
 <start> = <statement> [ <statement> ] ;
 
 <statement> = predict! <assignment> , <call> ;
@@ -453,7 +453,7 @@ from what follows it.
 
 `factored.bg`:
 
-```text
+```bg
 <start> = <statement> [ <statement> ] ;
 
 <statement> = $ <rest> ';' ;
@@ -548,7 +548,7 @@ program draws the tree again, errors appear in the Problems panel at their
 line, and a click on a node selects its text in the program. A comment in the
 grammar names the program to parse:
 
-```text
+```bg
 // bglab-sample: input.txt
 ```
 
@@ -569,7 +569,7 @@ end of the line or `/* ... */`. A grammar can state its own rules with
 
 `commands.bg`:
 
-```text
+```bg
 #lexer identifiersCaseSensitive false
 
 <start> = <command> [ <command> ] ;

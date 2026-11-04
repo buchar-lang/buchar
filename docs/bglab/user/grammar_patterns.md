@@ -24,7 +24,7 @@ that token where the parser looks.
 
 `returns.bg`:
 
-```text
+```bg
 <start> = <return> [ <return> ] ;
 
 <return> = 'return' [ # ]? ';' ;
@@ -52,7 +52,7 @@ the separator opens each pass round it:
 
 `tuples.bg`:
 
-```text
+```bg
 <start> = <tuple> [ <tuple> ] ;
 
 <tuple> = '(' # [ ',' # ] ')' ;
@@ -97,7 +97,7 @@ after the whole `[ ... ]` drop the last cell.
 
 `call.bg`:
 
-```text
+```bg
 <start> =
     $ : {
         CREATE RA Call;
@@ -178,7 +178,7 @@ builds a node for the case the program leaves out:
 
 `decls.bg`:
 
-```text
+```bg
 <start> =
     <decl> : {
         POP RA;
@@ -266,7 +266,7 @@ it as that word and never as an identifier, so `$` does not match it.
 
 `return.bg`:
 
-```text
+```bg
 <start> = 'return' $ ';' ;
 ```
 
@@ -318,7 +318,7 @@ By default the first mistake ends the run:
 
 `plain.bg`:
 
-```text
+```bg
 <start> = <statement> [ <statement> ] ;
 
 <statement> =
@@ -355,7 +355,7 @@ nothing:
 
 `recover.bg`:
 
-```text
+```bg
 <start> = <statement> [ <statement> ] ;
 
 <statement> = recover( ';' ) <body> ;
@@ -389,7 +389,7 @@ can then serve several grammars.
 
 `main.bg`:
 
-```text
+```bg
 #include "numbers.bg"
 
 <start> =
@@ -420,7 +420,7 @@ can then serve several grammars.
 
 `numbers.bg`:
 
-```text
+```bg
 <number> =
     # : {
         CREATE RA Number;
@@ -460,7 +460,7 @@ matches it:
 
 `lines.bg`:
 
-```text
+```bg
 #lexer emitNewline true
 
 <start> = <line> [ <line> ] ;
