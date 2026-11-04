@@ -823,7 +823,10 @@ void emit_lower_step_body(std::ostringstream& os,
       firstIF = false;
     }
     os << "},\n";
-    os << I << "    " << ::bucle::gen::cxx_string_literal(A.value("stringFromLiteralFn", std::string{})) << ");\n";
+    os << I << "    " << ::bucle::gen::cxx_string_literal(A.value("stringFromLiteralFn", std::string{}));
+    if (A.contains("arcOwnedResults"))
+      os << ", " << (A.value("arcOwnedResults", false) ? "true" : "false");
+    os << ");\n";
     return;
     (void)inputFns2;
   }

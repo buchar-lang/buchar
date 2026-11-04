@@ -320,7 +320,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("roleField", "role"),
       args.value("addrRole",  "variable_assignment_lhs"),
       inputFns,
-      args.value("stringFromLiteralFn", std::string{}));
+      args.value("stringFromLiteralFn", std::string{}),
+      args.value("arcOwnedResults", false));
     return true;
   }
 
