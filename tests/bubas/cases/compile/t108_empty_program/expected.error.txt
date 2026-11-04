@@ -1,3 +1,5 @@
-:0:0: error: Unexpected token. Expected <program>, got <end of file>. While matching rule: start.
+<repo>\tests\bubas\cases\compile\t108_empty_program\main.bas:1:1: error: Unexpected token. Expected <program>, got <end of file>. While matching rule: start.
+REM =============================================
+^
   got token: id=1
 Failed to parse: <repo>\tests\bubas\cases\compile\t108_empty_program\main.bas
