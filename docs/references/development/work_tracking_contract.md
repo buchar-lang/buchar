@@ -186,8 +186,9 @@ running the command, and the router says so.
 `BUCHAR`, `PASCALLI`, `BUBAS`, `DOCS`, `MSVSC`, `CLI`, or `OTHER`. The same code
 identifies a phase in all five places it appears — the branch
 `<agent>/<part>/<code>`, the commit subject `<part>/<code>: <summary>`, the log
-file name, its title, and the `todo.md` entry. Choose a new code by reading
-`Codes in use` for that part in a freshly generated `out/docs/phase_index.md`.
+file name, its title, and the `todo.md` entry. The maintainer assigns a new
+code with the phase branch; confirm it is free under `Codes in use` for that
+part in a freshly generated `out/docs/phase_index.md`.
 
 **DT9 — A commit subject is `<part>/<code>: <summary>`.** This is what the index
 is built from, so a malformed subject removes a phase from the lookup that
@@ -225,7 +226,8 @@ done" is a statement about the code, not a phase left behind.
 
 ## Working a phase
 
-1. Regenerate the index, then choose a code from its `Codes in use`.
+1. Regenerate the index, then confirm the branch's code is free in its
+   `Codes in use`.
 2. Add a capped entry to `docs/todo.md`; if the specification runs long, put it
    in `docs/references/phases/<part>-<code>.md` and link it.
 3. Implement. The maintainer creates the branch and the commit

@@ -16,7 +16,7 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 
 - Preserve unrelated dirty files. Before touching a dirty target:
   `git diff -- <path>` and `git diff --cached -- <path>`.
-- Read `docs/todo.md` only for multi-step work. It carries capped queue entries;
+- Read `docs/todo.md` before changing code. It carries capped queue entries;
   open the linked `docs/references/phases/<part>-<code>.md` only for the phase
   you are working.
 - Search `docs/references/development/logs/` only for a named historical phase.
@@ -224,7 +224,8 @@ python tests/harness/test.py run buchar compile --strategy parity --filter <case
 
 Remove the case filter for the full suite. Use `--strategy hardcoded` for a fast
 backward-consistency pass, `--strategy campaign --parity-case <case>` during a
-campaign, and `--deep` when semantic/BIR/LLVM observations are relevant.
+campaign, `--strategy dynamic` only for focused dynamic-pipeline diagnosis, and
+`--deep` when semantic/BIR/LLVM observations are relevant.
 Dynamic/hardcoded meaning must remain equivalent.
 
 Only release presets are permitted. Experimental inputs belong under
