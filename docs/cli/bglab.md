@@ -36,7 +36,7 @@ numbers:
 
 `calc.bg`:
 
-```text
+```bg
 <start> = <expr> ;
 
 <expr> =
@@ -404,7 +404,7 @@ grammar has the dangling `else`: in `if a then if b then go x else go y` the
 
 `statements.bg`:
 
-```text
+```bg
 <start> = <statement> ;
 
 <statement> = 'if' $ 'then' <statement> [ 'else' <statement> ]? , 'go' $ ;
@@ -474,7 +474,7 @@ A grammar states its own lexer with `#lexer` lines. Each is
 
 `pascal.bg`:
 
-```text
+```bg
 #lexer identifiersCaseSensitive false
 #lexer delimiter {"id":"TK_STRING","name":"TK_STRING","open":"'","close":"'"}
 #lexer delimiter {"id":"TK_BLOCKTEXT","name":"TK_BLOCKCOMMENT","open":"(*","close":"*)","isComment":true,"allowNesting":true}

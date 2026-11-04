@@ -72,6 +72,14 @@ buchar licence
 ns_provider_unavailable
 ```
 
+A bglab grammar, highlighted by the grammar language's own lexer:
+
+```bg
+#lexer identifiersCaseSensitive false
+/* A sum /* nested */ of numbers. */
+<sum> = # [ '+' <sum> ] : { CREATE RA Sum; SETA VALUE #; PUSH RA } , empty ;
+```
+
 ## Tables
 
 | Construct | Uses | Note |

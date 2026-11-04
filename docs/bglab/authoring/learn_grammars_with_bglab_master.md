@@ -263,7 +263,7 @@ program draws the tree again, errors appear in the Problems panel at their
 line, and a click on a node selects its text in the program. A comment in the
 grammar names the program to parse:
 
-```text
+```bg
 // bglab-sample: input.txt
 ```
 

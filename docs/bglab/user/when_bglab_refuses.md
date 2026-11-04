@@ -46,7 +46,7 @@ document for one program. Run `bglab` once per program.
 
 `rules.bg`:
 
-```text
+```bg
 <start> = <greeting> ;
 
 <greeting> = 'hello' $
@@ -67,7 +67,7 @@ looked for it - here the end of the file.
 
 `rules.bg`:
 
-```text
+```bg
 <start> = <greeting> [ <greeting> ] ;
 
 <greting> = 'hello' $ ';' ;
@@ -88,7 +88,7 @@ points at the first use of the missing one.
 
 `rules.bg`:
 
-```text
+```bg
 <program> = 'hello' $ ';' ;
 ```
 
@@ -106,7 +106,7 @@ Reading starts at `<start>`, so every grammar needs one.
 
 `rules.bg`:
 
-```text
+```bg
 <start> = <greeting> ;
 
 <greeting> = 'hello' ;
@@ -128,7 +128,7 @@ A rule has one body. Join the two with `,`: `<greeting> = 'hello' , 'hi' ;`.
 
 `rules.bg`:
 
-```text
+```bg
 <start> = [ <word> ] ;
 
 <word> = $ , empty ;
@@ -150,7 +150,7 @@ the loop would never end. Let the bracket hold only what reads a token -
 
 `rules.bg`:
 
-```text
+```bg
 <start> = <sum> ;
 
 <sum> = <sum> '+' # , # ;
@@ -169,7 +169,7 @@ anything, without end. Read the first number, then the rest in a loop:
 
 `rules.bg`:
 
-```text
+```bg
 <start> = <sum> ;
 
 <sum> = # [ '+' # ] ;
@@ -190,7 +190,7 @@ sums.txt: syntax OK
 
 `rules.bg`:
 
-```text
+```bg
 <start> = 'go' $ , predict 'stop' ;
 ```
 
@@ -209,7 +209,7 @@ stands first: `<start> = predict 'go' $ , 'stop' ;`.
 
 `rules.bg`:
 
-```text
+```bg
 <start> = $ : { CREATE RA Name; SETA NAME $; PUSHA } ;
 ```
 
@@ -230,7 +230,7 @@ whole snippet is underlined, because the snippet is read as one unit.
 
 `rules.bg`:
 
-```text
+```bg
 #lexer caseSensitive false
 
 <start> = 'hello' $ ';' ;
@@ -252,7 +252,7 @@ The message lists every key a line takes; this one is
 
 `hello.bg`:
 
-```text
+```bg
 <start> = <greeting> [ <greeting> ] ;
 
 <greeting> = 'hello' $ ';' ;
@@ -282,7 +282,7 @@ The mistake is often just before it: here the `;` missing at the end of line
 
 `commands.bg`:
 
-```text
+```bg
 <start> = <command> [ <command> ] ;
 
 <command> = predict! 'go' $ ';' , 'stop' ';' ;
@@ -311,7 +311,7 @@ program needs, or correct the program.
 
 `settings.bg`:
 
-```text
+```bg
 <start> = <entry> [ <entry> ] ;
 
 <entry> = predict! 'name' '=' @ ';' , 'size' '=' # ';' ;
@@ -340,7 +340,7 @@ A rule that a `[ ]` repeats takes plain `predict`, which lets the loop end.
 
 `conflict.bg`:
 
-```text
+```bg
 <start> = <statement> [ <statement> ] ;
 
 <statement> = predict! <assignment> , <call> ;
@@ -368,7 +368,7 @@ Both branches of the `predict!` fork begin with an identifier.
 
 `name.bg`:
 
-```text
+```bg
 <start> = $ : { CREATE RA Name; SETA NAME $ } ;
 ```
 
@@ -385,7 +385,7 @@ the snippet that completes a node with `PUSH`.
 
 `name.bg`:
 
-```text
+```bg
 <start> =
     $ : {
         CREATE RA Name;
@@ -410,7 +410,7 @@ first and push last, or `POP` the node back before setting more.
 
 `pair.bg`:
 
-```text
+```bg
 <start> =
     # : {
         CREATE RA Pair;
@@ -435,7 +435,7 @@ pair.txt:1:1: error: Parse error: ASTComputer::setNode> src empty
 
 `pair.bg`:
 
-```text
+```bg
 <start> =
     # : {
         CREATE RB Number;
@@ -463,7 +463,7 @@ field.
 
 `fields.bg`:
 
-```text
+```bg
 <start> =
     <field> : {
         POP RA;
@@ -539,7 +539,7 @@ patterns](grammar_patterns.md) does.
 
 `two.bg`:
 
-```text
+```bg
 <start> =
     # : { CREATE RA Number; SETA VALUE #; PUSH RA }
     $ : { CREATE RA Name; SETA NAME $; PUSH RA }

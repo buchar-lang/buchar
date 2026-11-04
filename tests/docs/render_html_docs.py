@@ -22,7 +22,8 @@ What the resolved gates fixed:
 * **-F1** a reference that does not resolve fails the render.
 * **-G1** the image carries HTML only.
 * **-I1** BUCHAR fences are highlighted by a lexer derived from the compiler's
-  own keyword table.
+  own keyword table. `bg` fences, bglab's grammars, are highlighted the same
+  way by `bg_lexer.py` (DOCS/BGLAB-2).
 * **-K1** complete standalone documents, with `bucle:shell-*` injection points
   DOCS/WEB-1 wraps them in at publish rather than at render.
 
@@ -62,6 +63,7 @@ import shipped_docs
 import check_doc_closure
 from check_doc_closure import heading_slug
 from buchar_lexer import BucharLexer
+from bg_lexer import BucleGrammarLexer
 
 
 ROOT = shipped_docs.repo_root()
@@ -356,6 +358,8 @@ def make_parser() -> MarkdownIt:
 def highlight_code(code: str, language: str) -> str:
     if language == "buchar":
         lexer = BucharLexer()
+    elif language == "bg":
+        lexer = BucleGrammarLexer()
     elif language:
         try:
             lexer = get_lexer_by_name(language)
@@ -1459,6 +1463,24 @@ def self_test() -> int:
          '<span class="nd">d</span>' in page),
         ("trailing-dot float lexed as a float",
          '<span class="mf">2.</span>' in page),
+        # DOCS/BGLAB-2: a grammar is coloured by bg_lexer.py.
+        ("bglab grammar fence highlighted as a grammar",
+         '<code class="language-bg">' in page),
+        ("grammar nonterminal and terminal highlighted",
+         '<span class="nf">&lt;sum&gt;</span>' in page
+         and "<span class=\"s1\">'+'</span>" in page),
+        ("grammar keyword and placeholder highlighted",
+         '<span class="kc">empty</span>' in page
+         and '<span class="kc">#</span>' in page),
+        ("grammar directive taken whole, not as a placeholder",
+         '<span class="kn">#lexer</span>' in page),
+        ("grammar block comment nests",
+         '<span class="cm">/* A sum /* nested */ of numbers. */</span>'
+         in page),
+        ("tree instructions highlighted inside the block",
+         '<span class="k">CREATE</span>' in page
+         and '<span class="nb">RA</span>' in page
+         and '<span class="nc">Sum</span>' in page),
         ("unlabelled fence left unhighlighted",
          "<pre><code>" in page),
         ("indented code block preserved verbatim",

@@ -287,7 +287,7 @@ BGLAB_DIRECTIVE_RE = re.compile(
 BGLAB_CASE_PREFIX = "doc_"
 BGLAB_OUTCOMES = {"pass": 0, "usage-error": 2, "grammar-error": 3,
                   "source-error": 4}
-BGLAB_FENCE = {".bg": "text", ".txt": "text", ".json": "json"}
+BGLAB_FENCE = {".bg": "bg", ".txt": "text", ".json": "json"}
 
 
 class RenderError(RuntimeError):

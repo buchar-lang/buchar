@@ -54,7 +54,7 @@ Save these two files in an empty folder:
 
 `greet.bg`:
 
-```text
+```bg
 <start> = <greeting> ;
 
 <greeting> =
@@ -128,7 +128,7 @@ with the folder you installed or unpacked to, and the version the `editors`
 folder holds. Then open a starter's grammar and press *Show Parse Tree* above
 it. Each starter names its program in a comment the extension reads:
 
-```text
+```bg
 // bglab-sample: input.txt
 ```
 
