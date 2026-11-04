@@ -11167,6 +11167,34 @@ void impl_buchar_lower_identifier(
         return;
       }
     }
+
+    // BUCHAR/1-89: a function-typed variable or parameter in value position is
+    // a reference, exactly like a def name above, so its value is the pointer
+    // its slot holds. The generic loader applies PASCALLI's auto-call idiom to
+    // every zero-parameter one instead: `var h: SFn = g;` stored g's RESULT in
+    // h, so `h()` jumped to a string; `h = g` and `apply_fn(g)` stored the right
+    // pointer but made one discarded call of g first, whose result leaked.
+    // Semantics already types the bare name as the function type and refuses
+    // every use that would need the result, so no accepted program relies on
+    // the call. Callee and assignment-target roles keep the generic path, which
+    // does not call.
+    if (sit != C.S->resolvedSymbol.end() && sit->second
+        && (sit->second->kind == ::bucle::sem::SymbolKind::Variable
+            || sit->second->kind == ::bucle::sem::SymbolKind::Parameter)
+        && sit->second->declaredType
+        && sit->second->declaredType->kind == ::bucle::sem::TypeKind::Function) {
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role != addrRole && role != "func_callee"
+          && role != "procedure_callee") {
+        const auto* sym = sit->second;
+        (void)::bucle::lower::ops::impl_materialize_global_slot(C, sym);
+        ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        if (slot != kNoValue)
+          C.val[&node] = C.B.load_ty(sem_to_bir(C, sym->declaredType), slot);
+        return;
+      }
+    }
   }
   ::bucle::lower::ops::impl_load_symbol_value(C, node, roleField, addrRole, inputFns);
 }

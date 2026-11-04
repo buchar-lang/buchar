@@ -1,0 +1,12 @@
+initializer
+make called
+made 1
+assignment
+make called
+made 1
+argument
+make called
+made 1
+int result
+seven called
+8
