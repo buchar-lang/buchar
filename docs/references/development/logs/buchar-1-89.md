@@ -3,7 +3,7 @@
 
 # BUCHAR/1-89 - reading a parameterless function variable is a reference
 
-**Commit:** pending (2026-11-04)
+**Commit:** `3a0a3d3a` (2026-11-04)
 
 A function-typed variable or parameter named in value position now lowers to
 the pointer its slot holds, the way a `def` name already lowered to its

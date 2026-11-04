@@ -3,7 +3,7 @@
 
 # BUCLE/ARC-FIX-2 - an array of strings returned from a function is balanced
 
-**Commit:** pending (2026-11-04)
+**Commit:** `b3cbe504` (2026-11-04)
 
 A PASCALLI function returning `TPair = array[1..2] of string` over-released its
 result. The entry named three suspects on the call path: the callee's result
