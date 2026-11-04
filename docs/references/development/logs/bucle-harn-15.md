@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-15 - Give the renderer's mangled-diagnostic control a case of its own
 
-**Commit:** pending (2026-11-04)
+**Commit:** `5030230a` (2026-11-04)
 
 The renderer self-test's control for a diagnostic the console mangled read
 `t446_view_of_view_source_error`'s golden and expected its mojibake.
