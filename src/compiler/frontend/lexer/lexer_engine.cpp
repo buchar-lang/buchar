@@ -1073,6 +1073,14 @@ void LexerEngine::registerTopUnit() {
     IncludeInstance ii;
     ii.unitId = uid; ii.fileId = fid; ii.parentUnitId = 0;
     units_[uid] = std::move(ii);
+
+    // Until a token is scanned, the token start is the input's own 1:1. An
+    // input with no token - empty, or only trivia - pops its source before its
+    // end-of-file is emitted, so the stack can no longer say where that was.
+    tokStart_.fileId = fid;
+    tokStart_.line   = 1;
+    tokStart_.column = 1;
+    tokStart_.unitId = uid;
 }
 
 // record an include push (with parent info)

@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/comment_only_source/main.pas:1:1: error: Unexpected token. Expected <unit_sequence>, got <end of file>. While matching rule: start.
+// =============================================
+^
+  got token: id=<id>
+Failed to parse: tests/pascalli/cases/frontend/errors/comment_only_source/main.pas
