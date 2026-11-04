@@ -444,7 +444,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
   if (op == "resolve_array_access_type") {
     semops::impl_sem_resolve_array_access_type(s,
         args.value("arrayVarField", ""),
-        args.value("roleField",     "role"));
+        args.value("roleField",     "role"),
+        args.value("indexField",    ""));
     return true;
   }
 

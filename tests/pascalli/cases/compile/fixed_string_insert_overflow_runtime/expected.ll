@@ -18,17 +18,17 @@ $bucle_arc_count = comdat any
 @.str.2.11 = private unnamed_addr constant [20 x i8] c"fixed string.insert\00", align 1
 @.str.3 = private unnamed_addr constant [55 x i8] c"runtime error: fixed-string capacity exceeded (length=\00", align 1
 @.str.4 = private unnamed_addr constant [12 x i8] c", capacity=\00", align 1
-@.str.20 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
-@.str.2.22 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
-@.str.3.23 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
-@.str.5.25 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
-@.str.6.26 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
+@.str.21 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
+@.str.2.23 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
+@.str.3.24 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
+@.str.5.26 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.6.27 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
 @str = private unnamed_addr constant [2 x i8] c")\00", align 1
-@str.31 = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.32 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.32 = private unnamed_addr constant [2 x i8] c"'\00", align 1
+@str.33 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
 ; Function Attrs: uwtable
 define noundef i32 @main() local_unnamed_addr #0 {
@@ -589,10 +589,10 @@ define dso_local void @bucle_fixed_string_init_literal(ptr noundef writeonly cap
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define internal fastcc void @bucle_fixed_string_capacity_error(i64 noundef %0, i64 noundef %1) unnamed_addr #15 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef nonnull @.str.3) #19
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.26, i64 noundef %0) #19
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef nonnull @.str.4) #19
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.26, i64 noundef %1) #19
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef nonnull @.str.3) #19
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.27, i64 noundef %0) #19
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef nonnull @.str.4) #19
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.27, i64 noundef %1) #19
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
   tail call void @exit(i32 noundef 1) #22
   unreachable
@@ -670,20 +670,20 @@ define dso_local void @bucle_fixed_string_insert(ptr noundef captures(none) %0, 
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #15 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef nonnull @.str.20) #19
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef %0) #19
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.31)
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef nonnull @.str.21) #19
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef %0) #19
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.32)
   tail call void @exit(i32 noundef 1) #22
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #15 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef nonnull @.str.2.22) #19
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef %0) #19
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.25, ptr noundef nonnull @.str.3.23) #19
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.26, i64 noundef %1) #19
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.32)
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef nonnull @.str.2.23) #19
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef %0) #19
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.26, ptr noundef nonnull @.str.3.24) #19
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.27, i64 noundef %1) #19
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.33)
   tail call void @exit(i32 noundef 1) #22
   unreachable
 }

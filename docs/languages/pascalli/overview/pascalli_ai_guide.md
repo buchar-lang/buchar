@@ -165,8 +165,8 @@ var
 
 `string[N]` stores at most `N` characters. It supports assignment and
 conversion with `string`, parameters and function results, record and array
-fields, comparison, `length`, `concat`, `copy`, `pos`, `insert`, `delete`, and
-text I/O.
+fields, comparison, `+`, `s[i]`, `length`, `concat`, `copy`, `pos`,
+`insert`, `delete`, and text I/O.
 
 ```pascal
 program FixedText;
@@ -375,6 +375,9 @@ writeln
 ```pascal
 read(x);
 readln(x);
+read(a[2], c);   (* any variable, element, field or p^; c is the next character, line end included *)
+readln;          (* discards the rest of the line, as readln(x) does after x *)
+readln(s);
 s := InputLn
 ```
 
@@ -389,14 +392,34 @@ e := Pred(e); e := Succ(e); i := Ord(e); c := Chr(65)
 ```pascal
 n := Length(s);
 s := Concat('Hello', ', world');
+s := 'Hello' + ', world';
+c := s[1];
+c := Chr(33);
+s := s + c + c;
 s := Copy('Hello, world', 1, 5);
 n := Pos('world', 'Hello, world')
+```
+
+`+` joins any two of `string`, `string[N]` and `char` into a `string`, so two
+chars make a two-character string. A number is not converted.
+
+```pascal
+s := 'n = ' + 5   (* error: operator '+' is not defined for 'string' and 'integer' *)
+```
+
+`s[i]` is the `char` at position `i`, counted from 1, of a `string` or
+`string[N]`; it can be read and assigned. A position outside `1..Length(s)` is
+a runtime error.
+
+```pascal
+c := s[Length(s) + 1];   (* runtime error: string index 4 out of range for a string of length 3 *)
 ```
 
 ### String mutation
 ```pascal
 Insert('x', s, 2);
-Delete(s, 2, 1)
+Delete(s, 2, 1);
+s[1] := Chr(72)
 ```
 
 ### Clocks

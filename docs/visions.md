@@ -686,6 +686,45 @@ borrowed without retaining, so a callee that appended to the global it was
 passed changed the parameter's value as well. It now retains on entry and
 releases at scope exit, as a value parameter does.
 
+### Where the checked string index lives - DG-STR-PLUS-A
+
+BUCHAR's `s[i]` read one byte through `buchar_string_index`, a bounds-checked
+kernel over the `(data, length)` view both string kinds present, in BUCHAR's
+own fragment. PASCALLI needed the same read, and a write.
+
+**Resolved (PASCALLI/STR-PLUS): the kernel moves to BUCLE's string fragment as
+`bucle_string_view_index`, beside a new `bucle_string_view_set_index`, and both
+languages call it.** The one language decision in it - which position is the
+first byte - is a `base` argument: 0 for BUCHAR, 1 for PASCALLI, named in
+`pascalli_lower.json` as `stringIndexBase`. The trap prints the index as the
+program wrote it, so BUCHAR's message is unchanged. The options were:
+
+- **(A) Promote to core, chosen.** One copy of the check and its message, for
+  the reason DG-STR-APPEND-1-A gave.
+- **(B) A PASCALLI copy** in its own fragment, named through `lower.json`. Smaller,
+  with the range check and the message stated twice.
+- **(C) An unchecked inline byte access** in core lowering. Smallest, and an
+  index past the end reads or writes whatever follows, where BUCHAR stops.
+
+### Where console input lives - DG-STR-PLUS-D
+
+PASCALLI's `Read` gained a `char` target, which needs the next character
+exactly, and `ReadLn` gained its line end, which needs the rest of a line
+discarded. Neither existed in any fragment.
+
+**Resolved (PASCALLI/STR-PLUS): `bucle_read_char` and `bucle_read_skip_line`
+are a fragment of their own, `bucle_console_rt`, over two new platform doors.**
+They were first placed in `bucle_string_rt`, and a program reading only numbers
+then linked the string algorithms, the language's string adapters and ARC to
+discard a line end: `readln_scalar`'s optimised module grew from 362 lines to
+596. The options were:
+
+- **(A) A console fragment, chosen.** DG-RT-B's whole-cluster rule applied as
+  `bucle_args_rt` and `bucle_proc_rt` apply it: a program pays for what it reads.
+- **(B) Stay in the string fragment.** No new files, at that cost.
+- **(C) IRBuilder definers in `llvm_runtime.cpp`** beside `read_i64`, `read_f64`
+  and `read_line`. No bloat, against the rule that new runtime is written in C.
+
 ---
 
 ## BUCHAR and the Symbolic VM

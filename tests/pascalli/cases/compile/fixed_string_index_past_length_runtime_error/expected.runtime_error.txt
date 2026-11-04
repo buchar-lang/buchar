@@ -1,0 +1,2 @@
+wxyZ
+runtime error: string index 6 out of range for a string of length 4

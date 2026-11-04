@@ -331,6 +331,19 @@ BUCLE_RT_INLINE int bucle_rt_read_f64(double* out) {
  * ordinary wrapper. */
 BUCLE_RT_INLINE void bucle_rt_skip_char(void) { scanf("%*c"); }
 
+/* One character exactly as it stands, whitespace and newline included - `%c`
+ * is the one conversion that skips nothing. Returns scanf's count, so 1 when a
+ * character was read and EOF at the end of input, which leaves *out as it was. */
+BUCLE_RT_INLINE int bucle_rt_read_char(char* out) { return scanf("%c", out); }
+
+/* The rest of the current line, newline included. The scan set alone stops
+ * before the newline and fails on an empty remainder, which is why the newline
+ * is a second, unconditional conversion. */
+BUCLE_RT_INLINE void bucle_rt_skip_line(void) {
+  scanf("%*[^\n]");
+  scanf("%*c");
+}
+
 /* ── formatting ─────────────────────────────────────────────────────────────
  *
  * Returns the length the formatted text would have had, as snprintf does, so a

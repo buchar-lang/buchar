@@ -208,9 +208,13 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
                                        const std::string& highField,
                                        const std::string& elemField);
 
+// indexField: when non-empty, the subscript is checked - an integer index and
+// an indexable base (an array, or a string of either kind, whose element is
+// `char`) - with a located diagnostic for each violation.
 void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
-                                         const std::string& roleField);
+                                         const std::string& roleField,
+                                         const std::string& indexField = {});
 
 // ---- Record type opcodes ----
 

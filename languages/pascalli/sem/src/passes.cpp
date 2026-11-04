@@ -414,7 +414,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: array_access_type
   if (nmatch(node, "ArrayAccessASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role");
+      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role", "INDEX");
   }
   // rule: parameter_decl_type
   if (nmatch(node, "ParamDeclarationItemASTNode")) {

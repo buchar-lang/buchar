@@ -176,15 +176,16 @@ int64_t buchar_fixed_string_byte_at(void* storage, int64_t index) {
   return (int64_t)(uint8_t)((BucleFixedString*)storage)->data[index];
 }
 
-/* ── checked byte access: `s[i]` and `string[a..b](s)` ──────────────────────
+/* ── checked byte access: `string[a..b](s)` ─────────────────────────────────
  *
- * BUCHAR/1-37. Both take the (data, length) view both string kinds present, so
+ * BUCHAR/1-37. It takes the (data, length) view both string kinds present, so
  * one kernel serves `string` and `string[N]` alike. Indices are 0-based bytes
  * and a slice's bounds are closed (DG-5-W). Out-of-range is a trap naming the
  * operation, as a dynarray or sparse index is (DG-1-37-C): `from` must lie in
  * 0..length and `to` in -1..length-1, and within those an inverted range is the
  * empty string - so `string[len..](s)` is "" while `string[len+1..](s)` traps.
- * The byte loop above keeps the unchecked `byte_at`: its index is its bound. */
+ * The byte loop above keeps the unchecked `byte_at`: its index is its bound.
+ * `s[i]` itself is BUCLE's `bucle_string_view_index` since PASCALLI/STR-PLUS. */
 
 static void string_slice_error(int64_t from, int64_t to, int64_t length) {
   bucle_rt_print_cstr("runtime error: string slice [");
@@ -207,18 +208,6 @@ BucharString* buchar_string_slice(void* data, int64_t length,
   r->data[count] = 0;
   r->len = count;
   return (BucharString*)r;
-}
-
-int64_t buchar_string_index(void* data, int64_t length, int64_t index) {
-  if (index < 0 || index >= length) {
-    bucle_rt_print_cstr("runtime error: string index ");
-    bucle_rt_print_i64(index);
-    bucle_rt_print_cstr(" out of range for a string of length ");
-    bucle_rt_print_i64(length);
-    bucle_rt_print_cstr("\n");
-    bucle_rt_exit(1);
-  }
-  return (int64_t)(uint8_t)((const char*)data)[index];
 }
 
 /* ── in-place mutation ──────────────────────────────────────────────────────

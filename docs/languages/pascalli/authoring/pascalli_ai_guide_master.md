@@ -83,8 +83,8 @@ No-argument functions may be called as a bare identifier.
 
 `string[N]` stores at most `N` characters. It supports assignment and
 conversion with `string`, parameters and function results, record and array
-fields, comparison, `length`, `concat`, `copy`, `pos`, `insert`, `delete`, and
-text I/O.
+fields, comparison, `+`, `s[i]`, `length`, `concat`, `copy`, `pos`,
+`insert`, `delete`, and text I/O.
 
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai017_fixed_capacity_strings/main.pas","outcome":"compile-pass"} -->
 
@@ -183,6 +183,17 @@ runtime error otherwise.
 
 ### String queries and construction
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai038_string_queries_and_construction/main.pas","outcome":"compile-pass","region":"example"} -->
+
+`+` joins any two of `string`, `string[N]` and `char` into a `string`, so two
+chars make a two-character string. A number is not converted.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai054_string_plus_type_error/main.pas","outcome":"compile-error","region":"example"} -->
+
+`s[i]` is the `char` at position `i`, counted from 1, of a `string` or
+`string[N]`; it can be read and assigned. A position outside `1..Length(s)` is
+a runtime error.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai055_string_index_out_of_range/main.pas","outcome":"runtime-error","region":"example"} -->
 
 ### String mutation
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai039_string_mutation/main.pas","outcome":"compile-pass","region":"example"} -->

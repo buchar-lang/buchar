@@ -48,3 +48,49 @@ every language: a count of 64 or more gives 0, and a negative count is a
 compile error when it is a literal or a `const` and a runtime error otherwise.
 Before it, a count outside 0..63 reached LLVM as poison and printed whatever the
 processor left. The decision is DG-1-60-F in `docs/visions.md`.
+
+## String `+`
+
+`+` concatenates any two of `string`, `string[N]` and `char` into a `string`,
+as Pascal's does, so `'a' + 'b'` and `c + d` are strings and `c := c + d` is a
+type mismatch. A number is never converted: `'n = ' + 5` is refused. The rule
+sits in PASCALLI's operator hook beside string `=` and `<>`, not in a typing
+row, because a row matches a type by name and every capacity names its own
+`string[N]`. Keeping `char + char` as ordinal arithmetic was rejected: it made
+the same spelling a number beside two chars and a string beside one.
+
+## Indexing a string - DG-STR-PLUS-B
+
+`s[i]` is the `char` at position `i` of a `string` or `string[N]`, counted from
+1, and it can be read and assigned. A position outside `1..Length(s)` is a
+runtime error that names the index as written, as a runtime zero divisor is;
+`s[0]` is outside it, because storage keeps a 32-bit length rather than
+Pascal's length byte, and writing past the end of a `string[N]` does not
+lengthen it. A write follows *Writing a shared heap string*: a payload another
+variable holds is copied first. Turbo Pascal's `s[0]` length alias was rejected
+as surface that fits only `string[N]`; read-only indexing, as BUCHAR has, was
+rejected because Pascal programs build strings by writing positions.
+
+## Checking a subscript - DG-STR-PLUS-C
+
+Every subscript is checked before lowering: the index is an integer, a
+subrange or another integer kind, and the base is an array or a string. A
+violation is a located error - `an index must be an integer, not 'real'`, `a
+value of type 'integer' cannot be indexed` - where before nothing was checked,
+so `n[1]` of an integer compiled to a silent 0. Checking strings alone was
+rejected as a half-applied rule. Array subscripts are not range-checked at run
+time; that is open work.
+
+## Reading input
+
+`Read` and `ReadLn` store into any variable reference - a variable or
+parameter, an element, a field, a string byte or `p^` - of an integer kind, a
+subrange, `real`, `char` or a string, and anything else is a located error
+rather than an argument skipped without consuming input. A `char` takes the
+next character exactly, so the first one after a number on the same line is
+the line end, as in Pascal. `ReadLn` then discards the rest of its line, which a
+bare `ReadLn` does alone, unless its last target was a string: a string reads to
+the end of its line and consumes the newline, so discarding again would lose
+the next line. `Read(s)` consuming that newline differs from Pascal, where the
+next `Read(s)` would find an empty line. It was left as it was: aligning it
+changes what any program reading a string with `Read` sees.

@@ -1,0 +1,13 @@
+abcd
+abcd-abcd
+xy 2
+abcdx yabcd xzy
+pqrs pqabcd abcdrs rsx
+rsy 3
+[abcdrsy]
+8
+abcd12abcd
+>abcd>
+equal
+pair
+[[[]x]x]x

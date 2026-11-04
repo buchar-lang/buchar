@@ -48,8 +48,9 @@ void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s);
 void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s);
 
 // Resolves binary operator type: checks set-specific operators first (in, +, *, -
-// on set operands) and falls back to the general binaryOperatorTyping table when
-// no set rule matches.
+// on set operands) and the string ones (=, <> and + on string, string[N] and
+// char operands), and falls back to the general binaryOperatorTyping table when
+// neither matches.
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s);
 
 // Resolves unary operator type and diagnoses an unsupported operand before

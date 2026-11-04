@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\index_real_on_array_error\main.pas:14:15: error: an index must be an integer, not 'real'
+  n := values[1.5]
+--------------^

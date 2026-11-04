@@ -14318,8 +14318,10 @@ static ValueId buchar_string_value_byte_read(
   if (index == kNoValue) return kNoValue;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
-  return dynarray_rt_call(C, "buchar_string_index", i64Ty,
-                          {ptrTy, i64Ty, i64Ty}, {data, length, index});
+  // The kernel is BUCLE's since PASCALLI/STR-PLUS; BUCHAR's first byte is 0.
+  return dynarray_rt_call(C, "bucle_string_view_index", i64Ty,
+                          {ptrTy, i64Ty, i64Ty, i64Ty},
+                          {data, length, index, C.B.const_i64(0)});
 }
 
 // impl_buchar_lower_string_slice — `string[a..b](s)` (BUCHAR/1-37).

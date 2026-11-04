@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\operator_string_plus_integer_error\main.pas:12:21: error: operator '+' is not defined for 'string' and 'integer'
+  value := 'count ' + 5
+--------------------^

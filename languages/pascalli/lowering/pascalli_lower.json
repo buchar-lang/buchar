@@ -22,7 +22,8 @@
           "args": {
             "arrayVarField": "ARRAY_VAR",
             "indexField": "INDEX",
-            "roleField": "role"
+            "roleField": "role",
+            "stringIndexBase": 1
           }
         }
       ]
@@ -177,8 +178,10 @@
             "operField": "oper",
             "lhsField": "LHS",
             "rhsField": "RHS",
+            "stringConcatFn": "pascal_string_concat",
             "stringEqFn": "pascal_string_eq",
-            "preferStringViews": false
+            "preferStringViews": false,
+            "arcOwnedStrings": true
           }
         }
       ]
