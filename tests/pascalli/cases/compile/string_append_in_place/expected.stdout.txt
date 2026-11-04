@@ -1,0 +1,10 @@
+start
+start start!
+abcdef abc
+abcdef abc!
+abcdef> abcdef
+xxxxx 5
+abcdef>abcdef>
+abc!?
+abc!?-abc!?
+abcd
