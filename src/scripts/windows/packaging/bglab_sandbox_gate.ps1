@@ -167,6 +167,7 @@ $required = [ordered]@{
     'bglab.exe'                        = $exe
     'the rendered documentation index' = Join-Path $Prefix 'docs\index.html'
     'the guide'                        = Join-Path $Prefix 'docs\howto\learn_grammars_with_bglab.html'
+    'the getting-started page'         = Join-Path $Prefix 'docs\bglab\user\getting_started.html'
     'the starter grammars'             = Join-Path $Prefix $Starter
     'the licence set'                  = Join-Path $Prefix 'licenses\NOTICE'
 }
@@ -247,7 +248,12 @@ if (Test-Path -LiteralPath $index) {
             Write-Failure "docs\index.html links a stylesheet the image does not carry"
         } else {
             Write-Ok "the documentation index and its stylesheet resolve"
-            try { Start-Process -FilePath $index | Out-Null } catch { }
+            # Opened only when the installation outlives the gate, for
+            # buchar_sandbox_gate.ps1's reason: step 7 would uninstall the
+            # page before the browser loaded it.
+            if ($KeepInstall) {
+                try { Start-Process -FilePath $index | Out-Null } catch { }
+            }
         }
     }
 }
@@ -258,6 +264,7 @@ $group = Join-Path ([Environment]::GetFolderPath('Programs')) 'bglab'
 if (Test-Path -LiteralPath $group) {
     $owed = [ordered]@{
         'bglab documentation'        = $null
+        'Getting started with bglab' = $null
         'Learn grammars with bglab'  = $null
         'bglab installation folder'  = $Prefix
     }
@@ -280,6 +287,50 @@ if (Test-Path -LiteralPath $group) {
     }
 } else {
     Write-Failure "no Start-menu group at $group"
+}
+
+# --- 6b. The VS Code package ------------------------------------------------
+#
+# DG-BGLAB-1-C. Read out of the package, as buchar_sandbox_gate.ps1 reads
+# BUCHAR's, and for its reason: in Sandbox there is no VS Code to install it
+# into, and on the host that would modify the developer's own editor. What the
+# guide promises is highlighting for .bg and a live parse tree from bglab, so
+# those are what the manifest must contribute.
+
+$editorsDir = Join-Path $Prefix 'editors'
+$vsix = @(Get-ChildItem -LiteralPath $editorsDir -Filter '*.vsix' -ErrorAction SilentlyContinue)
+if ($vsix.Count -ne 1) {
+    Write-Skipped "the VS Code package: no single .vsix in $editorsDir"
+} else {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($vsix[0].FullName)
+    try {
+        $entry = $archive.Entries | Where-Object { $_.FullName -eq 'extension/package.json' }
+        if ($null -eq $entry) {
+            Write-Failure "$($vsix[0].Name) carries no extension/package.json"
+        } else {
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json }
+            finally { $reader.Dispose() }
+
+            $language = $manifest.contributes.languages | Where-Object { $_.extensions -contains '.bg' }
+            $grammar = $null
+            if ($null -ne $language) {
+                $grammar = $manifest.contributes.grammars | Where-Object { $_.language -eq $language.id }
+            }
+            $tree = $manifest.contributes.commands | Where-Object { $_.command -eq 'bglab.showParseTree' }
+            $problems = @()
+            if ($null -eq $language) { $problems += "no language claims '.bg'" }
+            elseif ($null -eq $grammar) { $problems += "no grammar is contributed for '$($language.id)'" }
+            if ($null -eq $tree) { $problems += 'the bglab.showParseTree command is not contributed' }
+            if ($problems.Count -gt 0) {
+                Write-Failure ("$($vsix[0].Name): " + ($problems -join '; '))
+            } else {
+                Write-Ok ("$($vsix[0].Name) gives '.bg' a grammar and contributes " +
+                          "the parse-tree command")
+            }
+        }
+    } finally { $archive.Dispose() }
 }
 
 # --- 7. Uninstall, and the residue ------------------------------------------

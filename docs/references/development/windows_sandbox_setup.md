@@ -109,7 +109,7 @@ tests one alone. Expect, eventually, one line per product:
 
 ```
 [ok] clean-machine lane, buchar: OK: 16 checks over the installed product - ...
-[ok] clean-machine lane, bglab: OK: 12 checks over the installed product - ...
+[ok] clean-machine lane, bglab: OK: 13 checks over the installed product - ...
 OK: 2 checks over the installed buchar, bglab
 ```
 
@@ -172,7 +172,8 @@ needs it. Leave it out if you want to download something into the sandbox, such
 as VS Code.
 
 Only one Windows Sandbox can run at a time. Close an open one, including one
-left over from the gate, before launching another.
+left over from the gate, before launching another. Both routes refuse to
+launch beside one that is already running, and name what they found.
 
 ### Inside the sandbox
 
@@ -250,7 +251,7 @@ keep has to be copied into `Desktop\out` first.
 dynamic base image. Later launches are much faster. A slow first run is not a
 hang.
 
-**BUCHAR: 16 checks in Sandbox, 18 on the host; bglab: 12 in each.** The
+**BUCHAR: 16 checks in Sandbox, 18 on the host; bglab: 13 in each.** The
 BUCHAR difference is the oneMKL direct-solver step: a clean machine has no Intel SDK to stage from, so that
 lane correctly reports a skip there.
 
@@ -302,6 +303,27 @@ them.
 
 **A stale marker steers the next run**, so the checker rebuilds
 `out/sandbox/gate/` before launching rather than clearing it after.
+
+**A second sandbox never runs its bootstrap.** Windows Sandbox allows one
+instance per host. A launch beside an open window shows "only one instance"
+and nothing else happens, so the checker used to wait its full 1800 s for a
+verdict that could not come. It now looks first, through `wsb list` and the
+window processes, and fails at once.
+
+**The window's process name depends on the Windows build.** Windows 11 23H2
+and earlier draws the window as `WindowsSandboxClient.exe`. The Windows Sandbox
+app that replaced it (0.8.107.0 on build 26300) draws it as
+`WindowsSandboxRemoteSession.exe` behind `WindowsSandboxServer.exe`, and ships
+`wsb.exe`, a command line that lists and stops instances. A `taskkill` of the
+old name, whose result nobody read, left the window open after a passing run.
+The checker now closes the sandbox with `wsb stop`, falls back to killing
+either window process, and waits up to 60 s. A sandbox still running after
+that fails the run, because the next run would refuse to start beside it.
+
+**Neither gate opens the documentation in a browser unless the installation is
+kept.** Both gates used to open `docs\index.html` and then uninstall, so a tab
+that loaded later showed "File not found". The page now opens only with
+`-KeepInstall`, the host lane's `--keep`, where it survives.
 
 Relevant records: `docs/references/development/logs/buchar-install-3.md`,
 `docs/references/development/install_image_pipeline.md`, and `DG-INSTALL-3-B`

@@ -19,7 +19,9 @@ redistributable, no LLVM and no BUCHAR. It maps two folders onto the sandbox
 desktop - inputs read-only, one writable folder for the verdict - runs the
 bootstrap at logon, and waits for `result.txt`. Windows Sandbox reports no
 exit status of its own, so the verdict travels as a file the bootstrap writes
-last.
+last. Only one sandbox runs per host, so the lane fails at once when one is
+already open, and after the run it closes the sandbox and fails if the window
+is still there.
 
 **The host lane** (`--host-lane`) runs the same script against a throwaway
 prefix under `local/tmp/`. It proves less, because the machine is not clean -
@@ -43,8 +45,10 @@ gate is `<product>_sandbox_gate.ps1`. The host lane runs them in the same order.
 **The bglab installer (CLI/BUCLE-LAB-5)** has a gate of its own,
 `bglab_sandbox_gate.ps1`: install, the layout and nothing of BUCHAR's, the PATH
 entry, a copied starter parsed to its recorded tree, every notice `bglab
-licence` names, the documentation, the Start-menu group, and an uninstall that
-leaves nothing - the BUCLE folder above the installation included.
+licence` names, the documentation, the Start-menu group with its
+getting-started link, the `.bg` contributions of the VS Code package, and an
+uninstall that leaves nothing - the BUCLE folder above the installation
+included.
 
 **`--manual` opens a sandbox for a person instead of a gate.** It maps
 `out/package/` read-only, which holds every product's installer, and a
@@ -64,6 +68,8 @@ Run:
 
 from pathlib import Path
 import argparse
+import csv
+import json
 import os
 import shutil
 import subprocess
@@ -97,6 +103,22 @@ PROBE = ROOT / "local" / "tmp" / "installer_probe"
 # as the machine gets faster, and this one has to cover an installer, a
 # compile, a link and an uninstall on a cold virtual disk.
 SANDBOX_TIMEOUT_SECONDS = 1800
+
+# How long a closed sandbox may take to disappear from `wsb list` and the
+# process table before it is reported as left open.
+SANDBOX_CLOSE_SECONDS = 60
+
+# Windows Sandbox has shipped in two shapes. The in-box feature of Windows 11
+# 23H2 and earlier draws its window as WindowsSandboxClient.exe. The app that
+# replaced it (0.8.107.0 on the development host, build 26300) draws it as
+# WindowsSandboxRemoteSession.exe behind WindowsSandboxServer.exe, and
+# System32\WindowsSandbox.exe only hands the .wsb over. Killing the first
+# shape's names closes nothing in the second, which is how a passing run left
+# its window open. Either window process means a sandbox is running.
+SANDBOX_WINDOW_PROCESSES = ("WindowsSandboxRemoteSession.exe",
+                            "WindowsSandboxClient.exe")
+# Every process ending one may take, when `wsb stop` cannot.
+SANDBOX_KILL_PROCESSES = SANDBOX_WINDOW_PROCESSES + ("WindowsSandbox.exe",)
 
 WSB_TEMPLATE = """\
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
@@ -235,6 +257,86 @@ def sandbox_executable() -> Path | None:
     return None
 
 
+# --- One sandbox at a time --------------------------------------------------
+#
+# Windows Sandbox runs one instance per host. A second launch shows "only one
+# instance" inside the window and never runs the bootstrap, so a checker that
+# does not look first waits its whole timeout for a verdict that cannot come.
+
+
+def wsb_environments() -> list[str] | None:
+    """The ids `wsb list` reports, or None where there is no `wsb`.
+
+    `wsb` is the app's own command line, and the only interface that names a
+    running sandbox rather than a process that may belong to one. The in-box
+    feature has no such tool, so None sends the caller to the process table.
+    """
+    wsb = shutil.which("wsb")
+    if wsb is None:
+        return None
+    done = subprocess.run([wsb, "list", "--raw"], capture_output=True)
+    if done.returncode != 0:
+        return None
+    try:
+        listing = json.loads(done.stdout.decode("utf-8", errors="replace"))
+    except ValueError:
+        return None
+    ids = []
+    for environment in listing.get("WindowsSandboxEnvironments", []):
+        if isinstance(environment, dict):
+            # The key's case is the tool's business, not this checker's.
+            environment = next((value for key, value in environment.items()
+                                if key.lower() == "id"), environment)
+        ids.append(str(environment))
+    return ids
+
+
+def sandbox_processes() -> list[str]:
+    """The window processes of a running sandbox, as `<name> (pid <n>)`."""
+    done = subprocess.run(["tasklist", "/FO", "CSV", "/NH"],
+                          capture_output=True)
+    text = done.stdout.decode(sys.stdout.encoding or "utf-8",
+                              errors="replace")
+    wanted = {name.lower() for name in SANDBOX_WINDOW_PROCESSES}
+    return [f"{row[0]} (pid {row[1]})"
+            for row in csv.reader(text.splitlines())
+            if len(row) > 1 and row[0].lower() in wanted]
+
+
+def running_sandbox() -> list[str]:
+    """Each piece of evidence that a sandbox is running; empty when none."""
+    evidence = [f"wsb lists {sandbox_id}"
+                for sandbox_id in wsb_environments() or []]
+    return evidence + sandbox_processes()
+
+
+def close_sandbox() -> list[str]:
+    """End every running sandbox. Returns what is still running afterwards.
+
+    The sandbox has no shutdown channel inside the gate, so it is closed from
+    here. It is a disposable VM: closing it discards everything inside, which
+    is the whole point. `wsb stop` first, because it stops the VM rather than
+    the window that shows it; the process kill is for the in-box feature,
+    which has no `wsb`, and for a stop that did not take.
+    """
+    for sandbox_id in wsb_environments() or []:
+        subprocess.run([shutil.which("wsb") or "wsb", "stop", "--id",
+                        sandbox_id], capture_output=True)
+    if sandbox_processes():
+        for name in SANDBOX_KILL_PROCESSES:
+            subprocess.run(["taskkill", "/IM", name, "/F"],
+                           capture_output=True)
+
+    # Watched rather than trusted: neither command's exit status says whether
+    # the window went away, and a window left open refuses the next run.
+    deadline = time.monotonic() + SANDBOX_CLOSE_SECONDS
+    while True:
+        left = running_sandbox()
+        if not left or time.monotonic() >= deadline:
+            return left
+        time.sleep(1.0)
+
+
 # --- The host lane ----------------------------------------------------------
 
 
@@ -349,6 +451,16 @@ def sandbox_lane(report: Report, installers: dict[str, Path],
             "assertions here meanwhile.")
         return
 
+    # Before staging as well as before launching: the stage is rebuilt below,
+    # and the open sandbox has that very outbox mapped.
+    already = running_sandbox()
+    if already:
+        report.fail(
+            f"a Windows Sandbox is already running ({'; '.join(already)}), "
+            f"and only one may run at a time, so this lane did not start. "
+            f"Close its window and run again.")
+        return
+
     configuration, _inbox, outbox = stage_sandbox(installers)
     # The stage is rebuilt above, so no marker of an earlier run survives: a
     # stale result.txt would be indistinguishable from this run's, and it would
@@ -386,14 +498,18 @@ def sandbox_lane(report: Report, installers: dict[str, Path],
             judge_sandbox_product(report, product, results.get(product),
                                   outbox / f"{product}.gate.log")
 
-    if not keep:
-        # The sandbox has no shutdown channel of its own, so the window is
-        # closed by ending the client process. It is a disposable VM: closing
-        # it discards everything inside, which is the whole point.
-        subprocess.run(["taskkill", "/IM", "WindowsSandboxClient.exe", "/F"],
-                       capture_output=True)
-        subprocess.run(["taskkill", "/IM", "WindowsSandbox.exe", "/F"],
-                       capture_output=True)
+    if keep:
+        print("sandbox:   left open (--keep); close it before the next run, "
+              "which refuses to start beside it")
+        return
+    left = close_sandbox()
+    if left:
+        report.fail(
+            f"the sandbox is still open {SANDBOX_CLOSE_SECONDS}s after this "
+            f"checker closed it ({'; '.join(left)}). The next run will refuse "
+            f"to start until its window is closed by hand.")
+    else:
+        print("sandbox:   closed")
 
 
 def judge_sandbox_product(report: Report, product: str, text: str | None,
@@ -460,6 +576,12 @@ def manual_sandbox(offline: bool) -> int:
         print("error: Windows Sandbox is not installed on this host; enable "
               "'Containers-DisposableClientVM' and open the .wsb above",
               file=sys.stderr)
+        return 2
+    already = running_sandbox()
+    if already:
+        print(f"error: a Windows Sandbox is already running "
+              f"({'; '.join(already)}); close its window first, since only "
+              f"one may run at a time", file=sys.stderr)
         return 2
     subprocess.Popen([str(sandbox), str(configuration)])
     return 0

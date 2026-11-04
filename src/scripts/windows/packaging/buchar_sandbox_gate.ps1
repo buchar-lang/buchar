@@ -342,10 +342,14 @@ if (-not (Test-Path -LiteralPath $index)) {
             Write-Failure "the getting-started page the Start-menu entry opens is not installed"
         } else {
             Write-Ok "the documentation index, the getting-started page and the stylesheet all resolve"
-            # Opened as well as asserted, so a Sandbox run shows a human the
-            # page the Start-menu entry opens. A failure to launch a browser
-            # is not a defect in the image and is not reported as one.
-            try { Start-Process -FilePath $index | Out-Null } catch { }
+            # Opened for a human only when the installation outlives the
+            # gate. Otherwise step 9 uninstalls it while the browser is
+            # still starting, and the tab loads "File not found". A failure
+            # to launch a browser is not a defect in the image and is not
+            # reported as one.
+            if ($KeepInstall) {
+                try { Start-Process -FilePath $index | Out-Null } catch { }
+            }
         }
     }
 }
