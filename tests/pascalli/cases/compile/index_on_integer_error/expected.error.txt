@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\index_on_integer_error\main.pas:13:8: error: a value of type 'integer' cannot be indexed
+  n := count[1]
+-------^

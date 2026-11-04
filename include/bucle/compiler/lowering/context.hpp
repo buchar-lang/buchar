@@ -37,6 +37,17 @@ struct LoopContext {
   std::size_t cleanupDepth = 0;
 };
 
+// PASCALLI/STR-PLUS: `s[i]` in assignment position. A string byte has no
+// address the generic store can write a `char` through, so the subscript
+// records where the string lives and the assignment stores the byte once its
+// right side is known.
+struct StringIndexTarget {
+  ::bucle::bir::ValueId address = ::bucle::bir::kNoValue;  // handle slot or fixed storage
+  const ::bucle::sem::Type* type = nullptr;                // String or FixedString
+  ::bucle::bir::ValueId index = ::bucle::bir::kNoValue;
+  long long base = 0;                                      // the language's first position
+};
+
 // Shared lowering execution context.
 // Used by both the dynamic interpreter (dyn-lower/) and the hardcoded generated
 // lowering path.  All generic BIR-building state lives here so that shared
@@ -51,6 +62,7 @@ struct LoweringContext {
   // Per-node value/address caches used across expr/stmt hooks.
   std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> val;
   std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> addr;
+  std::unordered_map<const ::bucle::ast::BaseASTNode*, StringIndexTarget> stringIndexTargets;
 
   // Storage slots for resolved symbols (alloca'd on declaration).
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::ValueId> slots;

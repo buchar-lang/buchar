@@ -326,7 +326,7 @@ static void impl_resolve_set_type_if_needed(
   }
 }
 
-// Returns true when the binary operator is a set-specific op and the result type
+// Returns true when the binary operator is a set or string op and the result type
 // has been recorded in sem.resolvedType.  Returns false to fall through to the
 // general binaryOperatorTyping table.
 static bool try_set_operator_typing_impl(const ::bucle::ast::BaseASTNode& node,
@@ -350,6 +350,19 @@ static bool try_set_operator_typing_impl(const ::bucle::ast::BaseASTNode& node,
       (oper == "=" || oper == "<>")) {
     sem.resolvedType[&node] =
         ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
+    return true;
+  }
+
+  // PASCALLI/STR-PLUS: `+` concatenates any two of string, string[N] and char
+  // into a string. Decided here rather than by a typing row, because a row
+  // matches a type's name and every capacity names its own string[N].
+  const auto is_text = [](const ::bucle::sem::Type* t) {
+    return ::bucle::sem::helpers::isStringLike(t) ||
+           (t && t->kind == ::bucle::sem::TypeKind::Char);
+  };
+  if (oper == "+" && is_text(lhsTy) && is_text(rhsTy)) {
+    sem.resolvedType[&node] =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
     return true;
   }
 
@@ -448,6 +461,33 @@ static std::string type_name(const ::bucle::sem::Type* type) {
   if (!type) return "<unknown>";
   if (!type->name.empty()) return type->name;
   return "<unnamed>";
+}
+
+// A reference Read can store through: a mutable variable or parameter, an
+// element or field of one, or a pointer's target. Told apart by the node's own
+// fields, so no node type name is consulted.
+static bool is_assignable_reference(const ::bucle::sem::Context& sem,
+                                    const ::bucle::ast::BaseASTNode* node) {
+  if (!node) return false;
+  const ::bucle::ast::BaseASTNode* inner = nullptr;
+  if (node->getField("POINTER", inner)) return inner != nullptr;
+  if (node->getField("ARRAY_VAR", inner) || node->getField("RECORD_VAR", inner))
+    return is_assignable_reference(sem, inner);
+  auto symbolIt = sem.resolvedSymbol.find(node);
+  if (symbolIt == sem.resolvedSymbol.end() || !symbolIt->second) return false;
+  const auto* symbol = symbolIt->second;
+  return (symbol->kind == ::bucle::sem::SymbolKind::Variable ||
+          symbol->kind == ::bucle::sem::SymbolKind::Parameter) &&
+         symbol->isMutable;
+}
+
+// The kinds core has a reader for: every integer kind and subrange, real, char
+// and both string kinds.
+static bool is_readable_type(const ::bucle::sem::Type* type) {
+  if (!type) return false;
+  using TK = ::bucle::sem::TypeKind;
+  return is_integer_storage_type(type) || type->kind == TK::Real ||
+         type->kind == TK::Char || ::bucle::sem::helpers::isStringLike(type);
 }
 
 static std::vector<const ::bucle::ast::BaseASTNode*> sequence_items(
@@ -680,6 +720,26 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
   if (builtinIt != _s.sem.resolvedCall.end()) {
     using Bk = ::bucle::sem::BuiltinKind;
     const Bk builtin = builtinIt->second.builtin;
+    // PASCALLI/STR-PLUS: Read and ReadLn store into each argument, so each must
+    // be a variable of a kind there is a reader for. Lowering skipped any other
+    // argument without a word and without consuming input (SG1).
+    if (builtin == Bk::Read || builtin == Bk::ReadLn) {
+      const std::string name = builtin == Bk::Read ? "Read" : "ReadLn";
+      for (const auto* arg : args) {
+        const auto* type = resolved_type(_s.sem, arg);
+        if (!type || type->kind == ::bucle::sem::TypeKind::Error) continue;
+        if (!is_assignable_reference(_s.sem, arg)) {
+          ::bucle::sem::helpers::addDiagnostic(
+              _s.sem, arg, name + " requires a variable argument");
+          continue;
+        }
+        if (!is_readable_type(type))
+          ::bucle::sem::helpers::addDiagnostic(
+              _s.sem, arg,
+              name + " cannot read a value of type '" + type_name(type) + "'");
+      }
+      return;
+    }
     if (builtin != Bk::Length && builtin != Bk::Concat && builtin != Bk::Copy &&
         builtin != Bk::Pos && builtin != Bk::Insert && builtin != Bk::Delete &&
         builtin != Bk::ArgumentString)

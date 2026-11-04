@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\read_boolean_error\main.pas:14:13: error: ReadLn cannot read a value of type 'boolean'
+  ReadLn(n, flag)
+------------^

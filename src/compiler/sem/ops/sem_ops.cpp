@@ -874,11 +874,13 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
 
 void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
-                                         const std::string& roleField) {
+                                         const std::string& roleField,
+                                         const std::string& indexField) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
   const auto* varNode = child_field_node(*s.currentNode, varField);
   const Type* elemType = errorType;
+  const Type* baseTy = nullptr;
   if (varNode) {
     auto symIt = s.sem.resolvedSymbol.find(varNode);
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
@@ -887,20 +889,44 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
       // typed `error`, so it accepted any right-hand side and lowered as a
       // scalar store that neither retained the string nor released the old one.
       const Symbol* sym = symIt->second;
-      const Type* baseTy = sym->declaredType;
+      baseTy = sym->declaredType;
       if (sym->kind == SymbolKind::Function && baseTy
           && baseTy->kind == TypeKind::Function && !baseTy->params.empty())
         baseTy = baseTy->params.front();
-      const Type* elem = helpers::getArrayElementType(baseTy);
-      if (elem) elemType = elem;
     } else {
       // Nested access: varNode is an inner ArrayAccessASTNode, not a symbol.
       // Its resolvedType holds the array type at that level (set post-order before us).
       auto typeIt = s.sem.resolvedType.find(varNode);
-      if (typeIt != s.sem.resolvedType.end() && typeIt->second) {
-        const Type* elem = helpers::getArrayElementType(typeIt->second);
-        if (elem) elemType = elem;
-      }
+      if (typeIt != s.sem.resolvedType.end()) baseTy = typeIt->second;
+    }
+  }
+  if (baseTy && baseTy->kind == TypeKind::Reference)
+    baseTy = baseTy->params.empty() ? nullptr : baseTy->params.front();
+  // PASCALLI/STR-PLUS (DG-STR-PLUS-B): a string of either kind is a sequence of
+  // `char`, so `s[i]` reads and writes one.
+  const bool isArray = baseTy && baseTy->kind == TypeKind::Array;
+  const bool isString = helpers::isStringLike(baseTy);
+  if (isArray && baseTy->elementType)
+    elemType = baseTy->elementType;
+  else if (isString)
+    elemType = helpers::ensureBuiltinType(s.sem, "char");
+
+  // PASCALLI/STR-PLUS (DG-STR-PLUS-C): a language that names the index field
+  // has every subscript checked here, before lowering (SG1). Nothing else
+  // checked one, so `n[1]` of an integer and `a[1.5]` compiled, the first to a
+  // silent 0. A base or index already `error` was reported where it failed.
+  if (!indexField.empty()) {
+    if (baseTy && baseTy->kind != TypeKind::Error && !isArray && !isString) {
+      helpers::addDiagnostic(s.sem, varNode ? varNode : s.currentNode,
+          "a value of type '" + baseTy->name + "' cannot be indexed");
+    }
+    const auto* indexNode = child_field_node(*s.currentNode, indexField);
+    const Type* indexTy = resolved_type_for_node(s.sem, indexNode);
+    if (indexTy && indexTy->kind != TypeKind::Error
+        && !helpers::isIntegerFamilyKind(indexTy->kind)
+        && indexTy->kind != TypeKind::Subrange) {
+      helpers::addDiagnostic(s.sem, indexNode,
+          "an index must be an integer, not '" + indexTy->name + "'");
     }
   }
   s.sem.resolvedType[s.currentNode] = elemType;

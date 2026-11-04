@@ -1753,11 +1753,6 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_string_index",
-   "sig": "i64(ptr, i64, i64)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_string_length",
    "sig": "i64(ptr)"
   },
@@ -2513,6 +2508,16 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_read_char",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_read_skip_line",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_rt_extent_error",
    "sig": "void(ptr, i64)"
   },
@@ -2583,8 +2588,18 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_string_view_index",
+   "sig": "i64(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_view_pos",
    "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_view_set_index",
+   "sig": "void(ptr, i64, i64, i64, i64)"
   },
   {
    "owner": "bucle",

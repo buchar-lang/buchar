@@ -42,7 +42,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_array_access";
-      step.args = ::nlohmann::json::parse("{\"arrayVarField\":\"ARRAY_VAR\",\"indexField\":\"INDEX\",\"roleField\":\"role\"}");
+      step.args = ::nlohmann::json::parse("{\"arrayVarField\":\"ARRAY_VAR\",\"indexField\":\"INDEX\",\"roleField\":\"role\",\"stringIndexBase\":1}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ArrayAccessASTNode"] = std::move(hook);
@@ -66,7 +66,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_binary_op";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"preferStringViews\":false,\"rhsField\":\"RHS\",\"stringEqFn\":\"pascal_string_eq\"}");
+      step.args = ::nlohmann::json::parse("{\"arcOwnedStrings\":true,\"lhsField\":\"LHS\",\"operField\":\"oper\",\"preferStringViews\":false,\"rhsField\":\"RHS\",\"stringConcatFn\":\"pascal_string_concat\",\"stringEqFn\":\"pascal_string_eq\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["BinaryOperatorASTNode"] = std::move(hook);

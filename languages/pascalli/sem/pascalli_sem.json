@@ -1967,7 +1967,8 @@
               "op": "resolve_array_access_type",
               "args": {
                 "arrayVarField": "ARRAY_VAR",
-                "roleField": "role"
+                "roleField": "role",
+                "indexField": "INDEX"
               }
             }
           ],

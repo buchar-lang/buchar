@@ -353,11 +353,14 @@ void impl_emit_resolved_call(
     bool addressInlineAggregateArgs = false,
     bool arcOwnedResults = false);
 
+// stringIndexBase (Tier B): the position a language calls a string's first
+// byte, for `s[i]` - 1 in Pascal. Arrays carry their own low bound.
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
                              const std::string& varField,
                              const std::string& indexField,
-                             const std::string& roleField);
+                             const std::string& roleField,
+                             long long stringIndexBase = 0);
 
 void impl_lower_field_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,

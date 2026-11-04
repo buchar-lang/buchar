@@ -605,6 +605,12 @@ constexpr const char* kViewEqual          = "bucle_string_view_equal";
 constexpr const char* kViewConcat         = "bucle_string_view_concat";
 constexpr const char* kViewCopy           = "bucle_string_view_copy";
 constexpr const char* kViewPos            = "bucle_string_view_pos";
+// PASCALLI/STR-PLUS (DG-STR-PLUS-A): `s[i]`, checked, promoted from BUCHAR.
+constexpr const char* kViewIndex          = "bucle_string_view_index";
+constexpr const char* kViewSetIndex       = "bucle_string_view_set_index";
+// PASCALLI/STR-PLUS: a `char` read and ReadLn's line end.
+constexpr const char* kReadChar           = "bucle_read_char";
+constexpr const char* kReadSkipLine       = "bucle_read_skip_line";
 // The adapter protocol - declared by BUCLE, defined by the owning language.
 constexpr const char* kArcData          = "bucle_string_arc_data";
 constexpr const char* kArcLength        = "bucle_string_arc_length";
@@ -2756,6 +2762,22 @@ void impl_emit_binary_op(LoweringContext& C,
     };
     const bool charIsRhs = lhsIsStr && is_char(rTy);
     const bool charIsLhs = rhsIsStr && is_char(lTy);
+    // PASCALLI/STR-PLUS: `char + char` is a two-character string where the
+    // language types it as one. Both are views of their own one-byte buffer.
+    if (oper == "+" && !viewConcatFn.empty() && resIsStr
+        && is_char(lTy) && is_char(rTy)) {
+      const StringView lhsView = make_char_view(C, L);
+      const StringView rhsView = make_char_view(C, R);
+      if (lhsView.data != kNoValue && rhsView.data != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Function* concatFn = ensure_fn(C, viewConcatFn, ptrTy,
+            {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+        C.val[&node] = C.B.call_v(*concatFn,
+            {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+        if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);
+        return;
+      }
+    }
     if (oper == "+" && !viewConcatFn.empty() && resIsStr
         && (charIsRhs || charIsLhs)) {
       const StringView charView = make_char_view(C, charIsRhs ? R : L);
@@ -4528,7 +4550,8 @@ void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
                              const std::string& varField,
                              const std::string& indexField,
-                             const std::string& roleField) {
+                             const std::string& roleField,
+                             long long stringIndexBase) {
   const auto* varNode = child_field(node, varField);
   const auto* sym = varNode ? resolved_symbol(C, varNode) : nullptr;
 
@@ -4551,6 +4574,50 @@ void impl_lower_array_access(LoweringContext& C,
   const auto* arrTy = resultVar ? C.resultType
                     : sym       ? sym->declaredType
                                 : resolved_type(C, varNode);
+
+  // PASCALLI/STR-PLUS (DG-STR-PLUS-A/B): one byte of a string, through the
+  // checked kernel. The base is where the string lives - a handle slot, or a
+  // fixed string's own storage - found as an array's base is below. A read
+  // loads the byte here; a write is recorded for impl_lower_assign, which
+  // stores it once the right side is known.
+  if (::bucle::sem::helpers::isStringLike(arrTy)) {
+    ValueId strAddr = kNoValue;
+    if (resultVar) {
+      strAddr = C.resultSlot;
+    } else if (sym) {
+      ensure_slot(C, sym);
+      strAddr = slot_for(C, sym);
+    } else if (varNode) {
+      auto addrIt = C.addr.find(varNode);
+      if (addrIt != C.addr.end()) strAddr = addrIt->second;
+    }
+    const auto* indexNode = child_field(node, indexField);
+    if (indexNode && !C.val.count(indexNode) && C.lowerExprCallback)
+      C.lowerExprCallback(indexNode);
+    const ValueId index = (indexNode && C.val.count(indexNode))
+                              ? C.val[indexNode] : kNoValue;
+    if (strAddr == kNoValue || index == kNoValue) return;
+
+    // Recorded in every role, as an array element's address is below: `Read`
+    // stores through an argument that its grammar position calls a value.
+    C.stringIndexTargets[&node] =
+        StringIndexTarget{strAddr, arrTy, index, stringIndexBase};
+    std::string role;
+    node.getFieldStr(roleField, role);
+    if (role == "array_assignment_lhs") return;
+    Type* ptrTy = C.B.typePtr(C.B.typeI8());
+    const ValueId str =
+        arrTy->kind == ::bucle::sem::TypeKind::FixedString
+            ? strAddr : C.B.load_ty(ptrTy, strAddr);
+    const StringView view = make_string_view(C, str, arrTy);
+    if (view.data == kNoValue) return;
+    Function* read = ensure_fn(C, rt::kViewIndex, C.B.typeI64(),
+        {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+    C.val[&node] = C.B.call(*read,
+        {view.data, view.length, index, C.B.const_i64(stringIndexBase)},
+        C.B.typeI64());
+    return;
+  }
 
   if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array || !arrTy->elementType) {
     C.val[&node] = C.B.const_i64(0);
@@ -7581,6 +7648,28 @@ bool impl_lower_string_append(LoweringContext& C, ValueId storeAddr,
   return true;
 }
 
+// PASCALLI/STR-PLUS (DG-STR-PLUS-B): one byte stored into a string, for
+// `s[i] := c` and `Read(s[i])`. A shared payload is copied first and the copy
+// stored back, so every other holder keeps its value; a fixed string is written
+// where it lives.
+static void store_string_index(LoweringContext& C,
+                               const StringIndexTarget& target, ValueId value) {
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId str = target.address;
+  if (target.type->kind != ::bucle::sem::TypeKind::FixedString) {
+    Function* unique = ensure_fn(C, rt::kArcUnique, ptrTy, {ptrTy});
+    str = C.B.call(*unique, {C.B.load_ty(ptrTy, target.address)}, ptrTy);
+    C.B.store_ty(ptrTy, target.address, str);
+  }
+  const StringView view = make_string_view(C, str, target.type);
+  if (view.data == kNoValue) return;
+  Function* write = ensure_fn(C, rt::kViewSetIndex, C.B.typeVoid(),
+      {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+  (void)C.B.call_v(*write, {view.data, view.length, target.index,
+                            C.B.const_i64(target.base), value},
+                   C.B.typeVoid());
+}
+
 const ::bucle::ast::BaseASTNode* impl_self_append_operand(
     const LoweringContext& C,
     const ::bucle::ast::BaseASTNode* lhsNode,
@@ -7752,6 +7841,15 @@ void impl_lower_assign(LoweringContext& C,
 
   if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
 
+  // PASCALLI/STR-PLUS (DG-STR-PLUS-B): `s[i] := c`, through store_string_index.
+  const auto targetIt = C.stringIndexTargets.find(lhsNode);
+  if (targetIt != C.stringIndexTargets.end()) {
+    const auto rhsIt = C.val.find(rhsNode);
+    if (rhsIt != C.val.end() && rhsIt->second != kNoValue)
+      store_string_index(C, targetIt->second, rhsIt->second);
+    return;
+  }
+
   ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
   if (addrV == kNoValue) {
     if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function) {
@@ -7817,20 +7915,55 @@ void impl_lower_call_stmt(LoweringContext& C,
   const bool isReadLn  = (builtin == ::bucle::sem::BuiltinKind::ReadLn);
 
   if (isRead || isReadLn) {
+    using TK = ::bucle::sem::TypeKind;
+    // PASCALLI/STR-PLUS: whether the last reader consumed its line's end. A
+    // line reader does; a number or a character leaves it for ReadLn.
+    bool lineEndRead = false;
     for (const auto* argNode : collect_sequence_items(argsHead)) {
-      const auto* sym = resolved_symbol(C, argNode);
-      ensure_slot(C, sym);
-      ValueId slot = slot_for(C, sym);
-      if (slot == kNoValue) continue;
       const auto* ty = resolved_type(C, argNode);
-      const std::string typeName = ty ? ty->name : "integer";
-      const std::string dispatchName = ty &&
-          ty->kind == ::bucle::sem::TypeKind::FixedString
-              ? "fixed-string" : typeName;
+      if (!ty) continue;
+      // PASCALLI/STR-PLUS: where the value goes. A variable is its slot; an
+      // element, a field or a dereference publishes its address when lowered,
+      // as it does for an assignment; a string byte has no address and is
+      // stored through its kernel. Before, only a variable was stored, and any
+      // other argument was skipped without consuming input.
+      const auto* sym = resolved_symbol(C, argNode);
+      ValueId slot = kNoValue;
+      StringIndexTarget byteTarget;
+      if (sym) {
+        ensure_slot(C, sym);
+        slot = slot_for(C, sym);
+      } else if (C.lowerExprCallback) {
+        C.lowerExprCallback(argNode);
+        const auto targetIt = C.stringIndexTargets.find(argNode);
+        if (targetIt != C.stringIndexTargets.end())
+          byteTarget = targetIt->second;
+        else if (C.addr.count(argNode))
+          slot = C.addr[argNode];
+      }
+      if (slot == kNoValue && byteTarget.address == kNoValue) continue;
+      // Dispatched on the kind, so a `byte`, a subrange or an alias reaches the
+      // integer reader rather than missing a table keyed by type name.
+      if (ty->kind == TK::Char) {
+        Function* rfn = ensure_fn(C, rt::kReadChar, C.B.typeI64(), {});
+        ValueId v = C.B.call(*rfn, {}, C.B.typeI64());
+        if (byteTarget.address != kNoValue)
+          store_string_index(C, byteTarget, v);
+        else
+          impl_store_scalar(C, ty, bir_type(C, ty), slot, v);
+        lineEndRead = false;
+        continue;
+      }
+      const std::string dispatchName =
+          ty->kind == TK::FixedString ? "fixed-string"
+          : ty->kind == TK::String    ? "string"
+          : ty->kind == TK::Real      ? "real"
+                                      : "integer";
       std::string readFnName;
       for (const auto& [tn, fn] : readFns)
         if (tn == dispatchName) { readFnName = fn; break; }
       if (readFnName.empty()) continue;
+      lineEndRead = ::bucle::sem::helpers::isStringLike(ty);
       if (ty && ty->kind == ::bucle::sem::TypeKind::FixedString) {
         Type* ptrTy = C.B.typePtr(C.B.typeI8());
         Function* rfn = ensure_fn(C, readFnName, ptrTy, {});
@@ -7868,6 +8001,12 @@ void impl_lower_call_stmt(LoweringContext& C,
       Function* rfn = ensure_fn(C, readFnName, birTy, {});
       ValueId v = C.B.call(*rfn, {}, birTy);
       impl_store_scalar(C, ty, birTy, slot, v);
+    }
+    // PASCALLI/STR-PLUS: ReadLn ends by discarding the rest of its line, which
+    // a bare `ReadLn` is nothing but. A line reader has already consumed it.
+    if (isReadLn && !lineEndRead) {
+      Function* skip = ensure_fn(C, rt::kReadSkipLine, C.B.typeVoid(), {});
+      (void)C.B.call_v(*skip, {}, C.B.typeVoid());
     }
     return;
   }
@@ -8829,10 +8968,11 @@ void impl_lower_deref(LoweringContext& C,
   std::string role;
   node.getFieldStr(roleField, role);
 
-  if (role == "deref_lhs") {
-    // The pointer value IS the write address; lower_assign reads C.addr[node].
-    C.addr[&node] = ptrVal;
-  } else {
+  // The pointer value IS the pointee's address; lower_assign reads C.addr[node].
+  // PASCALLI/STR-PLUS: published in every role, as an element's or a field's
+  // is, because `Read(p^)` stores through an argument in value position.
+  C.addr[&node] = ptrVal;
+  if (role != "deref_lhs") {
     // Load the pointee value through the pointer.
     const auto* semPtrTy = resolved_type(C, ptrNode);
     if (!semPtrTy && ptrNode) {

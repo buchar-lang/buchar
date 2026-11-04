@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\operator_fixed_string_plus_real_error\main.pas:15:17: error: operator '+' is not defined for 'string[8]' and 'real'
+  value := name + 1.5
+----------------^

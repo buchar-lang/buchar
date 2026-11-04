@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\index_boolean_on_fixed_string_error\main.pas:15:13: error: an index must be an integer, not 'boolean'
+  c := name[true]
+------------^

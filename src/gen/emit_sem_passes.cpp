@@ -602,7 +602,8 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
   if (op == "resolve_array_access_type") {
     os << I << NS << "impl_sem_resolve_array_access_type(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("arrayVarField", "")) << ", "
-       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("indexField", "")) << ");\n";
     return;
   }
 

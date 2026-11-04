@@ -152,7 +152,7 @@ public:
   }
 
   void exec_ArrayAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
+    ::bucle::lower::ops::impl_lower_array_access(C_, node, "ARRAY_VAR", "INDEX", "role", 1LL);
   }
 
   void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -162,7 +162,7 @@ public:
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "", "pascal_string_eq", "", "", false);
+    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "pascal_string_concat", "pascal_string_eq", "", "", false, true);
   }
 
   void exec_BooleanASTNode(const ::bucle::ast::BaseASTNode& node) {

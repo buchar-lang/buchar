@@ -1358,7 +1358,21 @@ bucle_add_runtime_fragment(bucle_proc_rt
   SYMBOL    "kBucleProcRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all thirteen, so the fragment mechanism's own
+# PASCALLI/STR-PLUS - console input, and BUCLE's eleventh unowned fragment.
+#
+# BUCLE's on LA1's own test: taking the next character or the rest of a line
+# from standard input contains no language decision. A fragment of its own on
+# DG-RT-B's closure rule (DG-STR-PLUS-D): placed in bucle_string_rt, a program
+# that reads only numbers acquired the string runtime, its adapters and ARC to
+# discard a line end. Its closure is the two platform doors.
+#
+# No TARGET argument: two scanf calls vectorize nothing.
+bucle_add_runtime_fragment(bucle_console_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_console_rt.c"
+  SYMBOL    "kBucleConsoleRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all fourteen, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -1374,7 +1388,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_time_rt
                                bucle_fragment_bucle_args_rt
                                bucle_fragment_bucle_net_rt
-                               bucle_fragment_bucle_proc_rt)
+                               bucle_fragment_bucle_proc_rt
+                               bucle_fragment_bucle_console_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

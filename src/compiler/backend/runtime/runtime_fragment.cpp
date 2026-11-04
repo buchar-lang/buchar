@@ -26,6 +26,7 @@
 #include "embedded_bucle_args_rt.hpp"
 #include "embedded_bucle_net_rt.hpp"
 #include "embedded_bucle_proc_rt.hpp"
+#include "embedded_bucle_console_rt.hpp"
 
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/StringRef.h>
@@ -339,6 +340,8 @@ void registerCoreRuntimeFragments() {
          "bucle_string_view_concat",
          "bucle_string_view_copy",
          "bucle_string_view_pos",
+         "bucle_string_view_index",
+         "bucle_string_view_set_index",
          "bucle_string_arc_append",
          "bucle_string_arc_unique",
          "bucle_print_u64",
@@ -709,6 +712,17 @@ void registerCoreRuntimeFragments() {
         {"bucle_proc_run", "bucle_proc_capture", "bucle_proc_capture_length",
          "bucle_proc_capture_bytes", "bucle_proc_capture_release",
          "bucle_proc_quote", "bucle_proc_category_text"}});
+
+    // PASCALLI/STR-PLUS (DG-STR-PLUS-D). Console input - the next character and
+    // the rest of a line - and the eleventh fragment BUCLE owns outright. Its
+    // own because a cluster links whole, and a program that reads a number must
+    // not acquire the string runtime to discard a line end. Order is not
+    // load-bearing: it calls nothing but its platform doors.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_console_rt",
+        fragments::kBucleConsoleRuntimeBitcode,
+        fragments::kBucleConsoleRuntimeBitcode_size,
+        {"bucle_read_char", "bucle_read_skip_line"}});
   });
 }
 

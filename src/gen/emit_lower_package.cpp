@@ -845,11 +845,16 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",        "RHS"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stringConcatFn",  ""))     << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",      ""));
-    if (A.contains("preferStringViews")) {
+    if (A.contains("preferStringViews") || A.contains("arcOwnedStrings")) {
       os << ", " << ::bucle::gen::cxx_string_literal(A.value("intToStrFn", ""))
          << ", " << ::bucle::gen::cxx_string_literal(A.value("floatToStrFn", ""))
          << ", " << (A.value("preferStringViews", true) ? "true" : "false");
     }
+    // PASCALLI/STR-PLUS: the dynamic interpreter has always read this argument;
+    // the hardcoded engine must receive it too, or a language that sets it
+    // leaks every `+` result in one mode only (P3).
+    if (A.contains("arcOwnedStrings"))
+      os << ", " << (A.value("arcOwnedStrings", false) ? "true" : "false");
     os << ");\n";
     return;
   }
@@ -1097,7 +1102,10 @@ void emit_lower_step_body(std::ostringstream& os,
     os << I << NS << "impl_lower_array_access(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("arrayVarField", "ARRAY_VAR")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("indexField",    "INDEX"))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("roleField",     "role"))      << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",     "role"));
+    if (A.contains("stringIndexBase"))
+      os << ", " << A.value("stringIndexBase", 0LL) << "LL";
+    os << ");\n";
     return;
   }
 

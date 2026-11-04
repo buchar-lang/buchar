@@ -237,6 +237,37 @@ int64_t bucle_string_view_pos(const char* subData, int64_t subLength,
   return (int64_t)(hit - sData) + 1;
 }
 
+/* One byte of a view, `s[i]`, read or written through a bounds check (BUCHAR/1-37,
+ * shared by PASCALLI/STR-PLUS). `base` is the position the language calls the
+ * first byte - 0 in BUCHAR, 1 in Pascal - which is the only language decision
+ * here, and the trap reports the index as the program wrote it. A read is
+ * zero-extended, so a byte above 127 reads as 128..255 rather than as a negative
+ * number on a target whose `char` is signed. A write changes the bytes it is
+ * handed; making an ARC payload unique first is the caller's. */
+
+static void string_index_error(int64_t index, int64_t length) {
+  bucle_rt_print_cstr("runtime error: string index ");
+  bucle_rt_print_i64(index);
+  bucle_rt_print_cstr(" out of range for a string of length ");
+  bucle_rt_print_i64(length);
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
+
+int64_t bucle_string_view_index(const char* data, int64_t length,
+                                int64_t index, int64_t base) {
+  const int64_t offset = index - base;
+  if (offset < 0 || offset >= length) string_index_error(index, length);
+  return (int64_t)(uint8_t)data[offset];
+}
+
+void bucle_string_view_set_index(void* data, int64_t length,
+                                 int64_t index, int64_t base, int64_t value) {
+  const int64_t offset = index - base;
+  if (offset < 0 || offset >= length) string_index_error(index, length);
+  ((char*)data)[offset] = (char)value;
+}
+
 /* ── fixed-string in-place mutation ─────────────────────────────────────────
  *
  * These two take the storage decomposed - data pointer, length address,

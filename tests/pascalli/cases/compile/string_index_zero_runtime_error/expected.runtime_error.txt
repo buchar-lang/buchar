@@ -1,0 +1,2 @@
+d
+runtime error: string index 0 out of range for a string of length 4

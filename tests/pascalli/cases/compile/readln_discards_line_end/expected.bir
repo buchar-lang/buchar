@@ -1,0 +1,80 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = call i64 @read_i64()
+      store.i64(%1, %5)
+      call void @bucle_read_skip_line()
+      %6 = call ptr @read_line()
+      %7 = call i64 @strlen(%6)
+      %8 = call ptr @bucle_string_arc_from_bytes(%6, %7)
+      %9 = load.ptr(%3)
+      arc.release(%9)
+      store.ptr(%3, %8)
+      call void @bucle_read_skip_line()
+      %10 = call ptr @read_line()
+      %11 = call i64 @strlen(%10)
+      %12 = call ptr @bucle_string_arc_from_bytes(%10, %11)
+      %13 = load.ptr(%4)
+      arc.release(%13)
+      store.ptr(%4, %12)
+      %14 = call i64 @read_i64()
+      store.i64(%2, %14)
+      %15 = load.i64(%1)
+      call void @write_i64(%15)
+      %16 = const.cstr "|"
+      %17 = const.i64 1
+      %18 = call ptr @pascal_string_from_literal(%16, %17)
+      call void @write_cstr(%18)
+      %19 = load.ptr(%3)
+      call void @write_cstr(%19)
+      %20 = const.cstr "|"
+      %21 = const.i64 1
+      %22 = call ptr @pascal_string_from_literal(%20, %21)
+      call void @write_cstr(%22)
+      %23 = load.ptr(%4)
+      call void @write_cstr(%23)
+      %24 = const.cstr "|"
+      %25 = const.i64 1
+      %26 = call ptr @pascal_string_from_literal(%24, %25)
+      call void @write_cstr(%26)
+      %27 = load.i64(%2)
+      call void @write_i64(%27)
+      call void @write_newline()
+      arc.release(%26)
+      arc.release(%22)
+      arc.release(%18)
+      %28 = op.ptr()
+      %29 = load.ptr(%28)
+      arc.release(%29)
+      %30 = op.ptr()
+      %31 = load.ptr(%30)
+      arc.release(%31)
+      %32 = const.i64 0
+      ret.i32 %32
+  }
+  func pascal_strings_init(): void {
+  }
+  func read_i64(): i64 {
+  }
+  func bucle_read_skip_line(): void {
+  }
+  func read_line(): ptr {
+  }
+  func strlen(): i64 {
+  }
+  func bucle_string_arc_from_bytes(): ptr {
+  }
+  func write_i64(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

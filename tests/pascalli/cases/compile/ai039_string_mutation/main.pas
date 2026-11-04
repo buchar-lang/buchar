@@ -10,6 +10,7 @@ var s: string;
 begin
 // snippet-doc:begin example
 Insert('x', s, 2);
-Delete(s, 2, 1)
+Delete(s, 2, 1);
+s[1] := Chr(72)
 // snippet-doc:end example
 end.

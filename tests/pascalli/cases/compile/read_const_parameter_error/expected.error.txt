@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\read_const_parameter_error\main.pas:13:8: error: Read requires a variable argument
+  Read(limit)
+-------^

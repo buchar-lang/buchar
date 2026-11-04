@@ -544,7 +544,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     ops::impl_lower_array_access(C_, node,
       args.value("arrayVarField", "ARRAY_VAR"),
       args.value("indexField",    "INDEX"),
-      args.value("roleField",     "role"));
+      args.value("roleField",     "role"),
+      args.value("stringIndexBase", 0LL));
     return true;
   }
 
