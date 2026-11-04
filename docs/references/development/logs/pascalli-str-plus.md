@@ -3,7 +3,7 @@
 
 # PASCALLI/STR-PLUS - `+` concatenates strings, `s[i]` is a checked char, and Read stores into every variable
 
-**Commit:** pending (2026-11-04)
+**Commit:** `c47989bf` (2026-11-04)
 
 The entry asked for Pascal's string `+`. Probing its `char` operands showed
 that `s[i]` of a string compiled and lowered to a constant 0, and that
