@@ -198,7 +198,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "load_symbol_value";
-      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"inputFns\":{\"ArgumentCount\":\"bucle_args_count\",\"CycleCount\":\"bucle_time_cycles\",\"InputLn\":\"read_line\",\"MonotonicSeconds\":\"bucle_time_monotonic_seconds\",\"UnixMilliseconds\":\"bucle_time_unix_ms\"},\"roleField\":\"role\",\"stringFromLiteralFn\":\"pascal_string_from_literal\"}");
+      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"arcOwnedResults\":true,\"inputFns\":{\"ArgumentCount\":\"bucle_args_count\",\"CycleCount\":\"bucle_time_cycles\",\"InputLn\":\"read_line\",\"MonotonicSeconds\":\"bucle_time_monotonic_seconds\",\"UnixMilliseconds\":\"bucle_time_unix_ms\"},\"roleField\":\"role\",\"stringFromLiteralFn\":\"pascal_string_from_literal\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["IdentifierASTNode"] = std::move(hook);

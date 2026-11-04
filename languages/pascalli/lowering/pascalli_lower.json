@@ -150,7 +150,8 @@
               "UnixMilliseconds": "bucle_time_unix_ms",
               "ArgumentCount": "bucle_args_count"
             },
-            "stringFromLiteralFn": "pascal_string_from_literal"
+            "stringFromLiteralFn": "pascal_string_from_literal",
+            "arcOwnedResults": true
           }
         }
       ]

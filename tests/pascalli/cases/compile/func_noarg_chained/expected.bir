@@ -8,6 +8,7 @@ module bucle-module {
       %18 = load.ptr(%1)
       arc.release(%18)
       store.ptr(%1, %17)
+      arc.release(%16)
       %19 = load.ptr(%1)
       call void @write_cstr(%19)
       call void @write_newline()
@@ -45,6 +46,7 @@ module bucle-module {
       %14 = load.ptr(%10)
       arc.release(%14)
       store.ptr(%10, %13)
+      arc.release(%12)
       %15 = load.ptr(%10)
       ret.ptr %15
   }

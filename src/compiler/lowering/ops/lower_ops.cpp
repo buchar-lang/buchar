@@ -2075,13 +2075,70 @@ void impl_emit_number_const(LoweringContext& C,
     C.val[&node] = C.B.const_i64(static_cast<long long>(d));
 }
 
+// BUCHAR/1-21 (Tier B): a call returning an ARC-owning type hands the caller
+// exactly one owning reference, and when the result is not bound to a symbol
+// the scope-exit release walk cannot reach it — it iterates C.slots, and no
+// slot names it. Register it as a statement temporary here; the sites that DO
+// take ownership (a declaration through copyin_arc_decl_value, an assignment
+// through impl_dynarray_value_from_init) already withdraw it with
+// consumeArcTemp, and the string-assignment arm retains, so the drain nets a
+// move rather than a double free.
+//
+// The one-owning-reference contract is the callee's, not this op's: a language
+// whose `return` hands back a borrowed reference would be freeing storage it
+// does not own. That is why this is a Tier-B parameter rather than a rule, and
+// why a language that omits it keeps byte-identical output.
+//
+// A FixedString or StaticArray result is deliberately excluded by type: those
+// return through a caller-provided destination and the value here is that
+// alloca's address, not an ARC pointer. They register through
+// note_owned_sret_result instead.
+//
+// BUCLE/ARC-FIX-1: shared by every site that emits a user call. The
+// zero-argument call impl_load_symbol_value makes for a function name or a
+// function variable in value position registered nothing, so `t := S` and
+// `writeln(S)` leaked the result of every call while `S(1)` was balanced.
+static void note_owned_call_result(LoweringContext& C,
+                                   const ::bucle::ast::BaseASTNode& node,
+                                   const ::bucle::sem::Type* retTy,
+                                   bool arcOwnedResults) {
+  if (!arcOwnedResults || !::bucle::sem::helpers::isArcOwning(retTy)) return;
+  auto it = C.val.find(&node);
+  if (it != C.val.end()) C.noteArcTemp(it->second);
+}
+
+// BUCHAR/1-22: the aggregate half of the same registration, for the
+// hidden-destination (sret) result the pointer registration cannot hold.
+//
+// `dest` is an alloca, not an ARC pointer, so arc_release is the wrong
+// operation and the pointer registry cannot carry it — but the callee's return
+// copied one owning reference per ARC leaf INTO it, and no symbol names it, so
+// the scope-exit walk cannot reach it either. Left unregistered, an
+// `array[string, 3]` result leaked one reference per element whether or not the
+// result was ever bound.
+//
+// Consumers are already prepared: impl_copy_aggregate withdraws an unborrowed
+// aggregate source with consumeArcAggregateTemp, and a declaration that copies
+// in instead is balanced by the statement drain. Behind the same Tier-B bool as
+// the pointer registration, so a language that does not declare the contract
+// keeps byte-identical output.
+static void note_owned_sret_result(LoweringContext& C,
+                                   const ::bucle::sem::Type* retTy,
+                                   ValueId dest,
+                                   bool arcOwnedResults) {
+  if (!arcOwnedResults || dest == kNoValue) return;
+  if (!::bucle::sem::helpers::transitivelyOwnsArc(retTy)) return;
+  C.noteArcAggregateTemp(dest, retTy);
+}
+
 void impl_load_symbol_value(LoweringContext& C,
                             const ::bucle::ast::BaseASTNode& node,
                             const std::string& roleField,
                             const std::string& addrRole,
                             const std::vector<std::pair<::bucle::sem::BuiltinKind,
                                                         std::string>>& inputFns,
-                            const std::string& stringFromLiteralFn) {
+                            const std::string& stringFromLiteralFn,
+                            bool arcOwnedResults) {
   if (!inputFns.empty() && C.S) {
     auto callIt = C.S->resolvedCall.find(&node);
     if (callIt != C.S->resolvedCall.end()) {
@@ -2161,9 +2218,11 @@ void impl_load_symbol_value(LoweringContext& C,
           (void)C.B.call_v(*fnIt->second, {dest}, C.B.typeVoid());
           C.val[&node] = dest;
           C.addr[&node] = dest;
+          note_owned_sret_result(C, retSemTy, dest, arcOwnedResults);
         } else {
           C.val[&node] = C.B.call_v(
               *fnIt->second, {}, retSemTy ? bir_type(C, retSemTy) : C.B.typeVoid());
+          note_owned_call_result(C, node, retSemTy, arcOwnedResults);
         }
       }
     } else if (fnIt == C.symToFn.end()) {
@@ -2299,8 +2358,10 @@ void impl_load_symbol_value(LoweringContext& C,
         (void)C.B.call_indirect_v(fnTy, fnPtr, {dest});
         C.val[&node] = dest;
         C.addr[&node] = dest;
+        note_owned_sret_result(C, retSemTy, dest, arcOwnedResults);
       } else {
         C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, {});
+        note_owned_call_result(C, node, retSemTy, arcOwnedResults);
       }
       return;
     }
@@ -4369,51 +4430,8 @@ void impl_emit_resolved_call(
     bool arcOwnedResults) {
   if (!sym) return;
 
-  // BUCHAR/1-21 (Tier B): a call returning an ARC-owning type hands the caller
-  // exactly one owning reference, and when the result is not bound to a symbol
-  // the scope-exit release walk cannot reach it — it iterates C.slots, and no
-  // slot names it. Register it as a statement temporary here; the sites that DO
-  // take ownership (a declaration through copyin_arc_decl_value, an assignment
-  // through impl_dynarray_value_from_init) already withdraw it with
-  // consumeArcTemp, and the string-assignment arm retains, so the drain nets a
-  // move rather than a double free.
-  //
-  // The one-owning-reference contract is the callee's, not this op's: a language
-  // whose `return` hands back a borrowed reference would be freeing storage it
-  // does not own. That is why this is a Tier-B parameter rather than a rule, and
-  // why a language that omits it keeps byte-identical output.
-  //
-  // A FixedString or StaticArray result is deliberately excluded by type: those
-  // return through a caller-provided destination and the value here is that
-  // alloca's address, not an ARC pointer. They register through
-  // note_owned_sret_result below instead.
-  const auto note_owned_call_result = [&](const ::bucle::sem::Type* retTy) {
-    if (!arcOwnedResults || !::bucle::sem::helpers::isArcOwning(retTy)) return;
-    auto it = C.val.find(&node);
-    if (it != C.val.end()) C.noteArcTemp(it->second);
-  };
-
-  // BUCHAR/1-22: the aggregate half of the same registration, for the
-  // hidden-destination (sret) result the arm above cannot hold.
-  //
-  // `dest` is an alloca, not an ARC pointer, so arc_release is the wrong
-  // operation and the pointer registry cannot carry it — but the callee's return
-  // copied one owning reference per ARC leaf INTO it, and no symbol names it, so
-  // the scope-exit walk cannot reach it either. Left unregistered, an
-  // `array[string, 3]` result leaked one reference per element whether or not the
-  // result was ever bound.
-  //
-  // Consumers are already prepared: impl_copy_aggregate withdraws an unborrowed
-  // aggregate source with consumeArcAggregateTemp, and a declaration that copies
-  // in instead is balanced by the statement drain. Behind the same Tier-B bool as
-  // the pointer arm, so a language that does not declare the contract keeps
-  // byte-identical output.
-  const auto note_owned_sret_result = [&](const ::bucle::sem::Type* retTy,
-                                          ValueId dest) {
-    if (!arcOwnedResults || dest == kNoValue) return;
-    if (!::bucle::sem::helpers::transitivelyOwnsArc(retTy)) return;
-    C.noteArcAggregateTemp(dest, retTy);
-  };
+  // An ARC-owning result, pointer or hidden destination, is registered as a
+  // statement temporary by note_owned_call_result / note_owned_sret_result.
 
   // Indirect call through a function variable or parameter in expression context.
   if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
@@ -4441,10 +4459,10 @@ void impl_emit_resolved_call(
       (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       C.val[&node] = dest;
       C.addr[&node] = dest;
-      note_owned_sret_result(retSemTy, dest);
+      note_owned_sret_result(C, retSemTy, dest, arcOwnedResults);
     } else {
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
-      note_owned_call_result(retSemTy);
+      note_owned_call_result(C, node, retSemTy, arcOwnedResults);
     }
     return;
   }
@@ -4489,12 +4507,12 @@ void impl_emit_resolved_call(
     (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
     C.val[&node] = dest;
     C.addr[&node] = dest;
-    note_owned_sret_result(retSemTy, dest);
+    note_owned_sret_result(C, retSemTy, dest, arcOwnedResults);
     return;
   }
 
   C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
-  note_owned_call_result(retSemTy);
+  note_owned_call_result(C, node, retSemTy, arcOwnedResults);
 }
 
 void impl_lower_array_access(LoweringContext& C,

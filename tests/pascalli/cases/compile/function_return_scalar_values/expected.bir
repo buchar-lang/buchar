@@ -14,6 +14,7 @@ module bucle-module {
       %21 = call ptr @__bucle.src.9.getstring()
       call void @write_cstr(%21)
       call void @write_newline()
+      arc.release(%21)
       %22 = const.i64 0
       ret.i32 %22
   }

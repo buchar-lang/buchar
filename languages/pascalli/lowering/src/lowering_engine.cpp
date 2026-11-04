@@ -209,7 +209,7 @@ public:
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_load_symbol_value(C_, node, "role", "variable_assignment_lhs",
         {{::bucle::sem::BuiltinKind::ArgumentCount, "bucle_args_count"}, {::bucle::sem::BuiltinKind::CycleCount, "bucle_time_cycles"}, {::bucle::sem::BuiltinKind::InputLn, "read_line"}, {::bucle::sem::BuiltinKind::MonotonicSeconds, "bucle_time_monotonic_seconds"}, {::bucle::sem::BuiltinKind::UnixMilliseconds, "bucle_time_unix_ms"}},
-        "pascal_string_from_literal");
+        "pascal_string_from_literal", true);
   }
 
   void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

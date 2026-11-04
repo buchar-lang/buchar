@@ -274,13 +274,17 @@ void impl_emit_number_const(LoweringContext& C,
                             const std::string& valueField);
 
 // inputFns: (BuiltinKind, runtime-function-name) pairs for builtin value identifiers.
+// arcOwnedResults carries the same Tier-B ownership claim as impl_emit_call, for
+// the zero-argument call a function name or function variable makes in value
+// position: an unbound ARC-owning result is registered as a statement temporary.
 void impl_load_symbol_value(LoweringContext& C,
                             const ::bucle::ast::BaseASTNode& node,
                             const std::string& roleField,
                             const std::string& addrRole,
                             const std::vector<std::pair<::bucle::sem::BuiltinKind,
                                                         std::string>>& inputFns,
-                            const std::string& stringFromLiteralFn = "");
+                            const std::string& stringFromLiteralFn = "",
+                            bool arcOwnedResults = false);
 
 void impl_emit_unary_op(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
