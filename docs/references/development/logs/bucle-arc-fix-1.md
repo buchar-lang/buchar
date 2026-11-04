@@ -3,7 +3,7 @@
 
 # BUCLE/ARC-FIX-1 - a parameterless call releases its ARC result
 
-**Commit:** pending (2026-11-04)
+**Commit:** `5395ac16` (2026-11-04)
 
 A PASCALLI function of no parameters returning `string`, read as `t := S`,
 `writeln(S)` or `Length(S)`, leaked its result on every call: two blocks, in
