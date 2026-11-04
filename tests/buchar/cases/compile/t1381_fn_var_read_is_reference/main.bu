@@ -1,0 +1,52 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1381_fn_var_read_is_reference\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-89: a parameterless function variable named in value position is a
+# reference to the function, not a call of it. Each def announces itself, so a
+# call that nobody wrote shows up in stdout; the string results allocate, so a
+# discarded one fails the heap census as well.
+#
+# The initializer used to store g's RESULT in h, so `h()` jumped to a string,
+# and the `int` result crashed the same way. The assignment and the argument
+# stored the right pointer but called g once first and leaked what it returned.
+
+type SFn = def() -> string;
+type IFn = def() -> int;
+
+def make() -> string:
+  print("make called");
+  return "made " + str(1);
+::
+
+def seven() -> int:
+  print("seven called");
+  return 7;
+::
+
+def apply_fn(f: SFn) -> string:
+  return f();
+::
+
+var g: SFn = make;
+
+print("initializer");
+var h: SFn = g;
+print(h());
+
+print("assignment");
+var a: SFn = make;
+a = g;
+print(a());
+
+print("argument");
+print(apply_fn(g));
+
+print("int result");
+var k: IFn = seven;
+var m: IFn = k;
+print(m() + 1);
