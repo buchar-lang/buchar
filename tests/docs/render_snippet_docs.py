@@ -1919,15 +1919,30 @@ def self_test() -> int:
             failures.append("a line the message names is not counted as "
                             f"shown: {named.splitlines()[1]!r}")
 
-    # A message the console mangled is not quoted (DOCS/WEB-15): this golden
-    # holds a non-ASCII dash as mojibake.
-    mangled = "tests/buchar/cases/compile/t446_view_of_view_source_error/main.bu"
-    accepted("a program whose golden is mangled, shown",
-             lambda: snippet({"source": mangled, "outcome": "compile-error",
-                              "code": "B0042"}))
-    refused("its mangled diagnostic quoted",
-            lambda: _render_case_diagnostic({"source": mangled}, coded,
-                                            error_master, 1))
+    # A message the console mangled is not quoted (DOCS/WEB-15). No real
+    # golden is relied on to stay mangled, so a transient case holds an em
+    # dash as cp1252 mojibake. Its folder is below tests/buchar/ but outside
+    # tests/buchar/cases/, where no harness run discovers it.
+    with tempfile.TemporaryDirectory(dir=ROOT / "tests" / "buchar",
+                                     prefix="self-test-") as transient:
+        case_dir = pathlib.Path(transient) / "cases" / "compile" / "mangled"
+        case_dir.mkdir(parents=True)
+        statement = "var v: view[int, 2] = view[int, 0..1](l);"
+        (case_dir / "main.bu").write_text(
+            "var l: list[int] = list[int](1, 2, 3);\n" + statement + "\n",
+            encoding="utf-8")
+        (case_dir / "expect_error").write_text("", encoding="utf-8")
+        (case_dir / "expected.error.txt").write_text(
+            "main.bu:2:39: error[B0042]: a view can only slice an 'array' "
+            "â€” a list has no dense strided layout\n"
+            + statement + "\n" + "-" * 38 + "^\n", encoding="utf-8")
+        mangled = (case_dir / "main.bu").relative_to(ROOT).as_posix()
+        accepted("a program whose golden is mangled, shown",
+                 lambda: snippet({"source": mangled, "outcome": "compile-error",
+                                  "code": "B0042"}))
+        refused("its mangled diagnostic quoted",
+                lambda: _render_case_diagnostic({"source": mangled}, coded,
+                                                error_master, 1))
 
     # A module of the case, and a rule it breaks where it is declared
     # (DOCS/WEB-15): the golden reports B0080 in geometry/shapes.bu alone.
