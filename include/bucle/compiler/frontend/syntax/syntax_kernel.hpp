@@ -71,6 +71,15 @@ struct TNode {
     // {…}") rather than a soft list-exit. False for plain `predict`.
     bool predictMandatory = false;
 
+    // BUCLE/PARSER-2: the branches of a TK_FORK node, in the grammar's order. A
+    // Fork reads no input: it continues at the first branch whose FIRST set
+    // holds the next token, else at forkBranches[forkDefault], else it fails
+    // without consuming. It commits nothing. Its nextNode is always null; its
+    // altNode is set only when it joins a predict's alt chain. Empty for every
+    // other node kind.
+    std::vector<PNode> forkBranches;
+    int forkDefault = -1;
+
     // --- Constructors
     TNode();  // epsilon (TK_EMPTY)
     TNode(bucle::lex::TokenId id, PNode next, PNode alt);          // terminal (by id)
@@ -80,12 +89,13 @@ struct TNode {
     // TNode(const std::string& term, PNode next, PNode alt) = delete;
 
     // --- Classification predicates (computed; no stored bool)
-    bool isTerminal()    const noexcept; // true iff not NONTERM, EMPTY, or CUT
+    bool isTerminal()    const noexcept; // true iff not NONTERM, EMPTY, or a sentinel
     bool isNonterminal() const noexcept; // true iff terminalId == TK_NONTERM (nonterminalSymbol expected non-null)
     bool isEpsilon()     const noexcept; // true iff terminalId == TK_EMPTY
     bool isCut()         const noexcept; // true iff terminalId == TK_CUT (commit marker; SYNERR-2)
     bool isRecover()     const noexcept; // true iff terminalId == TK_RECOVER (recovery boundary; SYNERR-3)
     bool isPredict()     const noexcept; // true iff terminalId == TK_PREDICT (predictive fork; SYNERR-4)
+    bool isFork()        const noexcept; // true iff terminalId == TK_FORK (lookahead choice; BUCLE/PARSER-2)
 };
 
 // -----------------------------------------------------------------------------

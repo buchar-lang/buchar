@@ -1,0 +1,4 @@
+rules.bg:1:20: error: 'predict' must begin the first alternative of a rule or of a [ ].
+<start> = 'go' $ , predict 'stop' ;
+-------------------^~~~~~~
+bglab: the grammar 'rules.bg' has errors

@@ -46,9 +46,9 @@ returns.txt: syntax OK
 
 ## One or more, with separators
 
-`[ a ]` matches `a` any number of times, none included. For *one or more*,
-write the first element and then the loop: `a [ a ]`. With a separator, the
-separator opens each pass round the loop:
+`[ a ]` matches `a` any number of times, none included, and `[ a ]+` once or
+more. With a separator, write the first element and then the loop, so that
+the separator opens each pass round it:
 
 `tuples.bg`:
 

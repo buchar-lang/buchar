@@ -1,5 +1,0 @@
-rules.bg:1:27: error: Expected ']' (TK_RBRACK) to close '[', got ','.
-<start> = 'move' [ 'left' , 'right' ]? ';' ;
---------------------------^
-  while parsing rule: start
-bglab: the grammar 'rules.bg' has errors

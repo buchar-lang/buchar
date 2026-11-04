@@ -1,0 +1,9 @@
+{
+  "purpose": "Grammar language: a choice inside a bracket, and a bracket taken once or more.",
+  "args": [
+    "parse",
+    "moves.bg",
+    "moves.txt"
+  ],
+  "exit": 0
+}

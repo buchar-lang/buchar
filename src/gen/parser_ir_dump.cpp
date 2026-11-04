@@ -96,6 +96,16 @@ void dump_rule(const IRRule& rule, std::ostream& out, const DumpOptions& opt) {
                 if (n.predictEpsilonTarget >= 0) out << " | ε->" << n.predictEpsilonTarget;
                 out << "}";
                 break;
+            case IRNode::Kind::Fork:
+                // BUCLE/PARSER-2: every branch in order; the default is marked.
+                out << "fork{";
+                for (std::size_t b = 0; b < n.forkTargets.size(); ++b) {
+                    if (b) out << " | ";
+                    out << (n.forkTargets[b] == n.predictEpsilonTarget ? "default->" : "->")
+                        << n.forkTargets[b];
+                }
+                out << "}";
+                break;
             case IRNode::Kind::Terminal:
                 out << "T#" << n.terminalId;
                 break;

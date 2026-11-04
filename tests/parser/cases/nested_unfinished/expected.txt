@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:10: error: Unexpected token. Expected <nested>, got ';'. While matching rule: shape.
+nested a ;
+---------^
+  got token: id=2018, lexeme=';'
+snippets:
+nested parserfix.bg:57:16
+tree:
+(none)

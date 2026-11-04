@@ -352,7 +352,7 @@ static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_9 =
 static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_12 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 70u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_after_ident_operand_forking_13 = { "after_ident_operand_forking", "pascalli_arithmetics.bg", 79u, 5u };
 struct _Node_after_ident_operand_forking {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -389,6 +389,10 @@ static const _Node_after_ident_operand_forking g_nodes_after_ident_operand_forki
 };
 
 int PascalliParser::parse_after_ident_operand_forking() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("after_ident_operand_forking");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "after_ident_operand_forking");
@@ -439,6 +443,21 @@ int PascalliParser::parse_after_ident_operand_forking() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "after_ident_operand_forking", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "after_ident_operand_forking", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -469,14 +488,16 @@ int PascalliParser::parse_after_ident_operand_forking() {
           if (committed) { this->pinMismatch(-1, N.expected, "after_ident_operand_forking"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "after_ident_operand_forking"); return -1; }
@@ -487,7 +508,7 @@ int PascalliParser::parse_after_ident_operand_forking() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -552,7 +573,7 @@ static const ::bucle::ast::assembler::Instr g_code_expression_2[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_expression_2 = { "expression", "pascalli_arithmetics.bg", 315u, 56u };
 struct _Node_expression {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -579,6 +600,10 @@ static const _Node_expression g_nodes_expression[] = {
 };
 
 int PascalliParser::parse_expression() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("expression");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "expression");
@@ -629,6 +654,21 @@ int PascalliParser::parse_expression() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "expression", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "expression", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -656,14 +696,16 @@ int PascalliParser::parse_expression() {
           if (committed) { this->pinMismatch(-1, N.expected, "expression"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "expression"); return -1; }
@@ -674,7 +716,7 @@ int PascalliParser::parse_expression() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -774,7 +816,7 @@ static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_2[] = 
 static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_0 = { "subscript_continuation", "pascalli_arithmetics.bg", 109u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_subscript_continuation_2 = { "subscript_continuation", "pascalli_arithmetics.bg", 117u, 22u };
 struct _Node_subscript_continuation {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -800,6 +842,10 @@ static const _Node_subscript_continuation g_nodes_subscript_continuation[] = {
 };
 
 int PascalliParser::parse_subscript_continuation() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("subscript_continuation");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "subscript_continuation");
@@ -850,6 +896,21 @@ int PascalliParser::parse_subscript_continuation() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "subscript_continuation", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "subscript_continuation", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -876,14 +937,16 @@ int PascalliParser::parse_subscript_continuation() {
           if (committed) { this->pinMismatch(-1, N.expected, "subscript_continuation"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "subscript_continuation"); return -1; }
@@ -894,7 +957,7 @@ int PascalliParser::parse_subscript_continuation() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1002,7 +1065,7 @@ static const ::bucle::ast::assembler::Instr g_code_field_access_continuation_1[]
 static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_0 = { "field_access_continuation", "pascalli_arithmetics.bg", 89u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_field_access_continuation_1 = { "field_access_continuation", "pascalli_arithmetics.bg", 97u, 9u };
 struct _Node_field_access_continuation {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1027,6 +1090,10 @@ static const _Node_field_access_continuation g_nodes_field_access_continuation[]
 };
 
 int PascalliParser::parse_field_access_continuation() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("field_access_continuation");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "field_access_continuation");
@@ -1077,6 +1144,21 @@ int PascalliParser::parse_field_access_continuation() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "field_access_continuation", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "field_access_continuation", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1103,14 +1185,16 @@ int PascalliParser::parse_field_access_continuation() {
           if (committed) { this->pinMismatch(-1, N.expected, "field_access_continuation"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "field_access_continuation"); return -1; }
@@ -1121,7 +1205,7 @@ int PascalliParser::parse_field_access_continuation() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1186,7 +1270,7 @@ static const ::bucle::ast::assembler::Instr g_code_set_element_2[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_set_element_2 = { "set_element", "pascalli_arithmetics.bg", 132u, 12u };
 struct _Node_set_element {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1213,6 +1297,10 @@ static const _Node_set_element g_nodes_set_element[] = {
 };
 
 int PascalliParser::parse_set_element() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("set_element");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "set_element");
@@ -1263,6 +1351,21 @@ int PascalliParser::parse_set_element() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "set_element", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "set_element", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1289,14 +1392,16 @@ int PascalliParser::parse_set_element() {
           if (committed) { this->pinMismatch(-1, N.expected, "set_element"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "set_element"); return -1; }
@@ -1307,7 +1412,7 @@ int PascalliParser::parse_set_element() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1458,7 +1563,7 @@ static const ::bucle::syntax::SnippetSite g_site_set_element_list_0 = { "set_ele
 static const ::bucle::syntax::SnippetSite g_site_set_element_list_2 = { "set_element_list", "pascalli_arithmetics.bg", 152u, 11u };
 static const ::bucle::syntax::SnippetSite g_site_set_element_list_3 = { "set_element_list", "pascalli_arithmetics.bg", 152u, 5u };
 struct _Node_set_element_list {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1485,6 +1590,10 @@ static const _Node_set_element_list g_nodes_set_element_list[] = {
 };
 
 int PascalliParser::parse_set_element_list() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("set_element_list");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "set_element_list");
@@ -1535,6 +1644,21 @@ int PascalliParser::parse_set_element_list() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "set_element_list", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "set_element_list", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1561,14 +1685,16 @@ int PascalliParser::parse_set_element_list() {
           if (committed) { this->pinMismatch(-1, N.expected, "set_element_list"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "set_element_list"); return -1; }
@@ -1579,7 +1705,7 @@ int PascalliParser::parse_set_element_list() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1647,7 +1773,7 @@ static const ::bucle::ast::assembler::Instr g_code_set_literal_1[] = {
 static const ::bucle::syntax::SnippetSite g_site_set_literal_0 = { "set_literal", "pascalli_arithmetics.bg", 171u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_set_literal_1 = { "set_literal", "pascalli_arithmetics.bg", 175u, 7u };
 struct _Node_set_literal {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1674,6 +1800,10 @@ static const _Node_set_literal g_nodes_set_literal[] = {
 };
 
 int PascalliParser::parse_set_literal() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("set_literal");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "set_literal");
@@ -1724,6 +1854,21 @@ int PascalliParser::parse_set_literal() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "set_literal", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "set_literal", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1750,14 +1895,16 @@ int PascalliParser::parse_set_literal() {
           if (committed) { this->pinMismatch(-1, N.expected, "set_literal"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "set_literal"); return -1; }
@@ -1768,7 +1915,7 @@ int PascalliParser::parse_set_literal() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -2022,7 +2169,7 @@ static const ::bucle::syntax::SnippetSite g_site_operand_13 = { "operand", "pasc
 static const ::bucle::syntax::SnippetSite g_site_operand_14 = { "operand", "pascalli_arithmetics.bg", 235u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_operand_15 = { "operand", "pascalli_arithmetics.bg", 238u, 11u };
 struct _Node_operand {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -2064,6 +2211,10 @@ static const _Node_operand g_nodes_operand[] = {
 };
 
 int PascalliParser::parse_operand() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("operand");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "operand");
@@ -2114,6 +2265,21 @@ int PascalliParser::parse_operand() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "operand", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "operand", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -2148,14 +2314,16 @@ int PascalliParser::parse_operand() {
           if (committed) { this->pinMismatch(-1, N.expected, "operand"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "operand"); return -1; }
@@ -2166,7 +2334,7 @@ int PascalliParser::parse_operand() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -2423,7 +2591,7 @@ static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_7 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 266u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_first_priority_8 = { "binary_operands_first_priority", "pascalli_arithmetics.bg", 267u, 5u };
 struct _Node_binary_operands_first_priority {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -2455,6 +2623,10 @@ static const _Node_binary_operands_first_priority g_nodes_binary_operands_first_
 };
 
 int PascalliParser::parse_binary_operands_first_priority() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("binary_operands_first_priority");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "binary_operands_first_priority");
@@ -2505,6 +2677,21 @@ int PascalliParser::parse_binary_operands_first_priority() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "binary_operands_first_priority", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "binary_operands_first_priority", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -2530,14 +2717,16 @@ int PascalliParser::parse_binary_operands_first_priority() {
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_first_priority"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_first_priority"); return -1; }
@@ -2548,7 +2737,7 @@ int PascalliParser::parse_binary_operands_first_priority() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -2670,7 +2859,7 @@ static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_2 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 272u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_second_priority_3 = { "binary_operands_second_priority", "pascalli_arithmetics.bg", 273u, 5u };
 struct _Node_binary_operands_second_priority {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -2697,6 +2886,10 @@ static const _Node_binary_operands_second_priority g_nodes_binary_operands_secon
 };
 
 int PascalliParser::parse_binary_operands_second_priority() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("binary_operands_second_priority");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "binary_operands_second_priority");
@@ -2747,6 +2940,21 @@ int PascalliParser::parse_binary_operands_second_priority() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "binary_operands_second_priority", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "binary_operands_second_priority", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -2772,14 +2980,16 @@ int PascalliParser::parse_binary_operands_second_priority() {
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_second_priority"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_second_priority"); return -1; }
@@ -2790,7 +3000,7 @@ int PascalliParser::parse_binary_operands_second_priority() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -2993,7 +3203,7 @@ static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_4 = 
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_5 = { "binary_operands_relational", "pascalli_arithmetics.bg", 281u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_binary_operands_relational_6 = { "binary_operands_relational", "pascalli_arithmetics.bg", 282u, 5u };
 struct _Node_binary_operands_relational {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3023,6 +3233,10 @@ static const _Node_binary_operands_relational g_nodes_binary_operands_relational
 };
 
 int PascalliParser::parse_binary_operands_relational() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("binary_operands_relational");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "binary_operands_relational");
@@ -3073,6 +3287,21 @@ int PascalliParser::parse_binary_operands_relational() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "binary_operands_relational", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "binary_operands_relational", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3098,14 +3327,16 @@ int PascalliParser::parse_binary_operands_relational() {
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_relational"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "binary_operands_relational"); return -1; }
@@ -3116,7 +3347,7 @@ int PascalliParser::parse_binary_operands_relational() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3130,7 +3361,7 @@ int PascalliParser::parse_binary_operands_relational() {
 }
 
 struct _Node_factor {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3154,6 +3385,10 @@ static const _Node_factor g_nodes_factor[] = {
 };
 
 int PascalliParser::parse_factor() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("factor");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "factor");
@@ -3204,6 +3439,21 @@ int PascalliParser::parse_factor() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "factor", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "factor", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3230,14 +3480,16 @@ int PascalliParser::parse_factor() {
           if (committed) { this->pinMismatch(-1, N.expected, "factor"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "factor"); return -1; }
@@ -3248,7 +3500,7 @@ int PascalliParser::parse_factor() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3313,7 +3565,7 @@ static const ::bucle::ast::assembler::Instr g_code_term_2[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_term_2 = { "term", "pascalli_arithmetics.bg", 294u, 49u };
 struct _Node_term {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3340,6 +3592,10 @@ static const _Node_term g_nodes_term[] = {
 };
 
 int PascalliParser::parse_term() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("term");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "term");
@@ -3390,6 +3646,21 @@ int PascalliParser::parse_term() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "term", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "term", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3417,14 +3688,16 @@ int PascalliParser::parse_term() {
           if (committed) { this->pinMismatch(-1, N.expected, "term"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "term"); return -1; }
@@ -3435,7 +3708,7 @@ int PascalliParser::parse_term() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3500,7 +3773,7 @@ static const ::bucle::ast::assembler::Instr g_code_simple_expression_2[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_simple_expression_2 = { "simple_expression", "pascalli_arithmetics.bg", 304u, 48u };
 struct _Node_simple_expression {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3527,6 +3800,10 @@ static const _Node_simple_expression g_nodes_simple_expression[] = {
 };
 
 int PascalliParser::parse_simple_expression() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("simple_expression");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "simple_expression");
@@ -3577,6 +3854,21 @@ int PascalliParser::parse_simple_expression() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "simple_expression", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "simple_expression", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3604,14 +3896,16 @@ int PascalliParser::parse_simple_expression() {
           if (committed) { this->pinMismatch(-1, N.expected, "simple_expression"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "simple_expression"); return -1; }
@@ -3622,7 +3916,7 @@ int PascalliParser::parse_simple_expression() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);

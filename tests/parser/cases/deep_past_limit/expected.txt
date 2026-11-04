@@ -1,0 +1,10 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:54:1: error: Nesting too deep: the parser reached its limit of 2500 nested rules.
+n
+^
+  while matching rule: deep
+snippets:
+tree:
+(none)

@@ -412,6 +412,7 @@ add_library(syntax STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/predict_dispatch.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexer_directives.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/snippet_site.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/rule_depth.cpp
 )
 # third_party for <nlohmann/json.hpp>: a grammar's `#lexer` lines merge into a
 # JSON lexer specification (CLI/BUCLE-LAB-1).
@@ -2430,6 +2431,57 @@ if(BUCLE_BUILD_TOOLS)
     bucle_cli_version
   )
   set_target_properties(bglab PROPERTIES FOLDER "tools/bglab")
+endif()
+
+
+# =============================
+# The parser fixture (BUCLE/PARSER-2) - test only, never installed
+# =============================
+# `bucle gen`, as just built, generates a parser from the fixture grammar under
+# tests/parser into this build tree, and one driver links it with the dynamic
+# CodeParser to parse every fixture source both ways and compare them
+# (tests/parser/run_parser_fixture.py). No shipped language may use the shapes
+# the fixture holds, so this is where a generated parser runs a Fork.
+if(BUCLE_BUILD_TOOLS)
+  set(_PF_SRC "${PROJECT_SOURCE_DIR}/tests/parser/fixture")
+  set(_PF_OUT "${CMAKE_BINARY_DIR}/parser_fixture")
+  set(_PF_GEN
+    "${_PF_OUT}/gen/lexer/src/parserfix_lexspec.cpp"
+    "${_PF_OUT}/gen/parser/src/parserfix_parser.cpp"
+    "${_PF_OUT}/gen/parser/src/rules/parserfix.cpp"
+  )
+  add_custom_command(
+    OUTPUT ${_PF_GEN}
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${_PF_OUT}"
+    COMMAND $<TARGET_FILE:bucle> gen -L "${_PF_SRC}" --language parserfix
+    WORKING_DIRECTORY "${_PF_OUT}"
+    DEPENDS bucle
+            "${_PF_SRC}/parserfix/manifest.json"
+            "${_PF_SRC}/parserfix/parserfix.bg"
+    COMMENT "Generating the parser fixture (BUCLE/PARSER-2)"
+    VERBATIM
+  )
+  add_executable(bucle_parser_fixture
+    ${PROJECT_SOURCE_DIR}/tests/parser/driver/parser_fixture_main.cpp
+    ${_PF_GEN}
+  )
+  # Parses as deep as a compiler does, so it takes the compiler's stack.
+  bucle_add_compiler_stack(bucle_parser_fixture)
+  target_include_directories(bucle_parser_fixture PRIVATE
+    ${BUCLE_INCLUDE_DIR}
+    "${_PF_OUT}/gen/lexer/include"
+    "${_PF_OUT}/gen/parser/include"
+    "${_PF_OUT}/gen/parser/src"
+  )
+  target_link_libraries(bucle_parser_fixture PRIVATE
+    bucle::parser
+    bucle::lexer
+    bucle::syntax
+    bucle::ast_engine
+    bucle::ast_core
+    bucle_utils
+  )
+  set_target_properties(bucle_parser_fixture PROPERTIES FOLDER "tests/parser")
 endif()
 
 

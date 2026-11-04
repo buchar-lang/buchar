@@ -15,7 +15,7 @@
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
 struct _Node_return_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -40,6 +40,10 @@ static const _Node_return_stmt g_nodes_return_stmt[] = {
 };
 
 int BucharParser::parse_return_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("return_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "return_stmt");
@@ -90,6 +94,21 @@ int BucharParser::parse_return_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "return_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "return_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -116,14 +135,16 @@ int BucharParser::parse_return_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "return_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "return_stmt"); return -1; }
@@ -134,7 +155,7 @@ int BucharParser::parse_return_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -221,7 +242,7 @@ static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_0 = { "return_
 static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_2 = { "return_stmt_tail", "buchar_statements.bg", 37u, 12u };
 static const ::bucle::syntax::SnippetSite g_site_return_stmt_tail_3 = { "return_stmt_tail", "buchar_statements.bg", 44u, 5u };
 struct _Node_return_stmt_tail {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -248,6 +269,10 @@ static const _Node_return_stmt_tail g_nodes_return_stmt_tail[] = {
 };
 
 int BucharParser::parse_return_stmt_tail() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("return_stmt_tail");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "return_stmt_tail");
@@ -298,6 +323,21 @@ int BucharParser::parse_return_stmt_tail() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "return_stmt_tail", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "return_stmt_tail", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -325,14 +365,16 @@ int BucharParser::parse_return_stmt_tail() {
           if (committed) { this->pinMismatch(-1, N.expected, "return_stmt_tail"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "return_stmt_tail"); return -1; }
@@ -343,7 +385,7 @@ int BucharParser::parse_return_stmt_tail() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -577,7 +619,7 @@ static const ::bucle::syntax::SnippetSite g_site_return_tail_1 = { "return_tail"
 static const ::bucle::syntax::SnippetSite g_site_return_tail_3 = { "return_tail", "buchar_statements.bg", 74u, 11u };
 static const ::bucle::syntax::SnippetSite g_site_return_tail_4 = { "return_tail", "buchar_statements.bg", 74u, 5u };
 struct _Node_return_tail {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -606,6 +648,10 @@ static const _Node_return_tail g_nodes_return_tail[] = {
 };
 
 int BucharParser::parse_return_tail() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("return_tail");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "return_tail");
@@ -656,6 +702,21 @@ int BucharParser::parse_return_tail() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "return_tail", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "return_tail", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -682,14 +743,16 @@ int BucharParser::parse_return_tail() {
           if (committed) { this->pinMismatch(-1, N.expected, "return_tail"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "return_tail"); return -1; }
@@ -700,7 +763,7 @@ int BucharParser::parse_return_tail() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -816,7 +879,7 @@ static const ::bucle::ast::assembler::Instr g_code_if_stmt_6[] = {
 static const ::bucle::syntax::SnippetSite g_site_if_stmt_3 = { "if_stmt", "buchar_statements.bg", 108u, 21u };
 static const ::bucle::syntax::SnippetSite g_site_if_stmt_6 = { "if_stmt", "buchar_statements.bg", 117u, 18u };
 struct _Node_if_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -848,6 +911,10 @@ static const _Node_if_stmt g_nodes_if_stmt[] = {
 };
 
 int BucharParser::parse_if_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("if_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "if_stmt");
@@ -898,6 +965,21 @@ int BucharParser::parse_if_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "if_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "if_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -925,14 +1007,16 @@ int BucharParser::parse_if_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "if_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "if_stmt"); return -1; }
@@ -943,7 +1027,7 @@ int BucharParser::parse_if_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -957,7 +1041,7 @@ int BucharParser::parse_if_stmt() {
 }
 
 struct _Node_stmt_list {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -981,6 +1065,10 @@ static const _Node_stmt_list g_nodes_stmt_list[] = {
 };
 
 int BucharParser::parse_stmt_list() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("stmt_list");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "stmt_list");
@@ -1031,6 +1119,21 @@ int BucharParser::parse_stmt_list() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "stmt_list", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "stmt_list", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1057,14 +1160,16 @@ int BucharParser::parse_stmt_list() {
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_list"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_list"); return -1; }
@@ -1075,7 +1180,7 @@ int BucharParser::parse_stmt_list() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1148,7 +1253,7 @@ static const ::bucle::ast::assembler::Instr g_code_while_stmt_4[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_while_stmt_4 = { "while_stmt", "buchar_statements.bg", 131u, 36u };
 struct _Node_while_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1176,6 +1281,10 @@ static const _Node_while_stmt g_nodes_while_stmt[] = {
 };
 
 int BucharParser::parse_while_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("while_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "while_stmt");
@@ -1226,6 +1335,21 @@ int BucharParser::parse_while_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "while_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "while_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1253,14 +1377,16 @@ int BucharParser::parse_while_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "while_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "while_stmt"); return -1; }
@@ -1271,7 +1397,7 @@ int BucharParser::parse_while_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1433,7 +1559,7 @@ static const ::bucle::syntax::SnippetSite g_site_for_stmt_2 = { "for_stmt", "buc
 static const ::bucle::syntax::SnippetSite g_site_for_stmt_5 = { "for_stmt", "buchar_statements.bg", 164u, 10u };
 static const ::bucle::syntax::SnippetSite g_site_for_stmt_9 = { "for_stmt", "buchar_statements.bg", 171u, 21u };
 struct _Node_for_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1466,6 +1592,10 @@ static const _Node_for_stmt g_nodes_for_stmt[] = {
 };
 
 int BucharParser::parse_for_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("for_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "for_stmt");
@@ -1516,6 +1646,21 @@ int BucharParser::parse_for_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "for_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "for_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1547,14 +1692,16 @@ int BucharParser::parse_for_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "for_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_stmt"); return -1; }
@@ -1565,7 +1712,7 @@ int BucharParser::parse_for_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1606,7 +1753,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_ref_opt_0[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_for_ref_opt_0 = { "for_ref_opt", "buchar_statements.bg", 182u, 5u };
 struct _Node_for_ref_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1631,6 +1778,10 @@ static const _Node_for_ref_opt g_nodes_for_ref_opt[] = {
 };
 
 int BucharParser::parse_for_ref_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("for_ref_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "for_ref_opt");
@@ -1681,6 +1832,21 @@ int BucharParser::parse_for_ref_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "for_ref_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "for_ref_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1706,14 +1872,16 @@ int BucharParser::parse_for_ref_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "for_ref_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_ref_opt"); return -1; }
@@ -1724,7 +1892,7 @@ int BucharParser::parse_for_ref_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1773,7 +1941,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_at_opt_1[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_for_at_opt_1 = { "for_at_opt", "buchar_statements.bg", 193u, 10u };
 struct _Node_for_at_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1799,6 +1967,10 @@ static const _Node_for_at_opt g_nodes_for_at_opt[] = {
 };
 
 int BucharParser::parse_for_at_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("for_at_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "for_at_opt");
@@ -1849,6 +2021,21 @@ int BucharParser::parse_for_at_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "for_at_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "for_at_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -1875,14 +2062,16 @@ int BucharParser::parse_for_at_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "for_at_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_at_opt"); return -1; }
@@ -1893,7 +2082,7 @@ int BucharParser::parse_for_at_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -1942,7 +2131,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_where_opt_1[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_for_where_opt_1 = { "for_where_opt", "buchar_statements.bg", 235u, 13u };
 struct _Node_for_where_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -1968,6 +2157,10 @@ static const _Node_for_where_opt g_nodes_for_where_opt[] = {
 };
 
 int BucharParser::parse_for_where_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("for_where_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "for_where_opt");
@@ -2018,6 +2211,21 @@ int BucharParser::parse_for_where_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "for_where_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "for_where_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -2044,14 +2252,16 @@ int BucharParser::parse_for_where_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "for_where_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_where_opt"); return -1; }
@@ -2062,7 +2272,7 @@ int BucharParser::parse_for_where_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -2229,7 +2439,7 @@ static const ::bucle::syntax::SnippetSite g_site_for_index_list_0 = { "for_index
 static const ::bucle::syntax::SnippetSite g_site_for_index_list_2 = { "for_index_list", "buchar_statements.bg", 215u, 11u };
 static const ::bucle::syntax::SnippetSite g_site_for_index_list_3 = { "for_index_list", "buchar_statements.bg", 215u, 5u };
 struct _Node_for_index_list {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -2256,6 +2466,10 @@ static const _Node_for_index_list g_nodes_for_index_list[] = {
 };
 
 int BucharParser::parse_for_index_list() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("for_index_list");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "for_index_list");
@@ -2306,6 +2520,21 @@ int BucharParser::parse_for_index_list() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "for_index_list", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "for_index_list", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -2332,14 +2561,16 @@ int BucharParser::parse_for_index_list() {
           if (committed) { this->pinMismatch(-1, N.expected, "for_index_list"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "for_index_list"); return -1; }
@@ -2350,7 +2581,7 @@ int BucharParser::parse_for_index_list() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3016,7 +3247,7 @@ static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_22 = { "ident_le
 static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_25 = { "ident_led_fork", "buchar_statements.bg", 325u, 16u };
 static const ::bucle::syntax::SnippetSite g_site_ident_led_fork_26 = { "ident_led_fork", "buchar_statements.bg", 333u, 5u };
 struct _Node_ident_led_fork {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3069,6 +3300,10 @@ static const _Node_ident_led_fork g_nodes_ident_led_fork[] = {
 };
 
 int BucharParser::parse_ident_led_fork() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("ident_led_fork");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "ident_led_fork");
@@ -3119,6 +3354,21 @@ int BucharParser::parse_ident_led_fork() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "ident_led_fork", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "ident_led_fork", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3147,14 +3397,16 @@ int BucharParser::parse_ident_led_fork() {
           if (committed) { this->pinMismatch(-1, N.expected, "ident_led_fork"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "ident_led_fork"); return -1; }
@@ -3165,7 +3417,7 @@ int BucharParser::parse_ident_led_fork() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3179,7 +3431,7 @@ int BucharParser::parse_ident_led_fork() {
 }
 
 struct _Node_ident_led_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3204,6 +3456,10 @@ static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
 };
 
 int BucharParser::parse_ident_led_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("ident_led_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "ident_led_stmt");
@@ -3254,6 +3510,21 @@ int BucharParser::parse_ident_led_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "ident_led_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "ident_led_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -3281,14 +3552,16 @@ int BucharParser::parse_ident_led_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "ident_led_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "ident_led_stmt"); return -1; }
@@ -3299,7 +3572,7 @@ int BucharParser::parse_ident_led_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -3922,7 +4195,7 @@ static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_15 = { "postf
 static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_16 = { "postfix_stmt_tail", "buchar_statements.bg", 405u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_postfix_stmt_tail_19 = { "postfix_stmt_tail", "buchar_statements.bg", 422u, 16u };
 struct _Node_postfix_stmt_tail {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -3966,6 +4239,10 @@ static const _Node_postfix_stmt_tail g_nodes_postfix_stmt_tail[] = {
 };
 
 int BucharParser::parse_postfix_stmt_tail() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("postfix_stmt_tail");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "postfix_stmt_tail");
@@ -4016,6 +4293,21 @@ int BucharParser::parse_postfix_stmt_tail() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "postfix_stmt_tail", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "postfix_stmt_tail", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -4044,14 +4336,16 @@ int BucharParser::parse_postfix_stmt_tail() {
           if (committed) { this->pinMismatch(-1, N.expected, "postfix_stmt_tail"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "postfix_stmt_tail"); return -1; }
@@ -4062,7 +4356,7 @@ int BucharParser::parse_postfix_stmt_tail() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -4076,7 +4370,7 @@ int BucharParser::parse_postfix_stmt_tail() {
 }
 
 struct _Node_postfix_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -4101,6 +4395,10 @@ static const _Node_postfix_stmt g_nodes_postfix_stmt[] = {
 };
 
 int BucharParser::parse_postfix_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("postfix_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "postfix_stmt");
@@ -4151,6 +4449,21 @@ int BucharParser::parse_postfix_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "postfix_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "postfix_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -4178,14 +4491,16 @@ int BucharParser::parse_postfix_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "postfix_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "postfix_stmt"); return -1; }
@@ -4196,7 +4511,7 @@ int BucharParser::parse_postfix_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -4280,7 +4595,7 @@ static const ::bucle::ast::assembler::Instr g_code_rebase_stmt_4[] = {
 static const ::bucle::syntax::SnippetSite g_site_rebase_stmt_1 = { "rebase_stmt", "buchar_statements.bg", 442u, 14u };
 static const ::bucle::syntax::SnippetSite g_site_rebase_stmt_4 = { "rebase_stmt", "buchar_statements.bg", 447u, 21u };
 struct _Node_rebase_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -4308,6 +4623,10 @@ static const _Node_rebase_stmt g_nodes_rebase_stmt[] = {
 };
 
 int BucharParser::parse_rebase_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("rebase_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "rebase_stmt");
@@ -4358,6 +4677,21 @@ int BucharParser::parse_rebase_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "rebase_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "rebase_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -4384,14 +4718,16 @@ int BucharParser::parse_rebase_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "rebase_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "rebase_stmt"); return -1; }
@@ -4402,7 +4738,7 @@ int BucharParser::parse_rebase_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -4486,7 +4822,7 @@ static const ::bucle::ast::assembler::Instr g_code_show_stmt_4[] = {
 static const ::bucle::syntax::SnippetSite g_site_show_stmt_1 = { "show_stmt", "buchar_statements.bg", 462u, 12u };
 static const ::bucle::syntax::SnippetSite g_site_show_stmt_4 = { "show_stmt", "buchar_statements.bg", 467u, 21u };
 struct _Node_show_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -4514,6 +4850,10 @@ static const _Node_show_stmt g_nodes_show_stmt[] = {
 };
 
 int BucharParser::parse_show_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("show_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "show_stmt");
@@ -4564,6 +4904,21 @@ int BucharParser::parse_show_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "show_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "show_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -4590,14 +4945,16 @@ int BucharParser::parse_show_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "show_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "show_stmt"); return -1; }
@@ -4608,7 +4965,7 @@ int BucharParser::parse_show_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -4759,7 +5116,7 @@ static const ::bucle::syntax::SnippetSite g_site_case_selector_list_0 = { "case_
 static const ::bucle::syntax::SnippetSite g_site_case_selector_list_2 = { "case_selector_list", "buchar_statements.bg", 504u, 11u };
 static const ::bucle::syntax::SnippetSite g_site_case_selector_list_3 = { "case_selector_list", "buchar_statements.bg", 504u, 5u };
 struct _Node_case_selector_list {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -4786,6 +5143,10 @@ static const _Node_case_selector_list g_nodes_case_selector_list[] = {
 };
 
 int BucharParser::parse_case_selector_list() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("case_selector_list");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "case_selector_list");
@@ -4836,6 +5197,21 @@ int BucharParser::parse_case_selector_list() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "case_selector_list", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "case_selector_list", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -4862,14 +5238,16 @@ int BucharParser::parse_case_selector_list() {
           if (committed) { this->pinMismatch(-1, N.expected, "case_selector_list"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_selector_list"); return -1; }
@@ -4880,7 +5258,7 @@ int BucharParser::parse_case_selector_list() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -5082,7 +5460,7 @@ static const ::bucle::syntax::SnippetSite g_site_body_opt_1 = { "body_opt", "buc
 static const ::bucle::syntax::SnippetSite g_site_body_opt_2 = { "body_opt", "buchar_statements.bg", 534u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_body_opt_3 = { "body_opt", "buchar_statements.bg", 553u, 5u };
 struct _Node_body_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -5109,6 +5487,10 @@ static const _Node_body_opt g_nodes_body_opt[] = {
 };
 
 int BucharParser::parse_body_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("body_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "body_opt");
@@ -5159,6 +5541,21 @@ int BucharParser::parse_body_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "body_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "body_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -5185,14 +5582,16 @@ int BucharParser::parse_body_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "body_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "body_opt"); return -1; }
@@ -5203,7 +5602,7 @@ int BucharParser::parse_body_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -5217,7 +5616,7 @@ int BucharParser::parse_body_opt() {
 }
 
 struct _Node_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -5243,6 +5642,10 @@ static const _Node_stmt g_nodes_stmt[] = {
 };
 
 int BucharParser::parse_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "stmt");
@@ -5293,6 +5696,21 @@ int BucharParser::parse_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -5320,14 +5738,16 @@ int BucharParser::parse_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "stmt"); return -1; }
@@ -5338,7 +5758,7 @@ int BucharParser::parse_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -5352,7 +5772,7 @@ int BucharParser::parse_stmt() {
 }
 
 struct _Node_case_item {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -5377,6 +5797,10 @@ static const _Node_case_item g_nodes_case_item[] = {
 };
 
 int BucharParser::parse_case_item() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("case_item");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "case_item");
@@ -5427,6 +5851,21 @@ int BucharParser::parse_case_item() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "case_item", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "case_item", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -5453,14 +5892,16 @@ int BucharParser::parse_case_item() {
           if (committed) { this->pinMismatch(-1, N.expected, "case_item"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_item"); return -1; }
@@ -5471,7 +5912,7 @@ int BucharParser::parse_case_item() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -5571,7 +6012,7 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_tail_6[] = {
 static const ::bucle::syntax::SnippetSite g_site_case_item_tail_3 = { "case_item_tail", "buchar_statements.bg", 568u, 32u };
 static const ::bucle::syntax::SnippetSite g_site_case_item_tail_6 = { "case_item_tail", "buchar_statements.bg", 578u, 26u };
 struct _Node_case_item_tail {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -5602,6 +6043,10 @@ static const _Node_case_item_tail g_nodes_case_item_tail[] = {
 };
 
 int BucharParser::parse_case_item_tail() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("case_item_tail");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "case_item_tail");
@@ -5652,6 +6097,21 @@ int BucharParser::parse_case_item_tail() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "case_item_tail", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "case_item_tail", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -5681,14 +6141,16 @@ int BucharParser::parse_case_item_tail() {
           if (committed) { this->pinMismatch(-1, N.expected, "case_item_tail"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_item_tail"); return -1; }
@@ -5699,7 +6161,7 @@ int BucharParser::parse_case_item_tail() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -5850,7 +6312,7 @@ static const ::bucle::syntax::SnippetSite g_site_case_list_0 = { "case_list", "b
 static const ::bucle::syntax::SnippetSite g_site_case_list_1 = { "case_list", "buchar_statements.bg", 597u, 7u };
 static const ::bucle::syntax::SnippetSite g_site_case_list_2 = { "case_list", "buchar_statements.bg", 597u, 5u };
 struct _Node_case_list {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -5876,6 +6338,10 @@ static const _Node_case_list g_nodes_case_list[] = {
 };
 
 int BucharParser::parse_case_list() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("case_list");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "case_list");
@@ -5926,6 +6392,21 @@ int BucharParser::parse_case_list() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "case_list", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "case_list", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -5952,14 +6433,16 @@ int BucharParser::parse_case_list() {
           if (committed) { this->pinMismatch(-1, N.expected, "case_list"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "case_list"); return -1; }
@@ -5970,7 +6453,7 @@ int BucharParser::parse_case_list() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -6145,7 +6628,7 @@ static const ::bucle::syntax::SnippetSite g_site_else_body_opt_0 = { "else_body_
 static const ::bucle::syntax::SnippetSite g_site_else_body_opt_1 = { "else_body_opt", "buchar_statements.bg", 624u, 7u };
 static const ::bucle::syntax::SnippetSite g_site_else_body_opt_2 = { "else_body_opt", "buchar_statements.bg", 624u, 5u };
 struct _Node_else_body_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -6172,6 +6655,10 @@ static const _Node_else_body_opt g_nodes_else_body_opt[] = {
 };
 
 int BucharParser::parse_else_body_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("else_body_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "else_body_opt");
@@ -6222,6 +6709,21 @@ int BucharParser::parse_else_body_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "else_body_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "else_body_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -6248,14 +6750,16 @@ int BucharParser::parse_else_body_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "else_body_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "else_body_opt"); return -1; }
@@ -6266,7 +6770,7 @@ int BucharParser::parse_else_body_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -6307,7 +6811,7 @@ static const ::bucle::ast::assembler::Instr g_code_else_opt_1[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_else_opt_1 = { "else_opt", "buchar_statements.bg", 650u, 12u };
 struct _Node_else_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -6334,6 +6838,10 @@ static const _Node_else_opt g_nodes_else_opt[] = {
 };
 
 int BucharParser::parse_else_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("else_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "else_opt");
@@ -6384,6 +6892,21 @@ int BucharParser::parse_else_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "else_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "else_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -6410,14 +6933,16 @@ int BucharParser::parse_else_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "else_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "else_opt"); return -1; }
@@ -6428,7 +6953,7 @@ int BucharParser::parse_else_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -6547,7 +7072,7 @@ static const ::bucle::syntax::SnippetSite g_site_match_stmt_2 = { "match_stmt", 
 static const ::bucle::syntax::SnippetSite g_site_match_stmt_3 = { "match_stmt", "buchar_statements.bg", 669u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_match_stmt_5 = { "match_stmt", "buchar_statements.bg", 676u, 5u };
 struct _Node_match_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -6576,6 +7101,10 @@ static const _Node_match_stmt g_nodes_match_stmt[] = {
 };
 
 int BucharParser::parse_match_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("match_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "match_stmt");
@@ -6626,6 +7155,21 @@ int BucharParser::parse_match_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "match_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "match_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -6654,14 +7198,16 @@ int BucharParser::parse_match_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "match_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "match_stmt"); return -1; }
@@ -6672,7 +7218,7 @@ int BucharParser::parse_match_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -6748,7 +7294,7 @@ static const ::bucle::ast::assembler::Instr g_code_with_stmt_4[] = {
 static const ::bucle::syntax::SnippetSite g_site_with_stmt_0 = { "with_stmt", "buchar_statements.bg", 695u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_with_stmt_4 = { "with_stmt", "buchar_statements.bg", 700u, 21u };
 struct _Node_with_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -6776,6 +7322,10 @@ static const _Node_with_stmt g_nodes_with_stmt[] = {
 };
 
 int BucharParser::parse_with_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("with_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "with_stmt");
@@ -6826,6 +7376,21 @@ int BucharParser::parse_with_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "with_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "with_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -6853,14 +7418,16 @@ int BucharParser::parse_with_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "with_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "with_stmt"); return -1; }
@@ -6871,7 +7438,7 @@ int BucharParser::parse_with_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7038,7 +7605,7 @@ static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_0 = { "wi
 static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_2 = { "with_binding_list_opt", "buchar_statements.bg", 742u, 11u };
 static const ::bucle::syntax::SnippetSite g_site_with_binding_list_opt_3 = { "with_binding_list_opt", "buchar_statements.bg", 742u, 5u };
 struct _Node_with_binding_list_opt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7066,6 +7633,10 @@ static const _Node_with_binding_list_opt g_nodes_with_binding_list_opt[] = {
 };
 
 int BucharParser::parse_with_binding_list_opt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("with_binding_list_opt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "with_binding_list_opt");
@@ -7116,6 +7687,21 @@ int BucharParser::parse_with_binding_list_opt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "with_binding_list_opt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "with_binding_list_opt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7142,14 +7728,16 @@ int BucharParser::parse_with_binding_list_opt() {
           if (committed) { this->pinMismatch(-1, N.expected, "with_binding_list_opt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "with_binding_list_opt"); return -1; }
@@ -7160,7 +7748,7 @@ int BucharParser::parse_with_binding_list_opt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7244,7 +7832,7 @@ static const ::bucle::ast::assembler::Instr g_code_with_binding_3[] = {
 static const ::bucle::syntax::SnippetSite g_site_with_binding_1 = { "with_binding", "buchar_statements.bg", 713u, 13u };
 static const ::bucle::syntax::SnippetSite g_site_with_binding_3 = { "with_binding", "buchar_statements.bg", 720u, 5u };
 struct _Node_with_binding {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7271,6 +7859,10 @@ static const _Node_with_binding g_nodes_with_binding[] = {
 };
 
 int BucharParser::parse_with_binding() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("with_binding");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "with_binding");
@@ -7321,6 +7913,21 @@ int BucharParser::parse_with_binding() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "with_binding", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "with_binding", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7348,14 +7955,16 @@ int BucharParser::parse_with_binding() {
           if (committed) { this->pinMismatch(-1, N.expected, "with_binding"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "with_binding"); return -1; }
@@ -7366,7 +7975,7 @@ int BucharParser::parse_with_binding() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7382,7 +7991,7 @@ int BucharParser::parse_with_binding() {
 static const int g_pred_block_stmt_0[] = {2074, 1, 2077, 2, 2078, 3, 2102, 4, 2088, 5, 2089, 6, 2092, 7, 2093, 8, 2040, 9};
 static const unsigned char g_predlead_block_stmt_0[] = {0, 0, 0, 1, 1, 1, 0, 0, 1};
 struct _Node_block_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7415,6 +8024,10 @@ static const _Node_block_stmt g_nodes_block_stmt[] = {
 };
 
 int BucharParser::parse_block_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("block_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "block_stmt");
@@ -7465,6 +8078,21 @@ int BucharParser::parse_block_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "block_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "block_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7499,14 +8127,16 @@ int BucharParser::parse_block_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "block_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "block_stmt"); return -1; }
@@ -7517,7 +8147,7 @@ int BucharParser::parse_block_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7587,7 +8217,7 @@ static const ::bucle::syntax::SnippetSite g_site_simple_stmt_6 = { "simple_stmt"
 static const int g_pred_simple_stmt_0[] = {2073, 1, 2109, 2, 2108, 3, 2106, 4, 2095, 5, 2096, 6, 10, 7, 11, 7, 12, 7, 15, 7, 2000, 7, 2008, 7, 2011, 7, 2013, 7, 2014, 7, 2015, 7, 2016, 7, 2017, 7, 2018, 7, 2019, 7, 2020, 7, 2021, 7, 2022, 7, 2023, 7, 2026, 7, 2028, 7, 2029, 7, 2030, 7, 2031, 7, 2032, 7, 2034, 7, 2036, 7, 2037, 7, 2038, 7, 2048, 7, 2049, 7, 2050, 7, 2051, 7, 2072, 7};
 static const unsigned char g_predlead_simple_stmt_0[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
 struct _Node_simple_stmt {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7618,6 +8248,10 @@ static const _Node_simple_stmt g_nodes_simple_stmt[] = {
 };
 
 int BucharParser::parse_simple_stmt() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("simple_stmt");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "simple_stmt");
@@ -7668,6 +8302,21 @@ int BucharParser::parse_simple_stmt() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "simple_stmt", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "simple_stmt", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7698,14 +8347,16 @@ int BucharParser::parse_simple_stmt() {
           if (committed) { this->pinMismatch(-1, N.expected, "simple_stmt"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "simple_stmt"); return -1; }
@@ -7716,7 +8367,7 @@ int BucharParser::parse_simple_stmt() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7731,7 +8382,7 @@ int BucharParser::parse_simple_stmt() {
 
 static const int g_sync_stmt_seq_0[] = {2082, 2076, 2075};
 struct _Node_stmt_seq {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7756,6 +8407,10 @@ static const _Node_stmt_seq g_nodes_stmt_seq[] = {
 };
 
 int BucharParser::parse_stmt_seq() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("stmt_seq");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "stmt_seq");
@@ -7806,6 +8461,21 @@ int BucharParser::parse_stmt_seq() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "stmt_seq", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "stmt_seq", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7832,14 +8502,16 @@ int BucharParser::parse_stmt_seq() {
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_seq"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_seq"); return -1; }
@@ -7850,7 +8522,7 @@ int BucharParser::parse_stmt_seq() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -7866,7 +8538,7 @@ int BucharParser::parse_stmt_seq() {
 static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 15, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2014, 1, 2015, 1, 2016, 1, 2017, 1, 2018, 1, 2019, 1, 2020, 1, 2021, 1, 2022, 1, 2023, 1, 2026, 1, 2028, 1, 2029, 1, 2030, 1, 2031, 1, 2032, 1, 2034, 1, 2036, 1, 2037, 1, 2038, 1, 2048, 1, 2049, 1, 2050, 1, 2051, 1, 2072, 1, 2073, 1, 2095, 1, 2096, 1, 2106, 1, 2108, 1, 2109, 1, 2040, 3, 2074, 3, 2077, 3, 2078, 3, 2088, 3, 2089, 3, 2092, 3, 2093, 3, 2102, 3};
 static const unsigned char g_predlead_stmt_seq_body_0[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1};
 struct _Node_stmt_seq_body {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -7894,6 +8566,10 @@ static const _Node_stmt_seq_body g_nodes_stmt_seq_body[] = {
 };
 
 int BucharParser::parse_stmt_seq_body() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("stmt_seq_body");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "stmt_seq_body");
@@ -7944,6 +8620,21 @@ int BucharParser::parse_stmt_seq_body() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "stmt_seq_body", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "stmt_seq_body", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -7973,14 +8664,16 @@ int BucharParser::parse_stmt_seq_body() {
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_seq_body"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "stmt_seq_body"); return -1; }
@@ -7991,7 +8684,7 @@ int BucharParser::parse_stmt_seq_body() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -8040,7 +8733,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_2[] = {
 };
 static const ::bucle::syntax::SnippetSite g_site_after_simple_2 = { "after_simple", "buchar_statements.bg", 865u, 7u };
 struct _Node_after_simple {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -8066,6 +8759,10 @@ static const _Node_after_simple g_nodes_after_simple[] = {
 };
 
 int BucharParser::parse_after_simple() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("after_simple");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "after_simple");
@@ -8116,6 +8813,21 @@ int BucharParser::parse_after_simple() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "after_simple", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "after_simple", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -8142,14 +8854,16 @@ int BucharParser::parse_after_simple() {
           if (committed) { this->pinMismatch(-1, N.expected, "after_simple"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "after_simple"); return -1; }
@@ -8160,7 +8874,7 @@ int BucharParser::parse_after_simple() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -8260,7 +8974,7 @@ static const ::bucle::ast::assembler::Instr g_code_block_tail_1[] = {
 static const ::bucle::syntax::SnippetSite g_site_block_tail_0 = { "block_tail", "buchar_statements.bg", 893u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_block_tail_1 = { "block_tail", "buchar_statements.bg", 901u, 7u };
 struct _Node_block_tail {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -8285,6 +8999,10 @@ static const _Node_block_tail g_nodes_block_tail[] = {
 };
 
 int BucharParser::parse_block_tail() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("block_tail");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "block_tail");
@@ -8335,6 +9053,21 @@ int BucharParser::parse_block_tail() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "block_tail", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "block_tail", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -8361,14 +9094,16 @@ int BucharParser::parse_block_tail() {
           if (committed) { this->pinMismatch(-1, N.expected, "block_tail"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "block_tail"); return -1; }
@@ -8379,7 +9114,7 @@ int BucharParser::parse_block_tail() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);
@@ -8479,7 +9214,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_semi_1[] = {
 static const ::bucle::syntax::SnippetSite g_site_after_simple_semi_0 = { "after_simple_semi", "buchar_statements.bg", 874u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_after_simple_semi_1 = { "after_simple_semi", "buchar_statements.bg", 882u, 7u };
 struct _Node_after_simple_semi {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
 	int next;
 	int alt;
@@ -8504,6 +9239,10 @@ static const _Node_after_simple_semi g_nodes_after_simple_semi[] = {
 };
 
 int BucharParser::parse_after_simple_semi() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("after_simple_semi");
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "after_simple_semi");
@@ -8554,6 +9293,21 @@ int BucharParser::parse_after_simple_semi() {
         committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "after_simple_semi", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "after_simple_semi", true); return -1; }
+        return 0;
+      }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
@@ -8580,14 +9334,16 @@ int BucharParser::parse_after_simple_semi() {
           if (committed) { this->pinMismatch(-1, N.expected, "after_simple_semi"); return -1; }
           mr = -1;
         }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
         if (mr == 1) {
           if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
-          // SYNERR-4b: a predicted branch failed internally — keep its deep
-          // error (do not overwrite with "expected <branch>"); just hard-fail.
-          if (s == predictEntry) return -1;
+          if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "after_simple_semi"); return -1; }
@@ -8598,7 +9354,7 @@ int BucharParser::parse_after_simple_semi() {
           // is active and the error budget is not exhausted, emit the pinned
           // diagnostic, discard the partial AST, skip to a sync token, and
           // resume parsing the next item instead of aborting.
-          if (hasRecover && this->recoveryBudgetLeft()) {
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
             this->emitPendingSyntaxError();
             this->unwindAstTo(recDepth);
             this->skipToSync(recSet, recLen);

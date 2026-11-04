@@ -1,0 +1,87 @@
+// =============================================
+// File: tests\parser\fixture\parserfix\parserfix.bg
+// =============================================
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// BUCLE's Unified Chassis for Language Engineering
+
+// The parser fixture (BUCLE/PARSER-2). Each rule below <shape> holds one shape
+// a Wirth rule graph cannot express as a chain of alternatives, and so one
+// that becomes a Fork, or one that a predict or a cut has to work through. A
+// source names its shape with its first word.
+//
+// Every element carries a snippet that only logs. A snippet's site is
+// announced before it runs, in both parsers, so the trace of sites is the
+// path each parser took through the grammar. The start rule builds the one
+// node a successful parse leaves.
+
+<start> = <shape> : { CREATE RA Done; PUSH RA } ;
+
+<shape> = predict
+      'plus1'      <plus1>
+    , 'plus2'      <plus2>
+    , 'altgroup'   <altgroup>
+    , 'altopt'     <altopt>
+    , 'altempty'   <altempty>
+    , 'nested'     <nested>
+    , 'nullhead'   <nullhead>
+    , 'choice'     <choice>
+    , 'choiceloop' <choiceloop>
+    , 'choiceplus' <choiceplus>
+    , 'forkloop'   <forkloop>
+    , 'predloop'   <predloop>
+    , 'predgroup'  <predgroup>
+    , 'forkcommit' <forkcommit>
+    , 'recover'    <recovering>
+    , 'deep'       <deep>
+    ;
+
+// [ ]+ over one element: the first pass has no way out.
+<plus1> = 'a' : { LOG "a" } [ 'b' : { LOG "b" } ]+ ';' : { LOG "semicolon" } ;
+
+// [ ]+ over two elements: a pass reads both, and only then may the loop end.
+<plus2> = [ 'b' : { LOG "b" } 'c' : { LOG "c" } ]+ ';' : { LOG "semicolon" } ;
+
+// An alternative after a term that begins with a bracket.
+<altgroup> = [ 'a' : { LOG "a" } ]* : { LOG "a-done" } 'b' : { LOG "b" }
+           , 'c' : { LOG "c" } ;
+
+<altopt> = [ 'a' : { LOG "a" } ]? 'b' : { LOG "b" }
+         , 'c' : { LOG "c" } ;
+
+// An alternative after `empty`.
+<altempty> = empty : { LOG "empty" } , 'a' : { LOG "a" } ;
+
+// A bracket that begins with a bracket.
+<nested> = [ [ 'a' : { LOG "a" } ]* 'b' : { LOG "b" } ]* ';' : { LOG "semicolon" } ;
+
+// A choice whose first element can match nothing.
+<nullhead> = [ <maybe> 'x' : { LOG "x" } ]* 'y' : { LOG "y" } ;
+<maybe>    = 'a' : { LOG "a" } , empty : { LOG "none" } ;
+
+// Alternatives inside brackets.
+<choice>     = [ 'left' : { LOG "left" } , 'right' : { LOG "right" } ]? ';' : { LOG "semicolon" } ;
+<choiceloop> = [ 'a' : { LOG "a" } 'b' : { LOG "b" } , 'c' : { LOG "c" } ]* ';' : { LOG "semicolon" } ;
+<choiceplus> = [ 'a' : { LOG "a" } , 'b' : { LOG "b" } ]+ ';' : { LOG "semicolon" } ;
+<forkloop>   = [ [ 'x' : { LOG "x" } ]? 'a' : { LOG "a" } , 'b' : { LOG "b" } ]* ';' : { LOG "semicolon" } ;
+
+// predict over a bracket's alternatives and its way out.
+<predloop> = [ predict 'a' : { LOG "a" } , 'b' : { LOG "b" } ]* ';' : { LOG "semicolon" } ;
+
+// predict over a branch that begins with a bracket.
+<predgroup> = predict 'a' : { LOG "a" }
+            , [ 'x' : { LOG "x" } ]* 'y' : { LOG "y" }
+            , 'z' : { LOG "z" } ;
+
+// A Fork that finds no branch after a cut: the error is pinned there.
+<forkcommit> = 'k' : { LOG "k" } cut [ [ 'x' : { LOG "x" } ]? 'a' : { LOG "a" } , 'b' : { LOG "b" } ]+ ';' : { LOG "semicolon" } ;
+
+// A statement predict committed to fails after reading a token: the rule's
+// recover(...) resumes at the next ';' in both parsers.
+<recovering> = recover( ';' ) [ predict <pstmt> , <qstmt> ]* 'end' : { LOG "end" } ;
+<pstmt> = 'p' : { LOG "p" } 'x' : { LOG "x" } ';' : { LOG "semicolon" } ;
+<qstmt> = 'q' : { LOG "q" } ';' : { LOG "semicolon" } ;
+
+// Nesting as deep as the source makes it, one rule per parenthesis.
+<deep> = '(' <deep> ')' , 'n' : { LOG "n" } ;

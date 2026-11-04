@@ -126,6 +126,17 @@ PredictPlan analyze_predict_fork(const TNode* predictNode,
                                  const FirstTables& tables,
                                  const std::unordered_map<bucle::lex::TokenId, std::string>& spellings);
 
+// BUCLE/PARSER-2: the dispatch plan of a Fork node (TNode::isFork). Its branches
+// are the Fork's forkBranches in order, each with the FIRST of the branch it
+// enters, own alt chain included. `epsilonBranch` is the Fork's default, taken
+// when no other branch's FIRST holds the next token; it takes part in no token
+// match. Branches may overlap: the first in order wins, so `isLL1` only reports
+// whether the choice is deterministic. `expectedOneOf` is always rendered, from
+// the branches that take part in matching.
+PredictPlan analyze_fork(const TNode* forkNode,
+                         const FirstTables& tables,
+                         const std::unordered_map<bucle::lex::TokenId, std::string>& spellings);
+
 } // namespace bucle::syntax
 
 #endif // BUCLE_SYNTAX_PREDICT_DISPATCH_HPP

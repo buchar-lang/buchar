@@ -1,0 +1,14 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:11: error: Unexpected token. Expected 'x', got 'y'. While matching rule: pstmt.
+recover p y ; q ; end
+----------^
+snippets:
+pstmt parserfix.bg:83:11
+qstmt parserfix.bg:84:11
+qstmt parserfix.bg:84:29
+recovering parserfix.bg:82:62
+start parserfix.bg:19:11
+tree:
+(none)

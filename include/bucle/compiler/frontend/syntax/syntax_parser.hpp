@@ -73,7 +73,6 @@ private:
 
     // Graph/rules
     PRule listRule{}, endRule{}, startRule{};
-    PNode startNode{}, endNode{};
 
     BracketDefault bracketDefault_ = BracketDefault::Star; // keep today’s behavior
 
@@ -121,10 +120,25 @@ private:
     void FindRule(const std::string& S, PRule& h);
     NodeOrigin makeOriginFrom(const bucle::lex::Token& t) const;
 
-    //--- Recursive-descent pieces
-    void FactorNode(PNode& startNode, PNode& endNode);
-    void TermNode(PNode& startNode, PNode& endNode, PNode& last);
-    void ExpressionNode(PNode& startNode, PNode& endNode);
+    //--- Grammar tree (BUCLE/PARSER-2). A rule body is parsed whole and lowered
+    // to the graph only once every rule is read, because how a choice is wired
+    // depends on whether the nonterminal it begins with can match nothing.
+    // Defined in syntax_parser.cpp.
+    struct GItem;     // one element of a sequence: a leaf node or a bracket
+    struct GSeq;      // elements in order
+    struct GAlt;      // alternatives in order
+    struct RuleDef;   // one rule definition and its body
+    struct Lowering;  // nullability, left calls, and tree -> graph
+
+    //--- Recursive-descent pieces (build the tree; leaf nodes are made here)
+    void ParseFactor(GItem& item);
+    void ParseTerm(GSeq& seq);
+    void ParseExpression(GAlt& alt);
+
+    //--- After every rule is read
+    void ReportAt(const NodeOrigin& at, int width, const std::string& message, int errorCode);
+    bool CheckGrammar(const std::vector<RuleDef>& defs, const Lowering& low);
+    bool LowerRules(std::vector<RuleDef>& defs, Lowering& low);
 
     //--- Printing
     void PrintNodes(const PNode printNode, const PNode stopNode, int depth = 0);

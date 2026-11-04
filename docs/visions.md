@@ -491,6 +491,82 @@ moved. The first draft kept a passed-over name unconditionally and misreported
 `P( end` as a misused name, which is why the empty alternative tests what else
 was wanted.
 
+### A choice the rule graph cannot chain is decided by the token - DG-PARSER-2-A
+
+**DG-PARSER-2-A - how the rule graph expresses a choice. Resolved
+(BUCLE/PARSER-2): a Fork node, decided by the next token, only where a chain
+cannot express the choice.** Both parsers walk a Wirth syntax graph, in which a
+choice is the `alt` chain of its branches' first nodes, taken when a node fails
+without reading input. That is right only where every branch something else
+follows begins with a terminal or with a nonterminal that cannot match nothing,
+and where no node is given one `alt` in one context and read with another in a
+second. The construction never checked either: `[ a ]+` accepted none and
+`[ a b ]+` meant `a ( b a )*`, an alternative after a bracket or after `empty`
+was never tried, a bracket beginning with a bracket overwrote the inner exit,
+and a choice beginning with a nullable nonterminal committed to it.
+
+- **(a) Repair the chain, refuse the rest.** `+` cloned as `x [ x ]*`, and the
+  grammar refused alternatives and brackets that begin with a bracket. Walkers
+  untouched, but grammars that are LL(1) and cannot be chained, such as
+  `[ 'a' ]* 'b' , 'c'`, refused.
+- **(b) A Fork, chosen.** An ordered list of branches and a default, entered by
+  the first branch whose FIRST set holds the next token, committing nothing, so
+  every LL(1) grammar reads as the grammar reference says it does. It reuses the
+  predict plan and the generated table's dispatch columns, and is emitted only
+  where the chain is wrong; the three languages' node tables did not move.
+  Alternatives inside brackets came with it.
+- **(c) Brackets as hidden rules.** Rejected: `cut`, `recover` and `predict` act
+  per rule call, so a hidden rule would change their scope, and diagnostics
+  would name rules nobody wrote.
+- **(d) Backtracking.** Rejected: snippets run as the parser goes and a
+  rewind would have to undo the tree they build.
+
+A `predict` heading a choice keeps its own encoding, its `alt` chain being the
+list of branches it dispatches over; a branch whose first node is already
+chained elsewhere joins it through a one-branch Fork.
+
+### One rule-depth limit for both parsers - DG-PARSER-2-B
+
+**DG-PARSER-2-B - how deep rules may nest. Resolved (BUCLE/PARSER-2): one
+limit, tested by both parsers on rule entry.** The dynamic parser stopped at
+400 nested rules and the generated one had none, so BUCHAR refused 26 nested
+parentheses in dynamic mode that hardcoded mode accepted, and past about 2,150
+the generated parser overflowed the stack without a word. The options were the
+generated parser adopting 400, one limit set from measurement, or both parsers
+walking with an explicit stack. Measured under the compiler's 8 MiB stack, the
+dynamic parser overflows at about 10,300 nested rules and the generated one at
+about 33,000; `bucle::syntax::kRuleDepthLimit` is 2,500, a quarter of the lower,
+with one diagnostic in both modes and no recovery after it.
+
+### What the grammar loader refuses - DG-PARSER-2-C
+
+**DG-PARSER-2-C - what a grammar may not say. Resolved (BUCLE/PARSER-2): what
+no walker can honour is refused, at a position.** A rule defined twice (it kept
+its last body silently); a `[ ]`, `[ ]*` or `[ ]+` whose body can match nothing
+(it looped forever); left recursion, with its cycle (dynamic hit its depth
+limit, generated overflowed); and `predict` anywhere but the first element of
+the first alternative of a rule or a bracket, where its meaning was accidental -
+in `'a' , predict 'b' , 'c'` it took over the later alternatives. Every
+tracked grammar already met all four. LL(1) conflicts stay warnings: the first
+branch in the grammar's order wins, as the grammar reference says.
+
+### A predicted branch's failure reaches recover - DG-PARSER-2-D
+
+**DG-PARSER-2-D - whether a branch `predict` committed to, failing softly,
+reaches its rule's `recover(...)`. Resolved (BUCLE/PARSER-2): it does, in both
+parsers.** The dynamic parser already sent it there; the generated one returned
+at once. No tracked rule had both, so nothing moved.
+
+### Parity of shapes no language may use - DG-PARSER-2-E
+
+**DG-PARSER-2-E - how the generated parser is shown to run a Fork as the
+dynamic one does, when no shipped language has a Fork. Resolved
+(BUCLE/PARSER-2): a fixture parser.** The build generates a parser from
+`tests/parser/fixture` with the `bucle` it just built, and one driver links it
+with the dynamic parser and compares their verdict, diagnostics, snippet sites
+and tree on every fixture source. The alternatives were comparing the emitted
+tables with the dynamic plans without running them, or deferring the proof.
+
 ### Shared string representation — BucleString
 
 The fixed-capacity substrate is shared independently of that deferred ARC

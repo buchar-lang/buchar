@@ -1,0 +1,9 @@
+== source.txt
+verdict: accepted
+diagnostics:
+snippets:
+altgroup parserfix.bg:47:14
+altgroup parserfix.bg:47:56
+start parserfix.bg:19:11
+tree:
+Done(TK_EOF)

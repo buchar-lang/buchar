@@ -1,0 +1,11 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:12: error: Unexpected token. Expected <forkloop>, got 'b'. While matching rule: shape.
+forkloop x b ;
+-----------^
+  got token: id=2017, lexeme='b'
+snippets:
+forkloop parserfix.bg:67:20
+tree:
+(none)

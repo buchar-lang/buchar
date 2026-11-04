@@ -1,0 +1,3 @@
+{
+  "purpose": "A loop whose body begins with a rule that can match nothing is left at once."
+}

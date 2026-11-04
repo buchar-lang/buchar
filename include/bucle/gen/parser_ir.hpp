@@ -35,7 +35,7 @@ struct IRPredictBranch {
 };
 
 struct IRNode {
-    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut, Recover, Predict };
+    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut, Recover, Predict, Fork };
 
     Kind kind{Kind::Epsilon};
 
@@ -56,6 +56,14 @@ struct IRNode {
     std::vector<IRPredictBranch> predictBranches;  // non-ε branches (token set → target)
     int  predictEpsilonTarget{-1};                 // ε-branch head index, or -1
     std::string predictExpectedOneOf;              // rendered "'a', 'b', …" for the message
+    // BUCLE/PARSER-2: a Fork node reuses the four fields above for its plan
+    // (syntax::analyze_fork): predictBranches holds the branches that take part
+    // in matching, in order, predictEpsilonTarget its default branch. A Fork's
+    // plan is always usable, so predictLL1 does not gate it.
+
+    // BUCLE/PARSER-2: every branch target of a Fork, default included, in
+    // order. Empty for every other kind.
+    std::vector<int> forkTargets;
 
     // SYNERR-8: a Terminal whose next element can begin only with a name
     // (syntax::terminal_leads_name). False for every other kind.

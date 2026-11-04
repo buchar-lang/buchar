@@ -1,0 +1,10 @@
+== source.txt
+verdict: refused
+diagnostics:
+source.txt:3:12: error: Unexpected token. Expected <choiceplus>, got ';'. While matching rule: shape.
+choiceplus ;
+-----------^
+  got token: id=2018, lexeme=';'
+snippets:
+tree:
+(none)

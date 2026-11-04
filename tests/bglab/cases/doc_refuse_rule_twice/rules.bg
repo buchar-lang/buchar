@@ -1,0 +1,5 @@
+<start> = <greeting> ;
+
+<greeting> = 'hello' ;
+
+<greeting> = 'hi' ;

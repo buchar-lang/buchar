@@ -1,0 +1,4 @@
+rules.bg:3:1: error: Rule <sum> is left-recursive: <sum> -> <sum>. A parser that reads from the left would enter it forever.
+<sum> = <sum> '+' # , # ;
+^~~~~
+bglab: the grammar 'rules.bg' has errors

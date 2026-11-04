@@ -302,11 +302,13 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
 
         // SYNERR-4: per-Predict-node dispatch arrays — flattened {token, target}
         // pairs (token ids are builtin-mapped so they compare against peek().id).
+        // BUCLE/PARSER-2: a Fork node's plan uses the same arrays; its pairs are
+        // in branch order, so the first branch a token begins wins.
         bool ruleHasBadPredict = false;
         for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
             const IRNode& n = rr->nodes[i];
-            if (n.kind != IRNode::Kind::Predict) continue;
-            if (!n.predictLL1) { ruleHasBadPredict = true; continue; }
+            if (n.kind != IRNode::Kind::Predict && n.kind != IRNode::Kind::Fork) continue;
+            if (n.kind == IRNode::Kind::Predict && !n.predictLL1) { ruleHasBadPredict = true; continue; }
             bool anyPair = false;
             for (const auto& b : n.predictBranches) if (!b.first.empty()) { anyPair = true; break; }
             if (!anyPair) continue;
@@ -340,7 +342,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
 
         // Compact node table
         out << "struct _Node_" << srn << " {\n"
-            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/\n"
+            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/\n"
             "\tint termId;\n\tint next;\n\tint alt;\n"
             "\tconst ::bucle::ast::assembler::Instr* code;\n\tint codeLen;\n"
             "\tint calleeTag; /*-1 if none*/\n\tconst char* expected;\n"
@@ -360,7 +362,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                     (n.kind == IRNode::Kind::Terminal) ? 1 :
                     (n.kind == IRNode::Kind::Nonterminal) ? 2 :
                     (n.kind == IRNode::Kind::Cut) ? 3 :
-                    (n.kind == IRNode::Kind::Recover) ? 4 : 5; // 3=Cut, 4=Recover, 5=Predict (SYNERR-4)
+                    (n.kind == IRNode::Kind::Recover) ? 4 :
+                    (n.kind == IRNode::Kind::Predict) ? 5 : 6; // 5=Predict (SYNERR-4), 6=Fork (BUCLE/PARSER-2)
 
             // code pointer & length (only if emitted > 0)
             std::string codePtr = "nullptr";
@@ -410,7 +413,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             std::string predEps = "-1";
             std::string predMsg = "nullptr";
             std::string predLead = "nullptr";
-            if (n.kind == IRNode::Kind::Predict && n.predictLL1) {
+            if ((n.kind == IRNode::Kind::Predict && n.predictLL1) || n.kind == IRNode::Kind::Fork) {
                 int pairCount = 0;
                 for (const auto& b : n.predictBranches) pairCount += (int)b.first.size();
                 if (pairCount > 0) {
@@ -470,6 +473,10 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
 
         // Emit the function body
         out << "int " << opt.cls << "::parse_" << srn << "() {\n"
+            "  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.\n"
+            "  if (this->depthAborted_) return -1;\n"
+            "  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)\n"
+            "    return this->ruleDepthExceeded(\"" << rn << "\");\n"
             "  int s = " << rr->entry << ";\n"
             "  if (s < 0) return 1; // empty rule\n"
             "  RuleScope _rs(this, \"" << rn << "\");\n"
@@ -520,6 +527,21 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "        committed = true; predictEntry = tgt;\n"
             "        s = tgt; if (s < 0) return 1; continue;\n"
             "      }\n"
+            "      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.\n"
+            "        const int la = (int)this->peek().id;\n"
+            "        int tgt = -1;\n"
+            "        for (int k = 0; k < N.predPairCount; ++k) {\n"
+            "          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }\n"
+            "        }\n"
+            "        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6\n"
+            "        if (tgt >= 0) { s = tgt; continue; }\n"
+            "        // No branch for this token and no default: fail as a terminal that does not match.\n"
+            "        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6\n"
+            "        this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", false);\n"
+            "        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"
+            "        if (committed) { this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", true); return -1; }\n"
+            "        return 0;\n"
+            "      }\n"
             "      case 1: { // Terminal\n"
             "        if (this->termMatches(N.termId)) {\n"
             "          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
@@ -556,14 +578,16 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"
                "          mr = -1;\n"
                "        }\n"
+               "        // SYNERR-4b: a predicted branch failed internally — keep its deep\n"
+               "        // error (do not overwrite with \"expected <branch>\") and fail hard,\n"
+               "        // through this rule's recover(...) handler as the dynamic\n"
+               "        // CodeParser does (BUCLE/PARSER-2).\n"
+               "        if (mr == 0 && s == predictEntry) mr = -1;\n"
                "        if (mr == 1) {\n"
                "          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;\n"
                "          s = N.next; if (s < 0) return 1; continue;\n"
                "        } else if (mr == 0) {\n"
-               "          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"
-               "          // SYNERR-4b: a predicted branch failed internally — keep its deep\n"
-               "          // error (do not overwrite with \"expected <branch>\"); just hard-fail.\n"
-               "          if (s == predictEntry) return -1;\n"
+               "          if (N.alt >= 0) { s = N.alt; continue; }\n"
                "          // No alternative — record rule-level mismatch so the error\n"
                "          // message says \"expected <statement>\" not just the last terminal.\n"
                "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"
@@ -574,7 +598,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          // is active and the error budget is not exhausted, emit the pinned\n"
                "          // diagnostic, discard the partial AST, skip to a sync token, and\n"
                "          // resume parsing the next item instead of aborting.\n"
-               "          if (hasRecover && this->recoveryBudgetLeft()) {\n"
+               "          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {\n"
                "            this->emitPendingSyntaxError();\n"
                "            this->unwindAstTo(recDepth);\n"
                "            this->skipToSync(recSet, recLen);\n"

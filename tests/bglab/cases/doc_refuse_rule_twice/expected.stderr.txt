@@ -1,0 +1,4 @@
+rules.bg:5:1: error: Rule <greeting> is defined twice; its first definition is at rules.bg:3:1.
+<greeting> = 'hi' ;
+^~~~~~~~~~
+bglab: the grammar 'rules.bg' has errors

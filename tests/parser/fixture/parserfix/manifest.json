@@ -1,0 +1,71 @@
+{
+ "schemaVersion": 1,
+ "language": "parserfix",
+ "version": "0.0.1",
+ "acronym": "BUCLE's Unified Chassis for Language Engineering",
+ "grammar": {
+  "main": "parserfix.bg",
+  "includePaths": ["."]
+ },
+ "generator": {
+  "enabled": { "lexer": true, "parser": true },
+  "outRoot": "gen",
+  "lexer": {
+   "ns": "bucle::tests::parserfix::lexer",
+   "func": "makeParserfixLexerSpec",
+   "header_guard": "BUCLE_TESTS_PARSERFIX_LEXER_HPP",
+   "enum_prefix": "TK_",
+   "ids_base": 1000,
+   "emit_banner": true,
+   "out": {
+    "cpp": "${outRoot}/lexer/src/parserfix_lexspec.cpp",
+    "hpp": "${outRoot}/lexer/include/parserfix_tokens.hpp",
+    "ini": ""
+   },
+   "spec": {
+    "identifiersCaseSensitive": true,
+    "skipCommentsToWhitespace": true,
+    "handleDirectives": false,
+    "emitNewline": false,
+    "includePaths": ["."],
+    "delimiters": [
+     {
+      "id": "TK_BLOCKTEXT",
+      "name": "TK_LINECOMMENT",
+      "open": "//",
+      "close": "\\n",
+      "isComment": true,
+      "includeDelims": false
+     }
+    ]
+   }
+  },
+  "parser": {
+   "ns": "bucle::tests::parserfix::parser",
+   "class": "ParserfixParser",
+   "token_prefix": "TOK_",
+   "deterministic": true,
+   "scaffold": {
+    "out_hpp": "${outRoot}/parser/include/parserfix_parser.hpp",
+    "out_cpp": "${outRoot}/parser/src/parserfix_parser.cpp",
+    "out_tokens_hpp": "${outRoot}/lexer/include/parserfix_tokens.hpp"
+   },
+   "rules": {
+    "out_dir": "${outRoot}/parser/src",
+    "split": "per-source",
+    "rules_subdir": "rules",
+    "emit_banner": true,
+    "header": "${outRoot}/parser/include/parserfix_parser.hpp",
+    "common_header": "parserfix_parser_common.hpp"
+   }
+  }
+ },
+ "submit": {
+  "sourceRoot": "gen",
+  "destRoot": "gen-unsubmitted",
+  "artifacts": {
+   "lexer": { "from": "lexer", "to": "lexer" },
+   "parser": { "from": "parser", "to": "parser" }
+  }
+ }
+}

@@ -1,0 +1,4 @@
+rules.bg:1:11: error: This [ ] repeats a body that can match nothing, so it would repeat forever. Make the body read at least one token.
+<start> = [ <word> ] ;
+----------^
+bglab: the grammar 'rules.bg' has errors

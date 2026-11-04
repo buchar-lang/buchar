@@ -1,0 +1,9 @@
+
+-- parsing: tests/buchar/cases/frontend/smoke/nesting_at_depth_limit/main.bu --
+-- Full AST --
+buchar::ProgramASTNode(TK_EOF)
++- decls: buchar::SequenceItemASTNode(TK_EOF)
+   +- item: buchar::LetValueDeclASTNode(TOK_COLON)
+      |- name: buchar::IdentifierASTNode(TK_IDENTIFIER, name=x, role=)
+      |- type: buchar::PrimitiveTypeASTNode(TOK_INT, name=int)
+      +- value: buchar::NumberLiteralASTNode(TK_NUMBER, value=1, text=1)

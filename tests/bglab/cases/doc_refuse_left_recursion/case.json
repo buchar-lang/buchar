@@ -1,0 +1,8 @@
+{
+  "purpose": "Refusals: a rule that enters itself before it reads a token.",
+  "args": [
+    "check",
+    "rules.bg"
+  ],
+  "exit": 3
+}

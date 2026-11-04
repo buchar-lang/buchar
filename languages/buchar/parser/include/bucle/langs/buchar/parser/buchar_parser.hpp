@@ -18,6 +18,7 @@
 #include <limits>
 #include <utility>
 #include <bucle/compiler/frontend/syntax/snippet_site.hpp>
+#include <bucle/compiler/frontend/syntax/rule_depth.hpp>
 #include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_computer.hpp>
@@ -106,6 +107,13 @@ private:
   void unwindAstTo(std::size_t depth);
   // Skip input tokens until peek matches one of `syncSet` (or EOF).
   void skipToSync(const int* syncSet, int syncLen);
+
+  // BUCLE/PARSER-2: set once the rule-depth limit is reached. The parse ends
+  // there: every rule entered afterwards fails at once, and no recover(...)
+  // handler resumes (mirrors the dynamic CodeParser's depthAborted_).
+  bool depthAborted_ = false;
+  // Report the limit at the current token, set depthAborted_, and return -1.
+  int ruleDepthExceeded(const char* ruleName);
 
   std::vector<std::string> ruleStack_;
   struct RuleScope {

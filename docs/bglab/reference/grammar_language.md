@@ -75,19 +75,58 @@ settings.txt: syntax OK
 | `a , b` | `a` or `b` |
 | `[ a ]`, `[ a ]*` | `a` any number of times, none included |
 | `[ a ]?` | `a` once or not at all |
+| `[ a ]+` | `a` once or more |
+| `[ a , b ]` | `a` or `b`, as many times as the bracket's mark says |
 | `predict a , b` | `a` or `b`, chosen from the next token |
 | `predict! a , b` | the same, and a token neither can begin is an error at once |
 | `cut` | nothing; commits to the branch it stands in |
 | `recover( 't' )` | nothing; makes its rule a place to resume after a mistake, at the next `'t'` |
 | `: { ... }` | after any element: the instructions to run when it matches |
 
-Alternatives separate whole rule bodies, so `'a' 'b' , 'c'` is `'a' 'b'` or
-`'c'`. A `,` cannot stand inside `[ ]`: a choice in the middle of a rule is a
-rule of its own, as `<add>` is in [Learn grammars with
-`bglab`](../../howto/learn_grammars_with_bglab.md).
+Alternatives separate whole sequences, so `'a' 'b' , 'c'` is `'a' 'b'` or
+`'c'`. Inside `[ ]` they choose within the bracket, and the mark after `]`
+says how often:
+
+`moves.bg`:
+
+```text
+<start> = 'moves' ':' [ <move> ]+ ;
+
+<move> = 'move' [ 'left' , 'right' ]? ';' ;
+```
+
+`moves.txt`:
+
+```text
+moves:
+move left;
+move;
+move right;
+```
+
+```text
+$ bglab parse moves.bg moves.txt
+moves.txt: syntax OK
+```
+
+`[ <move> ]+` needs one move at least, so a program with none is refused:
+
+`none.txt`:
+
+```text
+moves:
+```
+
+```text
+$ bglab parse moves.bg none.txt
+none.txt:1:6: error: Unexpected token. Expected <move>, got <end of file>. While matching rule: start.
+moves:
+-----^
+  got token: id=1
+```
 
 A keyword is a word the program's lexer reads as itself and never as an
-identifier. For *one or more* of `a`, write `a [ a ]`.
+identifier.
 
 ---
 
@@ -102,8 +141,10 @@ no token beginning two branches, is **LL(1)**, and `bglab check --sets` shows
 every choice and whether it is.
 
 `predict` asks the parser to choose by the token, and refuses the grammar where
-two branches can begin with it. `predict!` also refuses a token no branch can
-begin, at that token:
+two branches can begin with it. It stands first in the first alternative of a
+rule or of a `[ ]`, and chooses between that rule's or that bracket's
+alternatives. `predict!` also refuses a token no branch can begin, at that
+token:
 
 `commands.bg`:
 

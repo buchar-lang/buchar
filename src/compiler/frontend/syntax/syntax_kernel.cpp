@@ -57,7 +57,7 @@ TNode::TNode(const PRule& nonterm, PNode next, PNode alt)
 bool TNode::isTerminal() const noexcept {
     return terminalId != TK_EMPTY && terminalId != TK_NONTERM &&
            terminalId != TK_CUT   && terminalId != TK_RECOVER &&
-           terminalId != TK_PREDICT;
+           terminalId != TK_PREDICT && terminalId != TK_FORK;
 }
 
 bool TNode::isNonterminal() const noexcept {
@@ -78,6 +78,10 @@ bool TNode::isRecover() const noexcept {
 
 bool TNode::isPredict() const noexcept {
     return terminalId == TK_PREDICT;
+}
+
+bool TNode::isFork() const noexcept {
+    return terminalId == TK_FORK;
 }
 
 // ----------------------------- TRule ------------------------------------------
