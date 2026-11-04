@@ -370,11 +370,25 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("collectionCloneFns"))
       for (const auto& [k, fn] : args["collectionCloneFns"].items())
         collectionCloneFns.push_back({k, fn.get<std::string>()});
+    // BUCLE/STR-APPEND-1: absent, the spec names no shape and nothing appends.
+    ops::StringAppendSpec stringAppend;
+    if (args.contains("stringAppend")) {
+      const auto& sa = args["stringAppend"];
+      stringAppend.intToStrFn     = sa.value("intToStrFn",     "");
+      stringAppend.floatToStrFn   = sa.value("floatToStrFn",   "");
+      stringAppend.identifierNode = sa.value("identifierNode", "IdentifierASTNode");
+      stringAppend.binaryNode     = sa.value("binaryNode",     "");
+      stringAppend.operField      = sa.value("operField",      "");
+      stringAppend.lhsField       = sa.value("lhsField",       "LHS");
+      stringAppend.rhsField       = sa.value("rhsField",       "RHS");
+      stringAppend.callArgsField  = sa.value("callArgsField",  "");
+    }
     ops::impl_lower_assign(C_, node,
       args.value("lhsField",       "LHS"),
       args.value("rhsField",       "RHS"),
       args.value("setFillRangeFn", ""),
-      collectionCloneFns);
+      collectionCloneFns,
+      stringAppend);
     return true;
   }
 

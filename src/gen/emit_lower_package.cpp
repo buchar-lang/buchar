@@ -889,7 +889,10 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""));
-    if (!cloneFns.empty()) {
+    // BUCLE/STR-APPEND-1: a `stringAppend` object follows the clone table, so
+    // an empty table is spelled out when only the append is present.
+    const bool hasAppend = A.contains("stringAppend");
+    if (!cloneFns.empty() || hasAppend) {
       os << ",\n" << I << "    {";
       bool firstCF = true;
       for (const auto& [k, fn] : cloneFns.items()) {
@@ -899,6 +902,19 @@ void emit_lower_step_body(std::ostringstream& os,
         firstCF = false;
       }
       os << "}";
+    }
+    if (hasAppend) {
+      const Json& sa = A["stringAppend"];
+      os << ",\n" << I << "    " << NS << "StringAppendSpec{"
+         << ::bucle::gen::cxx_string_literal(sa.value("intToStrFn",     "")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("floatToStrFn",   "")) << ", "
+         << ::bucle::gen::cxx_string_literal(
+                sa.value("identifierNode", "IdentifierASTNode")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("binaryNode",     "")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("operField",      "")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("lhsField",       "LHS")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("rhsField",       "RHS")) << ", "
+         << ::bucle::gen::cxx_string_literal(sa.value("callArgsField",  "")) << "}";
     }
     os << ");\n";
     return;

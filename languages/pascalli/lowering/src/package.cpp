@@ -54,7 +54,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_assign";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\",\"setFillRangeFn\":\"pascal_set_fill_range\"}");
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\",\"setFillRangeFn\":\"pascal_set_fill_range\",\"stringAppend\":{\"binaryNode\":\"BinaryOperatorASTNode\",\"callArgsField\":\"ARGUMENTS\",\"identifierNode\":\"IdentifierASTNode\",\"lhsField\":\"LHS\",\"operField\":\"oper\",\"rhsField\":\"RHS\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);

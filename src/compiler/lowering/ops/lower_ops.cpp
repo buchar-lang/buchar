@@ -614,6 +614,8 @@ constexpr const char* kArcFromBytes     = "bucle_string_arc_from_bytes";
 // The shared uniqueness door before an in-place write, BUCLE's own algorithm
 // over the adapters, as bucle_string_arc_append is.
 constexpr const char* kArcUnique        = "bucle_string_arc_unique";
+// BUCLE/STR-APPEND-1: the in-place append over the same adapters (DG-6-9-A).
+constexpr const char* kArcAppend        = "bucle_string_arc_append";
 } // namespace rt
 
 static StringView make_string_view(
@@ -1409,12 +1411,18 @@ static void lower_subroutine_body(
         // shared immutable payload. Retaining on entry lets assignment replace
         // the local value without invalidating the caller's string; scope exit
         // releases this matching reference below.
+        //
+        // BUCLE/STR-APPEND-1: a `const` string parameter retains too. The
+        // in-place append writes a payload only at a count of 1, so a borrow
+        // that held no reference let a callee's append to the global it was
+        // passed change the parameter (DG-1-58-A).
         if (sym->declaredType &&
             sym->declaredType->kind == ::bucle::sem::TypeKind::String &&
             (sym->paramMode == ::bucle::sem::ParamMode::Value ||
+             sym->paramMode == ::bucle::sem::ParamMode::Const ||
              sym->paramMode == ::bucle::sem::ParamMode::Copy)) {
           argVal = C.B.arc_retain(argVal);
-          if (sym->paramMode == ::bucle::sem::ParamMode::Value)
+          if (sym->paramMode != ::bucle::sem::ParamMode::Copy)
             C.ownedValueParams.insert(sym);
         }
         ValueId slot   = C.B.alloca_ty(paramTy);
@@ -7476,13 +7484,138 @@ void impl_assign_value_at(LoweringContext& C,
   impl_store_scalar(C, storeSemTy, bir_type(C, storeSemTy), addrV, rhsV);
 }
 
+// BUCLE/STR-APPEND-1: the bytes an append adds, as the (data, length) view the
+// kernel takes. A string of either kind is its own view; a number is stringified
+// first, exactly as 5-16 does for the binary form, and the string is noted as a
+// temporary no symbol names. A `char` is one byte in a two-byte buffer hoisted to
+// the entry block, so a loop of ten million `s = s + c` does not grow the stack -
+// the reason this does not reuse make_char_view. The operand is lowered only if
+// the engine's post-order walk has not already lowered it (1-11/R2a), because a
+// second lowering would run its side effects twice.
+static StringView string_append_view(LoweringContext& C,
+                                     const ::bucle::ast::BaseASTNode* valueNode,
+                                     const StringAppendSpec& spec) {
+  const ::bucle::sem::Type* valueSemTy = resolved_type(C, valueNode);
+  if (!valueSemTy) return StringView{};
+  const bool isString = ::bucle::sem::helpers::isStringLike(valueSemTy);
+  const bool isChar = valueSemTy->kind == ::bucle::sem::TypeKind::Char;
+  const bool isInt =
+      ::bucle::sem::helpers::isIntegerFamilyKind(valueSemTy->kind) && !isChar;
+  const bool isReal = valueSemTy->kind == ::bucle::sem::TypeKind::Real;
+  const std::string& castFn = isReal ? spec.floatToStrFn : spec.intToStrFn;
+  if (!isString && !isChar && !((isInt || isReal) && !castFn.empty()))
+    return StringView{};
+
+  if (C.lowerExprCallback && !C.val.count(valueNode) && !C.addr.count(valueNode))
+    C.lowerExprCallback(valueNode);
+  auto vit = C.val.find(valueNode);
+  if (vit == C.val.end() || vit->second == kNoValue) return StringView{};
+  if (isString) return make_string_view(C, vit->second, valueSemTy);
+
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  StringView view;
+  if (isChar) {
+    Type* byteTy = C.B.typeInt(8);
+    ValueId buffer = C.B.alloca_ty_hoisted(C.B.typeArray(byteTy, 2),
+                                           &C.currentFn->blocks.front(),
+                                           C.allocaInsertIdx);
+    C.B.store_ty(byteTy, buffer, C.B.trunc_int(vit->second, 8));
+    C.B.store_ty(byteTy, C.B.gep(byteTy, buffer, C.B.const_i64(1)),
+                 C.B.trunc_int(C.B.const_i64(0), 8));
+    view.data = buffer;
+    view.length = C.B.const_i64(1);
+    return view;
+  }
+
+  Function* cast = ensure_fn(C, castFn, ptrTy,
+                             {isReal ? C.B.typeF64() : C.B.typeI64()});
+  ValueId numStr = C.B.call(*cast, {vit->second}, ptrTy);
+  C.noteArcTemp(numStr);              // 1-11/R1: a fresh +1 no symbol names
+  Function* data = ensure_fn(C, rt::kArcData, ptrTy, {ptrTy});
+  Function* length = ensure_fn(C, rt::kArcLength, C.B.typeI64(), {ptrTy});
+  view.data = C.B.call(*data, {numStr}, ptrTy);
+  view.length = C.B.call(*length, {numStr}, C.B.typeI64());
+  return view;
+}
+
+bool impl_lower_string_append(LoweringContext& C, ValueId storeAddr,
+                              const ::bucle::ast::BaseASTNode* valueNode,
+                              const StringAppendSpec& spec) {
+  if (storeAddr == kNoValue || !valueNode) return false;
+  const StringView view = string_append_view(C, valueNode, spec);
+  if (view.data == kNoValue) return false;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId handle = C.B.load_ty(ptrTy, storeAddr);
+  Function* append = ensure_fn(C, rt::kArcAppend, ptrTy,
+                               {ptrTy, ptrTy, C.B.typeI64()});
+  ValueId appended = C.B.call(*append, {handle, view.data, view.length}, ptrTy);
+  C.B.store_ty(ptrTy, storeAddr, appended);
+  return true;
+}
+
+const ::bucle::ast::BaseASTNode* impl_self_append_operand(
+    const LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* lhsNode,
+    const ::bucle::sem::Symbol* lhsSym,
+    const ::bucle::ast::BaseASTNode* rhsNode,
+    const StringAppendSpec& spec) {
+  if (spec.binaryNode.empty() && spec.callArgsField.empty()) return nullptr;
+  if (!lhsSym || !lhsNode || !rhsNode || !lhsSym->declaredType) return nullptr;
+  if (!node_type_is(*lhsNode, spec.identifierNode)) return nullptr;
+  const ::bucle::sem::Type* targetTy = lhsSym->declaredType;
+  if (targetTy->kind == ::bucle::sem::TypeKind::Reference)
+    targetTy = targetTy->params.empty() ? nullptr : targetTy->params[0];
+  if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::String)
+    return nullptr;
+
+  // The two shapes differ only in where the target and the operand sit.
+  const ::bucle::ast::BaseASTNode* left = nullptr;
+  const ::bucle::ast::BaseASTNode* operand = nullptr;
+  if (!spec.binaryNode.empty() && node_type_is(*rhsNode, spec.binaryNode)) {
+    std::string op;
+    rhsNode->getFieldStr(spec.operField, op);
+    if (op != "+") return nullptr;
+    left = child_field(*rhsNode, spec.lhsField);
+    operand = child_field(*rhsNode, spec.rhsField);
+  } else if (!spec.callArgsField.empty() && C.S) {
+    // Semantics binds the call to the builtin, so neither the call node's
+    // spelling nor the callee's name decides it.
+    auto callIt = C.S->resolvedCall.find(rhsNode);
+    if (callIt == C.S->resolvedCall.end()
+        || callIt->second.builtin != ::bucle::sem::BuiltinKind::Concat)
+      return nullptr;
+    const auto args =
+        collect_sequence_items(child_field(*rhsNode, spec.callArgsField));
+    if (args.size() != 2) return nullptr;
+    left = args[0];
+    operand = args[1];
+  }
+  if (!left || !node_type_is(*left, spec.identifierNode)
+      || resolved_symbol(C, left) != lhsSym)
+    return nullptr;
+
+  // The operand must be a kind the append can view, which semantics has already
+  // narrowed to what `string + t` or `Concat` accepts.
+  const ::bucle::sem::Type* operandTy = operand ? resolved_type(C, operand) : nullptr;
+  if (!operandTy) return nullptr;
+  const auto kind = operandTy->kind;
+  const bool isChar = kind == ::bucle::sem::TypeKind::Char;
+  const bool isReal = kind == ::bucle::sem::TypeKind::Real;
+  const bool isInt = ::bucle::sem::helpers::isIntegerFamilyKind(kind) && !isChar;
+  const bool viewable = ::bucle::sem::helpers::isStringLike(operandTy) || isChar
+      || (isReal && !spec.floatToStrFn.empty())
+      || (isInt && !spec.intToStrFn.empty());
+  return viewable ? operand : nullptr;
+}
+
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
                        const std::string& rhsField,
                        const std::string& setFillRangeFn,
                        const std::vector<std::pair<std::string, std::string>>&
-                           collectionCloneFns) {
+                           collectionCloneFns,
+                       const StringAppendSpec& stringAppend) {
   const auto* rhsNode = child_field(node, rhsField);
   const auto* lhsNode = child_field(node, lhsField);
   if (!lhsNode || !rhsNode) return;
@@ -7526,6 +7659,21 @@ void impl_lower_assign(LoweringContext& C,
         return;
       }
     }
+  }
+
+  // BUCLE/STR-APPEND-1: `s := s + t` appends in place for a language that names
+  // the kernel. The target's address is the one the generic store below would
+  // use, which serves a `var` parameter as well; the right-hand `+` is never
+  // lowered, because the append replaces it.
+  if (const auto* operand =
+          impl_self_append_operand(C, lhsNode, lhsSym, rhsNode, stringAppend)) {
+    if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+    ValueId targetAddr = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
+    if (targetAddr == kNoValue) {
+      ensure_slot(C, lhsSym);
+      targetAddr = slot_for(C, lhsSym);
+    }
+    if (impl_lower_string_append(C, targetAddr, operand, stringAppend)) return;
   }
 
   // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).

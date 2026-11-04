@@ -184,6 +184,14 @@ change there owes PASCALLI and BUBAS regressions and a full-suite gate, not a
 BUCHAR one. A phase adding a `TypeKind` to `isArcOwning` must extend every list
 that TAKES ownership, not only the ones that release.
 
+**A string append goes through `impl_lower_string_append`.** It writes the
+payload in place only at a reference count of 1, so every borrow of an ARC
+`string` that code can write through must retain it. A value or `const`
+parameter retains on entry and releases at scope exit (`BUCLE/STR-APPEND-1`).
+A new borrowing site that does not retain makes the append visible through that
+borrow. A language opts in through `lower_assign`'s `stringAppend` shapes, never
+by naming the kernel in `lower.json`.
+
 **An inline aggregate is two sem kinds.** PASCALLI's is `TypeKind::Array`,
 BUCHAR's is `TypeKind::StaticArray`, and a core site that asks "is this an
 inline aggregate" must name both. `PASCALLI/SEM-FIX-1B` found three that named

@@ -563,6 +563,53 @@ conversion table in a language's lowering JSON is a cost that grows with every
 language and every op; a small named protocol the language implements is a cost
 that is paid once. Prefer the protocol.
 
+### Which lowering reaches the in-place append - DG-STR-APPEND-1-A
+
+DG-6-9-A put the append algorithm in BUCLE's fragment, but the lowering that
+recognises `s = s + t` and calls it stayed Tier C in BUCHAR, so PASCALLI linked
+the adapter and never reached it.
+
+**Resolved (BUCLE/STR-APPEND-1): the recogniser and the append lowering move to
+core, and both languages call them.** The numeric casts are Tier-B names; the
+append is BUCLE's string vocabulary, which no `lower.json` names. A language
+opts in by naming the shapes the recogniser reads, so BUBAS, which defines no
+adapter, never reaches it. The options were:
+
+- **(A) A core arm in `impl_lower_assign` under a Tier-B name**, beside BUCHAR's
+  own copy. Smallest, but two implementations of one shape rule.
+- **(B) A PASCALLI-only Tier-C op.** It would be PASCALLI's first, and a third
+  copy of the recogniser.
+- **(C) Promote BUCHAR's working code to core, chosen.** Code that is
+  language-neutral apart from its runtime names belongs in BUCLE, and
+  promoting it is cheaper than keeping two copies in step. The cost is a
+  phase in classes K and L, with a full three-language suite.
+
+### Which PASCALLI spelling appends - DG-STR-APPEND-1-B
+
+PASCALLI has no string `+`. Its operator typing is scalar-only, and two strings
+concatenate only as `Concat(a, b)`, so its quadratic loop is
+`s := Concat(s, t)`.
+
+**Resolved (BUCLE/STR-APPEND-1): `s := Concat(s, t)` appends, with the target
+the first of `Concat`'s two arguments.** The recogniser identifies the call by
+the `Concat` builtin that semantics bound it to, so it reads no call-node
+spelling and no callee name; a language names only the argument field. Every
+other `Concat` keeps its concatenation, including `Concat(Concat(s, a), s)`, for
+DG-6-9-B's reason. PASCALLI keeps its opt-in for `+` as well, ready for
+`PASCALLI/STR-PLUS`. The options were:
+
+- **(A) The `Concat` shape, chosen.** It reaches the loop PASCALLI programs
+  write, with no change to the language.
+- **(B) Give PASCALLI string `+`.** It is Pascal's spelling, but it is a language
+  feature, not an append. It runs separately as `PASCALLI/STR-PLUS`.
+- **(C) Promote only.** Core would have gained a facility with one caller.
+
+The append writes in place only at a reference count of 1, so every borrow it
+can write through must retain (DG-1-58-A). A PASCALLI `const` string parameter
+borrowed without retaining, so a callee that appended to the global it was
+passed changed the parameter's value as well. It now retains on entry and
+releases at scope exit, as a value parameter does.
+
 ---
 
 ## BUCHAR and the Symbolic VM

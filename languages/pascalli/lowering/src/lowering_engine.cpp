@@ -156,7 +156,9 @@ public:
   }
 
   void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS", "pascal_set_fill_range");
+    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS", "pascal_set_fill_range",
+        {},
+        ::bucle::lower::ops::StringAppendSpec{"", "", "IdentifierASTNode", "BinaryOperatorASTNode", "oper", "LHS", "RHS", "ARGUMENTS"});
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
