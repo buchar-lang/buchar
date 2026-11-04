@@ -526,19 +526,74 @@ void impl_populate_dynarray_from_literal(
     const DynArrayRuntimeFns& fns,
     const std::vector<::bucle::bir::ValueId>* runtimeExtents = nullptr);
 
+// ---- In-place string append (BUCLE/STR-APPEND-1, DG-STR-APPEND-1-A) ----
+//
+// `s = s + t`, and an augmented `s += t`, append to the ARC `string` `s` through
+// bucle_string_arc_append, which grows a string nobody else holds in place and
+// concatenates a shared one into a fresh string (DG-6-9-A). A loop of appends is
+// then linear. Promoted from BUCHAR/6-9's Tier-C lowering, so every name that
+// varies by language is a parameter here. The kernel is not: it is BUCLE's string
+// vocabulary, which RUNTIME-4 took out of `lower.json`.
+//
+// A language opts in by naming the shapes the recogniser reads. Naming none is
+// what a language that defines no `bucle_string_arc_reserve` adapter - BUBAS -
+// must do. intToStrFn / floatToStrFn stringify a numeric operand as the binary
+// `+` does (5-16); empty leaves a numeric operand to its concatenation. The node
+// spellings name the language's identifier and binary-operator nodes; an empty
+// binaryNode leaves `+` alone. callArgsField names the argument list of a call
+// semantics bound to the `Concat` builtin; empty leaves `Concat` alone.
+struct StringAppendSpec {
+  std::string intToStrFn;
+  std::string floatToStrFn;
+  std::string identifierNode = "IdentifierASTNode";
+  std::string binaryNode;
+  std::string operField;
+  std::string lhsField = "LHS";
+  std::string rhsField = "RHS";
+  std::string callArgsField;
+};
+
+// The operand `t` when an assignment is `s = s + t` (DG-6-9-B) or
+// `s := Concat(s, t)` (DG-STR-APPEND-1-B): its target a named ARC `string`, or a
+// `ref` to one, and the left operand of a top-level `+`, or the first of
+// `Concat`'s two arguments, that same name. `s = s + a + s` nests the target a
+// level deeper and keeps its concatenation, because appending `a` first would
+// change what the later `s` reads. nullptr for any other shape, for an operand
+// the append cannot view, and for a spec that names neither shape.
+const ::bucle::ast::BaseASTNode* impl_self_append_operand(
+    const LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* lhsNode,
+    const ::bucle::sem::Symbol* lhsSym,
+    const ::bucle::ast::BaseASTNode* rhsNode,
+    const StringAppendSpec& spec);
+
+// Append `valueNode` to the ARC `string` stored at `storeAddr`. The operand is
+// evaluated before the target is loaded, so an operand that reassigns the target
+// is answered by the target it left behind. The slot's reference passes through
+// the kernel, which consumes the one it is handed and returns the one to store,
+// so the store is bare. False, having emitted nothing, when the operand is not a
+// string, a `char`, or a number spec names a cast for.
+bool impl_lower_string_append(LoweringContext& C,
+                              ::bucle::bir::ValueId storeAddr,
+                              const ::bucle::ast::BaseASTNode* valueNode,
+                              const StringAppendSpec& spec);
+
 // setFillRangeFn: runtime function for set-range filling (e.g. "pascal_set_fill_range").
 //   If empty, range elements in inline set-literal fallbacks are skipped.
 // collectionCloneFns: (kind-token, clone-fn) pairs for value-semantics ARC
 //   collections (e.g. {"dynarray","buchar_dynarray_clone"}). When the LHS type's
 //   kind is present, assignment deep-copies (clone/move + release-old); empty ⇒
 //   plain store (PASCALLI and non-collection assignments are unaffected).
+// stringAppend: `s := s + t` and `s := Concat(s, t)` append in place for a
+//   spec that names their shapes.
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
                        const std::string& rhsField,
                        const std::string& setFillRangeFn,
                        const std::vector<std::pair<std::string, std::string>>&
-                           collectionCloneFns = {});
+                           collectionCloneFns = {},
+                       const StringAppendSpec& stringAppend = {});
 
 // The assignment engine impl_lower_assign runs once it has resolved its LHS to
 // an address and a declared type: every value-semantics arm, from the

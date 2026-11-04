@@ -222,7 +222,15 @@
           "args": {
             "lhsField": "LHS",
             "rhsField": "RHS",
-            "setFillRangeFn": "pascal_set_fill_range"
+            "setFillRangeFn": "pascal_set_fill_range",
+            "stringAppend": {
+              "identifierNode": "IdentifierASTNode",
+              "binaryNode": "BinaryOperatorASTNode",
+              "operField": "oper",
+              "lhsField": "LHS",
+              "rhsField": "RHS",
+              "callArgsField": "ARGUMENTS"
+            }
           }
         }
       ]
