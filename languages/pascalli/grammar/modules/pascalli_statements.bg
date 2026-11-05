@@ -44,6 +44,59 @@
     <dispose_statement>
     ;
 
+// After `p^` in statement position: ':=' assigns the pointee; '[' subscripts it
+// (PASCALLI/ARRAY-BOUNDS), and the dereference stays an rvalue whose address
+// the element is taken from, as `p^[i]` is in an expression.
+<after_deref_statement_forking> =
+    ':=' : {
+            POP RB;                              // RB = DereferenceASTNode
+            SETB role 'deref_lhs';               // promote to lhs
+            PUSH RB;
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = DereferenceASTNode (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    '[' : {
+            POP RA;                              // RA = DereferenceASTNode (base)
+            CREATE RB ArrayAccessASTNode;
+            SETNODEB ARRAY_VAR RA;
+            SETB role 'array_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [array_access]
+        }
+    <expression> ']' : {
+            POP RA;                              // RA = index expression
+            POP RB;                              // RB = array_access
+            SETNODEB INDEX RA;
+            PUSH RB                              // [array_access with index]
+        }
+    [ <subscript_continuation> ]               // optional chained [index] for multi-dim
+    ':=' : {
+            POP RB;                              // RB = outermost array_access
+            SETB role 'array_assignment_lhs';
+            PUSH RB;                             // [array_access with lhs role]
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = array_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ;
+
 // After seeing an identifier, the next terminal distinguishes:
 // ':=' → assignment; '(' → procedure-call statement with args;
 // ':' → label entry point; '[' → array-element assignment;
@@ -166,7 +219,7 @@
         }
     ,
     '^' : {
-            // deref assignment: p^ := v
+            // deref assignment: p^ := v  or  p^[i] := v
             POP RA;                              // RA = pointer var identifier
             SETA role 'pointer_base';
             CREATE RB DereferenceASTNode;
@@ -174,22 +227,7 @@
             SETB role 'deref_rhs';               // initial role; promoted below
             PUSH RB                              // [deref]
         }
-    ':=' : {
-            POP RB;                              // RB = DereferenceASTNode
-            SETB role 'deref_lhs';               // promote to lhs
-            PUSH RB;
-            PUSHTOKEN                            // save ':=' for source location
-        }
-    cut                                          // SYNERR-5: commit to assignment after ':='
-    <rvalue> : {
-            POP RB;                              // RB = rhs value
-            POP RA;                              // RA = DereferenceASTNode (lhs)
-            CREATE RC AssignmentStatementASTNode;
-            POPTOKENC;
-            SETNODEC LHS RA;
-            SETNODEC RHS RB;
-            PUSH RC                              // [assignment_stmt]
-        }
+    <after_deref_statement_forking>
     ,
     empty : {
             // bare procedure call: P; with no parentheses (standard Pascal style)

@@ -725,6 +725,36 @@ discard a line end: `readln_scalar`'s optimised module grew from 362 lines to
 - **(C) IRBuilder definers in `llvm_runtime.cpp`** beside `read_i64`, `read_f64`
   and `read_line`. No bloat, against the rule that new runtime is written in C.
 
+### Where the array index check lives - DG-ARRAY-BOUNDS-A
+
+BUCHAR's fixed-extent `array` checked each axis through `buchar_array_index`,
+in its own fragment. PASCALLI's `impl_lower_array_access` and BUBAS's `DIM`
+subscripts turned an index into a bare offset, so an index past the bounds read
+and wrote whatever followed the array.
+
+**Resolved (PASCALLI/ARRAY-BOUNDS): the check moves to `bucle_arith_rt` as
+`bucle_array_index(index, low, extent)`, which returns the zero-based offset,
+and all three languages call it.** The one language decision in it - the first
+index - is the `low` argument: 0 for BUCHAR, the declared low bound for
+PASCALLI, 1 for BUBAS. The trap prints the half-open range BUCHAR always
+printed, so BUCHAR's message is unchanged. Beside it, `bucle_range_check`
+checks a value entering a PASCALLI subrange. Both sit with the divisor's
+report because their closure is the same two platform doors, and they follow
+DG-RT-J's split: semantics refuses the value it can prove is outside, and the
+runtime catches the rest. The options were:
+
+- **(A) Promote to core, chosen.** One check and one message, for the reason
+  DG-STR-PLUS-A gave.
+- **(B) A PASCALLI copy** named through `lower.json`. BUCHAR untouched, and the
+  check stated twice.
+- **(C) An inline compare and branch** in core lowering. No kernel, and more
+  code at every subscript; BUCHAR/5-37 moved the report out of line for that
+  reason.
+
+BUBAS's `DIM` subscripts had the same defect and were widened into the phase
+(DG-ARRAY-BOUNDS-C) rather than recorded as their own: with the kernel in core,
+the fix is one call per axis.
+
 ---
 
 ## BUCHAR and the Symbolic VM

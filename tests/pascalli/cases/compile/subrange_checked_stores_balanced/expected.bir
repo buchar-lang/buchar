@@ -1,0 +1,240 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %28 = const.i64 8
+      store.i64(%4, %28)
+      %29 = load.i64(%4)
+      %30 = const.i64 0
+      %31 = const.i64 9
+      %32 = call i64 @bucle_range_check(%29, %30, %31)
+      store.i64(%1, %32)
+      %33 = const.i64 5
+      call void @__bucle.src.4.show(%33)
+      %34 = load.i64(%1)
+      call void @__bucle.src.4.show(%34)
+      %35 = load.i64(%1)
+      call void @__bucle.src.5.twice(%35)
+      %36 = const.i64 3
+      store.i64(%2, %36)
+      %37 = load.i64(%2)
+      store.i64(%1, %37)
+      %38 = load.i64(%1)
+      call void @write_i64(%38)
+      call void @write_newline()
+      %39 = const.i64 5
+      %40 = const.i64 0
+      %41 = sub.i64 %40, %39
+      store.i64(%3, %41)
+      %42 = load.i64(%3)
+      call void @write_i64(%42)
+      call void @write_newline()
+      %43 = load.i64(%3)
+      %44 = const.i64 10
+      %45 = add.i64 %43, %44
+      %46 = const.i64 -5
+      %47 = const.i64 5
+      %48 = call i64 @bucle_range_check(%45, %46, %47)
+      store.i64(%3, %48)
+      %49 = load.i64(%3)
+      call void @write_i64(%49)
+      call void @write_newline()
+      %50 = const.i64 42
+      %51 = call i64 @__bucle.src.5.clamp(%50)
+      call void @write_i64(%51)
+      call void @write_newline()
+      %52 = load.i64(%1)
+      %53 = const.i64 1
+      %54 = add.i64 %52, %53
+      %55 = const.i64 2
+      %56 = const.i64 2
+      %57 = const.i64 1
+      %58 = sub.i64 %56, %57
+      %59 = gep.ptr(%6, %58)
+      %60 = const.i64 0
+      %61 = const.i64 9
+      %62 = call i64 @bucle_range_check(%54, %60, %61)
+      store.i64(%59, %62)
+      %63 = const.i64 2
+      %64 = const.i64 2
+      %65 = const.i64 1
+      %66 = sub.i64 %64, %65
+      %67 = gep.ptr(%6, %66)
+      %68 = load.i64(%67)
+      %69 = const.i64 5
+      %70 = add.i64 %68, %69
+      %71 = gep.struct.struct record(%7)
+      %72 = const.i64 0
+      %73 = const.i64 9
+      %74 = call i64 @bucle_range_check(%70, %72, %73)
+      store.i64(%71, %74)
+      %75 = const.i64 2
+      %76 = const.i64 2
+      %77 = const.i64 1
+      %78 = sub.i64 %76, %77
+      %79 = gep.ptr(%6, %78)
+      %80 = load.i64(%79)
+      call void @write_i64(%80)
+      %81 = const.cstr " "
+      %82 = const.i64 1
+      %83 = call ptr @pascal_string_from_literal(%81, %82)
+      call void @write_cstr(%83)
+      %84 = gep.struct.struct record(%7)
+      %85 = load.i64(%84)
+      call void @write_i64(%85)
+      call void @write_newline()
+      arc.release(%83)
+      %86 = call i64 @read_i64()
+      %87 = const.i64 0
+      %88 = const.i64 9
+      %89 = call i64 @bucle_range_check(%86, %87, %88)
+      store.i64(%1, %89)
+      %90 = load.i64(%1)
+      call void @write_i64(%90)
+      call void @write_newline()
+      %91 = const.i64 0
+      store.i64(%4, %91)
+      %92 = load.i64(%2)
+      store.i64(%1, %92)
+      br for.header0
+    for.header0:
+      %93 = const.i64 9
+      %94 = load.i64(%1)
+      %95 = icmp.sle.i1 %94, %93
+      condbr %95, for.body1, for.exit3
+    for.body1:
+      %96 = load.i64(%4)
+      %97 = load.i64(%1)
+      %98 = add.i64 %96, %97
+      store.i64(%4, %98)
+      br for.step2
+    for.step2:
+      %99 = load.i64(%1)
+      %100 = const.i64 1
+      %101 = add.i64 %99, %100
+      store.i64(%1, %101)
+      br for.header0
+    for.exit3:
+      %102 = const.i64 9
+      store.i64(%1, %102)
+      br for.header4
+    for.header4:
+      %103 = const.i64 0
+      %104 = load.i64(%1)
+      %105 = icmp.sge.i1 %104, %103
+      condbr %105, for.body5, for.exit7
+    for.body5:
+      %106 = load.i64(%4)
+      %107 = const.i64 1
+      %108 = add.i64 %106, %107
+      store.i64(%4, %108)
+      br for.step6
+    for.step6:
+      %109 = load.i64(%1)
+      %110 = const.i64 -1
+      %111 = add.i64 %109, %110
+      store.i64(%1, %111)
+      br for.header4
+    for.exit7:
+      %112 = const.i64 4
+      store.i64(%5, %112)
+      %113 = const.i64 0
+      store.i64(%1, %113)
+      br for.header8
+    for.header8:
+      %114 = load.i64(%5)
+      %115 = load.i64(%1)
+      %116 = icmp.sle.i1 %115, %114
+      condbr %116, for.body9, for.exit11
+    for.body9:
+      %117 = load.i64(%1)
+      %118 = const.i64 0
+      %119 = const.i64 9
+      %120 = call i64 @bucle_range_check(%117, %118, %119)
+      %121 = load.i64(%4)
+      %122 = load.i64(%1)
+      %123 = add.i64 %121, %122
+      store.i64(%4, %123)
+      br for.step10
+    for.step10:
+      %124 = load.i64(%1)
+      %125 = const.i64 1
+      %126 = add.i64 %124, %125
+      store.i64(%1, %126)
+      br for.header8
+    for.exit11:
+      %127 = load.i64(%4)
+      call void @write_i64(%127)
+      call void @write_newline()
+      %128 = const.i64 0
+      ret.i32 %128
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.4.show(): void {
+    entry:
+      %8 = arg 0
+      %9 = alloca.ptr()
+      store.i64(%9, %8)
+      %10 = load.i64(%9)
+      call void @write_i64(%10)
+      call void @write_newline()
+      ret.void
+  }
+  func __bucle.src.5.twice(): void {
+    entry:
+      %11 = arg 0
+      %12 = alloca.ptr()
+      store.i64(%12, %11)
+      %13 = load.i64(%12)
+      %14 = const.i64 2
+      %15 = mul.i64 %13, %14
+      call void @write_i64(%15)
+      call void @write_newline()
+      ret.void
+  }
+  func __bucle.src.5.clamp(): i64 {
+    entry:
+      %16 = arg 0
+      %17 = alloca.ptr()
+      store.i64(%17, %16)
+      %18 = alloca.ptr()
+      %19 = load.i64(%17)
+      %20 = const.i64 9
+      %21 = icmp.sgt.i1 %19, %20
+      condbr %21, if.then0, if.else2
+    if.then0:
+      %22 = const.i64 9
+      store.i64(%18, %22)
+      br if.merge1
+    if.merge1:
+      %27 = load.i64(%18)
+      ret.i64 %27
+    if.else2:
+      %23 = load.i64(%17)
+      %24 = const.i64 0
+      %25 = const.i64 9
+      %26 = call i64 @bucle_range_check(%23, %24, %25)
+      store.i64(%18, %26)
+      br if.merge1
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func bucle_range_check(): i64 {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func read_i64(): i64 {
+  }
+}

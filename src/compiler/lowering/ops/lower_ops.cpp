@@ -622,7 +622,45 @@ constexpr const char* kArcFromBytes     = "bucle_string_arc_from_bytes";
 constexpr const char* kArcUnique        = "bucle_string_arc_unique";
 // BUCLE/STR-APPEND-1: the in-place append over the same adapters (DG-6-9-A).
 constexpr const char* kArcAppend        = "bucle_string_arc_append";
+// PASCALLI/ARRAY-BOUNDS: an array index and a subrange value, checked.
+constexpr const char* kArrayIndex       = "bucle_array_index";
+constexpr const char* kRangeCheck       = "bucle_range_check";
 } // namespace rt
+
+// PASCALLI/ARRAY-BOUNDS: the value `source` lowered to, on its way into a slot
+// of type `targetTy`. A subrange target passes it through the range check
+// unless proven_inside_subrange holds: the source's own range lies inside the
+// target's, or semantics knows a value inside it (one outside it has refused).
+// A value with no source node (Read's) is always checked; any other target
+// returns it unchanged.
+static bool proven_inside_subrange(const LoweringContext& C,
+                                   const ::bucle::sem::Type* targetTy,
+                                   const ::bucle::ast::BaseASTNode* source) {
+  if (!source) return false;
+  const auto* sourceTy = resolved_type(C, source);
+  if (sourceTy && sourceTy->kind == ::bucle::sem::TypeKind::Subrange &&
+      sourceTy->subrangeLow >= targetTy->subrangeLow &&
+      sourceTy->subrangeHigh <= targetTy->subrangeHigh)
+    return true;
+  std::int64_t known = 0;
+  return C.S &&
+         ::bucle::sem::helpers::evaluateIntegerConstant(source, *C.S, known) &&
+         known >= targetTy->subrangeLow && known <= targetTy->subrangeHigh;
+}
+
+static ValueId checked_subrange_value(LoweringContext& C,
+                                      const ::bucle::sem::Type* targetTy,
+                                      const ::bucle::ast::BaseASTNode* source,
+                                      ValueId value) {
+  if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::Subrange ||
+      value == kNoValue || proven_inside_subrange(C, targetTy, source))
+    return value;
+  auto* i64Ty = C.B.typeI64();
+  Function* check = ensure_fn(C, rt::kRangeCheck, i64Ty, {i64Ty, i64Ty, i64Ty});
+  return C.B.call(*check,
+      {value, C.B.const_i64(targetTy->subrangeLow),
+       C.B.const_i64(targetTy->subrangeHigh)}, i64Ty);
+}
 
 static StringView make_string_view(
     LoweringContext& C, ValueId value, const ::bucle::sem::Type* type) {
@@ -1006,7 +1044,10 @@ static std::vector<ValueId> collect_call_args(
               impl_widen_to_complex(C, paramTy, argTy, vit->second));
           continue;
         }
-        callArgs.push_back(vit->second);
+        // PASCALLI/ARRAY-BOUNDS: a value argument is an assignment to its
+        // parameter, so a subrange parameter checks it here, at the caller.
+        callArgs.push_back(
+            checked_subrange_value(C, paramTy, arg, vit->second));
       }
     }
   }
@@ -4653,9 +4694,32 @@ void impl_lower_array_access(LoweringContext& C,
     innerTy = innerTy->elementType;
   }
 
-  long long low = arrTy->lowBound;
-  ValueId adjustedIdx = (low == 0) ? indexVal
-                                    : C.B.sub_i64(indexVal, C.B.const_i64(low));
+  // PASCALLI/ARRAY-BOUNDS: the index as its zero-based offset, through the
+  // bounds check. Before, the offset was bare, so `a[i]` with `i = 7` of an
+  // `array[1..3]` read and wrote past the array. An index semantics knows is
+  // inside (it refused one outside), and a subrange index whose range lies
+  // inside the bounds, need no check.
+  const long long low = arrTy->lowBound;
+  const long long high = arrTy->highBound;
+  const auto* indexTy = resolved_type(C, indexNode);
+  std::int64_t knownIndex = 0;
+  const bool provenInside =
+      (indexTy && indexTy->kind == ::bucle::sem::TypeKind::Subrange &&
+       indexTy->subrangeLow >= low && indexTy->subrangeHigh <= high) ||
+      (indexNode && C.S &&
+       ::bucle::sem::helpers::evaluateIntegerConstant(indexNode, *C.S,
+                                                      knownIndex));
+  ValueId adjustedIdx = kNoValue;
+  if (provenInside) {
+    adjustedIdx = (low == 0) ? indexVal
+                             : C.B.sub_i64(indexVal, C.B.const_i64(low));
+  } else {
+    auto* i64Ty = C.B.typeI64();
+    Function* check =
+        ensure_fn(C, rt::kArrayIndex, i64Ty, {i64Ty, i64Ty, i64Ty});
+    adjustedIdx = C.B.call(*check,
+        {indexVal, C.B.const_i64(low), C.B.const_i64(high - low + 1)}, i64Ty);
+  }
   ValueId offset = (stride == 1) ? adjustedIdx
                                   : C.B.mul_i64(adjustedIdx, C.B.const_i64(stride));
 
@@ -7576,6 +7640,7 @@ void impl_assign_value_at(LoweringContext& C,
   // before the value becomes a store, and the one the BIR-to-LLVM coercion
   // cannot repair because its slot type is an aggregate.
   rhsV = impl_widen_to_complex(C, storeSemTy, resolved_type(C, rhsNode), rhsV);
+  rhsV = checked_subrange_value(C, storeSemTy, rhsNode, rhsV);
   impl_store_scalar(C, storeSemTy, bir_type(C, storeSemTy), addrV, rhsV);
 }
 
@@ -8000,6 +8065,8 @@ void impl_lower_call_stmt(LoweringContext& C,
       Type* birTy = bir_type(C, ty);
       Function* rfn = ensure_fn(C, readFnName, birTy, {});
       ValueId v = C.B.call(*rfn, {}, birTy);
+      // PASCALLI/ARRAY-BOUNDS: a subrange target checks what was read.
+      v = checked_subrange_value(C, ty, nullptr, v);
       impl_store_scalar(C, ty, birTy, slot, v);
     }
     // PASCALLI/STR-PLUS: ReadLn ends by discarding the rest of its line, which
@@ -8325,6 +8392,16 @@ void impl_lower_for(LoweringContext& C,
   C.B.cond_br(cmp, body_bb.name, exit_bb.name);
 
   C.B.positionAtEnd(&body_bb);
+  // PASCALLI/ARRAY-BOUNDS: a subrange control variable is checked where the
+  // body sees it. The body runs only while the variable lies between the two
+  // bounds, so an empty loop and the step past the last iteration are never
+  // checked, and two bounds inside the range need no check at all.
+  const auto* controlTy = sym ? sym->declaredType : nullptr;
+  if (controlTy && controlTy->kind == ::bucle::sem::TypeKind::Subrange &&
+      !(proven_inside_subrange(C, controlTy, initNode) &&
+        proven_inside_subrange(C, controlTy, condNode)))
+    (void)checked_subrange_value(C, controlTy, nullptr,
+                                 C.B.load_ty(varType, varSlot));
   C.loopStack.push_back({&step_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
@@ -9019,7 +9096,15 @@ void impl_lower_new_stmt(LoweringContext& C,
   ValueId slot = slot_for(C, sym);
   if (slot == kNoValue) return;
 
-  Type* pointeeBirTy = bir_type(C, pointeeSemTy);
+  // PASCALLI/ARRAY-BOUNDS: an array or set pointee is sized by its whole inline
+  // footprint. bir_type decays both to one pointer, so `new(p)` of a
+  // `^array[1..3] of integer` allocated 8 bytes and `p^[3]` wrote past them;
+  // nothing reached that until `p^[i]` parsed.
+  const bool inlineAggregate = pointeeSemTy &&
+      (pointeeSemTy->kind == ::bucle::sem::TypeKind::Array ||
+       pointeeSemTy->kind == ::bucle::sem::TypeKind::Set);
+  Type* pointeeBirTy = inlineAggregate ? inline_storage_type(C, pointeeSemTy)
+                                       : bir_type(C, pointeeSemTy);
   Type* ptrBirTy     = bir_type(C, ptrSemTy);
   ValueId newVal = C.B.new_heap(pointeeBirTy);
   // BUCLE/RUNTIME-8 (DG-RT-L). Op::New is the ONE allocation lowering emits by

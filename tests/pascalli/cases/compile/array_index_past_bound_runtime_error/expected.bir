@@ -1,0 +1,53 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.i64 30
+      %4 = const.i64 3
+      %5 = const.i64 3
+      %6 = const.i64 1
+      %7 = sub.i64 %5, %6
+      %8 = gep.ptr(%1, %7)
+      store.i64(%8, %3)
+      %9 = const.i64 3
+      %10 = const.i64 3
+      %11 = const.i64 1
+      %12 = sub.i64 %10, %11
+      %13 = gep.ptr(%1, %12)
+      %14 = load.i64(%13)
+      call void @write_i64(%14)
+      call void @write_newline()
+      %15 = const.i64 7
+      store.i64(%2, %15)
+      %16 = const.i64 5
+      %17 = load.i64(%2)
+      %18 = load.i64(%2)
+      %19 = const.i64 1
+      %20 = const.i64 3
+      %21 = call i64 @bucle_array_index(%18, %19, %20)
+      %22 = gep.ptr(%1, %21)
+      store.i64(%22, %16)
+      %23 = const.cstr "unreachable"
+      %24 = const.i64 11
+      %25 = call ptr @pascal_string_from_literal(%23, %24)
+      call void @write_cstr(%25)
+      call void @write_newline()
+      arc.release(%25)
+      %26 = const.i64 0
+      ret.i32 %26
+  }
+  func pascal_strings_init(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func bucle_array_index(): i64 {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+}

@@ -15,7 +15,7 @@
   "domains": {
     "math": "The elementary functions, 20 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's nineteen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
     "libm": "The program's own elementary functions, 17 symbols, in src/compiler/backend/runtime/fragments/bucle_libm_rt.cpp - LLVM libc at llvmorg-22.1.8, vendored under third_party/llvm-libc and compiled as the one C++ fragment (BUCLE/RUNTIME-15-LIBM, DG-7-23-A and -B). Every transcendental bucle_rt_* door in bucle_rt_platform.h calls one of these instead of the C runtime, so a program computes the same bits on every machine whatever ucrtbase.dll it finds, and the compiler folds constants with the same code (bucle::runtime::libm). No generated code names them: the doors inline into bucle_math_rt, buchar_complex_rt and bubas_rt, which is what selects this fragment. sin, cos, tan, asin, acos, exp, expm1, log, log2, log10, log1p and hypot are correctly rounded; pow, atan and atan2 are within one ulp; sinh and cosh are written in this repository over exp and expm1.",
-    "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
+    "arith": "The arithmetic contract's runtime half, 6 symbols, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. PASCALLI/ARRAY-BOUNDS added the array index and subrange range checks: each calls only the two platform doors the divisor's report does, so a program that indexes an array acquires nothing else. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
     "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
     "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed.",
@@ -1620,6 +1620,56 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An integer raised to a signed power (BUCHAR/1-67, DG-1-67-A). A non-negative exponent is arith_upow. A negative one is the exact reciprocal truncated toward zero: 1 for a base of 1, -1 or 1 by parity for a base of -1, 0 for any other non-zero base. A zero base under a negative exponent reports and terminates, as a zero divisor does; `op` is lowering's literal, so the report names the operator the program wrote."
+    },
+    {
+      "name": "array_index",
+      "legacyName": "bucle_array_index",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "index",
+          "type": "i64"
+        },
+        {
+          "name": "low",
+          "type": "i64"
+        },
+        {
+          "name": "extent",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "One axis index of an array subscript, returned as its zero-based offset when it lies in [low, low + extent), and otherwise reported and the program terminated (BUCHAR/5-36, moved to BUCLE by PASCALLI/ARRAY-BOUNDS). `low` is the language's first index - 0 in BUCHAR, the declared bound in PASCALLI, 1 in BUBAS - and both arguments after the index are compile-time constants at every call. Semantics refuses a constant index it can prove is outside; this catches the rest."
+    },
+    {
+      "name": "range_check",
+      "legacyName": "bucle_range_check",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "value",
+          "type": "i64"
+        },
+        {
+          "name": "low",
+          "type": "i64"
+        },
+        {
+          "name": "high",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "A value stored into a subrange slot, returned unchanged when it lies in the closed range [low, high], and otherwise reported and the program terminated (PASCALLI/ARRAY-BOUNDS). Core lowering calls it at an assignment, a value argument, a function result and Read whenever the source's own range is not inside the target's. Semantics refuses a constant it can prove is outside; this catches the rest."
     },
     {
       "name": "rt_out_of_memory",

@@ -1,0 +1,24 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.i64 4
+      store.i64(%2, %3)
+      %4 = const.i64 0
+      %5 = load.i64(%2)
+      %6 = load.i64(%2)
+      %7 = const.i64 1
+      %8 = const.i64 3
+      %9 = call i64 @bucle_array_index(%6, %7, %8)
+      %10 = gep.ptr(%1, %9)
+      store.i64(%10, %4)
+      %11 = const.i64 0
+      ret.i32 %11
+  }
+  func pascal_strings_init(): void {
+  }
+  func bucle_array_index(): i64 {
+  }
+}

@@ -18,43 +18,51 @@ module bucle-module {
       %9 = mul.i64 %7, %8
       %10 = load.i64(%2)
       %11 = load.i64(%2)
-      %12 = gep.ptr(%1, %11)
-      store.i64(%12, %9)
+      %12 = const.i64 0
+      %13 = const.i64 4
+      %14 = call i64 @bucle_array_index(%11, %12, %13)
+      %15 = gep.ptr(%1, %14)
+      store.i64(%15, %9)
       br for.step2
     for.step2:
-      %13 = load.i64(%2)
-      %14 = const.i64 1
-      %15 = add.i64 %13, %14
-      store.i64(%2, %15)
+      %16 = load.i64(%2)
+      %17 = const.i64 1
+      %18 = add.i64 %16, %17
+      store.i64(%2, %18)
       br for.header0
     for.exit3:
-      %16 = const.i64 0
-      store.i64(%2, %16)
+      %19 = const.i64 0
+      store.i64(%2, %19)
       br for.header4
     for.header4:
-      %17 = const.i64 3
-      %18 = load.i64(%2)
-      %19 = icmp.sle.i1 %18, %17
-      condbr %19, for.body5, for.exit7
-    for.body5:
-      %20 = load.i64(%2)
+      %20 = const.i64 3
       %21 = load.i64(%2)
-      %22 = gep.ptr(%1, %21)
-      %23 = load.i64(%22)
-      call void @write_i64(%23)
+      %22 = icmp.sle.i1 %21, %20
+      condbr %22, for.body5, for.exit7
+    for.body5:
+      %23 = load.i64(%2)
+      %24 = load.i64(%2)
+      %25 = const.i64 0
+      %26 = const.i64 4
+      %27 = call i64 @bucle_array_index(%24, %25, %26)
+      %28 = gep.ptr(%1, %27)
+      %29 = load.i64(%28)
+      call void @write_i64(%29)
       call void @write_newline()
       br for.step6
     for.step6:
-      %24 = load.i64(%2)
-      %25 = const.i64 1
-      %26 = add.i64 %24, %25
-      store.i64(%2, %26)
+      %30 = load.i64(%2)
+      %31 = const.i64 1
+      %32 = add.i64 %30, %31
+      store.i64(%2, %32)
       br for.header4
     for.exit7:
-      %27 = const.i64 0
-      ret.i32 %27
+      %33 = const.i64 0
+      ret.i32 %33
   }
   func pascal_strings_init(): void {
+  }
+  func bucle_array_index(): i64 {
   }
   func write_i64(): void {
   }

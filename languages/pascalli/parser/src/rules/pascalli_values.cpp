@@ -938,7 +938,7 @@ struct _Node_rvalue {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_rvalue g_nodes_rvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_rvalue() {
@@ -1027,7 +1027,7 @@ int PascalliParser::parse_rvalue() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 17: mr = this->parse_expression(); break;
+          case 20: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1091,10 +1091,10 @@ struct _Node_cvalue {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 63, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 68, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 19, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 44, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 2, nullptr, 0, 66, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 71, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 22, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_cvalue() {
@@ -1183,10 +1183,10 @@ int PascalliParser::parse_cvalue() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 41: mr = this->parse_number(); break;
-          case 63: mr = this->parse_string(); break;
-          case 68: mr = this->parse_true(); break;
-          case 19: mr = this->parse_false(); break;
+          case 44: mr = this->parse_number(); break;
+          case 66: mr = this->parse_string(); break;
+          case 71: mr = this->parse_true(); break;
+          case 22: mr = this->parse_false(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1250,7 +1250,7 @@ struct _Node_lvalue {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_lvalue() {
@@ -1339,7 +1339,7 @@ int PascalliParser::parse_lvalue() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 27: mr = this->parse_identifier(); break;
+          case 30: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

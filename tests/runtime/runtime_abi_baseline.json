@@ -138,16 +138,6 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_array_index",
-   "sig": "i64(i64, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_array_oob",
-   "sig": "void(i64, i64)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_assoc_arc_destructor",
    "sig": "void(ptr)"
   },
@@ -1883,6 +1873,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_array_index",
+   "sig": "i64(i64, i64, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_bud_load",
    "sig": "i64(ptr, ptr, i64, i64, ptr, i64, ptr, ptr)"
   },
@@ -2505,6 +2500,11 @@
    "owner": "bucle",
    "name": "bucle_proc_run",
    "sig": "i32(ptr, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_range_check",
+   "sig": "i64(i64, i64, i64)"
   },
   {
    "owner": "bucle",

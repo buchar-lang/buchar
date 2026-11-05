@@ -846,6 +846,43 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
   helpers::setBuiltinType(s.sem, s.currentNode, key);
 }
 
+// PASCALLI/ARRAY-BOUNDS: the two declared bounds of an array or subrange type.
+// Read through the integer-constant evaluator, so a negated literal is its
+// value; before, each bound was a literal's `value` truncated to an integer,
+// so `1.5` was 1 and a minus sign could not be written. A bound that is not an
+// integer constant, and a range whose low bound exceeds its high one, are
+// refused where they were written. False when refused.
+static bool read_declared_bounds(SemOpState& s,
+                                 const std::string& what,
+                                 const ::bucle::ast::BaseASTNode* lowNode,
+                                 const ::bucle::ast::BaseASTNode* highNode,
+                                 long long& low,
+                                 long long& high) {
+  std::int64_t lowValue = 0;
+  std::int64_t highValue = 0;
+  bool ok = true;
+  if (!helpers::evaluateIntegerConstant(lowNode, s.sem, lowValue)) {
+    helpers::addDiagnostic(s.sem, lowNode ? lowNode : s.currentNode,
+                           what + " bound must be an integer constant");
+    ok = false;
+  }
+  if (!helpers::evaluateIntegerConstant(highNode, s.sem, highValue)) {
+    helpers::addDiagnostic(s.sem, highNode ? highNode : s.currentNode,
+                           what + " bound must be an integer constant");
+    ok = false;
+  }
+  if (ok && lowValue > highValue) {
+    helpers::addDiagnostic(s.sem, lowNode ? lowNode : s.currentNode,
+        "empty " + (what == "array" ? std::string("array range") : what)
+            + ": " + std::to_string(lowValue)
+            + " is greater than " + std::to_string(highValue));
+    ok = false;
+  }
+  low = static_cast<long long>(lowValue);
+  high = static_cast<long long>(highValue);
+  return ok;
+}
+
 void impl_sem_resolve_array_type_spec(SemOpState& s,
                                        const std::string& lowField,
                                        const std::string& highField,
@@ -853,13 +890,15 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
 
-  double lowD = 0.0;
-  const auto* lowNode = child_field_node(*s.currentNode, lowField);
-  if (lowNode) lowNode->getField("value", lowD);
-
-  double highD = 0.0;
-  const auto* highNode = child_field_node(*s.currentNode, highField);
-  if (highNode) highNode->getField("value", highD);
+  long long low = 0;
+  long long high = 0;
+  if (!read_declared_bounds(s, "array",
+                            child_field_node(*s.currentNode, lowField),
+                            child_field_node(*s.currentNode, highField),
+                            low, high)) {
+    s.sem.resolvedType[s.currentNode] = errorType;
+    return;
+  }
 
   const auto* elemNode = child_field_node(*s.currentNode, elemField);
   const Type* elemType = errorType;
@@ -868,8 +907,8 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
     if (it != s.sem.resolvedType.end() && it->second) elemType = it->second;
   }
 
-  s.sem.resolvedType[s.currentNode] = helpers::createArrayType(
-      s.sem, elemType, static_cast<long long>(lowD), static_cast<long long>(highD));
+  s.sem.resolvedType[s.currentNode] =
+      helpers::createArrayType(s.sem, elemType, low, high);
 }
 
 void impl_sem_resolve_array_access_type(SemOpState& s,
@@ -927,6 +966,17 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
         && indexTy->kind != TypeKind::Subrange) {
       helpers::addDiagnostic(s.sem, indexNode,
           "an index must be an integer, not '" + indexTy->name + "'");
+    }
+    // PASCALLI/ARRAY-BOUNDS: the index semantics knows, against the declared
+    // bounds - DG-RT-J's split, whose run-time half is bucle_array_index. The
+    // range is worded as that trap words it.
+    std::int64_t known = 0;
+    if (isArray && helpers::evaluateIntegerConstant(indexNode, s.sem, known)
+        && (known < baseTy->lowBound || known > baseTy->highBound)) {
+      helpers::addDiagnostic(s.sem, indexNode,
+          "array index " + std::to_string(known) + " out of range ["
+              + std::to_string(baseTy->lowBound) + ", "
+              + std::to_string(baseTy->highBound + 1) + ")");
     }
   }
   s.sem.resolvedType[s.currentNode] = elemType;
@@ -1154,19 +1204,20 @@ void impl_sem_resolve_subrange_type_spec(SemOpState& s,
                                           const std::string& highField) {
   if (!s.currentNode) return;
 
-  double lowD = 0.0;
-  const auto* lowNode = child_field_node(*s.currentNode, lowField);
-  if (lowNode) lowNode->getField("value", lowD);
-
-  double highD = 0.0;
-  const auto* highNode = child_field_node(*s.currentNode, highField);
-  if (highNode) highNode->getField("value", highD);
+  long long low = 0;
+  long long high = 0;
+  if (!read_declared_bounds(s, "subrange",
+                            child_field_node(*s.currentNode, lowField),
+                            child_field_node(*s.currentNode, highField),
+                            low, high)) {
+    s.sem.resolvedType[s.currentNode] =
+        helpers::ensureBuiltinType(s.sem, "error");
+    return;
+  }
 
   const Type* baseType = helpers::ensureBuiltinType(s.sem, "integer");
-  s.sem.resolvedType[s.currentNode] = helpers::createSubrangeType(
-      s.sem, baseType,
-      static_cast<long long>(lowD),
-      static_cast<long long>(highD));
+  s.sem.resolvedType[s.currentNode] =
+      helpers::createSubrangeType(s.sem, baseType, low, high);
 }
 
 void impl_sem_resolve_set_type_spec(SemOpState& s, const std::string& elementTypeField) {
@@ -1369,6 +1420,16 @@ void impl_sem_validate_call_arguments(SemOpState& s,
           // cross-capacity source is materialised at the boundary.
           if (helpers::isStringLike(target) && helpers::isStringLike(argType))
             return true;
+          // PASCALLI/ARRAY-BOUNDS: a subrange and an integer pass to each other
+          // by value, as they assign; lowering checks a value entering a
+          // subrange parameter at the call. Before, either direction was
+          // refused, so `Show(5)` could not call `Show(x: TDigit)`.
+          if ((target->kind == TypeKind::Subrange &&
+               (helpers::isIntegerFamilyKind(argType->kind) ||
+                argType->kind == TypeKind::Subrange)) ||
+              (argType->kind == TypeKind::Subrange &&
+               helpers::isIntegerFamilyKind(target->kind)))
+            return true;
           // A by-value numeric argument may widen into its parameter when the
           // language allows it; narrowing still requires an explicit conversion.
           // A by-reference parameter aliases the caller's storage, so no
@@ -1422,6 +1483,20 @@ void impl_sem_validate_call_arguments(SemOpState& s,
               "' cannot be passed as '" + spellType(s.sem, expectedType) + "'");
           s.sem.resolvedType[argNode] = errorType;
         }
+      }
+      // PASCALLI/ARRAY-BOUNDS: a value semantics knows, passed to a subrange
+      // parameter, against its range; lowering checks every other value.
+      std::int64_t known = 0;
+      if (expectedType && expectedType->kind == TypeKind::Subrange &&
+          !exactTypeRequired &&
+          helpers::evaluateIntegerConstant(argNode, s.sem, known) &&
+          (known < expectedType->subrangeLow ||
+           known > expectedType->subrangeHigh)) {
+        helpers::addDiagnostic(s.sem, argNode,
+            std::string("argument ") + std::to_string(i + 1) + ": subrange value "
+                + std::to_string(known) + " out of range ["
+                + std::to_string(expectedType->subrangeLow) + ", "
+                + std::to_string(expectedType->subrangeHigh) + "]");
       }
     }
   }

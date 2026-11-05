@@ -75,6 +75,7 @@
                 SETB role 'deref_rhs';
                 PUSH RB                                // [deref_rhs]
             }
+        [ <deref_subscript_continuation> ]             // optional p^[i]
     ,
     empty : {
                 POP RA;                                // RA = var
@@ -101,6 +102,27 @@
                 SETNODEB FIELD_NAME RA;
                 PUSH RB                                // [new_field_access complete]
             }
+    ;
+
+// PASCALLI/ARRAY-BOUNDS: `p^[i]` - a subscript after a dereference, in an
+// expression. The dereference keeps its own role, so it publishes the pointee's
+// address as it does for `p^ := v`, and a further `[j]` chains as `a[i][j]`
+// does. The statement form is <after_deref_statement_forking>.
+<deref_subscript_continuation> =
+    '[' : {
+                POP RA;                                // RA = dereference (base)
+                CREATE RB ArrayAccessASTNode;
+                SETNODEB ARRAY_VAR RA;
+                SETB role 'array_element_rhs';
+                PUSH RB                                // [array_access]
+            }
+        <expression> ']' : {
+                POP RA;                                // RA = index expression
+                POP RB;                                // RB = array_access
+                SETNODEB INDEX RA;
+                PUSH RB                                // [array_access complete]
+            }
+        [ <subscript_continuation> ]                   // optional chained [index] subscripts
     ;
 
 // Zero-or-more chained subscripts: each '[' wraps the current ArrayAccessASTNode

@@ -147,7 +147,7 @@
             PUSH RB                               // [SetTypeSpecASTNode]
         }
     ,
-    'array' '[' <number> '..' <number> ']' 'of' : {
+    'array' '[' <bound> '..' <bound> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound
             CREATE RC ArrayTypeSpecificationASTNode;
@@ -256,10 +256,28 @@
 
 // ---- Subrange type: type Digits = 0..9; ----
 
+// PASCALLI/ARRAY-BOUNDS: a declared bound of an array or subrange type - a
+// number, or a negated one built as the expression grammar builds `-n`, so
+// `array[-2..2]` and `-5..5` can be written. Semantics folds either form.
+<bound> =
+    <number>
+    ,
+    '-' : {
+            PUSHTOKEN
+        } <number> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            POPTOKENB;                            // '-'
+            SETB oper '-';
+            SETNODEB OPERAND RA;
+            PUSH RB                               // [negated bound]
+        }
+    ;
+
 <subrange_type_spec> =
-    <number> '..' <number> : {
-            POP RA;                               // RA = high NumberASTNode
-            POP RB;                               // RB = low NumberASTNode
+    <bound> '..' <bound> : {
+            POP RA;                               // RA = high bound
+            POP RB;                               // RB = low bound
             CREATE RC SubrangeTypeASTNode;
             SETNODEC LOW RB;
             SETNODEC HIGH RA;

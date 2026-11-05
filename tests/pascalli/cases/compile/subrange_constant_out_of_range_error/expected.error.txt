@@ -1,0 +1,15 @@
+<repo>\tests\pascalli\cases\compile\subrange_constant_out_of_range_error\main.pas:20:12: error: subrange value 10 out of range [0, 9]
+  Digit := 10
+-----------^
+<repo>\tests\pascalli\cases\compile\subrange_constant_out_of_range_error\main.pas:29:8: error: subrange value 12 out of range [0, 9]
+  d := 12;
+-------^
+<repo>\tests\pascalli\cases\compile\subrange_constant_out_of_range_error\main.pas:30:8: error: subrange value -1 out of range [0, 9]
+  d := -1;
+-------^
+<repo>\tests\pascalli\cases\compile\subrange_constant_out_of_range_error\main.pas:31:8: error: subrange value 20 out of range [0, 9]
+  d := Big;
+-------^
+<repo>\tests\pascalli\cases\compile\subrange_constant_out_of_range_error\main.pas:32:8: error: argument 1: subrange value 15 out of range [0, 9]
+  Show(15)
+-------^

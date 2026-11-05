@@ -1,0 +1,21 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.i64 12
+      store.i64(%2, %3)
+      %4 = load.i64(%2)
+      %5 = const.i64 0
+      %6 = const.i64 9
+      %7 = call i64 @bucle_range_check(%4, %5, %6)
+      store.i64(%1, %7)
+      %8 = const.i64 0
+      ret.i32 %8
+  }
+  func pascal_strings_init(): void {
+  }
+  func bucle_range_check(): i64 {
+  }
+}

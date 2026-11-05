@@ -1,0 +1,82 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %17 = const.i64 12
+      %18 = alloca.ptr(%17)
+      %21 = alloca.ptr()
+      br sm_dispatch
+    sm_dispatch:
+      %7 = load.i64(%1)
+      %8 = const.i64 10
+      %9 = icmp.eq.i1 %7, %8
+      condbr %9, sm_line10, sm_check20
+    sm_check20:
+      %10 = load.i64(%1)
+      %11 = const.i64 20
+      %12 = icmp.eq.i1 %10, %11
+      condbr %12, sm_line20, sm_check30
+    sm_check30:
+      %13 = load.i64(%1)
+      %14 = const.i64 30
+      %15 = icmp.eq.i1 %13, %14
+      condbr %15, sm_line30, sm_done
+    sm_done:
+      %16 = const.i64 0
+      ret.i32 %16
+    sm_line10:
+      %19 = const.i64 20
+      store.i64(%1, %19)
+      br sm_dispatch
+    sm_line20:
+      %20 = const.f64 5
+      store.f64(%21, %20)
+      %22 = const.i64 30
+      store.i64(%1, %22)
+      br sm_dispatch
+    sm_line30:
+      %23 = const.f64 1
+      %24 = load.f64(%21)
+      %25 = const.f64 1
+      %26 = load.f64(%21)
+      %27 = const.i64 0
+      %28 = cast.i64(%25)
+      %29 = const.i64 1
+      %30 = const.i64 3
+      %31 = call i64 @bucle_array_index(%28, %29, %30)
+      %32 = const.i64 4
+      %33 = mul.i64 %31, %32
+      %34 = add.i64 %27, %33
+      %35 = cast.i64(%26)
+      %36 = const.i64 1
+      %37 = const.i64 4
+      %38 = call i64 @bucle_array_index(%35, %36, %37)
+      %39 = add.i64 %34, %38
+      %40 = gep.ptr(%18, %39)
+      %41 = load.f64(%40)
+      call void @bubas_print_number(%41)
+      call void @bubas_print_newline()
+      %42 = const.i64 0
+      ret.i32 %42
+  }
+  func bubas_rng_init(): void {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+  func bucle_array_index(): i64 {
+  }
+}

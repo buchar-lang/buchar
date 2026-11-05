@@ -707,6 +707,18 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
         ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
     return;
   }
+  // PASCALLI/ARRAY-BOUNDS: a value semantics knows, assigned to a subrange,
+  // against its range; lowering checks every other value at the store.
+  std::int64_t known = 0;
+  if (destination->kind == ::bucle::sem::TypeKind::Subrange &&
+      ::bucle::sem::helpers::evaluateIntegerConstant(rhs, _s.sem, known) &&
+      (known < destination->subrangeLow || known > destination->subrangeHigh)) {
+    ::bucle::sem::helpers::addDiagnostic(_s.sem, rhs,
+        "subrange value " + std::to_string(known) + " out of range [" +
+            std::to_string(destination->subrangeLow) + ", " +
+            std::to_string(destination->subrangeHigh) + "]");
+    return;
+  }
   validate_fixed_literal(_s, destination, rhs);
 }
 

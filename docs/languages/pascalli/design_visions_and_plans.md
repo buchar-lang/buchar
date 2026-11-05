@@ -78,8 +78,43 @@ subrange or another integer kind, and the base is an array or a string. A
 violation is a located error - `an index must be an integer, not 'real'`, `a
 value of type 'integer' cannot be indexed` - where before nothing was checked,
 so `n[1]` of an integer compiled to a silent 0. Checking strings alone was
-rejected as a half-applied rule. Array subscripts are not range-checked at run
-time; that is open work.
+rejected as a half-applied rule. An array index is also checked against the
+declared bounds; see *Array bounds*.
+
+## Array bounds - DG-ARRAY-BOUNDS-B
+
+Every array index is checked against the declared bounds of its own axis, so
+`m[1][5]` of an `array[1..3] of array[1..4]` is out of range even though it
+lands inside the buffer. An index semantics knows - a literal, a named
+constant, a constant expression - is a located compile error outside them;
+any other index is a runtime error that names the index and the half-open
+range, `array index 7 out of range [1, 4)`, the wording BUCHAR's arrays
+already used. An index whose subrange type lies inside the bounds needs no
+check. Leaving a constant index to the runtime trap, as BUCHAR does, was
+rejected: Pascal refuses it, and SG1 puts a provable error before lowering.
+
+A bound is an integer literal, optionally negative: `array[-2..2]` and `-5..5`
+are declared as Pascal writes them. A real bound is refused where it used to be
+truncated, and so is an empty range such as `5..1`. A subscript may follow a
+dereference, `p^[i]`, read or assigned; a subscript after a field is still open
+work (`PASCALLI/FIELD-INDEX`).
+
+## Subrange values - DG-ARRAY-BOUNDS-D
+
+A value stored into a subrange must lie in its range: by assignment, into an
+element or field, as a value argument, as a function result, through `Read`,
+and as a `for` control variable. A constant outside it is a located compile
+error; any other value is a runtime error, `subrange value 12 out of range
+[0, 9]`. A source whose own subrange lies inside the target's is not checked.
+A subrange and an integer now pass to each other as value arguments, as they
+already assigned; before, `Show(5)` could not call `Show(x: TDigit)`.
+
+A `for` control variable is checked where the body sees it, not at loop entry
+as Pascal states the rule: the bound is evaluated in the loop header on every
+iteration, so checking the final value once more at entry would evaluate it
+twice. The difference is when the program stops - at the first value outside
+the range rather than before the first iteration - and an empty loop is not
+checked under either.
 
 ## Reading input
 
