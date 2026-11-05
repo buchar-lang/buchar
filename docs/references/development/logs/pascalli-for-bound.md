@@ -3,7 +3,7 @@
 
 # PASCALLI/FOR-BOUND - a `for` loop evaluates its bounds once, and checks a subrange control variable at entry
 
-**Commit:** pending (2026-11-05)
+**Commit:** `d13d6567` (2026-11-05)
 
 Core `impl_lower_for` lowered the final value in the loop header, so it was
 evaluated before every iteration, side effects included, in both modes and at
