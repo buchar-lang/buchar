@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %13 = alloca.ptr()
       call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
@@ -16,61 +17,63 @@ module bucle-module {
       %10 = const.f64 0
       store.f64(%3, %10)
       %11 = const.i64 1
+      %12 = const.i64 200000
+      store.i64(%13, %12)
       store.i64(%7, %11)
       br for.header0
     for.header0:
-      %12 = const.i64 200000
-      %13 = load.i64(%7)
-      %14 = icmp.sle.i1 %13, %12
-      condbr %14, for.body1, for.exit3
+      %14 = load.i64(%7)
+      %15 = load.i64(%13)
+      %16 = icmp.sle.i1 %14, %15
+      condbr %16, for.body1, for.exit3
     for.body1:
-      %15 = load.f64(%3)
-      %16 = load.i64(%7)
-      %17 = const.f64 0.5
-      %18 = mul.f64 %16, %17
-      %19 = add.f64 %15, %18
-      store.f64(%3, %19)
+      %17 = load.f64(%3)
+      %18 = load.i64(%7)
+      %19 = const.f64 0.5
+      %20 = mul.f64 %18, %19
+      %21 = add.f64 %17, %20
+      store.f64(%3, %21)
       br for.step2
     for.step2:
-      %20 = load.i64(%7)
-      %21 = const.i64 1
-      %22 = add.i64 %20, %21
-      store.i64(%7, %22)
+      %22 = load.i64(%7)
+      %23 = const.i64 1
+      %24 = add.i64 %22, %23
+      store.i64(%7, %24)
       br for.header0
     for.exit3:
-      %23 = call f64 @bucle_time_monotonic_seconds()
-      store.f64(%2, %23)
-      %24 = call i64 @bucle_time_cycles()
-      store.i64(%5, %24)
-      %25 = load.f64(%2)
-      %26 = load.f64(%1)
-      %27 = fcmp.i1(%25, %26)
-      call void @write_bool(%27)
+      %25 = call f64 @bucle_time_monotonic_seconds()
+      store.f64(%2, %25)
+      %26 = call i64 @bucle_time_cycles()
+      store.i64(%5, %26)
+      %27 = load.f64(%2)
+      %28 = load.f64(%1)
+      %29 = fcmp.i1(%27, %28)
+      call void @write_bool(%29)
       call void @write_newline()
-      %28 = load.i64(%5)
-      %29 = load.i64(%4)
-      %30 = icmp.sgt.i1 %28, %29
-      call void @write_bool(%30)
+      %30 = load.i64(%5)
+      %31 = load.i64(%4)
+      %32 = icmp.sgt.i1 %30, %31
+      call void @write_bool(%32)
       call void @write_newline()
-      %31 = call i64 @bucle_time_unix_ms()
-      store.i64(%6, %31)
-      %32 = load.i64(%6)
-      %33 = const.i64 1700000000000
-      %34 = icmp.sgt.i1 %32, %33
-      call void @write_bool(%34)
+      %33 = call i64 @bucle_time_unix_ms()
+      store.i64(%6, %33)
+      %34 = load.i64(%6)
+      %35 = const.i64 1700000000000
+      %36 = icmp.sgt.i1 %34, %35
+      call void @write_bool(%36)
       call void @write_newline()
-      %35 = load.i64(%6)
-      %36 = const.i64 2524608000000
-      %37 = icmp.slt.i1 %35, %36
-      call void @write_bool(%37)
+      %37 = load.i64(%6)
+      %38 = const.i64 2524608000000
+      %39 = icmp.slt.i1 %37, %38
+      call void @write_bool(%39)
       call void @write_newline()
-      %38 = load.f64(%3)
-      %39 = const.f64 0
-      %40 = fcmp.i1(%38, %39)
-      call void @write_bool(%40)
+      %40 = load.f64(%3)
+      %41 = const.f64 0
+      %42 = fcmp.i1(%40, %41)
+      call void @write_bool(%42)
       call void @write_newline()
-      %41 = const.i64 0
-      ret.i32 %41
+      %43 = const.i64 0
+      ret.i32 %43
   }
   func pascal_strings_init(): void {
   }

@@ -19,7 +19,7 @@ $bucle_arc_count = comdat any
 @.str.lit.46 = private unnamed_addr constant [6 x i8] c"start\00", align 1
 @.str.lit.55 = private unnamed_addr constant [4 x i8] c"abc\00", align 1
 @.str.lit.63 = private unnamed_addr constant [4 x i8] c"def\00", align 1
-@.str.lit.148 = private unnamed_addr constant [3 x i8] c"ab\00", align 1
+@.str.lit.150 = private unnamed_addr constant [3 x i8] c"ab\00", align 1
 @kPascalStringTypeId = internal unnamed_addr global i32 0, align 4
 @kPascalStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
@@ -1472,7 +1472,7 @@ write_cstr.exit368:                               ; preds = %bucle_arc_release.e
   %412 = getelementptr inbounds nuw i8, ptr %411, i64 2
   store i8 0, ptr %412, align 1, !tbaa !21
   store i64 2, ptr %408, align 8, !tbaa !22
-  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 4 dereferenceable(3) getelementptr inbounds nuw (i8, ptr @__bucle.src.1.f, i64 4), ptr noundef nonnull align 1 dereferenceable(3) @.str.lit.148, i64 3, i1 false)
+  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 4 dereferenceable(3) getelementptr inbounds nuw (i8, ptr @__bucle.src.1.f, i64 4), ptr noundef nonnull align 1 dereferenceable(3) @.str.lit.150, i64 3, i1 false)
   store i32 2, ptr @__bucle.src.1.f, align 8, !tbaa !7
   %hdr.i371 = getelementptr i8, ptr %408, i64 -16
   %rc.i372 = load i64, ptr %hdr.i371, align 8

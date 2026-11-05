@@ -109,12 +109,13 @@ error; any other value is a runtime error, `subrange value 12 out of range
 A subrange and an integer now pass to each other as value arguments, as they
 already assigned; before, `Show(5)` could not call `Show(x: TDigit)`.
 
-A `for` control variable is checked where the body sees it, not at loop entry
-as Pascal states the rule: the bound is evaluated in the loop header on every
-iteration, so checking the final value once more at entry would evaluate it
-twice. The difference is when the program stops - at the first value outside
-the range rather than before the first iteration - and an empty loop is not
-checked under either.
+A `for` loop evaluates its initial and final values once, in that order,
+before the control variable is assigned, as Pascal states it: a body that
+changes what the bound reads does not change the count, and a bound that names
+the control variable reads its value from before the loop. A subrange control
+variable is checked at loop entry: when the loop runs at all, both values must
+lie in its range, so the program stops before the first iteration, and an
+empty loop is not checked (`PASCALLI/FOR-BOUND`).
 
 ## Reading input
 

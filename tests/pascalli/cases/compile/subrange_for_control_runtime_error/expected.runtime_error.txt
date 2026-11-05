@@ -1,4 +1,1 @@
-7
-8
-9
-subrange value 10 out of range [0, 9]
+subrange value 12 out of range [0, 9]

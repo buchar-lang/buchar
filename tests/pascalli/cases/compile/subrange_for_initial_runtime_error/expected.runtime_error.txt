@@ -1,0 +1,2 @@
+before
+subrange value 12 out of range [0, 9]

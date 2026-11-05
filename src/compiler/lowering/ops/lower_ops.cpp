@@ -8364,44 +8364,64 @@ void impl_lower_for(LoweringContext& C,
   const long long step = (stepVal < 0.0) ? -1LL : 1LL;
   const ICmpPred forPred = (step > 0) ? ICmpPred::SLE : ICmpPred::SGE;
 
+  // PASCALLI/FOR-BOUND: both values are evaluated once, initial then final,
+  // before the control variable is assigned, so the bound neither sees the
+  // variable's new value nor follows a body that changes what it reads.
   const auto* initNode = child_field(node, initField);
   if (C.lowerExprCallback) C.lowerExprCallback(initNode);
   ValueId initVal = initNode && C.val.count(initNode) ? C.val[initNode] : kNoValue;
+  const auto* condNode = child_field(node, conditionField);
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId boundVal = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
+  ValueId boundSlot = kNoValue;
+  if (boundVal != kNoValue) {
+    boundSlot = C.B.alloca_ty_hoisted(varType, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+    C.B.store_ty(varType, boundSlot, boundVal);
+  }
   if (initVal != kNoValue) C.B.store_ty(varType, varSlot, initVal);
 
+  // A subrange control variable is checked once, at entry, as Pascal states
+  // the rule: both values must lie in its range when the loop runs at all, so
+  // an empty loop is not checked, and a value proven inside needs no check.
+  const auto* controlTy = sym ? sym->declaredType : nullptr;
+  const bool checkSubrange =
+      controlTy && controlTy->kind == ::bucle::sem::TypeKind::Subrange &&
+      initVal != kNoValue && boundVal != kNoValue;
+  const bool checkInit  = checkSubrange &&
+                          !proven_inside_subrange(C, controlTy, initNode);
+  const bool checkBound = checkSubrange &&
+                          !proven_inside_subrange(C, controlTy, condNode);
+
   auto* preBB     = C.B.BB;
+  auto* check_bb  = (checkInit || checkBound)
+      ? &C.B.createBlock(*C.currentFn, C.freshLabel("for.check"))
+      : nullptr;
   auto& header_bb = C.B.createBlock(*C.currentFn, C.freshLabel("for.header"));
   auto& body_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.body"));
   auto& step_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.step"));
   auto& exit_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.exit"));
 
   C.B.positionAtEnd(preBB);
+  if (check_bb) {
+    C.B.cond_br(C.B.icmp_i64(forPred, initVal, boundVal),
+                check_bb->name, header_bb.name);
+    C.B.positionAtEnd(check_bb);
+    if (checkInit)
+      (void)checked_subrange_value(C, controlTy, nullptr, initVal);
+    if (checkBound)
+      (void)checked_subrange_value(C, controlTy, nullptr, boundVal);
+  }
   C.B.br(header_bb.name);
 
   C.B.positionAtEnd(&header_bb);
-  const auto* condNode = child_field(node, conditionField);
-  // 1-11/R1: a control-flow test is evaluated in its own block, which need not
-  // execute as often as the block this statement ends in, so its temporaries are
-  // released at the root rather than at the statement boundary.
-  C.releaseExprRootTemps = true;
-  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
-  ValueId boundVal = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
-  ValueId currI    = C.B.load_ty(varType, varSlot);
-  ValueId cmp = (boundVal != kNoValue) ? C.B.icmp_i64(forPred, currI, boundVal)
-                                       : C.B.const_i1(false);
+  ValueId currI = C.B.load_ty(varType, varSlot);
+  ValueId cmp = (boundSlot != kNoValue)
+      ? C.B.icmp_i64(forPred, currI, C.B.load_ty(varType, boundSlot))
+      : C.B.const_i1(false);
   C.B.cond_br(cmp, body_bb.name, exit_bb.name);
 
   C.B.positionAtEnd(&body_bb);
-  // PASCALLI/ARRAY-BOUNDS: a subrange control variable is checked where the
-  // body sees it. The body runs only while the variable lies between the two
-  // bounds, so an empty loop and the step past the last iteration are never
-  // checked, and two bounds inside the range need no check at all.
-  const auto* controlTy = sym ? sym->declaredType : nullptr;
-  if (controlTy && controlTy->kind == ::bucle::sem::TypeKind::Subrange &&
-      !(proven_inside_subrange(C, controlTy, initNode) &&
-        proven_inside_subrange(C, controlTy, condNode)))
-    (void)checked_subrange_value(C, controlTy, nullptr,
-                                 C.B.load_ty(varType, varSlot));
   C.loopStack.push_back({&step_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);

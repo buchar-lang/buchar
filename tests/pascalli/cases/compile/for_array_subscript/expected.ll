@@ -60,17 +60,17 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   store i64 0, ptr @__bucle.src.10.indexvalue, align 8
   br label %for.body5
 
-for.body5:                                        ; preds = %pascal_strings_init.exit, %bucle_array_index.exit3
-  %storemerge27 = phi i64 [ 0, %pascal_strings_init.exit ], [ %12, %bucle_array_index.exit3 ]
-  %6 = icmp ult i64 %storemerge27, 4
-  br i1 %6, label %bucle_array_index.exit3, label %7
+for.body5:                                        ; preds = %pascal_strings_init.exit, %bucle_array_index.exit4
+  %storemerge38 = phi i64 [ 0, %pascal_strings_init.exit ], [ %12, %bucle_array_index.exit4 ]
+  %6 = icmp ult i64 %storemerge38, 4
+  br i1 %6, label %bucle_array_index.exit4, label %7
 
 7:                                                ; preds = %for.body5
-  tail call fastcc void @array_index_error(i64 noundef %storemerge27, i64 noundef 0, i64 noundef 4)
+  tail call fastcc void @array_index_error(i64 noundef %storemerge38, i64 noundef 0, i64 noundef 4)
   unreachable
 
-bucle_array_index.exit3:                          ; preds = %for.body5
-  %8 = getelementptr inbounds nuw i64, ptr @__bucle.src.6.values, i64 %storemerge27
+bucle_array_index.exit4:                          ; preds = %for.body5
+  %8 = getelementptr inbounds nuw i64, ptr @__bucle.src.6.values, i64 %storemerge38
   %9 = load i64, ptr %8, align 8
   %10 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %9)
   %putchar.i = tail call i32 @putchar(i32 10)
@@ -80,7 +80,7 @@ bucle_array_index.exit3:                          ; preds = %for.body5
   %13 = icmp slt i64 %12, 4
   br i1 %13, label %for.body5, label %for.exit7
 
-for.exit7:                                        ; preds = %bucle_array_index.exit3
+for.exit7:                                        ; preds = %bucle_array_index.exit4
   ret i32 0
 }
 
