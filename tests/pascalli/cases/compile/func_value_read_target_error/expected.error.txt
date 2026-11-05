@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\func_value_read_target_error\main.pas:22:8: error: Read requires a variable argument
+  Read(g)
+-------^

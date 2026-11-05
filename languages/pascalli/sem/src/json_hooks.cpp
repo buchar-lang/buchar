@@ -426,6 +426,14 @@ static const ::bucle::sem::Type* assignment_type(
          (destinationType->kind == ::bucle::sem::TypeKind::Procedure &&
           symbol->kind == ::bucle::sem::SymbolKind::Procedure)))
       return declared;
+    // PASCALLI/SEM-FIX-2: a function variable is typed as its call's result,
+    // except where a function value is expected - `p := g`.
+    if (!destination && destinationType && declared &&
+        (symbol->kind == ::bucle::sem::SymbolKind::Variable ||
+         symbol->kind == ::bucle::sem::SymbolKind::Parameter) &&
+        declared->kind == ::bucle::sem::TypeKind::Function &&
+        destinationType->kind == ::bucle::sem::TypeKind::Function)
+      return declared;
   }
   const auto* type = resolved_type(sem, node);
   if (!destination && type && type->kind == ::bucle::sem::TypeKind::Function &&
@@ -476,6 +484,10 @@ static bool is_assignable_reference(const ::bucle::sem::Context& sem,
   auto symbolIt = sem.resolvedSymbol.find(node);
   if (symbolIt == sem.resolvedSymbol.end() || !symbolIt->second) return false;
   const auto* symbol = symbolIt->second;
+  // PASCALLI/SEM-FIX-2: a function variable named as a value is its call, so
+  // neither it nor an element of its result stores anything.
+  const auto* declared = symbol->declaredType;
+  if (declared && declared->kind == ::bucle::sem::TypeKind::Function) return false;
   return (symbol->kind == ::bucle::sem::SymbolKind::Variable ||
           symbol->kind == ::bucle::sem::SymbolKind::Parameter) &&
          symbol->isMutable;
@@ -682,6 +694,15 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
       destination->kind == ::bucle::sem::TypeKind::Error ||
       source->kind == ::bucle::sem::TypeKind::Error)
     return;
+  // PASCALLI/SEM-FIX-2: a function variable assigned to another is the value
+  // itself, so it keeps its function type rather than its call's result.
+  if (source->kind == ::bucle::sem::TypeKind::Function &&
+      destination->kind == ::bucle::sem::TypeKind::Function) {
+    auto sourceIt = _s.sem.resolvedSymbol.find(rhs);
+    if (sourceIt != _s.sem.resolvedSymbol.end() && sourceIt->second &&
+        sourceIt->second->kind != ::bucle::sem::SymbolKind::Function)
+      _s.sem.resolvedType[rhs] = source;
+  }
 
   const bool hasFixedEndpoint =
       destination->kind == ::bucle::sem::TypeKind::FixedString ||

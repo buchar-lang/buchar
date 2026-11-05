@@ -1,0 +1,559 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %201 = alloca.ptr()
+      %266 = alloca.ptr()
+      %278 = alloca.ptr()
+      %358 = alloca.ptr()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %197 = op.ptr()
+      store.ptr(%5, %197)
+      %198 = op.ptr()
+      store.ptr(%6, %198)
+      %199 = const.i64 1
+      %200 = const.i64 3
+      store.i64(%201, %200)
+      store.i64(%4, %199)
+      br for.header0
+    for.header0:
+      %202 = load.i64(%4)
+      %203 = load.i64(%201)
+      %204 = icmp.sle.i1 %202, %203
+      condbr %204, for.body1, for.exit3
+    for.body1:
+      %205 = alloca.ptr()
+      call void @__bucle.src.4.pair(%205)
+      %206 = const.i64 2
+      %207 = const.i64 2
+      %208 = const.i64 1
+      %209 = sub.i64 %207, %208
+      %210 = gep.ptr(%205, %209)
+      %211 = load.ptr(%210)
+      %212 = arc.retain.ptr(%211)
+      %213 = load.ptr(%1)
+      arc.release(%213)
+      store.ptr(%1, %212)
+      %214 = const.i64 0
+      %215 = gep.ptr(%205, %214)
+      %216 = load.ptr(%215)
+      arc.release(%216)
+      %217 = const.i64 1
+      %218 = gep.ptr(%205, %217)
+      %219 = load.ptr(%218)
+      arc.release(%219)
+      %220 = load.ptr(%1)
+      call void @write_cstr(%220)
+      %221 = const.cstr " "
+      %222 = const.i64 1
+      %223 = call ptr @pascal_string_from_literal(%221, %222)
+      call void @write_cstr(%223)
+      %224 = alloca.ptr()
+      call void @__bucle.src.4.pair(%224)
+      %225 = const.i64 1
+      %226 = const.i64 1
+      %227 = const.i64 1
+      %228 = sub.i64 %226, %227
+      %229 = gep.ptr(%224, %228)
+      %230 = load.ptr(%229)
+      call void @write_cstr(%230)
+      call void @write_newline()
+      %231 = const.i64 0
+      %232 = gep.ptr(%224, %231)
+      %233 = load.ptr(%232)
+      arc.release(%233)
+      %234 = const.i64 1
+      %235 = gep.ptr(%224, %234)
+      %236 = load.ptr(%235)
+      arc.release(%236)
+      arc.release(%223)
+      %237 = alloca.ptr()
+      call void @__bucle.src.4.nums(%237)
+      %238 = const.i64 2
+      %239 = const.i64 2
+      %240 = const.i64 1
+      %241 = sub.i64 %239, %240
+      %242 = gep.ptr(%237, %241)
+      %243 = load.i64(%242)
+      store.i64(%3, %243)
+      %244 = load.i64(%3)
+      call void @write_i64(%244)
+      %245 = const.cstr " "
+      %246 = const.i64 1
+      %247 = call ptr @pascal_string_from_literal(%245, %246)
+      call void @write_cstr(%247)
+      %248 = alloca.ptr()
+      call void @__bucle.src.4.nums(%248)
+      %249 = const.i64 3
+      %250 = const.i64 3
+      %251 = const.i64 1
+      %252 = sub.i64 %250, %251
+      %253 = gep.ptr(%248, %252)
+      %254 = load.i64(%253)
+      %255 = alloca.ptr()
+      call void @__bucle.src.4.nums(%255)
+      %256 = load.i64(%4)
+      %257 = load.i64(%4)
+      %258 = const.i64 1
+      %259 = const.i64 3
+      %260 = call i64 @bucle_array_index(%257, %258, %259)
+      %261 = gep.ptr(%255, %260)
+      %262 = load.i64(%261)
+      %263 = add.i64 %254, %262
+      call void @write_i64(%263)
+      call void @write_newline()
+      arc.release(%247)
+      %264 = call ptr @__bucle.src.5.word3()
+      %265 = const.i64 2
+      store.ptr(%266, %264)
+      %267 = load.ptr(%266)
+      %268 = call ptr @bucle_string_arc_data(%267)
+      %269 = call i64 @bucle_string_arc_length(%267)
+      %270 = const.i64 1
+      %271 = call i64 @bucle_string_view_index(%268, %269, %265, %270)
+      store.i64(%2, %271)
+      arc.release(%264)
+      %272 = load.i64(%2)
+      call void @write_char_i64(%272)
+      %273 = const.cstr " "
+      %274 = const.i64 1
+      %275 = call ptr @pascal_string_from_literal(%273, %274)
+      call void @write_cstr(%275)
+      %276 = call ptr @__bucle.src.5.word3()
+      %277 = load.i64(%4)
+      store.ptr(%278, %276)
+      %279 = load.ptr(%278)
+      %280 = call ptr @bucle_string_arc_data(%279)
+      %281 = call i64 @bucle_string_arc_length(%279)
+      %282 = const.i64 1
+      %283 = call i64 @bucle_string_view_index(%280, %281, %277, %282)
+      call void @write_char_i64(%283)
+      call void @write_newline()
+      arc.release(%276)
+      arc.release(%275)
+      %284 = alloca.ptr()
+      call void @__bucle.src.4.grid(%284)
+      %285 = const.i64 2
+      %286 = const.i64 2
+      %287 = const.i64 1
+      %288 = sub.i64 %286, %287
+      %289 = const.i64 2
+      %290 = mul.i64 %288, %289
+      %291 = gep.ptr(%284, %290)
+      %292 = const.i64 1
+      %293 = const.i64 1
+      %294 = const.i64 1
+      %295 = sub.i64 %293, %294
+      %296 = gep.ptr(%291, %295)
+      %297 = load.i64(%296)
+      call void @write_i64(%297)
+      %298 = const.cstr " "
+      %299 = const.i64 1
+      %300 = call ptr @pascal_string_from_literal(%298, %299)
+      call void @write_cstr(%300)
+      %301 = alloca.ptr()
+      call void @__bucle.src.4.grid(%301)
+      %302 = load.i64(%4)
+      %303 = const.i64 2
+      %304 = srem.i64 %302, %303
+      %305 = const.i64 1
+      %306 = add.i64 %304, %305
+      %307 = load.i64(%4)
+      %308 = const.i64 2
+      %309 = srem.i64 %307, %308
+      %310 = const.i64 1
+      %311 = add.i64 %309, %310
+      %312 = const.i64 1
+      %313 = const.i64 2
+      %314 = call i64 @bucle_array_index(%311, %312, %313)
+      %315 = const.i64 2
+      %316 = mul.i64 %314, %315
+      %317 = gep.ptr(%301, %316)
+      %318 = const.i64 2
+      %319 = const.i64 2
+      %320 = const.i64 1
+      %321 = sub.i64 %319, %320
+      %322 = gep.ptr(%317, %321)
+      %323 = load.i64(%322)
+      call void @write_i64(%323)
+      call void @write_newline()
+      arc.release(%300)
+      %324 = load.ptr(%5)
+      %325 = alloca.ptr()
+      op.fn(ptr) -> void(%324, %325)
+      %326 = const.i64 1
+      %327 = const.i64 1
+      %328 = const.i64 1
+      %329 = sub.i64 %327, %328
+      %330 = gep.ptr(%325, %329)
+      %331 = load.ptr(%330)
+      %332 = arc.retain.ptr(%331)
+      %333 = load.ptr(%1)
+      arc.release(%333)
+      store.ptr(%1, %332)
+      %334 = const.i64 0
+      %335 = gep.ptr(%325, %334)
+      %336 = load.ptr(%335)
+      arc.release(%336)
+      %337 = const.i64 1
+      %338 = gep.ptr(%325, %337)
+      %339 = load.ptr(%338)
+      arc.release(%339)
+      %340 = load.ptr(%1)
+      call void @write_cstr(%340)
+      %341 = const.cstr " "
+      %342 = const.i64 1
+      %343 = call ptr @pascal_string_from_literal(%341, %342)
+      call void @write_cstr(%343)
+      %344 = load.ptr(%5)
+      %345 = alloca.ptr()
+      op.fn(ptr) -> void(%344, %345)
+      %346 = const.i64 2
+      %347 = const.i64 2
+      %348 = const.i64 1
+      %349 = sub.i64 %347, %348
+      %350 = gep.ptr(%345, %349)
+      %351 = load.ptr(%350)
+      call void @write_cstr(%351)
+      %352 = const.cstr " "
+      %353 = const.i64 1
+      %354 = call ptr @pascal_string_from_literal(%352, %353)
+      call void @write_cstr(%354)
+      %355 = load.ptr(%6)
+      %356 = op.fn() -> ptr(%355)
+      %357 = const.i64 3
+      store.ptr(%358, %356)
+      %359 = load.ptr(%358)
+      %360 = call ptr @bucle_string_arc_data(%359)
+      %361 = call i64 @bucle_string_arc_length(%359)
+      %362 = const.i64 1
+      %363 = call i64 @bucle_string_view_index(%360, %361, %357, %362)
+      call void @write_char_i64(%363)
+      %364 = const.cstr " "
+      %365 = const.i64 1
+      %366 = call ptr @pascal_string_from_literal(%364, %365)
+      call void @write_cstr(%366)
+      %367 = alloca.ptr()
+      call void @__bucle.src.5.later(%367)
+      %368 = const.i64 3
+      %369 = const.i64 3
+      %370 = const.i64 1
+      %371 = sub.i64 %369, %370
+      %372 = gep.ptr(%367, %371)
+      %373 = load.i64(%372)
+      call void @write_i64(%373)
+      call void @write_newline()
+      %374 = const.i64 0
+      %375 = gep.ptr(%345, %374)
+      %376 = load.ptr(%375)
+      arc.release(%376)
+      %377 = const.i64 1
+      %378 = gep.ptr(%345, %377)
+      %379 = load.ptr(%378)
+      arc.release(%379)
+      arc.release(%366)
+      arc.release(%356)
+      arc.release(%354)
+      arc.release(%343)
+      call void @__bucle.src.6.nested()
+      br for.step2
+    for.step2:
+      %380 = load.i64(%4)
+      %381 = const.i64 1
+      %382 = add.i64 %380, %381
+      store.i64(%4, %382)
+      br for.header0
+    for.exit3:
+      %383 = op.ptr()
+      %384 = load.ptr(%383)
+      arc.release(%384)
+      %385 = const.i64 0
+      ret.i32 %385
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.4.pair(): void {
+    entry:
+      %7 = arg 0
+      %8 = const.i64 0
+      %9 = sizeof.array()
+      memset %7, %8, %9
+      %10 = const.cstr "le"
+      %11 = const.i64 2
+      %12 = call ptr @pascal_string_from_literal(%10, %11)
+      %13 = const.cstr "ft"
+      %14 = const.i64 2
+      %15 = call ptr @pascal_string_from_literal(%13, %14)
+      %16 = call ptr @pascal_string_concat(%12, %15)
+      %17 = const.i64 1
+      %18 = const.i64 1
+      %19 = const.i64 1
+      %20 = sub.i64 %18, %19
+      %21 = gep.ptr(%7, %20)
+      %22 = arc.retain.ptr(%16)
+      %23 = load.ptr(%21)
+      arc.release(%23)
+      store.ptr(%21, %22)
+      arc.release(%16)
+      arc.release(%15)
+      arc.release(%12)
+      %24 = const.cstr "ri"
+      %25 = const.i64 2
+      %26 = call ptr @pascal_string_from_literal(%24, %25)
+      %27 = const.cstr "ght"
+      %28 = const.i64 3
+      %29 = call ptr @pascal_string_from_literal(%27, %28)
+      %30 = call ptr @pascal_string_concat(%26, %29)
+      %31 = const.i64 2
+      %32 = const.i64 2
+      %33 = const.i64 1
+      %34 = sub.i64 %32, %33
+      %35 = gep.ptr(%7, %34)
+      %36 = arc.retain.ptr(%30)
+      %37 = load.ptr(%35)
+      arc.release(%37)
+      store.ptr(%35, %36)
+      arc.release(%30)
+      arc.release(%29)
+      arc.release(%26)
+      ret.void
+  }
+  func __bucle.src.4.nums(): void {
+    entry:
+      %38 = arg 0
+      %39 = const.i64 10
+      %40 = const.i64 1
+      %41 = const.i64 1
+      %42 = const.i64 1
+      %43 = sub.i64 %41, %42
+      %44 = gep.ptr(%38, %43)
+      store.i64(%44, %39)
+      %45 = const.i64 20
+      %46 = const.i64 2
+      %47 = const.i64 2
+      %48 = const.i64 1
+      %49 = sub.i64 %47, %48
+      %50 = gep.ptr(%38, %49)
+      store.i64(%50, %45)
+      %51 = const.i64 30
+      %52 = const.i64 3
+      %53 = const.i64 3
+      %54 = const.i64 1
+      %55 = sub.i64 %53, %54
+      %56 = gep.ptr(%38, %55)
+      store.i64(%56, %51)
+      ret.void
+  }
+  func __bucle.src.5.word3(): ptr {
+    entry:
+      %57 = alloca.ptr()
+      %58 = ptr.null.ptr()
+      store.ptr(%57, %58)
+      %59 = const.cstr "xy"
+      %60 = const.i64 2
+      %61 = call ptr @pascal_string_from_literal(%59, %60)
+      %62 = const.cstr "z"
+      %63 = const.i64 1
+      %64 = call ptr @pascal_string_from_literal(%62, %63)
+      %65 = call ptr @pascal_string_concat(%61, %64)
+      %66 = arc.retain.ptr(%65)
+      %67 = load.ptr(%57)
+      arc.release(%67)
+      store.ptr(%57, %66)
+      arc.release(%65)
+      arc.release(%64)
+      arc.release(%61)
+      %68 = load.ptr(%57)
+      ret.ptr %68
+  }
+  func __bucle.src.4.grid(): void {
+    entry:
+      %69 = arg 0
+      %70 = const.i64 1
+      %71 = const.i64 1
+      %72 = const.i64 1
+      %73 = const.i64 1
+      %74 = sub.i64 %72, %73
+      %75 = const.i64 2
+      %76 = mul.i64 %74, %75
+      %77 = gep.ptr(%69, %76)
+      %78 = const.i64 1
+      %79 = const.i64 1
+      %80 = const.i64 1
+      %81 = sub.i64 %79, %80
+      %82 = gep.ptr(%77, %81)
+      store.i64(%82, %70)
+      %83 = const.i64 2
+      %84 = const.i64 1
+      %85 = const.i64 1
+      %86 = const.i64 1
+      %87 = sub.i64 %85, %86
+      %88 = const.i64 2
+      %89 = mul.i64 %87, %88
+      %90 = gep.ptr(%69, %89)
+      %91 = const.i64 2
+      %92 = const.i64 2
+      %93 = const.i64 1
+      %94 = sub.i64 %92, %93
+      %95 = gep.ptr(%90, %94)
+      store.i64(%95, %83)
+      %96 = const.i64 3
+      %97 = const.i64 2
+      %98 = const.i64 2
+      %99 = const.i64 1
+      %100 = sub.i64 %98, %99
+      %101 = const.i64 2
+      %102 = mul.i64 %100, %101
+      %103 = gep.ptr(%69, %102)
+      %104 = const.i64 1
+      %105 = const.i64 1
+      %106 = const.i64 1
+      %107 = sub.i64 %105, %106
+      %108 = gep.ptr(%103, %107)
+      store.i64(%108, %96)
+      %109 = const.i64 4
+      %110 = const.i64 2
+      %111 = const.i64 2
+      %112 = const.i64 1
+      %113 = sub.i64 %111, %112
+      %114 = const.i64 2
+      %115 = mul.i64 %113, %114
+      %116 = gep.ptr(%69, %115)
+      %117 = const.i64 2
+      %118 = const.i64 2
+      %119 = const.i64 1
+      %120 = sub.i64 %118, %119
+      %121 = gep.ptr(%116, %120)
+      store.i64(%121, %109)
+      ret.void
+  }
+  func __bucle.src.5.later(): void {
+    entry:
+      %166 = arg 0
+      %167 = const.i64 7
+      %168 = const.i64 1
+      %169 = const.i64 1
+      %170 = const.i64 1
+      %171 = sub.i64 %169, %170
+      %172 = gep.ptr(%166, %171)
+      store.i64(%172, %167)
+      %173 = const.i64 8
+      %174 = const.i64 2
+      %175 = const.i64 2
+      %176 = const.i64 1
+      %177 = sub.i64 %175, %176
+      %178 = gep.ptr(%166, %177)
+      store.i64(%178, %173)
+      %179 = const.i64 1
+      %180 = const.i64 1
+      %181 = const.i64 1
+      %182 = sub.i64 %180, %181
+      %183 = gep.ptr(%166, %182)
+      %184 = load.i64(%183)
+      %185 = const.i64 2
+      %186 = const.i64 2
+      %187 = const.i64 1
+      %188 = sub.i64 %186, %187
+      %189 = gep.ptr(%166, %188)
+      %190 = load.i64(%189)
+      %191 = add.i64 %184, %190
+      %192 = const.i64 3
+      %193 = const.i64 3
+      %194 = const.i64 1
+      %195 = sub.i64 %193, %194
+      %196 = gep.ptr(%166, %195)
+      store.i64(%196, %191)
+      ret.void
+  }
+  func __bucle.src.6.nested(): void {
+    entry:
+      %144 = alloca.ptr()
+      %122 = alloca.ptr()
+      call void @__bucle.src.4.pair(%122)
+      %123 = const.i64 1
+      %124 = const.i64 1
+      %125 = const.i64 1
+      %126 = sub.i64 %124, %125
+      %127 = gep.ptr(%122, %126)
+      %128 = load.ptr(%127)
+      call void @write_cstr(%128)
+      %129 = const.cstr " "
+      %130 = const.i64 1
+      %131 = call ptr @pascal_string_from_literal(%129, %130)
+      call void @write_cstr(%131)
+      %132 = alloca.ptr()
+      call void @__bucle.src.4.nums(%132)
+      %133 = const.i64 3
+      %134 = const.i64 3
+      %135 = const.i64 1
+      %136 = sub.i64 %134, %135
+      %137 = gep.ptr(%132, %136)
+      %138 = load.i64(%137)
+      call void @write_i64(%138)
+      %139 = const.cstr " "
+      %140 = const.i64 1
+      %141 = call ptr @pascal_string_from_literal(%139, %140)
+      call void @write_cstr(%141)
+      %142 = call ptr @__bucle.src.5.word3()
+      %143 = const.i64 3
+      store.ptr(%144, %142)
+      %145 = load.ptr(%144)
+      %146 = call ptr @bucle_string_arc_data(%145)
+      %147 = call i64 @bucle_string_arc_length(%145)
+      %148 = const.i64 1
+      %149 = call i64 @bucle_string_view_index(%146, %147, %143, %148)
+      call void @write_char_i64(%149)
+      %150 = const.cstr " "
+      %151 = const.i64 1
+      %152 = call ptr @pascal_string_from_literal(%150, %151)
+      call void @write_cstr(%152)
+      %153 = alloca.ptr()
+      call void @__bucle.src.5.later(%153)
+      %154 = const.i64 2
+      %155 = const.i64 2
+      %156 = const.i64 1
+      %157 = sub.i64 %155, %156
+      %158 = gep.ptr(%153, %157)
+      %159 = load.i64(%158)
+      call void @write_i64(%159)
+      call void @write_newline()
+      %160 = const.i64 0
+      %161 = gep.ptr(%122, %160)
+      %162 = load.ptr(%161)
+      arc.release(%162)
+      %163 = const.i64 1
+      %164 = gep.ptr(%122, %163)
+      %165 = load.ptr(%164)
+      arc.release(%165)
+      arc.release(%152)
+      arc.release(%142)
+      arc.release(%141)
+      arc.release(%131)
+      ret.void
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_concat(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_i64(): void {
+  }
+  func bucle_string_arc_data(): ptr {
+  }
+  func bucle_string_arc_length(): i64 {
+  }
+  func bucle_string_view_index(): i64 {
+  }
+  func write_char_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func bucle_array_index(): i64 {
+  }
+}

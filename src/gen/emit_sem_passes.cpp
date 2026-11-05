@@ -515,7 +515,12 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
   }
 
   if (op == "set_type_and_category_from_symbol") {
-    os << I << NS << "impl_sem_set_type_and_category_from_symbol(_s);\n";
+    const std::string callRole = args.value("callRole", "");
+    os << I << NS << "impl_sem_set_type_and_category_from_symbol(_s";
+    if (!callRole.empty())
+      os << ", " << ::bucle::gen::cxx_string_literal(args.value("roleField", "")) << ", "
+         << ::bucle::gen::cxx_string_literal(callRole);
+    os << ");\n";
     return;
   }
 
@@ -603,7 +608,9 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     os << I << NS << "impl_sem_resolve_array_access_type(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("arrayVarField", "")) << ", "
        << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ", "
-       << ::bucle::gen::cxx_string_literal(args.value("indexField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("indexField", ""));
+    if (args.value("callFunctionBase", false)) os << ", true";
+    os << ");\n";
     return;
   }
 

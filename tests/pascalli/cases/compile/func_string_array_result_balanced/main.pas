@@ -11,6 +11,8 @@
 // written into it is retained, and its old value is released, whether the
 // result is filled element by element or assigned whole from a local, called
 // with arguments, without, or through a function variable.
+// PASCALLI/SEM-FIX-2: the function variable is a value argument of its
+// result type, `Show(h)`, as the function's own name is.
 program FuncStringArrayResultBalanced;
 type
   TPair = array[1..2] of string;
@@ -84,6 +86,7 @@ begin
     Show(WholeNoArgs);
     p := h;
     Show(p);
+    Show(h);
     p := Unassigned;
     Show(p);
     Local

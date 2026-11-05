@@ -329,7 +329,9 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
   }
 
   if (op == "set_type_and_category_from_symbol") {
-    semops::impl_sem_set_type_and_category_from_symbol(s);
+    semops::impl_sem_set_type_and_category_from_symbol(s,
+        args.value("roleField", ""),
+        args.value("callRole",  ""));
     return true;
   }
 
@@ -445,7 +447,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     semops::impl_sem_resolve_array_access_type(s,
         args.value("arrayVarField", ""),
         args.value("roleField",     "role"),
-        args.value("indexField",    ""));
+        args.value("indexField",    ""),
+        args.value("callFunctionBase", false));
     return true;
   }
 

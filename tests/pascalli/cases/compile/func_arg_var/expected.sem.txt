@@ -139,7 +139,7 @@ facts:
     n33 pascalli::TypeSpecificationItemASTNode -> t2
     n38 pascalli::ProcedureCallStatementASTNode -> t1
     n39 pascalli::IdentifierASTNode -> t0
-    n41 pascalli::IdentifierASTNode -> t13
+    n41 pascalli::IdentifierASTNode -> t2
     n45 pascalli::IdentifierASTNode -> t13
     n46 pascalli::IdentifierASTNode -> t2
     n48 pascalli::ProcedureCallStatementASTNode -> t1

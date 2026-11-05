@@ -117,6 +117,28 @@ variable is checked at loop entry: when the loop runs at all, both values must
 lie in its range, so the program stops before the first iteration, and an
 empty loop is not checked (`PASCALLI/FOR-BOUND`).
 
+## Parameterless function values - DG-SEM-FIX-2-A, -B
+
+A parameterless function named where a value is expected is a call of it,
+whether it is a function or a variable or parameter of a parameterless function
+type: `Concat(g, '?')`, `Show(h)` and `Pair[2]` read the result. Where a
+function value is expected - assigned to a function variable, passed to a
+function parameter - the name is the function itself. A subscript of a
+function's name inside its own body still names an element of its result;
+outside it, the function is called and its result indexed (DG-SEM-FIX-2-A).
+Refusing `Pair[2]` was rejected: it would contradict the rule for every other
+value position, leaving `p := Pair; s := p[2]` as the only spelling.
+
+The rule is Pascal's, not a shared one: BUCHAR writes a call as `g()`, and its
+bare `g` is the function value. So the shared semantic operations that type a
+name and a subscript base apply it only when a language opts in through an
+argument in its semantic JSON (DG-SEM-FIX-2-B). Changing them for every
+language was rejected because it retypes BUCHAR's function values; a PASCALLI
+hook was rejected because the subscript base is typed by a shared operation
+that a hook could not reach without an unconditional core change; and checking
+each consumer of a value separately was rejected because it never closes the
+set of value positions, which is how the defect arose.
+
 ## Reading input
 
 `Read` and `ReadLn` store into any variable reference - a variable or

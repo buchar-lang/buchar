@@ -8,6 +8,7 @@ lower? 1
 [east|west]
 [east|west]
 [east|west]
+[east|west]
 [|]
 lower? 2
 [upper|lower]
@@ -19,6 +20,7 @@ lower? 2
 7
 [left!|right]
 [north|south]
+[east|west]
 [east|west]
 [east|west]
 [east|west]
@@ -33,6 +35,7 @@ lower? 3
 8
 [left!|right]
 [north|south]
+[east|west]
 [east|west]
 [east|west]
 [east|west]

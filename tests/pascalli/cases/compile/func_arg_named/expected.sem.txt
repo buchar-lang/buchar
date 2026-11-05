@@ -117,7 +117,7 @@ facts:
     n24 pascalli::TypeSpecificationItemASTNode -> t2
     n29 pascalli::ProcedureCallStatementASTNode -> t1
     n30 pascalli::IdentifierASTNode -> t0
-    n32 pascalli::IdentifierASTNode -> t13
+    n32 pascalli::IdentifierASTNode -> t2
     n35 pascalli::ProcedureCallStatementASTNode -> t1
     n36 pascalli::IdentifierASTNode -> t14
     n38 pascalli::IdentifierASTNode -> t2

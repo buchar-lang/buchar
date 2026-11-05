@@ -82,6 +82,37 @@ static const Type* resolved_type_for_node(const Context& sem, const ::bucle::ast
   return it != sem.resolvedType.end() ? it->second : nullptr;
 }
 
+// The result of a parameterless function type, or null. A Function type lists
+// its result first, so a single entry means it takes no parameters.
+static const Type* parameterless_result(const Type* ty) {
+  return ty && ty->kind == TypeKind::Function && ty->params.size() == 1
+             ? ty->params.front() : nullptr;
+}
+
+// Whether `node` lies in the body of `fn` itself, not of a routine nested in
+// it: its nearest routine scope is owned by a declaration with a child bound to
+// `fn`, as a forward declaration and its definition both are.
+static bool inside_own_routine(const Context& sem,
+                               const ::bucle::ast::BaseASTNode* node,
+                               const Symbol* fn) {
+  auto scopeIt = sem.owningScope.find(node);
+  const Scope* scope = scopeIt != sem.owningScope.end() ? scopeIt->second : nullptr;
+  while (scope && scope->kind != ScopeKind::Routine) scope = scope->parent;
+  if (!scope || !scope->owner) return false;
+  for (const auto& fd : scope->owner->getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(scope->owner), raw) || !raw)
+      continue;
+    auto symIt = sem.resolvedSymbol.find(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
+    if (symIt != sem.resolvedSymbol.end() && symIt->second == fn) return true;
+  }
+  return false;
+}
+
 } // namespace
 
 // ============================================================
@@ -335,7 +366,9 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
   helpers::setConstValue(s.sem, s.currentNode, std::move(cv));
 }
 
-void impl_sem_set_type_and_category_from_symbol(SemOpState& s) {
+void impl_sem_set_type_and_category_from_symbol(SemOpState& s,
+                                                const std::string& roleField,
+                                                const std::string& callRole) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
   auto it = s.sem.resolvedSymbol.find(s.currentNode);
@@ -345,6 +378,16 @@ void impl_sem_set_type_and_category_from_symbol(SemOpState& s) {
     if (sym->kind == SymbolKind::Function && ty
         && ty->kind == TypeKind::Function && !ty->params.empty())
       ty = ty->params.front();
+    // PASCALLI/SEM-FIX-2 (DG-SEM-FIX-2-B): a function value named in the
+    // language's call role is its call, so it has its result's type. Lowering
+    // already called it there; semantics typed it as the function, and every
+    // value consumer refused it - `Concat(g, '?')`, `Show(h)`.
+    std::string role;
+    if (!callRole.empty() &&
+        (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
+        parameterless_result(ty) && s.currentNode->getFieldStr(roleField, role) &&
+        role == callRole)
+      ty = parameterless_result(ty);
     s.sem.resolvedType[s.currentNode] = ty ? ty : errorType;
     const bool mutableLvalue =
         sym->isMutable &&
@@ -914,12 +957,16 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
 void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& roleField,
-                                         const std::string& indexField) {
+                                         const std::string& indexField,
+                                         bool callFunctionBase) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
   const auto* varNode = child_field_node(*s.currentNode, varField);
   const Type* elemType = errorType;
   const Type* baseTy = nullptr;
+  std::string role;
+  s.currentNode->getFieldStr(roleField, role);
+  bool refused = false;
   if (varNode) {
     auto symIt = s.sem.resolvedSymbol.find(varNode);
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
@@ -932,12 +979,54 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
       if (sym->kind == SymbolKind::Function && baseTy
           && baseTy->kind == TypeKind::Function && !baseTy->params.empty())
         baseTy = baseTy->params.front();
+      // PASCALLI/SEM-FIX-2 (DG-SEM-FIX-2-A): outside its own body a function
+      // base is called and its result indexed, and so is a function value. The
+      // binding tells lowering, which stored a constant 0 for `Pair[2]` in the
+      // main block. A function taking arguments has no call to make here.
+      const bool function = sym->kind == SymbolKind::Function && sym->declaredType &&
+                            sym->declaredType->kind == TypeKind::Function;
+      const bool functionValue =
+          (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
+          parameterless_result(sym->declaredType);
+      if (callFunctionBase &&
+          ((function && !inside_own_routine(s.sem, s.currentNode, sym)) ||
+           functionValue)) {
+        if (!parameterless_result(sym->declaredType)) {
+          helpers::addDiagnostic(s.sem, varNode,
+              "'" + sym->name + "' takes arguments, so it can be indexed only"
+              " inside its own body");
+          refused = true;
+        } else {
+          s.sem.resolvedCall[varNode].calleeSymbol = sym;
+          baseTy = parameterless_result(sym->declaredType);
+        }
+      }
     } else {
       // Nested access: varNode is an inner ArrayAccessASTNode, not a symbol.
       // Its resolvedType holds the array type at that level (set post-order before us).
       auto typeIt = s.sem.resolvedType.find(varNode);
       if (typeIt != s.sem.resolvedType.end()) baseTy = typeIt->second;
     }
+  }
+  // An element of a call's result is no variable: the store would reach a
+  // temporary and be lost.
+  if (callFunctionBase && !refused && role == "array_assignment_lhs") {
+    for (const auto* base = varNode; base; base = child_field_node(*base, varField)) {
+      auto callIt = s.sem.resolvedCall.find(base);
+      if (callIt != s.sem.resolvedCall.end() && callIt->second.calleeSymbol) {
+        helpers::addDiagnostic(s.sem, varNode,
+            "cannot assign to an element of the result of '" +
+                callIt->second.calleeSymbol->name + "'");
+        refused = true;
+        break;
+      }
+      if (s.sem.resolvedSymbol.count(base)) break;
+    }
+  }
+  if (refused) {
+    s.sem.resolvedType[s.currentNode] = errorType;
+    helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::Invalid);
+    return;
   }
   if (baseTy && baseTy->kind == TypeKind::Reference)
     baseTy = baseTy->params.empty() ? nullptr : baseTy->params.front();
@@ -981,8 +1070,6 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
   }
   s.sem.resolvedType[s.currentNode] = elemType;
 
-  std::string role;
-  s.currentNode->getFieldStr(roleField, role);
   helpers::setValueCategory(s.sem, s.currentNode,
       (role == "array_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
 }
@@ -1377,11 +1464,31 @@ void impl_sem_validate_call_arguments(SemOpState& s,
     const ParamMode pm = declType->paramModes[i];
     const auto* argNode = argNodes[i];
 
+    // PASCALLI/SEM-FIX-2: a function variable a language types as its call's
+    // result is still the variable where a function parameter takes it, so it
+    // gets its function type back; where a `var` parameter of another type
+    // takes it, it is a call's result and no variable.
+    const Type* paramType = paramTypeOffset + i < declType->params.size()
+                                ? declType->params[paramTypeOffset + i] : nullptr;
+    auto argSymIt = s.sem.resolvedSymbol.find(argNode);
+    const Symbol* argSym =
+        argSymIt != s.sem.resolvedSymbol.end() ? argSymIt->second : nullptr;
+    const bool calledValue =
+        argSym &&
+        (argSym->kind == SymbolKind::Variable || argSym->kind == SymbolKind::Parameter) &&
+        parameterless_result(argSym->declaredType) &&
+        resolved_type_for_node(s.sem, argNode) != argSym->declaredType;
+    const bool takesRoutine = paramType && (paramType->kind == TypeKind::Function ||
+                                            paramType->kind == TypeKind::Procedure);
+    if (calledValue && takesRoutine)
+      s.sem.resolvedType[argNode] = argSym->declaredType;
+
     // --- LValue check for var/out ---
     if (pm == ParamMode::Reference || pm == ParamMode::Out) {
       auto catIt = s.sem.valueCategory.find(argNode);
       const bool isLValue = (catIt != s.sem.valueCategory.end() &&
-                             catIt->second == ValueCategory::LValue);
+                             catIt->second == ValueCategory::LValue) &&
+                            !(calledValue && !takesRoutine);
       if (!isLValue) {
         const char* modeStr = (pm == ParamMode::Reference) ? "var" : "out";
         helpers::addDiagnostic(s.sem, argNode,
