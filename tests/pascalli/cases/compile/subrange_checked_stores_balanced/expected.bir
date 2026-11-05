@@ -1,6 +1,9 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %94 = alloca.ptr()
+      %106 = alloca.ptr()
+      %119 = alloca.ptr()
       call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
@@ -102,79 +105,87 @@ module bucle-module {
       %91 = const.i64 0
       store.i64(%4, %91)
       %92 = load.i64(%2)
+      %93 = const.i64 9
+      store.i64(%94, %93)
       store.i64(%1, %92)
       br for.header0
     for.header0:
-      %93 = const.i64 9
-      %94 = load.i64(%1)
-      %95 = icmp.sle.i1 %94, %93
-      condbr %95, for.body1, for.exit3
+      %95 = load.i64(%1)
+      %96 = load.i64(%94)
+      %97 = icmp.sle.i1 %95, %96
+      condbr %97, for.body1, for.exit3
     for.body1:
-      %96 = load.i64(%4)
-      %97 = load.i64(%1)
-      %98 = add.i64 %96, %97
-      store.i64(%4, %98)
+      %98 = load.i64(%4)
+      %99 = load.i64(%1)
+      %100 = add.i64 %98, %99
+      store.i64(%4, %100)
       br for.step2
     for.step2:
-      %99 = load.i64(%1)
-      %100 = const.i64 1
-      %101 = add.i64 %99, %100
-      store.i64(%1, %101)
+      %101 = load.i64(%1)
+      %102 = const.i64 1
+      %103 = add.i64 %101, %102
+      store.i64(%1, %103)
       br for.header0
     for.exit3:
-      %102 = const.i64 9
-      store.i64(%1, %102)
+      %104 = const.i64 9
+      %105 = const.i64 0
+      store.i64(%106, %105)
+      store.i64(%1, %104)
       br for.header4
     for.header4:
-      %103 = const.i64 0
-      %104 = load.i64(%1)
-      %105 = icmp.sge.i1 %104, %103
-      condbr %105, for.body5, for.exit7
+      %107 = load.i64(%1)
+      %108 = load.i64(%106)
+      %109 = icmp.sge.i1 %107, %108
+      condbr %109, for.body5, for.exit7
     for.body5:
-      %106 = load.i64(%4)
-      %107 = const.i64 1
-      %108 = add.i64 %106, %107
-      store.i64(%4, %108)
+      %110 = load.i64(%4)
+      %111 = const.i64 1
+      %112 = add.i64 %110, %111
+      store.i64(%4, %112)
       br for.step6
     for.step6:
-      %109 = load.i64(%1)
-      %110 = const.i64 -1
-      %111 = add.i64 %109, %110
-      store.i64(%1, %111)
+      %113 = load.i64(%1)
+      %114 = const.i64 -1
+      %115 = add.i64 %113, %114
+      store.i64(%1, %115)
       br for.header4
     for.exit7:
-      %112 = const.i64 4
-      store.i64(%5, %112)
-      %113 = const.i64 0
-      store.i64(%1, %113)
-      br for.header8
-    for.header8:
-      %114 = load.i64(%5)
-      %115 = load.i64(%1)
-      %116 = icmp.sle.i1 %115, %114
-      condbr %116, for.body9, for.exit11
-    for.body9:
-      %117 = load.i64(%1)
-      %118 = const.i64 0
-      %119 = const.i64 9
-      %120 = call i64 @bucle_range_check(%117, %118, %119)
-      %121 = load.i64(%4)
-      %122 = load.i64(%1)
-      %123 = add.i64 %121, %122
-      store.i64(%4, %123)
-      br for.step10
-    for.step10:
+      %116 = const.i64 4
+      store.i64(%5, %116)
+      %117 = const.i64 0
+      %118 = load.i64(%5)
+      store.i64(%119, %118)
+      store.i64(%1, %117)
+      %120 = icmp.sle.i1 %117, %118
+      condbr %120, for.check8, for.header9
+    for.check8:
+      %121 = const.i64 0
+      %122 = const.i64 9
+      %123 = call i64 @bucle_range_check(%118, %121, %122)
+      br for.header9
+    for.header9:
       %124 = load.i64(%1)
-      %125 = const.i64 1
-      %126 = add.i64 %124, %125
-      store.i64(%1, %126)
-      br for.header8
-    for.exit11:
+      %125 = load.i64(%119)
+      %126 = icmp.sle.i1 %124, %125
+      condbr %126, for.body10, for.exit12
+    for.body10:
       %127 = load.i64(%4)
-      call void @write_i64(%127)
+      %128 = load.i64(%1)
+      %129 = add.i64 %127, %128
+      store.i64(%4, %129)
+      br for.step11
+    for.step11:
+      %130 = load.i64(%1)
+      %131 = const.i64 1
+      %132 = add.i64 %130, %131
+      store.i64(%1, %132)
+      br for.header9
+    for.exit12:
+      %133 = load.i64(%4)
+      call void @write_i64(%133)
       call void @write_newline()
-      %128 = const.i64 0
-      ret.i32 %128
+      %134 = const.i64 0
+      ret.i32 %134
   }
   func pascal_strings_init(): void {
   }

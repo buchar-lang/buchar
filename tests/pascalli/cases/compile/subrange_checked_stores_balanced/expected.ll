@@ -70,18 +70,18 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
   %putchar.i.i = tail call i32 @putchar(i32 10)
   %7 = load i64, ptr @__bucle.src.1.d, align 8
   %8 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %7)
-  %putchar.i.i4 = tail call i32 @putchar(i32 10)
+  %putchar.i.i5 = tail call i32 @putchar(i32 10)
   %9 = load i64, ptr @__bucle.src.1.d, align 8
   %10 = shl i64 %9, 1
   %11 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %10)
-  %putchar.i.i5 = tail call i32 @putchar(i32 10)
+  %putchar.i.i6 = tail call i32 @putchar(i32 10)
   store i64 3, ptr @__bucle.src.1.e, align 8
   store i64 3, ptr @__bucle.src.1.d, align 8
   %12 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 3)
   %putchar.i = tail call i32 @putchar(i32 10)
   store i64 -5, ptr @__bucle.src.1.t, align 8
   %13 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 -5)
-  %putchar.i6 = tail call i32 @putchar(i32 10)
+  %putchar.i7 = tail call i32 @putchar(i32 10)
   %14 = load i64, ptr @__bucle.src.1.t, align 8
   %15 = add i64 %14, 10
   %16 = add i64 %14, 4
@@ -95,29 +95,29 @@ pascal_strings_init.exit:                         ; preds = %entry, %bucle_arc_r
 bucle_range_check.exit:                           ; preds = %pascal_strings_init.exit
   store i64 %15, ptr @__bucle.src.1.t, align 8
   %19 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %15)
-  %putchar.i7 = tail call i32 @putchar(i32 10)
-  %20 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 9)
   %putchar.i8 = tail call i32 @putchar(i32 10)
+  %20 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 9)
+  %putchar.i9 = tail call i32 @putchar(i32 10)
   %21 = load i64, ptr @__bucle.src.1.d, align 8
   %22 = add i64 %21, 1
   %23 = icmp ugt i64 %22, 9
-  br i1 %23, label %24, label %bucle_range_check.exit9
+  br i1 %23, label %24, label %bucle_range_check.exit10
 
 24:                                               ; preds = %bucle_range_check.exit
   tail call fastcc void @range_check_error(i64 noundef %22, i64 noundef 0, i64 noundef 9)
   unreachable
 
-bucle_range_check.exit9:                          ; preds = %bucle_range_check.exit
+bucle_range_check.exit10:                         ; preds = %bucle_range_check.exit
   store i64 %22, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.2.ds, i64 8), align 8
   %25 = add nsw i64 %21, 6
   %26 = icmp sgt i64 %21, 3
-  br i1 %26, label %27, label %bucle_range_check.exit10
+  br i1 %26, label %27, label %bucle_range_check.exit11
 
-27:                                               ; preds = %bucle_range_check.exit9
+27:                                               ; preds = %bucle_range_check.exit10
   tail call fastcc void @range_check_error(i64 noundef %25, i64 noundef 0, i64 noundef 9)
   unreachable
 
-bucle_range_check.exit10:                         ; preds = %bucle_range_check.exit9
+bucle_range_check.exit11:                         ; preds = %bucle_range_check.exit10
   store i64 %25, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.r, i64 8), align 8
   %28 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %22)
   %29 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.81, i64 1)
@@ -126,7 +126,7 @@ bucle_range_check.exit10:                         ; preds = %bucle_range_check.e
   %32 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %31) #16
   %33 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.r, i64 8), align 8
   %34 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %33)
-  %putchar.i11 = tail call i32 @putchar(i32 10)
+  %putchar.i12 = tail call i32 @putchar(i32 10)
   %hdr.i = getelementptr i8, ptr %29, i64 -16
   %rc.i = load i64, ptr %hdr.i, align 8
   %rc1.i = add i64 %rc.i, -1
@@ -134,7 +134,7 @@ bucle_range_check.exit10:                         ; preds = %bucle_range_check.e
   %35 = icmp eq i64 %rc1.i, 0
   br i1 %35, label %do_free.i, label %bucle_arc_release.exit
 
-do_free.i:                                        ; preds = %bucle_range_check.exit10
+do_free.i:                                        ; preds = %bucle_range_check.exit11
   %tidp.i = getelementptr i8, ptr %29, i64 -8
   %tid.i = load i32, ptr %tidp.i, align 4
   %36 = add i32 %tid.i, -1
@@ -162,27 +162,27 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   tail call void @free(ptr %hdr.i)
   br label %bucle_arc_release.exit
 
-bucle_arc_release.exit:                           ; preds = %bucle_range_check.exit10, %skip_dtor.i
+bucle_arc_release.exit:                           ; preds = %bucle_range_check.exit11, %skip_dtor.i
   call void @llvm.lifetime.start.p0(ptr nonnull %val.i)
   %40 = call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.i64, ptr nonnull %val.i)
   %41 = load i64, ptr %val.i, align 8
   call void @llvm.lifetime.end.p0(ptr nonnull %val.i)
   %42 = icmp ugt i64 %41, 9
-  br i1 %42, label %43, label %bucle_range_check.exit12
+  br i1 %42, label %43, label %bucle_range_check.exit13
 
 43:                                               ; preds = %bucle_arc_release.exit
   call fastcc void @range_check_error(i64 noundef %41, i64 noundef 0, i64 noundef 9)
   unreachable
 
-bucle_range_check.exit12:                         ; preds = %bucle_arc_release.exit
+bucle_range_check.exit13:                         ; preds = %bucle_arc_release.exit
   store i64 %41, ptr @__bucle.src.1.d, align 8
   %44 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %41)
-  %putchar.i13 = call i32 @putchar(i32 10)
+  %putchar.i14 = call i32 @putchar(i32 10)
   %45 = load i64, ptr @__bucle.src.1.e, align 8
   %46 = icmp slt i64 %45, 10
   br i1 %46, label %for.body1.preheader, label %for.header4.preheader
 
-for.body1.preheader:                              ; preds = %bucle_range_check.exit12
+for.body1.preheader:                              ; preds = %bucle_range_check.exit13
   %47 = sub i64 9, %45
   %48 = add nsw i64 %45, 1
   %49 = mul i64 %47, %48
@@ -197,12 +197,12 @@ for.body1.preheader:                              ; preds = %bucle_range_check.e
   %58 = add i64 %57, 20
   br label %for.header4.preheader
 
-for.header4.preheader:                            ; preds = %for.body1.preheader, %bucle_range_check.exit12
-  %__bucle.src.1.n.promoted19 = phi i64 [ %58, %for.body1.preheader ], [ 20, %bucle_range_check.exit12 ]
+for.header4.preheader:                            ; preds = %for.body1.preheader, %bucle_range_check.exit13
+  %__bucle.src.1.n.promoted20 = phi i64 [ %58, %for.body1.preheader ], [ 20, %bucle_range_check.exit13 ]
   store i64 4, ptr @__bucle.src.1.m, align 8
-  store i64 %__bucle.src.1.n.promoted19, ptr @__bucle.src.1.n, align 8
+  store i64 %__bucle.src.1.n.promoted20, ptr @__bucle.src.1.n, align 8
   store i64 5, ptr @__bucle.src.1.d, align 8
-  %59 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %__bucle.src.1.n.promoted19)
+  %59 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %__bucle.src.1.n.promoted20)
   %putchar.i15 = call i32 @putchar(i32 10)
   ret i32 0
 }

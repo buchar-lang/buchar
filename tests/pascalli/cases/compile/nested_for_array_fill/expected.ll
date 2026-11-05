@@ -70,28 +70,28 @@ for.header12.preheader:                           ; preds = %pascal_strings_init
 for.exit11:                                       ; preds = %for.exit15
   ret i32 0
 
-for.body13:                                       ; preds = %for.header12.preheader, %bucle_array_index.exit7
-  %storemerge219 = phi i64 [ 0, %for.header12.preheader ], [ %16, %bucle_array_index.exit7 ]
+for.body13:                                       ; preds = %for.header12.preheader, %bucle_array_index.exit10
+  %storemerge522 = phi i64 [ 0, %for.header12.preheader ], [ %16, %bucle_array_index.exit10 ]
   %6 = load i64, ptr @__bucle.src.8.rowindex, align 8
   %7 = icmp ult i64 %6, 3
-  br i1 %7, label %bucle_array_index.exit6, label %8
+  br i1 %7, label %bucle_array_index.exit9, label %8
 
 8:                                                ; preds = %for.body13
   tail call fastcc void @array_index_error(i64 noundef %6, i64 noundef 0, i64 noundef 3)
   unreachable
 
-bucle_array_index.exit6:                          ; preds = %for.body13
-  %9 = icmp ult i64 %storemerge219, 2
-  br i1 %9, label %bucle_array_index.exit7, label %10
+bucle_array_index.exit9:                          ; preds = %for.body13
+  %9 = icmp ult i64 %storemerge522, 2
+  br i1 %9, label %bucle_array_index.exit10, label %10
 
-10:                                               ; preds = %bucle_array_index.exit6
-  tail call fastcc void @array_index_error(i64 noundef %storemerge219, i64 noundef 0, i64 noundef 2)
+10:                                               ; preds = %bucle_array_index.exit9
+  tail call fastcc void @array_index_error(i64 noundef %storemerge522, i64 noundef 0, i64 noundef 2)
   unreachable
 
-bucle_array_index.exit7:                          ; preds = %bucle_array_index.exit6
+bucle_array_index.exit10:                         ; preds = %bucle_array_index.exit9
   %.idx = shl nuw nsw i64 %6, 4
   %11 = getelementptr inbounds nuw i8, ptr @__bucle.src.10.tablevalue, i64 %.idx
-  %12 = getelementptr inbounds nuw i64, ptr %11, i64 %storemerge219
+  %12 = getelementptr inbounds nuw i64, ptr %11, i64 %storemerge522
   %13 = load i64, ptr %12, align 8
   %14 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %13)
   %putchar.i = tail call i32 @putchar(i32 10)
@@ -101,7 +101,7 @@ bucle_array_index.exit7:                          ; preds = %bucle_array_index.e
   %17 = icmp slt i64 %16, 2
   br i1 %17, label %for.body13, label %for.exit15
 
-for.exit15:                                       ; preds = %bucle_array_index.exit7
+for.exit15:                                       ; preds = %bucle_array_index.exit10
   %18 = load i64, ptr @__bucle.src.8.rowindex, align 8
   %19 = add i64 %18, 1
   store i64 %19, ptr @__bucle.src.8.rowindex, align 8

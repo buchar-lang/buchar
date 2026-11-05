@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %37 = alloca.ptr()
       call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
@@ -72,37 +73,39 @@ module bucle-module {
       %34 = const.i64 0
       store.i64(%2, %34)
       %35 = const.i64 1
+      %36 = call i64 @bucle_args_count()
+      store.i64(%37, %36)
       store.i64(%1, %35)
       br for.header0
     for.header0:
-      %36 = call i64 @bucle_args_count()
-      %37 = load.i64(%1)
-      %38 = icmp.sle.i1 %37, %36
-      condbr %38, for.body1, for.exit3
+      %38 = load.i64(%1)
+      %39 = load.i64(%37)
+      %40 = icmp.sle.i1 %38, %39
+      condbr %40, for.body1, for.exit3
     for.body1:
-      %39 = load.i64(%2)
-      %40 = load.i64(%1)
-      %41 = call ptr @bucle_args_get(%40)
-      %42 = call i64 @pascal_string_length(%41)
-      %43 = add.i64 %39, %42
-      store.i64(%2, %43)
-      arc.release(%41)
+      %41 = load.i64(%2)
+      %42 = load.i64(%1)
+      %43 = call ptr @bucle_args_get(%42)
+      %44 = call i64 @pascal_string_length(%43)
+      %45 = add.i64 %41, %44
+      store.i64(%2, %45)
+      arc.release(%43)
       br for.step2
     for.step2:
-      %44 = load.i64(%1)
-      %45 = const.i64 1
-      %46 = add.i64 %44, %45
-      store.i64(%1, %46)
+      %46 = load.i64(%1)
+      %47 = const.i64 1
+      %48 = add.i64 %46, %47
+      store.i64(%1, %48)
       br for.header0
     for.exit3:
-      %47 = load.i64(%2)
-      call void @write_i64(%47)
+      %49 = load.i64(%2)
+      call void @write_i64(%49)
       call void @write_newline()
-      %48 = op.ptr()
-      %49 = load.ptr(%48)
-      arc.release(%49)
-      %50 = const.i64 0
-      ret.i32 %50
+      %50 = op.ptr()
+      %51 = load.ptr(%50)
+      arc.release(%51)
+      %52 = const.i64 0
+      ret.i32 %52
   }
   func pascal_strings_init(): void {
   }

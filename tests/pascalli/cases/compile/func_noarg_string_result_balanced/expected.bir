@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %39 = alloca.ptr()
       call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
@@ -9,85 +10,87 @@ module bucle-module {
       %36 = op.ptr()
       store.ptr(%2, %36)
       %37 = const.i64 1
+      %38 = const.i64 3
+      store.i64(%39, %38)
       store.i64(%3, %37)
       br for.header0
     for.header0:
-      %38 = const.i64 3
-      %39 = load.i64(%3)
-      %40 = icmp.sle.i1 %39, %38
-      condbr %40, for.body1, for.exit3
+      %40 = load.i64(%3)
+      %41 = load.i64(%39)
+      %42 = icmp.sle.i1 %40, %41
+      condbr %42, for.body1, for.exit3
     for.body1:
-      %41 = call ptr @__bucle.src.8.greeting()
-      %42 = arc.retain.ptr(%41)
-      %43 = load.ptr(%1)
-      arc.release(%43)
-      store.ptr(%1, %42)
-      arc.release(%41)
-      %44 = load.ptr(%1)
-      call void @write_cstr(%44)
-      call void @write_newline()
-      %45 = call ptr @__bucle.src.8.greeting()
-      call void @write_cstr(%45)
-      call void @write_newline()
+      %43 = call ptr @__bucle.src.8.greeting()
+      %44 = arc.retain.ptr(%43)
+      %45 = load.ptr(%1)
       arc.release(%45)
-      %46 = call ptr @__bucle.src.8.greeting()
-      %47 = call i64 @pascal_string_length(%46)
-      store.i64(%4, %47)
-      arc.release(%46)
-      %48 = call ptr @__bucle.src.8.greeting()
-      %49 = const.cstr "!"
-      %50 = const.i64 1
-      %51 = call ptr @pascal_string_from_literal(%49, %50)
-      %52 = call ptr @pascal_string_concat(%48, %51)
-      call void @write_cstr(%52)
-      %53 = const.cstr " "
-      %54 = const.i64 1
-      %55 = call ptr @pascal_string_from_literal(%53, %54)
-      call void @write_cstr(%55)
-      %56 = load.i64(%4)
-      call void @write_i64(%56)
+      store.ptr(%1, %44)
+      arc.release(%43)
+      %46 = load.ptr(%1)
+      call void @write_cstr(%46)
       call void @write_newline()
-      arc.release(%55)
-      arc.release(%52)
-      arc.release(%51)
+      %47 = call ptr @__bucle.src.8.greeting()
+      call void @write_cstr(%47)
+      call void @write_newline()
+      arc.release(%47)
+      %48 = call ptr @__bucle.src.8.greeting()
+      %49 = call i64 @pascal_string_length(%48)
+      store.i64(%4, %49)
       arc.release(%48)
-      %57 = call ptr @__bucle.src.5.twice()
+      %50 = call ptr @__bucle.src.8.greeting()
+      %51 = const.cstr "!"
+      %52 = const.i64 1
+      %53 = call ptr @pascal_string_from_literal(%51, %52)
+      %54 = call ptr @pascal_string_concat(%50, %53)
+      call void @write_cstr(%54)
+      %55 = const.cstr " "
+      %56 = const.i64 1
+      %57 = call ptr @pascal_string_from_literal(%55, %56)
       call void @write_cstr(%57)
+      %58 = load.i64(%4)
+      call void @write_i64(%58)
       call void @write_newline()
       arc.release(%57)
-      call void @__bucle.src.5.local()
-      %58 = load.ptr(%2)
-      %59 = op.fn() -> ptr(%58)
-      %60 = arc.retain.ptr(%59)
-      %61 = load.ptr(%1)
-      arc.release(%61)
-      store.ptr(%1, %60)
-      arc.release(%59)
-      %62 = load.ptr(%1)
-      call void @write_cstr(%62)
-      %63 = const.cstr " "
-      %64 = const.i64 1
-      %65 = call ptr @pascal_string_from_literal(%63, %64)
-      call void @write_cstr(%65)
-      %66 = load.ptr(%2)
-      %67 = op.fn() -> ptr(%66)
-      call void @write_cstr(%67)
+      arc.release(%54)
+      arc.release(%53)
+      arc.release(%50)
+      %59 = call ptr @__bucle.src.5.twice()
+      call void @write_cstr(%59)
       call void @write_newline()
+      arc.release(%59)
+      call void @__bucle.src.5.local()
+      %60 = load.ptr(%2)
+      %61 = op.fn() -> ptr(%60)
+      %62 = arc.retain.ptr(%61)
+      %63 = load.ptr(%1)
+      arc.release(%63)
+      store.ptr(%1, %62)
+      arc.release(%61)
+      %64 = load.ptr(%1)
+      call void @write_cstr(%64)
+      %65 = const.cstr " "
+      %66 = const.i64 1
+      %67 = call ptr @pascal_string_from_literal(%65, %66)
+      call void @write_cstr(%67)
+      %68 = load.ptr(%2)
+      %69 = op.fn() -> ptr(%68)
+      call void @write_cstr(%69)
+      call void @write_newline()
+      arc.release(%69)
       arc.release(%67)
-      arc.release(%65)
       br for.step2
     for.step2:
-      %68 = load.i64(%3)
-      %69 = const.i64 1
-      %70 = add.i64 %68, %69
-      store.i64(%3, %70)
+      %70 = load.i64(%3)
+      %71 = const.i64 1
+      %72 = add.i64 %70, %71
+      store.i64(%3, %72)
       br for.header0
     for.exit3:
-      %71 = op.ptr()
-      %72 = load.ptr(%71)
-      arc.release(%72)
-      %73 = const.i64 0
-      ret.i32 %73
+      %73 = op.ptr()
+      %74 = load.ptr(%73)
+      arc.release(%74)
+      %75 = const.i64 0
+      ret.i32 %75
   }
   func pascal_strings_init(): void {
   }
